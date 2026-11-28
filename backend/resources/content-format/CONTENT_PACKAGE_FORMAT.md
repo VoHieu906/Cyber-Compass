@@ -19,11 +19,11 @@ Every limit (sizes, entry count, compression ratio, JSON depth, extensions) is i
 |---|---|---|
 | `format` | yes | `"cybercompass.content"` |
 | `format_version` | yes | `1`. A newer version is refused with a message naming the version this app reads. |
-| `kind` | yes | `lesson`, `lesson-sections`, `post`, `post-sections` or `course` (zip only) |
+| `kind` | yes | `lesson`, `lesson-sections`, `post`, `post-sections`, `course` (zip only) or `lab` (a whole lab, see LAB_AUTHORING_GUIDE.md) |
 | `generator` | no | Free text, kept in the audit log |
 | `target` | per kind | `lesson` / `post` (slug) for the `-sections` kinds; `course` and `chapter` (exact title or 1-based number) for a new lesson and for `course` |
-| `base` | no | `lesson_fingerprint` or `post_fingerprint` from the overview or an export; a mismatch is a warning, and changes how a missing key is explained |
-| `document` | `lesson`, `post` | The whole document |
+| `base` | no | `lesson_fingerprint`, `post_fingerprint` or `lab_fingerprint` from the overview or an export; a mismatch is a warning, and changes how a missing key is explained |
+| `document` | `lesson`, `post`, `lab` | The whole document (a lab: its `slug` and the fields of its definition) |
 | `documents` | `course` | `[{"chapter", "document"}]`, at most 60 |
 | `operations` | `-sections` kinds | At most 200, applied in order |
 

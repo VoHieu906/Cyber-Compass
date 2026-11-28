@@ -73,7 +73,10 @@ function DocumentChanges({ doc, linked }: { doc: ReportDocument; linked: boolean
   const t = useTranslations("content.packages");
   const changed = doc.changes.filter((c) => c.change !== "kept");
   const kept = doc.changes.length - changed.length;
-  const href = doc.id ? (doc.type === "lesson" ? `/admin/lessons/${doc.id}` : `/admin/posts/${doc.id}`) : null;
+  const href = doc.id
+    ? { lesson: `/admin/lessons/${doc.id}`, post: `/admin/posts/${doc.id}`, lab: `/admin/labs/${doc.id}` }[doc.type]
+    : null;
+  const lab = doc.type === "lab";
   const name = doc.title || doc.slug;
 
   return (
@@ -91,7 +94,8 @@ function DocumentChanges({ doc, linked }: { doc: ReportDocument; linked: boolean
           {doc.chapter ? ` · ${doc.chapter.title}` : ""}
         </span>
       </p>
-      {changed.length === 0 ? <p>{t("noChanges")}</p> : null}
+      {lab ? <LabFields doc={doc} /> : null}
+      {!lab && changed.length === 0 ? <p>{t("noChanges")}</p> : null}
       <ul className="flex flex-col gap-1">
         {changed.map((c) => (
           <li key={`${c.change}-${c.uuid}`} className="flex flex-wrap items-baseline gap-2">
@@ -110,6 +114,37 @@ function DocumentChanges({ doc, linked }: { doc: ReportDocument; linked: boolean
       </ul>
       {kept > 0 ? <p className="text-muted">{t("kept", { count: kept })}</p> : null}
     </section>
+  );
+}
+
+/**
+ * What a lab package sets or changes, by field name: the scenario and the solutions hold answers, so
+ * their contents are never printed. A change that would restart attempts says so (D75).
+ */
+function LabFields({ doc }: { doc: ReportDocument }) {
+  const t = useTranslations("content.packages");
+  const fields = doc.fields ?? [];
+  return (
+    <>
+      {fields.length === 0 ? <p>{t("noChanges")}</p> : null}
+      <ul className="flex flex-col gap-1">
+        {fields.map((f) => (
+          <li key={f.field} className="flex flex-wrap items-baseline gap-2">
+            <span
+              className={cn(
+                "rounded-chip border px-1.5 text-xs font-medium",
+                f.change === "added" ? CHANGE_STYLE.added : CHANGE_STYLE.replaced,
+              )}
+            >
+              {t(`fieldChange.${f.change}`)}
+            </span>
+            <span className="text-ink">{t(`labFields.${f.field}`)}</span>
+          </li>
+        ))}
+      </ul>
+      {doc.breaking ? <Alert tone="info">{t("labBreaking")}</Alert> : null}
+      <p className="text-muted">{t("labDraftOnly")}</p>
+    </>
   );
 }
 

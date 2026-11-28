@@ -156,7 +156,10 @@ test.describe("lab management", () => {
     // Reading it again (a reload) does not use it up; dismissing it does, for good.
     await learner.reload();
     await expect(learner.getByText(/so it started over/)).toBeVisible();
+    // The dismissal is a request that a reload would cancel, so wait for the server to have it before reloading.
+    const seen = learner.waitForResponse((r) => r.url().includes("/notice-seen"));
     await learner.getByRole("button", { name: "Dismiss" }).click();
+    await seen;
     await expect(learner.getByText(/so it started over/)).toHaveCount(0);
     await learner.reload();
     await expect(learner.locator("#lab-command")).toBeVisible();

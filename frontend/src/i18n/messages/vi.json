@@ -1228,11 +1228,13 @@
       "copied": "Đã sao chép. Hãy dán lại cho chatbot.",
       "newDocument": {
         "lesson": "Bài học mới (nháp)",
-        "post": "Bài viết mới (nháp)"
+        "post": "Bài viết mới (nháp)",
+        "lab": "Lab mới (bản nháp)"
       },
       "existingDocument": {
         "lesson": "Bản nháp bài học",
-        "post": "Bản nháp bài viết"
+        "post": "Bản nháp bài viết",
+        "lab": "Bản nháp lab"
       },
       "noChanges": "Không có thay đổi mục nào.",
       "kept": "{count} mục không đổi",
@@ -1277,7 +1279,25 @@
       "moreErrors": "…và {count} lỗi khác. Hãy sửa các lỗi trên trước; kiểm tra lại sẽ liệt kê phần còn lại.",
       "exportOverview": "Xuất tổng quan khóa học",
       "overviewJson": "dạng JSON",
-      "downloadGuide": "Tải hướng dẫn cho AI"
+      "downloadGuide": "Tải hướng dẫn cho AI",
+      "fieldChange": {
+        "added": "Đặt",
+        "changed": "Đã đổi"
+      },
+      "labFields": {
+        "title": "Tiêu đề",
+        "summary": "Tóm tắt",
+        "briefing": "Bối cảnh",
+        "domain": "Lĩnh vực",
+        "lesson": "Liên kết bài học",
+        "engine": "Bộ máy",
+        "difficulty": "Độ khó",
+        "estimated_minutes": "Thời gian ước tính",
+        "scenario": "Kịch bản",
+        "solutions": "Lời giải tham chiếu và mồi nhử"
+      },
+      "labBreaking": "Phát hành bản nháp này sẽ thay đổi nền tảng của tiến độ người học: các lượt làm đang dở sẽ bắt đầu lại, và bạn xác nhận điều đó khi phát hành.",
+      "labDraftOnly": "Nhập chỉ ghi một bản nháp. Các lời giải tham chiếu đã được chạy lại và hoàn thành lab; không có gì phát hành cho đến khi bạn phát hành."
     }
   },
   "assessment": {
@@ -2350,6 +2370,18 @@
         "remove": "Xóa gói tin {number}",
         "add": "Thêm gói tin"
       }
+    },
+    "package": {
+      "downloadGuide": "Tải hướng dẫn AI cho lab",
+      "import": "Nhập gói lab",
+      "export": "Xuất gói",
+      "close": "Đóng",
+      "exportTitle": "Xuất lab này thành một gói",
+      "exportIntro": "Gói là một tệp JSON chứa toàn bộ lab. Hãy đưa nó cho chatbot cùng hướng dẫn AI cho lab để chỉnh sửa, rồi nhập kết quả: nó vào bản nháp, không bao giờ phát hành ngay.",
+      "exportAnswers": "Gói chứa kịch bản và các lời giải tham chiếu, tức là đáp án. Hãy giữ riêng tư và đừng chia sẻ cho người học.",
+      "exportGuide": "Chatbot cũng cần hướng dẫn AI cho lab. Nó tách khỏi hướng dẫn bài học và bài viết, nên chỉ chứa những gì một lab cần.",
+      "downloadPackage": "Tải gói về",
+      "exportUnsaved": "Bạn có thay đổi chưa lưu: gói chứa bản nháp đã lưu gần nhất, không phải nội dung trên màn hình."
     }
   }
 }

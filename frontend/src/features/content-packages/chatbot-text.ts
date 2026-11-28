@@ -12,7 +12,9 @@ export const MAX_ERROR_LINES = 100;
  * Always English, whatever the interface language: it is read by the chatbot, which writes the
  * content in English (O2).
  */
-export function chatbotErrorText(report: Pick<PackageReport, "errors" | "more_errors">): string {
+export function chatbotErrorText(
+  report: Pick<PackageReport, "errors" | "more_errors"> & { kind?: string | null },
+): string {
   const all = Object.entries(report.errors).flatMap(([path, messages]) =>
     messages.map((message) => `- ${path}: ${message}`),
   );
@@ -22,13 +24,18 @@ export function chatbotErrorText(report: Pick<PackageReport, "errors" | "more_er
   const total = lines.length + more;
   const count = total === 1 ? "1 error" : `${total} errors`;
 
+  // A lab package is written from its own guide and has no uuids or keys (D81).
+  const lab = report.kind === "lab";
+
   return [
-    `CyberCompass content package (format "${PACKAGE_FORMAT}", version ${PACKAGE_VERSION}): ${count}.`,
+    `CyberCompass ${lab ? "lab" : "content"} package (format "${PACKAGE_FORMAT}", version ${PACKAGE_VERSION}): ${count}.`,
     ...lines,
     ...(more > 0
       ? [`…and ${more} more ${more === 1 ? "error" : "errors"}. Fix these first; checking again will list the rest.`]
       : []),
     "",
-    "Fix only these errors, keep every uuid and key unchanged, and return the complete package as a single JSON document.",
+    lab
+      ? "Fix only these errors, following the AI lab authoring guide (LAB_AUTHORING_GUIDE.md): keep the slug, every id and everything else unchanged, make sure at least one reference solution completes every task and no decoy does, and return the complete package as a single JSON document."
+      : "Fix only these errors, keep every uuid and key unchanged, and return the complete package as a single JSON document.",
   ].join("\n");
 }

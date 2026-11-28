@@ -24,6 +24,11 @@ final class FirewallRulesEngine implements LabEngine
         return 'firewall-rules';
     }
 
+    public function description(): string
+    {
+        return "An ordered firewall rule list and a default policy on one server. The learner adds, removes and moves rules and tests packets. Tasks are `traffic` checkpoints: test packets that must get the right verdict. Good for access control and network hardening.\n\nActions a solution or decoy sends:\n- `{\"type\": \"add_rule\", \"rule\": {\"action\": \"deny\", \"proto\": \"tcp\", \"port\": 22, \"source\": \"any\"}, \"position\": 0}` (`position` optional)\n- `{\"type\": \"remove_rule\", \"index\": 0}`\n- `{\"type\": \"move_rule\", \"from\": 1, \"to\": 0}`\n- `{\"type\": \"set_default\", \"policy\": \"deny\"}`\n- `{\"type\": \"test\", \"packet\": {\"proto\": \"tcp\", \"port\": 22, \"source\": \"203.0.113.9\"}}`\n- `{\"type\": \"answer\", \"checkpoint\": \"id\", \"value\": \"text\"}` answers an `answer` checkpoint.\n- `{\"type\": \"conclude\", \"checkpoint\": \"id\", \"option\": \"option-id\", \"cited\": [\"evidence-id\"]}` answers a `conclusion` checkpoint.";
+    }
+
     public function checkpointKinds(): array
     {
         return ['traffic'];

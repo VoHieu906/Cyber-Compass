@@ -4,11 +4,14 @@ namespace App\Modules\Content\Packages;
 
 use App\Enums\LessonStatus;
 use App\Models\Course;
+use App\Models\Lab;
 use App\Models\Lesson;
 use App\Models\Post;
 use App\Modules\Blog\Services\PostWorkingCopy;
 use App\Modules\Content\Services\ContentImporter;
 use App\Modules\Content\Services\LessonWorkingCopy;
+use App\Modules\Labs\Services\LabDefinition;
+use App\Modules\Labs\Services\LabWorkingCopy;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -21,6 +24,7 @@ final class PackageExporter
     public function __construct(
         private readonly LessonWorkingCopy $lessonCopy,
         private readonly PostWorkingCopy $postCopy,
+        private readonly LabWorkingCopy $labCopy,
     ) {}
 
     /** @param  ?list<string>  $keys  only these sections (keys or uuids), as replace operations */
@@ -78,6 +82,18 @@ final class PackageExporter
             'cover' => $copy['cover'],
             'sections' => self::withoutUuids($sections),
         ]]);
+    }
+
+    /**
+     * A lab's working copy as one whole document (D81): its slug and every field of its definition,
+     * the scenario and the solutions included, because a package that leaves them out cannot be
+     * checked or played. It holds answers: it is an admin download, never a learner one.
+     */
+    public function lab(Lab $lab): array
+    {
+        $def = $this->labCopy->current($lab);
+
+        return self::envelope('lab', [], ['lab_fingerprint' => LabDefinition::fingerprint($def)], ['document' => ['slug' => $lab->slug, ...$def]]);
     }
 
     /** Every lesson of a course that is not archived, in course order, each with its chapter title. */

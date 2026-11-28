@@ -26,6 +26,11 @@ final class EvidenceReviewEngine implements LabEngine
         return 'evidence-review';
     }
 
+    public function description(): string
+    {
+        return "Read evidence and mark the lines that matter: a message's raw headers and what the mail client displays, a log, or code with numbered lines. Indicators say which lines are the evidence and why; each artifact has a cap on marks so marking everything fails; a `conclusion` asks for a verdict that cites marked lines. Tasks are `findings`. Good for email and log analysis and code review.\n\nActions a solution or decoy sends:\n- `{\"type\": \"mark\", \"artifact\": \"message\", \"view\": \"raw\", \"line\": 4, \"on\": true}` marks (or, with `\"on\": false`, unmarks) line 4 of a view. Lines count from 1.\n- `{\"type\": \"answer\", \"checkpoint\": \"id\", \"value\": \"text\"}` answers an `answer` checkpoint.\n- `{\"type\": \"conclude\", \"checkpoint\": \"id\", \"option\": \"option-id\", \"cited\": [\"evidence-id\"]}` answers a `conclusion` checkpoint.";
+    }
+
     public function checkpointKinds(): array
     {
         return ['findings'];

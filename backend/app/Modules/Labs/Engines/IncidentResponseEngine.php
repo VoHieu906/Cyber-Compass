@@ -28,6 +28,11 @@ final class IncidentResponseEngine implements LabEngine
         return 'incident-response';
     }
 
+    public function description(): string
+    {
+        return "A technical incident as a state machine. Visible variables (host isolated, evidence preserved, attacker access, services up) change as the learner takes technical actions; each action shows its effect and the attacker's next move. Tasks are `outcome` checkpoints on the state, so several orders can pass, and a choice that makes a task impossible is a dead end the learner is told about. Good for containment, evidence handling and recovery.\n\nActions a solution or decoy sends:\n- `{\"type\": \"choose\", \"choice\": \"isolate-port\"}` takes a choice that is open in the current state.\n- `{\"type\": \"answer\", \"checkpoint\": \"id\", \"value\": \"text\"}` answers an `answer` checkpoint.\n- `{\"type\": \"conclude\", \"checkpoint\": \"id\", \"option\": \"option-id\", \"cited\": [\"evidence-id\"]}` answers a `conclusion` checkpoint.";
+    }
+
     public function checkpointKinds(): array
     {
         return ['outcome'];

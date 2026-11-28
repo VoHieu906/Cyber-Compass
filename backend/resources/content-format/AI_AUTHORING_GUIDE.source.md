@@ -42,6 +42,10 @@ Every package is a JSON object with this envelope:
 | `post` | A whole blog post | `document` |
 | `course` | Several lessons at once, only in a zip bundle | `target.course`, `documents: [{ "chapter", "document" }]` |
 
+The envelope fields:
+
+<!-- shared: envelope-fields -->
+
 ### Sections
 
 Every section has the same shape, whatever its block type:
@@ -275,20 +279,19 @@ Use 3D when space or movement is the lesson: a packet crossing devices, layers a
 
 When the package has images, or long prose and code that are hard to escape inside JSON, the administrator may ask for a **zip bundle** (`.ccpkg.zip`) instead:
 
-- `manifest.json` at the root holds the envelope.
-- Anywhere in it, `{ "$file": "texts/why-layers.md" }` is replaced by the text of that file (UTF-8). A `.json` file is read as a JSON value instead, which lets a course bundle keep one file per lesson: `{ "chapter": 2, "document": { "$file": "lessons/arp.json" } }`.
+<!-- shared: zip -->
+- A `.json` file can also hold a whole lesson, which lets a course bundle keep one file per lesson: `{ "chapter": 2, "document": { "$file": "lessons/arp.json" } }`.
 - An image is `{ "file": "media/osi-layers.png", "alt": "What the image shows" }` wherever a block expects an image (a `media` block's `media`, a post's `cover`). PNG, JPEG, WebP or GIF; alt text is required.
-- Paths are relative, use forward slashes and stay inside the bundle.
 
 Without a zip, write everything inline in the JSON.
 
 ## 6. JSON pitfalls
 
-- Escape every double quote inside a string as `\"` and every backslash as `\\` (Windows paths, regular expressions).
-- A line break inside a string is `\n`; a real line break is invalid JSON. Code blocks and multi-paragraph prose need `\n` between lines, and `\n\n` between paragraphs.
-- No trailing commas, no comments, no single quotes.
-- Markdown in text is limited: `**bold**`, `` `code` ``, `[label](https://…)`, `- ` bullets, `1. ` lists. No HTML.
-- Use plain characters: straight quotes in code, real Unicode in prose (é, ü) rather than HTML entities.
+<!-- shared: json-pitfalls -->
+
+### When the platform refuses a package
+
+<!-- shared: errors -->
 
 <!-- generated: limits -->
 

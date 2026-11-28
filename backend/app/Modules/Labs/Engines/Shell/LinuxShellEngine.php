@@ -36,6 +36,11 @@ final class LinuxShellEngine implements LabEngine
         return 'linux-shell';
     }
 
+    public function description(): string
+    {
+        return "A Linux command line over a virtual file system. The learner reads files and logs with `ls`, `cd`, `cat`, `grep`, `head`, `tail`, `wc`, `sort`, `uniq`, `cut`, `find` and simple pipes; nothing runs for real. Good for log analysis and file investigation. Tasks are `read` (a file was opened) or typed answers.\n\nActions a solution or decoy sends:\n- `{\"type\": \"command\", \"command\": \"cat notes.txt\"}` runs one command (at most 500 characters, at most 5 pipe stages).\n- `{\"type\": \"answer\", \"checkpoint\": \"id\", \"value\": \"text\"}` answers an `answer` checkpoint.\n- `{\"type\": \"conclude\", \"checkpoint\": \"id\", \"option\": \"option-id\", \"cited\": [\"evidence-id\"]}` answers a `conclusion` checkpoint.";
+    }
+
     public function checkpointKinds(): array
     {
         return ['read'];

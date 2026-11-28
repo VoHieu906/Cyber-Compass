@@ -1228,11 +1228,13 @@
       "copied": "Copied. Paste it back to the chatbot.",
       "newDocument": {
         "lesson": "New lesson (draft)",
-        "post": "New post (draft)"
+        "post": "New post (draft)",
+        "lab": "New lab (draft)"
       },
       "existingDocument": {
         "lesson": "Lesson draft",
-        "post": "Post draft"
+        "post": "Post draft",
+        "lab": "Lab draft"
       },
       "noChanges": "No section changes.",
       "kept": "{count, plural, one {# section unchanged} other {# sections unchanged}}",
@@ -1277,7 +1279,25 @@
       "moreErrors": "…and {count, plural, one {# more error} other {# more errors}}. Fix these first; checking again lists the rest.",
       "exportOverview": "Export course overview",
       "overviewJson": "as JSON",
-      "downloadGuide": "Download AI guide"
+      "downloadGuide": "Download AI guide",
+      "fieldChange": {
+        "added": "Set",
+        "changed": "Changed"
+      },
+      "labFields": {
+        "title": "Title",
+        "summary": "Summary",
+        "briefing": "Briefing",
+        "domain": "Domain",
+        "lesson": "Lesson link",
+        "engine": "Engine",
+        "difficulty": "Difficulty",
+        "estimated_minutes": "Estimated time",
+        "scenario": "Scenario",
+        "solutions": "Reference solutions and decoys"
+      },
+      "labBreaking": "Publishing this draft would change what a learner's progress was built from: attempts in progress start over, and you confirm that when you publish.",
+      "labDraftOnly": "Importing writes a draft. The reference solutions were replayed and complete the lab; nothing goes live until you publish."
     }
   },
   "assessment": {
@@ -2350,6 +2370,18 @@
         "remove": "Remove packet {number}",
         "add": "Add a packet"
       }
+    },
+    "package": {
+      "downloadGuide": "Download AI lab guide",
+      "import": "Import a lab package",
+      "export": "Export package",
+      "close": "Close",
+      "exportTitle": "Export this lab as a package",
+      "exportIntro": "A package is one JSON file with the whole lab. Give it to a chatbot with the AI lab guide to change the lab, then import the result: it lands in a draft, never live.",
+      "exportAnswers": "The package holds the scenario and the reference solutions, which are the answers. Keep it private and never share it with learners.",
+      "exportGuide": "The chatbot also needs the AI lab guide. It is separate from the lesson and post guide, so it holds only what a lab needs.",
+      "downloadPackage": "Download the package",
+      "exportUnsaved": "You have unsaved changes: the package holds the last saved draft, not what is on screen."
     }
   }
 }

@@ -24,6 +24,8 @@ Route::middleware(['auth:sanctum', EnsureAdmin::class, 'throttle:admin'])->prefi
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
         Route::put('order', 'order')->name('order');
+        Route::get('guide', 'guide')->name('guide');
+        Route::get('{lab:id}/package', 'package')->whereNumber('lab')->name('package');
         Route::get('{lab:id}', 'show')->whereNumber('lab')->name('show');
         Route::put('{lab:id}/draft', 'saveDraft')->whereNumber('lab')->name('draft.save');
         Route::delete('{lab:id}/draft', 'discardDraft')->whereNumber('lab')->name('draft.discard');

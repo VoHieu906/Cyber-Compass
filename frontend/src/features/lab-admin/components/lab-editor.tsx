@@ -30,6 +30,7 @@ import type { AdminLab, CheckReport, Impact, LabDefinition, PathMessages } from 
 import { CheckpointsPanel } from "./checkpoints-panel";
 import { DetailsPanel } from "./details-panel";
 import { HistoryPanel } from "./history-panel";
+import { LabExport } from "./lab-package";
 import { PathList } from "./parts";
 import { PreviewPanel } from "./preview-panel";
 import { ScenarioPanel } from "./scenario-panel";
@@ -75,6 +76,7 @@ export function LabEditor({ id }: { id: number }) {
 function Editor({ lab }: { lab: AdminLab }) {
   const t = useTranslations("labAdmin.editor");
   const tTabs = useTranslations("labAdmin.tabs");
+  const tPackage = useTranslations("labAdmin.package");
   const tc = useTranslations("common");
   const errorMessage = useErrorMessage();
   const engines = useAdminLabs().data?.meta.engines;
@@ -259,6 +261,7 @@ function Editor({ lab }: { lab: AdminLab }) {
                 {t("discard")}
               </Button>
             ) : null}
+            <LabExport id={lab.id} blockedReason={dirty ? tPackage("exportUnsaved") : null} />
             <Button
               variant="ghost"
               loading={archive.isPending}

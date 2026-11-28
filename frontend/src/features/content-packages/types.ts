@@ -11,7 +11,7 @@ export type SectionChange = {
 };
 
 export type ReportDocument = {
-  type: "lesson" | "post";
+  type: "lesson" | "post" | "lab";
   slug: string;
   title: string;
   id: number | null;
@@ -20,6 +20,9 @@ export type ReportDocument = {
   lock_version: number;
   fingerprint: string | null;
   changes: SectionChange[];
+  /** A lab (D81) lists the fields it sets or changes, by name (values hold answers), and whether publishing it would restart attempts. */
+  fields?: { field: string; change: "added" | "changed" }[];
+  breaking?: boolean;
 };
 
 /** The preview of an import: errors by place in the package, warnings, and what changes per document. */

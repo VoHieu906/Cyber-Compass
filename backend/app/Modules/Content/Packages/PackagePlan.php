@@ -21,7 +21,9 @@ final class PackagePlan
     public array $warnings = [];
 
     /**
-     * @var list<array{type: string, slug: string, title: string, id: ?int, is_new: bool, chapter: ?array{id: int, title: string}, lock_version: int, fingerprint: ?string, snapshot: ?array, changes: list<array{change: string, key: string, uuid: string, type: string, heading: ?string}>, model: mixed}>
+     * A lesson or post lists its section `changes`; a lab (D81) lists the `fields` it sets or changes, by name, and whether publishing it would be `breaking` (restart attempts).
+     *
+     * @var list<array{type: string, slug: string, title: string, id: ?int, is_new: bool, chapter: ?array{id: int, title: string}, lock_version: int, fingerprint: ?string, snapshot: ?array, changes: list<array{change: string, key: string, uuid: string, type: string, heading: ?string}>, fields?: list<array{field: string, change: string}>, breaking?: bool, model: mixed}>
      */
     public array $documents = [];
 

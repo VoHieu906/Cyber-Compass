@@ -66,3 +66,18 @@ describe("polling", () => {
     expect(isStalled("ready", since, since + 10 * POLL.stalledMs)).toBe(false);
   });
 });
+
+describe("chatbotErrorText for a lab package (D81)", () => {
+  it("says it is a lab, points at the lab guide and does not ask for uuids and keys", () => {
+    const text = chatbotErrorText({
+      kind: "lab",
+      errors: { "document.solutions.solutions.0": ["This solution does not complete the lab."] },
+    });
+
+    expect(text.split("\n")[0]).toBe('CyberCompass lab package (format "cybercompass.content", version 1): 1 error.');
+    expect(text).toContain("- document.solutions.solutions.0: This solution does not complete the lab.");
+    expect(text).toContain("AI lab authoring guide (LAB_AUTHORING_GUIDE.md)");
+    expect(text).toContain("at least one reference solution completes every task and no decoy does");
+    expect(text).not.toContain("uuid");
+  });
+});

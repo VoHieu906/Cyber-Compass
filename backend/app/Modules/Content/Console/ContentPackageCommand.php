@@ -4,6 +4,7 @@ namespace App\Modules\Content\Console;
 
 use App\Enums\UserRole;
 use App\Models\Course;
+use App\Models\Lab;
 use App\Models\Lesson;
 use App\Models\Post;
 use App\Models\User;
@@ -24,6 +25,7 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  *   content:package import <file> --as=<admin email>   writes the drafts (never publishes)
  *   content:package export --lesson=<slug> [--sections=a,b] [--out=<file>]
  *   content:package export --post=<slug> [--sections=a,b] [--out=<file>]
+ *   content:package export --lab=<slug> [--out=<file>]   a whole lab, answers included (D81)
  *   content:package overview --course=<slug> [--json] [--out=<file>]   what a chatbot reads first (D71)
  */
 final class ContentPackageCommand extends Command
@@ -34,6 +36,7 @@ final class ContentPackageCommand extends Command
         {--as= : Email of the admin the import is recorded for}
         {--lesson= : Lesson slug to export}
         {--post= : Post slug to export}
+        {--lab= : Lab slug to export}
         {--sections= : Export only these section keys (comma separated), as replace operations}
         {--course= : Course slug for the overview}
         {--json : The overview as JSON instead of Markdown}
@@ -117,8 +120,11 @@ final class ContentPackageCommand extends Command
             } elseif ($slug = $this->option('post')) {
                 $post = Post::query()->where('slug', $slug)->first();
                 $envelope = $post ? $exporter->post($post, $keys) : null;
+            } elseif ($slug = $this->option('lab')) {
+                $lab = Lab::query()->where('slug', $slug)->first();
+                $envelope = $lab ? $exporter->lab($lab) : null;
             } else {
-                return $this->refuse('Export needs --lesson=<slug> or --post=<slug>.');
+                return $this->refuse('Export needs --lesson=<slug>, --post=<slug> or --lab=<slug>.');
             }
         } catch (ValidationException $e) {
             return $this->errors($e->errors());

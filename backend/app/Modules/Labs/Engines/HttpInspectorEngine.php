@@ -32,6 +32,11 @@ final class HttpInspectorEngine implements LabEngine
         return 'http-inspector';
     }
 
+    public function description(): string
+    {
+        return "A simulated web application. The learner reads recorded exchanges and sends their own requests, answered from the scenario's routes (never the network). Tasks are `request` (a route answered with success) or typed answers. Good for sessions, cookies, headers and access control flaws.\n\nActions a solution or decoy sends:\n- `{\"type\": \"send\", \"request\": {\"method\": \"GET\", \"path\": \"/api/orders/1002\", \"cookies\": {\"session\": \"value\"}}}` (`headers` and `body` optional).\n- `{\"type\": \"answer\", \"checkpoint\": \"id\", \"value\": \"text\"}` answers an `answer` checkpoint.\n- `{\"type\": \"conclude\", \"checkpoint\": \"id\", \"option\": \"option-id\", \"cited\": [\"evidence-id\"]}` answers a `conclusion` checkpoint.";
+    }
+
     public function checkpointKinds(): array
     {
         return ['request'];

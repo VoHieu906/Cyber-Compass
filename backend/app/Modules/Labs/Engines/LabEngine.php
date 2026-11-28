@@ -15,6 +15,9 @@ interface LabEngine
 {
     public function key(): string;
 
+    /** What the engine simulates and what a lab on it is about, for the AI lab guide (D81): a few sentences, plain Markdown. */
+    public function description(): string;
+
     /**
      * What a JSON Schema cannot say about a scenario that already fits its schema (D76): references
      * between its parts, address syntax, size budgets. Messages keyed by path inside the scenario

@@ -130,7 +130,8 @@ const previewLab: LabDetail = {
     version: 1,
     state: { cwd: "/home/learner", prompt: "learner@lab-01:~$", history: [] },
     completed_at: null,
-    restarted: false, debrief: null,
+    restarted: false,
+    debrief: null,
   },
 };
 
@@ -287,5 +288,36 @@ describe("running the solutions", () => {
     expect(await screen.findByText("Something does not work. See the entries below.")).toBeInTheDocument();
     expect(screen.getByText(/Does not work/)).toBeInTheDocument();
     expect(screen.getAllByText(/This solution does not complete the lab/).length).toBeGreaterThan(0);
+  });
+});
+
+describe("lab packages (D81)", () => {
+  it("offers the AI lab guide as its own download and the import of a package on the list", async () => {
+    mocks.fetchAdminLabs.mockResolvedValue(index);
+    const user = userEvent.setup();
+    renderWithProviders(<LabsAdminView />);
+
+    const guide = await screen.findByRole("link", { name: "Download AI lab guide" });
+    expect(guide.getAttribute("href")).toMatch(/\/api\/v1\/admin\/content\/labs\/guide$/);
+    await user.click(screen.getByRole("button", { name: "Import a lab package" }));
+    expect(await screen.findByRole("dialog", { name: /Import/ })).toBeInTheDocument();
+  });
+
+  it("exports a lab as a package, says it holds answers and points to the lab guide", async () => {
+    mocks.fetchAdminLab.mockResolvedValue(lab);
+    const user = userEvent.setup();
+    renderWithProviders(<LabEditor id={7} />);
+
+    await user.click(await screen.findByRole("button", { name: "Export package" }));
+    const dialog = await screen.findByRole("dialog", { name: "Export this lab as a package" });
+    expect(
+      within(dialog).getByText(/holds the scenario and the reference solutions, which are the answers/),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Download the package" }).getAttribute("href")).toMatch(
+      /\/labs\/7\/package$/,
+    );
+    expect(within(dialog).getByRole("link", { name: "Download AI lab guide" }).getAttribute("href")).toMatch(
+      /\/labs\/guide$/,
+    );
   });
 });

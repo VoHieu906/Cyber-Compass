@@ -33,6 +33,12 @@ export const exportDownloadUrl = (id: number) => api.get<{ url: string }>(`${bas
 export const courseOverviewUrl = (courseId: number, format: "md" | "json" = "md") =>
   `${env.apiUrl}${base}/courses/${courseId}/overview${format === "json" ? "?format=json" : ""}`;
 
+/** The AI lab authoring guide shipped with this release (D81): its own guide, apart from the lesson and post one. */
+export const labGuideUrl = () => `${env.apiUrl}${base}/labs/guide`;
+
+/** A lab's working copy as a .ccpkg.json download (D81). It holds the scenario and the solutions: answers. */
+export const labPackageUrl = (id: number) => `${env.apiUrl}${base}/labs/${id}/package`;
+
 /** The AI authoring guide shipped with this release. */
 export const aiGuideUrl = () => `${env.apiUrl}${base}/packages/guide`;
 

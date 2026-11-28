@@ -25,11 +25,16 @@ final class LabLifecycle
         private readonly AuditLogger $audit,
     ) {}
 
-    /** A new lab starts as an unpublished draft holding the engine's starter scenario and solutions. */
-    public function create(User $actor, string $slug, string $engine, string $title, string $domain): Lab
+    /**
+     * A new lab starts as an unpublished draft: from the engine's starter scenario and solutions, or
+     * (a package, D81) from a whole definition that the package planner already checked.
+     *
+     * @param  ?array<string, mixed>  $definition
+     */
+    public function create(User $actor, string $slug, string $engine, string $title, string $domain, ?array $definition = null): Lab
     {
         $starter = $this->scenarios->starter($engine);
-        $def = $this->copies->validate([
+        $def = $this->copies->validate($definition ?? [
             'title' => $title,
             'summary' => 'Describe the lab in one or two sentences.',
             'briefing' => "Tell the learner the situation and what to find or fix.\n\nEverything here is simulated.",

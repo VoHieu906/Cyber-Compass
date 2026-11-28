@@ -14,6 +14,7 @@ use App\Modules\Content\Documents\WorkingCopy;
 use App\Modules\Content\Services\ContentFileMedia;
 use App\Modules\Content\Services\ContentImporter;
 use App\Modules\Content\Services\LessonWorkingCopy;
+use App\Modules\Labs\Services\LabPackagePlanner;
 use App\Modules\Learning\Services\ExerciseReferences;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -36,7 +37,7 @@ final class PackagePlanner
 
     public const VERSION = 1;
 
-    public const KINDS = ['lesson', 'lesson-sections', 'post', 'post-sections', 'course'];
+    public const KINDS = ['lesson', 'lesson-sections', 'post', 'post-sections', 'course', 'lab'];
 
     public const OPERATIONS = ['append', 'insert_after', 'insert_before', 'replace', 'remove'];
 
@@ -60,6 +61,13 @@ final class PackagePlanner
         $plan = new PackagePlan(is_string($kind) ? $kind : '?', is_string($envelope['generator'] ?? null) ? Str::limit($envelope['generator'], 200) : null, app(ContentFileMedia::class));
 
         if (! $this->checkEnvelope($envelope, $root, $plan)) {
+            return $plan;
+        }
+
+        // A lab is a whole document with its own rules and its own validator (D81).
+        if ($envelope['kind'] === 'lab') {
+            app(LabPackagePlanner::class)->plan($envelope, $plan);
+
             return $plan;
         }
 

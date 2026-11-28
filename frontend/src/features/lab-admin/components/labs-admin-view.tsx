@@ -16,6 +16,7 @@ import { ApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { useAdminLabs, useArchiveLab, useCreateLab, useOrderLabs } from "../hooks";
 import type { DomainInfo, EngineInfo, LabRow } from "../types";
+import { LabGuideLink, LabImport } from "./lab-package";
 
 /** Admin → Labs (F7): every lab with its status, who owns it (a content file or the database), and the order learners see. */
 export function LabsAdminView() {
@@ -36,10 +37,14 @@ export function LabsAdminView() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <h1 className="text-[length:var(--text-2xl)]">{t("title")}</h1>
-        <Button onClick={() => setCreating(true)} disabled={!labs.data}>
-          <FilePlus aria-hidden />
-          {t("new")}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <LabGuideLink />
+          <LabImport />
+          <Button onClick={() => setCreating(true)} disabled={!labs.data}>
+            <FilePlus aria-hidden />
+            {t("new")}
+          </Button>
+        </div>
       </div>
       <p className="max-w-[48rem] text-sm">{t("intro")}</p>
 
