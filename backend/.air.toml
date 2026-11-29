@@ -1,0 +1,23 @@
+# Development reload (air): rebuild and restart `serve` when Go, SQL, YAML or JSON files change.
+# Polling, because Docker Desktop's bind mounts on Windows and macOS drop file events.
+root = "."
+tmp_dir = "/tmp/air"
+
+[build]
+cmd = "go build -o /tmp/air/cybercompass ./cmd/cybercompass"
+entrypoint = ["/tmp/air/cybercompass", "serve"]
+include_ext = ["go", "sql", "yaml", "json"]
+exclude_dir = ["tmp", "testdata"]
+exclude_regex = ['_test[.]go$']
+poll = true
+poll_interval = 1000
+delay = 500
+kill_delay = "5s"
+send_interrupt = true
+stop_on_error = true
+
+[log]
+time = false
+
+[misc]
+clean_on_exit = true

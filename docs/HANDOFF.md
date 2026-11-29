@@ -2,8 +2,10 @@
 
 Where the project stands and what the next phase needs to know. This page only points to the docs that hold the detail. Start with the reading order in the root [CLAUDE.md](../CLAUDE.md).
 
-## Current state (2026-11-24)
+## Current state (2026-11-29)
 
+- **F8, the backend migration to Go, is in progress: Phase 0 (foundation) is done** (D82 to D89, [go-migration-plan.md](migration/go-migration-plan.md), roadmap F8). `backend/` is now Go; the Laravel backend lives on `main-php` (worktree `../Cyber-Compass-php`), untouched, as the reference and the working fallback. **Until Phase 12, `main` is partly broken by design:** the Go API serves only `/up` and `/api/v1/health`; every other feature returns with its phase, and only the Playwright specs in `frontend/e2e/phase-specs.txt` are expected to pass. Next: Phase 1 (content conversion to YAML, block and map validation, the importer), after the owner reviews Phase 0.
+- **F8 conventions the next phases depend on:** start every endpoint in `internal/<module>/openapi.yaml`, then `go generate ./...` (oapi-codegen, the bundle) and `npm run api:types`; modules never import each other (`internal/app/archtest`); errors are `*httpx.Problem` with issue codes the frontend words through `useIssueText` (`errors.issues.*`); the shared JSON contracts are in `backend/contracts/`; Go tests get a database per package (`testkit.NewDB`). The development database was recreated with the Go schema; a dump of the Laravel one is in `../cybercompass-backups/`.
 - **The initial build (v1), Phases 1 to 7, is complete.** Phase 7 closed with Parts A to G: the E2E suite, CI, the security review ([SECURITY_REVIEW.md](SECURITY_REVIEW.md)), performance ([PERFORMANCE.md](PERFORMANCE.md)), the responsive, accessibility and Hallmark sweep, the production build and the AWS guide and templates ([DEPLOYMENT_AWS.md](DEPLOYMENT_AWS.md)). Phase-by-phase results: [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md).
 - **AWS work for features after v1 is deferred (D72):** F6 finishes on the development stack; what the first deployment must add is in [Deferred until first deployment](IMPLEMENTATION_ROADMAP.md#deferred-until-first-deployment) (also linked from DEPLOYMENT_AWS).
 - **Deployment is not roadmap work (D54).** The owner deploys on their own schedule with DEPLOYMENT_AWS.md and `infrastructure/aws/`. Nothing has been run against AWS yet.
@@ -16,8 +18,9 @@ Where the project stands and what the next phase needs to know. This page only p
 - **F5 (Networking exercises) is done:** graded exercises for the 14 lessons F4 added (73 questions), reviewed by an independent subagent; every networking lesson now has an exercise.
 - **Course map UI round after F4 is done** (D64, D65): the problem in a tooltip, spread edge ends and hover highlights, lines routed around every node in focus mode, and one style map for every line with an interactive legend. Details in the roadmap's F4 section.
 - **F4 (Networking Fundamentals, expanded) is done** (D61 to D63): 20 lessons in 5 chapters with three new topics, architectures and the course map, the wide-map layout, and rule-based Course map suggestions for admins.
-- **Tests:** 1159 Pest, 647 Vitest and 42 Playwright end-to-end tests, the full suite green (F7 Part F fix, 2026-11-29).
-- **Running Pest:** `php artisan test --compact`, never `--parallel`. The database user has rights only on `cybercompass` and `cybercompass_testing`, so ParaTest cannot create its per-process databases and a parallel run fails most tests. One such run (2026-11-24) also deleted `database/seeders/content`: `PostImportTest`'s cleanup removed the content root its failed setup never redirected. The test now redirects first and deletes only its own folder; if content files ever show as deleted, restore them with `git checkout -- backend/database/seeders/content` before running anything else. Pint, tsc, ESLint and Hallmark sloplint are clean, and the production build passes.
+- **Tests:** before F8: 1159 Pest, 647 Vitest and 42 Playwright end-to-end tests, all green (F7 Part F fix, 2026-11-29). After F8 Phase 0: Go tests in 9 packages and 651 Vitest green; Playwright waits for the phases that port its features.
+- **Running Go tests:** `docker compose exec api go test ./...`; packages run in parallel, each on its own database (the MySQL user has rights on `cybercompass\_test\_%`, `infrastructure/docker/mysql/init/01-test-databases.sql`; an existing MySQL volume needs that grant applied once by hand, as done on 2026-11-29).
+- **Running Pest (Laravel reference only, `main-php`):** `php artisan test --compact`, never `--parallel`. The database user has rights only on `cybercompass` and `cybercompass_testing`, so ParaTest cannot create its per-process databases and a parallel run fails most tests. One such run (2026-11-24) also deleted `database/seeders/content`: `PostImportTest`'s cleanup removed the content root its failed setup never redirected. The test now redirects first and deletes only its own folder; if content files ever show as deleted, restore them with `git checkout -- backend/database/seeders/content` before running anything else. Pint, tsc, ESLint and Hallmark sloplint are clean, and the production build passes.
 
 ## Read first
 
@@ -183,10 +186,10 @@ Where the project stands and what the next phase needs to know. This page only p
 ## Local environment
 
 - **Run the app:**
-  - PHP and MySQL run only in Docker: `docker compose up -d`.
+  - Go and MySQL run only in Docker: `docker compose up -d`; the `api` container rebuilds on change (air), and `docker compose exec api cybercompass <command>` runs the current source.
   - Next.js runs on the host: `npm run dev` in `frontend/` (D13).
-  - Commands that write files into `backend/`, such as `content:export` and Pint, need `docker compose exec -u root api …`.
-- **Demo accounts:**
+  - The Laravel reference runs as its own compose project from `../Cyber-Compass-php` (`docker compose -p cybercompass-php up -d` with other ports in an untracked `.env` there), only when recording oracle fixtures.
+- **Demo accounts** (return with `db:seed` in F8 Phase 2):
   - `demo@cybercompass.test` and `admin@cybercompass.test`.
   - Their passwords come from `DEMO_USER_PASSWORD` and `DEMO_ADMIN_PASSWORD` in `backend/.env`, which is not committed. The admin account is skipped when its variable is empty.
   - On first seed the demo learner gets a SOC Analyst goal, a submitted assessment (strengths, developing domains and gaps), one finished lesson and a roadmap. Re-seeding leaves a learner who already has a roadmap alone.

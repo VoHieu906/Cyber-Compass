@@ -3,7 +3,7 @@ import "@/lib/zod-config";
 
 /*
  * The 3D block contracts (docs/SANDBOXED_3D.md). The canonical rules are the JSON Schemas in
- * backend/app/Modules/Content/Blocks/schemas/{scene-3d,script-3d}.json (ARCHITECTURE D18);
+ * backend/contracts/blocks/schemas/{scene-3d,script-3d}.json (ARCHITECTURE D18);
  * these zod schemas mirror them and both are checked against the same fixtures.
  * Used by the editor (live validation), the sandbox frame (validated again before drawing)
  * and the learner renderer.

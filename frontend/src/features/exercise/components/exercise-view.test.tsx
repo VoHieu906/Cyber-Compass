@@ -7,10 +7,20 @@ import { renderWithProviders } from "@/test/render";
 import type { Exercise, ExerciseResult } from "../types";
 import { ExerciseView } from "./exercise-view";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/learn/osi-model/exercise" }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => "/learn/osi-model/exercise",
+}));
 const mocks = { lesson: vi.fn(), exercise: vi.fn(), submit: vi.fn() };
-vi.mock("@/features/learning/api", () => ({ fetchLesson: () => mocks.lesson(), startLesson: vi.fn(), completeLesson: vi.fn() }));
-vi.mock("../api", () => ({ fetchExercise: () => mocks.exercise(), submitExercise: (...args: unknown[]) => mocks.submit(...args) }));
+vi.mock("@/features/learning/api", () => ({
+  fetchLesson: () => mocks.lesson(),
+  startLesson: vi.fn(),
+  completeLesson: vi.fn(),
+}));
+vi.mock("../api", () => ({
+  fetchExercise: () => mocks.exercise(),
+  submitExercise: (...args: unknown[]) => mocks.submit(...args),
+}));
 
 const lesson = {
   slug: "osi-model",
@@ -24,7 +34,12 @@ const lesson = {
   chapter: { title: "Models", position: 1 },
   prerequisites: [],
   sections: [
-    { id: "sec-layers", type: "prose", heading: "The seven layers", payload: { text: "Seven layers, physical to application." } },
+    {
+      id: "sec-layers",
+      type: "prose",
+      heading: "The seven layers",
+      payload: { text: "Seven layers, physical to application." },
+    },
     { id: "sec-encap", type: "prose", heading: "Encapsulation", payload: { text: "Each layer wraps the one above." } },
   ],
   navigation: { position: 2, total: 6, previous: null, next: { slug: "tcp-ip-model", title: "The TCP/IP model" } },
@@ -42,13 +57,87 @@ const exercise: Exercise = {
   best_score: null,
   attempt_count: 0,
   questions: [
-    { id: 1, position: 1, type: "single_choice", prompt: "Which layer routes packets?", section: layers, payload: { options: [{ id: 0, label: "Network" }, { id: 1, label: "Session" }] } },
-    { id: 2, position: 2, type: "multi_choice", prompt: "Which are transport protocols?", section: layers, payload: { options: [{ id: 0, label: "TCP" }, { id: 1, label: "UDP" }, { id: 2, label: "IP" }] } },
+    {
+      id: 1,
+      position: 1,
+      type: "single_choice",
+      prompt: "Which layer routes packets?",
+      section: layers,
+      payload: {
+        options: [
+          { id: 0, label: "Network" },
+          { id: 1, label: "Session" },
+        ],
+      },
+    },
+    {
+      id: 2,
+      position: 2,
+      type: "multi_choice",
+      prompt: "Which are transport protocols?",
+      section: layers,
+      payload: {
+        options: [
+          { id: 0, label: "TCP" },
+          { id: 1, label: "UDP" },
+          { id: 2, label: "IP" },
+        ],
+      },
+    },
     { id: 3, position: 3, type: "true_false", prompt: "There are seven layers.", section: layers, payload: {} },
-    { id: 4, position: 4, type: "fill_blank", prompt: "Name the units.", section: { id: "sec-encap", heading: "Encapsulation" }, payload: { text: "A ___ and a ___.", blanks: 2 } },
-    { id: 5, position: 5, type: "matching", prompt: "Match them.", section: layers, payload: { left: [{ id: 0, label: "HTTP" }, { id: 1, label: "IP" }], right: [{ id: 0, label: "Layer 3" }, { id: 1, label: "Layer 7" }] } },
-    { id: 6, position: 6, type: "ordering", prompt: "Order them.", section: layers, payload: { items: [{ id: 0, label: "Network" }, { id: 1, label: "Physical" }, { id: 2, label: "Data link" }] } },
-    { id: 7, position: 7, type: "scenario", prompt: "Which layer?", section: layers, payload: { scenario: "SYN packets flood a server.", options: [{ id: 0, label: "Transport" }, { id: 1, label: "Physical" }] } },
+    {
+      id: 4,
+      position: 4,
+      type: "fill_blank",
+      prompt: "Name the units.",
+      section: { id: "sec-encap", heading: "Encapsulation" },
+      payload: { text: "A ___ and a ___.", blanks: 2 },
+    },
+    {
+      id: 5,
+      position: 5,
+      type: "matching",
+      prompt: "Match them.",
+      section: layers,
+      payload: {
+        left: [
+          { id: 0, label: "HTTP" },
+          { id: 1, label: "IP" },
+        ],
+        right: [
+          { id: 0, label: "Layer 3" },
+          { id: 1, label: "Layer 7" },
+        ],
+      },
+    },
+    {
+      id: 6,
+      position: 6,
+      type: "ordering",
+      prompt: "Order them.",
+      section: layers,
+      payload: {
+        items: [
+          { id: 0, label: "Network" },
+          { id: 1, label: "Physical" },
+          { id: 2, label: "Data link" },
+        ],
+      },
+    },
+    {
+      id: 7,
+      position: 7,
+      type: "scenario",
+      prompt: "Which layer?",
+      section: layers,
+      payload: {
+        scenario: "SYN packets flood a server.",
+        options: [
+          { id: 0, label: "Transport" },
+          { id: 1, label: "Physical" },
+        ],
+      },
+    },
   ],
 };
 
@@ -64,13 +153,23 @@ const result: ExerciseResult = {
   lesson_status: "completed",
   questions: exercise.questions.map((q) =>
     q.id === 4
-      ? { ...q, response: { blanks: ["segment", "cell"] }, is_correct: false, correct_answer: { blanks: [["segment"], ["frame", "Ethernet frame"]] }, explanation: "Frames live at layer 2." }
+      ? {
+          ...q,
+          response: { blanks: ["segment", "cell"] },
+          is_correct: false,
+          correct_answer: { blanks: [["segment"], ["frame", "Ethernet frame"]] },
+          explanation: "Frames live at layer 2.",
+        }
       : { ...q, response: null, is_correct: true, correct_answer: null, explanation: "Because." },
   ),
 };
 
 function stubWide() {
-  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("min-width"), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("min-width"),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
 }
 
 describe("ExerciseView", () => {
@@ -137,7 +236,10 @@ describe("ExerciseView", () => {
 
     // The result: score, the next lesson, the wrong answer with the key, and its theory.
     expect(await screen.findByRole("heading", { name: "Passed with 86%" })).toHaveFocus();
-    expect(screen.getByRole("link", { name: /Next: The TCP\/IP model/ })).toHaveAttribute("href", "/learn/tcp-ip-model");
+    expect(screen.getByRole("link", { name: /Next: The TCP\/IP model/ })).toHaveAttribute(
+      "href",
+      "/learn/tcp-ip-model",
+    );
     const wrong = screen.getByText("Name the units.").closest("li")!;
     expect(within(wrong).getByText("Incorrect")).toBeInTheDocument();
     expect(within(wrong).getByText("frame or Ethernet frame")).toBeInTheDocument();
@@ -185,10 +287,13 @@ describe("ExerciseView", () => {
   });
 
   it("says so when the lesson has no exercise", async () => {
-    mocks.exercise.mockRejectedValue(new ApiError(404, { message: "Not found" }));
+    mocks.exercise.mockRejectedValue(new ApiError(404, { title: "Not found" }));
     renderWithProviders(<ExerciseView slug="hashing-and-passwords" />);
 
     expect(await screen.findByText("This lesson has no exercise.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Back to the lesson/ })).toHaveAttribute("href", "/learn/hashing-and-passwords");
+    expect(screen.getByRole("link", { name: /Back to the lesson/ })).toHaveAttribute(
+      "href",
+      "/learn/hashing-and-passwords",
+    );
   });
 });

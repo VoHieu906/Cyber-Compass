@@ -180,7 +180,10 @@ describe("publishing a change that restarts learners", () => {
   it("asks first with the count from the server, then sends confirm_restart", async () => {
     mocks.publishLab
       .mockRejectedValueOnce(
-        new ApiError(422, { message: "x", errors: { confirm_restart: ["This change restarts the lab."] } }),
+        new ApiError(422, {
+          title: "x",
+          issues: [{ path: "confirm_restart", code: "invalid", message: "This change restarts the lab." }],
+        }),
       )
       .mockResolvedValueOnce({ ...lab, has_draft: false });
     mocks.fetchAdminLab.mockResolvedValue({
@@ -213,7 +216,7 @@ describe("the preview", () => {
   it("says in words that it ran out, and restarts on request", async () => {
     mocks.openPreview.mockResolvedValue(previewLab);
     mocks.actInPreview.mockRejectedValue(
-      new ApiError(409, { message: "This preview changed in another tab, or the draft changed. Reload to continue." }),
+      new ApiError(409, { title: "This preview changed in another tab, or the draft changed. Reload to continue." }),
     );
     mocks.resetPreview.mockResolvedValue(previewLab);
     renderWithProviders(<LabEditor id={7} />);
@@ -242,8 +245,8 @@ describe("answers stay out of the console and the error text", () => {
     );
     mocks.saveLabDraft.mockRejectedValue(
       new ApiError(422, {
-        message: "The title is required.",
-        errors: { "scenario.checkpoints.0.answers": ["Add at least 1 items."] },
+        title: "The title is required.",
+        issues: [{ path: "scenario.checkpoints.0.answers", code: "invalid", message: "Add at least 1 items." }],
       }),
     );
     renderWithProviders(<LabEditor id={7} />);
@@ -300,8 +303,12 @@ describe("lab packages (D81)", () => {
     const guide = await screen.findByRole("link", { name: "Download AI lab guide" });
     expect(guide.getAttribute("href")).toMatch(/\/api\/v1\/admin\/content\/labs\/guide$/);
     // The overview a chatbot starts from: Markdown and JSON, no answers.
-    expect(screen.getByRole("link", { name: "Export labs overview (Markdown)" }).getAttribute("href")).toMatch(/\/admin\/content\/labs\/overview$/);
-    expect(screen.getByRole("link", { name: "Export labs overview (JSON)" }).getAttribute("href")).toMatch(/\/admin\/content\/labs\/overview\?format=json$/);
+    expect(screen.getByRole("link", { name: "Export labs overview (Markdown)" }).getAttribute("href")).toMatch(
+      /\/admin\/content\/labs\/overview$/,
+    );
+    expect(screen.getByRole("link", { name: "Export labs overview (JSON)" }).getAttribute("href")).toMatch(
+      /\/admin\/content\/labs\/overview\?format=json$/,
+    );
     await user.click(screen.getByRole("button", { name: "Import a lab package" }));
     expect(await screen.findByRole("dialog", { name: /Import/ })).toBeInTheDocument();
   });

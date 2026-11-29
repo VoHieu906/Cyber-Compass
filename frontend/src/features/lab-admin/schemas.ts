@@ -4,7 +4,7 @@ import type { Engine } from "@/features/labs/types";
 import type { PathMessages } from "./types";
 
 /*
- * zod mirrors of the engines' scenario JSON Schemas (backend/app/Modules/Labs/schemas/<engine>.json,
+ * zod mirrors of the engines' scenario JSON Schemas (backend/contracts/labs/<engine>.json,
  * D76). schemas.test.ts holds both sides to the same fixtures. They give the editor feedback as you
  * type; what a schema cannot say (a checkpoint's file or route exists, an address is valid) is the
  * server's reference check, and the server stays the authority on save.

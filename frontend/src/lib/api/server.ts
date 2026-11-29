@@ -1,7 +1,7 @@
 import "server-only";
 import { getLocale } from "next-intl/server";
 import { env } from "@/lib/env";
-import { ApiError, type ApiErrorBody } from "./client";
+import { ApiError, type Problem } from "./client";
 
 /**
  * Server Components fetch public content directly from the API. Inside Docker or a VPC
@@ -36,7 +36,7 @@ export async function serverGetBody<T>(path: string, { revalidate = 60 }: Option
   });
 
   if (!response.ok) {
-    const body = (await response.json().catch(() => ({}))) as Partial<ApiErrorBody>;
+    const body = (await response.json().catch(() => ({}))) as Partial<Problem>;
     throw new ApiError(response.status, body);
   }
 

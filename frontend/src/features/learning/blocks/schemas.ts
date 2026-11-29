@@ -4,7 +4,7 @@ import { sceneSchema, scriptSchema } from "@/sandbox/scene3d/schema";
 import { diagramDataSchemas, type DiagramKey } from "../diagrams/data";
 
 /*
- * zod mirrors of the backend block contracts (backend/app/Modules/Content/Blocks/schemas/*.json
+ * zod mirrors of the backend block contracts (backend/contracts/blocks/schemas/*.json
  * plus the cross-reference checks in Types/*Block.php). contract.test.ts holds both sides to the
  * same fixtures. Renderers parse with these before drawing, so a malformed payload shows a
  * notice instead of breaking the lesson, and the editor uses them for its live preview.

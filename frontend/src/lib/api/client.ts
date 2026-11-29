@@ -1,23 +1,32 @@
 import { env } from "@/lib/env";
+import type { components } from "@/lib/api/schema";
 
-/** Error envelope returned by the API (docs/API_SPECIFICATION.md#errors). */
-export type ApiErrorBody = {
-  message: string;
-  code: string;
-  errors?: Record<string, string[]>;
-};
+/** Error body of every non-2xx response: RFC 9457 problem details (backend api/common.yaml). */
+export type Problem = components["schemas"]["Problem"];
+/** One problem with one input; `code` is worded by useIssueText, `message` is the English fallback. */
+export type Issue = components["schemas"]["Issue"];
 
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
-  readonly fieldErrors: Record<string, string[]>;
+  readonly issues: Issue[];
 
-  constructor(status: number, body: Partial<ApiErrorBody>) {
-    super(body.message ?? "Request failed");
+  constructor(status: number, body: Partial<Problem>) {
+    super(body.title ?? "Request failed");
     this.name = "ApiError";
     this.status = status;
     this.code = body.code ?? (status === 0 ? "network_error" : "server_error");
-    this.fieldErrors = body.errors ?? {};
+    this.issues = body.issues ?? [];
+  }
+
+  /**
+   * Issue messages (English) by dotted path, for callers not yet moved to useIssueText. Each
+   * module's phase of the Go migration switches its forms to the worded issues.
+   */
+  get fieldErrors(): Record<string, string[]> {
+    const out: Record<string, string[]> = {};
+    for (const issue of this.issues) (out[issue.path] ??= []).push(issue.message);
+    return out;
   }
 
   get isValidation(): boolean {
@@ -57,7 +66,8 @@ function buildUrl(path: string, query?: RequestOptions["query"]): string {
 async function parseBody(response: Response): Promise<unknown> {
   if (response.status === 204) return undefined;
   const type = response.headers.get("content-type") ?? "";
-  return type.includes("application/json") ? response.json() : undefined;
+  // application/json and application/problem+json
+  return type.includes("json") ? response.json() : undefined;
 }
 
 /**
@@ -93,12 +103,12 @@ export async function request<T>(method: Method, path: string, options: RequestO
     });
   } catch (cause) {
     if (cause instanceof DOMException && cause.name === "AbortError") throw cause;
-    throw new ApiError(0, { message: "Network error" });
+    throw new ApiError(0, { title: "Network error" });
   }
 
   const body = await parseBody(response);
   if (!response.ok) {
-    throw new ApiError(response.status, (body ?? {}) as Partial<ApiErrorBody>);
+    throw new ApiError(response.status, (body ?? {}) as Partial<Problem>);
   }
   return body as T;
 }

@@ -10,40 +10,33 @@
 #                                production preflight reports the HTTPS checks as failing here
 #
 # It runs beside the development stack (its own project name and ports):
-#   export PROD_APP_KEY="base64:$(openssl rand -base64 32)"
 #   export PROD_INTERNAL_API_TOKEN="$(openssl rand -hex 24)" PROD_S3_SECRET="$(openssl rand -hex 16)"
 #   docker compose -f docker-compose.prod.yml up -d --build
-#   docker compose -f docker-compose.prod.yml exec api php artisan migrate --force
-#   docker compose -f docker-compose.prod.yml exec api php artisan db:seed --class=ContentSeeder --force
+#   docker compose -f docker-compose.prod.yml exec api cybercompass migrate
 #   open http://localhost:3100 (API http://localhost:8100, mail http://localhost:8125)
 #   docker compose -f docker-compose.prod.yml down -v      removes it, data included
 #
-# On AWS the deployment task runs `php artisan cybercompass:release` instead, which also runs the
-# preflight and therefore needs the real HTTPS settings.
+# The API image is the Go binary on distroless (go-migration-plan D89). During the Go migration the
+# content seed, the worker and the scheduler return with their phases (Phases 1, 2 and 6), and
+# `cybercompass cybercompass:release` replaces the manual migrate in Phase 12.
 
 name: cybercompass-prod
 
 x-api-env: &api-env
   APP_ENV: production
   APP_DEBUG: "false"
-  APP_KEY: ${PROD_APP_KEY:?Set PROD_APP_KEY (see the top of this file)}
   APP_URL: http://localhost:8100
   FRONTEND_URL: http://localhost:3100
-  LOG_CHANNEL: stderr
   LOG_LEVEL: info
-  DB_CONNECTION: mysql
+  LOG_FORMAT: json
   DB_HOST: mysql
   DB_PORT: "3306"
   DB_DATABASE: cybercompass
   DB_USERNAME: cybercompass
   DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env}
-  SESSION_DRIVER: database
   SESSION_DOMAIN: localhost
   SESSION_SECURE_COOKIE: "false"
-  SANCTUM_STATEFUL_DOMAINS: localhost:3100
   CORS_ALLOWED_ORIGINS: http://localhost:3100
-  QUEUE_CONNECTION: database
-  CACHE_STORE: database
   MAIL_MAILER: smtp
   MAIL_HOST: mailpit
   MAIL_PORT: "1025"
@@ -129,20 +122,8 @@ services:
     ports:
       - "8100:8080"
 
-  # D37 and D38: on ECS these two are one task with two containers.
-  worker:
-    <<: *api
-    command: ["php", "/var/www/html/artisan", "queue:work", "--tries=3", "--sleep=3"]
-    healthcheck:
-      test: ["CMD", "healthcheck-queue"]
-      start_period: 20s
-
-  scheduler:
-    <<: *api
-    command: ["php", "/var/www/html/artisan", "schedule:work"]
-    healthcheck:
-      test: ["CMD", "healthcheck-schedule"]
-      start_period: 20s
+  # D37 and D38: the worker and the scheduler (one ECS task, two containers) return as
+  # `cybercompass worker` and `cybercompass scheduler` in Phases 2 and 6 of the Go migration.
 
   web:
     build:

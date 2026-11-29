@@ -48,9 +48,9 @@ describe("RegisterForm", () => {
   it("shows a server error on the field it belongs to", async () => {
     registerMock.mockRejectedValue(
       new ApiError(422, {
-        message: "The given data was invalid.",
+        title: "The given data was invalid.",
         code: "validation_failed",
-        errors: { email: ["The email has already been taken."] },
+        issues: [{ path: "email", code: "invalid", message: "The email has already been taken." }],
       }),
     );
     renderWithProviders(<RegisterForm />);

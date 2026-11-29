@@ -1,0 +1,65 @@
+# golangci-lint v2. The authoritative module-boundary check is internal/app/archtest (go test);
+# depguard repeats its import rules so editors flag a bad import as it is typed. A new module adds
+# its own rule below and its path to every other module's and platform's deny list.
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: standard
+  enable:
+    - depguard
+    - bodyclose
+    - errorlint
+    - gosec
+    - misspell
+    - nilerr
+    - noctx
+    - sqlclosecheck
+    - rowserrcheck
+    - unconvert
+    - usestdlibvars
+  settings:
+    depguard:
+      rules:
+        platform:
+          files: ["**/internal/platform/**"]
+          deny:
+            - pkg: cybercompass/internal/app
+              desc: platform packages never import the composition root
+            - pkg: cybercompass/internal/shared
+              desc: platform packages never import domain data
+            - pkg: cybercompass/internal/system
+              desc: platform packages never import a module
+        shared:
+          files: ["**/internal/shared/**"]
+          list-mode: strict
+          allow:
+            - $gostd
+        system:
+          files: ["**/internal/system/**"]
+          deny:
+            - pkg: cybercompass/internal/app
+              desc: modules never import the composition root
+    errcheck:
+      exclude-functions:
+        # Closing a pool, a response body or a file we only read loses nothing worth handling.
+        - (*database/sql.DB).Close
+        - (io.ReadCloser).Close
+    gosec:
+      excludes:
+        - G104 # unhandled errors: errcheck covers them
+  exclusions:
+    generated: strict
+    rules:
+      - path: _test\.go
+        linters: [gosec, noctx, usestdlibvars]
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes: [cybercompass]

@@ -6,9 +6,13 @@ describe("applyServerErrors", () => {
   it("puts each server message on its field", () => {
     const setError = vi.fn();
     const error = new ApiError(422, {
-      message: "The given data was invalid.",
+      title: "The given data was invalid.",
       code: "validation_failed",
-      errors: { email: ["The email has already been taken."], password: ["Too short.", "No number."] },
+      issues: [
+        { path: "email", code: "invalid", message: "The email has already been taken." },
+        { path: "password", code: "invalid", message: "Too short." },
+        { path: "password", code: "invalid", message: "No number." },
+      ],
     });
 
     expect(applyServerErrors(error, setError, ["email", "password"])).toBe(true);
@@ -18,7 +22,11 @@ describe("applyServerErrors", () => {
 
   it("reports when an error has no matching field", () => {
     const setError = vi.fn();
-    const error = new ApiError(422, { message: "x", code: "validation_failed", errors: { token: ["Invalid token."] } });
+    const error = new ApiError(422, {
+      title: "x",
+      code: "validation_failed",
+      issues: [{ path: "token", code: "invalid", message: "Invalid token." }],
+    });
 
     expect(applyServerErrors(error, setError, ["password"])).toBe(false);
     expect(setError).not.toHaveBeenCalled();

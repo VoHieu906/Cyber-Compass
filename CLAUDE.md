@@ -1,6 +1,6 @@
 # CyberCompass: working rules for every session
 
-Module-specific rules live in [backend/CLAUDE.md](backend/CLAUDE.md) (Laravel, Docker commands) and [frontend/AGENTS.md](frontend/AGENTS.md) (Next.js version notes). This file does not repeat them.
+Module-specific rules live in [backend/CLAUDE.md](backend/CLAUDE.md) (Go, Docker commands, module boundaries) and [frontend/AGENTS.md](frontend/AGENTS.md) (Next.js version notes). This file does not repeat them.
 
 ## 1. Reading order
 
@@ -10,6 +10,7 @@ Read these in order at the start of every session:
 2. [docs/HANDOFF.md](docs/HANDOFF.md): current state and the conventions the next phase depends on
 3. [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md)
 4. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), especially the decision table (§9)
+4a. While F8 (the backend migration to Go) runs: [docs/migration/go-migration-plan.md](docs/migration/go-migration-plan.md), especially the owner decisions (§J), the API changes (§E) and the phase list (§F)
 5. The docs relevant to the current phase (schema, API, design system, phase design docs such as [docs/PHASE_3_5_CONTENT_AND_ADMIN.md](docs/PHASE_3_5_CONTENT_AND_ADMIN.md))
 6. `docs/private/MASTER_PROMPT.md`: the original brief, kept local only and git-ignored. **If it is missing, say so and ask the user for it. Never guess its contents.**
 
@@ -35,7 +36,7 @@ Use its skills for how work is done; this file and the docs decide what is built
 | brainstorming | Runs as part of the §5 impact check: ask the owner what is unclear, but the output is the §5 report (Duplicate / Conflict / Shift, options, recommendation). Then **stop and wait**; no design doc of its own. |
 | writing-plans | After the owner approves, plan **one Part at a time** in small tasks with file paths and checks. Plans are working notes in `docs/plans/` (git-ignored); the roadmap's feature report stays the record. Every plan names the CLAUDE.md §3 rows and D-numbers it relies on. |
 | using-git-worktrees | **Never.** The Docker dev stack bind-mounts this checkout, so tests in another worktree run against stale code. Work on the current branch. |
-| test-driven-development | Yes for new behaviour: write the failing Pest or Vitest test first. Applies to code, not to content files in `seeders/content/` or docs. Never delete existing code or tests to satisfy it. Pest runs with `php artisan test --compact` in the container, never `--parallel`. |
+| test-driven-development | Yes for new behaviour: write the failing Go or Vitest test first. Applies to code, not to content files or docs. Never delete existing code or tests to satisfy it. Go tests run with `docker compose exec api go test ./...` (a MySQL database per package, so packages run in parallel). |
 | subagent-driven-development / dispatching-parallel-agents | Allowed for independent tasks inside an approved Part. Each subagent must read CLAUDE.md first, must not commit, push or touch git branches, and reports back to the main session, which commits. |
 | executing-plans | Default for tightly connected tasks. |
 | requesting-code-review | Before reporting a Part: an independent review against the diff, ARCHITECTURE decisions, the §3 table ("extend, never duplicate"), §7.1 lab safety, secrets and leak rules, i18n (en and vi) and accessibility. Critical findings block the report. |
@@ -46,6 +47,14 @@ Use its skills for how work is done; this file and the docs decide what is built
 Always: stop after each Part and wait for the owner.
 
 ## 3. Master prompt items already delivered or superseded
+
+**During F8 (backend migration to Go):** the backend "Where it lives" entries below name the Laravel classes, which now live on the `main-php` branch (the reference). Each F8 phase rewrites the rows of the modules it ports with their Go homes (go-migration-plan B.3); the rules in "Later phases must" stay in force for the Go code. Rows already rewritten:
+
+| Brief item | Status | Where it lives | Later phases must |
+|---|---|---|---|
+| Backend foundation (F8 Phase 0, D82 to D89) | Delivered | `backend/cmd/cybercompass` (one binary, subcommands), `internal/app` (composition root, router, `archtest`), `internal/platform/{config,db,httpx,apispec,logging}`, `internal/system`; contract `backend/api/common.yaml` + `internal/<m>/openapi.yaml`, bundled to `backend/api/openapi.json`; frontend types `src/lib/api/schema.d.ts`, `ApiError` over problem details, `useIssueText`; goose baseline `backend/migrations/00001_schema.sql`; shared JSON contracts in `backend/contracts/` | Start every endpoint in its module's `openapi.yaml`, run `go generate ./...` and `npm run api:types`. Never import one module from another (the architecture test fails); declare the need in `deps.go` and wire it in `internal/app`. Return `*httpx.Problem` errors; never hand-build error JSON. Word issue codes in the frontend (`errors.issues.*`), never show server text where a code exists. New config only in `internal/platform/config`. |
+| Health and liveness (System) | Delivered (F8 Phase 0) | `internal/system` (`/up`, `/api/v1/health`) | `/up` touches no dependency (the ALB and container checks use it). |
+
 
 Check this table before building anything. Later phases reuse or extend what is listed here; they do not rebuild it.
 

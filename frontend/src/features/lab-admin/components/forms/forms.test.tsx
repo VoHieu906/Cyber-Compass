@@ -10,7 +10,7 @@ import type { LabDefinition } from "../../types";
 import { CheckpointsPanel } from "../checkpoints-panel";
 import { ScenarioPanel } from "../scenario-panel";
 
-const FIXTURES = resolve(__dirname, "../../../../../../backend/app/Modules/Labs/schemas/fixtures");
+const FIXTURES = resolve(__dirname, "../../../../../../backend/contracts/labs/fixtures");
 const starter = (engine: Engine) =>
   JSON.parse(readFileSync(`${FIXTURES}/${engine}/starter.json`, "utf8")) as {
     scenario: LabDefinition["scenario"];

@@ -1,6 +1,6 @@
 # Continuous integration (ARCHITECTURE D46). Runs on every pull request and every push to main.
 # The backend and the end-to-end suite run in the same Docker images as local development
-# (docker-compose.yml: PHP 8.5, MySQL 8.4 with its separate test database), so CI tests the
+# (docker-compose.yml: Go 1.27, MySQL 8.4 with a test database per Go package), so CI tests the
 # environment the project is built on. GitHub-hosted runners are free for this public repository.
 name: CI
 
@@ -24,7 +24,7 @@ env:
 
 jobs:
   backend:
-    name: Backend (Pint, Pest)
+    name: Backend (Go vet, lint, generated code, tests)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -32,11 +32,19 @@ jobs:
       - name: Prepare the stack
         run: ./.github/scripts/prepare-stack.sh
       - name: Start MySQL and the API
-        run: ./.github/scripts/start-stack.sh mysql api
-      - name: Code style (Pint)
-        run: docker compose exec -T api ./vendor/bin/pint --test
-      - name: Tests (Pest on MySQL)
-        run: docker compose exec -T api php artisan test
+        run: ./.github/scripts/start-stack.sh api
+      - name: Vet
+        run: docker compose exec -T api go vet ./...
+      - name: Lint (golangci-lint with depguard)
+        run: docker run --rm -v "$PWD/backend:/src" -w /src golangci/golangci-lint:v2.15.0 golangci-lint run ./...
+      - name: Generated code is current (oapi-codegen, the OpenAPI bundle)
+        run: |
+          docker compose exec -T api go generate ./...
+          # Changed or new (untracked) generated files both fail the check.
+          changes="$(git status --porcelain -- backend)"
+          if [ -n "$changes" ]; then echo "$changes"; git diff -- backend; exit 1; fi
+      - name: Tests (unit, feature, architecture; a database per package)
+        run: docker compose exec -T api go test -count=1 ./...
       - name: API logs on failure
         if: failure()
         run: docker compose logs api mysql --tail=200
@@ -56,6 +64,11 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - name: API types are current (generated from backend/api/openapi.json)
+        run: |
+          npm run api:types
+          changes="$(git status --porcelain -- src/lib/api)"
+          if [ -n "$changes" ]; then echo "$changes"; git diff -- src/lib/api; exit 1; fi
       - name: Typecheck
         run: npm run typecheck
       - name: Lint
@@ -71,36 +84,49 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      # During the Go migration each phase lists the specs that must pass (go-migration-plan G.4);
+      # Phase 12 removes the list and runs the whole suite again.
+      - name: Specs for the migrated features
+        id: specs
+        run: |
+          specs="$(grep -v '^\s*#' frontend/e2e/phase-specs.txt | xargs)"
+          echo "list=$specs" >> "$GITHUB_OUTPUT"
+          if [ -z "$specs" ]; then echo "No end-to-end specs are expected to pass in this phase yet."; fi
       - uses: actions/setup-node@v4
+        if: steps.specs.outputs.list != ''
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Prepare the stack
+        if: steps.specs.outputs.list != ''
         run: ./.github/scripts/prepare-stack.sh
-      - name: Start MySQL, Mailpit and the API; migrate and seed the content
-        run: ./.github/scripts/start-stack.sh --seed mysql mailpit api
-      - name: Start the queue worker (notifications are queued)
-        run: docker compose up -d --wait worker
+      - name: Start MySQL, Mailpit and the API
+        if: steps.specs.outputs.list != ''
+        run: ./.github/scripts/start-stack.sh mailpit api
       - name: Install frontend dependencies
+        if: steps.specs.outputs.list != ''
         working-directory: frontend
         run: npm ci
       - name: Cache Playwright's Chromium
+        if: steps.specs.outputs.list != ''
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
       - name: Install Chromium
+        if: steps.specs.outputs.list != ''
         working-directory: frontend
         run: npx playwright install --with-deps chromium
-      - name: Run the suite (builds and starts the app)
+      - name: Run the specs (builds and starts the app)
+        if: steps.specs.outputs.list != ''
         working-directory: frontend
         env:
           # Playwright's bundled Chromium instead of Edge (D45).
           E2E_CHANNEL: ""
           # A production build: enforce the page weight and API budgets (performance.spec.ts).
           E2E_PERF: "1"
-        run: npm run e2e
+        run: npm run e2e -- ${{ steps.specs.outputs.list }}
       - name: Upload the report on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -112,4 +138,4 @@ jobs:
           retention-days: 7
       - name: Service logs on failure
         if: failure()
-        run: docker compose logs api worker --tail=200
+        run: docker compose logs api --tail=200

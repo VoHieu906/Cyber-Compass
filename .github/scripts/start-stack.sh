@@ -1,17 +1,9 @@
 #!/usr/bin/env bash
-# CI only: start the given compose services, migrate (and with --seed, seed the content), then
-# wait until the API answers its health check. The api container installs Composer dependencies
-# on its first start (backend/docker/entrypoint.d), so artisan becomes usable after a while.
-# Migrations come before the health check: the API's rate limiter keeps its counters in the
-# database cache table, so an unmigrated API answers 500.
-#   start-stack.sh [--seed] service...
+# CI only: start the given compose services, wait until the Go API has built and answers, then
+# migrate. The api container builds the binary with air on its first start (module downloads
+# included), so the first answer can take a minute or two.
+#   start-stack.sh service...
 set -euo pipefail
-
-seed=""
-if [ "${1:-}" = "--seed" ]; then
-  seed="--seed"
-  shift
-fi
 
 docker compose up -d --wait mysql
 docker compose up -d "$@"
@@ -31,8 +23,6 @@ wait_for() {
   return 1
 }
 
-wait_for "Composer dependencies" docker compose exec -T api php artisan --version
-docker compose exec -T api php artisan migrate --force $seed
-# Local uploads are served from public/storage, a link the checkout does not include.
-docker compose exec -T -u root api php artisan storage:link
+wait_for "API" curl -fsS http://localhost:8000/up
+docker compose exec -T api cybercompass migrate
 wait_for "API health" curl -fsS http://localhost:8000/api/v1/health

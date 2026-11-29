@@ -62,7 +62,11 @@ describe("LoginForm", () => {
     await fill("lan@example.com", "secure-pass-1");
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/settings/security"));
-    expect(loginMock.mock.calls[0][0]).toEqual({ email: "lan@example.com", password: "secure-pass-1", remember: false });
+    expect(loginMock.mock.calls[0][0]).toEqual({
+      email: "lan@example.com",
+      password: "secure-pass-1",
+      remember: false,
+    });
   });
 
   it("ignores an off-site next parameter", async () => {
@@ -78,9 +82,9 @@ describe("LoginForm", () => {
   it("shows the server's message above the form when credentials are wrong", async () => {
     loginMock.mockRejectedValue(
       new ApiError(422, {
-        message: "The given data was invalid.",
+        title: "The given data was invalid.",
         code: "validation_failed",
-        errors: { email: ["These credentials do not match our records."] },
+        issues: [{ path: "email", code: "invalid", message: "These credentials do not match our records." }],
       }),
     );
     renderWithProviders(<LoginForm />);
@@ -92,7 +96,7 @@ describe("LoginForm", () => {
   });
 
   it("explains a network failure", async () => {
-    loginMock.mockRejectedValue(new ApiError(0, { message: "Network error" }));
+    loginMock.mockRejectedValue(new ApiError(0, { title: "Network error" }));
     renderWithProviders(<LoginForm />);
 
     await fill("lan@example.com", "secure-pass-1");

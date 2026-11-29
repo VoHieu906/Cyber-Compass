@@ -53,20 +53,63 @@ describe("api client", () => {
     expect(url.searchParams.has("sort")).toBe(false);
   });
 
-  it("maps validation failures to ApiError with field errors", async () => {
+  it("reads problem details into ApiError, with issues and field errors by path", async () => {
     fetchMock.mockResolvedValueOnce(
-      jsonResponse(422, {
-        message: "The given data was invalid.",
-        code: "validation_failed",
-        errors: { email: ["The email has already been taken."] },
-      }),
+      new Response(
+        JSON.stringify({
+          type: "about:blank",
+          status: 422,
+          code: "validation_failed",
+          title: "The request is not valid.",
+          issues: [
+            { path: "email", code: "required", message: "This field is required." },
+            {
+              path: "sections.3.payload.items.0",
+              code: "min_length",
+              params: { min: 2 },
+              message: "Use at least 2 characters.",
+            },
+          ],
+        }),
+        { status: 422, headers: { "content-type": "application/problem+json" } },
+      ),
     );
 
     const error = await api.post("/api/v1/auth/register", {}).catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ApiError);
-    expect((error as ApiError).isValidation).toBe(true);
-    expect((error as ApiError).fieldErrors.email).toEqual(["The email has already been taken."]);
+    const apiError = error as ApiError;
+    expect(apiError.isValidation).toBe(true);
+    expect(apiError.code).toBe("validation_failed");
+    expect(apiError.message).toBe("The request is not valid.");
+    expect(apiError.issues).toHaveLength(2);
+    expect(apiError.fieldErrors).toEqual({
+      email: ["This field is required."],
+      "sections.3.payload.items.0": ["Use at least 2 characters."],
+    });
+  });
+
+  it("keeps the problem code of a refusal without issues", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          type: "about:blank",
+          status: 403,
+          code: "cross_origin",
+          title: "Requests from this origin are not allowed.",
+        }),
+        {
+          status: 403,
+          headers: { "content-type": "application/problem+json" },
+        },
+      ),
+    );
+
+    const error = (await api.post("/api/v1/me/password", {}).catch((e: unknown) => e)) as ApiError;
+
+    expect(error.status).toBe(403);
+    expect(error.code).toBe("cross_origin");
+    expect(error.fieldErrors).toEqual({});
   });
 
   it("reports network failures as status 0", async () => {

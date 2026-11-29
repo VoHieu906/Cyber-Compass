@@ -1,0 +1,114 @@
+# Shared OpenAPI components (go-migration-plan D.3, J7). Every module spec refers to these with
+# $ref: '../../api/common.yaml#/components/...'; `cybercompass openapi:bundle` merges them with the
+# module specs into api/openapi.json, the contract the frontend's types are generated from.
+# A schema or response defined here must never be defined again in a module (the bundle refuses it).
+openapi: 3.0.3
+info:
+  title: CyberCompass shared components
+  version: "1"
+paths: {}
+components:
+  schemas:
+    Problem:
+      description: >
+        Error body of every non-2xx response (RFC 9457, media type application/problem+json).
+        `code` is stable per meaning; the app words it, `title` is a short English fallback.
+      type: object
+      additionalProperties: false
+      required: [type, status, code, title]
+      properties:
+        type:
+          type: string
+          example: about:blank
+        status:
+          type: integer
+          example: 422
+        code:
+          type: string
+          description: >
+            bad_request, unauthenticated, forbidden, cross_origin, not_found, method_not_allowed,
+            conflict, gone, payload_too_large, validation_failed, too_many_requests, server_error,
+            service_unavailable.
+          example: validation_failed
+        title:
+          type: string
+          example: The request is not valid.
+        issues:
+          type: array
+          items:
+            $ref: "#/components/schemas/Issue"
+    Issue:
+      description: >
+        One problem with one input. `path` is dotted (`sections.3.payload.items.0`); `code` is one
+        of the issue codes the app words (frontend errors.issues.*); `message` is English, for logs,
+        the CLI and chatbot-facing reports.
+      type: object
+      additionalProperties: false
+      required: [path, code, message]
+      properties:
+        path:
+          type: string
+          example: email
+        code:
+          type: string
+          example: required
+        params:
+          type: object
+          additionalProperties: true
+        message:
+          type: string
+          example: This field is required.
+    PageMeta:
+      description: Pagination of a list response (`?page=` and `?per_page=`).
+      type: object
+      additionalProperties: false
+      required: [page, per_page, total, last_page]
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        per_page:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        last_page:
+          type: integer
+          minimum: 1
+    Id:
+      description: Numeric id of a user-owned record.
+      type: integer
+      format: int64
+      minimum: 1
+    Uuid:
+      description: Stable UUID (lesson sections, notifications).
+      type: string
+      format: uuid
+    Slug:
+      description: Public content id.
+      type: string
+      pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      maxLength: 191
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PerPage:
+      name: per_page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+  responses:
+    Problem:
+      description: An error (see Problem).
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"

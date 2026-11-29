@@ -1,0 +1,898 @@
+# Backend migration plan: Laravel to Go
+
+Status: **revision 2, approved by the owner on 2026-11-29**, with the answers and additions recorded in [section J](#j-owner-decisions-2026-11-29). **Phase 0 is done (2026-11-29; report in IMPLEMENTATION_ROADMAP F8); Phase 1 waits for the owner's review.** Revision 1 aimed for byte-for-byte compatibility with Laravel. Revision 2 drops that goal. What stays fixed is the architecture and code organisation, and the results of the business rules. Everything else is redesigned to suit Go, and the frontend is updated in the same phase as each API change.
+
+Reference implementation: branch `main-php`, checked out as the worktree `../Cyber-Compass-php` (commit `c093bfe`). It stays untouched and remains the working fallback. Inventory figures (section A) come from that code: 343 PHP files and about 23,500 lines under `backend/app`, 41 models, 28 migrations, 76 Pest files (1,159 tests once datasets expand), and 114 shared JSON schema and fixture files.
+
+**Fixed (must not change):**
+
+- modules 1:1 with the Laravel modules;
+- handler, service and repository layers inside each module;
+- no imports between modules: consumer-declared interfaces, a composition root, one data-only shared events package and a read-only join allow-list, all enforced by the architecture test;
+- "one place per rule" (CLAUDE.md §3);
+- the results of exercise grading, assessment scoring and bands, roadmap generation, streaks and progress, lab engines and content import rules.
+
+**Free to change (with a stated reason):** API shapes, error format, pagination, validation messages, session and auth design, queue and scheduler design, configuration and schema details.
+
+**Decided (no longer open):**
+
+| Topic | Decision |
+|---|---|
+| Content files | YAML, with a JSON Schema per file type |
+| Migrations | goose |
+| Lab regex | RE2 (Go's `regexp`) |
+| WebP encoder | `gen2brain/webp` |
+| Dev reload | `air` |
+| Go tests | one test database per package (MySQL grant on a name prefix) |
+| Commits | one per phase, `type(scope): summary (F8 Phase n)` |
+| Changes during the migration | feature freeze until the migration is done |
+| Cutover | before the first AWS deployment |
+| PHP in `backend/` | removed in Phase 0; `main-php` is the fallback |
+| Who implements | Claude implements everything; no owner-implemented parts |
+
+How this plan relates to the project rules (CLAUDE.md §5): this is an unplanned feature. Once approved, it becomes **F8** in IMPLEMENTATION_ROADMAP.md, and its decisions become ARCHITECTURE decisions from **D82** on (section D.0 lists them).
+
+---
+
+## Contents
+
+- [A. Inventory of the current system](#a-inventory-of-the-current-system)
+- [B. Mapping: Laravel component to Go](#b-mapping-laravel-component-to-go)
+- [C. Changes outside `backend/`](#c-changes-outside-backend)
+- [D. Conflicts, risks and design decisions](#d-conflicts-risks-and-design-decisions)
+- [E. API changes and the matching frontend changes](#e-api-changes-and-the-matching-frontend-changes)
+- [F. Phased migration plan](#f-phased-migration-plan)
+- [G. Verification strategy](#g-verification-strategy)
+- [H. Go directory structure and libraries](#h-go-directory-structure-and-libraries)
+- [I. Effort per phase](#i-effort-per-phase)
+- [J. Owner decisions (2026-11-29)](#j-owner-decisions-2026-11-29)
+
+---
+
+## A. Inventory of the current system
+
+This inventory describes the Laravel reference as it is. It is the checklist of what must be ported; how each piece is ported is in sections B to E.
+
+### A.1 HTTP pipeline (applies to every route)
+
+From `bootstrap/app.php`, `AppServiceProvider` and the framework defaults:
+
+| Order | Middleware | Effect today (Go keeps the intent, not the mechanism; see D.1, D.6) |
+|---|---|---|
+| global | `TrustProxies(at: REMOTE_ADDR, headers: X-Forwarded-For/Proto/Port only)` | Client IP = last hop from the ALB only; `X-Forwarded-Host` never trusted (SECURITY_REVIEW S9) |
+| global | `HandleCors` (`config/cors.php`) | Paths `api/*`, `sanctum/csrf-cookie`; origins from `CORS_ALLOWED_ORIGINS` (falls back to `FRONTEND_URL`), trailing slash trimmed; methods GET POST PUT PATCH DELETE OPTIONS; headers Accept, Accept-Language, Content-Type, X-Requested-With, X-XSRF-TOKEN; exposed `Retry-After`; max-age 600; credentials true |
+| global | `ValidatePostSize`, `PreventRequestsDuringMaintenance` | 413 above PHP's `post_max_size` (16M, Dockerfile); maintenance mode is unused |
+| global | `SecurityHeaders` | `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'` and `Cross-Origin-Resource-Policy: same-site`, not on `docs/*` |
+| global | `TrimStrings`, `ConvertEmptyStringsToNull` | Skipped for `api/v1/admin/content/*` (content is stored exactly as written) |
+| nginx | serversideup `security.conf` | `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, HSTS. **Today nginx adds these, not Laravel**: Go has no nginx in front, so the Go server must add them itself |
+| api group | `statefulApi()` = Sanctum `EnsureFrontendRequestsAreStateful` | For requests whose `Origin`/`Referer` host is in `SANCTUM_STATEFUL_DOMAINS`: `EncryptCookies`, `AddQueuedCookiesToResponse`, `StartSession`, `ValidateCsrfToken` (XSRF), `AuthenticateSession`. Other requests (the Next.js server) are stateless: no session, no CSRF |
+| api group | `throttle:api` | 120/min by user id, else by IP; skipped (no limit) for a guest sending a valid `X-Internal-Token`; sends `X-RateLimit-Limit` and `X-RateLimit-Remaining` on every response, plus `Retry-After` and `X-RateLimit-Reset` on 429 |
+| api group | `SetRequestLocale` | `Accept-Language` picks `en` or `vi` (default `en`) for every translated message |
+| api group | `RejectSuspendedUsers` | A session user who is suspended: logout, invalidate, rotate token, 401 |
+| api group | `SubstituteBindings` with `EnsureAdmin` prepended before it | Admin routes answer 403 to learners before any id lookup (no id-existence leak) |
+| errors | `ApiExceptionRenderer` | `{message, code, errors?}`; codes 400 bad_request, 401 unauthenticated, 403 forbidden, 404 not_found, 405 method_not_allowed, 409 conflict, 413 payload_too_large, 419 csrf_mismatch, 422 validation_failed, 429 too_many_requests, 503 service_unavailable, other 5xx server_error, other 4xx `error`; `debug` object only with `APP_DEBUG`. Messages translated (`lang/vi.json`) |
+
+Outside `/api/v1`: `GET /` (JSON `{name, api}`), `GET /up` (Laravel health), `GET /sanctum/csrf-cookie` (204, sets `XSRF-TOKEN`), `GET /docs/api` and `/docs/api.json` (Scramble, non-production only), `/storage/*` (the `public` disk, served by nginx locally).
+
+### A.2 Routes (`/api/v1` prefix)
+
+Legend for middleware: **A** = `auth:sanctum`; **ADM** = `auth:sanctum`, `EnsureAdmin`, `throttle:admin`; `t:x` = `throttle:x`. `{id}` constraints are `whereNumber` unless stated. Every route also has the api group above.
+
+**System, Auth, Profile**
+
+| Method | Path | Middleware | Controller |
+|---|---|---|---|
+| GET | `health` | | `System\HealthController` |
+| POST | `auth/register` | t:register | `Auth\RegistrationController` |
+| POST | `auth/login` | t:login | `Auth\SessionController@store` |
+| POST | `auth/forgot-password` | t:password | `Auth\PasswordResetController@store` |
+| POST | `auth/reset-password` | t:password | `Auth\PasswordResetController@update` |
+| POST | `auth/logout` | A | `Auth\SessionController@destroy` |
+| GET | `me` | A | `Auth\CurrentUserController` |
+| PATCH | `me/profile` | A | `Profile\ProfileController@update` |
+| POST | `me/avatar` | A, t:uploads | `@storeAvatar` |
+| DELETE | `me/avatar` | A | `@destroyAvatar` |
+| PATCH | `me/preferences` | A | `@updatePreferences` |
+| PUT | `me/learning-goal` | A | `@updateLearningGoal` |
+| PUT | `me/password` | A, t:password | `@updatePassword` |
+| GET, PUT | `me/notification-preferences` | A | `Notifications\NotificationPreferenceController@show/update` |
+
+**Catalog, Careers, Learning, Search, Blog (reader)**
+
+| Method | Path | Middleware | Controller |
+|---|---|---|---|
+| GET | `domains` | | `Catalog\DomainController@index` |
+| GET | `courses`, `courses/{slug}` | | `Catalog\CourseController@index/show` |
+| GET | `courses/{slug}/progress` | A | `Catalog\CourseLearnerController@progress` |
+| POST | `courses/{slug}/enroll` | A | `@enroll` |
+| POST, DELETE | `courses/{slug}/favorite` | A | `@favorite/unfavorite` |
+| GET | `careers`, `careers/{slug}` | | `Careers\CareerController@index/show` |
+| GET | `lessons/{slug}` | A | `Learning\LessonController@show` |
+| POST | `lessons/{slug}/start`, `lessons/{slug}/complete` | A | `@start/complete` |
+| GET | `lessons/{slug}/exercise` | A | `Learning\ExerciseController@show` |
+| POST | `lessons/{slug}/exercise/attempts` | A, t:exercise-attempts | `@submit` |
+| GET | `exercise-attempts/{id}` | A | `@attempt` |
+| GET | `search` | t:search | `Search\SearchController` |
+| GET | `posts`, `posts/{slug}` | | `Blog\PostController@index/show` |
+
+**Assessment, Roadmap, Progress, Notifications, Labs (learner)**
+
+| Method | Path | Middleware | Controller |
+|---|---|---|---|
+| GET | `assessments/active` | A | `Assessment\AssessmentController@active` |
+| POST | `assessments/{slug}/attempts` | A | `@start` |
+| GET | `assessment-attempts` | A | `Assessment\AttemptController@index` |
+| GET | `assessment-attempts/{attempt}` | A | `@show` |
+| PUT | `assessment-attempts/{attempt}/answers/{question}` | A | `@answer` |
+| POST | `assessment-attempts/{attempt}/submit` | A | `@submit` |
+| GET | `assessment-attempts/{attempt}/result` | A | `@result` |
+| GET | `learning-path`, `learning-paths` | A | `Roadmap\LearningPathController@show/index` |
+| POST | `learning-path/generate` | A | `@generate` |
+| GET | `knowledge-map` | A | `Roadmap\KnowledgeMapController` |
+| GET | `progress/{summary,activity,skills,recent,next,courses,assessments}` | A | `Progress\ProgressController@<name>` |
+| GET | `notifications`, `notifications/unread-count` | A | `Notifications\NotificationController@index/unreadCount` |
+| POST | `notifications/read-all` | A | `@readAll` |
+| POST | `notifications/{id}/read` (uuid) | A | `@read` |
+| DELETE | `notifications/{id}` (uuid) | A | `@destroy` |
+| GET | `labs`, `labs/{slug}` | A | `Labs\LabController@index/show` |
+| POST | `labs/{slug}/attempts` | A | `@start` |
+| POST | `lab-attempts/{id}/actions` | A, t:lab-actions | `@act` |
+| POST | `lab-attempts/{id}/notice-seen` | A, t:lab-actions | `@noticeSeen` (not in API_SPECIFICATION.md) |
+| POST | `lab-attempts/{id}/reset` | A, t:lab-actions | `@reset` |
+
+**Admin (all ADM)**
+
+| Method | Path | Controller |
+|---|---|---|
+| GET | `admin/overview` | `Admin\AdminOverviewController` |
+| GET | `admin/users`, `admin/users/{user}` | `Admin\UserAdminController@index/show` |
+| PATCH | `admin/users/{user}/role` | `@updateRole` |
+| POST | `admin/users/{user}/{suspend,reactivate,password-reset}` | `@suspend/reactivate/sendPasswordReset` |
+| GET | `admin/audit-logs` | `Admin\AuditLogController` |
+| GET | `admin/content/block-types` | `Content\BlockTypeController` |
+| GET | `admin/content/courses` | `Content\CourseStructureController@index` |
+| POST | `admin/content/courses/{course}/chapters` | `@storeChapter` |
+| PUT | `admin/content/courses/{course}/chapters/order` | `@reorderChapters` |
+| PATCH | `admin/content/chapters/{chapter}` | `@updateChapter` |
+| PUT | `admin/content/chapters/{chapter}/lessons/order` | `@reorderLessons` |
+| GET, PUT | `admin/content/courses/{course}/graph` | `Content\CourseGraphController@show/update` |
+| POST | `admin/content/courses/{course}/graph/restore/{entry}` | `@restore` |
+| GET, POST | `admin/content/lessons` | `Content\LessonAdminController@index/store` |
+| GET | `admin/content/lessons/{lesson}` | `@show` |
+| PUT, DELETE | `admin/content/lessons/{lesson}/draft` | `@saveDraft/discardDraft` |
+| POST | `admin/content/lessons/{lesson}/{publish,archive}` | `@publish/archive` |
+| DELETE | `admin/content/lessons/{lesson}` | `@destroy` |
+| GET | `admin/content/lessons/{lesson}/revisions` | `Content\LessonRevisionController@index` |
+| POST | `admin/content/lessons/{lesson}/revisions/{version}/restore` | `@restore` |
+| POST | `admin/content/packages/check` | `Content\PackageController@check` |
+| GET | `admin/content/packages/guide` | `@guide` |
+| GET | `admin/content/courses/{course}/overview` | `@overview` |
+| GET | `admin/content/lessons/{lesson}/package`, `admin/content/posts/{post}/package` | `@lesson/post` |
+| POST | `admin/content/transfers`, `admin/content/transfers/exports` | `Content\TransferController@store/export` |
+| GET, DELETE | `admin/content/transfers/{transfer}` | `@show/destroy` |
+| PUT | `admin/content/transfers/{transfer}/parts/{part}` | `@part` |
+| POST | `admin/content/transfers/{transfer}/{complete,validate,apply}` | `@complete/validatePackage/apply` |
+| GET | `admin/content/transfers/{transfer}/{download,file}` | `@download/file` |
+| GET | `admin/content/media` | `Content\MediaController@index` |
+| POST | `admin/content/media` (+ t:uploads) | `@store` |
+| GET, POST | `admin/content/posts` | `Blog\PostAdminController@index/store` |
+| GET, DELETE | `admin/content/posts/{post}` | `@show/destroy` |
+| PUT, DELETE | `admin/content/posts/{post}/draft` | `@saveDraft/discardDraft` |
+| POST | `admin/content/posts/{post}/{publish,archive,unarchive}` | `@publish/archive/unarchive` |
+| GET | `admin/content/posts/{post}/revisions` | `Blog\PostRevisionController@index` |
+| POST | `admin/content/posts/{post}/revisions/{version}/restore` | `@restore` |
+| GET, POST | `admin/content/labs` | `Labs\LabAdminController@index/store` |
+| PUT | `admin/content/labs/order` | `@order` |
+| GET | `admin/content/labs/{guide,overview}` | `@guide/overview` |
+| GET | `admin/content/labs/{lab}`, `.../{lab}/package`, `.../{lab}/revisions` | `@show/package/revisions` |
+| PUT, DELETE | `admin/content/labs/{lab}/draft` | `@saveDraft/discardDraft` |
+| POST | `admin/content/labs/{lab}/{check,publish}` | `@check/publish` |
+| POST, DELETE | `admin/content/labs/{lab}/archive` | `@archive/unarchive` |
+| POST | `admin/content/labs/{lab}/revisions/{version}/restore` | `@restore` |
+| POST | `admin/content/labs/{lab}/preview` | `Labs\LabPreviewController@show` |
+| POST | `admin/content/labs/{lab}/preview/{actions,reset}` (+ t:lab-actions) | `@act/reset` |
+
+Total: about 150 method and path pairs. Phase 0 records the authoritative list with `php artisan route:list --json` on the reference into `backend/test/PEST_PORT.md`, so every route is accounted for in the module OpenAPI files.
+
+### A.3 Rate limiters (`AppServiceProvider::configureRateLimits`)
+
+| Name | Limit | Key |
+|---|---|---|
+| `api` | 120/min | user id, else IP; none for a guest with a valid `X-Internal-Token` (`hash_equals`) |
+| `login` | 20/min | `login:` + IP (plus `AttemptLogin`: 5 failures per email+IP lock 60 s, answered 429 with `errors.email = auth.throttle`) |
+| `register` | 10/hour | IP |
+| `password` | 5/min | user id or `guest`, + IP |
+| `admin` | 120/min | `admin:` + user id or IP |
+| `uploads` | 10/min | user id or IP |
+| `lab-actions` | `LabLimits::ACTIONS_PER_MINUTE` (60)/min | `lab:` + user id or IP |
+| `search` | 60/min | `search:` + user id or IP |
+| `exercise-attempts` | 20/min | `exercise:` + user id or IP |
+
+Counters live in the `cache` table (database cache store, `RetryingDatabaseStore` retries deadlocks).
+
+### A.4 Validation, policies and authorization
+
+- **Form Requests:** 33 classes across the modules plus inline `$request->validate()` and `Validator::make` calls (58 rule sites in total). Rules in use: `required`, `sometimes`, `nullable`, `present`, `string`, `integer`, `boolean`, `array`, `list`, `json`, `email`, `url`, `uuid`, `regex`, `min`, `max`, `size`, `between`, `in`/`Rule::in`, `Rule::enum`, `distinct`, `confirmed`, `current_password`, `timezone`, `date_format`, `before`, `after`, `file`, `image`, `File::image`, `Rule::dimensions`, `unique`/`Rule::unique`, `Rule::exists`, `Rule::prohibitedIf`, `Password::defaults()` (8 to 128 characters, letters, numbers, `MaxBytes(72)`), and custom closures. Several requests normalize input in `prepareForValidation` (trim, lowercase email).
+- **Messages:** `lang/en/validation.php` (203 lines), `lang/vi/validation.php` (58), `lang/vi.json` (88 keys for the hand-written messages), `auth.php`, `passwords.php`, `pagination.php`, `notifications.php`. The 422 body is `errors: {field: [messages]}` with Laravel's attribute substitution (`The email field is required.`), translated by `Accept-Language`.
+- **Policies:** `UserAdminPolicy` (no self-demotion or self-suspension, last active admin keeps access, rows locked in the transaction), `LessonPolicy`, `PostPolicy`, `LabPolicy`, `ContentTransferPolicy` (owner only, else 404), `AssessmentAttemptPolicy` (owner only, else 404). Other learner-owned records (exercise attempts, lab attempts, notifications) are scoped in queries and answer 404.
+- **Middleware:** `EnsureAdmin` (403 for non-admins, before bindings), `RejectSuspendedUsers`, `SetRequestLocale`, `SecurityHeaders`.
+
+### A.5 Models and what shapes the JSON
+
+- 41 Eloquent models in `app/Models`, 11 backed enums in `app/Enums` (`UserRole`, `LessonStatus`, `LessonProgressStatus`, `ScoreBand`, `ActivityType`, `NotificationType`, `ExerciseQuestionType`, `Difficulty`, `EducationLevel`, `Locale`, `ThemePreference`).
+- **Output is explicit.** JSON comes from 23 API Resources (850 lines) and three presenters (`BlockSerializer`, `ExercisePresenter`, `LabPresenter`), plus array responses built in controllers (`response()->json(['data' => …])`). Only one place returns a model's `toArray()` indirectly (`PackagePlan::toArray`). Model `$hidden` (`User`: password, remember_token; `LabAttempt`: state, debrief) is a second safety net.
+- **Dates:** 44 `toIso8601String()` calls (`2026-11-29T10:00:00+00:00`, app timezone UTC), 12 `toDateString()` (`2026-11-29`), one `format('Y-m-d')`. No resource relies on Eloquent's default `toJSON` date format (`…000000Z`). The Go API changes the offset to `Z` (E5).
+- **Casts that change wire values:** enum casts (emitted with `->value`), `boolean` (MySQL `tinyint` to `true/false`), `array`/`json` (decoded JSON; an empty PHP array encodes as `[]` even where an object is meant, so code casts with `(object)` in places such as `profile.shortcuts`), `datetime`, `date`, `integer` columns that MySQL returns as strings for `DECIMAL` or aggregate results (`SUM`, `AVG`).
+- **Polymorphic names:** morph map `lesson`, `lab`, `exercise_attempt`, `assessment_attempt` (activity subjects); audit `subject_type` strings (`user`, `lesson`, `chapter`, `post`, `course`, `lab`, …); `notifications.notifiable_type = App\Models\User` and `notifications.type` = the PHP notification class name. Go keeps the short morph and audit names; the notification class names go away with the reshaped table (D.7).
+- **Pagination:** Laravel's paginated resource collections return `meta {current_page, from, last_page, links[], path, per_page, to, total}` and `links {first, last, prev, next}` with absolute URLs (`withQueryString`), which is more than API_SPECIFICATION.md shows. Some endpoints build their own (`NotificationController`, `/posts` adds `tags`). The Go API trims this to what the UI reads (E4).
+
+### A.6 Schema, seeders and content import
+
+- **Schema:** 28 migrations, 60 tables: the framework's (`users`, `password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `migrations`) and the app's (`user_profiles`, `domains`, `skills`, `courses`, `course_prerequisites`, `course_skills`, `course_chapters`, `lessons`, `lesson_sections`, `topics`, `topic_prerequisites`, `topic_lessons`, `careers`, `career_domains`, `career_skills`, `career_topics`, `enrollments`, `course_favorites`, `lesson_progress`, `lesson_drafts`, `lesson_revisions`, `admin_audit_logs`, `lesson_media`, `assessments`, `assessment_questions`, `assessment_options`, `assessment_attempts`, `assessment_answers`, `learning_goals`, `learning_goal_domains`, `learning_paths`, `learning_path_nodes`, `exercises`, `exercise_questions`, `exercise_attempts`, `exercise_attempt_answers`, `labs`, `lab_attempts`, `lab_drafts`, `lab_revisions`, `learning_activities`, `notifications`, `notification_preferences`, `notification_sends`, `posts`, `post_sections`, `post_drafts`, `post_revisions`, `course_graphs`, `lesson_architectures`, `content_transfers`). Includes a generated column with a unique index (one active learning path per learner) and a unique index for one open assessment attempt.
+- **Seeders:** `DatabaseSeeder` → `ContentSeeder` (245 lines, wraps `ContentImporter`), `AssessmentSeeder`, `ExerciseSeeder`, `LabSeeder`, `DemoUserSeeder` (118 lines: demo learner with a goal, a submitted assessment, a finished lesson and a roadmap; demo admin when `DEMO_ADMIN_PASSWORD` is set).
+- **Content files** (`database/seeders/content/`, 20 files, 748 KB): `domains.php`, `careers.php`, `topics.php`, `assessment.php`, `labs.php`, `courses/*.php` (8), `exercises/*.php` (2), `posts/*.php` (1) and post images. **They are PHP source, not data:** 155 nowdoc blocks (`<<<'MD'`, `<<<'SH'`, …), and `labs.php` and the post use variables, `implode()` and string interpolation. Go cannot read them as they are (risk D.10).
+- **Importers:** `ContentImporter` (upsert by slug and UUID, archive instead of delete, skip admin-owned lessons unless `--force`, D19), `AssessmentLoader` (by question `key`, D24), `ExerciseLoader`, `LabLoader`, `ContentFileMedia` (images by file, D56). Exporters: `ContentExporter` + `PhpArrayWriter` (writes canonical PHP), `LabExporter`, `PackageExporter`.
+- **Shared JSON contracts** (also read by the frontend's Vitest and two frontend source files): 19 block schemas + 3 diagram schemas + 38 fixtures (`Content/Blocks`), 12 map schemas + 22 fixtures (`Content/CourseMap`), 1 schema + 2 fixtures (`Content/Documents`), 6 lab schemas + 11 fixtures (`Labs/schemas`). All JSON Schema draft 2020-12, validated with `opis/json-schema`; `JsonSchemaBlock` rewrites errors into plain, translated messages keyed by dotted path.
+- **Generated guides:** `resources/content-format/` (`AI_AUTHORING_GUIDE.md`, `LAB_AUTHORING_GUIDE.md`, their `.source.md`, `CONTENT_PACKAGE_FORMAT.md`, examples), built by `FormatGuide` and checked by `content:format-guide --check`.
+
+### A.7 Jobs, schedule, mail, notifications, events
+
+- **Queue:** `database` driver on `jobs` (`retry_after` 960 s from `DB_QUEUE_RETRY_AFTER`), `failed_jobs` with `database-uuids`. Queued classes: `LearningNotification` (a queued notification: `database` channel row + optional mail), `RecommendNewLesson` (fan-out after `LessonPublished`), `ValidateTransfer`, `ApplyTransfer`, `ExportTransfer` (base `TransferJob`, timeout 900 s, temporary folders under `storage/app/tmp/packages/transfer-<id>-<step>`, cleaned in `failed()`). Worker: `queue:work --tries=3 --sleep=3` (dev adds `--max-jobs=1 --max-time=60`).
+- **Schedule** (`routes/console.php`): `notifications:send-reminders` hourly; queue metrics closure every minute (`metrics` channel, one JSON line on stderr `{"message":"queue","context":{pending,reserved,failed,oldest_pending_seconds}}`, read by the CloudWatch alarms, D48); `content:prune-transfers` hourly. All `withoutOverlapping()->onOneServer()` (cache locks).
+- **Events and listeners** (all dispatched after commit): `LessonStarted`, `LessonCompleted`, `ExerciseSubmitted`, `AssessmentSubmitted`, `LabCompleted` → `RecordLearningActivity` (one method per event), `CheckMilestones` (→ `MilestoneReached`); `LessonCompleted`, `AssessmentSubmitted`, `MilestoneReached`, `LessonPublished` → `NotifyLearner`. `Registered`, `PasswordReset`, `Lockout` are framework events with no app listener.
+- **Mail:** Mailpit (SMTP) locally, SES API in production (task role, D39). Messages: Laravel's `ResetPassword` notification (link `FRONTEND_URL/reset-password?token=…&email=…`, sent synchronously) and the opt-in `LearningNotification` emails worded from `lang/*/notifications.php`, rendered with Laravel's default Markdown mail layout.
+
+### A.8 Console commands
+
+| Command | Purpose |
+|---|---|
+| `content:import [--force]` | Courses, lessons, topics, careers, posts from content files |
+| `content:export {slug} [--post] [--lab]` | Write a course, post or lab back to its content file |
+| `content:import-labs [--force]`, `content:check-labs [--warn-only]` | Labs import; validate and replay solutions |
+| `content:check-graphs [--warn-only] [--upgrade]` | Course map health (D60) |
+| `content:package {validate,import,export,overview} {file?} [--as=] …` | Content packages from the CLI (F6) |
+| `content:format-guide [--check]` | Generate or check the AI guides |
+| `content:prune-transfers` | Expire transfers and temporary folders |
+| `progress:backfill` | Activities for progress before Phase 6 |
+| `notifications:send-reminders` | Hourly reminders at 18:00 learner time |
+| `cybercompass:make-admin {email}` | Promote, lift suspension, audit with null actor |
+| `cybercompass:preflight` | Refuse unsafe production configuration |
+| `cybercompass:release` | Preflight, `migrate --force`, content import, label checks (the deployment task) |
+| `cybercompass:e2e-users [--learners] [--admins] [--purge]` | Throwaway E2E accounts (local and testing only), prints JSON |
+| `cybercompass:e2e-course-map {install,remove}` | Test map on Applied Cryptography |
+| framework: `migrate`, `db:seed`, `queue:work`, `schedule:work`, `storage:link` | Used by compose, CI and AWS tasks |
+
+### A.9 Configuration and integrations
+
+- **Environment variables** (`backend/.env.example`, `.env.production.example`): `APP_NAME APP_ENV APP_KEY APP_DEBUG APP_URL APP_VERSION FRONTEND_URL APP_LOCALE APP_FALLBACK_LOCALE BCRYPT_ROUNDS LOG_CHANNEL LOG_STACK LOG_LEVEL DB_CONNECTION DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD SESSION_DRIVER SESSION_LIFETIME SESSION_ENCRYPT SESSION_PATH SESSION_DOMAIN SESSION_SECURE_COOKIE SESSION_SAME_SITE SANCTUM_STATEFUL_DOMAINS CORS_ALLOWED_ORIGINS CACHE_STORE QUEUE_CONNECTION DB_QUEUE_RETRY_AFTER MAIL_MAILER MAIL_SCHEME MAIL_HOST MAIL_PORT MAIL_USERNAME MAIL_PASSWORD MAIL_FROM_ADDRESS MAIL_FROM_NAME FILESYSTEM_DISK UPLOADS_DISK TRANSFERS_DISK AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_DEFAULT_REGION AWS_BUCKET AWS_TRANSFERS_BUCKET AWS_URL AWS_ENDPOINT AWS_USE_PATH_STYLE_ENDPOINT INTERNAL_API_TOKEN CONTENT_SCRIPTED_3D DEMO_USER_PASSWORD DEMO_ADMIN_PASSWORD`. Several are Laravel-only and become unused (`BROADCAST_CONNECTION`, `APP_FAKER_LOCALE`, `APP_MAINTENANCE_DRIVER`, `LOG_DEPRECATIONS_CHANNEL`).
+- **Session:** `database` driver, lifetime 120 min, `serialization: json` (the session payload is JSON, not PHP-serialized), not encrypted at rest, cookie name `Str::slug(APP_NAME).'-session'`, `http_only`, `same_site=lax`, `secure` from env.
+- **Sanctum:** guard `web`, stateful domains list, no token expiry, no personal access tokens in use.
+- **S3:** `s3` disk (uploads; private bucket, never an ACL) and `transfers` disk (presigned multipart uploads, 10-minute presigned downloads); `public` local disk in development (`APP_URL/storage`).
+- **Images:** GD (`imagecreatefromstring`, `imagewebp`): avatars to a 256 px square WebP, lesson media to WebP ≤ 1600 px wide; size and dimension checks.
+- **Zip:** `ZipArchive` for `.ccpkg.zip` (limits on entries, ratio, uncompressed bytes).
+- **Regex:** `SafeRegex` runs learner `grep -E` patterns through PCRE with lowered backtrack and recursion limits and JIT off.
+- **OpenAPI:** Scramble at `/docs/api` (local only).
+- **Logging:** `stderr` channel in production, JSON `metrics` channel.
+
+### A.10 Tests
+
+| Folder | Files | Focus |
+|---|---|---|
+| `tests/Feature/Admin` | 7 | user admin, audit, admin access read from the router |
+| `tests/Feature/Content` | 13 | editor, publish, revisions, media, imports, packages, transfers, course map |
+| `tests/Feature/Labs` | 6 | learner labs, management, preview, packages |
+| `tests/Feature/{Assessment,Auth,Blog,Catalog,Learning,Notifications,Profile,Progress,Roadmap,Search,Careers,System}` | 26 | each module's endpoints |
+| `tests/Feature/Security` | 4 | `RouteInventoryTest`, `SecurityHeadersTest`, `ClientAddressTest`, `InternalTokenTest` |
+| `tests/Feature/{Performance,Operations,Support}` | 5 | `QueryBudgetTest`, release and preflight, cache |
+| `tests/Unit` | 13 | scoring, block schemas, lab engines (`EngineSafetyTest`), question types, streaks |
+
+Frontend tests that depend on the backend: Vitest contract tests import the shared JSON fixtures by relative path; Playwright (`frontend/e2e`, 42 tests) calls `docker compose exec -T api php artisan …` through `e2e/support/artisan.ts`.
+
+---
+
+## B. Mapping: Laravel component to Go
+
+`<m>` is a module package under `backend/internal/`. Section H shows the tree and the libraries.
+
+### B.1 Framework pieces
+
+| Laravel | Go | Why this shape |
+|---|---|---|
+| `bootstrap/app.php`, `AppServiceProvider` | `cmd/cybercompass/main.go` (subcommands) and `internal/app` (the composition root: builds platform services and modules, the adapters between modules, routes, event listeners, job handlers, schedule) | All wiring in one place that is visible at a glance; no container or reflection |
+| `routes/api.php` + module `routes.php` | Per module, the module's OpenAPI file `internal/<m>/openapi.yaml` and the server interface oapi-codegen generates from it (`internal/<m>/apigen`); the module's `Handler` implements that interface; `internal/app/routes.go` mounts every module under `/api/v1` | The OpenAPI document is the single contract (D.3); a missing or misspelt operation does not compile |
+| Global middleware | `internal/platform/httpx/middleware`: request id, `slog` access log, panic recovery, client IP (trust only the ALB), CORS, `http.CrossOriginProtection`, security headers, body size limit, internal-token check | Small `net/http` middleware with one job each |
+| Sanctum session, CSRF, remember-me | `internal/platform/auth`: opaque session token, sessions table, `RequireUser`, `RequireAdmin`; CSRF by `net/http.CrossOriginProtection` (D.1) | No cookie encryption key, no XSRF token round trip |
+| `RateLimiter::for`, `throttle:*` | `internal/platform/ratelimit`: in-memory limiter for throughput limits, MySQL-backed for security limits (D.6) | Most requests write nothing to the database for rate limiting |
+| `SetRequestLocale`, `lang/*` | `internal/platform/i18n` with embedded `lang/en.json`, `lang/vi.json`, used **only for email text**; API errors carry codes that the frontend words (E.3) | The server never words UI text, as notifications already do (D34) |
+| `ApiExceptionRenderer` | `internal/platform/httpx/problem.go`: one `Problem` type, one writer, `errors.As` mapping of domain errors (`NotFound`, `Conflict`, `Forbidden`, `Validation`) | Domain code returns errors; one place turns them into HTTP |
+| Form Requests | Request shape in the module's OpenAPI schema, checked by `kin-openapi`'s request validator before the handler runs; business checks (unique email, current password, image size, lock version) in the service, returning `validation.Error` | Each shape rule lives once, in the contract the frontend's types are generated from |
+| Policies, `Gate` | `policy.go` per module: plain functions returning `httpx.ErrNotFound` or `ErrForbidden` | No magic lookup |
+| Eloquent models and relationships | Per-module repository: SQL in `internal/<m>/queries/*.sql`, typed code generated by sqlc into `internal/<m>/store`; hand-written SQL only for dynamic list queries (whitelisted sorts and filters) | Plain SQL checked against the schema at generation time |
+| Casts, enums | Go types: `string` enums with a `Valid()` method, `time.Time` in UTC, `*T` for nullable, `json.RawMessage` for stored JSON | Encoding is explicit |
+| API Resources, presenters | The generated response types from the module's OpenAPI file, filled in `view.go` | The frontend's types come from the same schemas |
+| Paginator | `internal/platform/httpx/page.go`: `{data, meta: {page, per_page, total, last_page}}` | Only what the UI uses (E.4) |
+| `DB::transaction`, `lockForUpdate` | `db.Tx(ctx, func(tx *db.Tx) error)` with `tx.AfterCommit(fn)`; `SELECT … FOR UPDATE` in queries | |
+| Events (dispatched after commit) | `internal/shared/events` (payload structs only) + `internal/platform/events` (typed bus; handlers run after commit, in the request's goroutine, errors logged and never failing the request, as today) | Same semantics as the Laravel listeners; type-checked |
+| Queued jobs, queued notifications | `internal/platform/queue`: `jobs` table, typed handlers registered by kind, a goroutine pool, `FOR UPDATE SKIP LOCKED`, leases, retries with backoff, `context` timeouts, graceful shutdown (D.5); enqueued **in the same transaction** as the write that causes the job | A job exists if and only if its cause committed |
+| `schedule:work`, `withoutOverlapping`, `onOneServer` | `internal/platform/schedule`: tickers in goroutines, MySQL `GET_LOCK` for "one server", `context` cancellation | No cron daemon and no extra AWS service (D38 stays) |
+| Mail | `internal/platform/mail`: `Mailer` interface, SMTP (Mailpit) and SES v2 implementations, `html/template` and `text/template` files embedded; mail is always sent from a queued job | Requests never wait on SMTP |
+| `Storage` disks | `internal/platform/storage`: a `Disk` interface (`Put`, `Get`, `Delete`, `URL`, `PresignPut`, `PresignGet`, multipart) with local and S3 implementations | |
+| GD re-encoding | `internal/platform/imaging`: standard library decoders, `x/image/webp` decoder, `x/image/draw` resize, `gen2brain/webp` encoder | Pure Go, no cgo, so the distroless image works |
+| `ZipArchive` | `archive/zip` | Standard library |
+| `opis/json-schema` | `internal/platform/jsonschema` over `santhosh-tekuri/jsonschema/v6`: block, map, document, lab and content-file schemas, with issues `{path, code, params, message}` | One validator for every non-API schema |
+| `SafeRegex` | `internal/labs/engines/saferegex.go` over `regexp` (RE2: linear time; the length cap of 100 stays) | The backtracking limits become unnecessary |
+| Hash | `golang.org/x/crypto/bcrypt`, cost from `BCRYPT_ROUNDS` (default 12) | Existing development hashes still verify |
+| Artisan commands | Subcommands of the one binary, same names (`cybercompass content:import`) | |
+| Seeders | `cybercompass db:seed` (`internal/app/seed`: demo learner and admin) and `content:import` | |
+| Migrations | goose, `backend/migrations` embedded; `00001_schema.sql` is the full schema of D.7 | |
+| Scramble | The module OpenAPI files, bundled into `backend/api/openapi.json` and served at `/docs/api` outside production | The contract is written first, not inferred |
+| Config files | `internal/platform/config`: one typed struct loaded from the environment at start, validated, then passed down | Fails fast on a bad configuration |
+| Pest | `*_test.go` in each module with `internal/testkit` (own database per package, a transaction per test, an HTTP client that signs in) | |
+
+### B.2 Modules (1:1)
+
+| Laravel | Go package | Notes |
+|---|---|---|
+| `System` | `internal/system` | `/up`, `/api/v1/health` |
+| `Auth` | `internal/auth` | register, login, logout, password reset, `/me`; owns `users`, `sessions`, `password_reset_tokens` |
+| `Profile` | `internal/profile` | profile, avatar, preferences, password, learning goal |
+| `Catalog` | `internal/catalog` | domains, courses, favorites, enrolments, course progress |
+| `Careers` | `internal/careers` | |
+| `Learning` | `internal/learning` | lessons, lesson progress, exercises; subpackage `questiontypes` |
+| `Assessment` | `internal/assessment` | subpackage `scoring` |
+| `Roadmap` | `internal/roadmap` | generator, topic status, path progress, knowledge map |
+| `Labs` | `internal/labs` | subpackages `engines/{shell,firewall,httpinspector,evidence,incident}`, `definition` |
+| `Progress` | `internal/progress` | activity recorder, clock, streaks, report, milestones |
+| `Notifications` | `internal/notifications` | |
+| `Search` | `internal/search` | |
+| `Admin` | `internal/admin` | users, audit log; offers `AuditWriter` to other modules through the composition root |
+| `Content` | `internal/content` | subpackages `blocks`, `documents`, `lessons`, `coursemap`, `media`, `importer`, `packages`, `transfers`, `guides` |
+| `Blog` | `internal/blog` | |
+
+### B.3 One place per rule (CLAUDE.md §3), Go homes
+
+| Rule | Laravel home | Go home |
+|---|---|---|
+| Block types, block validation | `Content\Blocks\BlockRegistry`, schemas | `content/blocks.Registry` + `backend/contracts/blocks/` |
+| Section-level fields (`sources`) | `Content\Documents` | `content/documents` |
+| Block documents (drafts, publish, revisions) | `Content\Documents\*` | `content/documents` (`WorkingCopy`, `Drafts`, `Publisher`) |
+| Course map shapes and validation | `Content\CourseMap\MapSchemas` | `content/coursemap.Schemas` + `backend/contracts/coursemap/` |
+| Map suggestions | `CourseMapSuggestions` | `content/coursemap.Suggestions` |
+| Content import (upsert by key, archive, admin-owned skip) | `ContentImporter` | `content/importer` (calls the loaders of assessment, learning and labs through interfaces) |
+| Learner visibility of lessons | `Lesson::scopeVisibleToLearners` | `content/lessons.VisibleToLearners`, a SQL fragment exported to consumers through the read-join allow-list (D.2) |
+| Question types | `Learning\Services\QuestionTypes` | `learning/questiontypes` |
+| Assessment scoring, bands | `ScoringService`, `AttemptResult` | `assessment/scoring` |
+| Roadmap rules, node status | `RoadmapGenerator`, `TopicStatus`, `PathProgress` | `roadmap.Generator`, `roadmap.TopicStatus`, `roadmap.PathProgress` |
+| Activity, streaks, "today" | `ActivityRecorder`, `StreakCalculator`, `LearnerClock` | `progress.Recorder`, `progress.Streaks`, `progress.Clock` |
+| Lab execution | `LabRunner`, engines | `labs.Runner`, `labs/engines/*` |
+| Lab definition validation | `LabDefinitionValidator` + schemas | `labs/definition.Validator` + `backend/contracts/labs/` |
+| Search matching | `App\Support\Search\Like` | `search.Like` (consumers call search's interface; catalog's `q` filter uses an injected matcher) |
+| Notifications | `LearningNotification`, `SendOnce` | `notifications.Send`, `notifications.Once` |
+| Audit entries | `AuditLogger` | `admin.AuditWriter` |
+| Uploads | `StoreAvatar`, `StoreLessonMedia` on `uploads_disk` | `platform/imaging` + `platform/storage` (`uploads` disk) |
+| Content file shapes (new) | (PHP arrays, no schema) | `backend/contracts/content/*.schema.json`, checked by `content/importer` |
+
+---
+
+## C. Changes outside `backend/`
+
+| Place | Change | Phase |
+|---|---|---|
+| `docker-compose.yml` | Service names `api`, `worker`, `scheduler` stay. `api` runs `air` (rebuild and restart on change) in the `development` target; `worker` and `scheduler` run the same binary built by `air` with `worker` and `scheduler` subcommands. `env_file: backend/.env`. The `api-vendor` volume is replaced by a Go build and module cache volume | 0 |
+| `infrastructure/docker/mysql/init` | Grant the app user rights on `cybercompass_test_%`, so each Go test package gets its own database | 0 |
+| `docker-compose.prod.yml` | Production target: a distroless static image `cybercompass-api:prod`; commands `serve`, `worker`, `scheduler` | 0 (image), 12 (checked) |
+| `backend/Dockerfile` | Multi-stage: `golang:1.27` build (`CGO_ENABLED=0`, `-trimpath`, version stamped with `-ldflags`) → `gcr.io/distroless/static-debian12:nonroot`; port 8080; `HEALTHCHECK` through `cybercompass healthcheck` (distroless has no curl); `development` target with the toolchain and `air` | 0 |
+| `.github/workflows/ci.yml` | Backend job on the compose stack (D46): `go vet`, `golangci-lint` (depguard), `go test ./...` (unit, feature, architecture, oracle replays), "generated code is current" (`go generate ./...`, `npm run api:types`, `git diff --exit-code`). Pint and Pest removed. Frontend job: unchanged plus the generated-types check. E2E job: unchanged | 0 |
+| `.github/scripts/*.sh` | `php artisan migrate` → `cybercompass migrate`; `storage:link` removed; `APP_KEY` generation removed; wait on `/up` | 0 |
+| `infrastructure/aws/templates/ecs/*.json`, `scripts/deploy.sh` | Commands `cybercompass serve|worker|scheduler|release`; container health checks through `cybercompass healthcheck`; `stopTimeout` 120 s for the worker (graceful shutdown, D.5); environment names per D.8 | 12 |
+| `backend/.env.example`, `.env.production.example` | Variables per D.8 | 0, 12 |
+| `frontend/` | Per section E, in the phase that changes each endpoint | 0 to 11 |
+| `frontend/e2e/support/artisan.ts` | Runs `cybercompass <cmd>` in the `api` container; same arguments and JSON output | 2 |
+| `frontend/e2e/support/blog.ts` | Stops reading the `XSRF-TOKEN` cookie and sending `X-XSRF-TOKEN` | 2 |
+| Frontend imports of shared JSON | `backend/app/Modules/{Content,Labs}/…` → `backend/contracts/…` (four source files, five tests) | 1 |
+| `CLAUDE.md` (root) | §1 and §2 (Pest → `go test`, artisan → `cybercompass`); §3 "Where it lives" column rewritten with the B.3 homes; new rows: OpenAPI contract, module boundaries and the architecture test, queue and schedule | per phase for its rows; 12 for the rest |
+| `backend/CLAUDE.md`, `AGENTS.md`, `README.md` | Rewritten for Go: commands, module layout, boundary rules, codegen | 0 |
+| `README.md` (root) | Setup and commands | 0, 12 |
+| `docs/ARCHITECTURE.md` | §1, §3 (module layout and layer rules in Go), §4 (auth design D.1), §5 (generated types), §7.1 (RE2), §8 (images, distroless); D82+ decisions | per phase |
+| `docs/API_SPECIFICATION.md` | Becomes conventions only (envelope, problem details, issue codes, pagination, auth); the endpoint map points at `backend/api/openapi.json` | 0, then per phase |
+| `docs/DATABASE_SCHEMA.md` | Schema changes of D.7 | 0 |
+| `docs/CONTENT_AUTHORING_GUIDE.md`, `docs/content-format/*`, `backend/resources/content-format/*.source.md` | YAML content files, their schemas, command names | 1, 10 |
+| `docs/SECURITY_REVIEW.md`, `docs/PERFORMANCE.md`, `docs/DEPLOYMENT_AWS.md`, `docs/PHASE_3_5_CONTENT_AND_ADMIN.md`, `docs/HANDOFF.md`, `docs/IMPLEMENTATION_ROADMAP.md` | Class, command and mechanism references; F8 report per phase | per phase |
+
+---
+
+## D. Conflicts, risks and design decisions
+
+### D.0 Impact check (CLAUDE.md §5) and new decision ids
+
+| Finding | Type | Handling |
+|---|---|---|
+| Laravel, Sanctum, Scramble and Eloquent are named in ARCHITECTURE §1 to §5 and in the D-table (D1 framework, auth, D6 database drivers, OpenAPI) | Conflict | Superseded by new decisions; old rows stay with "superseded by D8x" |
+| CLAUDE.md §3 names PHP classes as the one place for each rule | Conflict (wording) | Rules unchanged; homes rewritten per B.3 |
+| API_SPECIFICATION.md is the contract | Conflict | The OpenAPI files become the contract (D.3); the document keeps the conventions |
+| Content files are PHP; D19 and CONTENT_AUTHORING_GUIDE §4c describe them | Conflict | YAML with schemas (D.9) |
+| Pest and the "never `--parallel`" rule | Conflict (process) | `go test`, one database per package |
+| Follow-ups (new lab engines, question bank admin, email verification, sitemap) | Shift | Frozen until F8 ends |
+
+Proposed decision ids, recorded when the owner approves:
+
+| Id | Decision |
+|---|---|
+| D82 | Backend in Go, modular monolith, modules 1:1 with the Laravel modules, no imports between modules (enforced) |
+| D83 | OpenAPI per module as the single API contract; server interfaces and frontend types generated |
+| D84 | Opaque database sessions and `CrossOriginProtection` instead of Sanctum, XSRF and remember tokens |
+| D85 | Problem details with issue codes; the frontend words errors |
+| D86 | Queue on a reshaped `jobs` table with transactional enqueue; scheduler with `GET_LOCK` |
+| D87 | Content files in YAML with a JSON Schema per file type, embedded in the binary |
+| D88 | Lab `grep -E` on RE2 |
+| D89 | Distroless static image; one binary with subcommands |
+
+### D.1 Authentication and sessions (redesigned)
+
+- **Session:** login creates 32 random bytes. The cookie `cc_session` holds the token in base64url (`HttpOnly`, `Secure` outside local, `SameSite=Lax`, `Path=/`, domain from `SESSION_DOMAIN`). The `sessions` table stores only its SHA-256, so a database leak gives no usable session.
+- **Lifetime:** 120 minutes of inactivity (`SESSION_LIFETIME`). "Remember me" makes it a persistent session of 30 days (`SESSION_REMEMBER_DAYS`). The `last_seen_at` write happens at most once a minute per session. A separate remember token is no longer needed.
+- **Session hygiene, unchanged in effect:**
+  - a new token on login;
+  - logout deletes the row;
+  - a password change, a password reset (by the learner or triggered by an admin), a suspension and a role change delete **all** of the user's sessions, the current one included (owner decision J5; each has its own test). After changing the password the learner signs in again (E21).
+- **Request auth:** one query resolves the token to the user, joining `users`. A suspended user gets 401 and the session is deleted. This replaces `RejectSuspendedUsers` with the same effect.
+- **CSRF:** Go's `http.CrossOriginProtection` (standard library since Go 1.25) rejects state-changing requests whose `Sec-Fetch-Site` or `Origin` says cross-origin, unless the origin is trusted. Trusted origins come from `FRONTEND_URL` and `CORS_ALLOWED_ORIGINS`. The API and the frontend are on different origins of one site, so the frontend origin is added explicitly.
+  - Gone: no XSRF cookie, no `/sanctum/csrf-cookie` call, no 419.
+  - Why it is safe: browsers always send these headers on cross-origin requests and scripts cannot forge them. Requests without either header (non-browser clients) carry no cookies an attacker could ride.
+  - Alternative: a double-submit token in the Go server. Rejected: more code and a frontend round trip, for no gain over the browser-enforced headers.
+- **The Next.js server's public reads:** unauthenticated, as today; `X-Internal-Token` still exempts them from the per-address limit (SECURITY_REVIEW S8).
+- **Passwords:**
+  - **hashing:** bcrypt, cost 12.
+  - **policy:** 8 to 128 characters with a letter and a number. The 72-byte cap stays as a validation rule, because bcrypt ignores anything after 72 bytes.
+  - **login lockout:** 5 failures per email and IP lock that pair for 60 s.
+  - **suspended accounts:** told so only after the correct password.
+- **Password reset:** a 32-byte token, sent by email. `password_reset_tokens` stores its SHA-256 instead of a bcrypt hash: the token is long and random, so a fast hash is enough. Expiry 60 minutes; one link per minute per account. The link format stays `FRONTEND_URL/reset-password?token=…&email=…`. The response is always 202 (no account enumeration).
+- **Cutover:** the database is created fresh (D.7). Development sessions end, which is harmless.
+
+### D.2 Module boundaries
+
+- A module imports only the standard library, `internal/platform/*`, `internal/shared/*` and its own subpackages.
+- **Calls into another module** go through an interface declared in the consumer's `deps.go`. The composition root implements it with an adapter that calls the provider's exported service. Example: roadmap declares `LessonCatalog` (visible lessons per topic with the learner's status); `internal/app` adapts `content/lessons` and `learning` to it.
+- **Events:** payload structs live in `internal/shared/events`, which has no logic and imports only the standard library. Publishers and listeners import it; the root registers each listener.
+- **Read-only joins:** a module's SQL may join another module's tables only when listed in `internal/app/archtest/joins.yaml` (table, reading module, reason). The test parses `queries/*.sql` and the hand-written SQL, and fails on an unlisted table or on any write (`INSERT`, `UPDATE`, `DELETE`) to a table the module does not own. Shared predicates such as lesson visibility are exported by the owner as SQL constants and passed in through the composition root, so the rule still has one home.
+- **Enforcement:** `internal/app/archtest` (a `go test` reading `go list -deps -json`, plus the SQL scan), and `depguard` in `golangci-lint` for editor feedback. `go-arch-lint` is the alternative if the rules outgrow import checks.
+
+### D.3 OpenAPI as the single contract
+
+- **Spec-first, one file per module:** `internal/<m>/openapi.yaml` (OpenAPI 3.0.3) references the shared components in `backend/api/common.yaml` (problem, issue, page meta, ids).
+- **Go side:**
+  - `oapi-codegen` generates per module a **strict server interface** and its models (`internal/<m>/apigen`). The handler implements typed request and response objects, so a response that does not match the contract fails to compile.
+  - The composition root mounts the generated routers on one chi router.
+  - Why oapi-codegen: it generates standard `net/http` and chi code with no runtime framework, and the strict mode gives typed responses per status code.
+- **Validation:** `kin-openapi`'s `openapi3filter` validates every request (path, query, body) against the module's spec before the handler runs, and its errors become problem issues (E.3). Shape rules therefore live only in the spec; business rules live in services.
+- **Frontend side:**
+  - `cybercompass openapi:bundle` writes `backend/api/openapi.json` (all modules, resolved refs) with kin-openapi.
+  - `openapi-typescript` turns it into `frontend/src/lib/api/schema.d.ts` (`npm run api:types`).
+  - Feature `types.ts` files become aliases of the generated types (`type Course = components["schemas"]["Course"]`), one module per phase.
+- **CI** regenerates both sides and fails on a diff.
+- **Docs:** `/docs/api` (not in production) serves the bundled document with a static viewer.
+- **Alternative:** code-first with `huma` v2, which generates OpenAPI 3.1 from Go types and has problem details and validation built in. It is less to write per endpoint, but the contract becomes a by-product of Go code, and huma's handler signature and validation tags are a framework layer. Spec-first fits "one contract, two generated sides" better.
+- **Envelope:** success responses keep `{data}` and `{data, meta}` (E.2). It is not Laravel-specific, keeps every list and single response alike, and the frontend unwraps it in one function.
+
+### D.4 Validation and errors
+
+- **Error body:** RFC 9457 problem details, `Content-Type: application/problem+json`:
+
+  ```json
+  { "type": "about:blank", "status": 422, "code": "validation_failed",
+    "title": "The request is not valid.",
+    "issues": [ { "path": "sections.3.payload.items.0", "code": "min_items", "params": { "min": 2 }, "message": "Add at least 2 items." } ] }
+  ```
+
+  - **`code`:** a stable id per status. Same list as today, minus `csrf_mismatch`, plus `cross_origin` (403).
+  - **`issues[].path`:** dotted, the form the editors already use.
+  - **`issues[].code`:** a small, closed set:
+    - from the schema keywords: `required`, `type`, `min_length`, `max_length`, `min_items`, `max_items`, `enum`, `pattern`, `format`, `minimum`, `maximum`, `unknown_field`;
+    - from business rules: `taken`, `wrong_password`, `stale`, `throttled`, `image_too_small`, and the others listed in `common.yaml`.
+  - **`issues[].message`:** English only, for logs, CLI output and chatbot-facing package reports.
+  - **UI wording:** the frontend shows its own en/vi text for the code, and falls back to `message` when it does not know the code.
+- **Why:** one wording system (the frontend's), as notifications already work (D34). The server holds no UI language except emails. Package reports still read well, because `message` is plain English.
+- **429:** `Retry-After` header plus `issues[0].params.seconds` for the login lockout.
+
+### D.5 Queue, worker and scheduler
+
+- **Table (D.7):** `jobs(id, kind, payload JSON, attempts, max_attempts, run_at, locked_until, locked_by, last_error, created_at)`; `failed_jobs(id, kind, payload, error, failed_at)`.
+- **Enqueue:** `queue.Enqueue(tx, kind, payload)` inside the causing transaction. A notification exists if and only if the lesson completion that caused it committed.
+- **Worker:** `cybercompass worker --concurrency=4`. Claiming uses `SELECT … WHERE run_at <= NOW() AND (locked_until IS NULL OR locked_until < NOW()) ORDER BY id LIMIT n FOR UPDATE SKIP LOCKED`, then sets `locked_until` (now plus the job type's timeout plus margin).
+  - Each job runs in a goroutine with `context.WithTimeout` (transfer jobs 15 minutes, mail 60 s).
+  - On error: exponential backoff, up to `max_attempts` (3), then `failed_jobs`.
+  - Polling backs off from 200 ms to 3 s when idle.
+- **Graceful shutdown:** on SIGTERM the worker stops claiming and waits for running jobs until `SHUTDOWN_GRACE` (default 110 s, under ECS's `stopTimeout` of 120 s). Then it cancels their contexts; the lease expires and another worker retries. Transfer jobs stay idempotent, as today.
+- **Handlers** register by kind in `internal/app/jobs.go`; modules expose them through interfaces. Kinds:
+  - `mail.send`;
+  - `notifications.deliver`;
+  - `notifications.recommend_lesson`;
+  - `transfers.validate`, `transfers.apply`, `transfers.export`.
+  - The password reset email is now queued too, so the request no longer waits on SMTP.
+- **Scheduler:** `cybercompass scheduler` runs three tickers:
+  - reminders, hourly;
+  - queue metrics, every minute: the same JSON line on stderr for the CloudWatch alarms, D48;
+  - prune transfers, hourly.
+
+  Each run takes `GET_LOCK('cc:schedule:<name>', 0)`, so a second scheduler container skips it ("on one server, without overlapping"), and shuts down on SIGTERM.
+- **Health:** `worker` and `scheduler` serve `GET /healthz` on `127.0.0.1:9090` (last loop tick younger than 30 s); `cybercompass healthcheck --url=…` is the container health command.
+- **Development:** `air` restarts the worker on rebuild after a graceful stop, so code changes reach it without the `--max-jobs=1` workaround.
+- **Alternatives considered:**
+  - Redis-based queues (`asynq`): would need ElastiCache, against D6 and the AWS cost decisions.
+  - `river`: PostgreSQL only.
+  - SQS: more AWS setup and no transactional enqueue.
+
+### D.6 Rate limiting
+
+| Limiter | Store | Why |
+|---|---|---|
+| `api` 120/min, `search` 60, `lab-actions` 60, `exercise-attempts` 20, `admin` 120, `uploads` 10 | In memory per process: one token bucket per key (`golang.org/x/time/rate`), entries swept after idle | Throughput protection. No database write per request; with N api tasks a client gets N times the limit at worst, acceptable at this scale (1 to 2 tasks) |
+| `login` 20/min per IP, login lockout 5 per email+IP, `register` 10/hour per IP, `password` 5/min (change and forgot/reset) | MySQL `rate_limits(key, hits, resets_at)` (a fixed window per key, reset when `resets_at` has passed) with one `INSERT … ON DUPLICATE KEY UPDATE` | Security limits must hold across tasks and restarts |
+
+In-memory limits are **per instance** (J4): with N api tasks a client can make N times the limit. Only throughput limits are kept in memory; every security-relevant limit is in MySQL.
+
+The internal-token exemption, the keys and the limits stay the same. Responses carry `Retry-After` on 429 only; the `X-RateLimit-*` headers on every response go away, because the frontend never reads them.
+
+### D.7 Schema: what changes and why
+
+The goose baseline `00001_schema.sql` is the current schema with these changes. Every app table and column not listed keeps its name and type.
+
+| Table | Change | Reason |
+|---|---|---|
+| `sessions` | `id` CHAR(64) (SHA-256 of the token), `user_id`, `remember` bool, `ip_address`, `user_agent`, `created_at`, `last_seen_at`, `expires_at`; no `payload`, no `last_activity` | Opaque server-side sessions (D.1) |
+| `users` | drop `remember_token` | Remember-me is a long session |
+| `password_reset_tokens` | `token` holds a SHA-256; add `expires_at` | D.1 |
+| `cache`, `cache_locks` | dropped | Limits in `rate_limits` or in memory; locks through `GET_LOCK`; the incident graph table in an in-process cache keyed by scenario fingerprint (deterministic, at most 500 states, built once per process; the "never per request, never across a changed scenario" rule holds) |
+| `rate_limits` | new | D.6 |
+| `jobs`, `failed_jobs` | reshaped; `job_batches` dropped | D.5 |
+| `notifications` | `user_id`, `type` (`recommendation`, …), `params` JSON, `url`, `read_at`, `created_at`, `id` CHAR(36); no `notifiable_type`, `notifiable_id` or PHP class name in `type`, no `data` wrapper | No PHP morph or class names in data |
+| `migrations` | replaced by `goose_db_version` | goose |
+| everything else | unchanged | Keeps DATABASE_SCHEMA.md and the SQL straightforward; morph names in `learning_activities` are already short (`lesson`, `lab`, …) |
+
+Development data: Phase 0 drops and recreates the development database, then seeds it with `content:import` and `db:seed`. Content edited in the admin is first exported from the reference with `content:export`; HANDOFF says the Docker post file is already equivalent. Owner confirmation is question J.1.
+
+### D.8 Configuration
+
+Read once at start into a typed struct, validated, and a bad value stops the process. Variable names stay where the meaning stays:
+
+| Kept | `APP_ENV APP_DEBUG APP_URL APP_VERSION FRONTEND_URL CORS_ALLOWED_ORIGINS DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD SESSION_LIFETIME SESSION_DOMAIN SESSION_SECURE_COOKIE BCRYPT_ROUNDS LOG_LEVEL MAIL_MAILER (smtp, ses, log) MAIL_HOST MAIL_PORT MAIL_USERNAME MAIL_PASSWORD MAIL_FROM_ADDRESS MAIL_FROM_NAME UPLOADS_DISK TRANSFERS_DISK AWS_DEFAULT_REGION AWS_BUCKET AWS_TRANSFERS_BUCKET AWS_URL AWS_ENDPOINT AWS_USE_PATH_STYLE_ENDPOINT AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY INTERNAL_API_TOKEN CONTENT_SCRIPTED_3D DEMO_USER_PASSWORD DEMO_ADMIN_PASSWORD` |
+|---|---|
+| New | `HTTP_ADDR` (default `:8080`), `SESSION_COOKIE` (`cc_session`), `SESSION_REMEMBER_DAYS` (30), `WORKER_CONCURRENCY` (4), `SHUTDOWN_GRACE` (110s), `LOG_FORMAT` (`json` or `text`) |
+| Removed | `APP_KEY` (nothing is encrypted with it any more), `APP_NAME`, `APP_LOCALE`, `APP_FALLBACK_LOCALE`, `APP_FAKER_LOCALE`, `APP_MAINTENANCE_DRIVER`, `LOG_CHANNEL`, `LOG_STACK`, `LOG_DEPRECATIONS_CHANNEL`, `DB_CONNECTION`, `SESSION_DRIVER`, `SESSION_ENCRYPT`, `SESSION_PATH`, `SESSION_SAME_SITE`, `SANCTUM_STATEFUL_DOMAINS`, `BROADCAST_CONNECTION`, `FILESYSTEM_DISK`, `QUEUE_CONNECTION`, `DB_QUEUE_RETRY_AFTER`, `CACHE_STORE`, `MAIL_SCHEME` |
+
+`cybercompass:preflight` checks the production rules: secure cookie, HTTPS URLs, CORS origins, mail `ses`, uploads `s3`, demo passwords empty, debug off.
+
+### D.9 Content files: YAML plus a JSON Schema per file type
+
+- **Conversion:** a one-off tool runs in the reference container. PHP evaluates each content file and emits JSON; then `tools/content2yaml` (Go) writes YAML with literal block scalars (`|`) for multi-line text, so Markdown and shell samples stay readable. The result is checked by the import comparison in G.2.
+- **Layout:** `backend/content/` holds `domains.yaml`, `careers.yaml`, `topics.yaml`, `assessment.yaml`, `labs/<slug>.yaml` (one file per lab, smaller files for chatbots), `courses/<slug>.yaml`, `exercises/<course>.yaml`, `posts/<slug>.yaml`, `posts/media/…`.
+- **Schemas:** `backend/contracts/content/{domains,careers,topics,assessment,lab,course,exercises,post}.schema.json` (draft 2020-12).
+  - Each YAML file starts with `# yaml-language-server: $schema=…`, so editors validate as people type.
+  - Blocks inside lessons and posts are checked by the block schemas.
+  - Lab scenarios are checked by the lab engine schemas, through `$ref` to the existing files.
+- **Import:** `content:import` decodes YAML strictly (`goccy/go-yaml`, unknown keys rejected), validates against the file's schema, then applies the unchanged rules:
+  - upsert by slug, UUID or key;
+  - archive instead of delete;
+  - skip admin-owned items unless `--force`;
+  - assessment questions by `key`;
+  - exercises validated against their section references.
+
+  Errors name the file, line and column, and the schema path. This matters when a chatbot writes the file.
+- **Embedded:** the content directory is embedded in the binary (`//go:embed`), so `cybercompass:release` imports what was built and the production image needs no content files. `--dir` imports from disk instead (development, `content:export` round trips).
+- **Export:** `content:export` writes canonical YAML in the same style. The hand-curated-file convention (CONTENT_AUTHORING_GUIDE §4c) stays: edit by hand, export only on purpose.
+- **Packages:** `.ccpkg.json` and `.ccpkg.zip` keep their JSON format (D67); only the content files change.
+
+### D.10 Risks
+
+| Risk | Handling |
+|---|---|
+| Scope: about 23,500 lines of PHP, 1,159 tests | 16 small phases (F); every phase ends green on its own E2E specs |
+| `main` partly broken between phases (features not yet ported answer 404) | Accepted (owner constraint); `main-php` is the fallback; each phase lists which E2E specs must pass |
+| Business rule drift | PHP oracle fixtures for every rule area (G.2), replayed by Go tests in CI |
+| Lab engines' exact outputs (shell text, firewall verdicts, incident states) | Oracle replay of every seeded solution and decoy, plus generated action sequences |
+| RE2 versus PCRE in `grep -E` | `content:check-labs` replays all solutions; the oracle corpus includes patterns with backreferences and lookaround to pin the new "not supported" message; ARCHITECTURE §7.1 updated |
+| WebP output differs from GD | Only format, dimensions and size limits are contract; bytes are not |
+| Timezones (legacy aliases such as `Asia/Saigon`) | `time/tzdata` embedded; a test over every alias the PHP code accepts |
+| Frontend type churn | Types are switched to generated ones module by module, in the phase that ports the module; `tsc` and Vitest in each phase's gate |
+| Generated code going stale | CI regenerates and diffs |
+| Graceful shutdown versus long transfer jobs | Lease expiry and idempotent jobs; `SHUTDOWN_GRACE` documented in DEPLOYMENT_AWS |
+| In-memory limits per process | Security limits are in MySQL (D.6) |
+
+---
+
+## E. API changes and the matching frontend changes
+
+Each change lands in the phase named, together with its frontend change, so the affected features work at the end of that phase.
+
+### E.1 Cross-cutting
+
+| # | API change | Frontend change | Phase |
+|---|---|---|---|
+| E1 | `GET /sanctum/csrf-cookie` removed; no `XSRF-TOKEN` cookie; `X-XSRF-TOKEN` ignored; cross-origin writes refused with 403 `cross_origin`; 419 never sent | `lib/api/client.ts`: remove `readCookie`, the XSRF header and `api.csrf`; `features/auth/api.ts`: remove the four `api.csrf()` calls; `client.test.ts` updated; `e2e/support/blog.ts`: drop the XSRF header | 2 |
+| E2 | Session cookie `cc_session` (opaque) replaces `cybercompass-session` and `remember_web_*` | None (HttpOnly; the client never reads it). Saved Playwright sessions in `e2e/.auth` are invalid once and get re-created by `signIn()` | 2 |
+| E3 | Errors are `application/problem+json`: `{type, status, code, title, issues?: [{path, code, params, message}]}` instead of `{message, code, errors: {field: [text]}}` | `ApiError` parses the new body, keeps `code` and `status`, exposes `issues` and a derived `fieldErrors` (path → English messages) for unchanged callers; new `useIssueText()` hook and `errors.issues.<code>` messages in `en.json` and `vi.json`; the 12 files using `fieldErrors` switch to `useIssueText` as their module is ported; the editors' error mapping by path is unchanged | 0 (client + hook), 2 to 11 (callers) |
+| E4 | Pagination `meta` is `{page, per_page, total, last_page}`; no `links`, `from`, `to`, `path`; query stays `?page=&per_page=` | `catalog-view.tsx`, `users-view.tsx`, `audit-view.tsx`, `lessons-view.tsx`, `posts-view.tsx`, `notifications-view.tsx`: read `meta.page` instead of `meta.current_page`; a shared `PageMeta` type from the generated schema | 3, 6, 9, 10 |
+| E5 | Timestamps are RFC 3339 in UTC with `Z` (`2026-11-29T10:00:00Z`) instead of `+00:00`; dates stay `YYYY-MM-DD` | None at runtime (parsed with `Date`); 17 test fixtures with `+00:00` strings updated where they compare text | per module |
+| E6 | Validation messages come from the frontend (E3); `Accept-Language` no longer changes API responses (emails still use the learner's saved locale) | The client keeps sending `Accept-Language` (harmless) or drops it in Phase 12 | 0 |
+| E7 | `X-RateLimit-Limit`, `X-RateLimit-Remaining` headers removed; `Retry-After` stays on 429 | None (never read) | 0 |
+| E8 | Every response type is generated from OpenAPI | `src/lib/api/schema.d.ts` generated; each feature's `types.ts` becomes aliases of it in the module's phase; `npm run api:types` script and CI check | 0 (pipeline), per module |
+| E9 | `/docs/api` serves the bundled OpenAPI document (non-production); `/api/v1/health` and `/up` kept | None | 0 |
+| E10 | Empty `PUT`/`POST` bodies for actions with no input (`enroll`, `favorite`, `submit`, `generate`, `read-all`) are optional instead of ignored-if-present; unknown body fields are refused (422 `unknown_field`) where the spec says `additionalProperties: false` | Remove stray fields the client sends, if Vitest or E2E show any | per module |
+
+### E.2 Per module
+
+| # | Module | API change | Frontend change | Phase |
+|---|---|---|---|---|
+| E11 | Auth | `POST /auth/login`, `/auth/register` return `{data: user}` as before. The login lockout is 429 with an issue `{path: "email", code: "throttled", params: {seconds}}`; a suspended account is 422 `{path: "email", code: "suspended"}`; wrong credentials 422 `{path: "email", code: "invalid_credentials"}` | Login and register forms show `useIssueText` text for these codes | 2 |
+| E12 | Auth | `POST /auth/logout` stays 204 | None | 2 |
+| E13 | Profile | `POST /me/avatar` keeps multipart `avatar`; the 2 MB and 64 to 6000 px checks are issue codes `max_size`, `image_dimensions` | Avatar form wording via codes | 2 |
+| E14 | Profile | `PATCH /me/preferences` `shortcuts`: same shape, validated by the schema instead of hand-written checks | None | 2 |
+| E15 | Catalog | `GET /courses` sort and filter values become enums in the spec; an unknown value is 422 instead of silently ignored | None if the UI sends only valid values (checked by E2E) | 3 |
+| E16 | Notifications | Rows come from the reshaped table; response shape `{id, type, params, url, read_at, created_at}` unchanged | None | 6 |
+| E17 | Labs | `POST /lab-attempts/{id}/notice-seen`, missing from the old spec, is documented | None | 8 |
+| E18 | Content | Block, map and lab validation issues use the same issue format with `path` as before (`sections.3.payload.items.0`) and English `message` | Editors show `message` or the code's text; the path mapping is unchanged | 10, 11 |
+| E19 | Content packages | Report `errors` becomes `issues` `[{path, code, message}]` (at most 100) with `more_issues`; `warnings` unchanged | `ImportDialog` and `features/content-packages` read `issues` | 11 |
+| E20 | Admin | `PATCH /admin/users/{id}/role` and suspension rules: same codes as issues (`self_change`, `last_admin`, `already_suspended`) | Users view wording via codes | 9 |
+| E21 | Profile | `PUT /me/password` ends **every** session of the user, the current one included (J5), and answers 204 with the session cookie cleared | The password form signs the learner out and sends them to `/login` with a notice | 2 |
+
+Every other path, method, status code and field name stays as it is today unless the generated contract reveals an inconsistency worth fixing. Each such change is then added to this table before it is made.
+
+---
+
+## F. Phased migration plan
+
+**Every phase is accepted when:**
+
+- the Go tests for the phase are green (`go test ./...`);
+- the architecture test is green;
+- the phase's oracle replays are green;
+- the frontend's `tsc`, ESLint and Vitest are green;
+- the phase's Playwright specs are green;
+- docs, the CLAUDE.md §3 rows for the module, HANDOFF and the roadmap's F8 report are updated;
+- the phase is committed as one commit.
+
+Then the phase stops for the owner.
+
+Specs not yet listed may fail until their phase.
+
+| Phase | Deliverables | Playwright specs that must pass |
+|---|---|---|
+| **0. Foundation** | <ul><li>PHP removed from `backend/`</li><li>Go module, `cmd/cybercompass` (`serve`, `migrate`, `healthcheck`, `openapi:bundle`, `version`)</li><li>`platform/{config,db,httpx,auth (middleware only),ratelimit,jsonschema,events,clock,logging,storage,imaging}`</li><li>goose baseline schema (D.7)</li><li>sqlc config</li><li>OpenAPI pipeline: `common.yaml`, oapi-codegen, kin-openapi validator, bundle, `openapi-typescript`, CI freshness check</li><li>`system` module</li><li>architecture test and depguard</li><li>`testkit` (database per package)</li><li>Dockerfile (development with `air`, distroless production), compose, CI, MySQL init grant</li><li>frontend `ApiError` for problem details, `useIssueText`, the error code messages</li></ul> | none (only `/up` and health); Vitest for the client |
+| **1. Content data and import** | <ul><li>YAML conversion and content file schemas</li><li>`content/blocks` (registry, block schemas, serializer)</li><li>`content/coursemap` validation and read model</li><li>`content/importer` for domains, skills, careers, topics, courses, chapters, lessons, sections, posts and media</li><li>loaders for the assessment bank and exercises (in `assessment` and `learning`, called through interfaces)</li><li>`content:import`, `content:export`, `content:check-graphs`, `db:seed` (content only)</li><li>contracts moved to `backend/contracts/` and the frontend import paths updated</li></ul> | none (no learner endpoints yet); Vitest contract tests read the moved fixtures |
+| **2. Auth and Profile** | <ul><li>Sessions, `CrossOriginProtection`, register, login, lockout, logout, `/me`</li><li>password reset (queued mail needs the queue: Phase 2 brings in `platform/queue` and `platform/mail` with a minimal worker)</li><li>profile, avatar, preferences, password change, learning goal (stored; the roadmap reads it later)</li><li>`cybercompass:make-admin`, `cybercompass:e2e-users`, demo users in `db:seed`</li><li>frontend E1, E2, E11 to E14; `artisan.ts`</li></ul> | `auth.spec`, the registration part of the journey, settings parts of `sweep` |
+| **3. Public reading** | <ul><li>Catalog (domains, courses list and detail with map, favorites, enrol, course progress)</li><li>careers, blog reader, search</li><li>frontend types for these modules, E4 for the catalog, E15</li></ul> | `search.spec`, `blog.spec` (reader), public routes in `sweep` and `performance` |
+| **4. Learning and exercises** | <ul><li>Lessons (show, start, complete, D31)</li><li>exercises (7 question types, reveal)</li><li>events bus wiring</li><li>`progress` activity recorder and `Clock`</li></ul> | exercise parts of the learner journey |
+| **5. Assessment and Roadmap** | Assessment (attempts, autosave, submit, scoring, result), roadmap (generator, status, progress, versions), knowledge map, goal effects | `journey.spec` (whole), roadmap and map routes in `sweep` |
+| **6. Progress and Notifications** | <ul><li>`/progress/*`, streaks, milestones</li><li>notifications API, preferences, `SendOnce`</li><li>notification jobs and mail</li><li>full worker (pool, leases, shutdown) and `scheduler` (reminders, metrics, prune)</li><li>`progress:backfill`, `notifications:send-reminders`</li><li>E4 for notifications, E16</li></ul> | dashboard and bell parts of the journey, `notifications` checks in `sweep` |
+| **7. Lab engines** | <ul><li>`labs/engines` (shell, firewall, HTTP inspector, evidence review, incident response with its graph), `saferegex`</li><li>`labs/definition` validator and solution replay, without HTTP</li></ul> | none (pure logic; oracle replays are the gate) |
+| **8. Labs for learners** | <ul><li>`labs.Runner`, sessions (lock, version, caps, completion, debrief), presenter, learner routes</li><li>`content:import-labs`, `content:check-labs`, labs in `content:import`</li><li>E17</li></ul> | `labs.spec` |
+| **9. Admin users and audit** | Overview, users (role, suspend, reactivate, reset), audit log, `AuditWriter` interface for other modules, E4 for users and audit, E20 | admin user parts of `admin.spec` |
+| **10. Content authoring** | <ul><li>`content/documents` (working copy, drafts, lock version, publish, revisions)</li><li>lesson admin, course structure, media upload, course graph admin and suggestions, posts admin</li><li>E4 for lessons and posts, E18</li></ul> | the rest of `admin.spec`, `blog.spec` (editor), `course-map` specs |
+| **11. Packages, transfers, lab management** | <ul><li>`content/packages` (reader, planner, import to drafts, exporter, fingerprint, zip limits)</li><li>`content/transfers` (S3 multipart presign, local chunked mode, transfer jobs)</li><li>`content/guides` (`content:format-guide`)</li><li>`content:package`, `content:prune-transfers`</li><li>lab admin (working copy, publish with replay, preview, revisions, packages, overview, order)</li><li>E19</li></ul> | `content-packages.spec`, `lab-packages.spec`, lab admin specs |
+| **12. Release and cutover** | <ul><li>`cybercompass:preflight`, `cybercompass:release`</li><li>production compose, ECS templates and scripts</li><li>`.env.production.example`</li><li>remaining docs and the full CLAUDE.md §3 rewrite</li><li>E6 clean-up</li><li>`QueryBudgetTest` and route inventory complete</li><li>the deploy-ready gate (D54, D72)</li></ul> | **the whole Playwright suite**, also against `docker-compose.prod.yml` |
+
+Order rationale: content data first, because every later phase needs seeded data for tests and E2E. Auth before anything signed in. Pure lab engines before their HTTP layer, because they are the riskiest logic and need no other module. Admin and authoring last, because they depend on everything else.
+
+---
+
+## G. Verification strategy
+
+### G.1 Go tests
+
+- **Per module:** `*_test.go` beside the code. `testkit.NewDB(t)` gives each package its own database (`cybercompass_test_<pkg>`), migrated once; each test runs in a transaction rolled back at the end. Tests that need committed data (after-commit events, the queue) use `testkit.Committed(t)`, which truncates the touched tables afterwards. Packages run in parallel; tests inside a package run in sequence unless marked.
+- **Feature tests:** HTTP through the real router (`httptest`), signed in with `testkit.Client.As(user)`. The Pest suite is the floor: `backend/test/PEST_PORT.md` maps every Pest file and case to its Go test or says why it no longer applies (for example XSRF tests). The intent of each Pest test is ported, not its Laravel-specific assertions.
+- **Unit tests:** table-driven for pure logic, `go-cmp` for diffs. Fuzz tests (`testing.F`) for the shell parser, the YAML and package readers, and `saferegex`.
+- **Guards kept:**
+  - route inventory: every route is in the spec, public routes are listed, expensive routes have a limiter;
+  - security headers;
+  - engine safety: an import scan of `labs/engines` allowing no `os`, `os/exec`, `syscall`, `net`, `time` clock reads or `math/rand`;
+  - query budgets: a counting driver wrapper;
+  - client address and internal token tests.
+- **Shared JSON fixtures** in `backend/contracts/` stay the single source for both Go and Vitest.
+
+### G.2 Differential tests against the PHP reference (business rules only)
+
+- **The reference runs unchanged:** the `../Cyber-Compass-php` worktree is started as its own compose project (`docker compose -p cybercompass-php up -d`, ports 8001 and 3308 through an untracked `.env` in the worktree; `main-php` itself is not modified).
+- **Oracle scripts:** `backend/test/oracle/php/*.php` are mounted read-only into the reference `api` container and run with `php artisan tinker --execute` or a bootstrap include. Each reads JSON inputs on stdin, calls the PHP service directly, and writes JSON outputs. They live on `main`, not `main-php`.
+- **Recorded fixtures:** `make oracle-record AREA=…` runs an area against the reference and writes `backend/test/oracle/fixtures/<area>/*.json` (input and expected output). Go tests replay the fixtures on every run, so CI never needs PHP. Re-recording is needed only if `main-php` ever changes.
+
+| Area | Inputs generated | Compared |
+|---|---|---|
+| Exercise grading | Every seeded question × correct, wrong, partial, malformed and shuffled responses (about 2,000 cases) | `is_correct`, score, `correct_answer` reveal, rejection of malformed responses |
+| Assessment scoring | 500 random answer sets plus edge sets (all blank, all right, scores at 39, 40, 74, 75) | domain and overall scores, bands, strengths and gaps, next steps with interests |
+| Roadmap generation | every career × domain score vectors around the thresholds × "no assessment" | nodes (topic, stage, position, recommendation, reason), inserted foundations |
+| Topic status and path progress | generated lesson progress states per path, archived lessons | statuses, percents, completion, next lessons, estimate, outdated reasons |
+| Knowledge map | the same progress states | domain completion, topic statuses |
+| Streaks and weeks | generated activity histories × timezones (UTC, `Asia/Ho_Chi_Minh`, `Asia/Saigon`, `America/New_York` across DST, `Pacific/Kiritimati`) × "now" values | current, longest, active today, week minutes, Monday weeks, milestones reached |
+| Lab engines | every seeded lab's solutions and decoys; a shell command corpus (about 1,500 commands with pipes, quotes, refused metacharacters, `grep -E` patterns); firewall rule and packet sequences; HTTP inspector requests; evidence marks; incident choice sequences (every path up to the 500-state cap) | output, newly passed checkpoints, resulting state, debrief, refusals. Expected differences: only `grep -E` patterns RE2 cannot compile, listed explicitly in the fixtures |
+| Lab definition validation | the lab schema fixtures and every seeded lab, plus mutated copies | valid or not, and the set of failing paths (messages may differ) |
+| Content import rules | the converted YAML imported by Go into an empty database; the PHP originals imported by the reference into an empty database; then a second import after edits (renamed heading, removed lesson, admin-owned lesson) | normalized dumps of every content table (same rows, same UUIDs, same archive flags, same skips) |
+
+Normalisation for table dumps: auto-increment ids mapped by natural key, timestamps dropped, JSON compared semantically.
+
+### G.3 Frontend and end to end
+
+- `tsc`, ESLint, Vitest after every phase. The generated `schema.d.ts` makes a contract change a compile error in the frontend.
+- **Playwright:** the phase's specs (F) against the Go stack.
+  - Global setup and teardown call `cybercompass cybercompass:e2e-users` and `cybercompass:e2e-course-map`; the course-map command is ported in Phase 3, the users command in Phase 2.
+  - Phase 12 runs the whole suite on the development stack and against `docker-compose.prod.yml`.
+
+### G.4 CI
+
+| Job | Steps |
+|---|---|
+| backend (compose stack) | `go vet ./...`, `golangci-lint run`, `go generate ./... && git diff --exit-code`, `go test ./...` (includes architecture, oracle replays, route inventory, query budgets) |
+| frontend | `npm run api:types && git diff --exit-code`, `tsc`, ESLint, Vitest |
+| e2e | unchanged runner; during the migration, a list in `frontend/e2e/phase-specs.txt` names the specs expected to pass, and Phase 12 deletes the list |
+| nightly (manual) | Go fuzz tests for 10 minutes each |
+
+---
+
+## H. Go directory structure and libraries
+
+```text
+backend/
+├── cmd/cybercompass/            main.go: serve, worker, scheduler, migrate, db:seed, healthcheck,
+│                                openapi:bundle, content:*, cybercompass:*, progress:backfill,
+│                                notifications:send-reminders, version
+├── api/
+│   ├── common.yaml              shared OpenAPI components (problem, issue, page meta)
+│   └── openapi.json             bundled contract (generated, committed; the frontend's input)
+├── internal/
+│   ├── app/                     composition root
+│   │   ├── wire.go              builds platform services, modules and adapters
+│   │   ├── routes.go            chi router: middleware, module routers under /api/v1, /docs/api
+│   │   ├── adapters.go          consumer interfaces implemented over provider services
+│   │   ├── listeners.go         event → listener registrations
+│   │   ├── jobs.go              job kind → handler registrations
+│   │   ├── schedule.go          reminders, queue metrics, prune transfers
+│   │   ├── seed/                demo users
+│   │   └── archtest/            import rules, joins.yaml, SQL write scan
+│   ├── platform/                infrastructure; never imports a module or shared domain code
+│   │   ├── config/  db/  httpx/ (problem, page, middleware/)  auth/  ratelimit/
+│   │   ├── jsonschema/  events/  queue/  schedule/  mail/ (templates/)  storage/
+│   │   └── imaging/  i18n/ (emails)  clock/  logging/
+│   ├── shared/
+│   │   └── events/              event payload structs only (standard library imports only)
+│   ├── system/
+│   ├── auth/
+│   │   ├── openapi.yaml         the module's contract
+│   │   ├── apigen/              generated strict server and models (do not edit)
+│   │   ├── http.go              Handler implementing apigen.StrictServerInterface
+│   │   ├── service.go           use cases
+│   │   ├── policy.go
+│   │   ├── deps.go              interfaces this module needs from others
+│   │   ├── view.go              domain → apigen response types
+│   │   ├── queries/*.sql  store/ (sqlc output)
+│   │   └── *_test.go
+│   ├── profile/  catalog/  careers/  search/  admin/  blog/  notifications/  progress/
+│   ├── learning/      questiontypes/
+│   ├── assessment/    scoring/
+│   ├── roadmap/
+│   ├── content/       blocks/  documents/  lessons/  coursemap/  media/  importer/  packages/  transfers/  guides/
+│   └── labs/          engines/{shell,firewall,httpinspector,evidence,incident}/  definition/
+├── contracts/                   shared JSON read by Go (embedded) and Vitest
+│   ├── blocks/  coursemap/  documents/  labs/
+│   └── content/                 one schema per content file type
+├── content/                     YAML content files and media (embedded)
+├── lang/                        email strings en.json, vi.json (embedded)
+├── migrations/                  goose SQL (embedded)
+├── resources/content-format/    guides and examples (unchanged place)
+├── test/
+│   ├── oracle/                  php/ scripts, fixtures/, replay helpers
+│   └── PEST_PORT.md
+├── testkit/
+├── tools/content2yaml/          one-off converter
+├── sqlc.yaml  .golangci.yml  .air.toml  Dockerfile  Makefile  go.mod
+└── CLAUDE.md  AGENTS.md  README.md
+```
+
+Layer rules inside a module:
+
+| File | Does | Does not |
+|---|---|---|
+| `http.go` | Implements the generated interface: maps request objects to service calls, results to `view.go` responses, domain errors to problem responses | SQL, business rules |
+| `service.go` | One method per use case; transactions; enqueues jobs; publishes events | HTTP types |
+| `store/` (`queries/*.sql`) | Reads and writes the module's tables; allow-listed read joins | Business rules |
+| `deps.go` | Declares what the module needs from other modules | |
+| `policy.go` | Ownership and visibility (404 for another user's record) | |
+| `view.go` | Builds the generated response types | |
+
+### Libraries
+
+| Need | Choice | Why | Alternative |
+|---|---|---|---|
+| Go version | Go 1.27 (the current `golang` image) | `http.CrossOriginProtection` (1.25+), range-over-func, `testing/synctest` for the worker and scheduler | none |
+| HTTP | `net/http` + `github.com/go-chi/chi/v5` | oapi-codegen's chi output, route groups and middleware, standard handlers | `net/http.ServeMux` patterns alone (oapi-codegen supports `std-http`; fewer features for grouping) |
+| API codegen | `github.com/oapi-codegen/oapi-codegen/v2` (strict server, chi) | Generated, typed, no runtime framework | `ogen` (faster, own runtime, own router); `huma` (code-first) |
+| Request validation | `github.com/getkin/kin-openapi` (`openapi3filter`) | Validates requests against the same document; also loads and bundles it | oapi-codegen's `nethttp-middleware` (wraps the same library) |
+| Frontend types | `openapi-typescript` | Types only, no runtime cost, fits the existing client | `openapi-fetch` on top for path-checked calls (question J.3) |
+| SQL | `database/sql` + `github.com/go-sql-driver/mysql` + `sqlc` | Plain SQL, generated typed code checked against the schema | `sqlx` (no generation); `bob` or `jet` (query builders, more API) |
+| Migrations | `github.com/pressly/goose/v3` | SQL files, embeddable, Go-code steps when data needs code | `golang-migrate` |
+| JSON Schema | `github.com/santhosh-tekuri/jsonschema/v6` | Draft 2020-12, structured errors with keyword and instance path | `kaptinlin/jsonschema` |
+| YAML | `github.com/goccy/go-yaml` | Maintained, strict mode, errors with line and column (needed for chatbot-written files) | `go.yaml.in/yaml/v3` (the maintained fork of `gopkg.in/yaml.v3`) |
+| Logging | `log/slog` | Standard library, JSON for CloudWatch | `zerolog` |
+| Config | standard library | About 40 variables; a typed struct and a validation function | `caarlos0/env` |
+| Rate limits | `golang.org/x/time/rate` + a MySQL table | D.6 | `ulule/limiter` |
+| Passwords | `golang.org/x/crypto/bcrypt` | Standard | `argon2id` (`x/crypto/argon2`); bcrypt keeps the seeded hashes valid and needs no tuning |
+| UUID | `github.com/google/uuid` | v4 for section ids and notifications | `gofrs/uuid` |
+| AWS | `github.com/aws/aws-sdk-go-v2` (`s3`, `s3/manager`, presign, `sesv2`) | Task-role credentials, presigned multipart | `minio-go` (S3 only) |
+| SMTP | `net/smtp` | Enough for Mailpit | `wneessen/go-mail` |
+| Images | `image/*`, `golang.org/x/image/{webp,draw}`, `github.com/gen2brain/webp` | Pure Go, no cgo | `chai2010/webp` (cgo) |
+| Tests | `testing`, `github.com/google/go-cmp` | Readable diffs, no assertion DSL | `testify` |
+| Lint and boundaries | `golangci-lint` with `depguard`, plus the architecture test | One tool; the test also checks SQL | `go-arch-lint` |
+| Dev reload | `air` | Rebuild and restart on change in the container | `docker compose restart` by hand |
+| Image | `gcr.io/distroless/static-debian12:nonroot` | About 2 MB base, no shell, non-root; the binary is about 30 MB with embedded content | `scratch` (no CA certificates or time zones without extra steps); Alpine (a shell, larger attack surface) |
+
+---
+
+## I. Effort per phase
+
+S is roughly a day of focused work, M two to three days, L a week. The previous L phases are split (labs into 7 and 8; admin and content into 9, 10 and 11).
+
+| Phase | Scope | Size |
+|---|---|---|
+| 0 | Foundation, OpenAPI pipeline, platform, Docker, CI, frontend error client | M |
+| 1 | Content conversion, schemas, blocks, course map, importer and loaders | M |
+| 2 | Auth, Profile, sessions, queue and mail minimum, E2E commands | M |
+| 3 | Catalog, Careers, Blog reader, Search | M |
+| 4 | Learning, exercises, events, activity recording | M |
+| 5 | Assessment, Roadmap, knowledge map | M |
+| 6 | Progress, Notifications, full worker and scheduler | M |
+| 7 | Lab engines and definition validation (pure) | M |
+| 8 | Labs for learners, lab import and checks | S |
+| 9 | Admin users and audit | S |
+| 10 | Content authoring (documents, lessons, posts, course graph, media) | M |
+| 11 | Packages, transfers, guides, lab management | M |
+| 12 | Release, cutover, infrastructure, docs, full suite | S |
+
+Total: about ten M and three S phases. No L phase remains. The largest risks are Phases 7 and 11, because of the size of the lab and package logic.
+
+---
+
+## J. Owner decisions (2026-11-29)
+
+The owner accepted all eight defaults of revision 2, with the additions below. These are binding for every phase.
+
+| # | Decision | Addition |
+|---|---|---|
+| J1 | The development database starts fresh in Phase 0 (D.7 schema, re-seeded content and demo users) | A full dump of the old development database was kept outside the repository before it was dropped (`../cybercompass-backups/cybercompass-dev-2026-11-29.sql.gz`) |
+| J2 | API error messages are worded by the frontend from issue codes (D.4, E3) | The **server keeps en/vi i18n for emails and notification content** (`internal/platform/i18n`, embedded `lang/`); only API error messages move to the frontend |
+| J3 | Generated types only (`openapi-typescript`); `openapi-fetch` is a later follow-up | |
+| J4 | Hybrid rate limits (D.6) | In-memory limits are **per instance**, and this is documented next to the limiter and in SECURITY_REVIEW. **Security-relevant limits stay in MySQL: login (per address and the per-account lockout), register, password change and password reset** |
+| J5 | "Remember me" is a 30-day sliding session | **Changing the password, suspension and an admin-triggered reset revoke all of the user's sessions** (also the learner's own reset and a role change, D.1). Each has its own test |
+| J6 | Content is embedded in the binary; `--dir` reads from disk | **`content:export` still writes YAML files into the source tree in development** (`backend/content/…`) |
+| J7 | One OpenAPI file per module | A **common spec** (`backend/api/common.yaml`: problem details, issues, pagination, ids) shared by every module; a **bundle step** (`cybercompass openapi:bundle`) producing `backend/api/openapi.json`; a **CI check that fails on duplicate schema names and duplicate `operationId`s** across modules (and on duplicate path and method pairs) |
+| J8 | One YAML file per lab | |
+
+Additional requirements:
+
+- **`http.CrossOriginProtection`:** the frontend origins from `CORS_ALLOWED_ORIGINS` are registered as trusted origins. Tests cover:
+  - a browser request from the frontend origin (allowed);
+  - a browser request from an unknown origin (rejected, 403 `cross_origin`);
+  - a server-to-server request from Next.js with neither `Origin` nor `Sec-Fetch-Site` (allowed).
+- **oapi-codegen fallback:** if the strict server does not fit multipart or raw-body routes (avatar and media uploads, transfer parts, file downloads), those routes use plain `http.Handler`s mounted beside the generated router. They stay fully described in the module's spec, and the request validator and the route inventory still cover them.
+- **PHP comparison:** the recorded expected outputs are committed (`backend/test/oracle/fixtures/`), so CI never needs PHP. The recording scripts are run by hand.
+- **Commits:** one commit at the end of each phase, then stop for the owner's review.
+
+### J.1 Phase 0 scope notes
+
+Phase 0 follows section F with two adjustments, both found while starting it:
+
+- **Shared JSON contracts move in Phase 0, not Phase 1.** Removing the PHP tree removes `backend/app/Modules/…`, where the block, map, document and lab schemas and fixtures live, and the frontend's Vitest and two source files import them. They move to `backend/contracts/` in Phase 0, with the frontend import paths, so Vitest stays green.
+- **Platform packages arrive with their first user.** Phase 0 builds what its own code and tests use:
+  - config, db and migrations;
+  - `httpx` (problem details, request validation, middleware: client IP, CORS, cross-origin protection, security headers, body limit, recovery, access log);
+  - logging and the test kit.
+
+  The other packages arrive with the phase that first needs them, so no package lands untested or unused:
+  - `jsonschema`: Phase 1;
+  - `auth`, `ratelimit`, `queue`, `mail`, `i18n`, `storage`, `imaging`: Phase 2;
+  - `events`: Phase 4;
+  - `schedule`: Phase 6;
+  - the pagination helper: Phase 3.
+
+  The architecture test's SQL scan arrives with the first sqlc queries, in Phase 1.
+- **Also moved to Phase 1** (found in the Phase 0 review): the `sqlc.yaml` configuration, with the first queries it has to generate; `APP_DEBUG` is not read until a phase needs it (the preflight in Phase 12), so it is out of the Phase 0 configuration.
+- **Problem `type`** is `about:blank` with a short custom `title` (RFC 9457 allows it; the stable meaning is in `code`). Dedicated problem type URIs can come later without changing clients, which read `code`.
+- **Request validation runs before routing** (Phase 0 review): one global middleware finds the operation with chi's `Find` and checks parameters and bodies before generated code binds them, so a bad parameter is a 422 with issues, never a 400 from the binder; a body past 16 MB is a 413 on every path.

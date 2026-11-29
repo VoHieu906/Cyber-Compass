@@ -214,7 +214,7 @@ describe("CourseGraphPanel", () => {
 
   it("says when someone else saved first, and restores from history", async () => {
     const user = userEvent.setup();
-    mocks.saveCourseGraph.mockRejectedValue(new ApiError(409, { message: "Conflict", code: "conflict" }));
+    mocks.saveCourseGraph.mockRejectedValue(new ApiError(409, { title: "Conflict", code: "conflict" }));
     mocks.restoreCourseGraph.mockResolvedValue(panel({ lock_version: 4 }));
     renderWithProviders(<CourseGraphPanel courseId={1} />);
 
@@ -235,7 +235,6 @@ describe("CourseGraphPanel", () => {
   });
 });
 
-
 describe("course map suggestions (F4 Part C)", () => {
   const loose = (over: Partial<AdminCourseGraph> = {}) =>
     panel({
@@ -253,7 +252,14 @@ describe("course map suggestions (F4 Part C)", () => {
           resolves: "unconnected",
           edge: { from: "hashing", to: "tls", type: "builds-on" },
         },
-        { key: "problem:tls", type: "problem", lesson: "tls", resolves: "no_problem", problem: "Know what the padlock means.", draft: true },
+        {
+          key: "problem:tls",
+          type: "problem",
+          lesson: "tls",
+          resolves: "no_problem",
+          problem: "Know what the padlock means.",
+          draft: true,
+        },
       ],
       ...over,
     });
@@ -326,8 +332,20 @@ describe("course map suggestions (F4 Part C)", () => {
           { type: "unplaced", lesson: "tls" },
         ],
         suggestions: [
-          { key: "placement:hashing", type: "placement", lesson: "hashing", resolves: "unplaced", placement: { col: 0, row: 0 } },
-          { key: "placement:tls", type: "placement", lesson: "tls", resolves: "unplaced", placement: { col: 0, row: 0 } },
+          {
+            key: "placement:hashing",
+            type: "placement",
+            lesson: "hashing",
+            resolves: "unplaced",
+            placement: { col: 0, row: 0 },
+          },
+          {
+            key: "placement:tls",
+            type: "placement",
+            lesson: "tls",
+            resolves: "unplaced",
+            placement: { col: 0, row: 0 },
+          },
         ],
       }),
     );
@@ -383,7 +401,13 @@ describe("course map suggestions (F4 Part C)", () => {
         suggestions={[
           { type: "problem", resolves: "no_problem", problem: "Store passwords safely.", draft: true },
           { type: "shape", shape: "layers", section: S2, block: "layer-stack", heading: "The stack" },
-          { type: "shape", shape: "tree", section: "33333333-3333-4333-8333-333333333333", block: "tree", heading: "Gone" },
+          {
+            type: "shape",
+            shape: "tree",
+            section: "33333333-3333-4333-8333-333333333333",
+            block: "tree",
+            heading: "Gone",
+          },
         ]}
       />,
     );
@@ -404,7 +428,14 @@ describe("course map suggestions (F4 Part C)", () => {
 
   it("dismisses an architecture suggestion for good", async () => {
     const user = userEvent.setup();
-    const suggestions = [{ type: "problem" as const, resolves: "no_problem" as const, problem: "Store passwords safely.", draft: true as const }];
+    const suggestions = [
+      {
+        type: "problem" as const,
+        resolves: "no_problem" as const,
+        problem: "Store passwords safely.",
+        draft: true as const,
+      },
+    ];
     const first = renderWithProviders(<Harness initial={copy} suggestions={suggestions} />);
     await user.click(screen.getByRole("button", { name: /^Dismiss: Problem, a draft/ }));
     expect(screen.queryByText(/Problem, a draft/)).toBeNull();

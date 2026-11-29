@@ -8,7 +8,7 @@ import { blockSchemas, sectionSourcesSchema } from "./schemas";
  * the fixtures the backend's JSON Schemas and cross-reference checks do. The fixtures live with
  * the backend schemas, and Pest runs the same files through the BlockRegistry.
  */
-const FIXTURES = resolve(__dirname, "../../../../../backend/app/Modules/Content/Blocks/fixtures");
+const FIXTURES = resolve(__dirname, "../../../../../backend/contracts/blocks/fixtures");
 const load = (name: string): unknown[] => JSON.parse(readFileSync(`${FIXTURES}/${name}`, "utf8"));
 const types = Object.keys(blockSchemas) as (keyof typeof blockSchemas)[];
 
@@ -31,7 +31,7 @@ describe.each(types)("%s contract", (type) => {
 
 // Section sources (D68) share one schema across block types; Pest runs the same fixtures.
 describe("section sources contract", () => {
-  const dir = resolve(__dirname, "../../../../../backend/app/Modules/Content/Documents/fixtures");
+  const dir = resolve(__dirname, "../../../../../backend/contracts/documents/fixtures");
   const fixtures = (kind: string): unknown[] => JSON.parse(readFileSync(`${dir}/sources.${kind}.json`, "utf8"));
 
   it.each(fixtures("valid").map((s, i) => [i, s]))("accepts valid fixture #%i", (_i, sources) => {

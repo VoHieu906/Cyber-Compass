@@ -1,6 +1,8 @@
 # API Specification
 
-The API is versioned under `/api/v1`. Requests and responses are JSON. The generated OpenAPI document (Scramble) is served at `/docs/api` in non-production environments and is the authoritative contract. This file records the conventions and the endpoint map.
+The API is versioned under `/api/v1`. Requests and responses are JSON.
+
+> **F8 (backend migration to Go):** the authoritative contract is now [backend/api/openapi.json](../backend/api/openapi.json), bundled from `backend/api/common.yaml` and each module's `backend/internal/<module>/openapi.yaml` (D83) and served at `/docs/api` outside production. The frontend's types are generated from it. The endpoint map below describes the Laravel reference (`main-php`); each F8 phase moves its module's endpoints into the OpenAPI files and lists every change in [go-migration-plan §E](migration/go-migration-plan.md#e-api-changes-and-the-matching-frontend-changes). The conventions marked **(Go)** apply already.
 
 ## Conventions
 
@@ -29,27 +31,38 @@ Collections:
 
 These are Laravel API Resources. Pagination is `?page=` and `?per_page=` (max 50).
 
-### Errors
+### Errors (Go, D85)
+
+Every error is RFC 9457 problem details, `Content-Type: application/problem+json`:
 
 ```json
 {
-  "message": "The given data was invalid.",
+  "type": "about:blank",
+  "status": 422,
   "code": "validation_failed",
-  "errors": { "email": ["The email has already been taken."] }
+  "title": "The request is not valid.",
+  "issues": [{ "path": "email", "code": "required", "message": "This field is required." }]
 }
 ```
 
+`issues` appears on 422 (and on 429 for the login lockout): `path` is dotted (`sections.3.payload.items.0`), `code` is a stable issue code the app words in its own language (`errors.issues.*`), `params` carries the values the wording needs (`{"min": 8}`), and `message` is English for logs, the CLI and chatbot-facing reports. The schema is `Problem` in `backend/api/common.yaml`.
+
 | Status | `code` | When |
 |---|---|---|
-| 400 | `bad_request` | Malformed input not covered by validation |
+| 400 | `bad_request` | The body could not be read (malformed JSON, wrong content type) |
 | 401 | `unauthenticated` | No or expired session |
 | 403 | `forbidden` | A policy denied access |
+| 403 | `cross_origin` | A state-changing request from an origin that is not the frontend (D84) |
 | 404 | `not_found` | Missing resource, or another user's resource (no leak) |
+| 405 | `method_not_allowed` | The path exists, the method does not |
 | 409 | `conflict` | State conflict (e.g. resubmitting a submitted attempt) |
-| 419 | `csrf_mismatch` | Bad or missing XSRF token |
-| 422 | `validation_failed` | Form Request failure, with `errors` |
+| 413 | `payload_too_large` | Body above 16 MB |
+| 422 | `validation_failed` | The request breaks the contract or a business rule, with `issues` |
 | 429 | `too_many_requests` | Rate limited, with a `Retry-After` header |
 | 500 | `server_error` | Generic message only, no internals |
+| 503 | `service_unavailable` | A dependency is down |
+
+Issue codes from the contract check: `required`, `type`, `min_length`, `max_length`, `min_items`, `max_items`, `minimum`, `maximum`, `enum`, `pattern`, `format`, `unknown_field`, `unique_items`, `invalid`. Business-rule codes are added by the phase that adds the rule. `419 csrf_mismatch` no longer exists.
 
 ### Filtering and sorting
 

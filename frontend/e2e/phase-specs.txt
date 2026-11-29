@@ -1,0 +1,4 @@
+# Playwright specs that must pass at the current phase of the Go migration
+# (docs/migration/go-migration-plan.md, sections F and G.4). One file per line, relative to
+# frontend/. CI runs only these; Phase 12 deletes this file and the whole suite runs again.
+# Phase 0: none (the API serves only /up and /api/v1/health).

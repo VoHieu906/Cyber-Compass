@@ -1,0 +1,148 @@
+// Package config reads the process configuration from the environment once, at start, into a
+// typed struct. A missing or invalid value stops the process (go-migration-plan D.8). Each phase
+// adds the fields its code reads; nothing is read from the environment anywhere else.
+package config
+
+import (
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/url"
+	"strconv"
+	"strings"
+)
+
+// Environments the application knows. Production enables the strict cookie and header rules.
+const (
+	EnvLocal      = "local"
+	EnvTesting    = "testing"
+	EnvProduction = "production"
+)
+
+type Config struct {
+	Env     string // APP_ENV
+	URL     string // APP_URL: the API's own public address
+	Version string // APP_VERSION, reported by /api/v1/health
+
+	FrontendURL string   // FRONTEND_URL
+	Origins     []string // CORS_ALLOWED_ORIGINS (default: FRONTEND_URL), also the trusted origins for CSRF
+
+	HTTPAddr string // HTTP_ADDR
+
+	DB DB
+
+	LogLevel  slog.Level // LOG_LEVEL: debug, info, warn, error
+	LogFormat string     // LOG_FORMAT: json or text
+}
+
+type DB struct {
+	Host     string
+	Port     int
+	Name     string
+	User     string
+	Password string
+}
+
+// Load reads the configuration through getenv (os.Getenv in production, a map in tests).
+func Load(getenv func(string) string) (Config, error) {
+	r := reader{getenv: getenv}
+	c := Config{
+		Env:         r.str("APP_ENV", EnvLocal),
+		URL:         strings.TrimRight(r.str("APP_URL", "http://localhost:8000"), "/"),
+		Version:     r.str("APP_VERSION", "dev"),
+		FrontendURL: strings.TrimRight(r.str("FRONTEND_URL", "http://localhost:3000"), "/"),
+		HTTPAddr:    r.str("HTTP_ADDR", ":8080"),
+		DB: DB{
+			Host:     r.str("DB_HOST", "127.0.0.1"),
+			Port:     r.int("DB_PORT", 3306),
+			Name:     r.str("DB_DATABASE", "cybercompass"),
+			User:     r.str("DB_USERNAME", "cybercompass"),
+			Password: r.str("DB_PASSWORD", ""),
+		},
+		LogLevel:  r.level("LOG_LEVEL", slog.LevelInfo),
+		LogFormat: r.str("LOG_FORMAT", "json"),
+	}
+	c.Origins = r.list("CORS_ALLOWED_ORIGINS", []string{c.FrontendURL})
+
+	if err := errors.Join(r.errs...); err != nil {
+		return Config{}, err
+	}
+	return c, c.validate()
+}
+
+func (c Config) IsProduction() bool { return c.Env == EnvProduction }
+
+func (c Config) validate() error {
+	var errs []error
+	switch c.Env {
+	case EnvLocal, EnvTesting, EnvProduction:
+	default:
+		errs = append(errs, fmt.Errorf("APP_ENV must be local, testing or production, not %q", c.Env))
+	}
+	if c.LogFormat != "json" && c.LogFormat != "text" {
+		errs = append(errs, fmt.Errorf("LOG_FORMAT must be json or text, not %q", c.LogFormat))
+	}
+	if len(c.Origins) == 0 {
+		errs = append(errs, errors.New("CORS_ALLOWED_ORIGINS (or FRONTEND_URL) must name the frontend origin"))
+	}
+	for _, o := range c.Origins {
+		if u, err := url.Parse(o); err != nil || u.Scheme == "" || u.Host == "" || (u.Path != "" && u.Path != "/") {
+			errs = append(errs, fmt.Errorf("CORS_ALLOWED_ORIGINS: %q is not an origin (scheme://host[:port])", o))
+		}
+	}
+	if c.DB.Host == "" || c.DB.Name == "" || c.DB.User == "" {
+		errs = append(errs, errors.New("DB_HOST, DB_DATABASE and DB_USERNAME are required"))
+	}
+	return errors.Join(errs...)
+}
+
+type reader struct {
+	getenv func(string) string
+	errs   []error
+}
+
+func (r *reader) str(key, def string) string {
+	if v := strings.TrimSpace(r.getenv(key)); v != "" {
+		return v
+	}
+	return def
+}
+
+func (r *reader) int(key string, def int) int {
+	v := r.str(key, "")
+	if v == "" {
+		return def
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil {
+		r.errs = append(r.errs, fmt.Errorf("%s must be a whole number, not %q", key, v))
+	}
+	return n
+}
+
+func (r *reader) level(key string, def slog.Level) slog.Level {
+	v := r.str(key, "")
+	if v == "" {
+		return def
+	}
+	var l slog.Level
+	if err := l.UnmarshalText([]byte(v)); err != nil {
+		r.errs = append(r.errs, fmt.Errorf("%s must be debug, info, warn or error, not %q", key, v))
+	}
+	return l
+}
+
+// list reads a comma-separated value; trailing slashes are trimmed so origins compare exactly.
+func (r *reader) list(key string, def []string) []string {
+	v := r.str(key, "")
+	if v == "" {
+		return def
+	}
+	var out []string
+	for _, item := range strings.Split(v, ",") {
+		if item = strings.TrimRight(strings.TrimSpace(item), "/"); item != "" {
+			out = append(out, item)
+		}
+	}
+	return out
+}

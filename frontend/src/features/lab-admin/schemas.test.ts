@@ -10,7 +10,7 @@ import { checkScenario, scenarioSchemas } from "./schemas";
  * server's reference checks only (a file or route that does not exist, an address that is not one),
  * so the mirror lets them through on purpose. Pest runs the same files through LabDefinitionValidator.
  */
-const DIR = resolve(__dirname, "../../../../backend/app/Modules/Labs/schemas");
+const DIR = resolve(__dirname, "../../../../backend/contracts/labs");
 const engines = Object.keys(scenarioSchemas) as Engine[];
 
 type Invalid = { name: string; check: "schema" | "reference"; set: Record<string, unknown>; error: string };

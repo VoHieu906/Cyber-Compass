@@ -39,10 +39,10 @@ async function putToS3(url: string, bytes: Blob, signal?: AbortSignal): Promise<
     response = await fetch(url, { method: "PUT", body: bytes, signal });
   } catch (cause) {
     if (cause instanceof DOMException && cause.name === "AbortError") throw cause;
-    throw new ApiError(0, { message: "Network error" });
+    throw new ApiError(0, { title: "Network error" });
   }
   const etag = response.headers.get("ETag");
   if (!response.ok || !etag)
-    throw new ApiError(response.status || 0, { message: "The storage refused a part of the upload." });
+    throw new ApiError(response.status || 0, { title: "The storage refused a part of the upload." });
   return etag;
 }

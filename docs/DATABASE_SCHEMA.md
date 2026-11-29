@@ -2,6 +2,20 @@
 
 MySQL 8, InnoDB, `utf8mb4_unicode_ci`. Every table has `id BIGINT UNSIGNED` as its primary key and `created_at`/`updated_at` columns unless noted. Foreign keys are explicit and cascade only where a child has no meaning without its parent.
 
+## F8: the Go baseline (2026-11-29)
+
+The Go backend migrates with goose (`backend/migrations`, table `goose_db_version`); `00001_schema.sql` is the Laravel schema at `main-php` with these changes (go-migration-plan D.7). Every other table and column is unchanged.
+
+| Table | Change | Reason |
+|---|---|---|
+| `sessions` | `id` CHAR(64) is the SHA-256 of the cookie token; `user_id` (required, cascade), `remember`, `ip_address`, `user_agent`, `created_at`, `last_seen_at`, `expires_at`; no `payload` or `last_activity` | Opaque server-side sessions (D84) |
+| `users` | No `remember_token` | "Remember me" is a long session |
+| `password_reset_tokens` | `token` CHAR(64) holds a SHA-256; `expires_at` added | A random token needs no slow hash |
+| `rate_limits` | New: `key`, `hits`, `resets_at` | Security limiters in MySQL (D86, owner decision J4) |
+| `jobs`, `failed_jobs` | `kind`, JSON `payload`, `attempts`, `max_attempts`, `run_at`, `locked_until`, `locked_by`, `last_error`; failures keep `kind`, `payload`, `attempts`, `error`, `failed_at` | Typed jobs with leases (D86) |
+| `notifications` | `user_id` (cascade), `type`, `params` JSON, `url`, `read_at`, `created_at` | No PHP class or morph names in data |
+| `cache`, `cache_locks`, `job_batches`, `migrations` | Dropped | Limits in memory or `rate_limits`, locks through `GET_LOCK`, goose's own table |
+
 ## Normalization notes (changes from the initial entity list)
 
 | Initial suggestion | Decision |

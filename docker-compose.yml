@@ -1,29 +1,9 @@
 # Local development environment.
 #   docker compose up -d         start everything
-#   docker compose exec api php artisan migrate --seed
-# Production runs the same images (target: production) on AWS ECS; see docs/ARCHITECTURE.md §8.
+#   docker compose exec api cybercompass migrate
+# Production runs the same image (target: production) on AWS ECS; see docs/ARCHITECTURE.md §8.
 
 name: cybercompass
-
-x-api-common: &api-common
-  build:
-    context: ./backend
-    target: development
-  image: cybercompass-api:dev
-  # Laravel reads backend/.env from the mounted source; only container-specific values are set here.
-  environment:
-    DB_HOST: mysql
-    DB_PORT: 3306
-    MAIL_HOST: mailpit
-    MAIL_PORT: 1025
-  volumes:
-    - ./backend:/var/www/html
-    # Dependencies stay on the Linux side of Docker Desktop: reading thousands of vendor files
-    # through the Windows bind mount made every request take seconds.
-    - api-vendor:/var/www/html/vendor
-  depends_on:
-    mysql:
-      condition: service_healthy
 
 services:
   mysql:
@@ -54,30 +34,30 @@ services:
       - "${FORWARD_MAILPIT_UI_PORT:-8025}:8025"
 
   api:
-    <<: *api-common
+    build:
+      context: ./backend
+      target: development
+    image: cybercompass-api:dev
+    # The Go server reads its configuration from the environment only (go-migration-plan D.8).
+    env_file: backend/.env
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+    volumes:
+      - ./backend:/src
+      # Module and build caches stay on the Linux side of Docker Desktop (fast, kept across rebuilds).
+      - go-mod:/go/pkg/mod
+      - go-build:/root/.cache/go-build
     ports:
       - "${FORWARD_API_PORT:-8000}:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
 
-  worker:
-    <<: *api-common
-    # One job per process, and a fresh process after 60 idle seconds: Docker restarts it with the
-    # current code, so backend edits apply without queue:restart. queue:listen would do that too,
-    # but it runs jobs with --once, where Laravel never arms a job's own timeout (the content
-    # package jobs' 900 s, D70). Production keeps a long-running queue:work: deploys replace tasks.
-    command: ["php", "/var/www/html/artisan", "queue:work", "--tries=3", "--sleep=3", "--max-jobs=1", "--max-time=60"]
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "healthcheck-queue"]
-      start_period: 10s
-
-  # Runs scheduled tasks (hourly learning reminders, D34). On AWS the same command runs as a
-  # second container in the worker task (D38, docs/ARCHITECTURE.md §8).
-  scheduler:
-    <<: *api-common
-    command: ["php", "/var/www/html/artisan", "schedule:work"]
-    restart: unless-stopped
-    healthcheck:
-      disable: true
+  # The queue worker and the scheduler return as `cybercompass worker` and `cybercompass scheduler`
+  # in Phases 2 and 6 of the Go migration (docs/migration/go-migration-plan.md, section F).
 
   # Opt-in: `docker compose --profile web up`. For day-to-day frontend work run `npm run dev`
   # in frontend/ on the host instead: Docker Desktop's file sharing on Windows/macOS delays or
@@ -103,7 +83,8 @@ services:
       - api
 
 volumes:
-  api-vendor:
+  go-mod:
+  go-build:
   mysql-data:
   web-node-modules:
   web-next:

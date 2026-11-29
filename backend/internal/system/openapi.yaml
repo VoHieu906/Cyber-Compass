@@ -1,0 +1,57 @@
+# System module contract. Paths are full paths (no servers block), so chi's route pattern for an
+# operation is exactly its key here; the request validator relies on that.
+openapi: 3.0.3
+info:
+  title: CyberCompass system
+  version: "1"
+tags:
+  - name: system
+paths:
+  /up:
+    get:
+      operationId: getUp
+      tags: [system]
+      summary: Liveness
+      description: >
+        200 while the process serves HTTP. Used by the load balancer and the container health
+        check; it touches no dependency, so a database outage never restarts the API.
+      responses:
+        "200":
+          description: The process is up.
+  /api/v1/health:
+    get:
+      operationId: getHealth
+      tags: [system]
+      summary: Service health
+      description: >
+        Reports the API's status, whether the database answers and the deployed version.
+        Always 200 while the API is up; `status` is `degraded` when the database is down.
+      responses:
+        "200":
+          description: Health report.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Health"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+components:
+  schemas:
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status, database, version]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+        database:
+          type: string
+          enum: [ok, down]
+        version:
+          type: string

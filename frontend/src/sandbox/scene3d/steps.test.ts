@@ -5,7 +5,7 @@ import type { Scene3d } from "./schema";
 import { ancestors, isAnimated, stepState } from "./steps";
 
 /* The zod-vs-JSON-Schema contract for these types is in features/learning/blocks/contract.test.ts. */
-const FIXTURES = resolve(__dirname, "../../../../backend/app/Modules/Content/Blocks/fixtures");
+const FIXTURES = resolve(__dirname, "../../../../backend/contracts/blocks/fixtures");
 const load = (name: string): unknown[] => JSON.parse(readFileSync(`${FIXTURES}/${name}`, "utf8"));
 
 const scene = load("scene-3d.valid.json")[1] as Scene3d;

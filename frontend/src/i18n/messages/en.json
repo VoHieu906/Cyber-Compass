@@ -2385,5 +2385,23 @@
       "downloadPackage": "Download the package",
       "exportUnsaved": "You have unsaved changes: the package holds the last saved draft, not what is on screen."
     }
+  },
+  "errors": {
+    "issues": {
+      "required": "This field is required.",
+      "type": "This value has the wrong type.",
+      "min_length": "{min, plural, =1 {This can not be empty.} other {Use at least # characters.}}",
+      "max_length": "Use at most {max, plural, one {# character} other {# characters}}.",
+      "min_items": "Add at least {min, plural, one {# item} other {# items}}.",
+      "max_items": "Use at most {max, plural, one {# item} other {# items}}.",
+      "minimum": "Use {min} or more.",
+      "maximum": "Use {max} or less.",
+      "enum": "Choose one of: {values}.",
+      "pattern": "This is not in the expected format.",
+      "format": "This is not a valid value.",
+      "unknown_field": "This field is not allowed here.",
+      "unique_items": "Each item may appear only once.",
+      "invalid": "This value is not valid."
+    }
   }
 }

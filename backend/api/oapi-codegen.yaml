@@ -1,0 +1,9 @@
+# Generates the models of the shared components; module code generated with an import-mapping
+# for common.yaml refers to these types.
+package: apicommon
+output: ../internal/platform/httpx/apicommon/common.gen.go
+generate:
+  models: true
+output-options:
+  # common.yaml has no operations, so every schema looks unused; keep them all.
+  skip-prune: true

@@ -36,11 +36,13 @@ _Screenshots are added as features ship._
 
 ## Technology
 
+> **Backend migration in progress (F8).** The backend is being rewritten in Go, module by module ([docs/migration/go-migration-plan.md](docs/migration/go-migration-plan.md)). Until the last phase, only the migrated features work on `main`; the complete Laravel version is on the `main-php` branch. The Go API currently serves `/up` and `/api/v1/health` (Phase 0).
+
 | Layer | Stack |
 |---|---|
-| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, TanStack Query, next-intl, next-themes, Motion, Lucide. Graphs (lesson diagrams, roadmap, knowledge map) are static SVG laid out with dagre; dashboard charts are our own SVG components in `lib/charts` (D32). |
-| Backend | Laravel 13, PHP 8.5, Sanctum (SPA cookie auth), MySQL 8.4, Scramble (OpenAPI) |
-| Testing | Vitest + Testing Library (frontend), Pest on MySQL (backend), Playwright end-to-end suite (`frontend/e2e`) |
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, TanStack Query, next-intl, next-themes, Motion, Lucide. Graphs (lesson diagrams, roadmap, knowledge map) are static SVG laid out with dagre; dashboard charts are our own SVG components in `lib/charts` (D32). API types are generated from the OpenAPI contract (`npm run api:types`). |
+| Backend | Go 1.27, one binary (`cybercompass serve`, `migrate`, …), chi, oapi-codegen (OpenAPI 3 contract per module), MySQL 8.4 with goose migrations; distroless production image |
+| Testing | Vitest + Testing Library (frontend), `go test` on MySQL with a database per package (backend), Playwright end-to-end suite (`frontend/e2e`) |
 | Infrastructure | Docker, AWS ECS Fargate, ECR, RDS MySQL, S3, CloudFront, ALB, Secrets Manager, CloudWatch |
 
 ## Architecture
@@ -48,23 +50,23 @@ _Screenshots are added as features ship._
 ```mermaid
 flowchart LR
   B[Browser] -->|HTTPS| W[Next.js web]
-  B -->|"/api/v1 (cookie session)"| A[Laravel API]
+  B -->|"/api/v1 (cookie session)"| A[Go API]
   A --> D[(MySQL)]
   A --> S[(S3)]
   Q[Queue worker] --> D
 ```
 
-The frontend and backend are independent apps that communicate only through the versioned REST API. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The frontend and backend are independent apps that communicate only through the versioned REST API, described by one OpenAPI document (`backend/api/openapi.json`). Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Repository structure
 
 ```text
 CyberCompass/
 ├── frontend/            Next.js app (own package.json, Dockerfile)
-├── backend/             Laravel API (own composer.json, Dockerfile)
-├── infrastructure/      Docker support files; AWS configuration arrives in Phase 7
-├── docs/                Architecture, schema, API, design system, roadmap
-├── docker-compose.yml   Local environment: mysql, mailpit, api, worker, scheduler, web
+├── backend/             Go API (own go.mod, Dockerfile); shared JSON contracts in backend/contracts
+├── infrastructure/      Docker support files and the AWS configuration
+├── docs/                Architecture, schema, API, design system, roadmap, the migration plan
+├── docker-compose.yml   Local environment: mysql, mailpit, api (worker and scheduler return in F8 Phases 2 and 6)
 └── .env.example         Compose variables
 ```
 
@@ -72,33 +74,23 @@ CyberCompass/
 
 ### Prerequisites
 
-- **Docker Desktop.** PHP, Composer, MySQL and Mailpit all run in containers, so nothing PHP-related is installed on your machine.
+- **Docker Desktop.** Go, MySQL and Mailpit all run in containers, so nothing backend-related is installed on your machine.
 - Node.js 22 or newer, only if you want to run frontend tests or the dev server outside Docker.
 
 ### First run
 
 ```bash
 cp .env.example .env                       # compose variables: DB credentials, ports
-cp backend/.env.example backend/.env       # Laravel settings (DB_PASSWORD must match .env)
+cp backend/.env.example backend/.env       # API settings (DB_PASSWORD must match .env)
 cp frontend/.env.example frontend/.env.local
 
-docker compose up -d --build               # mysql, mailpit, api, worker, scheduler
-docker compose exec -u root api chmod -R a+rwX storage bootstrap/cache   # once; see note below
-docker compose exec api php artisan key:generate
-docker compose exec api php artisan migrate --seed
-docker compose exec -u root api php artisan storage:link              # serves uploaded avatars
+docker compose up -d --build               # mysql, mailpit, api (built and reloaded by air)
+docker compose exec api cybercompass migrate
 ```
 
-Seeding creates two demo accounts. Their passwords are whatever you set in `backend/.env`; an account whose variable is empty is skipped. Never commit real values.
+The first start downloads the Go modules and builds the binary, which takes a minute or two. The `api` container rebuilds and restarts the server whenever a Go, SQL, YAML or JSON file changes. `docker compose exec api cybercompass <command>` always runs the current source.
 
-| Account | Role | Password variable |
-|---|---|---|
-| `demo@cybercompass.test` | learner | `DEMO_USER_PASSWORD` |
-| `admin@cybercompass.test` | admin | `DEMO_ADMIN_PASSWORD` |
-
-To make an existing account an admin (the first admin of a real deployment, or recovery if every admin is locked out), run `docker compose exec api php artisan cybercompass:make-admin you@example.com`. It never creates accounts or touches passwords, and it is recorded in the audit log. Content files are re-imported with `php artisan content:import`; lessons edited in the admin are skipped unless you add `--force`.
-
-On first start, the API container runs `composer install` into its `vendor` volume, which takes about a minute. Seeding loads all learning content (8 courses, 30 lessons, 7 careers) and the demo account.
+Content import, the demo accounts (`demo@cybercompass.test`, `admin@cybercompass.test`, passwords from `DEMO_USER_PASSWORD` and `DEMO_ADMIN_PASSWORD` in `backend/.env`) and `cybercompass:make-admin` return in F8 Phases 1 and 2.
 
 Then start the frontend on your machine. Hot reload inside Docker is unreliable on Windows and macOS (see ARCHITECTURE.md D13):
 
@@ -112,23 +104,23 @@ To run the frontend in Docker as well, for example to test the container, use `d
 |---|---|
 | http://localhost:3000 | Web app (run `npm run dev` in `frontend/`, see below). `/status` shows live API and database status. |
 | http://localhost:8000/api/v1/health | API health |
-| http://localhost:8000/docs/api | OpenAPI documentation (local only) |
+| http://localhost:8000/docs/api | OpenAPI documentation (not in production) |
 | http://localhost:8025 | Mailpit, which catches outgoing email such as password resets and notification emails |
 
 ### Everyday commands
 
 | Task | Command |
 |---|---|
-| Backend tests (Pest, on MySQL) | `docker compose exec api php artisan test` |
-| Backend code style | `docker compose exec -u root api ./vendor/bin/pint` |
-| Artisan / Composer | `docker compose exec -u root api php artisan …` / `… composer …` |
+| Backend tests (`go test`, a MySQL database per package) | `docker compose exec api go test ./...` |
+| Backend generated code (oapi-codegen, the OpenAPI bundle) | `docker compose exec api go generate ./...` |
+| Backend lint (golangci-lint with depguard) | `docker run --rm -v "$PWD/backend:/src" -w /src golangci/golangci-lint:v2.15.0 golangci-lint run ./...` |
+| Backend commands | `docker compose exec api cybercompass <command>` (`cybercompass help` lists them) |
+| Frontend API types (after a contract change) | `cd frontend && npm run api:types` |
 | Frontend tests | `cd frontend && npm test` |
 | Frontend checks | `npm run typecheck` and `npm run lint` |
 | After changing frontend dependencies on Windows | `npm run lock:linux` (keeps `package-lock.json` installable on Linux) |
-| End-to-end tests (Playwright, Edge) | `cd frontend && npm run e2e` with the Docker stack up; it reuses a running dev server on port 3000 or builds and starts the app |
-| Logs | `docker compose logs -f api worker scheduler web` |
-
-**Windows note:** inside the container, the bind-mounted `backend/` folder appears owned by root. Commands that write source files therefore use `-u root`, and `storage/` and `bootstrap/cache` are made writable once with the `chmod` above. The setting persists on disk.
+| End-to-end tests (Playwright, Edge) | `cd frontend && npm run e2e` with the Docker stack up; during F8 only the specs in `frontend/e2e/phase-specs.txt` are expected to pass |
+| Logs | `docker compose logs -f api` |
 
 ### Production images
 
@@ -137,20 +129,16 @@ docker build --target production -t cybercompass-api backend
 docker build --target production --build-arg NEXT_PUBLIC_API_URL=https://api.example.com -t cybercompass-web frontend
 ```
 
-The API image caches Laravel's configuration at boot. Migrations never run on container start: on AWS a one-off task runs `php artisan cybercompass:release` (the production preflight, the migrations and the content import, never the demo accounts). The queue worker and the scheduler use the same API image, with `php artisan queue:work` and `php artisan schedule:work` as their commands; on AWS they are two containers in one task (ARCHITECTURE D37, D38). Every production variable is listed in `backend/.env.production.example` and `frontend/.env.production.example`.
+The API image is a static Go binary on distroless (no shell; the container health check is `cybercompass healthcheck`). Migrations never run on container start. Every production variable is listed in `backend/.env.production.example` and `frontend/.env.production.example`. The release command, the worker and the scheduler return with their F8 phases.
 
 **Run the production images locally** (beside the development stack; SeaweedFS stands in for S3, Mailpit for SES):
 
 ```bash
-export PROD_APP_KEY="base64:$(openssl rand -base64 32)"
 export PROD_INTERNAL_API_TOKEN="$(openssl rand -hex 24)" PROD_S3_SECRET="$(openssl rand -hex 16)"
 docker compose -f docker-compose.prod.yml up -d --build
-docker compose -f docker-compose.prod.yml exec api php artisan migrate --force
-docker compose -f docker-compose.prod.yml exec api php artisan db:seed --class='Database\Seeders\ContentSeeder' --force
+docker compose -f docker-compose.prod.yml exec api cybercompass migrate
 # app http://localhost:3100, API http://localhost:8100, mail http://localhost:8125
 ```
-
-The end-to-end suite runs against it with `E2E_BASE_URL=http://localhost:3100 E2E_API_URL=http://localhost:8100 E2E_PERF=1 E2E_ARTISAN="docker compose -f docker-compose.prod.yml run --rm -T -e APP_ENV=local api php artisan" npx playwright test` in `frontend/`.
 
 ## Documentation
 

@@ -7,7 +7,7 @@ import { renderWithProviders } from "@/test/render";
 import { Diagram } from "../diagrams/registry";
 import { VISUAL_BLOCK_TYPES, VisualBlock } from "./visual-block";
 
-const FIXTURES = resolve(__dirname, "../../../../../backend/app/Modules/Content/Blocks/fixtures");
+const FIXTURES = resolve(__dirname, "../../../../../backend/contracts/blocks/fixtures");
 const load = (name: string): Record<string, unknown>[] => JSON.parse(readFileSync(`${FIXTURES}/${name}`, "utf8"));
 
 describe.each(VISUAL_BLOCK_TYPES)("%s renderer", (type) => {

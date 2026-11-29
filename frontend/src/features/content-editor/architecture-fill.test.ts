@@ -6,7 +6,7 @@ import { FILLABLE, fillFromBlock } from "./architecture-fill";
 
 /* Every fillable block's valid fixture becomes a valid architecture linked back to the block. */
 
-const FIXTURES = resolve(__dirname, "../../../../backend/app/Modules/Content/Blocks/fixtures");
+const FIXTURES = resolve(__dirname, "../../../../backend/contracts/blocks/fixtures");
 const ID = "6f1c2a9e-3b7d-4e0a-8c5f-9d2e4b7a1c30";
 
 describe("fillFromBlock", () => {
