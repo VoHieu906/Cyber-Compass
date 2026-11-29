@@ -2373,6 +2373,8 @@
     },
     "package": {
       "downloadGuide": "Tải hướng dẫn AI cho lab",
+      "overviewMd": "Xuất tổng quan lab (Markdown)",
+      "overviewJson": "Xuất tổng quan lab (JSON)",
       "import": "Nhập gói lab",
       "export": "Xuất gói",
       "close": "Đóng",

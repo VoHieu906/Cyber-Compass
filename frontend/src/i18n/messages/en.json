@@ -2373,6 +2373,8 @@
     },
     "package": {
       "downloadGuide": "Download AI lab guide",
+      "overviewMd": "Export labs overview (Markdown)",
+      "overviewJson": "Export labs overview (JSON)",
       "import": "Import a lab package",
       "export": "Export package",
       "close": "Close",

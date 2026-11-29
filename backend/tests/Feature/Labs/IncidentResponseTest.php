@@ -314,3 +314,30 @@ describe('the definition', function () {
         expect(LabDefinition::breakingKey($behaviour))->not->toBe(LabDefinition::breakingKey($def));
     });
 });
+
+it('reads the reachability table from the shared cache across processes, and a changed scenario never reuses it', function () {
+    $scenario = Lab::query()->where('slug', IR_LAB)->value('scenario');
+    Cache::flush();
+    IncidentGraph::forgetMemory();
+    $before = IncidentGraph::$builds;
+
+    IncidentGraph::of($scenario);
+    expect(IncidentGraph::$builds)->toBe($before + 1);
+
+    // A new process has no memory of its own: the table comes from the cache, with no walk.
+    IncidentGraph::forgetMemory();
+    $again = IncidentGraph::of($scenario);
+    expect(IncidentGraph::$builds)->toBe($before + 1)
+        ->and($again['states'])->not->toBeEmpty();
+
+    // A breaking publish changes the scenario (here a node's consequence wording is enough to differ): it builds its own table.
+    $changed = $scenario;
+    $changed['nodes'][0]['choices'][0]['consequence'] = 'Changed wording.';
+    IncidentGraph::forgetMemory();
+    IncidentGraph::of($changed);
+    expect(IncidentGraph::$builds)->toBe($before + 2);
+    // ... and the old scenario still reads its own entry.
+    IncidentGraph::forgetMemory();
+    IncidentGraph::of($scenario);
+    expect(IncidentGraph::$builds)->toBe($before + 2);
+});

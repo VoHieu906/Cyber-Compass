@@ -404,6 +404,8 @@ infrastructure/aws/scripts/deploy.sh
 4. Runs the **release task**: `php artisan cybercompass:release`, which runs the production preflight, the migrations and the content import. If the preflight finds an unsafe setting, it stops before anything changes, and so does the script.
 5. Points the three services at the new revisions (creating them on the first run, one task each) and waits until they are stable. A deployment whose tasks never become healthy is rolled back by ECS (the circuit breaker).
 
+**Labs in the release task (F7, D74).** `cybercompass:release` also runs `content:check-labs --warn-only`, which validates every lab and replays all its reference solutions and decoys, so a release that changed an engine tells you which lab stopped being solvable (it warns and does not stop the release). With the five seeded labs it takes about 0.3 seconds of CPU on a development laptop (measured 2026-11-29: 322 ms for all five, inside a command that boots in about 1.3 seconds), and it grows with the number of labs, not with learners. The release task's size and timeout need no change. The check lists the labs it could not replay in the task's log: read it after the first deployment. Lab packages add nothing to deploy beyond the F6 transfers bucket items already on the roadmap's deferred list (D72): an upload goes to the same private bucket by presigned PUT (so the WAF never sees its body), the check and apply run on the same worker, and a lab's export is a direct JSON response with no storage. Their JSON-paste check posts under `admin/content`, which the WAF exclusion in step 17 already covers.
+
 **The first admin account.** Register through the app, then promote yourself with a one-off task:
 
 ```bash

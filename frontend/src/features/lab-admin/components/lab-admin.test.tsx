@@ -299,6 +299,9 @@ describe("lab packages (D81)", () => {
 
     const guide = await screen.findByRole("link", { name: "Download AI lab guide" });
     expect(guide.getAttribute("href")).toMatch(/\/api\/v1\/admin\/content\/labs\/guide$/);
+    // The overview a chatbot starts from: Markdown and JSON, no answers.
+    expect(screen.getByRole("link", { name: "Export labs overview (Markdown)" }).getAttribute("href")).toMatch(/\/admin\/content\/labs\/overview$/);
+    expect(screen.getByRole("link", { name: "Export labs overview (JSON)" }).getAttribute("href")).toMatch(/\/admin\/content\/labs\/overview\?format=json$/);
     await user.click(screen.getByRole("button", { name: "Import a lab package" }));
     expect(await screen.findByRole("dialog", { name: /Import/ })).toBeInTheDocument();
   });

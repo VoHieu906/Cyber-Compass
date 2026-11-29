@@ -347,3 +347,57 @@ it('has no stale reachability table for a new lab: the graph is built per scenar
 
     expect(IncidentGraph::of($changed)['states'])->not->toEqual(IncidentGraph::of($scenario)['states']);
 });
+
+it('serves a labs overview for chatbots, as Markdown and JSON, with no answer, solution, decoy or briefing', function () {
+    lpAdmin();
+    $md = $this->get('/api/v1/admin/content/labs/overview')->assertOk();
+    $json = $this->getJson('/api/v1/admin/content/labs/overview?format=json')->assertOk();
+
+    expect($md->headers->get('Content-Type'))->toContain('text/markdown');
+    $body = $md->getContent();
+    foreach (Lab::query()->pluck('slug') as $slug) {
+        expect($body)->toContain("`{$slug}`")->and($json->json('data.labs.*.slug'))->toContain($slug);
+    }
+    expect($json->json('data.engines.*.key'))->toEqualCanonicalizing(['linux-shell', 'firewall-rules', 'http-inspector', 'evidence-review', 'incident-response'])
+        ->and($json->json('data.engines.3.checkpoint_kinds'))->toContain('findings', 'conclusion')
+        ->and($json->json('data.domains'))->not->toBeEmpty()
+        ->and($json->json('data.lessons.0'))->toHaveKeys(['slug', 'title', 'course'])
+        ->and($body)->toContain('Lessons a lab may link to');
+
+    // Everything a learner must earn: every solution and decoy step, and every answer, explanation and trade-off in a scenario.
+    $secrets = [];
+    $walk = function ($value, ?string $key = null) use (&$walk, &$secrets) {
+        if (is_array($value)) {
+            foreach ($value as $k => $v) {
+                $walk($v, is_string($k) ? $k : $key);
+            }
+        } elseif (is_string($value) && in_array($key, ['explanation', 'answer', 'tradeoff', 'consequence', 'attacker', 'content', 'lines'], true) && strlen($value) > 12) {
+            $secrets[] = $value;
+        }
+    };
+    foreach (Lab::query()->get() as $lab) {
+        $walk($lab->scenario);
+        foreach ([...$lab->solutions['solutions'], ...$lab->solutions['decoys']] as $path) {
+            $secrets[] = $path['name'];
+            foreach ($path['actions'] as $action) {
+                $secrets[] = json_encode($action);
+            }
+        }
+        $secrets[] = $lab->briefing;
+    }
+    expect(count($secrets))->toBeGreaterThan(50);
+    foreach ([$body, $json->getContent()] as $text) {
+        foreach (array_unique($secrets) as $secret) {
+            expect($text)->not->toContain(substr(json_encode($secret), 1, -1))->and($text)->not->toContain($secret);
+        }
+        expect($text)->not->toContain('"scenario"')->and($text)->not->toContain('"solutions"')->and($text)->not->toContain('"decoys"');
+    }
+});
+
+it('is closed to learners, and the lab guide tells a chatbot to start from the overview', function () {
+    $this->actingAs(User::factory()->create(), 'web');
+    $this->getJson('/api/v1/admin/content/labs/overview')->assertForbidden();
+
+    $guide = file_get_contents(FormatGuide::path(FormatGuide::LAB_FILE));
+    expect($guide)->toContain('Start from the labs overview')->and($guide)->toContain('Export labs overview');
+});

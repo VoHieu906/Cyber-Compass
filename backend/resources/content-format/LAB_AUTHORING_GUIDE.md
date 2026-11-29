@@ -8,11 +8,12 @@ This guide is complete on its own: you do not need to browse anything else. It i
 
 ## 1. How to work
 
-1. **Pick the engine that fits the skill.** Section 6 lists the engines; each simulates one kind of work. Do not describe something an engine cannot do.
-2. **Start from the engine's starter scenario** (section 6) and the example package (section 13): copy their shape, then change the content.
-3. **Write the story, then the tasks, then prove it.** A lab has a briefing, a scenario, tasks (checkpoints) and at least one reference solution that completes every task. The platform replays your solutions and refuses the lab if one does not complete it, so work each solution out step by step.
-4. **Add decoys.** A decoy is a tempting wrong path (marking every line, powering a host off, restoring too early). The platform checks that no decoy completes the lab.
-5. **Answer with the package only**: one JSON document, no commentary before or after it, unless the administrator asked for a zip bundle (section 8).
+1. **Start from the labs overview** if the administrator gave you one (`labs-overview.md` or `.json`, from "Export labs overview" on the Labs page). It lists the labs that already exist, so you do not repeat one, and the exact `domain` and `lesson` slugs you may use. It holds no answers. If you were not given it, ask for it before you write, or leave `lesson` null and name the domain you assume.
+2. **Pick the engine that fits the skill.** Section 6 lists the engines; each simulates one kind of work. Do not describe something an engine cannot do.
+3. **Start from the engine's starter scenario** (section 6) and the example package (section 13): copy their shape, then change the content.
+4. **Write the story, then the tasks, then prove it.** A lab has a briefing, a scenario, tasks (checkpoints) and at least one reference solution that completes every task. The platform replays your solutions and refuses the lab if one does not complete it, so work each solution out step by step.
+5. **Add decoys.** A decoy is a tempting wrong path (marking every line, powering a host off, restoring too early). The platform checks that no decoy completes the lab.
+6. **Answer with the package only**: one JSON document, no commentary before or after it, unless the administrator asked for a zip bundle (section 8).
 
 ## 2. The package
 
@@ -2266,7 +2267,7 @@ Nothing you write goes live. An imported package lands in a **draft**; a person 
 
 ## 12. A prompt the administrator can use
 
-> You are writing a lab for CyberCompass. Read the attached AI lab authoring guide. Then write a `lab` package for a new lab on the `<engine>` engine about <the technical skill and situation>. Keep it technical: evidence and actions, with people mentioned in at most one sentence. Use invented names and reserved domains only. Include two reference solutions that complete every task, a decoy that does not, and a briefing that gives no answers. Answer with the JSON package only.
+> You are writing a lab for CyberCompass. Read the attached AI lab authoring guide and the labs overview. Then write a `lab` package for a new lab on the `<engine>` engine about <the technical skill and situation>. Keep it technical: evidence and actions, with people mentioned in at most one sentence. Use invented names and reserved domains only. Include two reference solutions that complete every task, a decoy that does not, and a briefing that gives no answers. Answer with the JSON package only.
 
 ## 13. Example lab package
 

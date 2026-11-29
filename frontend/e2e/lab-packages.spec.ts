@@ -33,6 +33,19 @@ test.describe("lab packages", () => {
     expect(guide).toContain("### `incident-response`");
     expect(guide).not.toContain("## 10. Block reference");
 
+    // The labs overview a chatbot starts from: it lists the seeded labs and holds no answers.
+    for (const [name, check] of [
+      ["Export labs overview (Markdown)", (text: string) => text.includes("`spot-the-phishing-email`") && text.includes("## Lessons a lab may link to")],
+      ["Export labs overview (JSON)", (text: string) => JSON.parse(text).data.labs.some((l: { slug: string }) => l.slug === "contain-a-ransomware-incident")],
+    ] as const) {
+      const overviewDownload = page.waitForEvent("download");
+      await page.getByRole("link", { name }).click();
+      const text = fs.readFileSync(await (await overviewDownload).path(), "utf8");
+      expect(check(text), name).toBe(true);
+      expect(text).not.toContain("fix-credentials");
+      expect(text).not.toContain("DMARC fails on alignment");
+    }
+
     // Checking pasted JSON names the place of an error and offers the text for the chatbot.
     await page.getByRole("button", { name: "Import a lab package" }).click();
     const dialog = page.getByRole("dialog");

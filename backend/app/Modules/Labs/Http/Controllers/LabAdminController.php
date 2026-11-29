@@ -11,6 +11,7 @@ use App\Modules\Content\Packages\FormatGuide;
 use App\Modules\Content\Packages\PackageExporter;
 use App\Modules\Labs\Services\LabFiles;
 use App\Modules\Labs\Services\LabLifecycle;
+use App\Modules\Labs\Services\LabOverview;
 use App\Modules\Labs\Services\LabWorkingCopy;
 use App\Modules\Labs\Services\PublishLab;
 use App\Modules\Labs\Services\SimulatedLabProvider;
@@ -73,6 +74,23 @@ final class LabAdminController extends Controller
         return response(PackageExporter::json($exporter->lab($lab)), 200, [
             'Content-Type' => 'application/json; charset=utf-8',
             'Content-Disposition' => 'attachment; filename="'.$lab->slug.'.ccpkg.json"',
+        ]);
+    }
+
+    /**
+     * Labs overview for a chatbot, as Markdown (default) or JSON (`?format=json`): the labs that exist, the engines,
+     * the checkpoint kinds, the domains and the lessons a lab may link to. No scenarios, solutions, decoys or briefings.
+     */
+    public function overview(Request $request, LabOverview $overview): Response|JsonResponse
+    {
+        Gate::authorize('viewAny', Lab::class);
+        if ($request->query('format') === 'json') {
+            return response()->json(['data' => $overview->build()], 200, ['Content-Disposition' => 'attachment; filename="labs-overview.json"']);
+        }
+
+        return response($overview->markdown(), 200, [
+            'Content-Type' => 'text/markdown; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="labs-overview.md"',
         ]);
     }
 

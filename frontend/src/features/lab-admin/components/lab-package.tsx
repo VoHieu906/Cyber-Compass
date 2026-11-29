@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { labGuideUrl, labPackageUrl } from "@/features/content-packages/api";
+import { labGuideUrl, labOverviewUrl, labPackageUrl } from "@/features/content-packages/api";
 import { ImportDialog } from "@/features/content-packages/components/import-dialog";
 import { labAdminKeys } from "../hooks";
 
@@ -19,6 +19,23 @@ export function LabGuideLink() {
       <BookOpen aria-hidden />
       {t("downloadGuide")}
     </a>
+  );
+}
+
+/** The labs overview a chatbot reads before it writes a lab: what exists, with no answers (D81). */
+export function LabOverviewLinks() {
+  const t = useTranslations("labAdmin.package");
+  return (
+    <>
+      <a href={labOverviewUrl("md")} className={buttonVariants({ variant: "secondary" })}>
+        <BookOpen aria-hidden />
+        {t("overviewMd")}
+      </a>
+      <a href={labOverviewUrl("json")} className={buttonVariants({ variant: "secondary" })}>
+        <BookOpen aria-hidden />
+        {t("overviewJson")}
+      </a>
+    </>
   );
 }
 

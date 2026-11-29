@@ -2,6 +2,8 @@
 
 namespace App\Modules\Labs\Engines;
 
+use Illuminate\Support\Facades\Cache;
+
 /**
  * The state graph of an incident-response scenario (D80): every state reachable from the start,
  * and for each one which outcome checkpoints can still pass. A state is a node and the values of
@@ -13,8 +15,13 @@ final class IncidentGraph
 {
     public const MAX_STATES = 500;
 
-    /** @var array<string, array<string, mixed>> built tables by scenario fingerprint, once per scenario per process */
+    private const TTL_SECONDS = 86400;
+
+    /** @var array<string, array<string, mixed>> tables by scenario fingerprint: a per-process layer over the shared cache */
     private static array $built = [];
+
+    /** How many tables were built (not read from memory or the cache); tests read it. */
+    public static int $builds = 0;
 
     /**
      * @param  array<string, mixed>  $scenario  already checked for references
@@ -27,10 +34,23 @@ final class IncidentGraph
             if (count(self::$built) >= 8) {
                 array_shift(self::$built);
             }
-            self::$built[$key] = self::build($scenario);
+            // The fingerprint covers everything the table is built from, so a published change (a new
+            // scenario_version) can never read an older entry. PHP-FPM drops the static layer after
+            // every request: the shared store is what saves the 500-state walk (about 40 ms) on each action.
+            self::$built[$key] = Cache::remember('incident-graph:'.$key, self::TTL_SECONDS, function () use ($scenario) {
+                self::$builds++;
+
+                return self::build($scenario);
+            });
         }
 
         return self::$built[$key];
+    }
+
+    /** Drops the per-process layer (the shared cache stays). */
+    public static function forgetMemory(): void
+    {
+        self::$built = [];
     }
 
     /** @param  array<string, string>  $vars  in any order: a stored state comes back from the database with its keys reordered */

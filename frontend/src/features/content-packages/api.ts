@@ -36,6 +36,9 @@ export const courseOverviewUrl = (courseId: number, format: "md" | "json" = "md"
 /** The AI lab authoring guide shipped with this release (D81): its own guide, apart from the lesson and post one. */
 export const labGuideUrl = () => `${env.apiUrl}${base}/labs/guide`;
 
+/** The labs overview a chatbot reads first (D81): the labs, engines, domains and lessons, with no answers. Markdown, or the same data as JSON. */
+export const labOverviewUrl = (format: "md" | "json" = "md") => `${env.apiUrl}${base}/labs/overview${format === "json" ? "?format=json" : ""}`;
+
 /** A lab's working copy as a .ccpkg.json download (D81). It holds the scenario and the solutions: answers. */
 export const labPackageUrl = (id: number) => `${env.apiUrl}${base}/labs/${id}/package`;
 

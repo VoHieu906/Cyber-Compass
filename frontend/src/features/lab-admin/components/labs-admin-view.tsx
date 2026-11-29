@@ -16,7 +16,7 @@ import { ApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { useAdminLabs, useArchiveLab, useCreateLab, useOrderLabs } from "../hooks";
 import type { DomainInfo, EngineInfo, LabRow } from "../types";
-import { LabGuideLink, LabImport } from "./lab-package";
+import { LabGuideLink, LabImport, LabOverviewLinks } from "./lab-package";
 
 /** Admin → Labs (F7): every lab with its status, who owns it (a content file or the database), and the order learners see. */
 export function LabsAdminView() {
@@ -39,6 +39,7 @@ export function LabsAdminView() {
         <h1 className="text-[length:var(--text-2xl)]">{t("title")}</h1>
         <div className="flex flex-wrap gap-2">
           <LabGuideLink />
+          <LabOverviewLinks />
           <LabImport />
           <Button onClick={() => setCreating(true)} disabled={!labs.data}>
             <FilePlus aria-hidden />

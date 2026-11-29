@@ -3,10 +3,16 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A learner's working state in a lab (one per learner and lab; reset starts it over). */
+/**
+ * A learner's working state in a lab (one per learner and lab; reset starts it over). `state` holds the
+ * scenario's working data and `debrief` the reasoning behind the answers: neither serializes with the
+ * model, so a stray `$attempt` in any response cannot leak them. LabPresenter sends what a learner may see.
+ */
+#[Hidden(['state', 'debrief'])]
 #[Fillable(['user_id', 'lab_id', 'state', 'state_version', 'scenario_version', 'action_count', 'checkpoints_passed', 'completed_at', 'restarted_at', 'debrief'])]
 class LabAttempt extends Model
 {
