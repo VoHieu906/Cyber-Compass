@@ -26,6 +26,25 @@ When documents conflict, the deliberate refinements win over the original brief:
 - This file, the ARCHITECTURE decisions and the master prompt's strict rules override any plugin's or skill's style guidance.
 - Ponytail's "smallest solution" never removes validation, security, accessibility, i18n or tests that our docs require.
 
+### Superpowers (plugin)
+
+Use its skills for how work is done; this file and the docs decide what is built, in what order, and when to stop. When they disagree, this file wins (§2).
+
+| Superpowers skill | How it is used here |
+|---|---|
+| brainstorming | Runs as part of the §5 impact check: ask the owner what is unclear, but the output is the §5 report (Duplicate / Conflict / Shift, options, recommendation). Then **stop and wait**; no design doc of its own. |
+| writing-plans | After the owner approves, plan **one Part at a time** in small tasks with file paths and checks. Plans are working notes in `docs/plans/` (git-ignored); the roadmap's feature report stays the record. Every plan names the CLAUDE.md §3 rows and D-numbers it relies on. |
+| using-git-worktrees | **Never.** The Docker dev stack bind-mounts this checkout, so tests in another worktree run against stale code. Work on the current branch. |
+| test-driven-development | Yes for new behaviour: write the failing Pest or Vitest test first. Applies to code, not to content files in `seeders/content/` or docs. Never delete existing code or tests to satisfy it. Pest runs with `php artisan test --compact` in the container, never `--parallel`. |
+| subagent-driven-development / dispatching-parallel-agents | Allowed for independent tasks inside an approved Part. Each subagent must read CLAUDE.md first, must not commit, push or touch git branches, and reports back to the main session, which commits. |
+| executing-plans | Default for tightly connected tasks. |
+| requesting-code-review | Before reporting a Part: an independent review against the diff, ARCHITECTURE decisions, the §3 table ("extend, never duplicate"), §7.1 lab safety, secrets and leak rules, i18n (en and vi) and accessibility. Critical findings block the report. |
+| systematic-debugging | Use it for any failing test or browser problem; record what was found and fixed in the Part report ("Found and fixed"). |
+| verification-before-completion | Is the gate at the top of the roadmap plus the deploy-ready gate (D54/D72). Never claim done without its output. |
+| finishing-a-development-branch | Replaced by §6: update HANDOFF, the roadmap report and the §3 table, commit as `type(scope): summary (F<n> Part X)` on the current branch. Push only when the owner asks. No merge, PR, discard or branch deletion unless asked. |
+
+Always: stop after each Part and wait for the owner.
+
 ## 3. Master prompt items already delivered or superseded
 
 Check this table before building anything. Later phases reuse or extend what is listed here; they do not rebuild it.
