@@ -3,7 +3,7 @@
 //
 //   - a module (internal/<m>) imports only the standard library, third-party packages,
 //     internal/platform/..., internal/shared/..., the embedded data packages (contracts, content)
-//     and its own subpackages (tests may add testkit);
+//     and its own subpackages (tests may add testkit; a platform test may use testkit too);
 //   - platform packages import only the standard library, third-party packages and other platform
 //     packages: never a module, internal/shared or the composition root;
 //   - internal/shared/... imports only the standard library (data only);
@@ -94,7 +94,7 @@ func violations(p pkg) []string {
 				bad = "a module may import only platform, shared and its own packages"
 			}
 		case kindPlatform:
-			if isOwn(imp) && to != kindPlatform && (!inTest || to != kindData) { // a test may read data
+			if isOwn(imp) && to != kindPlatform && (!inTest || (to != kindData && to != kindTestkit)) { // a test may read data and use testkit (its own database)
 				bad = "platform packages may import only other platform packages"
 			}
 		case kindShared:
@@ -172,6 +172,8 @@ func TestRules(t *testing.T) {
 		{pkg{ImportPath: "cybercompass/internal/content/blocks", Imports: []string{"cybercompass/contracts", "cybercompass/content"}}, 0},
 		{pkg{ImportPath: "cybercompass/internal/platform/jsonschema", Imports: []string{"cybercompass/contracts"}}, 1},
 		{pkg{ImportPath: "cybercompass/internal/platform/jsonschema", TestImports: []string{"cybercompass/contracts"}}, 0},
+		{pkg{ImportPath: "cybercompass/internal/platform/ratelimit", TestImports: []string{"cybercompass/testkit"}}, 0},
+		{pkg{ImportPath: "cybercompass/internal/platform/ratelimit", Imports: []string{"cybercompass/testkit"}}, 1},
 	}
 	for _, c := range cases {
 		if got := violations(c.p); len(got) != c.want {

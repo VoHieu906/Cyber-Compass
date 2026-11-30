@@ -4,8 +4,112 @@
 package apicommon
 
 import (
+	"time"
+
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
+
+// Defines values for LearningGoalSelfLevel.
+const (
+	Advanced     LearningGoalSelfLevel = "advanced"
+	Beginner     LearningGoalSelfLevel = "beginner"
+	Intermediate LearningGoalSelfLevel = "intermediate"
+)
+
+// Valid indicates whether the value is a known member of the LearningGoalSelfLevel enum.
+func (e LearningGoalSelfLevel) Valid() bool {
+	switch e {
+	case Advanced:
+		return true
+	case Beginner:
+		return true
+	case Intermediate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UserRole.
+const (
+	Admin   UserRole = "admin"
+	Learner UserRole = "learner"
+)
+
+// Valid indicates whether the value is a known member of the UserRole enum.
+func (e UserRole) Valid() bool {
+	switch e {
+	case Admin:
+		return true
+	case Learner:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UserProfileEducationLevel.
+const (
+	Graduate      UserProfileEducationLevel = "graduate"
+	HighSchool    UserProfileEducationLevel = "high_school"
+	Other         UserProfileEducationLevel = "other"
+	Undergraduate UserProfileEducationLevel = "undergraduate"
+)
+
+// Valid indicates whether the value is a known member of the UserProfileEducationLevel enum.
+func (e UserProfileEducationLevel) Valid() bool {
+	switch e {
+	case Graduate:
+		return true
+	case HighSchool:
+		return true
+	case Other:
+		return true
+	case Undergraduate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UserProfileLocale.
+const (
+	En UserProfileLocale = "en"
+	Vi UserProfileLocale = "vi"
+)
+
+// Valid indicates whether the value is a known member of the UserProfileLocale enum.
+func (e UserProfileLocale) Valid() bool {
+	switch e {
+	case En:
+		return true
+	case Vi:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UserProfileTheme.
+const (
+	Dark   UserProfileTheme = "dark"
+	Light  UserProfileTheme = "light"
+	System UserProfileTheme = "system"
+)
+
+// Valid indicates whether the value is a known member of the UserProfileTheme enum.
+func (e UserProfileTheme) Valid() bool {
+	switch e {
+	case Dark:
+		return true
+	case Light:
+		return true
+	case System:
+		return true
+	default:
+		return false
+	}
+}
 
 // Id Numeric id of a user-owned record.
 type Id = int64
@@ -22,6 +126,20 @@ type Issue struct {
 	// Path Example: email
 	Path string `json:"path"`
 }
+
+// LearningGoal defines model for LearningGoal.
+type LearningGoal struct {
+	Career *struct {
+		Slug  string `json:"slug"`
+		Title string `json:"title"`
+	} `json:"career"`
+	Domains       []string               `json:"domains"`
+	SelfLevel     *LearningGoalSelfLevel `json:"self_level"`
+	WeeklyMinutes *int                   `json:"weekly_minutes"`
+}
+
+// LearningGoalSelfLevel defines model for LearningGoal.SelfLevel.
+type LearningGoalSelfLevel string
 
 // PageMeta Pagination of a list response (`?page=` and `?per_page=`).
 type PageMeta struct {
@@ -50,8 +168,71 @@ type Problem struct {
 	Type string `json:"type"`
 }
 
+// ShortcutBinding One key (`key`, a single character) or one physical key (`code`), with modifier flags.
+type ShortcutBinding struct {
+	Alt   *bool   `json:"alt,omitempty"`
+	Code  *string `json:"code,omitempty"`
+	Ctrl  *bool   `json:"ctrl,omitempty"`
+	Key   *string `json:"key,omitempty"`
+	Meta  *bool   `json:"meta,omitempty"`
+	Mod   *bool   `json:"mod,omitempty"`
+	Shift *bool   `json:"shift,omitempty"`
+}
+
+// Shortcuts Keyboard shortcut overrides by action id (D52, D53): a binding, or null when the learner turned the action off.
+type Shortcuts map[string]*ShortcutBinding
+
 // Slug Public content id.
 type Slug = string
+
+// User The signed-in user as the app sees it (GET /me, and every endpoint that changes the user).
+type User struct {
+	CreatedAt       *time.Time `json:"created_at"`
+	Email           string     `json:"email"`
+	EmailVerifiedAt *time.Time `json:"email_verified_at"`
+
+	// Id Numeric id of a user-owned record.
+	Id           Id            `json:"id"`
+	LearningGoal *LearningGoal `json:"learning_goal"`
+	Name         string        `json:"name"`
+	Profile      UserProfile   `json:"profile"`
+	Role         UserRole      `json:"role"`
+}
+
+// UserRole defines model for User.Role.
+type UserRole string
+
+// UserEnvelope The user as the one item of a response: {data: User}.
+type UserEnvelope struct {
+	// Data The signed-in user as the app sees it (GET /me, and every endpoint that changes the user).
+	Data User `json:"data"`
+}
+
+// UserProfile defines model for UserProfile.
+type UserProfile struct {
+	AvatarUrl      *string                    `json:"avatar_url"`
+	CompassEnabled bool                       `json:"compass_enabled"`
+	DateOfBirth    *openapi_types.Date        `json:"date_of_birth"`
+	EducationLevel *UserProfileEducationLevel `json:"education_level"`
+	Locale         UserProfileLocale          `json:"locale"`
+	Phone          *string                    `json:"phone"`
+
+	// Shortcuts Keyboard shortcut overrides by action id (D52, D53): a binding, or null when the learner turned the action off.
+	Shortcuts Shortcuts        `json:"shortcuts"`
+	Theme     UserProfileTheme `json:"theme"`
+
+	// Timezone IANA name; decides "today" for streaks and reminders. Null until the browser reports one.
+	Timezone *string `json:"timezone"`
+}
+
+// UserProfileEducationLevel defines model for UserProfile.EducationLevel.
+type UserProfileEducationLevel string
+
+// UserProfileLocale defines model for UserProfile.Locale.
+type UserProfileLocale string
+
+// UserProfileTheme defines model for UserProfile.Theme.
+type UserProfileTheme string
 
 // Uuid Stable UUID (lesson sections, notifications).
 type Uuid = openapi_types.UUID

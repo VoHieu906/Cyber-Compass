@@ -20,6 +20,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	_ "time/tzdata" // the preferences form validates IANA names, and a distroless image has no zoneinfo
 
 	contentfiles "cybercompass/content"
 	"cybercompass/internal/app"
@@ -37,15 +38,17 @@ type command struct {
 }
 
 var commands = map[string]command{
-	"serve":                {"Run the HTTP API", serve},
-	"migrate":              {"Apply pending database migrations", migrate},
-	"healthcheck":          {"Exit 0 when the given URL answers 200 (container health checks)", healthcheck},
-	"openapi:bundle":       {"Bundle api/common.yaml and internal/*/openapi.yaml into api/openapi.json", bundle},
-	"content:import":       {"Import the content files (curriculum, posts, exercises, assessment)", contentImport},
-	"content:export":       {"Write a course (or --post) from the database back to its YAML content file", contentExport},
-	"content:check-graphs": {"Validate every course map and lesson architecture", checkGraphs},
-	"db:seed":              {"Seed the database: the content files (demo users join in F8 Phase 2a)", seed},
-	"version":              {"Print the version", version},
+	"serve":                   {"Run the HTTP API", serve},
+	"migrate":                 {"Apply pending database migrations", migrate},
+	"healthcheck":             {"Exit 0 when the given URL answers 200 (container health checks)", healthcheck},
+	"openapi:bundle":          {"Bundle api/common.yaml and internal/*/openapi.yaml into api/openapi.json", bundle},
+	"content:import":          {"Import the content files (curriculum, posts, exercises, assessment)", contentImport},
+	"content:export":          {"Write a course (or --post) from the database back to its YAML content file", contentExport},
+	"content:check-graphs":    {"Validate every course map and lesson architecture", checkGraphs},
+	"db:seed":                 {"Seed the database: the content files and the demo accounts", seed},
+	"cybercompass:make-admin": {"Promote an existing account to admin (also lifts a suspension)", makeAdmin},
+	"cybercompass:e2e-users":  {"Create or --purge throwaway accounts for end-to-end tests (local and testing only)", e2eUsers},
+	"version":                 {"Print the version", version},
 }
 
 func main() {
@@ -274,7 +277,38 @@ func seed(ctx context.Context, args []string) error {
 		return err
 	}
 	defer done()
-	return a.ImportContent(ctx, contentFS(*dir), false, os.Stdout)
+	if err := a.ImportContent(ctx, contentFS(*dir), false, os.Stdout); err != nil {
+		return err
+	}
+	return a.SeedDemoUsers(ctx, os.Stdout)
+}
+
+func makeAdmin(ctx context.Context, args []string) error {
+	if len(args) != 1 {
+		return errors.New("usage: cybercompass cybercompass:make-admin <email>")
+	}
+	a, done, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	return a.MakeAdmin(ctx, args[0], os.Stdout)
+}
+
+func e2eUsers(ctx context.Context, args []string) error {
+	fset := flag.NewFlagSet("cybercompass:e2e-users", flag.ExitOnError)
+	learners := fset.Int("learners", 1, "learner accounts to create (0 to 20)")
+	admins := fset.Int("admins", 0, "admin accounts to create (0 to 20)")
+	purge := fset.Bool("purge", false, "delete every e2e-*@example.test account instead")
+	if err := fset.Parse(args); err != nil {
+		return err
+	}
+	a, done, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	return a.E2EUsers(ctx, *learners, *admins, *purge, os.Stdout)
 }
 
 func contentExport(ctx context.Context, args []string) error {

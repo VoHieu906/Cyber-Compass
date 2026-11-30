@@ -24,6 +24,7 @@ export const LEARNER = {
   courseMap: 11,
   evidence: 12,
   incident: 13,
+  account: 14,
 } as const;
 
 export type Account = { email: string; password: string };

@@ -133,7 +133,9 @@
     "resetInvalidLink": "Liên kết đặt lại không đầy đủ. Hãy yêu cầu liên kết mới.",
     "requestNewLink": "Yêu cầu liên kết mới",
     "genericError": "Đã có lỗi xảy ra. Vui lòng thử lại.",
-    "networkError": "Không kết nối được máy chủ. Kiểm tra kết nối mạng và thử lại."
+    "networkError": "Không kết nối được máy chủ. Kiểm tra kết nối mạng và thử lại.",
+    "passwordChanged": "Mật khẩu đã được đổi và mọi thiết bị đã bị đăng xuất. Hãy đăng nhập bằng mật khẩu mới.",
+    "tooManyRequests": "Quá nhiều yêu cầu. Hãy chờ một lát rồi thử lại."
   },
   "settings": {
     "title": "Cài đặt",
@@ -171,12 +173,12 @@
     },
     "security": {
       "passwordTitle": "Đổi mật khẩu",
-      "passwordLede": "Đổi mật khẩu sẽ đăng xuất các thiết bị khác của bạn.",
+      "passwordLede": "Đổi mật khẩu sẽ đăng xuất mọi thiết bị, kể cả thiết bị này. Bạn đăng nhập lại bằng mật khẩu mới.",
       "current": "Mật khẩu hiện tại",
       "new": "Mật khẩu mới",
       "confirm": "Xác nhận mật khẩu mới",
       "submit": "Cập nhật mật khẩu",
-      "done": "Đã cập nhật mật khẩu. Các thiết bị khác đã được đăng xuất.",
+      "done": "Đã đổi mật khẩu. Mọi thiết bị đã bị đăng xuất.",
       "sessionTitle": "Thiết bị này",
       "memberSince": "Tạo tài khoản ngày {date}",
       "logout": "Đăng xuất"
@@ -2401,7 +2403,20 @@
       "format": "Giá trị này không hợp lệ.",
       "unknown_field": "Trường này không được phép ở đây.",
       "unique_items": "Mỗi mục chỉ được xuất hiện một lần.",
-      "invalid": "Giá trị này không hợp lệ."
+      "invalid": "Giá trị này không hợp lệ.",
+      "taken": "Email này đã được đăng ký.",
+      "confirmed": "Phần xác nhận không khớp.",
+      "password_letter": "Hãy dùng ít nhất một chữ cái.",
+      "password_number": "Hãy dùng ít nhất một chữ số.",
+      "max_bytes": "Hãy dùng tối đa {max} byte. Văn bản ngắn hơn hoặc ít ký tự đặc biệt hơn sẽ giúp ích.",
+      "invalid_credentials": "Thông tin đăng nhập không khớp với hồ sơ của chúng tôi.",
+      "throttled": "Quá nhiều lần đăng nhập. Hãy thử lại sau {seconds} giây.",
+      "suspended": "Tài khoản này đã bị tạm khóa. Hãy liên hệ hỗ trợ nếu bạn cho rằng đây là nhầm lẫn.",
+      "current_password": "Mật khẩu hiện tại không đúng.",
+      "different": "Hãy chọn mật khẩu khác với mật khẩu hiện tại.",
+      "timezone": "Đây không phải là tên múi giờ.",
+      "exists": "Lựa chọn này không khả dụng.",
+      "date_range": "Hãy chọn ngày sau 1/1/1900 và trước hôm nay."
     }
   }
 }

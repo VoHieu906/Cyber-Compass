@@ -13,13 +13,11 @@ describe("api client", () => {
 
   beforeEach(() => {
     vi.stubGlobal("fetch", fetchMock);
-    document.cookie = "XSRF-TOKEN=abc%3D123; path=/";
   });
 
   afterEach(() => {
     fetchMock.mockReset();
     vi.unstubAllGlobals();
-    document.cookie = "XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
   });
 
   it("unwraps the data envelope and sends credentials", async () => {
@@ -33,13 +31,13 @@ describe("api client", () => {
     expect((init?.headers as Record<string, string>)["X-XSRF-TOKEN"]).toBeUndefined();
   });
 
-  it("sends the decoded XSRF token on mutating requests", async () => {
+  it("sends no CSRF header on mutating requests (E1: the API checks Origin and Sec-Fetch-Site)", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, { data: null }));
 
     await api.post("/api/v1/auth/logout");
 
     const headers = fetchMock.mock.calls[0][1]?.headers as Record<string, string>;
-    expect(headers["X-XSRF-TOKEN"]).toBe("abc=123");
+    expect(headers["X-XSRF-TOKEN"]).toBeUndefined();
   });
 
   it("serializes query parameters and skips undefined values", async () => {

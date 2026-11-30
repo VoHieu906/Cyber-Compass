@@ -50,14 +50,14 @@ describe("RegisterForm", () => {
       new ApiError(422, {
         title: "The given data was invalid.",
         code: "validation_failed",
-        issues: [{ path: "email", code: "invalid", message: "The email has already been taken." }],
+        issues: [{ path: "email", code: "taken", message: "English fallback." }],
       }),
     );
     renderWithProviders(<RegisterForm />);
 
     await fill({ name: "Lan", email: "lan@example.com", password: "secure-pass-1", confirm: "secure-pass-1" });
 
-    expect(await screen.findByText("The email has already been taken.")).toBeInTheDocument();
+    expect(await screen.findByText("This email is already registered.")).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "true");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });

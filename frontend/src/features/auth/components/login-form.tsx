@@ -19,7 +19,9 @@ export function LoginForm() {
   const t = useTranslations("auth");
   const tv = useTranslations("validation");
   const router = useRouter();
-  const next = safeNext(useSearchParams().get("next"));
+  const params = useSearchParams();
+  const next = safeNext(params.get("next"));
+  const notice = params.get("notice") === "password-changed" ? t("passwordChanged") : null;
   const login = useLogin();
   const errorMessage = useErrorMessage();
   const [formError, setFormError] = useState<string | null>(null);
@@ -43,6 +45,7 @@ export function LoginForm() {
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+      {notice && !formError ? <Alert tone="success">{notice}</Alert> : null}
       {formError ? <Alert tone="error">{formError}</Alert> : null}
       <Field
         label={t("email")}
@@ -59,7 +62,10 @@ export function LoginForm() {
         hideLabel={t("hidePassword")}
         error={errors.password?.message}
         aside={
-          <Link href="/forgot-password" className="rounded-chip text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
+          <Link
+            href="/forgot-password"
+            className="rounded-chip text-sm text-muted underline-offset-4 hover:text-ink hover:underline"
+          >
             {t("forgotLink")}
           </Link>
         }

@@ -12,10 +12,13 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"cybercompass/api"
+	"cybercompass/internal/auth"
 	"cybercompass/internal/platform/apispec"
+	pauth "cybercompass/internal/platform/auth"
 	"cybercompass/internal/platform/config"
 	"cybercompass/internal/platform/httpx"
 	"cybercompass/internal/platform/httpx/middleware"
+	"cybercompass/internal/profile"
 	"cybercompass/internal/system"
 )
 
@@ -37,6 +40,7 @@ func (a *App) Router() (http.Handler, error) {
 		return nil, fmt.Errorf("trusted origins: %w", err)
 	}
 
+	svc := a.Services()
 	r := chi.NewRouter()
 	r.Use(
 		middleware.TrustProxy,
@@ -46,7 +50,11 @@ func (a *App) Router() (http.Handler, error) {
 		middleware.CORS(a.Config.Origins),
 		crossOrigin,
 		middleware.LimitBody,
-		httpx.ValidateRequests(doc, r), // before routing: parameters are checked before generated code binds them
+		httpx.WithRequest,
+		pauth.Authenticate(a.Config.Session, svc.Auth),
+		// Before routing: access (security) and rate limits, then parameters and bodies, are all
+		// decided from the contract before generated code binds anything.
+		httpx.ValidateRequests(doc, r, svc.Limits.Gate(), pauth.Gate(doc)),
 	)
 	r.NotFound(func(w http.ResponseWriter, _ *http.Request) {
 		httpx.WriteProblem(w, httpx.NewProblem(http.StatusNotFound))
@@ -56,6 +64,8 @@ func (a *App) Router() (http.Handler, error) {
 	})
 
 	system.Mount(r, system.NewService(a.DB, a.Config.Version))
+	auth.Mount(r, svc.Auth, a.Config.Session)
+	profile.Mount(r, svc.Profile, a.Config.Session)
 
 	if !a.Config.IsProduction() {
 		mountDocs(r)

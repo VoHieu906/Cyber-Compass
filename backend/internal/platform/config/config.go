@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Environments the application knows. Production enables the strict cookie and header rules.
@@ -33,10 +34,26 @@ type Config struct {
 	UploadsRoot       string // UPLOADS_ROOT: the local directory of the public disk
 	ContentScripted3D bool   // CONTENT_SCRIPTED_3D: false refuses new script-3d blocks
 
+	InternalAPIToken string // INTERNAL_API_TOKEN: lets the Next.js server's public reads skip the per-address limit
+	Session          Session
+
+	// Demonstration accounts of db:seed; an empty password skips the account. Never committed.
+	DemoUserPassword  string // DEMO_USER_PASSWORD
+	DemoAdminPassword string // DEMO_ADMIN_PASSWORD
+
 	DB DB
 
 	LogLevel  slog.Level // LOG_LEVEL: debug, info, warn, error
 	LogFormat string     // LOG_FORMAT: json or text
+}
+
+// Session is the opaque session cookie (D.1).
+type Session struct {
+	Cookie       string        // the cookie name, cc_session
+	Domain       string        // SESSION_DOMAIN: empty for a host-only cookie
+	Secure       bool          // SESSION_SECURE_COOKIE: defaults to true in production
+	Lifetime     time.Duration // SESSION_LIFETIME (minutes): inactivity before a session ends
+	RememberDays int           // SESSION_REMEMBER_DAYS: the lifetime of a "remember me" session
 }
 
 type DB struct {
@@ -59,6 +76,15 @@ func Load(getenv func(string) string) (Config, error) {
 		UploadsDisk:       r.str("UPLOADS_DISK", "public"),
 		UploadsRoot:       r.str("UPLOADS_ROOT", "storage/public"),
 		ContentScripted3D: r.bool("CONTENT_SCRIPTED_3D", true),
+		InternalAPIToken:  r.str("INTERNAL_API_TOKEN", ""),
+		DemoUserPassword:  r.str("DEMO_USER_PASSWORD", ""),
+		DemoAdminPassword: r.str("DEMO_ADMIN_PASSWORD", ""),
+		Session: Session{
+			Cookie:       "cc_session",
+			Domain:       r.str("SESSION_DOMAIN", ""),
+			Lifetime:     time.Duration(r.int("SESSION_LIFETIME", 120)) * time.Minute,
+			RememberDays: r.int("SESSION_REMEMBER_DAYS", 30),
+		},
 		DB: DB{
 			Host:     r.str("DB_HOST", "127.0.0.1"),
 			Port:     r.int("DB_PORT", 3306),
@@ -69,6 +95,7 @@ func Load(getenv func(string) string) (Config, error) {
 		LogLevel:  r.level("LOG_LEVEL", slog.LevelInfo),
 		LogFormat: r.str("LOG_FORMAT", "json"),
 	}
+	c.Session.Secure = r.bool("SESSION_SECURE_COOKIE", c.IsProduction())
 	c.Origins = r.list("CORS_ALLOWED_ORIGINS", []string{c.FrontendURL})
 
 	if err := errors.Join(r.errs...); err != nil {
@@ -91,6 +118,9 @@ func (c Config) validate() error {
 	}
 	if c.UploadsDisk != "public" {
 		errs = append(errs, fmt.Errorf("UPLOADS_DISK must be public until the S3 disk arrives (F8 Phase 2b), not %q", c.UploadsDisk))
+	}
+	if c.Session.Lifetime < time.Minute || c.Session.RememberDays < 1 {
+		errs = append(errs, errors.New("SESSION_LIFETIME (minutes) and SESSION_REMEMBER_DAYS must be positive"))
 	}
 	if len(c.Origins) == 0 {
 		errs = append(errs, errors.New("CORS_ALLOWED_ORIGINS (or FRONTEND_URL) must name the frontend origin"))

@@ -79,12 +79,12 @@ describe("LoginForm", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
   });
 
-  it("shows the server's message above the form when credentials are wrong", async () => {
+  it("words the issue above the form when credentials are wrong", async () => {
     loginMock.mockRejectedValue(
       new ApiError(422, {
         title: "The given data was invalid.",
         code: "validation_failed",
-        issues: [{ path: "email", code: "invalid", message: "These credentials do not match our records." }],
+        issues: [{ path: "email", code: "invalid_credentials", message: "English fallback." }],
       }),
     );
     renderWithProviders(<LoginForm />);
@@ -93,6 +93,22 @@ describe("LoginForm", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("These credentials do not match our records.");
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("explains a lockout in seconds and a rate limit without issues", async () => {
+    loginMock.mockRejectedValueOnce(
+      new ApiError(429, { code: "too_many_requests", issues: [{ path: "email", code: "throttled", params: { seconds: 42 }, message: "x" }] }),
+    );
+    renderWithProviders(<LoginForm />);
+    await fill("lan@example.com", "wrong-pass-1");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Try again in 42 seconds.");
+  });
+
+  it("shows the notice after a password change signed the learner out", () => {
+    searchParams = new URLSearchParams("notice=password-changed");
+    renderWithProviders(<LoginForm />);
+    expect(screen.getByText(/every device was signed out/)).toBeInTheDocument();
+    searchParams = new URLSearchParams();
   });
 
   it("explains a network failure", async () => {

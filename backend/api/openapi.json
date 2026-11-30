@@ -1,5 +1,13 @@
 {
   "components": {
+    "headers": {
+      "SetCookie": {
+        "description": "The session cookie (`cc_session`, HttpOnly, SameSite=Lax).",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
     "parameters": {
       "Page": {
         "in": "query",
@@ -95,6 +103,112 @@
         ],
         "type": "object"
       },
+      "LearningGoal": {
+        "additionalProperties": false,
+        "properties": {
+          "career": {
+            "additionalProperties": false,
+            "nullable": true,
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "title"
+            ],
+            "type": "object"
+          },
+          "domains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "self_level": {
+            "enum": [
+              "beginner",
+              "intermediate",
+              "advanced"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "weekly_minutes": {
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "career",
+          "self_level",
+          "weekly_minutes",
+          "domains"
+        ],
+        "type": "object"
+      },
+      "LearningGoalInput": {
+        "additionalProperties": false,
+        "properties": {
+          "career": {
+            "description": "Slug of a published career.",
+            "nullable": true,
+            "type": "string"
+          },
+          "domains": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "self_level": {
+            "enum": [
+              "beginner",
+              "intermediate",
+              "advanced"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "weekly_minutes": {
+            "maximum": 2400,
+            "minimum": 30,
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "LoginInput": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "remember": {
+            "description": "A persistent session of SESSION_REMEMBER_DAYS (30) instead of one that ends with the browser.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "type": "object"
+      },
       "PageMeta": {
         "additionalProperties": false,
         "description": "Pagination of a list response (`?page=` and `?per_page=`).",
@@ -122,6 +236,64 @@
           "total",
           "last_page"
         ],
+        "type": "object"
+      },
+      "PasswordInput": {
+        "additionalProperties": false,
+        "properties": {
+          "current_password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 8,
+            "type": "string"
+          },
+          "password_confirmation": {
+            "maxLength": 128,
+            "type": "string"
+          }
+        },
+        "required": [
+          "current_password",
+          "password",
+          "password_confirmation"
+        ],
+        "type": "object"
+      },
+      "PreferencesInput": {
+        "additionalProperties": false,
+        "properties": {
+          "compass_enabled": {
+            "type": "boolean"
+          },
+          "locale": {
+            "enum": [
+              "en",
+              "vi"
+            ],
+            "type": "string"
+          },
+          "shortcuts": {
+            "$ref": "#/components/schemas/Shortcuts"
+          },
+          "theme": {
+            "enum": [
+              "light",
+              "dark",
+              "system"
+            ],
+            "type": "string"
+          },
+          "timezone": {
+            "description": "An IANA name such as Asia/Ho_Chi_Minh.",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "Problem": {
@@ -160,16 +332,271 @@
         ],
         "type": "object"
       },
+      "ProfileInput": {
+        "additionalProperties": false,
+        "properties": {
+          "date_of_birth": {
+            "description": "After 1900-01-01 and before today.",
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "education_level": {
+            "enum": [
+              "high_school",
+              "undergraduate",
+              "graduate",
+              "other"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "phone": {
+            "description": "International format, 6 to 32 of digits, spaces, dashes, dots and parentheses, with an optional leading +.",
+            "maxLength": 32,
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "RegisterInput": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "password": {
+            "description": "At least a letter and a number; at most 72 bytes (bcrypt ignores the rest).",
+            "maxLength": 128,
+            "minLength": 8,
+            "type": "string"
+          },
+          "password_confirmation": {
+            "maxLength": 128,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "password",
+          "password_confirmation"
+        ],
+        "type": "object"
+      },
+      "ShortcutBinding": {
+        "additionalProperties": false,
+        "description": "One key (`key`, a single character) or one physical key (`code`), with modifier flags.",
+        "nullable": true,
+        "properties": {
+          "alt": {
+            "type": "boolean"
+          },
+          "code": {
+            "pattern": "^[A-Za-z][A-Za-z0-9]{0,31}$",
+            "type": "string"
+          },
+          "ctrl": {
+            "type": "boolean"
+          },
+          "key": {
+            "maxLength": 1,
+            "minLength": 1,
+            "type": "string"
+          },
+          "meta": {
+            "type": "boolean"
+          },
+          "mod": {
+            "type": "boolean"
+          },
+          "shift": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "Shortcuts": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/ShortcutBinding"
+        },
+        "description": "Keyboard shortcut overrides by action id (D52, D53): a binding, or null when the learner turned the action off.\n",
+        "maxProperties": 64,
+        "type": "object"
+      },
       "Slug": {
         "description": "Public content id.",
         "maxLength": 191,
         "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
         "type": "string"
       },
+      "User": {
+        "additionalProperties": false,
+        "description": "The signed-in user as the app sees it (GET /me, and every endpoint that changes the user).",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "email_verified_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "learning_goal": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LearningGoal"
+              }
+            ],
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/UserProfile"
+          },
+          "role": {
+            "enum": [
+              "learner",
+              "admin"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "email_verified_at",
+          "created_at",
+          "profile",
+          "learning_goal"
+        ],
+        "type": "object"
+      },
+      "UserEnvelope": {
+        "additionalProperties": false,
+        "description": "The user as the one item of a response: {data: User}.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/User"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "UserProfile": {
+        "additionalProperties": false,
+        "properties": {
+          "avatar_url": {
+            "nullable": true,
+            "type": "string"
+          },
+          "compass_enabled": {
+            "type": "boolean"
+          },
+          "date_of_birth": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "education_level": {
+            "enum": [
+              "high_school",
+              "undergraduate",
+              "graduate",
+              "other"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "locale": {
+            "enum": [
+              "en",
+              "vi"
+            ],
+            "type": "string"
+          },
+          "phone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "shortcuts": {
+            "$ref": "#/components/schemas/Shortcuts"
+          },
+          "theme": {
+            "enum": [
+              "light",
+              "dark",
+              "system"
+            ],
+            "type": "string"
+          },
+          "timezone": {
+            "description": "IANA name; decides \"today\" for streaks and reminders. Null until the browser reports one.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "avatar_url",
+          "phone",
+          "date_of_birth",
+          "education_level",
+          "locale",
+          "theme",
+          "timezone",
+          "compass_enabled",
+          "shortcuts"
+        ],
+        "type": "object"
+      },
       "Uuid": {
         "description": "Stable UUID (lesson sections, notifications).",
         "format": "uuid",
         "type": "string"
+      }
+    },
+    "securitySchemes": {
+      "adminSession": {
+        "description": "The same cookie; the operation also needs the admin role (403 for a learner).",
+        "in": "cookie",
+        "name": "cc_session",
+        "type": "apiKey"
+      },
+      "sessionCookie": {
+        "description": "The opaque session cookie set by login and register. An operation that lists it needs a signed-in user (401 otherwise); the gate in platform/auth enforces it.\n",
+        "in": "cookie",
+        "name": "cc_session",
+        "type": "apiKey"
       }
     }
   },
@@ -180,6 +607,116 @@
   },
   "openapi": "3.0.3",
   "paths": {
+    "/api/v1/auth/login": {
+      "post": {
+        "description": "Starts a session (sets the session cookie). Five failed attempts per email and address lock that pair for a minute (429 with issue `throttled` on `email`). Wrong credentials are 422 `invalid_credentials`; a suspended account is told so only after the correct password (422 `suspended`).\n",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEnvelope"
+                }
+              }
+            },
+            "description": "The user, signed in.",
+            "headers": {
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SetCookie"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "Log in",
+        "tags": [
+          "auth"
+        ],
+        "x-rate-limit": "login"
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "description": "Ends this session and clears the cookie.",
+        "operationId": "logout",
+        "responses": {
+          "204": {
+            "description": "Signed out.",
+            "headers": {
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SetCookie"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Log out",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "description": "Creates the account and its profile, and signs it in (sets the session cookie). The profile starts in the language of `Accept-Language`. At most 10 registrations an hour per address.\n",
+        "operationId": "register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEnvelope"
+                }
+              }
+            },
+            "description": "The new user, signed in.",
+            "headers": {
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SetCookie"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "Register",
+        "tags": [
+          "auth"
+        ],
+        "x-rate-limit": "register"
+      }
+    },
     "/api/v1/health": {
       "get": {
         "description": "Reports the API's status, whether the database answers and the deployed version. Always 200 while the API is up; `status` is `degraded` when the database is down.\n",
@@ -214,6 +751,196 @@
         ]
       }
     },
+    "/api/v1/me": {
+      "get": {
+        "operationId": "getMe",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEnvelope"
+                }
+              }
+            },
+            "description": "The user, with profile and learning goal."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "The signed-in user",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/me/learning-goal": {
+      "put": {
+        "description": "Career (slug), self-rated level, weekly study time and areas of interest (domain slugs). Only the fields sent change; null clears one. Changing the career does not rebuild the roadmap (D26).\n",
+        "operationId": "updateLearningGoal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LearningGoalInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEnvelope"
+                }
+              }
+            },
+            "description": "The updated user, with the goal."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Set my learning goal",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/api/v1/me/password": {
+      "put": {
+        "description": "Ends every session of the user, this one included (J5), clears the cookie and answers 204. The learner signs in again with the new password.\n",
+        "operationId": "updatePassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Changed; every session ended.",
+            "headers": {
+              "Set-Cookie": {
+                "description": "The session cookie, cleared.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Change the password",
+        "tags": [
+          "profile"
+        ],
+        "x-rate-limit": "password"
+      }
+    },
+    "/api/v1/me/preferences": {
+      "patch": {
+        "description": "Only the fields sent change. `shortcuts` replaces the whole map.",
+        "operationId": "updatePreferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEnvelope"
+                }
+              }
+            },
+            "description": "The updated user."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Update language, theme, timezone, the compass switch and keyboard shortcuts",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/api/v1/me/profile": {
+      "patch": {
+        "operationId": "updateProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEnvelope"
+                }
+              }
+            },
+            "description": "The updated user."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Update personal information",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
     "/up": {
       "get": {
         "description": "200 while the process serves HTTP. Used by the load balancer and the container health check; it touches no dependency, so a database outage never restarts the API.\n",
@@ -231,6 +958,12 @@
     }
   },
   "tags": [
+    {
+      "name": "auth"
+    },
+    {
+      "name": "profile"
+    },
     {
       "name": "system"
     }

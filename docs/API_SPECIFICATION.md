@@ -8,7 +8,7 @@ The API is versioned under `/api/v1`. Requests and responses are JSON.
 
 ### Request
 
-- Headers: `Accept: application/json`. Mutating requests also send `X-XSRF-TOKEN` (see auth).
+- Headers: `Accept: application/json`. The session is the `cc_session` cookie (send credentials); there is no CSRF token: the API refuses cross-origin writes by `Origin` and `Sec-Fetch-Site` (F8, D84).
 - `Accept-Language: en | vi` selects the language of validation messages and translated content.
 - IDs in URLs: **slugs** for public content (`/courses/network-fundamentals`), numeric IDs for user-owned records (`/assessment-attempts/42`).
 - Field names use `snake_case` on the wire. The generated TS types keep that casing, so there is no mapping layer.
@@ -74,7 +74,6 @@ Passwords: 8 to 128 characters, at least one letter and one number.
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/sanctum/csrf-cookie` | Sets `XSRF-TOKEN`. Call it before login and register. |
 | POST | `/api/v1/auth/register` | name, email, password, password_confirmation. Logs in on success (201). 10 per hour per IP. |
 | POST | `/api/v1/auth/login` | email, password, remember (bool). 5 failures per email+IP lock it for 60 s (429 with `errors.email`). |
 | POST | `/api/v1/auth/logout` | |

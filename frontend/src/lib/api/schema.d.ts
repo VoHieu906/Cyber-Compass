@@ -4,6 +4,66 @@
  */
 
 export interface paths {
+    "/api/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log in
+         * @description Starts a session (sets the session cookie). Five failed attempts per email and address lock that pair for a minute (429 with issue `throttled` on `email`). Wrong credentials are 422 `invalid_credentials`; a suspended account is told so only after the correct password (422 `suspended`).
+         */
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log out
+         * @description Ends this session and clears the cookie.
+         */
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register
+         * @description Creates the account and its profile, and signs it in (sets the session cookie). The profile starts in the language of `Accept-Language`. At most 10 registrations an hour per address.
+         */
+        post: operations["register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -22,6 +82,100 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in user */
+        get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-goal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set my learning goal
+         * @description Career (slug), self-rated level, weekly study time and areas of interest (domain slugs). Only the fields sent change; null clears one. Changing the career does not rebuild the roadmap (D26).
+         */
+        put: operations["updateLearningGoal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the password
+         * @description Ends every session of the user, this one included (J5), clears the cookie and answers 204. The learner signs in again with the new password.
+         */
+        put: operations["updatePassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update language, theme, timezone, the compass switch and keyboard shortcuts
+         * @description Only the fields sent change. `shortcuts` replaces the whole map.
+         */
+        patch: operations["updatePreferences"];
+        trace?: never;
+    };
+    "/api/v1/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update personal information */
+        patch: operations["updateProfile"];
         trace?: never;
     };
     "/up": {
@@ -72,12 +226,51 @@ export interface components {
             /** @example email */
             path: string;
         };
+        LearningGoal: {
+            career: {
+                slug: string;
+                title: string;
+            } | null;
+            domains: string[];
+            /** @enum {string|null} */
+            self_level: "beginner" | "intermediate" | "advanced" | null;
+            weekly_minutes: number | null;
+        };
+        LearningGoalInput: {
+            /** @description Slug of a published career. */
+            career?: string | null;
+            domains?: string[];
+            /** @enum {string|null} */
+            self_level?: "beginner" | "intermediate" | "advanced" | null;
+            weekly_minutes?: number | null;
+        };
+        LoginInput: {
+            email: string;
+            password: string;
+            /** @description A persistent session of SESSION_REMEMBER_DAYS (30) instead of one that ends with the browser. */
+            remember?: boolean;
+        };
         /** @description Pagination of a list response (`?page=` and `?per_page=`). */
         PageMeta: {
             last_page: number;
             page: number;
             per_page: number;
             total: number;
+        };
+        PasswordInput: {
+            current_password: string;
+            password: string;
+            password_confirmation: string;
+        };
+        PreferencesInput: {
+            compass_enabled?: boolean;
+            /** @enum {string} */
+            locale?: "en" | "vi";
+            shortcuts?: components["schemas"]["Shortcuts"];
+            /** @enum {string} */
+            theme?: "light" | "dark" | "system";
+            /** @description An IANA name such as Asia/Ho_Chi_Minh. */
+            timezone?: string;
         };
         /** @description Error body of every non-2xx response (RFC 9457, media type application/problem+json). `code` is stable per meaning; the app words it, `title` is a short English fallback. */
         Problem: {
@@ -94,8 +287,75 @@ export interface components {
             /** @example about:blank */
             type: string;
         };
+        ProfileInput: {
+            /**
+             * Format: date
+             * @description After 1900-01-01 and before today.
+             */
+            date_of_birth?: string | null;
+            /** @enum {string|null} */
+            education_level?: "high_school" | "undergraduate" | "graduate" | "other" | null;
+            name: string;
+            /** @description International format, 6 to 32 of digits, spaces, dashes, dots and parentheses, with an optional leading +. */
+            phone?: string | null;
+        };
+        RegisterInput: {
+            email: string;
+            name: string;
+            /** @description At least a letter and a number; at most 72 bytes (bcrypt ignores the rest). */
+            password: string;
+            password_confirmation: string;
+        };
+        /** @description One key (`key`, a single character) or one physical key (`code`), with modifier flags. */
+        ShortcutBinding: {
+            alt?: boolean;
+            code?: string;
+            ctrl?: boolean;
+            key?: string;
+            meta?: boolean;
+            mod?: boolean;
+            shift?: boolean;
+        } | null;
+        /** @description Keyboard shortcut overrides by action id (D52, D53): a binding, or null when the learner turned the action off. */
+        Shortcuts: {
+            [key: string]: components["schemas"]["ShortcutBinding"];
+        };
         /** @description Public content id. */
         Slug: string;
+        /** @description The signed-in user as the app sees it (GET /me, and every endpoint that changes the user). */
+        User: {
+            /** Format: date-time */
+            created_at: string | null;
+            email: string;
+            /** Format: date-time */
+            email_verified_at: string | null;
+            id: components["schemas"]["Id"];
+            learning_goal: components["schemas"]["LearningGoal"] | null;
+            name: string;
+            profile: components["schemas"]["UserProfile"];
+            /** @enum {string} */
+            role: "learner" | "admin";
+        };
+        /** @description The user as the one item of a response: {data: User}. */
+        UserEnvelope: {
+            data: components["schemas"]["User"];
+        };
+        UserProfile: {
+            avatar_url: string | null;
+            compass_enabled: boolean;
+            /** Format: date */
+            date_of_birth: string | null;
+            /** @enum {string|null} */
+            education_level: "high_school" | "undergraduate" | "graduate" | "other" | null;
+            /** @enum {string} */
+            locale: "en" | "vi";
+            phone: string | null;
+            shortcuts: components["schemas"]["Shortcuts"];
+            /** @enum {string} */
+            theme: "light" | "dark" | "system";
+            /** @description IANA name; decides "today" for streaks and reminders. Null until the browser reports one. */
+            timezone: string | null;
+        };
         /**
          * Format: uuid
          * @description Stable UUID (lesson sections, notifications).
@@ -118,11 +378,86 @@ export interface components {
         PerPage: number;
     };
     requestBodies: never;
-    headers: never;
+    headers: {
+        /** @description The session cookie (`cc_session`, HttpOnly, SameSite=Lax). */
+        SetCookie: string;
+    };
     pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginInput"];
+            };
+        };
+        responses: {
+            /** @description The user, signed in. */
+            200: {
+                headers: {
+                    "Set-Cookie": components["headers"]["SetCookie"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed out. */
+            204: {
+                headers: {
+                    "Set-Cookie": components["headers"]["SetCookie"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterInput"];
+            };
+        };
+        responses: {
+            /** @description The new user, signed in. */
+            201: {
+                headers: {
+                    "Set-Cookie": components["headers"]["SetCookie"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     getHealth: {
         parameters: {
             query?: never;
@@ -141,6 +476,127 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["Health"];
                     };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user, with profile and learning goal. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateLearningGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LearningGoalInput"];
+            };
+        };
+        responses: {
+            /** @description The updated user, with the goal. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updatePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordInput"];
+            };
+        };
+        responses: {
+            /** @description Changed; every session ended. */
+            204: {
+                headers: {
+                    /** @description The session cookie, cleared. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updatePreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesInput"];
+            };
+        };
+        responses: {
+            /** @description The updated user. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileInput"];
+            };
+        };
+        responses: {
+            /** @description The updated user. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserEnvelope"];
                 };
             };
             default: components["responses"]["Problem"];

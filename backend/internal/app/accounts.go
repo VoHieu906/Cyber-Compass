@@ -1,0 +1,165 @@
+package app
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"math/big"
+	"net/http"
+	"time"
+
+	"cybercompass/internal/auth"
+	"cybercompass/internal/platform/config"
+	"cybercompass/internal/platform/httpx"
+	"cybercompass/internal/profile"
+)
+
+// The account commands: db:seed's demonstration users, cybercompass:make-admin and
+// cybercompass:e2e-users (D45).
+
+// E2EDomain and E2EPrefix name the throwaway accounts of the Playwright suite; the purge deletes
+// only addresses of this shape.
+const (
+	E2EDomain = "example.test"
+	E2EPrefix = "e2e-"
+)
+
+// SeedDemoUsers creates the demonstration learner and admin of local development. Passwords come
+// from DEMO_USER_PASSWORD and DEMO_ADMIN_PASSWORD, never from the repository; an account whose
+// variable is empty is skipped. The learner's finished lesson, assessment and roadmap arrive with
+// the phases that own them (4 and 5).
+func (a *App) SeedDemoUsers(ctx context.Context, w io.Writer) error {
+	if a.Config.IsProduction() {
+		return errors.New("the demo accounts are never created in production")
+	}
+	svc := a.Services()
+	for _, d := range []struct{ email, name, role, password, env string }{
+		{"demo@cybercompass.test", "Demo Learner", "learner", a.Config.DemoUserPassword, "DEMO_USER_PASSWORD"},
+		{"admin@cybercompass.test", "Demo Admin", "admin", a.Config.DemoAdminPassword, "DEMO_ADMIN_PASSWORD"},
+	} {
+		if d.password == "" {
+			fmt.Fprintf(w, "%s is not set; skipping %s.\n", d.env, d.email)
+			continue
+		}
+		id, err := svc.Auth.Seed(ctx, d.email, d.name, d.password, d.role)
+		if err != nil {
+			return fmt.Errorf("%s: %w", d.email, err)
+		}
+		if err := svc.Profile.UpdatePreferences(ctx, id, profile.PreferencesInput{Locale: ptr("en"), Theme: ptr("system")}); err != nil {
+			return fmt.Errorf("%s: %w", d.email, err)
+		}
+		fmt.Fprintf(w, "Demo account %s (%s).\n", d.email, d.role)
+	}
+	return nil
+}
+
+// MakeAdmin promotes an existing account: the first admin of a fresh deployment, and recovery when
+// every admin is lost. It never creates accounts or touches passwords. The audit entry
+// (user.promoted_from_cli) joins in Phase 9 with the audit log.
+func (a *App) MakeAdmin(ctx context.Context, email string, w io.Writer) error {
+	changed, err := a.Services().Auth.Promote(ctx, email)
+	var problem *httpx.Problem
+	switch {
+	case errors.As(err, &problem) && problem.Status == http.StatusNotFound:
+		return errors.New("no account uses that email; register it first, then run this again")
+	case err != nil:
+		return err
+	case !changed:
+		fmt.Fprintf(w, "%s is already an active admin.\n", email)
+	default:
+		fmt.Fprintf(w, "%s is now an admin. They need to sign in again.\n", email)
+	}
+	return nil
+}
+
+// E2EUsers creates throwaway accounts, or with purge deletes every e2e-*@example.test account (the
+// ones the suite registered through the UI too). It prints one JSON line. It refuses to run outside
+// local and testing environments.
+func (a *App) E2EUsers(ctx context.Context, learners, admins int, purge bool, w io.Writer) error {
+	if a.Config.Env != config.EnvLocal && a.Config.Env != config.EnvTesting {
+		return errors.New("cybercompass:e2e-users runs only in local and testing environments")
+	}
+	svc := a.Services()
+	if purge {
+		ids, err := svc.Auth.Throwaway(ctx, E2EPrefix+"%@"+E2EDomain)
+		if err != nil {
+			return err
+		}
+		for _, id := range ids {
+			if err := svc.Auth.DeleteUser(ctx, id); err != nil {
+				return err
+			}
+		}
+		return json.NewEncoder(w).Encode(map[string]int{"deleted": len(ids)})
+	}
+	if learners < 0 || learners > 20 || admins < 0 || admins > 20 {
+		return errors.New("--learners and --admins must be whole numbers from 0 to 20")
+	}
+	password, err := randomPassword(20)
+	if err != nil {
+		return err
+	}
+	run := time.Now().UTC().Format("20060102150405") + "-" + randomLower(4)
+	out := struct {
+		Password string   `json:"password"`
+		Learners []string `json:"learners"`
+		Admins   []string `json:"admins"`
+	}{Password: password, Learners: []string{}, Admins: []string{}}
+	create := func(kind string, i int) (string, error) {
+		email := fmt.Sprintf("%s%s-%s-%d@%s", E2EPrefix, kind, run, i, E2EDomain)
+		_, err := svc.Auth.Register(ctx, auth.Registration{
+			Name:  fmt.Sprintf("E2E %s %d", map[string]string{"learner": "Learner", "admin": "Admin"}[kind], i+1),
+			Email: email, Password: password, Confirmation: password, Locale: "en",
+		})
+		return email, err
+	}
+	for i := range learners {
+		email, err := create("learner", i)
+		if err != nil {
+			return err
+		}
+		out.Learners = append(out.Learners, email)
+	}
+	for i := range admins {
+		email, err := create("admin", i)
+		if err != nil {
+			return err
+		}
+		if _, err := svc.Auth.Promote(ctx, email); err != nil {
+			return err
+		}
+		out.Admins = append(out.Admins, email)
+	}
+	// The password of a throwaway account is the point of this output: the suite reads it.
+	return json.NewEncoder(w).Encode(out) //nolint:gosec // G117, see above
+}
+
+const alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+
+// randomPassword is n random letters and digits that always include both a letter and a digit.
+func randomPassword(n int) (string, error) {
+	b := make([]byte, n)
+	for i := range b {
+		c, err := rand.Int(rand.Reader, big.NewInt(int64(len(alphabet))))
+		if err != nil {
+			return "", err
+		}
+		b[i] = alphabet[c.Int64()]
+	}
+	b[0], b[1] = 'a'+b[0]%26, '0'+b[1]%10
+	return string(b), nil
+}
+
+func randomLower(n int) string {
+	b := make([]byte, n)
+	for i := range b {
+		c, _ := rand.Int(rand.Reader, big.NewInt(26))
+		b[i] = 'a' + byte(c.Int64()) //nolint:gosec // 0 to 25
+	}
+	return string(b)
+}
+
+func ptr[T any](v T) *T { return &v }

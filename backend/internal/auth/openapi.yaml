@@ -1,0 +1,141 @@
+# Auth module contract (F8 Phase 2a): register, login, logout and the signed-in user. Password
+# reset joins in Phase 2b with the mail package.
+openapi: 3.0.3
+info:
+  title: CyberCompass auth
+  version: "1"
+tags:
+  - name: auth
+paths:
+  /api/v1/auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register
+      description: >
+        Creates the account and its profile, and signs it in (sets the session cookie). The profile
+        starts in the language of `Accept-Language`. At most 10 registrations an hour per address.
+      x-rate-limit: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: The new user, signed in.
+          headers:
+            Set-Cookie:
+              $ref: "#/components/headers/SetCookie"
+          content:
+            application/json:
+              schema:
+                $ref: "../../api/common.yaml#/components/schemas/UserEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Log in
+      description: >
+        Starts a session (sets the session cookie). Five failed attempts per email and address lock
+        that pair for a minute (429 with issue `throttled` on `email`). Wrong credentials are 422
+        `invalid_credentials`; a suspended account is told so only after the correct password
+        (422 `suspended`).
+      x-rate-limit: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: The user, signed in.
+          headers:
+            Set-Cookie:
+              $ref: "#/components/headers/SetCookie"
+          content:
+            application/json:
+              schema:
+                $ref: "../../api/common.yaml#/components/schemas/UserEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Log out
+      description: Ends this session and clears the cookie.
+      security:
+        - sessionCookie: []
+      responses:
+        "204":
+          description: Signed out.
+          headers:
+            Set-Cookie:
+              $ref: "#/components/headers/SetCookie"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: The signed-in user
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The user, with profile and learning goal.
+          content:
+            application/json:
+              schema:
+                $ref: "../../api/common.yaml#/components/schemas/UserEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+components:
+  headers:
+    SetCookie:
+      description: The session cookie (`cc_session`, HttpOnly, SameSite=Lax).
+      schema:
+        type: string
+  schemas:
+    RegisterInput:
+      type: object
+      additionalProperties: false
+      required: [name, email, password, password_confirmation]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          minLength: 1
+          maxLength: 255
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          description: At least a letter and a number; at most 72 bytes (bcrypt ignores the rest).
+        password_confirmation:
+          type: string
+          maxLength: 128
+    LoginInput:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          minLength: 1
+          maxLength: 255
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+        remember:
+          type: boolean
+          description: A persistent session of SESSION_REMEMBER_DAYS (30) instead of one that ends with the browser.

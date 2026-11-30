@@ -29,3 +29,19 @@ sql:
         package: store
         omit_unused_structs: true
         out: internal/assessment/store
+  - engine: mysql
+    schema: migrations
+    queries: internal/auth/queries
+    gen:
+      go:
+        package: store
+        omit_unused_structs: true
+        out: internal/auth/store
+  - engine: mysql
+    schema: migrations
+    queries: internal/profile/queries
+    gen:
+      go:
+        package: store
+        omit_unused_structs: true
+        out: internal/profile/store

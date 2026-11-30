@@ -1,4 +1,10 @@
 # Playwright specs that must pass at the current phase of the Go migration
 # (docs/migration/go-migration-plan.md, sections F and G.4). One file per line, relative to
-# frontend/. CI runs only these; Phase 12 deletes this file and the whole suite runs again.
+# frontend/ (a spec may be narrowed to one test with :line). CI runs only these; Phase 12 deletes
+# this file and the whole suite runs again.
 # Phase 0: none (the API serves only /up and /api/v1/health).
+# Phase 1: none (content import; no HTTP routes).
+# Phase 2a: auth and settings pages. The rest of auth.spec.ts lands on the dashboard (Phase 6) or
+# the roadmap (Phase 5), so only its wrong-password test runs until then; account.spec.ts is new.
+e2e/auth.spec.ts:17
+e2e/account.spec.ts

@@ -1,0 +1,191 @@
+# Profile module contract (F8 Phase 2a): the signed-in user's own profile, preferences, learning
+# goal and password. Every route acts on the session's user; there is no id in any path. The
+# avatar joins in Phase 2b with storage and imaging.
+openapi: 3.0.3
+info:
+  title: CyberCompass profile
+  version: "1"
+tags:
+  - name: profile
+paths:
+  /api/v1/me/profile:
+    patch:
+      operationId: updateProfile
+      tags: [profile]
+      summary: Update personal information
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileInput"
+      responses:
+        "200":
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                $ref: "../../api/common.yaml#/components/schemas/UserEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/me/preferences:
+    patch:
+      operationId: updatePreferences
+      tags: [profile]
+      summary: Update language, theme, timezone, the compass switch and keyboard shortcuts
+      description: Only the fields sent change. `shortcuts` replaces the whole map.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreferencesInput"
+      responses:
+        "200":
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                $ref: "../../api/common.yaml#/components/schemas/UserEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/me/learning-goal:
+    put:
+      operationId: updateLearningGoal
+      tags: [profile]
+      summary: Set my learning goal
+      description: >
+        Career (slug), self-rated level, weekly study time and areas of interest (domain slugs).
+        Only the fields sent change; null clears one. Changing the career does not rebuild the
+        roadmap (D26).
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LearningGoalInput"
+      responses:
+        "200":
+          description: The updated user, with the goal.
+          content:
+            application/json:
+              schema:
+                $ref: "../../api/common.yaml#/components/schemas/UserEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/me/password:
+    put:
+      operationId: updatePassword
+      tags: [profile]
+      summary: Change the password
+      description: >
+        Ends every session of the user, this one included (J5), clears the cookie and answers 204.
+        The learner signs in again with the new password.
+      x-rate-limit: password
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordInput"
+      responses:
+        "204":
+          description: Changed; every session ended.
+          headers:
+            Set-Cookie:
+              description: The session cookie, cleared.
+              schema:
+                type: string
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+components:
+  schemas:
+    ProfileInput:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          nullable: true
+          maxLength: 32
+          description: International format, 6 to 32 of digits, spaces, dashes, dots and parentheses, with an optional leading +.
+        date_of_birth:
+          type: string
+          format: date
+          nullable: true
+          description: After 1900-01-01 and before today.
+        education_level:
+          type: string
+          enum: [high_school, undergraduate, graduate, other]
+          nullable: true
+    PreferencesInput:
+      type: object
+      additionalProperties: false
+      properties:
+        locale:
+          type: string
+          enum: [en, vi]
+        theme:
+          type: string
+          enum: [light, dark, system]
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: An IANA name such as Asia/Ho_Chi_Minh.
+        compass_enabled:
+          type: boolean
+        shortcuts:
+          $ref: "../../api/common.yaml#/components/schemas/Shortcuts"
+    LearningGoalInput:
+      type: object
+      additionalProperties: false
+      properties:
+        career:
+          type: string
+          nullable: true
+          description: Slug of a published career.
+        self_level:
+          type: string
+          enum: [beginner, intermediate, advanced]
+          nullable: true
+        weekly_minutes:
+          type: integer
+          nullable: true
+          minimum: 30
+          maximum: 2400
+        domains:
+          type: array
+          maxItems: 8
+          uniqueItems: true
+          items:
+            type: string
+    PasswordInput:
+      type: object
+      additionalProperties: false
+      required: [current_password, password, password_confirmation]
+      properties:
+        current_password:
+          type: string
+          minLength: 1
+          maxLength: 128
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+        password_confirmation:
+          type: string
+          maxLength: 128

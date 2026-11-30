@@ -2,13 +2,17 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { useQueryClient } from "@tanstack/react-query";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { PasswordField } from "@/components/ui/input";
 import { changePasswordSchema } from "@/features/auth/schemas";
+import { currentUserKey } from "@/features/auth/hooks";
 import { useErrorMessage } from "@/features/auth/use-error-message";
+import { useIssueText } from "@/lib/api/use-issue-text";
 import { applyServerErrors } from "@/lib/forms";
 import type { PasswordInput } from "../api";
 import { useChangePassword } from "../hooks";
@@ -21,7 +25,10 @@ export function PasswordForm() {
   const ta = useTranslations("auth");
   const tv = useTranslations("validation");
   const errorMessage = useErrorMessage();
+  const issues = useIssueText();
   const change = useChangePassword();
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
 
   const form = useForm<PasswordInput>({ resolver: zodResolver(changePasswordSchema(tv)), defaultValues: EMPTY });
@@ -32,10 +39,13 @@ export function PasswordForm() {
     setMessage(null);
     try {
       await change.mutateAsync(values);
-      form.reset(EMPTY);
-      setMessage({ tone: "success", text: t("done") });
+      // The API ended every session, this one too (E21): leave the signed-in screens and log in again.
+      queryClient.clear();
+      queryClient.setQueryData(currentUserKey, null);
+      router.replace("/login?notice=password-changed");
     } catch (error) {
-      if (!applyServerErrors(error, form.setError, FIELDS)) setMessage({ tone: "error", text: errorMessage(error) });
+      if (!applyServerErrors(error, form.setError, FIELDS, issues.text))
+        setMessage({ tone: "error", text: errorMessage(error) });
     }
   });
 

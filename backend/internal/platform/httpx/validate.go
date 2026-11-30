@@ -12,13 +12,19 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
+// Gate decides before validation whether an operation may run for this request: sign-in and role
+// (platform/auth), rate limits (platform/ratelimit). A gate reads what the contract declares for
+// the operation (`security`, `x-rate-limit`), so access rules are written once, in the spec. The
+// first problem a gate returns is the answer.
+type Gate func(r *http.Request, op *openapi3.Operation) *Problem
+
 // ValidateRequests checks every request against its operation in doc before routing, so the
 // shape rules of the API live only in the OpenAPI contract (go-migration-plan D.3) and a bad
 // parameter is a 422 with issues before the generated code tries to bind it. routes is the router
 // the operations are mounted on: its Find gives the route pattern, which is the spec's path, and
-// the path parameters. Requests whose pattern or method is not in doc pass through untouched (chi
+// the path parameters. Gates run first, in order. Requests whose pattern or method is not in doc pass through untouched (chi
 // answers 404 and 405; the route inventory test keeps every mounted route in the contract).
-func ValidateRequests(doc *openapi3.T, routes chi.Routes) func(http.Handler) http.Handler {
+func ValidateRequests(doc *openapi3.T, routes chi.Routes, gates ...Gate) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			rctx := chi.NewRouteContext()
@@ -27,6 +33,12 @@ func ValidateRequests(doc *openapi3.T, routes chi.Routes) func(http.Handler) htt
 			if pattern == "" || item == nil || item.GetOperation(r.Method) == nil {
 				next.ServeHTTP(w, r)
 				return
+			}
+			for _, gate := range gates {
+				if p := gate(r, item.GetOperation(r.Method)); p != nil {
+					WriteProblem(w, p)
+					return
+				}
 			}
 			params := make(map[string]string, len(rctx.URLParams.Keys))
 			for i, k := range rctx.URLParams.Keys {

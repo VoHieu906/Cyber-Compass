@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, PasswordField } from "@/components/ui/input";
+import { useIssueText } from "@/lib/api/use-issue-text";
 import { applyServerErrors } from "@/lib/forms";
 import { useRegister } from "../hooks";
 import { safeNext } from "../redirect";
@@ -24,6 +25,7 @@ export function RegisterForm() {
   const next = safeNext(useSearchParams().get("next"));
   const register = useRegister();
   const errorMessage = useErrorMessage();
+  const issues = useIssueText();
   const [formError, setFormError] = useState<string | null>(null);
 
   const form = useForm<RegisterInput>({
@@ -38,7 +40,7 @@ export function RegisterForm() {
       await register.mutateAsync(values);
       router.replace(next);
     } catch (error) {
-      if (!applyServerErrors(error, form.setError, FIELDS)) setFormError(errorMessage(error));
+      if (!applyServerErrors(error, form.setError, FIELDS, issues.text)) setFormError(errorMessage(error));
     }
   });
 

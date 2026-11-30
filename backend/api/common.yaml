@@ -90,6 +90,133 @@ components:
       type: string
       pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
       maxLength: 191
+    UserEnvelope:
+      description: "The user as the one item of a response: {data: User}."
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/User"
+    User:
+      description: The signed-in user as the app sees it (GET /me, and every endpoint that changes the user).
+      type: object
+      additionalProperties: false
+      required: [id, name, email, role, email_verified_at, created_at, profile, learning_goal]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [learner, admin]
+        email_verified_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+        profile:
+          $ref: "#/components/schemas/UserProfile"
+        learning_goal:
+          allOf:
+            - $ref: "#/components/schemas/LearningGoal"
+          nullable: true
+    UserProfile:
+      type: object
+      additionalProperties: false
+      required: [avatar_url, phone, date_of_birth, education_level, locale, theme, timezone, compass_enabled, shortcuts]
+      properties:
+        avatar_url:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        date_of_birth:
+          type: string
+          format: date
+          nullable: true
+        education_level:
+          type: string
+          enum: [high_school, undergraduate, graduate, other]
+          nullable: true
+        locale:
+          type: string
+          enum: [en, vi]
+        theme:
+          type: string
+          enum: [light, dark, system]
+        timezone:
+          type: string
+          nullable: true
+          description: IANA name; decides "today" for streaks and reminders. Null until the browser reports one.
+        compass_enabled:
+          type: boolean
+        shortcuts:
+          $ref: "#/components/schemas/Shortcuts"
+    Shortcuts:
+      description: >
+        Keyboard shortcut overrides by action id (D52, D53): a binding, or null when the learner
+        turned the action off.
+      type: object
+      maxProperties: 64
+      additionalProperties:
+        $ref: "#/components/schemas/ShortcutBinding"
+    ShortcutBinding:
+      description: One key (`key`, a single character) or one physical key (`code`), with modifier flags.
+      type: object
+      nullable: true
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          pattern: "^[A-Za-z][A-Za-z0-9]{0,31}$"
+        key:
+          type: string
+          minLength: 1
+          maxLength: 1
+        mod:
+          type: boolean
+        ctrl:
+          type: boolean
+        alt:
+          type: boolean
+        shift:
+          type: boolean
+        meta:
+          type: boolean
+    LearningGoal:
+      type: object
+      additionalProperties: false
+      required: [career, self_level, weekly_minutes, domains]
+      properties:
+        career:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [slug, title]
+          properties:
+            slug:
+              type: string
+            title:
+              type: string
+        self_level:
+          type: string
+          enum: [beginner, intermediate, advanced]
+          nullable: true
+        weekly_minutes:
+          type: integer
+          nullable: true
+        domains:
+          type: array
+          items:
+            type: string
   parameters:
     Page:
       name: page
@@ -105,6 +232,19 @@ components:
         type: integer
         minimum: 1
         maximum: 50
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: cc_session
+      description: >
+        The opaque session cookie set by login and register. An operation that lists it needs a
+        signed-in user (401 otherwise); the gate in platform/auth enforces it.
+    adminSession:
+      type: apiKey
+      in: cookie
+      name: cc_session
+      description: The same cookie; the operation also needs the admin role (403 for a learner).
   responses:
     Problem:
       description: An error (see Problem).

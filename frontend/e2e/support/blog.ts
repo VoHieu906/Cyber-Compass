@@ -38,8 +38,7 @@ export function longPostSections(count = 60): Section[] {
 }
 
 /**
- * Creates and publishes a post through the admin API as the signed-in admin page (its session and
- * XSRF cookie), the calls the editor makes. Posts made by e2e accounts are removed by the purge.
+ * Creates and publishes a post through the admin API as the signed-in admin page (its session cookie), the calls the editor makes. Posts made by e2e accounts are removed by the purge.
  */
 export async function publishPost(
   page: Page,
@@ -48,16 +47,10 @@ export async function publishPost(
   const call = (method: string, path: string, body?: unknown) =>
     page.evaluate(
       async ({ method, url, body }) => {
-        const xsrf = decodeURIComponent(
-          document.cookie
-            .split("; ")
-            .find((c) => c.startsWith("XSRF-TOKEN="))
-            ?.split("=")[1] ?? "",
-        );
         const response = await fetch(url, {
           method,
           credentials: "include",
-          headers: { Accept: "application/json", "Content-Type": "application/json", "X-XSRF-TOKEN": xsrf },
+          headers: { Accept: "application/json", "Content-Type": "application/json" },
           body: body === undefined ? undefined : JSON.stringify(body),
         });
         return {

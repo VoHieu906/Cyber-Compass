@@ -11,13 +11,11 @@ export async function fetchCurrentUser(signal?: AbortSignal): Promise<User | nul
   }
 }
 
-export async function login(input: LoginInput): Promise<User> {
-  await api.csrf();
+export function login(input: LoginInput): Promise<User> {
   return api.post<User>("/api/v1/auth/login", input);
 }
 
-export async function register(input: RegisterInput): Promise<User> {
-  await api.csrf();
+export function register(input: RegisterInput): Promise<User> {
   return api.post<User>("/api/v1/auth/register", input);
 }
 
@@ -26,11 +24,9 @@ export function logout(): Promise<void> {
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {
-  await api.csrf();
   await api.post("/api/v1/auth/forgot-password", { email });
 }
 
 export async function resetPassword(input: ResetPasswordInput): Promise<void> {
-  await api.csrf();
   await api.post("/api/v1/auth/reset-password", input);
 }

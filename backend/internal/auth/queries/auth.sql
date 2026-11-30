@@ -1,0 +1,67 @@
+-- Accounts and sessions, owned by the auth module (users, sessions, password_reset_tokens).
+
+-- name: CreateUser :execresult
+INSERT INTO users (name, email, password, role, created_at, updated_at) VALUES (?, ?, ?, 'learner', NOW(), NOW());
+
+-- name: UserByEmail :one
+SELECT id, name, email, password, role, suspended_at FROM users WHERE email = ?;
+
+-- name: UserByID :one
+SELECT id, name, email, role, email_verified_at, created_at, suspended_at FROM users WHERE id = ?;
+
+-- name: UserPasswordHash :one
+SELECT password FROM users WHERE id = ?;
+
+-- name: SetPassword :exec
+UPDATE users SET password = ?, updated_at = NOW() WHERE id = ?;
+
+-- name: Rename :exec
+UPDATE users SET name = ?, updated_at = NOW() WHERE id = ?;
+
+-- name: TouchLogin :exec
+UPDATE users SET last_login_at = NOW() WHERE id = ?;
+
+-- name: SuspendUser :execrows
+UPDATE users SET suspended_at = NOW(), suspension_reason = ?, updated_at = NOW() WHERE id = ? AND suspended_at IS NULL;
+
+-- name: ReactivateUser :execrows
+UPDATE users SET suspended_at = NULL, suspension_reason = NULL, updated_at = NOW() WHERE id = ? AND suspended_at IS NOT NULL;
+
+-- name: PromoteUser :exec
+UPDATE users SET role = 'admin', suspended_at = NULL, suspension_reason = NULL, updated_at = NOW() WHERE id = ?;
+
+-- name: InsertSession :exec
+INSERT INTO sessions (id, user_id, remember, ip_address, user_agent, created_at, last_seen_at, expires_at)
+VALUES (?, ?, ?, ?, ?, NOW(), NOW(), DATE_ADD(NOW(), INTERVAL ? SECOND));
+
+-- name: SessionByID :one
+SELECT s.id, s.user_id, s.remember, u.role, u.suspended_at
+FROM sessions s JOIN users u ON u.id = s.user_id
+WHERE s.id = ? AND s.expires_at > NOW();
+
+-- name: TouchSession :exec
+UPDATE sessions SET last_seen_at = NOW(), expires_at = DATE_ADD(NOW(), INTERVAL ? SECOND)
+WHERE id = ? AND last_seen_at < DATE_SUB(NOW(), INTERVAL 1 MINUTE);
+
+-- name: DeleteSession :exec
+DELETE FROM sessions WHERE id = ?;
+
+-- name: DeleteUserSessions :execrows
+DELETE FROM sessions WHERE user_id = ?;
+
+-- name: DeleteExpiredSessions :execrows
+DELETE FROM sessions WHERE expires_at <= NOW();
+
+-- name: ListE2EUsers :many
+SELECT id FROM users WHERE email LIKE ?;
+
+-- name: DeleteUser :exec
+DELETE FROM users WHERE id = ?;
+
+-- name: UpsertSeedUser :exec
+-- Demonstration accounts (db:seed): created, or brought back to their role with a known password.
+INSERT INTO users (name, email, password, role, email_verified_at, created_at, updated_at)
+VALUES (?, ?, ?, ?, NOW(), NOW(), NOW())
+ON DUPLICATE KEY UPDATE name = VALUES(name), password = VALUES(password), role = VALUES(role),
+  suspended_at = NULL, suspension_reason = NULL,
+  email_verified_at = COALESCE(email_verified_at, VALUES(email_verified_at)), updated_at = NOW();

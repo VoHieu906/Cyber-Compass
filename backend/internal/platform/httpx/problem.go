@@ -8,6 +8,8 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
+	"time"
 )
 
 const ProblemContentType = "application/problem+json"
@@ -29,6 +31,9 @@ type Problem struct {
 	Code   string  `json:"code"`
 	Title  string  `json:"title"`
 	Issues []Issue `json:"issues,omitempty"`
+
+	// RetryAfter, when set, is sent as the Retry-After header (429 answers).
+	RetryAfter time.Duration `json:"-"`
 }
 
 func (p *Problem) Error() string { return p.Code + ": " + p.Title }
@@ -85,6 +90,9 @@ func Validation(issues ...Issue) *Problem {
 func WriteProblem(w http.ResponseWriter, p *Problem) {
 	w.Header().Set("Content-Type", ProblemContentType)
 	w.Header().Set("Cache-Control", "no-store")
+	if p.RetryAfter > 0 {
+		w.Header().Set("Retry-After", strconv.Itoa(int((p.RetryAfter+time.Second-1)/time.Second)))
+	}
 	w.WriteHeader(p.Status)
 	_ = json.NewEncoder(w).Encode(p)
 }

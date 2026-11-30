@@ -16,6 +16,7 @@ import (
 	"cybercompass/internal/platform/apispec"
 	"cybercompass/internal/platform/config"
 	"cybercompass/internal/platform/httpx"
+	"cybercompass/internal/platform/ratelimit"
 	"cybercompass/testkit"
 )
 
@@ -145,5 +146,45 @@ func TestBundleIsCurrent(t *testing.T) {
 	}
 	if string(out) != string(api.OpenAPI) {
 		t.Fatal("api/openapi.json is out of date: run go generate ./... in backend/")
+	}
+}
+
+// A route is public only on purpose: every operation either declares `security` or is listed here
+// (SECURITY_REVIEW: a new public route goes on this list in the commit that adds it). Rate limit
+// names and security schemes it uses must exist.
+func TestOperationsDeclareAccessOnPurpose(t *testing.T) {
+	doc, err := apispec.Load(api.OpenAPI)
+	if err != nil {
+		t.Fatal(err)
+	}
+	public := map[string]bool{
+		"GET /up": true, "GET /api/v1/health": true,
+		"POST /api/v1/auth/register": true, "POST /api/v1/auth/login": true,
+	}
+	for path, item := range doc.Paths.Map() {
+		for method, op := range item.Operations() {
+			id := method + " " + path
+			secured := op.Security != nil && len(*op.Security) > 0
+			if !secured && !public[id] {
+				t.Errorf("%s declares no security and is not on the public list", id)
+			}
+			if secured && public[id] {
+				t.Errorf("%s is on the public list but declares security", id)
+			}
+			if secured {
+				for _, req := range *op.Security {
+					for name := range req {
+						if doc.Components.SecuritySchemes[name] == nil {
+							t.Errorf("%s uses the undeclared security scheme %s", id, name)
+						}
+					}
+				}
+			}
+			if name, ok := op.Extensions[ratelimit.Extension]; ok {
+				if s, _ := name.(string); !ratelimit.Known(s) {
+					t.Errorf("%s names the unknown rate limit %v", id, name)
+				}
+			}
+		}
 	}
 }

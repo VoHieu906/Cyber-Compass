@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Field, SelectField } from "@/components/ui/input";
 import type { EducationLevel, User } from "@/features/auth/types";
 import { useErrorMessage } from "@/features/auth/use-error-message";
+import { useIssueText } from "@/lib/api/use-issue-text";
 import { applyServerErrors } from "@/lib/forms";
 import { useUpdateProfile } from "../hooks";
 import { profileSchema, type ProfileFormValues } from "../schemas";
@@ -30,6 +31,7 @@ export function ProfileForm({ user }: { user: User }) {
   const tv = useTranslations("validation");
   const tc = useTranslations("common");
   const errorMessage = useErrorMessage();
+  const issues = useIssueText();
   const update = useUpdateProfile();
   const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
 
@@ -49,7 +51,8 @@ export function ProfileForm({ user }: { user: User }) {
       form.reset(toValues(updated));
       setMessage({ tone: "success", text: t("saved") });
     } catch (error) {
-      if (!applyServerErrors(error, form.setError, FIELDS)) setMessage({ tone: "error", text: errorMessage(error) });
+      if (!applyServerErrors(error, form.setError, FIELDS, issues.text))
+        setMessage({ tone: "error", text: errorMessage(error) });
     }
   });
 

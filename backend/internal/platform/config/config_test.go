@@ -54,3 +54,22 @@ func TestValidationErrors(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+func TestSessionSettings(t *testing.T) {
+	c, err := Load(func(k string) string {
+		return map[string]string{"APP_ENV": "production", "SESSION_REMEMBER_DAYS": "7", "SESSION_DOMAIN": "example.org"}[k]
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Session.Cookie != "cc_session" || c.Session.Lifetime.Minutes() != 120 || c.Session.RememberDays != 7 || c.Session.Domain != "example.org" || !c.Session.Secure {
+		t.Fatalf("got %+v (production defaults to a Secure cookie)", c.Session)
+	}
+	local, _ := Load(func(string) string { return "" })
+	if local.Session.Secure {
+		t.Error("a local cookie is not Secure by default (plain http)")
+	}
+	if _, err := Load(func(k string) string { return map[string]string{"SESSION_LIFETIME": "0"}[k] }); err == nil {
+		t.Error("a zero lifetime is refused")
+	}
+}

@@ -133,7 +133,9 @@
     "resetInvalidLink": "This reset link is incomplete. Request a new one.",
     "requestNewLink": "Request a new link",
     "genericError": "Something went wrong. Try again.",
-    "networkError": "Can't reach the server. Check your connection and try again."
+    "networkError": "Can't reach the server. Check your connection and try again.",
+    "passwordChanged": "Your password was changed and every device was signed out. Log in with the new password.",
+    "tooManyRequests": "Too many requests. Wait a moment and try again."
   },
   "settings": {
     "title": "Settings",
@@ -171,12 +173,12 @@
     },
     "security": {
       "passwordTitle": "Change password",
-      "passwordLede": "Changing your password signs out your other devices.",
+      "passwordLede": "Changing your password signs out every device, this one included. You log in again with the new password.",
       "current": "Current password",
       "new": "New password",
       "confirm": "Confirm new password",
       "submit": "Update password",
-      "done": "Password updated. Your other devices have been signed out.",
+      "done": "Password updated. Every device has been signed out.",
       "sessionTitle": "This device",
       "memberSince": "Account created {date}",
       "logout": "Log out"
@@ -2401,7 +2403,20 @@
       "format": "This is not a valid value.",
       "unknown_field": "This field is not allowed here.",
       "unique_items": "Each item may appear only once.",
-      "invalid": "This value is not valid."
+      "invalid": "This value is not valid.",
+      "taken": "This email is already registered.",
+      "confirmed": "The confirmation does not match.",
+      "password_letter": "Use at least one letter.",
+      "password_number": "Use at least one number.",
+      "max_bytes": "Use at most {max} bytes. Shorter text or fewer special characters help.",
+      "invalid_credentials": "These credentials do not match our records.",
+      "throttled": "Too many login attempts. Try again in {seconds, plural, one {# second} other {# seconds}}.",
+      "suspended": "This account is suspended. Contact support if you think this is a mistake.",
+      "current_password": "The current password is not correct.",
+      "different": "Choose a password different from the current one.",
+      "timezone": "This is not a timezone name.",
+      "exists": "This choice is not available.",
+      "date_range": "Choose a date after 1 January 1900 and before today."
     }
   }
 }

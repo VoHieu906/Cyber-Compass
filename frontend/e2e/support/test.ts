@@ -75,8 +75,8 @@ export function plain(text: string) {
 const API_URL = process.env.E2E_API_URL ?? "http://localhost:8000";
 
 /**
- * A GET to the API as the signed-in page (its cookies). Sanctum treats a request as the SPA's only
- * when it names the app as its origin, as the browser does.
+ * A GET to the API as the signed-in page (its cookies). The API checks the origin of writes, so a
+ * read needs nothing but the cookie.
  */
 export async function apiGet<T>(page: Page, path: string): Promise<T> {
   const origin = new URL(page.url()).origin;

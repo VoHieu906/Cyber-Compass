@@ -1,10 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * End-to-end suite (Phase 7 Part A, ARCHITECTURE D45). It drives the real stack: the Laravel API
+ * End-to-end suite (Phase 7 Part A, ARCHITECTURE D45). It drives the real stack: the Go API
  * in Docker and the Next.js app on port 3000 (an already running `npm run dev` is reused;
  * otherwise a production build is started). Accounts are throwaway `e2e-*@example.test` users
- * made by `php artisan cybercompass:e2e-users` and purged after the run.
+ * made by `cybercompass cybercompass:e2e-users` and purged after the run.
  *
  *   npm run e2e                 Edge locally (no browser download)
  *   E2E_CHANNEL= npm run e2e    Playwright's bundled Chromium (CI)

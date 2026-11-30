@@ -34,6 +34,14 @@ owners:
     - exercise_attempts
     - exercise_attempt_answers
     - lesson_progress
+  auth:
+    - users
+    - sessions
+    - password_reset_tokens
+  profile:
+    - user_profiles
+    - learning_goals
+    - learning_goal_domains
   assessment:
     - assessments
     - assessment_questions
@@ -50,3 +58,6 @@ reads:
     lesson_sections: every exercise question points at the section that teaches it
   assessment:
     domains: questions belong to a domain
+  profile:
+    careers: a learning goal names its career by slug and title, and only a published career can be chosen
+    domains: a learning goal lists its areas of interest by domain slug, in curriculum order

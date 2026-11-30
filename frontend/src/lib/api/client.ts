@@ -47,14 +47,6 @@ export type RequestOptions = {
   headers?: Record<string, string>;
 };
 
-const XSRF_COOKIE = "XSRF-TOKEN";
-
-function readCookie(name: string): string | undefined {
-  if (typeof document === "undefined") return undefined;
-  const match = document.cookie.split("; ").find((row) => row.startsWith(`${name}=`));
-  return match ? decodeURIComponent(match.slice(name.length + 1)) : undefined;
-}
-
 function buildUrl(path: string, query?: RequestOptions["query"]): string {
   const url = new URL(`${env.apiUrl}${path.startsWith("/") ? path : `/${path}`}`);
   for (const [key, value] of Object.entries(query ?? {})) {
@@ -71,8 +63,9 @@ async function parseBody(response: Response): Promise<unknown> {
 }
 
 /**
- * Low-level request. Sends the Sanctum session cookie and the XSRF header,
- * and turns non-2xx responses into ApiError. Returns the raw JSON body.
+ * Low-level request. Sends the session cookie (the API refuses cross-origin writes by the
+ * browser's Origin and Sec-Fetch-Site headers, so no CSRF token is needed) and turns non-2xx
+ * responses into ApiError. Returns the raw JSON body.
  */
 export async function request<T>(method: Method, path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = {
@@ -87,10 +80,6 @@ export async function request<T>(method: Method, path: string, options: RequestO
   const raw = options.body instanceof FormData || options.body instanceof Blob;
   if (options.body instanceof Blob) headers["Content-Type"] = "application/octet-stream";
   else if (options.body !== undefined && !raw) headers["Content-Type"] = "application/json";
-  if (method !== "GET") {
-    const xsrf = readCookie(XSRF_COOKIE);
-    if (xsrf) headers["X-XSRF-TOKEN"] = xsrf;
-  }
 
   let response: Response;
   try {
@@ -125,6 +114,4 @@ export const api = {
   put: <T>(path: string, body?: unknown, options?: RequestOptions) => data<T>("PUT", path, { ...options, body }),
   patch: <T>(path: string, body?: unknown, options?: RequestOptions) => data<T>("PATCH", path, { ...options, body }),
   delete: <T>(path: string, options?: RequestOptions) => data<T>("DELETE", path, options),
-  /** Sanctum: sets the XSRF-TOKEN cookie before login/register. */
-  csrf: () => request<void>("GET", "/sanctum/csrf-cookie"),
 };
