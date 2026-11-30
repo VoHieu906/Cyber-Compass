@@ -38,15 +38,36 @@ func TestSectionKeys(t *testing.T) {
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Fatal(diff)
 	}
-	// PHP's `?:`: "0" is empty, and a heading that slugs to nothing keeps the empty key.
+	// PHP's `?:`: "0" is empty. A heading that slugs to nothing falls back to the positional key.
 	got = SectionKeys([]KeyInput{
 		{Type: "prose", Heading: h("Only words"), Key: "0"},
 		{Type: "prose", Heading: h("0")},
 		{Type: "prose", Heading: h("!!!")},
 	})
-	want = []string{"only-words", "prose-2", ""}
+	want = []string{"only-words", "prose-2", "prose-3"}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Fatal(diff)
+	}
+}
+
+// Keys are never empty and never repeat, whatever the headings are (Latin-only slugs for now).
+func TestSectionKeysAreUsableAndUnique(t *testing.T) {
+	h := func(s string) *string { return &s }
+	got := SectionKeys([]KeyInput{
+		{Type: "prose", Heading: h("Привет")}, // no Latin letters: positional key
+		{Type: "prose", Heading: h("!!!")},    // punctuation only
+		{Type: "prose", Heading: h("   ")},    // spaces only
+		{Type: "prose", Key: "prose-1"},       // explicit key that equals a positional one
+		{Type: "prose", Heading: h("Привет")},
+		{Type: "prose", Key: "prose-1"},
+	})
+	want := []string{"prose-1", "prose-2", "prose-3", "prose-1-2", "prose-5", "prose-1-3"}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Fatal(diff)
+	}
+	again := SectionKeys([]KeyInput{{Type: "prose", Heading: h("Привет")}})
+	if again[0] != "prose-1" {
+		t.Fatalf("not deterministic: %v", again)
 	}
 }
 

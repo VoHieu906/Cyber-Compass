@@ -47,11 +47,12 @@ type KeyInput struct {
 }
 
 // SectionKeys gives each section its key: the explicit key, else the heading as a slug, else
-// "<type>-<position>", with "-2", "-3" added to repeats.
+// "<type>-<position>" (also when the heading yields no slug), with "-2", "-3" added to repeats, so a
+// key is never empty and never repeats within a lesson.
 func SectionKeys(sections []KeyInput) []string {
 	keys := make([]string, len(sections))
 	seen := map[string]bool{}
-	// PHP's `?:` treats "" and "0" as empty, and a heading that slugs to "" keeps the empty key.
+	// PHP's `?:` treats "" and "0" as empty.
 	phpEmpty := func(s string) bool { return s == "" || s == "0" }
 	for i, s := range sections {
 		var key string
@@ -60,7 +61,10 @@ func SectionKeys(sections []KeyInput) []string {
 			key = s.Key
 		case s.Heading != nil && !phpEmpty(*s.Heading):
 			key = Slug(*s.Heading)
-		default:
+		}
+		// Guard (owner decision, Phase 1 review): a heading with no usable characters ("!!!", or a
+		// script the Latin-only slug drops) gets the deterministic positional key, never an empty one.
+		if key == "" {
 			key = fmt.Sprintf("%s-%d", s.Type, i+1)
 		}
 		base := key
