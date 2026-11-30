@@ -44,8 +44,9 @@ export default defineConfig({
       use: { ...devices["Pixel 7"], ...browser, viewport: { width: 390, height: 844 } },
     },
   ],
+  // /login needs no API data, so the app counts as up while the home page (the catalog) still waits for its phase of the Go migration.
   // Another stack (E2E_BASE_URL, e.g. docker-compose.prod.yml on :3100) is already running.
   webServer: process.env.E2E_BASE_URL
     ? undefined
-    : { command: "npm run build && npm run start", url: baseURL, reuseExistingServer: true, timeout: 300_000 },
+    : { command: "npm run build && npm run start", url: `${baseURL}/login`, reuseExistingServer: true, timeout: 300_000 },
 });
