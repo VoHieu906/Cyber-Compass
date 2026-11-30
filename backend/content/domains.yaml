@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=../contracts/content/domains.schema.json
+domains:
+  - slug: networking
+    name: Networking
+    description: "How data moves between machines: models, addressing, routing and the protocols every attack and defense depends on."
+    skills:
+      - slug: osi-tcp-ip-models
+        name: OSI and TCP/IP models
+      - slug: ip-addressing
+        name: IP addressing and subnetting
+      - slug: core-protocols
+        name: TCP, UDP, DNS and DHCP
+  - slug: operating-systems
+    name: Operating Systems
+    description: "Processes, memory, file systems and privilege: the layer every exploit ultimately targets."
+    skills:
+      - slug: process-memory
+        name: Processes and memory
+      - slug: privilege-model
+        name: Privilege levels and access control
+  - slug: linux
+    name: Linux
+    description: The command line, permissions, users and logs on the operating system that runs most servers and security tools.
+    skills:
+      - slug: linux-cli
+        name: Linux command line
+      - slug: linux-permissions
+        name: File permissions and ownership
+      - slug: log-analysis
+        name: Log analysis
+  - slug: programming
+    name: Programming Fundamentals
+    description: Enough Python to automate repetitive work, parse data and talk to services over HTTP.
+    skills:
+      - slug: python-scripting
+        name: Python scripting
+      - slug: data-parsing
+        name: Parsing text and structured data
+  - slug: web-security
+    name: Web Security
+    description: How web applications work, how they break, and how common vulnerabilities are prevented.
+    skills:
+      - slug: http-fundamentals
+        name: HTTP fundamentals
+      - slug: injection-prevention
+        name: Injection prevention
+      - slug: owasp-top-10
+        name: OWASP Top 10
+  - slug: cryptography
+    name: Cryptography
+    description: Hashing, encryption and the protocols that protect data in transit and at rest.
+    skills:
+      - slug: hashing
+        name: Hashing and password storage
+      - slug: encryption
+        name: Symmetric and asymmetric encryption
+      - slug: tls
+        name: TLS
+  - slug: system-administration
+    name: System Administration
+    description: Keeping systems configured, patched and hardened, which prevents most incidents before they start.
+    skills:
+      - slug: system-hardening
+        name: System hardening
+      - slug: ssh-administration
+        name: Secure remote administration
+      - slug: patch-management
+        name: Patch management
+  - slug: security-fundamentals
+    name: Security Fundamentals
+    description: "The vocabulary and principles of security: risk, threats, controls and the frameworks teams use to organise them."
+    skills:
+      - slug: security-principles
+        name: Security principles
+      - slug: risk-management
+        name: Risk assessment
+      - slug: security-frameworks
+        name: Security frameworks

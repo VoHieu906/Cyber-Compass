@@ -9,6 +9,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"os"
 	"os/signal"
@@ -20,7 +21,9 @@ import (
 	"syscall"
 	"time"
 
+	contentfiles "cybercompass/content"
 	"cybercompass/internal/app"
+	"cybercompass/internal/content"
 	"cybercompass/internal/platform/apispec"
 	"cybercompass/internal/platform/config"
 	"cybercompass/internal/platform/db"
@@ -34,11 +37,15 @@ type command struct {
 }
 
 var commands = map[string]command{
-	"serve":          {"Run the HTTP API", serve},
-	"migrate":        {"Apply pending database migrations", migrate},
-	"healthcheck":    {"Exit 0 when the given URL answers 200 (container health checks)", healthcheck},
-	"openapi:bundle": {"Bundle api/common.yaml and internal/*/openapi.yaml into api/openapi.json", bundle},
-	"version":        {"Print the version", version},
+	"serve":                {"Run the HTTP API", serve},
+	"migrate":              {"Apply pending database migrations", migrate},
+	"healthcheck":          {"Exit 0 when the given URL answers 200 (container health checks)", healthcheck},
+	"openapi:bundle":       {"Bundle api/common.yaml and internal/*/openapi.yaml into api/openapi.json", bundle},
+	"content:import":       {"Import the content files (curriculum, posts, exercises, assessment)", contentImport},
+	"content:export":       {"Write a course (or --post) from the database back to its YAML content file", contentExport},
+	"content:check-graphs": {"Validate every course map and lesson architecture", checkGraphs},
+	"db:seed":              {"Seed the database: the content files (demo users join in F8 Phase 2a)", seed},
+	"version":              {"Print the version", version},
 }
 
 func main() {
@@ -212,5 +219,130 @@ func version(context.Context, []string) error {
 		return err
 	}
 	fmt.Printf("cybercompass %s (%s)\n", a.Config.Version, runtime.Version())
+	return nil
+}
+
+// open loads the configuration and a database pool that has answered a ping.
+func open(ctx context.Context) (*app.App, func(), error) {
+	a, err := load()
+	if err != nil {
+		return nil, nil, err
+	}
+	pool, err := db.Open(ctx, a.Config.DB)
+	if err != nil {
+		return nil, nil, err
+	}
+	a.DB = pool
+	return a, func() { pool.Close() }, nil
+}
+
+// contentFS is the embedded content, or a directory given with --dir.
+func contentFS(dir string) fs.FS {
+	if dir == "" {
+		return contentfiles.FS
+	}
+	return os.DirFS(dir)
+}
+
+func contentImport(ctx context.Context, args []string) error {
+	fset := flag.NewFlagSet("content:import", flag.ExitOnError)
+	force := fset.Bool("force", false, "also overwrite lessons, posts and course maps edited in the admin")
+	yes := fset.Bool("yes", false, "confirm --force (it replaces admin edits with the files)")
+	dir := fset.String("dir", "", "read the content from this directory instead of the files built into the binary")
+	if err := fset.Parse(args); err != nil {
+		return err
+	}
+	if *force && !*yes {
+		return errors.New("--force overwrites lessons, posts and course maps edited in the admin: add --yes to confirm")
+	}
+	a, done, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	return a.ImportContent(ctx, contentFS(*dir), *force, os.Stdout)
+}
+
+func seed(ctx context.Context, args []string) error {
+	fset := flag.NewFlagSet("db:seed", flag.ExitOnError)
+	dir := fset.String("dir", "", "read the content from this directory instead of the files built into the binary")
+	if err := fset.Parse(args); err != nil {
+		return err
+	}
+	a, done, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	return a.ImportContent(ctx, contentFS(*dir), false, os.Stdout)
+}
+
+func contentExport(ctx context.Context, args []string) error {
+	fset := flag.NewFlagSet("content:export", flag.ExitOnError)
+	post := fset.Bool("post", false, "export a blog post instead of a course")
+	out := fset.String("out", "content", "the content directory to write into (backend/content in development)")
+	if err := fset.Parse(args); err != nil {
+		return err
+	}
+	if fset.NArg() != 1 {
+		return errors.New("usage: cybercompass content:export <slug> [--post] [--out dir]")
+	}
+	a, done, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	svc := a.Content()
+	var export *content.Export
+	if *post {
+		export, err = svc.ExportPost(ctx, fset.Arg(0))
+	} else {
+		export, err = svc.ExportCourse(ctx, fset.Arg(0))
+	}
+	if err != nil {
+		return err
+	}
+	target := filepath.Join(*out, filepath.FromSlash(export.Path))
+	if err := os.MkdirAll(filepath.Dir(target), 0o750); err != nil {
+		return err
+	}
+	if err := os.WriteFile(target, export.YAML, 0o644); err != nil { //nolint:gosec // a source file, world-readable
+		return err
+	}
+	fmt.Printf("Wrote %s (%d lessons). Review the diff before committing.\n", target, export.Lessons)
+	if len(export.SkippedDrafts) > 0 {
+		fmt.Println("Unpublished drafts were not exported (their published version was): " + strings.Join(export.SkippedDrafts, ", "))
+	}
+	if len(export.EmptyChapters) > 0 {
+		fmt.Println("Chapters without published lessons (kept, the importer matches chapters by position): " + strings.Join(export.EmptyChapters, ", "))
+	}
+	return nil
+}
+
+func checkGraphs(ctx context.Context, args []string) error {
+	fset := flag.NewFlagSet("content:check-graphs", flag.ExitOnError)
+	warnOnly := fset.Bool("warn-only", false, "report errors but always exit 0 (the release task)")
+	if err := fset.Parse(args); err != nil {
+		return err
+	}
+	a, done, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	check, err := a.Content().CheckGraphs(ctx)
+	if err != nil {
+		return err
+	}
+	for _, e := range check.Errors {
+		fmt.Println("  error " + e)
+	}
+	for _, w := range check.Warnings {
+		fmt.Println("  warn  " + w)
+	}
+	fmt.Printf("Course maps: %d error(s), %d warning(s).\n", len(check.Errors), len(check.Warnings))
+	if len(check.Errors) > 0 && !*warnOnly {
+		return errors.New("course maps have errors")
+	}
 	return nil
 }

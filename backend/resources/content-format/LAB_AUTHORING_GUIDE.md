@@ -2488,3 +2488,29 @@ A complete, valid `lab` package: a code-review lab on the `evidence-review` engi
   }
 }
 ```
+
+## 14. Lab files in the repository (YAML)
+
+Packages are how new or changed content reaches the platform through the admin console, and they stay JSON. The content that ships with the platform itself lives in **YAML files** in the repository (`backend/content/`), one file per course, post, lab, exercise set, and one each for domains, topics, careers and the assessment. Every file type has a **JSON Schema** in `backend/contracts/content/`:
+
+| File | Schema |
+|---|---|
+| `domains.yaml` | `domains.schema.json` |
+| `topics.yaml` | `topics.schema.json` |
+| `careers.yaml` | `careers.schema.json` |
+| `assessment.yaml` | `assessment.schema.json` |
+| `courses/<slug>.yaml` | `course.schema.json` (each section's `payload` follows its block schema in `backend/contracts/blocks/schemas/`) |
+| `exercises/<course>.yaml` | `exercises.schema.json` |
+| `posts/<slug>.yaml` | `post.schema.json` |
+| `labs/<slug>.yaml` | `lab.schema.json` (the `scenario` follows its engine's schema in `backend/contracts/labs/`) |
+
+When you are asked for a content file instead of a package:
+
+- Start the file with its schema line, for example `# yaml-language-server: $schema=../../contracts/content/course.schema.json`, and validate against that schema before answering.
+- Write a section as `type`, `heading`, optional `key`, then `payload` (and `sources`); never write a `uuid` for a new section.
+- Use literal blocks for multi-line text and code: `text: |-` followed by the lines indented two more spaces. Inside a literal block nothing needs escaping.
+- Quote any value YAML would read as something else: dates (`published_at: "2026-11-01"`), `yes`, `no`, `on`, `off`, `null`, numbers meant as text, and anything starting with `*`, `&`, `!`, `%`, `@`, `` ` ``, `{`, `[` or `#`.
+- Indent with two spaces, never tabs; keys appear once per object.
+- The import checks every file against its schema and the cross-file rules before anything is written, and reports each problem as `file:line:column path: message`. Fix exactly those lines.
+
+A lab file holds the same fields as a `lab` package's document, plus `slug` and `position` (its place among the labs when it is first created). Its `solutions` are replayed before the lab can go live, exactly as for a package.

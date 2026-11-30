@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cybercompass.dev/contracts/content/lab.schema.json",
+  "title": "A practical lab (content/labs/<slug>.yaml)",
+  "description": "One lab: its engine, the scenario the engine runs (contracts/labs/<engine>.json) and the reference solutions replayed before it can go live. Scenarios and solutions hold answers: they never reach learners.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "slug",
+    "position",
+    "title",
+    "summary",
+    "briefing",
+    "domain",
+    "engine",
+    "difficulty",
+    "estimated_minutes",
+    "solutions",
+    "scenario"
+  ],
+  "properties": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "maxLength": 120
+    },
+    "position": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Order among the labs when a lab is first created."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "briefing": {
+      "type": "string",
+      "minLength": 1
+    },
+    "domain": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "lesson": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "engine": {
+      "enum": [
+        "evidence-review",
+        "firewall-rules",
+        "http-inspector",
+        "incident-response",
+        "linux-shell"
+      ]
+    },
+    "difficulty": {
+      "enum": [
+        1,
+        2,
+        3
+      ]
+    },
+    "estimated_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+    },
+    "solutions": {
+      "type": "object",
+      "description": "Reference solutions and decoys, checked by the lab validator (replayed before publishing)."
+    },
+    "scenario": {
+      "type": "object",
+      "description": "The scenario the engine runs. The lab validator checks it against the engine's schema (contracts/labs/<engine>.json) with the core `conclusion` checkpoint (contracts/labs/core/conclusion.json) added to its checkpoint kinds, as LabScenarios does; that pair is not expressible as one $ref, so it is not repeated here."
+    }
+  }
+}

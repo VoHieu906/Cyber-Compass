@@ -1,0 +1,52 @@
+# Table ownership (go-migration-plan D.2). Only the owning module writes a table; another module
+# may read it only when listed under `reads` with the reason. TestSQLOwnership scans every module's
+# queries/*.sql against this file; a table missing here fails the test, so every new table is
+# given an owner on purpose. Phases add the modules they port.
+owners:
+  content:
+    - domains
+    - skills
+    - courses
+    - course_prerequisites
+    - course_skills
+    - course_chapters
+    - lessons
+    - lesson_sections
+    - lesson_drafts
+    - lesson_revisions
+    - lesson_architectures
+    - course_graphs
+    - lesson_media
+    - topics
+    - topic_prerequisites
+    - topic_lessons
+    - careers
+    - career_domains
+    - career_skills
+    - career_topics
+    - posts
+    - post_sections
+    - post_drafts
+    - post_revisions
+  learning:
+    - exercises
+    - exercise_questions
+    - exercise_attempts
+    - exercise_attempt_answers
+    - lesson_progress
+  assessment:
+    - assessments
+    - assessment_questions
+    - assessment_options
+    - assessment_attempts
+    - assessment_answers
+
+reads:
+  content:
+    exercises: a section an active exercise question teaches cannot be removed (D30)
+    exercise_questions: a section an active exercise question teaches cannot be removed (D30)
+  learning:
+    lessons: exercises point at lessons by slug
+    lesson_sections: every exercise question points at the section that teaches it
+  assessment:
+    domains: questions belong to a domain

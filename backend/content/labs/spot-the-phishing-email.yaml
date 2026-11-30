@@ -1,0 +1,418 @@
+# yaml-language-server: $schema=../../contracts/content/lab.schema.json
+slug: spot-the-phishing-email
+position: 4
+title: Trace a forged email
+summary: Read a reported message's raw headers, what the mail client displays and the mail server's log, mark the technical evidence, and give a verdict and a response.
+briefing: |-
+  A message reached a mailbox at **corp.test** and was reported. You are on the mail-security team: decide from the technical evidence whether the sender is who the `From` line says, and what to block.
+  
+  You have three pieces of evidence: the **raw message** and **what the mail client displays** (two views of the same message), and the **mail server's log** from when it arrived. Everything is plain text. Nothing in it is a working link, and nothing is loaded or run.
+  
+  1. Mark the lines that are evidence: authentication results, header mismatches, where a link really goes, what an attachment really is. Click a line, or move to it with the arrow keys and press Space or Enter. Each piece of evidence has a limit on marks, and marking everything will not pass.
+  2. Give your verdict and the response, and cite the evidence you marked.
+  
+  All names, addresses and domains here are invented.
+domain: security-fundamentals
+lesson: null
+engine: evidence-review
+difficulty: 1
+estimated_minutes: 15
+scenario:
+  artifacts:
+    - id: message
+      title: The message
+      max_marks: 12
+      views:
+        - id: raw
+          label: Raw message
+          lines:
+            - "Return-Path: <bounce@accounts-verify.example.net>"
+            - "Received: from mail-gw.example.net (mail-gw.example.net [198.51.100.45]) by mx.corp.test with ESMTP; Wed, 18 Nov 2026 03:12:03 +0000"
+            - "Received: from [10.14.2.7] (unknown [192.0.2.80]) by mail-gw.example.net with ESMTPSA; Wed, 18 Nov 2026 03:11:52 +0000"
+            - "Authentication-Results: mx.corp.test; spf=pass smtp.mailfrom=accounts-verify.example.net; dkim=none; dmarc=fail header.from=larkfield.example"
+            - "From: \"Larkfield Savings Support\" <support@larkfield.example>"
+            - "Reply-To: <recover-account@larkfield-secure.example.net>"
+            - "To: <a.nguyen@corp.test>"
+            - "Subject: Statement available"
+            - "Date: Wed, 18 Nov 2026 03:11:52 +0000"
+            - "Message-ID: <7f3c19a2@mail-gw.example.net>"
+            - "X-Mailer: BulkSend 2.1"
+            - "MIME-Version: 1.0"
+            - "Content-Type: multipart/mixed; boundary=\"b1\""
+            - --b1
+            - "Content-Type: text/html; name=\"statement-4821.pdf.html\""
+            - "Content-Disposition: attachment; filename=\"statement-4821.pdf.html\""
+        - id: client
+          label: What the mail client displays
+          lines:
+            - "Display name: Larkfield Savings Support"
+            - "Address: support@larkfield.example"
+            - "Attachment: statement-4821.pdf.html (shown with a PDF icon)"
+            - "Link text: www.larkfield.example/statements"
+            - "Link target: https://larkfield-secure.example.net/statements?id=a81f3c"
+            - "Footer: Larkfield Savings Customer Care"
+    - id: mail-log
+      title: Mail server log
+      max_marks: 6
+      views:
+        - id: log
+          label: mx.corp.test, 03:11 to 03:12
+          lines:
+            - "03:11:58 mx postfix/smtpd[411]: connect from mail-gw.example.net[198.51.100.45]"
+            - "03:11:59 mx opendmarc[412]: 4F2A1: larkfield.example fail (SPF not aligned, no DKIM), policy none"
+            - "03:12:00 mx postfix/smtpd[411]: 4F2A1: client=mail-gw.example.net[198.51.100.45]"
+            - "03:12:01 mx postfix/cleanup[415]: 4F2A1: message-id=<7f3c19a2@mail-gw.example.net>"
+            - "03:12:01 mx rspamd[420]: 4F2A1: score=4.9 (threshold 8.0, not rejected), symbols: DMARC_POLICY_NONE_FAIL, NO_DKIM, DOUBLE_EXT_ATTACHMENT"
+            - "03:12:02 mx postfix/qmgr[416]: 4F2A1: from=<bounce@accounts-verify.example.net>, size=5128, nrcpt=1"
+            - "03:12:03 mx postfix/local[418]: 4F2A1: to=<a.nguyen@corp.test>, status=sent (delivered to mailbox)"
+            - "03:12:04 mx postfix/smtpd[411]: disconnect from mail-gw.example.net[198.51.100.45]"
+  indicators:
+    - id: dmarc-fail
+      title: DMARC fails on alignment
+      explanation: SPF passed, but for accounts-verify.example.net, the Return-Path domain, not for larkfield.example in the From header. With no DKIM signature, neither mechanism aligns with the From domain, so DMARC fails. The log records the failure, but the policy for this check is none, so the message was still accepted.
+      lines:
+        - artifact: message
+          view: raw
+          line: 4
+        - artifact: mail-log
+          view: log
+          line: 2
+    - id: reply-to-differs
+      title: Reply-To is a look-alike domain
+      explanation: Replies would go to larkfield-secure.example.net, a look-alike of the From domain larkfield.example. A Reply-To on a different domain than From is a common sign of a forged header.
+      lines:
+        - artifact: message
+          view: raw
+          line: 6
+    - id: link-target
+      title: The link text and the link target differ
+      explanation: The client shows the link text www.larkfield.example/statements, but the href points at larkfield-secure.example.net. The domain in the href decides where the request goes, whatever the text says.
+      lines:
+        - artifact: message
+          view: client
+          line: 5
+        - artifact: message
+          view: client
+          line: 4
+    - id: attachment-name
+      title: The attachment has a double extension
+      explanation: "statement-4821.pdf.html ends in .html: the declared type is text/html, which a browser opens and runs, although the client draws a PDF icon. Check the real extension and the declared Content-Type, not the icon."
+      lines:
+        - artifact: message
+          view: raw
+          line: 15
+        - artifact: message
+          view: raw
+          line: 16
+        - artifact: message
+          view: client
+          line: 3
+    - id: origin-host
+      title: The first hop is an unrelated client address (a bonus find)
+      explanation: The earliest Received header shows the message entering mail-gw.example.net from 192.0.2.80 over an authenticated submission, an address with no link to larkfield.example. Only the hop your own server recorded (198.51.100.45) is trustworthy, and it is not that domain's mail host either.
+      lines:
+        - artifact: message
+          view: raw
+          line: 3
+    - id: delivered-anyway
+      title: The filter scored it below the threshold and delivered it (a bonus find)
+      explanation: rspamd flagged DMARC_POLICY_NONE_FAIL, NO_DKIM and DOUBLE_EXT_ATTACHMENT, but the score of 4.9 was under the threshold of 8.0, so the message was delivered. A response is to raise the weight of these symbols or to reject on a DMARC fail for this domain.
+      lines:
+        - artifact: mail-log
+          view: log
+          line: 5
+        - artifact: mail-log
+          view: log
+          line: 7
+  checkpoints:
+    - id: mark-evidence
+      kind: findings
+      title: Mark the lines that show the sender is not who the From line says.
+      hint: Look at the authentication results, a header that disagrees with From, where the link really goes, and what the attachment really is.
+      indicators:
+        - dmarc-fail
+        - reply-to-differs
+        - link-target
+        - attachment-name
+    - id: real-domain
+      kind: answer
+      answers:
+        - larkfield-secure.example.net
+      title: Which domain does the link really point to?
+      hint: Read the link target, not the link text.
+    - id: verdict
+      kind: conclusion
+      title: Give your verdict and response, and cite the evidence behind it.
+      question: What is the verdict, and what do you do?
+      options:
+        - id: allow-list
+          text: "Legitimate bulk mail: allow-list the sending IP address"
+        - id: spoofed-sender
+          text: "Spoofed sender: block the look-alike domains and the sending host, quarantine matching messages"
+        - id: fix-spf
+          text: "A real sender with a broken record: ask them to add the host to their SPF record"
+        - id: compromised
+          text: "A compromised mailbox at larkfield.example: have its password reset"
+      answer: spoofed-sender
+      evidence:
+        - message:raw:4
+        - message:raw:6
+        - message:client:5
+        - message:raw:15
+        - mail-log:log:2
+      min_cited: 2
+      max_cited: 4
+      explanation: "The sender cannot be authenticated as larkfield.example: DMARC fails on alignment, the Reply-To and the link target are on a look-alike domain, and the attachment is HTML named as a PDF. That is a spoofed sender, not a broken record or a compromised mailbox (the mail did not come from that domain's hosts). Block accounts-verify.example.net, larkfield-secure.example.net and 198.51.100.45 at the gateway, and quarantine matching messages."
+solutions:
+  solutions:
+    - name: Mark the four required signs, then conclude
+      actions:
+        - type: mark
+          artifact: message
+          view: raw
+          line: 4
+          "on": true
+        - type: mark
+          artifact: message
+          view: raw
+          line: 6
+          "on": true
+        - type: mark
+          artifact: message
+          view: client
+          line: 5
+          "on": true
+        - type: mark
+          artifact: message
+          view: raw
+          line: 15
+          "on": true
+        - type: answer
+          checkpoint: real-domain
+          value: larkfield-secure.example.net
+        - type: conclude
+          checkpoint: verdict
+          option: spoofed-sender
+          cited:
+            - message:raw:4
+            - message:raw:6
+            - message:client:5
+    - name: Use the log and the client view
+      actions:
+        - type: mark
+          artifact: mail-log
+          view: log
+          line: 2
+          "on": true
+        - type: mark
+          artifact: message
+          view: raw
+          line: 6
+          "on": true
+        - type: mark
+          artifact: message
+          view: client
+          line: 4
+          "on": true
+        - type: mark
+          artifact: message
+          view: client
+          line: 3
+          "on": true
+        - type: answer
+          checkpoint: real-domain
+          value: larkfield-secure.example.net
+        - type: conclude
+          checkpoint: verdict
+          option: spoofed-sender
+          cited:
+            - mail-log:log:2
+            - message:raw:6
+  decoys:
+    - name: Mark every line
+      actions:
+        - type: mark
+          artifact: message
+          view: raw
+          line: 1
+          "on": true
+        - type: mark
+          artifact: message
+          view: raw
+          line: 2
+          "on": true
+        - type: mark
+          artifact: message
+          view: raw
+          line: 3
+          "on": true
+        - type: mark
+          artifact: message
+          view: raw
+          line: 4
+          "on": true
+        - type: mark
+          artifact: message
+          view: raw
+          line: 5
+          "on": true
+        - type: mark
+          artifact: message
+          view: raw
+          line: 6
+          "on": true
+        - type: mark
+          artifact: message
+          view: raw
+          line: 7
+          "on": true
+        - type: mark
+          artifact: message
+          view: raw
+          line: 8
+          "on": true
+        - type: mark
+          artifact: message
+          view: raw
+          line: 9
+          "on": true
+        - type: mark
+          artifact: message
+          view: raw
+          line: 10
+          "on": true
+        - type: mark
+          artifact: message
+          view: raw
+          line: 11
+          "on": true
+        - type: mark
+          artifact: message
+          view: raw
+          line: 12
+          "on": true
+        - type: mark
+          artifact: message
+          view: raw
+          line: 13
+          "on": true
+        - type: mark
+          artifact: message
+          view: raw
+          line: 14
+          "on": true
+        - type: mark
+          artifact: message
+          view: raw
+          line: 15
+          "on": true
+        - type: mark
+          artifact: message
+          view: raw
+          line: 16
+          "on": true
+        - type: mark
+          artifact: message
+          view: client
+          line: 1
+          "on": true
+        - type: mark
+          artifact: message
+          view: client
+          line: 2
+          "on": true
+        - type: mark
+          artifact: message
+          view: client
+          line: 3
+          "on": true
+        - type: mark
+          artifact: message
+          view: client
+          line: 4
+          "on": true
+        - type: mark
+          artifact: message
+          view: client
+          line: 5
+          "on": true
+        - type: mark
+          artifact: message
+          view: client
+          line: 6
+          "on": true
+        - type: mark
+          artifact: mail-log
+          view: log
+          line: 1
+          "on": true
+        - type: mark
+          artifact: mail-log
+          view: log
+          line: 2
+          "on": true
+        - type: mark
+          artifact: mail-log
+          view: log
+          line: 3
+          "on": true
+        - type: mark
+          artifact: mail-log
+          view: log
+          line: 4
+          "on": true
+        - type: mark
+          artifact: mail-log
+          view: log
+          line: 5
+          "on": true
+        - type: mark
+          artifact: mail-log
+          view: log
+          line: 6
+          "on": true
+        - type: mark
+          artifact: mail-log
+          view: log
+          line: 7
+          "on": true
+        - type: mark
+          artifact: mail-log
+          view: log
+          line: 8
+          "on": true
+        - type: answer
+          checkpoint: real-domain
+          value: larkfield-secure.example.net
+        - type: conclude
+          checkpoint: verdict
+          option: spoofed-sender
+          cited:
+            - message:raw:4
+            - message:raw:6
+    - name: Mark the headers that prove nothing
+      actions:
+        - type: mark
+          artifact: message
+          view: raw
+          line: 11
+          "on": true
+        - type: mark
+          artifact: message
+          view: raw
+          line: 8
+          "on": true
+        - type: mark
+          artifact: message
+          view: client
+          line: 6
+          "on": true
+        - type: answer
+          checkpoint: real-domain
+          value: larkfield-secure.example.net
+        - type: conclude
+          checkpoint: verdict
+          option: spoofed-sender
+          cited:
+            - message:raw:8
+            - message:client:6

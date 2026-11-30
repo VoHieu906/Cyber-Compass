@@ -7,10 +7,11 @@ tmp_dir = "/tmp/air"
 cmd = "go build -o /tmp/air/cybercompass ./cmd/cybercompass"
 entrypoint = ["/tmp/air/cybercompass", "serve"]
 include_ext = ["go", "sql", "yaml", "json"]
-exclude_dir = ["tmp", "testdata"]
+# Folders that never change the binary: test code, tools, uploads, guides.
+exclude_dir = ["tmp", "testdata", "test", "tools", "storage", "resources", "docker"]
 exclude_regex = ['_test[.]go$']
 poll = true
-poll_interval = 1000
+poll_interval = 2000
 delay = 500
 kill_delay = "5s"
 send_interrupt = true

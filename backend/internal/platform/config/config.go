@@ -29,6 +29,10 @@ type Config struct {
 
 	HTTPAddr string // HTTP_ADDR
 
+	UploadsDisk       string // UPLOADS_DISK: "public" (a local directory) or "s3" (from F8 Phase 2b)
+	UploadsRoot       string // UPLOADS_ROOT: the local directory of the public disk
+	ContentScripted3D bool   // CONTENT_SCRIPTED_3D: false refuses new script-3d blocks
+
 	DB DB
 
 	LogLevel  slog.Level // LOG_LEVEL: debug, info, warn, error
@@ -47,11 +51,14 @@ type DB struct {
 func Load(getenv func(string) string) (Config, error) {
 	r := reader{getenv: getenv}
 	c := Config{
-		Env:         r.str("APP_ENV", EnvLocal),
-		URL:         strings.TrimRight(r.str("APP_URL", "http://localhost:8000"), "/"),
-		Version:     r.str("APP_VERSION", "dev"),
-		FrontendURL: strings.TrimRight(r.str("FRONTEND_URL", "http://localhost:3000"), "/"),
-		HTTPAddr:    r.str("HTTP_ADDR", ":8080"),
+		Env:               r.str("APP_ENV", EnvLocal),
+		URL:               strings.TrimRight(r.str("APP_URL", "http://localhost:8000"), "/"),
+		Version:           r.str("APP_VERSION", "dev"),
+		FrontendURL:       strings.TrimRight(r.str("FRONTEND_URL", "http://localhost:3000"), "/"),
+		HTTPAddr:          r.str("HTTP_ADDR", ":8080"),
+		UploadsDisk:       r.str("UPLOADS_DISK", "public"),
+		UploadsRoot:       r.str("UPLOADS_ROOT", "storage/public"),
+		ContentScripted3D: r.bool("CONTENT_SCRIPTED_3D", true),
 		DB: DB{
 			Host:     r.str("DB_HOST", "127.0.0.1"),
 			Port:     r.int("DB_PORT", 3306),
@@ -81,6 +88,9 @@ func (c Config) validate() error {
 	}
 	if c.LogFormat != "json" && c.LogFormat != "text" {
 		errs = append(errs, fmt.Errorf("LOG_FORMAT must be json or text, not %q", c.LogFormat))
+	}
+	if c.UploadsDisk != "public" {
+		errs = append(errs, fmt.Errorf("UPLOADS_DISK must be public until the S3 disk arrives (F8 Phase 2b), not %q", c.UploadsDisk))
 	}
 	if len(c.Origins) == 0 {
 		errs = append(errs, errors.New("CORS_ALLOWED_ORIGINS (or FRONTEND_URL) must name the frontend origin"))
@@ -118,6 +128,18 @@ func (r *reader) int(key string, def int) int {
 		r.errs = append(r.errs, fmt.Errorf("%s must be a whole number, not %q", key, v))
 	}
 	return n
+}
+
+func (r *reader) bool(key string, def bool) bool {
+	v := r.str(key, "")
+	if v == "" {
+		return def
+	}
+	b, err := strconv.ParseBool(v)
+	if err != nil {
+		r.errs = append(r.errs, fmt.Errorf("%s must be true or false, not %q", key, v))
+	}
+	return b
 }
 
 func (r *reader) level(key string, def slog.Level) slog.Level {

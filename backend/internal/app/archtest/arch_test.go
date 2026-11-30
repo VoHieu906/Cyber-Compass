@@ -2,14 +2,15 @@
 // import graph with `go list` and fails on any import the rules below do not allow:
 //
 //   - a module (internal/<m>) imports only the standard library, third-party packages,
-//     internal/platform/..., internal/shared/... and its own subpackages (tests may add testkit);
+//     internal/platform/..., internal/shared/..., the embedded data packages (contracts, content)
+//     and its own subpackages (tests may add testkit);
 //   - platform packages import only the standard library, third-party packages and other platform
 //     packages: never a module, internal/shared or the composition root;
 //   - internal/shared/... imports only the standard library (data only);
 //   - only internal/app (the composition root), cmd/ and api tests may import several modules.
 //
-// The SQL rules (writes only to a module's own tables, listed read joins) are added with the first
-// sqlc queries in Phase 1. `go list` uses the default build constraints: a file behind a build tag
+// The SQL rules (a module writes only its own tables; reads of another's are listed with a reason)
+// are TestSQLOwnership, over tables.yaml. `go list` uses the default build constraints: a file behind a build tag
 // is not checked, so add the tag to the go list call if the project ever uses one.
 package archtest
 
@@ -42,6 +43,7 @@ const (
 	kindShared
 	kindApp
 	kindTestkit
+	kindData // contracts, content: embedded files, no code to depend on
 )
 
 func classify(path string) (kind, string) {
@@ -53,6 +55,8 @@ func classify(path string) (kind, string) {
 	switch {
 	case parts[0] == "testkit":
 		return kindTestkit, ""
+	case len(parts) == 1 && (parts[0] == "contracts" || parts[0] == "content"):
+		return kindData, ""
 	case parts[0] != "internal" || len(parts) < 2:
 		return kindOther, ""
 	case parts[1] == "platform":
@@ -83,14 +87,14 @@ func violations(p pkg) []string {
 		case kindModule:
 			switch {
 			case !isOwn(imp):
-			case to == kindPlatform, to == kindShared:
+			case to == kindPlatform, to == kindShared, to == kindData:
 			case to == kindModule && toModule == fromModule:
 			case to == kindTestkit && inTest:
 			default:
 				bad = "a module may import only platform, shared and its own packages"
 			}
 		case kindPlatform:
-			if isOwn(imp) && to != kindPlatform {
+			if isOwn(imp) && to != kindPlatform && (!inTest || to != kindData) { // a test may read data
 				bad = "platform packages may import only other platform packages"
 			}
 		case kindShared:
@@ -137,7 +141,7 @@ func TestModuleBoundaries(t *testing.T) {
 		problems = append(problems, violations(p)...)
 	}
 	// Guard against a vacuous pass (a broken go list pattern lists nothing).
-	for _, must := range []string{modulePath + "/internal/system", modulePath + "/internal/platform/httpx"} {
+	for _, must := range []string{modulePath + "/internal/system", modulePath + "/internal/content/importer", modulePath + "/internal/platform/httpx"} {
 		if !seen[must] {
 			t.Fatalf("go list did not report %s", must)
 		}
@@ -165,6 +169,9 @@ func TestRules(t *testing.T) {
 		{pkg{ImportPath: "cybercompass/internal/shared/events", Imports: []string{"github.com/google/uuid"}}, 1},
 		{pkg{ImportPath: "cybercompass/internal/app", Imports: []string{"cybercompass/internal/system", "cybercompass/internal/learning"}}, 0},
 		{pkg{ImportPath: "cybercompass/testkit", Imports: []string{"cybercompass/internal/system"}}, 1},
+		{pkg{ImportPath: "cybercompass/internal/content/blocks", Imports: []string{"cybercompass/contracts", "cybercompass/content"}}, 0},
+		{pkg{ImportPath: "cybercompass/internal/platform/jsonschema", Imports: []string{"cybercompass/contracts"}}, 1},
+		{pkg{ImportPath: "cybercompass/internal/platform/jsonschema", TestImports: []string{"cybercompass/contracts"}}, 0},
 	}
 	for _, c := range cases {
 		if got := violations(c.p); len(got) != c.want {

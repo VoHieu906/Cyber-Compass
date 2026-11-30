@@ -41,7 +41,8 @@ x-api-env: &api-env
   MAIL_HOST: mailpit
   MAIL_PORT: "1025"
   MAIL_FROM_ADDRESS: no-reply@cybercompass.test
-  UPLOADS_DISK: s3
+  # The S3 disk arrives in F8 Phase 2b; until then imported images stay on the container's disk.
+  UPLOADS_DISK: public
   AWS_ACCESS_KEY_ID: cybercompass
   AWS_SECRET_ACCESS_KEY: ${PROD_S3_SECRET:?Set PROD_S3_SECRET (see the top of this file)}
   AWS_DEFAULT_REGION: ap-southeast-1

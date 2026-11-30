@@ -156,7 +156,8 @@ describe("block-document editor adapters", () => {
       { label: "Docker overview (get started)", url: "https://docs.docker.com/get-started/", kind: "docs" },
       { label: "Community thread", url: "https://", kind: "community" },
     ]);
-  });
+    // About 3.5 s alone; a full run under load passes the 5 s default (as the exercise screen did).
+  }, 15_000);
 
   it("keeps the lesson editor as it was: chapter, objectives and typed reading time", async () => {
     const consoleError = vi.spyOn(console, "error");

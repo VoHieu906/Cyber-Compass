@@ -311,3 +311,7 @@ Without a zip, write everything inline in the JSON.
 > You are writing content for CyberCompass. Read the attached AI authoring guide and course overview. Then write a `lesson-sections` package for the lesson `<slug>` that <what is wanted>. Fill the objectives marked "no dedicated section found" first. Name existing sections by their uuid from the overview, and give a key only to new sections. Cite real sources for every fact and mark anything uncertain "needs verification". Add a recap after any dense block and at most one fun fact. Answer with the JSON package only.
 
 <!-- generated: block-reference -->
+
+## 11. Content files in the repository (YAML)
+
+<!-- shared: content-files -->

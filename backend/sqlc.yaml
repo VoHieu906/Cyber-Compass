@@ -1,0 +1,31 @@
+# sqlc: typed Go for each module's SQL (go-migration-plan B.1). The schema is the goose migrations;
+# each module keeps its queries in internal/<module>/queries and gets its own store package.
+# Regenerate with `go generate ./...` (the directive is in migrations/embed.go).
+version: "2"
+sql:
+  - engine: mysql
+    schema: migrations
+    queries: internal/content/queries
+    gen:
+      go:
+        package: store
+        omit_unused_structs: true
+        out: internal/content/store
+        emit_interface: false
+        emit_json_tags: false
+  - engine: mysql
+    schema: migrations
+    queries: internal/learning/queries
+    gen:
+      go:
+        package: store
+        omit_unused_structs: true
+        out: internal/learning/store
+  - engine: mysql
+    schema: migrations
+    queries: internal/assessment/queries
+    gen:
+      go:
+        package: store
+        omit_unused_structs: true
+        out: internal/assessment/store

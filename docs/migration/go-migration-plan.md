@@ -1,6 +1,6 @@
 # Backend migration plan: Laravel to Go
 
-Status: **revision 2, approved by the owner on 2026-11-29**, with the answers and additions recorded in [section J](#j-owner-decisions-2026-11-29). **Phase 0 is done (2026-11-29; report in IMPLEMENTATION_ROADMAP F8); Phase 1 waits for the owner's review.** Revision 1 aimed for byte-for-byte compatibility with Laravel. Revision 2 drops that goal. What stays fixed is the architecture and code organisation, and the results of the business rules. Everything else is redesigned to suit Go, and the frontend is updated in the same phase as each API change.
+Status: **revision 2, approved by the owner on 2026-11-29**, with the answers and additions recorded in [section J](#j-owner-decisions-2026-11-29). **Phases 0 and 1 are done (2026-11-29; reports in IMPLEMENTATION_ROADMAP F8); Phase 2a waits for the owner's review.** Revision 1 aimed for byte-for-byte compatibility with Laravel. Revision 2 drops that goal. What stays fixed is the architecture and code organisation, and the results of the business rules. Everything else is redesigned to suit Go, and the frontend is updated in the same phase as each API change.
 
 Reference implementation: branch `main-php`, checked out as the worktree `../Cyber-Compass-php` (commit `c093bfe`). It stays untouched and remains the working fallback. Inventory figures (section A) come from that code: 343 PHP files and about 23,500 lines under `backend/app`, 41 models, 28 migrations, 76 Pest files (1,159 tests once datasets expand), and 114 shared JSON schema and fixture files.
 
@@ -608,8 +608,8 @@ Each change lands in the phase named, together with its frontend change, so the 
 
 | # | API change | Frontend change | Phase |
 |---|---|---|---|
-| E1 | `GET /sanctum/csrf-cookie` removed; no `XSRF-TOKEN` cookie; `X-XSRF-TOKEN` ignored; cross-origin writes refused with 403 `cross_origin`; 419 never sent | `lib/api/client.ts`: remove `readCookie`, the XSRF header and `api.csrf`; `features/auth/api.ts`: remove the four `api.csrf()` calls; `client.test.ts` updated; `e2e/support/blog.ts`: drop the XSRF header | 2 |
-| E2 | Session cookie `cc_session` (opaque) replaces `cybercompass-session` and `remember_web_*` | None (HttpOnly; the client never reads it). Saved Playwright sessions in `e2e/.auth` are invalid once and get re-created by `signIn()` | 2 |
+| E1 | `GET /sanctum/csrf-cookie` removed; no `XSRF-TOKEN` cookie; `X-XSRF-TOKEN` ignored; cross-origin writes refused with 403 `cross_origin`; 419 never sent | `lib/api/client.ts`: remove `readCookie`, the XSRF header and `api.csrf`; `features/auth/api.ts`: remove the four `api.csrf()` calls; `client.test.ts` updated; `e2e/support/blog.ts`: drop the XSRF header | 2a |
+| E2 | Session cookie `cc_session` (opaque) replaces `cybercompass-session` and `remember_web_*` | None (HttpOnly; the client never reads it). Saved Playwright sessions in `e2e/.auth` are invalid once and get re-created by `signIn()` | 2a |
 | E3 | Errors are `application/problem+json`: `{type, status, code, title, issues?: [{path, code, params, message}]}` instead of `{message, code, errors: {field: [text]}}` | `ApiError` parses the new body, keeps `code` and `status`, exposes `issues` and a derived `fieldErrors` (path → English messages) for unchanged callers; new `useIssueText()` hook and `errors.issues.<code>` messages in `en.json` and `vi.json`; the 12 files using `fieldErrors` switch to `useIssueText` as their module is ported; the editors' error mapping by path is unchanged | 0 (client + hook), 2 to 11 (callers) |
 | E4 | Pagination `meta` is `{page, per_page, total, last_page}`; no `links`, `from`, `to`, `path`; query stays `?page=&per_page=` | `catalog-view.tsx`, `users-view.tsx`, `audit-view.tsx`, `lessons-view.tsx`, `posts-view.tsx`, `notifications-view.tsx`: read `meta.page` instead of `meta.current_page`; a shared `PageMeta` type from the generated schema | 3, 6, 9, 10 |
 | E5 | Timestamps are RFC 3339 in UTC with `Z` (`2026-11-29T10:00:00Z`) instead of `+00:00`; dates stay `YYYY-MM-DD` | None at runtime (parsed with `Date`); 17 test fixtures with `+00:00` strings updated where they compare text | per module |
@@ -623,17 +623,17 @@ Each change lands in the phase named, together with its frontend change, so the 
 
 | # | Module | API change | Frontend change | Phase |
 |---|---|---|---|---|
-| E11 | Auth | `POST /auth/login`, `/auth/register` return `{data: user}` as before. The login lockout is 429 with an issue `{path: "email", code: "throttled", params: {seconds}}`; a suspended account is 422 `{path: "email", code: "suspended"}`; wrong credentials 422 `{path: "email", code: "invalid_credentials"}` | Login and register forms show `useIssueText` text for these codes | 2 |
-| E12 | Auth | `POST /auth/logout` stays 204 | None | 2 |
-| E13 | Profile | `POST /me/avatar` keeps multipart `avatar`; the 2 MB and 64 to 6000 px checks are issue codes `max_size`, `image_dimensions` | Avatar form wording via codes | 2 |
-| E14 | Profile | `PATCH /me/preferences` `shortcuts`: same shape, validated by the schema instead of hand-written checks | None | 2 |
+| E11 | Auth | `POST /auth/login`, `/auth/register` return `{data: user}` as before. The login lockout is 429 with an issue `{path: "email", code: "throttled", params: {seconds}}`; a suspended account is 422 `{path: "email", code: "suspended"}`; wrong credentials 422 `{path: "email", code: "invalid_credentials"}` | Login and register forms show `useIssueText` text for these codes | 2a |
+| E12 | Auth | `POST /auth/logout` stays 204 | None | 2a |
+| E13 | Profile | `POST /me/avatar` keeps multipart `avatar`; the 2 MB and 64 to 6000 px checks are issue codes `max_size`, `image_dimensions` | Avatar form wording via codes | 2b |
+| E14 | Profile | `PATCH /me/preferences` `shortcuts`: same shape, validated by the schema instead of hand-written checks | None | 2a |
 | E15 | Catalog | `GET /courses` sort and filter values become enums in the spec; an unknown value is 422 instead of silently ignored | None if the UI sends only valid values (checked by E2E) | 3 |
 | E16 | Notifications | Rows come from the reshaped table; response shape `{id, type, params, url, read_at, created_at}` unchanged | None | 6 |
 | E17 | Labs | `POST /lab-attempts/{id}/notice-seen`, missing from the old spec, is documented | None | 8 |
 | E18 | Content | Block, map and lab validation issues use the same issue format with `path` as before (`sections.3.payload.items.0`) and English `message` | Editors show `message` or the code's text; the path mapping is unchanged | 10, 11 |
 | E19 | Content packages | Report `errors` becomes `issues` `[{path, code, message}]` (at most 100) with `more_issues`; `warnings` unchanged | `ImportDialog` and `features/content-packages` read `issues` | 11 |
 | E20 | Admin | `PATCH /admin/users/{id}/role` and suspension rules: same codes as issues (`self_change`, `last_admin`, `already_suspended`) | Users view wording via codes | 9 |
-| E21 | Profile | `PUT /me/password` ends **every** session of the user, the current one included (J5), and answers 204 with the session cookie cleared | The password form signs the learner out and sends them to `/login` with a notice | 2 |
+| E21 | Profile | `PUT /me/password` ends **every** session of the user, the current one included (J5), and answers 204 with the session cookie cleared | The password form signs the learner out and sends them to `/login` with a notice | 2a |
 
 Every other path, method, status code and field name stays as it is today unless the generated contract reveals an inconsistency worth fixing. Each such change is then added to this table before it is made.
 
@@ -659,7 +659,8 @@ Specs not yet listed may fail until their phase.
 |---|---|---|
 | **0. Foundation** | <ul><li>PHP removed from `backend/`</li><li>Go module, `cmd/cybercompass` (`serve`, `migrate`, `healthcheck`, `openapi:bundle`, `version`)</li><li>`platform/{config,db,httpx,auth (middleware only),ratelimit,jsonschema,events,clock,logging,storage,imaging}`</li><li>goose baseline schema (D.7)</li><li>sqlc config</li><li>OpenAPI pipeline: `common.yaml`, oapi-codegen, kin-openapi validator, bundle, `openapi-typescript`, CI freshness check</li><li>`system` module</li><li>architecture test and depguard</li><li>`testkit` (database per package)</li><li>Dockerfile (development with `air`, distroless production), compose, CI, MySQL init grant</li><li>frontend `ApiError` for problem details, `useIssueText`, the error code messages</li></ul> | none (only `/up` and health); Vitest for the client |
 | **1. Content data and import** | <ul><li>YAML conversion and content file schemas</li><li>`content/blocks` (registry, block schemas, serializer)</li><li>`content/coursemap` validation and read model</li><li>`content/importer` for domains, skills, careers, topics, courses, chapters, lessons, sections, posts and media</li><li>loaders for the assessment bank and exercises (in `assessment` and `learning`, called through interfaces)</li><li>`content:import`, `content:export`, `content:check-graphs`, `db:seed` (content only)</li><li>contracts moved to `backend/contracts/` and the frontend import paths updated</li></ul> | none (no learner endpoints yet); Vitest contract tests read the moved fixtures |
-| **2. Auth and Profile** | <ul><li>Sessions, `CrossOriginProtection`, register, login, lockout, logout, `/me`</li><li>password reset (queued mail needs the queue: Phase 2 brings in `platform/queue` and `platform/mail` with a minimal worker)</li><li>profile, avatar, preferences, password change, learning goal (stored; the roadmap reads it later)</li><li>`cybercompass:make-admin`, `cybercompass:e2e-users`, demo users in `db:seed`</li><li>frontend E1, E2, E11 to E14; `artisan.ts`</li></ul> | `auth.spec`, the registration part of the journey, settings parts of `sweep` |
+| **2a. Auth, sessions, rate limits** | <ul><li>`platform/auth` (opaque sessions, `RequireUser`, `RequireAdmin`), `platform/ratelimit` (in memory per instance for throughput, MySQL `rate_limits` for login, lockout, register, password change and reset)</li><li>register, login, lockout, logout, `/me`, suspended users refused</li><li>profile, preferences, password change (revokes every session, J5), learning goal (stored; the roadmap reads it later)</li><li>`cybercompass:make-admin`, `cybercompass:e2e-users`, demo users in `db:seed`</li><li>frontend E1, E2, E11, E12, E14, E21; `artisan.ts`, `e2e/support/blog.ts`</li></ul> | `auth.spec` tests that stay on auth pages (listed by `file:line`; the one that lands on the dashboard joins in Phase 6), the registration step of the journey, settings parts of `sweep` |
+| **2b. Queue, mail, storage, images** | <ul><li>`platform/queue` (the `jobs` table, transactional enqueue, a minimal worker; the full pool and leases in Phase 6), `cybercompass worker` and the compose `worker` service</li><li>`platform/mail` (SMTP for Mailpit, SES v2), `platform/i18n` with embedded en/vi email text</li><li>forgot and reset password (queued mail, revokes every session, J5)</li><li>`platform/storage` (local and S3 disks), `platform/imaging` (decode, resize, WebP), avatar upload and delete, `/storage/*` in development</li><li>frontend E13</li></ul> | the password-reset path of `auth.spec` if present, `uploads.spec` (avatar part), Mailpit check of the reset email |
 | **3. Public reading** | <ul><li>Catalog (domains, courses list and detail with map, favorites, enrol, course progress)</li><li>careers, blog reader, search</li><li>frontend types for these modules, E4 for the catalog, E15</li></ul> | `search.spec`, `blog.spec` (reader), public routes in `sweep` and `performance` |
 | **4. Learning and exercises** | <ul><li>Lessons (show, start, complete, D31)</li><li>exercises (7 question types, reveal)</li><li>events bus wiring</li><li>`progress` activity recorder and `Clock`</li></ul> | exercise parts of the learner journey |
 | **5. Assessment and Roadmap** | Assessment (attempts, autosave, submit, scoring, result), roadmap (generator, status, progress, versions), knowledge map, goal effects | `journey.spec` (whole), roadmap and map routes in `sweep` |
@@ -834,7 +835,8 @@ S is roughly a day of focused work, M two to three days, L a week. The previous 
 |---|---|---|
 | 0 | Foundation, OpenAPI pipeline, platform, Docker, CI, frontend error client | M |
 | 1 | Content conversion, schemas, blocks, course map, importer and loaders | M |
-| 2 | Auth, Profile, sessions, queue and mail minimum, E2E commands | M |
+| 2a | Auth, sessions, rate limits, Profile without avatar, E2E commands | M |
+| 2b | Queue and minimal worker, mail and email i18n, password reset, storage, images, avatar | M |
 | 3 | Catalog, Careers, Blog reader, Search | M |
 | 4 | Learning, exercises, events, activity recording | M |
 | 5 | Assessment, Roadmap, knowledge map | M |
@@ -846,7 +848,7 @@ S is roughly a day of focused work, M two to three days, L a week. The previous 
 | 11 | Packages, transfers, guides, lab management | M |
 | 12 | Release, cutover, infrastructure, docs, full suite | S |
 
-Total: about ten M and three S phases. No L phase remains. The largest risks are Phases 7 and 11, because of the size of the lab and package logic.
+Total: about eleven M and three S phases (Phase 2 split into 2a and 2b after Phase 0, when auth, rate limits, queue, mail, i18n, storage and images all landed in it). No L phase remains. The largest risks are Phases 7 and 11, because of the size of the lab and package logic.
 
 ---
 
@@ -887,7 +889,7 @@ Phase 0 follows section F with two adjustments, both found while starting it:
 
   The other packages arrive with the phase that first needs them, so no package lands untested or unused:
   - `jsonschema`: Phase 1;
-  - `auth`, `ratelimit`, `queue`, `mail`, `i18n`, `storage`, `imaging`: Phase 2;
+  - `auth`, `ratelimit`: Phase 2a; `queue`, `mail`, `i18n`, `storage`, `imaging`: Phase 2b (Phase 2 was split after Phase 0, see section F);
   - `events`: Phase 4;
   - `schedule`: Phase 6;
   - the pagination helper: Phase 3.
@@ -896,3 +898,12 @@ Phase 0 follows section F with two adjustments, both found while starting it:
 - **Also moved to Phase 1** (found in the Phase 0 review): the `sqlc.yaml` configuration, with the first queries it has to generate; `APP_DEBUG` is not read until a phase needs it (the preflight in Phase 12), so it is out of the Phase 0 configuration.
 - **Problem `type`** is `about:blank` with a short custom `title` (RFC 9457 allows it; the stable meaning is in `code`). Dedicated problem type URIs can come later without changing clients, which read `code`.
 - **Request validation runs before routing** (Phase 0 review): one global middleware finds the operation with chi's `Find` and checks parameters and bodies before generated code binds them, so a bad parameter is a 422 with issues, never a 400 from the binder; a body past 16 MB is a 413 on every path.
+
+### J.2 Phase 1 scope notes (2026-11-29)
+
+- **Pulled forward from Phase 2b:** `platform/storage` (the local disk only) and `platform/imaging`. Content files name images (`{file, alt}`, D56) that the import stores through the upload pipeline (WebP, at most 1600 px wide), so the import needs both. The S3 disk stays in Phase 2b; `UPLOADS_DISK` accepts only `public` until then, and the production compose file uses it.
+- **Labs:** converted to `content/labs/<slug>.yaml` and loaded only in Phase 8 with the lab engines and validator; the import oracle leaves the lab tables out until then. `TestLabFilesMatchTheirSchemas` checks every lab file against `lab.schema.json` and its scenario against the engine schema with the core `conclusion` checkpoint added, as Laravel's `LabScenarios` does. That pair cannot be one `$ref`, so `lab.schema.json` leaves the scenario to the validator (the Phase 8 validator owns the rule; the test's copy is marked `shortcut:`).
+- **`content:check-graphs`:** errors and warnings now; the admin suggestion lines (`CourseMapSuggestions`) arrive with the admin course graph panel in Phase 10, and `--upgrade` returns with the first map format after version 1.
+- **Table ownership** (`internal/app/archtest/tables.yaml`, enforced by `TestSQLOwnership`): the content module owns the curriculum tables and the block-document tables of lessons **and posts** (one writer for sections, drafts and revisions; the blog module reads posts and changes them through the content module's document service); learning owns exercises and lesson progress; assessment owns the bank and attempts. Each read of another module's table is listed with its reason.
+- **`content:import --force`** asks for `--yes` instead of an interactive prompt (containers have no terminal).
+- **Open question for the owner (J9):** the AI guides describe content *packages*, which stay JSON (D67). Phase 1 added a "files in the repository (YAML)" section to both guides and points them at the schemas in `backend/contracts/content/`. Switching the package format itself to YAML would change the F6/F7 package pipeline (Phase 11); the recommended default is to keep packages JSON.

@@ -21,9 +21,8 @@ import (
 )
 
 var (
-	once   sync.Once
-	pool   *sql.DB
-	setErr error
+	mu    sync.Mutex
+	pools = map[string]*sql.DB{}
 )
 
 // NewDB returns the package's own database, created fresh and migrated on first use in this test
@@ -31,14 +30,32 @@ var (
 // (infrastructure/docker/mysql/init/01-test-databases.sql).
 func NewDB(t testing.TB) *sql.DB {
 	t.Helper()
-	once.Do(func() { pool, setErr = create(context.Background()) })
-	if setErr != nil {
-		t.Fatalf("testkit: %v", setErr)
-	}
-	return pool
+	return named(t, "")
 }
 
-func create(ctx context.Context) (*sql.DB, error) {
+// NewExtraDB is a second fresh, migrated database for the package, for a test that must compare
+// two independent imports (cybercompass_test_<package>_<suffix>).
+func NewExtraDB(t testing.TB, suffix string) *sql.DB {
+	t.Helper()
+	return named(t, "_"+suffix)
+}
+
+func named(t testing.TB, suffix string) *sql.DB {
+	t.Helper()
+	mu.Lock()
+	defer mu.Unlock()
+	if p, ok := pools[suffix]; ok {
+		return p
+	}
+	p, err := create(context.Background(), suffix)
+	if err != nil {
+		t.Fatalf("testkit: %v", err)
+	}
+	pools[suffix] = p
+	return p
+}
+
+func create(ctx context.Context, suffix string) (*sql.DB, error) {
 	cfg, err := config.Load(os.Getenv)
 	if err != nil {
 		return nil, err
@@ -46,6 +63,9 @@ func create(ctx context.Context) (*sql.DB, error) {
 	name, err := databaseName()
 	if err != nil {
 		return nil, err
+	}
+	if name += suffix; len(name) > 64 {
+		return nil, fmt.Errorf("database name %s is longer than 64 characters", name)
 	}
 
 	server := cfg.DB

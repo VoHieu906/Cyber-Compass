@@ -1,0 +1,184 @@
+# yaml-language-server: $schema=../../contracts/content/lab.schema.json
+slug: inspect-a-shop-session
+position: 3
+title: Inspect an online shop's session
+summary: Read recorded HTTP traffic, spot what the responses give away, and replay a request to find a broken access check.
+briefing: |-
+  You have an account at **Mini Shop**, a small online store, and you are allowed to test it. Below are the requests your browser made when you signed in and opened your order. Read the headers, then send your own requests with your session cookie and see how the shop answers.
+  
+  Everything here is simulated: requests go to a practice copy of the shop inside this lab, never to the internet. Only ever test sites you have permission to test.
+domain: web-security
+lesson: http-essentials
+engine: http-inspector
+difficulty: 2
+estimated_minutes: 25
+solutions:
+  solutions:
+    - name: Read the exchanges, then try the next order number
+      actions:
+        - type: send
+          request:
+            method: GET
+            path: /api/orders/1001
+            cookies:
+              session: u-4821-7f3a9c
+        - type: send
+          request:
+            method: GET
+            path: /api/orders/1002
+            cookies:
+              session: u-4821-7f3a9c
+        - type: answer
+          checkpoint: missing-flag
+          value: HttpOnly
+        - type: answer
+          checkpoint: server-version
+          value: Apache/2.4.49
+        - type: answer
+          checkpoint: whose-order
+          value: minh.tran@shop.example
+  decoys:
+    - name: Only look at your own order
+      actions:
+        - type: send
+          request:
+            method: GET
+            path: /api/orders/1001
+            cookies:
+              session: u-4821-7f3a9c
+        - type: answer
+          checkpoint: missing-flag
+          value: HttpOnly
+        - type: answer
+          checkpoint: server-version
+          value: Apache/2.4.49
+scenario:
+  app:
+    name: Mini Shop
+    origin: https://shop.example
+  session:
+    name: session
+    value: u-4821-7f3a9c
+  captured:
+    - request:
+        method: POST
+        path: /login
+        headers:
+          Content-Type: application/x-www-form-urlencoded
+        body: email=you%40shop.example&password=********
+      response:
+        status: 302
+        headers:
+          Server: Apache/2.4.49 (Unix)
+          Location: /account
+          Set-Cookie: session=u-4821-7f3a9c; Path=/; Secure; SameSite=Lax
+        body: ""
+    - request:
+        method: GET
+        path: /api/orders/1001
+        headers:
+          Cookie: session=u-4821-7f3a9c
+          Accept: application/json
+        body: ""
+      response:
+        status: 200
+        headers:
+          Server: Apache/2.4.49 (Unix)
+          Content-Type: application/json
+        body: "{\"id\":1001,\"customer\":\"you@shop.example\",\"total\":\"24.90\",\"items\":[\"USB-C cable\",\"Laptop stand\"]}"
+  routes:
+    - id: own-order
+      method: GET
+      path: /api/orders/1001
+      cookie:
+        name: session
+        value: u-4821-7f3a9c
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body: "{\"id\":1001,\"customer\":\"you@shop.example\",\"total\":\"24.90\",\"items\":[\"USB-C cable\",\"Laptop stand\"]}"
+    - id: order-1002
+      method: GET
+      path: /api/orders/1002
+      cookie:
+        name: session
+        value: u-4821-7f3a9c
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body: "{\"id\":1002,\"customer\":\"minh.tran@shop.example\",\"total\":\"310.00\",\"address\":\"12 Le Loi, District 1\",\"items\":[\"Mechanical keyboard\",\"27-inch monitor\"]}"
+    - id: order-1003
+      method: GET
+      path: /api/orders/1003
+      cookie:
+        name: session
+        value: u-4821-7f3a9c
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body: "{\"id\":1003,\"customer\":\"thao.le@shop.example\",\"total\":\"58.40\",\"items\":[\"Webcam\"]}"
+    - id: my-orders
+      method: GET
+      path: /api/orders
+      cookie:
+        name: session
+        value: u-4821-7f3a9c
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body: "[{\"id\":1001,\"total\":\"24.90\"}]"
+    - id: account
+      method: GET
+      path: /account
+      cookie:
+        name: session
+        value: u-4821-7f3a9c
+      response:
+        status: 200
+        headers:
+          Content-Type: text/html
+        body: <h1>Your account</h1><p>Signed in as you@shop.example</p>
+    - id: admin
+      method: GET
+      path: /admin
+      response:
+        status: 403
+        headers:
+          Content-Type: text/plain
+        body: Forbidden
+  checkpoints:
+    - id: missing-flag
+      kind: answer
+      answers:
+        - HttpOnly
+        - Http-Only
+        - Http Only
+      title: Which attribute is missing from the session cookie, so scripts on the page could read it?
+      hint: Compare the Set-Cookie header on the login response with the cookie attributes from the lesson.
+    - id: server-version
+      kind: answer
+      answers:
+        - Apache/2.4.49
+        - Apache 2.4.49
+        - Apache/2.4.49 (Unix)
+        - 2.4.49
+      title: Which web server software and version does the shop reveal in its responses?
+    - id: other-order
+      kind: request
+      route: order-1002
+      title: With your own session, fetch an order that is not yours.
+      hint: Your order is /api/orders/1001. What does the shop do if you change the number?
+    - id: whose-order
+      kind: answer
+      answers:
+        - minh.tran@shop.example
+      title: Whose order is 1002? Give the customer's email address.
+  not_found:
+    status: 404
+    headers:
+      Content-Type: text/plain
+    body: Not Found

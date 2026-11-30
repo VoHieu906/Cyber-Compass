@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cybercompass.dev/contracts/content/exercises.schema.json",
+  "title": "Graded lesson exercises (content/exercises/<course>.yaml)",
+  "description": "One exercise per lesson; questions in order, identified by key. Every question names the section that teaches it: `section` (a section key) or `section_uuid`. Type rules: single_choice and scenario take options (2 to 6) and an answer index (scenario also a scenario text); multi_choice options (3 to 6) and answer indexes; true_false a boolean answer; fill_blank a text with one ___ per blank (1 to 4) and the accepted answers per blank; matching 3 to 6 [left, right] pairs; ordering 3 to 7 items in the right order.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "exercises"
+  ],
+  "properties": {
+    "exercises": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lesson",
+          "questions"
+        ],
+        "properties": {
+          "lesson": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 120
+          },
+          "pass_percent": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "questions": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "type",
+                "prompt",
+                "explanation"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                  "maxLength": 120
+                },
+                "type": {
+                  "enum": [
+                    "single_choice",
+                    "scenario",
+                    "multi_choice",
+                    "true_false",
+                    "fill_blank",
+                    "matching",
+                    "ordering"
+                  ]
+                },
+                "prompt": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "explanation": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "section": {
+                  "type": "string"
+                },
+                "section_uuid": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "scenario": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "answer": {
+                  "type": [
+                    "integer",
+                    "boolean",
+                    "array"
+                  ]
+                },
+                "answers": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    }
+                  }
+                },
+                "pairs": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    }
+                  }
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                }
+              },
+              "oneOf": [
+                {
+                  "required": [
+                    "section"
+                  ]
+                },
+                {
+                  "required": [
+                    "section_uuid"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

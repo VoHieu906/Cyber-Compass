@@ -126,3 +126,9 @@ Labs have no images. Without a zip, write everything inline in the JSON.
 > You are writing a lab for CyberCompass. Read the attached AI lab authoring guide and the labs overview. Then write a `lab` package for a new lab on the `<engine>` engine about <the technical skill and situation>. Keep it technical: evidence and actions, with people mentioned in at most one sentence. Use invented names and reserved domains only. Include two reference solutions that complete every task, a decoy that does not, and a briefing that gives no answers. Answer with the JSON package only.
 
 <!-- generated: example-package -->
+
+## 14. Lab files in the repository (YAML)
+
+<!-- shared: content-files -->
+
+A lab file holds the same fields as a `lab` package's document, plus `slug` and `position` (its place among the labs when it is first created). Its `solutions` are replayed before the lab can go live, exactly as for a package.

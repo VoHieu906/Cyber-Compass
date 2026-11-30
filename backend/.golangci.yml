@@ -24,13 +24,21 @@ linters:
     depguard:
       rules:
         platform:
-          files: ["**/internal/platform/**"]
+          files: ["**/internal/platform/**", "!$test"]
           deny:
             - pkg: cybercompass/internal/app
               desc: platform packages never import the composition root
             - pkg: cybercompass/internal/shared
               desc: platform packages never import domain data
+            - pkg: cybercompass/contracts
+              desc: platform packages never depend on domain data
             - pkg: cybercompass/internal/system
+              desc: platform packages never import a module
+            - pkg: cybercompass/internal/content
+              desc: platform packages never import a module
+            - pkg: cybercompass/internal/learning
+              desc: platform packages never import a module
+            - pkg: cybercompass/internal/assessment
               desc: platform packages never import a module
         shared:
           files: ["**/internal/shared/**"]
@@ -42,11 +50,54 @@ linters:
           deny:
             - pkg: cybercompass/internal/app
               desc: modules never import the composition root
+            - pkg: cybercompass/internal/content
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/learning
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/assessment
+              desc: modules never import each other (declare an interface in deps.go)
+        content:
+          files: ["**/internal/content/**"]
+          deny:
+            - pkg: cybercompass/internal/app
+              desc: modules never import the composition root
+            - pkg: cybercompass/internal/system
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/learning
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/assessment
+              desc: modules never import each other (declare an interface in deps.go)
+        learning:
+          files: ["**/internal/learning/**"]
+          deny:
+            - pkg: cybercompass/internal/app
+              desc: modules never import the composition root
+            - pkg: cybercompass/internal/system
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/content
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/assessment
+              desc: modules never import each other (declare an interface in deps.go)
+        assessment:
+          files: ["**/internal/assessment/**"]
+          deny:
+            - pkg: cybercompass/internal/app
+              desc: modules never import the composition root
+            - pkg: cybercompass/internal/system
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/content
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/learning
+              desc: modules never import each other (declare an interface in deps.go)
     errcheck:
       exclude-functions:
         # Closing a pool, a response body or a file we only read loses nothing worth handling.
         - (*database/sql.DB).Close
         - (io.ReadCloser).Close
+        - (*database/sql.Rows).Close
+        # Reports written to the terminal: a failed write has nowhere better to go.
+        - fmt.Fprintf
+        - fmt.Fprintln
     gosec:
       excludes:
         - G104 # unhandled errors: errcheck covers them
