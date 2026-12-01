@@ -60,3 +60,12 @@ DELETE FROM learning_goal_domains WHERE learning_goal_id = ?;
 
 -- name: AddGoalDomain :exec
 INSERT INTO learning_goal_domains (learning_goal_id, domain_id) VALUES (?, ?);
+
+-- name: LocaleByUser :one
+SELECT locale FROM user_profiles WHERE user_id = ?;
+
+-- name: AvatarPath :one
+SELECT avatar_path FROM user_profiles WHERE user_id = ?;
+
+-- name: SetAvatarPath :exec
+UPDATE user_profiles SET avatar_path = ?, updated_at = NOW() WHERE user_id = ?;

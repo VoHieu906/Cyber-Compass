@@ -1,0 +1,34 @@
+package app
+
+import (
+	"context"
+	"time"
+
+	"cybercompass/internal/platform/i18n"
+	"cybercompass/internal/platform/mail"
+	"cybercompass/internal/platform/queue"
+)
+
+// Mailer builds the mailer the configuration names (SMTP, SES or the log).
+func (a *App) Mailer(ctx context.Context) (mail.Mailer, error) {
+	return mail.New(ctx, a.Config.Mail, a.Logger)
+}
+
+// Worker is the queue worker with every job kind registered: the place where kinds meet their
+// handlers. Later phases add notifications and transfers here.
+func (a *App) Worker(m mail.Mailer) (*queue.Worker, error) {
+	tr, err := i18n.NewTranslator()
+	if err != nil {
+		return nil, err
+	}
+	renderer, err := mail.NewRenderer(tr)
+	if err != nil {
+		return nil, err
+	}
+	return &queue.Worker{
+		DB:       a.DB,
+		Logger:   a.Logger,
+		Handlers: map[string]queue.Handler{mail.JobKind: mail.Handler(renderer, m)},
+		Timeouts: map[string]time.Duration{mail.JobKind: 60 * time.Second},
+	}, nil
+}

@@ -1,6 +1,6 @@
 # Profile module contract (F8 Phase 2a): the signed-in user's own profile, preferences, learning
 # goal and password. Every route acts on the session's user; there is no id in any path. The
-# avatar joins in Phase 2b with storage and imaging.
+# avatar (F8 Phase 2b) is stored through platform/storage and platform/imaging.
 openapi: 3.0.3
 info:
   title: CyberCompass profile
@@ -21,6 +21,49 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/ProfileInput"
+      responses:
+        "200":
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                $ref: "../../api/common.yaml#/components/schemas/UserEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/me/avatar:
+    post:
+      operationId: uploadAvatar
+      tags: [profile]
+      summary: Upload an avatar
+      description: >
+        JPEG, PNG or WebP (no SVG: it can carry script), at most 2 MB, between 64 and 6000 px on
+        each side. It is decoded, cropped to a square and stored as a 256 px WebP under a random
+        name; the previous avatar is deleted. Refusals are issues on `avatar`: `required`,
+        `max_size`, `image`, `image_dimensions`.
+      x-rate-limit: uploads
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/AvatarInput"
+      responses:
+        "200":
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                $ref: "../../api/common.yaml#/components/schemas/UserEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+    delete:
+      operationId: removeAvatar
+      tags: [profile]
+      summary: Remove the avatar
+      security:
+        - sessionCookie: []
       responses:
         "200":
           description: The updated user.
@@ -108,6 +151,14 @@ paths:
           $ref: "../../api/common.yaml#/components/responses/Problem"
 components:
   schemas:
+    AvatarInput:
+      type: object
+      additionalProperties: false
+      required: [avatar]
+      properties:
+        avatar:
+          type: string
+          format: binary
     ProfileInput:
       type: object
       additionalProperties: false
@@ -115,10 +166,12 @@ components:
       properties:
         name:
           type: string
+          x-trim: true
           minLength: 1
           maxLength: 120
         phone:
           type: string
+          x-trim: true
           nullable: true
           maxLength: 32
           description: International format, 6 to 32 of digits, spaces, dashes, dots and parentheses, with an optional leading +.

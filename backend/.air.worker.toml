@@ -1,0 +1,23 @@
+# Development reload for the queue worker: rebuild and restart `worker` when Go, SQL, YAML or JSON
+# files change. A separate output path, so it never races the API's build in /tmp/air.
+root = "."
+tmp_dir = "/tmp/air-worker"
+
+[build]
+cmd = "go build -o /tmp/air-worker/cybercompass ./cmd/cybercompass"
+entrypoint = ["/tmp/air-worker/cybercompass", "worker"]
+include_ext = ["go", "sql", "yaml", "json", "tmpl"]
+exclude_dir = ["tmp", "testdata", "test", "tools", "storage", "resources", "docker"]
+exclude_regex = ['_test[.]go$']
+poll = true
+poll_interval = 2000
+delay = 500
+kill_delay = "120s"
+send_interrupt = true
+stop_on_error = true
+
+[log]
+time = false
+
+[misc]
+clean_on_exit = true

@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"runtime/debug"
 	"slices"
 	"strings"
@@ -80,21 +81,43 @@ func AccessLog(logger *slog.Logger) func(http.Handler) http.Handler {
 
 type clientIPKey struct{}
 
-// TrustProxy records the client address. Behind the ALB, the only peer that can reach a task
-// (D40), the client is the last X-Forwarded-For entry, the one the ALB appended; entries before it
-// are whatever the client sent and are never trusted (SECURITY_REVIEW S9). Without the header the
-// client is the peer itself.
-func TrustProxy(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ip := peerIP(r.RemoteAddr)
-		if xff := r.Header.Values("X-Forwarded-For"); len(xff) > 0 {
-			entries := strings.Split(xff[len(xff)-1], ",")
-			if last := strings.TrimSpace(entries[len(entries)-1]); net.ParseIP(last) != nil {
-				ip = last
+// TrustProxy records the client address. X-Forwarded-For is read only when the direct peer is one
+// of the trusted proxies (the ALB's CIDRs, TRUSTED_PROXIES). Then the client is the rightmost
+// entry that is not itself a trusted proxy: the one the nearest untrusted hop appended. Entries to
+// its left are whatever the client sent and are never used. From any other peer the header is
+// ignored and the client is the connection's address (SECURITY_REVIEW S9). An entry that is not an
+// address ends the walk and the peer is used.
+func TrustProxy(trusted []netip.Prefix) func(http.Handler) http.Handler {
+	isTrusted := func(a netip.Addr) bool {
+		for _, p := range trusted {
+			if p.Contains(a.Unmap()) {
+				return true
 			}
 		}
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), clientIPKey{}, ip)))
-	})
+		return false
+	}
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			ip := peerIP(r.RemoteAddr)
+			if peer, err := netip.ParseAddr(ip); err == nil && isTrusted(peer) {
+				var entries []string
+				for _, line := range r.Header.Values("X-Forwarded-For") {
+					entries = append(entries, strings.Split(line, ",")...)
+				}
+				for i := len(entries) - 1; i >= 0; i-- {
+					a, err := netip.ParseAddr(strings.TrimSpace(entries[i]))
+					if err != nil {
+						break
+					}
+					if !isTrusted(a) {
+						ip = a.Unmap().String()
+						break
+					}
+				}
+			}
+			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), clientIPKey{}, ip)))
+		})
+	}
 }
 
 // ClientIP is the address TrustProxy recorded, or the peer when it did not run.

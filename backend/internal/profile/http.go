@@ -4,6 +4,9 @@ package profile
 
 import (
 	"context"
+	"errors"
+	"io"
+	"net/http"
 
 	"github.com/go-chi/chi/v5"
 
@@ -58,6 +61,51 @@ func (h *Handler) UpdateProfile(ctx context.Context, req apigen.UpdateProfileReq
 	}
 	env, err := h.envelope(ctx, id)
 	return apigen.UpdateProfile200JSONResponse(env), err
+}
+
+func (h *Handler) UploadAvatar(ctx context.Context, req apigen.UploadAvatarRequestObject) (apigen.UploadAvatarResponseObject, error) {
+	id, err := me(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var data []byte
+	for {
+		part, err := req.Body.NextPart()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return nil, httpx.NewProblem(http.StatusBadRequest)
+		}
+		if part.FormName() != "avatar" {
+			continue
+		}
+		// One byte past the limit is enough to know the file is too big.
+		if data, err = io.ReadAll(io.LimitReader(part, AvatarMaxBytes+1)); err != nil {
+			return nil, httpx.NewProblem(http.StatusBadRequest)
+		}
+		break
+	}
+	if data == nil {
+		return nil, httpx.Validation(issue("avatar", "required", nil))
+	}
+	if err := h.svc.SetAvatar(ctx, id, data); err != nil {
+		return nil, err
+	}
+	env, err := h.envelope(ctx, id)
+	return apigen.UploadAvatar200JSONResponse(env), err
+}
+
+func (h *Handler) RemoveAvatar(ctx context.Context, _ apigen.RemoveAvatarRequestObject) (apigen.RemoveAvatarResponseObject, error) {
+	id, err := me(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.RemoveAvatar(ctx, id); err != nil {
+		return nil, err
+	}
+	env, err := h.envelope(ctx, id)
+	return apigen.RemoveAvatar200JSONResponse(env), err
 }
 
 func (h *Handler) UpdatePreferences(ctx context.Context, req apigen.UpdatePreferencesRequestObject) (apigen.UpdatePreferencesResponseObject, error) {

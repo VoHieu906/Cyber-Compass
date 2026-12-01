@@ -37,17 +37,18 @@ var BcryptCost = 12
 
 // Service holds the auth use cases.
 type Service struct {
-	db       *sql.DB
-	q        *store.Queries
-	cfg      config.Session
-	profiles Profiles
-	throttle Throttle
-	dummy    []byte // a hash compared against when the email is unknown, so timing does not tell
+	db          *sql.DB
+	q           *store.Queries
+	cfg         config.Session
+	profiles    Profiles
+	throttle    Throttle
+	frontendURL string
+	dummy       []byte // a hash compared against when the email is unknown, so timing does not tell
 }
 
 // New builds the service.
-func New(db *sql.DB, cfg config.Session, profiles Profiles, throttle Throttle) *Service {
-	s := &Service{db: db, q: store.New(db), cfg: cfg, profiles: profiles, throttle: throttle}
+func New(db *sql.DB, cfg config.Session, profiles Profiles, throttle Throttle, reset ResetConfig) *Service {
+	s := &Service{db: db, q: store.New(db), cfg: cfg, profiles: profiles, throttle: throttle, frontendURL: strings.TrimRight(reset.FrontendURL, "/")}
 	s.dummy, _ = bcrypt.GenerateFromPassword([]byte("not a real password"), BcryptCost)
 	return s
 }
@@ -440,6 +441,8 @@ func message(code string, params map[string]any) string {
 		return fmt.Sprintf("Too many login attempts. Try again in %v seconds.", params["seconds"])
 	case "suspended":
 		return "This account is suspended."
+	case "invalid_reset_token":
+		return "This password reset link is not valid or has expired."
 	case "current_password":
 		return "The current password is not correct."
 	case "different":

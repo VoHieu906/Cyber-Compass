@@ -843,7 +843,7 @@ Owner request (2026-11-26): manage labs in the admin console, add lab types that
 
 **Follow-ups (not scheduled):** `access-policy` (IAM and permissions, the firewall pattern in a new domain), `threat-model` (STRIDE on a given architecture), then `log-query`. Code review and packet capture come as `evidence-review` variants, not engines.
 
-### F8: Backend migration to Go (in progress, D82 to D89; Phases 0, 1 and 2a done)
+### F8: Backend migration to Go (in progress, D82 to D89; Phases 0, 1, 2a and 2b done)
 
 Owner request (2026-11-29): rewrite the backend in Go, replacing `backend/` on `main`, with the Laravel version kept on `main-php` (worktree `../Cyber-Compass-php`) as the reference and fallback. The plan, its impact check, the API changes and the 13 phases are in [go-migration-plan.md](migration/go-migration-plan.md) (revision 2, approved with the owner's decisions in its §J). Commits: `type(scope): summary (F8 Phase n)`, one per phase, each phase stopped for the owner's review.
 
@@ -902,6 +902,22 @@ Owner request (2026-11-29): rewrite the backend in Go, replacing `backend/` on `
 **Independent review (2026-11-30), no critical findings; fixed before the commit:** the login attempt is now counted before the password is compared (parallel guesses could all slip under the five-failure limit); the lockout key uses the SHA-256 of the email (a 200-character email overflowed the 191-character key column and answered 500); `db:seed` refuses production and ends the sessions of a reset demo account. Noted, not fixed: pruning expired sessions and ended windows waits for the Phase 6 scheduler; name and phone are trimmed after the length check, where Laravel trims first.
 
 **Deploy notes (Phase 2a):** not deployable yet (D72 exception). New variables `SESSION_LIFETIME`, `SESSION_REMEMBER_DAYS`, `SESSION_DOMAIN`, `SESSION_SECURE_COOKIE`, `INTERNAL_API_TOKEN`, `DEMO_USER_PASSWORD`, `DEMO_ADMIN_PASSWORD` are in `.env.example`; the production example lists the session ones and the internal token. The production preflight check of the cookie flags arrives in Phase 12.
+
+#### Phase 2b: Queue, mail, storage, images, password reset, avatar ✅ (2026-11-30)
+
+- **Before it:** Phase 2a pushed. CI failed once, on the end-to-end job: Playwright waited for the home page, which needs the catalog API not yet ported (a 500). It now waits for `/login` (fix pushed, run 46423624393 green). Then the two owner fixes below.
+- **Owner fix, the client address:** `TRUSTED_PROXIES`; `X-Forwarded-For` is read only from a trusted peer, and then the rightmost entry that is not trusted is the client; documented in `.env.example`, the production example, DEPLOYMENT_AWS.md and the API task template (`ALB_SUBNET_CIDRS`). Tests: a 13-case table for the middleware, plus two router tests (a rotating forged header cannot escape the lockout; the right entry is picked behind a trusted proxy and an untrusted peer cannot choose its address).
+- **Owner fix, trim first:** `x-trim: true` in the spec; `ValidateRequests` trims those properties before validating. `TestTextIsTrimmedBeforeLengthAndFormatChecks`: padded names (120), phones (32) and emails (255) at their limits pass, one over fails.
+- **Queue:** `platform/queue` (transactional `Enqueue`, `SKIP LOCKED` claims with a lease, backoff, `failed_jobs`, panics and timeouts, concurrency, graceful shutdown with a grace), `cybercompass worker`, the compose `worker`.
+- **Mail and language:** `platform/mail` (SMTP, SES v2, log; embedded templates; the `mail.send` job), `platform/i18n` `Translator` with embedded en and vi strings and a key and placeholder parity test.
+- **Password reset:** forgot (always 202, one link a minute, SHA-256 token, 60 minutes, queued in the same transaction, in the saved language) and reset (single-use link, one answer for every bad link, every session ended); `AdminReset` for Phase 9.
+- **Storage, images, avatar:** `storage.S3` and `UPLOADS_DISK=s3`; `imaging.Inspect` and `SquareWebP`; `POST` and `DELETE /me/avatar` (2 MB, JPEG, PNG or WebP, 64 to 6000 px, square 256 px WebP under a random name; only pixels survive: a payload appended to a PNG does not reach the stored file); `/storage/*` serves the local disk outside production.
+- **Frontend:** E13 wording for the avatar issues; the forgot and reset forms word issues (`invalid_reset_token`); `e2e/support/mailpit.ts`.
+- **Verification:** Go 180 passing tests and subtests in 25 packages, 0 failing; golangci-lint 0 issues; generated code current. The S3 disk was also run against a real S3-compatible server (SeaweedFS): put with no ACL, anonymous read with the immutable cache header, delete. A reset mail went through the real worker to Mailpit in Vietnamese. Frontend: tsc and ESLint clean, Vitest 655 passing. Playwright (Edge): `auth.spec.ts:17`, `account.spec.ts`, `password-reset.spec.ts`, `uploads.spec.ts`, 9 passed.
+- **Independent review (2026-11-30), no critical findings; fixed before the commit:** a job whose worker died on its last attempt was claimed for ever (now failed); queue error text could be cut inside a character; a body with trailing garbage after its object was repaired by the trim step and passed validation; an SMTP send could outlive its job and be sent twice; avatar decoding is bounded to three at once; the DEPLOYMENT_AWS notes now say plainly that the worker and release ECS templates still describe Laravel until Phase 12. Noted, not fixed: see plan J.4.
+- **Not verified:** SES against AWS (only the request it builds, with a fake client) and S3 against AWS itself; both are first-deployment checks.
+- **Found and fixed:** a heredoc again turned `\r\n` into real line breaks in a Go string (wrap64); the register limit (10 an hour per address) makes repeated local Playwright runs fail with 429, so clear `rate_limits` in the development database between runs, never loosen the limit.
+
 
 ## Deferred until first deployment
 

@@ -35,7 +35,10 @@ func (a *App) SeedDemoUsers(ctx context.Context, w io.Writer) error {
 	if a.Config.IsProduction() {
 		return errors.New("the demo accounts are never created in production")
 	}
-	svc := a.Services()
+	svc, err := a.Services()
+	if err != nil {
+		return err
+	}
 	for _, d := range []struct{ email, name, role, password, env string }{
 		{"demo@cybercompass.test", "Demo Learner", "learner", a.Config.DemoUserPassword, "DEMO_USER_PASSWORD"},
 		{"admin@cybercompass.test", "Demo Admin", "admin", a.Config.DemoAdminPassword, "DEMO_ADMIN_PASSWORD"},
@@ -60,7 +63,11 @@ func (a *App) SeedDemoUsers(ctx context.Context, w io.Writer) error {
 // every admin is lost. It never creates accounts or touches passwords. The audit entry
 // (user.promoted_from_cli) joins in Phase 9 with the audit log.
 func (a *App) MakeAdmin(ctx context.Context, email string, w io.Writer) error {
-	changed, err := a.Services().Auth.Promote(ctx, email)
+	svc, err := a.Services()
+	if err != nil {
+		return err
+	}
+	changed, err := svc.Auth.Promote(ctx, email)
 	var problem *httpx.Problem
 	switch {
 	case errors.As(err, &problem) && problem.Status == http.StatusNotFound:
@@ -82,7 +89,10 @@ func (a *App) E2EUsers(ctx context.Context, learners, admins int, purge bool, w 
 	if a.Config.Env != config.EnvLocal && a.Config.Env != config.EnvTesting {
 		return errors.New("cybercompass:e2e-users runs only in local and testing environments")
 	}
-	svc := a.Services()
+	svc, err := a.Services()
+	if err != nil {
+		return err
+	}
 	if purge {
 		ids, err := svc.Auth.Throwaway(ctx, E2EPrefix+"%@"+E2EDomain)
 		if err != nil {

@@ -6,6 +6,7 @@ import (
 
 	"cybercompass/internal/auth"
 	"cybercompass/internal/platform/ratelimit"
+	"cybercompass/internal/platform/storage"
 	"cybercompass/internal/profile"
 )
 
@@ -19,17 +20,30 @@ type Services struct {
 }
 
 // Services wires the modules over the app's database.
-func (a *App) Services() *Services {
+func (a *App) Services() (*Services, error) {
+	disk, err := a.Disk(context.Background())
+	if err != nil {
+		return nil, err
+	}
 	window := ratelimit.Window{DB: a.DB}
 	accounts := &accountsForProfile{}
-	prof := profile.New(a.DB, accounts)
-	au := auth.New(a.DB, a.Config.Session, prof, window)
+	prof := profile.New(a.DB, accounts, disk)
+	au := auth.New(a.DB, a.Config.Session, prof, window, auth.ResetConfig{FrontendURL: a.Config.FrontendURL})
 	accounts.svc = au
 	return &Services{
 		Auth:    au,
 		Profile: prof,
 		Limits:  &ratelimit.Limiters{Memory: ratelimit.NewMemory(), Window: window, InternalToken: a.Config.InternalAPIToken},
+	}, nil
+}
+
+// Disk is the uploads disk: a local directory served under /storage in development, or the S3
+// bucket (UPLOADS_DISK=s3). Content images and avatars are stored through it.
+func (a *App) Disk(ctx context.Context) (storage.Disk, error) {
+	if a.Config.UploadsDisk == "s3" {
+		return storage.NewS3(ctx, a.Config.S3)
 	}
+	return storage.Local{Root: a.Config.UploadsRoot, BaseURL: a.Config.URL + "/storage"}, nil
 }
 
 // accountsForProfile implements profile.Accounts over the auth module.

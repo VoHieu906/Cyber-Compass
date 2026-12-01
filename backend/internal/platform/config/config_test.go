@@ -73,3 +73,25 @@ func TestSessionSettings(t *testing.T) {
 		t.Error("a zero lifetime is refused")
 	}
 }
+
+func TestTrustedProxies(t *testing.T) {
+	c, err := Load(func(k string) string {
+		return map[string]string{"TRUSTED_PROXIES": "10.0.1.7/16, 192.0.2.5 ,fd00::/8"}[k]
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, p := range c.TrustedProxies {
+		got = append(got, p.String())
+	}
+	if want := "10.0.0.0/16 192.0.2.5/32 fd00::/8"; strings.Join(got, " ") != want {
+		t.Fatalf("got %v, want %s (masked, a bare address is one host)", got, want)
+	}
+	if _, err := Load(func(k string) string { return map[string]string{"TRUSTED_PROXIES": "10.0.0.0/33"}[k] }); err == nil {
+		t.Error("a bad CIDR is refused")
+	}
+	if none, _ := Load(func(string) string { return "" }); len(none.TrustedProxies) != 0 {
+		t.Error("nothing is trusted by default")
+	}
+}

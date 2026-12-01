@@ -6,7 +6,7 @@ tmp_dir = "/tmp/air"
 [build]
 cmd = "go build -o /tmp/air/cybercompass ./cmd/cybercompass"
 entrypoint = ["/tmp/air/cybercompass", "serve"]
-include_ext = ["go", "sql", "yaml", "json"]
+include_ext = ["go", "sql", "yaml", "json", "tmpl"]
 # Folders that never change the binary: test code, tools, uploads, guides.
 exclude_dir = ["tmp", "testdata", "test", "tools", "storage", "resources", "docker"]
 exclude_regex = ['_test[.]go$']

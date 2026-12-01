@@ -26,6 +26,17 @@ func (q *Queries) AddGoalDomain(ctx context.Context, arg AddGoalDomainParams) er
 	return err
 }
 
+const avatarPath = `-- name: AvatarPath :one
+SELECT avatar_path FROM user_profiles WHERE user_id = ?
+`
+
+func (q *Queries) AvatarPath(ctx context.Context, userID uint64) (sql.NullString, error) {
+	row := q.db.QueryRowContext(ctx, avatarPath, userID)
+	var avatar_path sql.NullString
+	err := row.Scan(&avatar_path)
+	return avatar_path, err
+}
+
 const clearGoalDomains = `-- name: ClearGoalDomains :exec
 DELETE FROM learning_goal_domains WHERE learning_goal_id = ?
 `
@@ -180,6 +191,17 @@ func (q *Queries) InsertProfile(ctx context.Context, arg InsertProfileParams) er
 	return err
 }
 
+const localeByUser = `-- name: LocaleByUser :one
+SELECT locale FROM user_profiles WHERE user_id = ?
+`
+
+func (q *Queries) LocaleByUser(ctx context.Context, userID uint64) (UserProfilesLocale, error) {
+	row := q.db.QueryRowContext(ctx, localeByUser, userID)
+	var locale UserProfilesLocale
+	err := row.Scan(&locale)
+	return locale, err
+}
+
 const profileByUser = `-- name: ProfileByUser :one
 SELECT avatar_path, phone, date_of_birth, education_level, locale, theme, timezone, compass_enabled, COALESCE(shortcuts, JSON_OBJECT()) AS shortcuts
 FROM user_profiles WHERE user_id = ?
@@ -223,6 +245,20 @@ func (q *Queries) PublishedCareerID(ctx context.Context, slug string) (uint64, e
 	var id uint64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const setAvatarPath = `-- name: SetAvatarPath :exec
+UPDATE user_profiles SET avatar_path = ?, updated_at = NOW() WHERE user_id = ?
+`
+
+type SetAvatarPathParams struct {
+	AvatarPath sql.NullString
+	UserID     uint64
+}
+
+func (q *Queries) SetAvatarPath(ctx context.Context, arg SetAvatarPathParams) error {
+	_, err := q.db.ExecContext(ctx, setAvatarPath, arg.AvatarPath, arg.UserID)
+	return err
 }
 
 const updateGoal = `-- name: UpdateGoal :exec

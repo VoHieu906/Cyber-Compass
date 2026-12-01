@@ -8,3 +8,6 @@
 # the roadmap (Phase 5), so only its wrong-password test runs until then; account.spec.ts is new.
 e2e/auth.spec.ts:17
 e2e/account.spec.ts
+# Phase 2b: the reset email through the worker and Mailpit, and the avatar upload.
+e2e/password-reset.spec.ts
+e2e/uploads.spec.ts

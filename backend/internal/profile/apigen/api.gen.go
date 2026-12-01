@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"mime/multipart"
 	"net/http"
 
 	externalRef0 "cybercompass/internal/platform/httpx/apicommon"
@@ -101,6 +102,11 @@ func (e ProfileInputEducationLevel) Valid() bool {
 	}
 }
 
+// AvatarInput defines model for AvatarInput.
+type AvatarInput struct {
+	Avatar openapi_types.File `json:"avatar"`
+}
+
 // LearningGoalInput defines model for LearningGoalInput.
 type LearningGoalInput struct {
 	// Career Slug of a published career.
@@ -153,6 +159,9 @@ type ProfileInput struct {
 // ProfileInputEducationLevel defines model for ProfileInput.EducationLevel.
 type ProfileInputEducationLevel string
 
+// UploadAvatarMultipartRequestBody defines body for UploadAvatar for multipart/form-data ContentType.
+type UploadAvatarMultipartRequestBody = AvatarInput
+
 // UpdateLearningGoalJSONRequestBody defines body for UpdateLearningGoal for application/json ContentType.
 type UpdateLearningGoalJSONRequestBody = LearningGoalInput
 
@@ -167,6 +176,12 @@ type UpdateProfileJSONRequestBody = ProfileInput
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// RemoveAvatar Remove the avatar
+	// (DELETE /api/v1/me/avatar)
+	RemoveAvatar(w http.ResponseWriter, r *http.Request)
+	// UploadAvatar Upload an avatar
+	// (POST /api/v1/me/avatar)
+	UploadAvatar(w http.ResponseWriter, r *http.Request)
 	// UpdateLearningGoal Set my learning goal
 	// (PUT /api/v1/me/learning-goal)
 	UpdateLearningGoal(w http.ResponseWriter, r *http.Request)
@@ -183,6 +198,18 @@ type ServerInterface interface {
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
 type Unimplemented struct{}
+
+// RemoveAvatar Remove the avatar
+// (DELETE /api/v1/me/avatar)
+func (_ Unimplemented) RemoveAvatar(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UploadAvatar Upload an avatar
+// (POST /api/v1/me/avatar)
+func (_ Unimplemented) UploadAvatar(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
 
 // UpdateLearningGoal Set my learning goal
 // (PUT /api/v1/me/learning-goal)
@@ -216,6 +243,34 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// RemoveAvatar operation middleware
+func (siw *ServerInterfaceWrapper) RemoveAvatar(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveAvatar(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UploadAvatar operation middleware
+func (siw *ServerInterfaceWrapper) UploadAvatar(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UploadAvatar(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // UpdateLearningGoal operation middleware
 func (siw *ServerInterfaceWrapper) UpdateLearningGoal(w http.ResponseWriter, r *http.Request) {
@@ -391,6 +446,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Patch(options.BaseURL+"/api/v1/me/profile", wrapper.UpdateProfile)
 	})
 	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/api/v1/me/avatar", wrapper.RemoveAvatar)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/me/avatar", wrapper.UploadAvatar)
+	})
+	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/api/v1/me/preferences", wrapper.UpdatePreferences)
 	})
 	r.Group(func(r chi.Router) {
@@ -401,6 +462,83 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 
 	return r
+}
+
+type RemoveAvatarRequestObject struct {
+}
+
+type RemoveAvatarResponseObject interface {
+	VisitRemoveAvatarResponse(w http.ResponseWriter) error
+}
+
+type RemoveAvatar200JSONResponse externalRef0.UserEnvelope
+
+func (response RemoveAvatar200JSONResponse) VisitRemoveAvatarResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveAvatardefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response RemoveAvatardefaultApplicationProblemPlusJSONResponse) VisitRemoveAvatarResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadAvatarRequestObject struct {
+	Body *multipart.Reader
+}
+
+type UploadAvatarResponseObject interface {
+	VisitUploadAvatarResponse(w http.ResponseWriter) error
+}
+
+type UploadAvatar200JSONResponse externalRef0.UserEnvelope
+
+func (response UploadAvatar200JSONResponse) VisitUploadAvatarResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadAvatardefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response UploadAvatardefaultApplicationProblemPlusJSONResponse) VisitUploadAvatarResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type UpdateLearningGoalRequestObject struct {
@@ -569,6 +707,12 @@ func (response UpdateProfiledefaultApplicationProblemPlusJSONResponse) VisitUpda
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// RemoveAvatar Remove the avatar
+	// (DELETE /api/v1/me/avatar)
+	RemoveAvatar(ctx context.Context, request RemoveAvatarRequestObject) (RemoveAvatarResponseObject, error)
+	// UploadAvatar Upload an avatar
+	// (POST /api/v1/me/avatar)
+	UploadAvatar(ctx context.Context, request UploadAvatarRequestObject) (UploadAvatarResponseObject, error)
 	// UpdateLearningGoal Set my learning goal
 	// (PUT /api/v1/me/learning-goal)
 	UpdateLearningGoal(ctx context.Context, request UpdateLearningGoalRequestObject) (UpdateLearningGoalResponseObject, error)
@@ -623,6 +767,61 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// RemoveAvatar operation middleware
+func (sh *strictHandler) RemoveAvatar(w http.ResponseWriter, r *http.Request) {
+	var request RemoveAvatarRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveAvatar(ctx, request.(RemoveAvatarRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveAvatar")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveAvatarResponseObject); ok {
+		if err := validResponse.VisitRemoveAvatarResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UploadAvatar operation middleware
+func (sh *strictHandler) UploadAvatar(w http.ResponseWriter, r *http.Request) {
+	var request UploadAvatarRequestObject
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UploadAvatar(ctx, request.(UploadAvatarRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UploadAvatar")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UploadAvatarResponseObject); ok {
+		if err := validResponse.VisitUploadAvatarResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // UpdateLearningGoal operation middleware

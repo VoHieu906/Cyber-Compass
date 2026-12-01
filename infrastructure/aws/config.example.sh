@@ -24,6 +24,7 @@ export LOG_RETENTION_DAYS=14
 export HOSTED_ZONE_ID=                           # from step 2
 export VPC_ID=                                   # from step 4 (the default VPC)
 export PUBLIC_SUBNETS=                           # from step 4, comma separated, two or more AZs
+export ALB_SUBNET_CIDRS=                         # from step 4: the CIDR blocks of those subnets, comma separated (TRUSTED_PROXIES)
 export PRIVATE_SUBNETS=                          # from step 4, the two RDS subnets
 export SG_ALB=                                   # from step 4
 export SG_TASKS=                                 # from step 4

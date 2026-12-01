@@ -7,6 +7,9 @@ import { expect, signIn, test } from "./support/test";
  * production stack) and comes back as an image the browser can load under the CSP. The photo is
  * removed at the end, so the run leaves no file behind.
  */
+// The dashboard behind the sign-in belongs to a later phase of the Go migration: its reads may 404.
+test.use({ allowedConsole: /status of 404/ });
+
 test("an avatar uploads, displays from the uploads origin and is removed", async ({ page }) => {
   await signIn(page, account("uploads"));
   await page.goto("/settings/profile");

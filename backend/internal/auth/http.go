@@ -78,6 +78,25 @@ func (h *Handler) Logout(ctx context.Context, _ apigen.LogoutRequestObject) (api
 	return apigen.Logout204Response{Headers: apigen.Logout204ResponseHeaders{SetCookie: new(pauth.ClearCookieHeader(h.cfg))}}, nil
 }
 
+func (h *Handler) ForgotPassword(ctx context.Context, req apigen.ForgotPasswordRequestObject) (apigen.ForgotPasswordResponseObject, error) {
+	if err := h.svc.RequestReset(ctx, req.Body.Email); err != nil {
+		return nil, err
+	}
+	return apigen.ForgotPassword202JSONResponse{Data: struct {
+		Message string `json:"message"`
+	}{Message: "If an account exists for that email, a reset link is on its way."}}, nil
+}
+
+func (h *Handler) ResetPassword(ctx context.Context, req apigen.ResetPasswordRequestObject) (apigen.ResetPasswordResponseObject, error) {
+	b := req.Body
+	if err := h.svc.ResetPassword(ctx, b.Token, b.Email, b.Password, b.PasswordConfirmation); err != nil {
+		return nil, err
+	}
+	return apigen.ResetPassword200JSONResponse{Data: struct {
+		Message string `json:"message"`
+	}{Message: "Your password has been reset."}}, nil
+}
+
 func (h *Handler) GetMe(ctx context.Context, _ apigen.GetMeRequestObject) (apigen.GetMeResponseObject, error) {
 	p, ok := pauth.From(ctx)
 	if !ok {

@@ -2416,7 +2416,11 @@
       "different": "Choose a password different from the current one.",
       "timezone": "This is not a timezone name.",
       "exists": "This choice is not available.",
-      "date_range": "Choose a date after 1 January 1900 and before today."
+      "date_range": "Choose a date after 1 January 1900 and before today.",
+      "max_size": "The file is larger than {max_kb} KB.",
+      "image": "Use a JPEG, PNG or WebP image.",
+      "image_dimensions": "The image must be between {min} and {max} pixels on each side.",
+      "invalid_reset_token": "This password reset link is not valid or has expired. Request a new one."
     }
   }
 }

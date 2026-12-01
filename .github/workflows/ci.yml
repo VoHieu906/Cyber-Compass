@@ -103,7 +103,7 @@ jobs:
         run: ./.github/scripts/prepare-stack.sh
       - name: Start MySQL, Mailpit and the API
         if: steps.specs.outputs.list != ''
-        run: ./.github/scripts/start-stack.sh mailpit api
+        run: ./.github/scripts/start-stack.sh mailpit api worker
       - name: Install frontend dependencies
         if: steps.specs.outputs.list != ''
         working-directory: frontend

@@ -2416,7 +2416,11 @@
       "different": "Hãy chọn mật khẩu khác với mật khẩu hiện tại.",
       "timezone": "Đây không phải là tên múi giờ.",
       "exists": "Lựa chọn này không khả dụng.",
-      "date_range": "Hãy chọn ngày sau 1/1/1900 và trước hôm nay."
+      "date_range": "Hãy chọn ngày sau 1/1/1900 và trước hôm nay.",
+      "max_size": "Tệp lớn hơn {max_kb} KB.",
+      "image": "Hãy dùng ảnh JPEG, PNG hoặc WebP.",
+      "image_dimensions": "Ảnh phải có mỗi cạnh từ {min} đến {max} điểm ảnh.",
+      "invalid_reset_token": "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Hãy yêu cầu liên kết mới."
     }
   }
 }

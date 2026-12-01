@@ -51,7 +51,10 @@ func TestExportRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc := a.Content()
+	svc, err := a.Content(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
 	exported := 0
 	for name := range tree {
 		dir, file := path.Split(name)

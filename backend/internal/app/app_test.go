@@ -160,6 +160,7 @@ func TestOperationsDeclareAccessOnPurpose(t *testing.T) {
 	public := map[string]bool{
 		"GET /up": true, "GET /api/v1/health": true,
 		"POST /api/v1/auth/register": true, "POST /api/v1/auth/login": true,
+		"POST /api/v1/auth/forgot-password": true, "POST /api/v1/auth/reset-password": true,
 	}
 	for path, item := range doc.Paths.Map() {
 		for method, op := range item.Operations() {

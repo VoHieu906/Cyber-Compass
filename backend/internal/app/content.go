@@ -10,13 +10,15 @@ import (
 	"cybercompass/internal/assessment"
 	"cybercompass/internal/content"
 	"cybercompass/internal/learning"
-	"cybercompass/internal/platform/storage"
 )
 
 // Content builds the content module over the app's database and uploads disk.
-func (a *App) Content() *content.Service {
-	disk := storage.Local{Root: a.Config.UploadsRoot, BaseURL: a.Config.URL + "/storage"}
-	return content.New(a.DB, a.Config.ContentScripted3D, disk)
+func (a *App) Content(ctx context.Context) (*content.Service, error) {
+	disk, err := a.Disk(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return content.New(a.DB, a.Config.ContentScripted3D, disk), nil
 }
 
 // ImportContent loads every content file in the order the Laravel ContentSeeder did: the
@@ -24,7 +26,10 @@ func (a *App) Content() *content.Service {
 // sections, then the assessment bank. Labs join in F8 Phase 8. Each step is one transaction and
 // writes nothing when its files have a problem. force overwrites what was edited in the admin.
 func (a *App) ImportContent(ctx context.Context, fsys fs.FS, force bool, w io.Writer) error {
-	svc := a.Content()
+	svc, err := a.Content(ctx)
+	if err != nil {
+		return err
+	}
 	report, err := svc.Import(ctx, fsys, force)
 	if err != nil {
 		return err

@@ -41,6 +41,34 @@
       }
     },
     "schemas": {
+      "AvatarInput": {
+        "additionalProperties": false,
+        "properties": {
+          "avatar": {
+            "format": "binary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "avatar"
+        ],
+        "type": "object"
+      },
+      "ForgotPasswordInput": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string",
+            "x-trim": true
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "type": "object"
+      },
       "Health": {
         "additionalProperties": false,
         "properties": {
@@ -191,7 +219,8 @@
           "email": {
             "maxLength": 255,
             "minLength": 1,
-            "type": "string"
+            "type": "string",
+            "x-trim": true
           },
           "password": {
             "maxLength": 128,
@@ -206,6 +235,28 @@
         "required": [
           "email",
           "password"
+        ],
+        "type": "object"
+      },
+      "MessageEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "message": {
+                "description": "English text for logs and tools; the app words its own.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "message"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "data"
         ],
         "type": "object"
       },
@@ -354,13 +405,15 @@
           "name": {
             "maxLength": 120,
             "minLength": 1,
-            "type": "string"
+            "type": "string",
+            "x-trim": true
           },
           "phone": {
             "description": "International format, 6 to 32 of digits, spaces, dashes, dots and parentheses, with an optional leading +.",
             "maxLength": 32,
             "nullable": true,
-            "type": "string"
+            "type": "string",
+            "x-trim": true
           }
         },
         "required": [
@@ -374,12 +427,14 @@
           "email": {
             "maxLength": 255,
             "minLength": 1,
-            "type": "string"
+            "type": "string",
+            "x-trim": true
           },
           "name": {
             "maxLength": 120,
             "minLength": 1,
-            "type": "string"
+            "type": "string",
+            "x-trim": true
           },
           "password": {
             "description": "At least a letter and a number; at most 72 bytes (bcrypt ignores the rest).",
@@ -394,6 +449,38 @@
         },
         "required": [
           "name",
+          "email",
+          "password",
+          "password_confirmation"
+        ],
+        "type": "object"
+      },
+      "ResetPasswordInput": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string",
+            "x-trim": true
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 8,
+            "type": "string"
+          },
+          "password_confirmation": {
+            "maxLength": 128,
+            "type": "string"
+          },
+          "token": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
           "email",
           "password",
           "password_confirmation"
@@ -607,6 +694,42 @@
   },
   "openapi": "3.0.3",
   "paths": {
+    "/api/v1/auth/forgot-password": {
+      "post": {
+        "description": "Always answers 202, whether or not the email has an account, so the endpoint cannot be used to find registered addresses. The link is emailed by a queued job, in the language the account saved; it expires after 60 minutes, and at most one link a minute is sent per account.\n",
+        "operationId": "forgotPassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageEnvelope"
+                }
+              }
+            },
+            "description": "Accepted; a link is on its way if the account exists."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "Ask for a password reset link",
+        "tags": [
+          "auth"
+        ],
+        "x-rate-limit": "password"
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "description": "Starts a session (sets the session cookie). Five failed attempts per email and address lock that pair for a minute (429 with issue `throttled` on `email`). Wrong credentials are 422 `invalid_credentials`; a suspended account is told so only after the correct password (422 `suspended`).\n",
@@ -717,6 +840,42 @@
         "x-rate-limit": "register"
       }
     },
+    "/api/v1/auth/reset-password": {
+      "post": {
+        "description": "Uses the token and email of the emailed link. Ends every session of the account (J5). An unknown email, a wrong token and an expired link all answer 422 with issue `invalid_reset_token` on `email`.\n",
+        "operationId": "resetPassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageEnvelope"
+                }
+              }
+            },
+            "description": "The password was changed; the learner signs in again."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "Set a new password with an emailed token",
+        "tags": [
+          "auth"
+        ],
+        "x-rate-limit": "password"
+      }
+    },
     "/api/v1/health": {
       "get": {
         "description": "Reports the API's status, whether the database answers and the deployed version. Always 200 while the API is up; `status` is `degraded` when the database is down.\n",
@@ -778,6 +937,74 @@
         "tags": [
           "auth"
         ]
+      }
+    },
+    "/api/v1/me/avatar": {
+      "delete": {
+        "operationId": "removeAvatar",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEnvelope"
+                }
+              }
+            },
+            "description": "The updated user."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Remove the avatar",
+        "tags": [
+          "profile"
+        ]
+      },
+      "post": {
+        "description": "JPEG, PNG or WebP (no SVG: it can carry script), at most 2 MB, between 64 and 6000 px on each side. It is decoded, cropped to a square and stored as a 256 px WebP under a random name; the previous avatar is deleted. Refusals are issues on `avatar`: `required`, `max_size`, `image`, `image_dimensions`.\n",
+        "operationId": "uploadAvatar",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/AvatarInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEnvelope"
+                }
+              }
+            },
+            "description": "The updated user."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Upload an avatar",
+        "tags": [
+          "profile"
+        ],
+        "x-rate-limit": "uploads"
       }
     },
     "/api/v1/me/learning-goal": {

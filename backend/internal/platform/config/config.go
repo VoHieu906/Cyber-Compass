@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
@@ -30,9 +31,16 @@ type Config struct {
 
 	HTTPAddr string // HTTP_ADDR
 
+	// TrustedProxies are the CIDRs (or addresses) of the load balancer: X-Forwarded-For is read
+	// only from a peer inside them (TRUSTED_PROXIES). Empty trusts no header.
+	TrustedProxies []netip.Prefix
+
 	UploadsDisk       string // UPLOADS_DISK: "public" (a local directory) or "s3" (from F8 Phase 2b)
 	UploadsRoot       string // UPLOADS_ROOT: the local directory of the public disk
 	ContentScripted3D bool   // CONTENT_SCRIPTED_3D: false refuses new script-3d blocks
+
+	Mail Mail
+	S3   S3
 
 	InternalAPIToken string // INTERNAL_API_TOKEN: lets the Next.js server's public reads skip the per-address limit
 	Session          Session
@@ -45,6 +53,28 @@ type Config struct {
 
 	LogLevel  slog.Level // LOG_LEVEL: debug, info, warn, error
 	LogFormat string     // LOG_FORMAT: json or text
+}
+
+// Mail chooses how email leaves the server (F8 Phase 2b). Mail is always sent from a queued job.
+type Mail struct {
+	Mailer      string // MAIL_MAILER: smtp (Mailpit locally), ses (production) or log
+	Host        string // MAIL_HOST
+	Port        int    // MAIL_PORT
+	Username    string // MAIL_USERNAME
+	Password    string // MAIL_PASSWORD
+	FromAddress string // MAIL_FROM_ADDRESS
+	FromName    string // MAIL_FROM_NAME
+	Region      string // AWS_DEFAULT_REGION, for ses
+}
+
+// S3 locates the uploads bucket when UPLOADS_DISK=s3. Credentials come from the AWS default chain
+// (the task role in production, AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY for a local S3).
+type S3 struct {
+	Bucket    string // AWS_BUCKET
+	Region    string // AWS_DEFAULT_REGION
+	Endpoint  string // AWS_ENDPOINT: a local S3 such as SeaweedFS; empty for AWS
+	PathStyle bool   // AWS_USE_PATH_STYLE_ENDPOINT
+	PublicURL string // AWS_URL: where browsers load files from (CloudFront); empty derives it from the bucket
 }
 
 // Session is the opaque session cookie (D.1).
@@ -76,6 +106,23 @@ func Load(getenv func(string) string) (Config, error) {
 		UploadsDisk:       r.str("UPLOADS_DISK", "public"),
 		UploadsRoot:       r.str("UPLOADS_ROOT", "storage/public"),
 		ContentScripted3D: r.bool("CONTENT_SCRIPTED_3D", true),
+		Mail: Mail{
+			Mailer:      r.str("MAIL_MAILER", "smtp"),
+			Host:        r.nullable("MAIL_HOST", "127.0.0.1"),
+			Port:        r.int("MAIL_PORT", 1025),
+			Username:    r.nullable("MAIL_USERNAME", ""),
+			Password:    r.nullable("MAIL_PASSWORD", ""),
+			FromAddress: r.nullable("MAIL_FROM_ADDRESS", "no-reply@cybercompass.test"),
+			FromName:    r.nullable("MAIL_FROM_NAME", "CyberCompass"),
+			Region:      r.str("AWS_DEFAULT_REGION", "ap-southeast-1"),
+		},
+		S3: S3{
+			Bucket:    r.str("AWS_BUCKET", ""),
+			Region:    r.str("AWS_DEFAULT_REGION", "ap-southeast-1"),
+			Endpoint:  strings.TrimRight(r.str("AWS_ENDPOINT", ""), "/"),
+			PathStyle: r.bool("AWS_USE_PATH_STYLE_ENDPOINT", false),
+			PublicURL: strings.TrimRight(r.str("AWS_URL", ""), "/"),
+		},
 		InternalAPIToken:  r.str("INTERNAL_API_TOKEN", ""),
 		DemoUserPassword:  r.str("DEMO_USER_PASSWORD", ""),
 		DemoAdminPassword: r.str("DEMO_ADMIN_PASSWORD", ""),
@@ -96,6 +143,7 @@ func Load(getenv func(string) string) (Config, error) {
 		LogFormat: r.str("LOG_FORMAT", "json"),
 	}
 	c.Session.Secure = r.bool("SESSION_SECURE_COOKIE", c.IsProduction())
+	c.TrustedProxies = r.prefixes("TRUSTED_PROXIES")
 	c.Origins = r.list("CORS_ALLOWED_ORIGINS", []string{c.FrontendURL})
 
 	if err := errors.Join(r.errs...); err != nil {
@@ -116,8 +164,19 @@ func (c Config) validate() error {
 	if c.LogFormat != "json" && c.LogFormat != "text" {
 		errs = append(errs, fmt.Errorf("LOG_FORMAT must be json or text, not %q", c.LogFormat))
 	}
-	if c.UploadsDisk != "public" {
-		errs = append(errs, fmt.Errorf("UPLOADS_DISK must be public until the S3 disk arrives (F8 Phase 2b), not %q", c.UploadsDisk))
+	switch c.UploadsDisk {
+	case "public":
+	case "s3":
+		if c.S3.Bucket == "" {
+			errs = append(errs, errors.New("UPLOADS_DISK=s3 needs AWS_BUCKET"))
+		}
+	default:
+		errs = append(errs, fmt.Errorf("UPLOADS_DISK must be public or s3, not %q", c.UploadsDisk))
+	}
+	switch c.Mail.Mailer {
+	case "smtp", "ses", "log":
+	default:
+		errs = append(errs, fmt.Errorf("MAIL_MAILER must be smtp, ses or log, not %q", c.Mail.Mailer))
 	}
 	if c.Session.Lifetime < time.Minute || c.Session.RememberDays < 1 {
 		errs = append(errs, errors.New("SESSION_LIFETIME (minutes) and SESSION_REMEMBER_DAYS must be positive"))
@@ -197,4 +256,31 @@ func (r *reader) list(key string, def []string) []string {
 		}
 	}
 	return out
+}
+
+// prefixes reads a comma-separated list of CIDRs; a bare address means that one host.
+func (r *reader) prefixes(key string) []netip.Prefix {
+	var out []netip.Prefix
+	for _, item := range strings.Split(r.str(key, ""), ",") {
+		item = strings.TrimSpace(item)
+		if item == "" {
+			continue
+		}
+		if p, err := netip.ParsePrefix(item); err == nil {
+			out = append(out, p.Masked())
+		} else if a, err := netip.ParseAddr(item); err == nil {
+			out = append(out, netip.PrefixFrom(a, a.BitLen()))
+		} else {
+			r.errs = append(r.errs, fmt.Errorf("%s: %q is not a CIDR or an address", key, item))
+		}
+	}
+	return out
+}
+
+// nullable is str, where the literal "null" (a Laravel-era habit in .env files) counts as unset.
+func (r *reader) nullable(key, def string) string {
+	if v := r.str(key, ""); v != "" && !strings.EqualFold(v, "null") {
+		return v
+	}
+	return def
 }

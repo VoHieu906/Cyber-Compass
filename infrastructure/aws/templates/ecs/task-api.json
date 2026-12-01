@@ -109,6 +109,10 @@
           "value": "https://app.${DOMAIN}"
         },
         {
+          "name": "TRUSTED_PROXIES",
+          "value": "${ALB_SUBNET_CIDRS}"
+        },
+        {
           "name": "CACHE_STORE",
           "value": "database"
         },

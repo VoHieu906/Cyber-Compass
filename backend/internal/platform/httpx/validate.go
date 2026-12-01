@@ -1,8 +1,11 @@
 package httpx
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 
@@ -39,6 +42,10 @@ func ValidateRequests(doc *openapi3.T, routes chi.Routes, gates ...Gate) func(ht
 					WriteProblem(w, p)
 					return
 				}
+			}
+			if err := trimBody(r, item.GetOperation(r.Method)); err != nil {
+				WriteProblem(w, requestProblem(err))
+				return
 			}
 			params := make(map[string]string, len(rctx.URLParams.Keys))
 			for i, k := range rctx.URLParams.Keys {
@@ -241,4 +248,67 @@ func joinValues(v any) string {
 		parts[i] = fmt.Sprint(x)
 	}
 	return strings.Join(parts, ", ")
+}
+
+// TrimExtension marks a string property of a JSON request body that is trimmed of surrounding
+// whitespace before anything else is checked: `x-trim: true`. Length and format rules then judge
+// the text that will be stored, so padding at the limit is not refused (owner fix, Phase 2b).
+const TrimExtension = "x-trim"
+
+// trimBody trims the flagged top-level string properties of a JSON body in place.
+func trimBody(r *http.Request, op *openapi3.Operation) error {
+	if op.RequestBody == nil || op.RequestBody.Value == nil || r.Body == nil || r.Body == http.NoBody {
+		return nil
+	}
+	media := op.RequestBody.Value.Content.Get("application/json")
+	if media == nil || media.Schema == nil || media.Schema.Value == nil {
+		return nil
+	}
+	var flagged []string
+	for name, prop := range media.Schema.Value.Properties {
+		if prop.Value == nil {
+			continue
+		}
+		if v, ok := prop.Value.Extensions[TrimExtension].(bool); ok && v {
+			flagged = append(flagged, name)
+		}
+	}
+	if len(flagged) == 0 {
+		return nil
+	}
+	raw, err := io.ReadAll(r.Body)
+	if err != nil {
+		return err
+	}
+	restore := func(b []byte) {
+		r.Body = io.NopCloser(bytes.NewReader(b))
+		r.ContentLength = int64(len(b))
+	}
+	restore(raw)
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	var body map[string]any
+	if err := dec.Decode(&body); err != nil || body == nil {
+		return nil //nolint:nilerr // not an object: the validator answers
+	}
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return nil // anything after the object makes the body invalid JSON: leave it for the validator
+	}
+	changed := false
+	for _, name := range flagged {
+		if s, ok := body[name].(string); ok {
+			if t := strings.TrimSpace(s); t != s {
+				body[name], changed = t, true
+			}
+		}
+	}
+	if !changed {
+		return nil
+	}
+	out, err := json.Marshal(body)
+	if err != nil {
+		return nil //nolint:nilerr // the body was just decoded; the original stays and the validator answers
+	}
+	restore(out)
+	return nil
 }

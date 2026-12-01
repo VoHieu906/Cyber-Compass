@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/input";
+import { useIssueText } from "@/lib/api/use-issue-text";
 import { applyServerErrors } from "@/lib/forms";
 import { requestPasswordReset } from "../api";
 import { forgotPasswordSchema } from "../schemas";
@@ -18,6 +19,7 @@ export function ForgotPasswordForm() {
   const t = useTranslations("auth");
   const tv = useTranslations("validation");
   const errorMessage = useErrorMessage();
+  const issues = useIssueText();
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -29,7 +31,7 @@ export function ForgotPasswordForm() {
       await requestPasswordReset(email);
       setSentTo(email);
     } catch (error) {
-      if (!applyServerErrors(error, form.setError, ["email"])) setFormError(errorMessage(error));
+      if (!applyServerErrors(error, form.setError, ["email"], issues.text)) setFormError(errorMessage(error));
     }
   });
 

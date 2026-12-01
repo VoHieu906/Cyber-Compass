@@ -10,6 +10,23 @@ import (
 	"database/sql"
 )
 
+const consumeResetToken = `-- name: ConsumeResetToken :execrows
+DELETE FROM password_reset_tokens WHERE email = ? AND token = ?
+`
+
+type ConsumeResetTokenParams struct {
+	Email string
+	Token string
+}
+
+func (q *Queries) ConsumeResetToken(ctx context.Context, arg ConsumeResetTokenParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, consumeResetToken, arg.Email, arg.Token)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const createUser = `-- name: CreateUser :execresult
 
 INSERT INTO users (name, email, password, role, created_at, updated_at) VALUES (?, ?, ?, 'learner', NOW(), NOW())
@@ -26,6 +43,18 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (sql.Res
 	return q.db.ExecContext(ctx, createUser, arg.Name, arg.Email, arg.Password)
 }
 
+const deleteExpiredResets = `-- name: DeleteExpiredResets :execrows
+DELETE FROM password_reset_tokens WHERE expires_at <= NOW()
+`
+
+func (q *Queries) DeleteExpiredResets(ctx context.Context) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteExpiredResets)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const deleteExpiredSessions = `-- name: DeleteExpiredSessions :execrows
 DELETE FROM sessions WHERE expires_at <= NOW()
 `
@@ -36,6 +65,15 @@ func (q *Queries) DeleteExpiredSessions(ctx context.Context) (int64, error) {
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const deleteResetToken = `-- name: DeleteResetToken :exec
+DELETE FROM password_reset_tokens WHERE email = ?
+`
+
+func (q *Queries) DeleteResetToken(ctx context.Context, email string) error {
+	_, err := q.db.ExecContext(ctx, deleteResetToken, email)
+	return err
 }
 
 const deleteSession = `-- name: DeleteSession :exec
@@ -156,6 +194,33 @@ func (q *Queries) Rename(ctx context.Context, arg RenameParams) error {
 	return err
 }
 
+const resetIssuedRecently = `-- name: ResetIssuedRecently :one
+SELECT COUNT(*) FROM password_reset_tokens WHERE email = ? AND created_at > DATE_SUB(NOW(), INTERVAL 60 SECOND)
+`
+
+func (q *Queries) ResetIssuedRecently(ctx context.Context, email string) (int64, error) {
+	row := q.db.QueryRowContext(ctx, resetIssuedRecently, email)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const resetTokenByEmail = `-- name: ResetTokenByEmail :one
+SELECT token, expires_at > NOW() AS live FROM password_reset_tokens WHERE email = ?
+`
+
+type ResetTokenByEmailRow struct {
+	Token string
+	Live  bool
+}
+
+func (q *Queries) ResetTokenByEmail(ctx context.Context, email string) (ResetTokenByEmailRow, error) {
+	row := q.db.QueryRowContext(ctx, resetTokenByEmail, email)
+	var i ResetTokenByEmailRow
+	err := row.Scan(&i.Token, &i.Live)
+	return i, err
+}
+
 const sessionByID = `-- name: SessionByID :one
 SELECT s.id, s.user_id, s.remember, u.role, u.suspended_at
 FROM sessions s JOIN users u ON u.id = s.user_id
@@ -235,6 +300,24 @@ type TouchSessionParams struct {
 
 func (q *Queries) TouchSession(ctx context.Context, arg TouchSessionParams) error {
 	_, err := q.db.ExecContext(ctx, touchSession, arg.DATEADD, arg.ID)
+	return err
+}
+
+const upsertResetToken = `-- name: UpsertResetToken :exec
+INSERT INTO password_reset_tokens (email, token, created_at, expires_at)
+VALUES (?, ?, NOW(), DATE_ADD(NOW(), INTERVAL ? SECOND))
+ON DUPLICATE KEY UPDATE token = VALUES(token), created_at = VALUES(created_at), expires_at = VALUES(expires_at)
+`
+
+type UpsertResetTokenParams struct {
+	Email   string
+	Token   string
+	DATEADD interface{}
+}
+
+// One live reset link per account; a new one replaces the old. The token column holds the SHA-256.
+func (q *Queries) UpsertResetToken(ctx context.Context, arg UpsertResetTokenParams) error {
+	_, err := q.db.ExecContext(ctx, upsertResetToken, arg.Email, arg.Token, arg.DATEADD)
 	return err
 }
 

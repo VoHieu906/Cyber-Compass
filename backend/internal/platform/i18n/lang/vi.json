@@ -1,0 +1,11 @@
+{
+  "mail.layout.regards": "Trân trọng,",
+  "mail.layout.team": "CyberCompass",
+  "mail.layout.fallback": "Nếu bạn không bấm được nút \"{action}\", hãy sao chép và dán đường dẫn dưới đây vào trình duyệt:",
+  "mail.password_reset.subject": "Đặt lại mật khẩu CyberCompass",
+  "mail.password_reset.greeting": "Xin chào!",
+  "mail.password_reset.intro": "Bạn nhận được email này vì chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn.",
+  "mail.password_reset.action": "Đặt lại mật khẩu",
+  "mail.password_reset.expires": "Liên kết đặt lại mật khẩu sẽ hết hạn sau {minutes} phút.",
+  "mail.password_reset.ignore": "Nếu bạn không yêu cầu đặt lại mật khẩu, bạn không cần làm gì thêm."
+}

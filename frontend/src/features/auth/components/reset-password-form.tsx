@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PasswordField } from "@/components/ui/input";
+import { useIssueText } from "@/lib/api/use-issue-text";
 import { applyServerErrors } from "@/lib/forms";
 import { resetPassword } from "../api";
 import { resetPasswordSchema } from "../schemas";
@@ -19,6 +20,7 @@ export function ResetPasswordForm({ token, email }: { token: string; email: stri
   const t = useTranslations("auth");
   const tv = useTranslations("validation");
   const errorMessage = useErrorMessage();
+  const issues = useIssueText();
   const [done, setDone] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -35,7 +37,7 @@ export function ResetPasswordForm({ token, email }: { token: string; email: stri
       setDone(true);
     } catch (error) {
       // An invalid or expired token is reported on `email`, which has no field here: show it as a form alert.
-      if (!applyServerErrors(error, form.setError, ["password", "password_confirmation"])) {
+      if (!applyServerErrors(error, form.setError, ["password", "password_confirmation"], issues.text)) {
         setFormError(errorMessage(error));
       }
     }

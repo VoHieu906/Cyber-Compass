@@ -65,3 +65,24 @@ VALUES (?, ?, ?, ?, NOW(), NOW(), NOW())
 ON DUPLICATE KEY UPDATE name = VALUES(name), password = VALUES(password), role = VALUES(role),
   suspended_at = NULL, suspension_reason = NULL,
   email_verified_at = COALESCE(email_verified_at, VALUES(email_verified_at)), updated_at = NOW();
+
+-- name: UpsertResetToken :exec
+-- One live reset link per account; a new one replaces the old. The token column holds the SHA-256.
+INSERT INTO password_reset_tokens (email, token, created_at, expires_at)
+VALUES (?, ?, NOW(), DATE_ADD(NOW(), INTERVAL ? SECOND))
+ON DUPLICATE KEY UPDATE token = VALUES(token), created_at = VALUES(created_at), expires_at = VALUES(expires_at);
+
+-- name: ResetTokenByEmail :one
+SELECT token, expires_at > NOW() AS live FROM password_reset_tokens WHERE email = ?;
+
+-- name: ResetIssuedRecently :one
+SELECT COUNT(*) FROM password_reset_tokens WHERE email = ? AND created_at > DATE_SUB(NOW(), INTERVAL 60 SECOND);
+
+-- name: DeleteResetToken :exec
+DELETE FROM password_reset_tokens WHERE email = ?;
+
+-- name: ConsumeResetToken :execrows
+DELETE FROM password_reset_tokens WHERE email = ? AND token = ?;
+
+-- name: DeleteExpiredResets :execrows
+DELETE FROM password_reset_tokens WHERE expires_at <= NOW();

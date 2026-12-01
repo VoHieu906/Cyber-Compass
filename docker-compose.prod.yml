@@ -17,7 +17,7 @@
 #   docker compose -f docker-compose.prod.yml down -v      removes it, data included
 #
 # The API image is the Go binary on distroless (go-migration-plan D89). During the Go migration the
-# content seed, the worker and the scheduler return with their phases (Phases 1, 2 and 6), and
+# content seed and the scheduler return with their phases (Phases 1 and 6), and
 # `cybercompass cybercompass:release` replaces the manual migrate in Phase 12.
 
 name: cybercompass-prod
@@ -37,12 +37,14 @@ x-api-env: &api-env
   SESSION_DOMAIN: localhost
   SESSION_SECURE_COOKIE: "false"
   CORS_ALLOWED_ORIGINS: http://localhost:3100
+  # Behind the AWS load balancer this lists its CIDRs (the VPC subnets of the ALB), so the client
+  # address is read from X-Forwarded-For. Here the API port is reached directly: nothing is trusted.
+  TRUSTED_PROXIES: ""
   MAIL_MAILER: smtp
   MAIL_HOST: mailpit
   MAIL_PORT: "1025"
   MAIL_FROM_ADDRESS: no-reply@cybercompass.test
-  # The S3 disk arrives in F8 Phase 2b; until then imported images stay on the container's disk.
-  UPLOADS_DISK: public
+  UPLOADS_DISK: s3
   AWS_ACCESS_KEY_ID: cybercompass
   AWS_SECRET_ACCESS_KEY: ${PROD_S3_SECRET:?Set PROD_S3_SECRET (see the top of this file)}
   AWS_DEFAULT_REGION: ap-southeast-1
@@ -123,8 +125,13 @@ services:
     ports:
       - "8100:8080"
 
-  # D37 and D38: the worker and the scheduler (one ECS task, two containers) return as
-  # `cybercompass worker` and `cybercompass scheduler` in Phases 2 and 6 of the Go migration.
+  # D37 and D38: the worker and the scheduler are one ECS task with two containers. The worker
+  # (Phase 2b) sends the queued mail; the scheduler returns as `cybercompass scheduler` in Phase 6.
+  worker:
+    <<: *api
+    command: ["worker"]
+    healthcheck:
+      disable: true
 
   web:
     build:

@@ -192,3 +192,57 @@ func TestLearningGoal(t *testing.T) {
 		t.Fatalf("got %+v", g)
 	}
 }
+
+// Owner fix after the Phase 2a review: text is trimmed before its length and format are judged.
+func TestTextIsTrimmedBeforeLengthAndFormatChecks(t *testing.T) {
+	w := newWorld(t, nil)
+	c := newClient(t, w.h)
+	w.register(c, "Trim")
+
+	name120 := strings.Repeat("n", 120)
+	phone32 := "+" + strings.Repeat("1", 31)
+	rec := c.do("PATCH", "/api/v1/me/profile", map[string]any{"name": "  \t" + name120 + " \n ", "phone": "  " + phone32 + "  "})
+	if rec.Code != 200 {
+		t.Fatalf("padding around text at the limit is not part of it: %d %s", rec.Code, rec.Body.String())
+	}
+	u := decode[userBody](t, rec).Data
+	if u.Name != name120 || *u.Prof.Phone != phone32 {
+		t.Fatalf("stored %q %q", u.Name, *u.Prof.Phone)
+	}
+
+	// One character over the limit is still refused once trimmed.
+	rec = c.do("PATCH", "/api/v1/me/profile", map[string]any{"name": " " + name120 + "x "})
+	if rec.Code != 422 || issueCodes(t, rec)["name"] != "max_length" {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	rec = c.do("PATCH", "/api/v1/me/profile", map[string]any{"name": "N", "phone": " +" + strings.Repeat("1", 32) + " "})
+	if rec.Code != 422 || issueCodes(t, rec)["phone"] != "max_length" {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	// Only whitespace is nothing.
+	rec = c.do("PATCH", "/api/v1/me/profile", map[string]any{"name": " \t "})
+	if rec.Code != 422 || issueCodes(t, rec)["name"] != "min_length" {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	// A padded phone that is badly formed is judged without its padding.
+	rec = c.do("PATCH", "/api/v1/me/profile", map[string]any{"name": "N", "phone": "  call me  "})
+	if rec.Code != 422 || issueCodes(t, rec)["phone"] != "pattern" {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+
+	// Registration: name and email at their limits, padded.
+	email := strings.Repeat("e", 255-len("@example.test")) + "@example.test"
+	reg := newClient(t, w.h).do("POST", "/api/v1/auth/register", map[string]string{
+		"name": " " + name120 + " ", "email": "  " + email + "  ", "password": password, "password_confirmation": password,
+	})
+	if reg.Code != 201 {
+		t.Fatalf("%d %s", reg.Code, reg.Body.String())
+	}
+	if got := decode[userBody](t, reg).Data; got.Name != name120 || got.Email != email {
+		t.Fatalf("stored %q %q", got.Name, got.Email)
+	}
+	// And a login with a padded email finds the account.
+	if rec := newClient(t, w.h).do("POST", "/api/v1/auth/login", map[string]any{"email": " " + email + " ", "password": password}); rec.Code != 200 {
+		t.Fatalf("login: %d %s", rec.Code, rec.Body.String())
+	}
+}

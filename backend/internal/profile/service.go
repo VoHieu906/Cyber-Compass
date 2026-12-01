@@ -5,17 +5,23 @@ package profile
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
 	"cybercompass/internal/platform/httpx"
 	"cybercompass/internal/platform/httpx/apicommon"
 	"cybercompass/internal/platform/i18n"
+	"cybercompass/internal/platform/imaging"
+	"cybercompass/internal/platform/storage"
 	"cybercompass/internal/profile/store"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -26,11 +32,12 @@ type Service struct {
 	db       *sql.DB
 	q        *store.Queries
 	accounts Accounts
+	disk     storage.Disk
 }
 
 // New builds the service.
-func New(db *sql.DB, accounts Accounts) *Service {
-	return &Service{db: db, q: store.New(db), accounts: accounts}
+func New(db *sql.DB, accounts Accounts, disk storage.Disk) *Service {
+	return &Service{db: db, q: store.New(db), accounts: accounts, disk: disk}
 }
 
 // Create makes the profile row in the registration transaction, in the visitor's language.
@@ -39,6 +46,15 @@ func (s *Service) Create(ctx context.Context, tx *sql.Tx, userID uint64, locale 
 		locale = i18n.Supported[0]
 	}
 	return s.q.WithTx(tx).InsertProfile(ctx, store.InsertProfileParams{UserID: userID, Locale: store.UserProfilesLocale(locale)})
+}
+
+// Locale is the language the account saved, English when it has no profile yet.
+func (s *Service) Locale(ctx context.Context, userID uint64) (string, error) {
+	l, err := s.q.LocaleByUser(ctx, userID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return i18n.Supported[0], nil
+	}
+	return string(l), err
 }
 
 // View is the user as the API shows it: account, profile and learning goal. Every endpoint that
@@ -75,9 +91,8 @@ func (s *Service) profileView(r store.ProfileByUserRow) apicommon.UserProfile {
 		Locale: apicommon.UserProfileLocale(r.Locale), Theme: apicommon.UserProfileTheme(r.Theme),
 		CompassEnabled: r.CompassEnabled, Shortcuts: apicommon.Shortcuts{},
 	}
-	if r.AvatarPath.Valid {
-		// The avatar URL needs the storage disk; it arrives with the avatar upload in Phase 2b.
-		p.AvatarUrl = nil
+	if r.AvatarPath.Valid && r.AvatarPath.String != "" {
+		p.AvatarUrl = new(s.disk.URL(r.AvatarPath.String))
 	}
 	if r.DateOfBirth.Valid {
 		d := openapi_types.Date{Time: r.DateOfBirth.Time}
@@ -386,6 +401,12 @@ func message(code string, params map[string]any) string {
 		return "This is not a timezone name."
 	case "exists":
 		return "This does not exist."
+	case "max_size":
+		return fmt.Sprintf("The file is larger than %v KB.", params["max_kb"])
+	case "image":
+		return "Use a JPEG, PNG or WebP image."
+	case "image_dimensions":
+		return fmt.Sprintf("The image must be between %v and %v pixels on each side.", params["min"], params["max"])
 	case "date_range":
 		return fmt.Sprintf("The date must be after %v and before %v.", params["after"], params["before"])
 	}
@@ -397,4 +418,92 @@ func nullStr(s sql.NullString) *string {
 		return nil
 	}
 	return &s.String
+}
+
+// Avatar limits (Laravel config cybercompass.avatar): the upload, its sides and the stored square.
+const (
+	AvatarMaxBytes = 2 << 20
+	avatarMinSide  = 64
+	avatarMaxSide  = 6000
+	avatarSide     = 256
+	avatarQuality  = 85
+)
+
+// SetAvatar stores an uploaded image as a square WebP and makes it the avatar. Only the pixels
+// survive, and the stored name is random, so nothing the user sent reaches a path.
+func (s *Service) SetAvatar(ctx context.Context, userID uint64, data []byte) error {
+	bad := func(code string, params map[string]any) error {
+		return httpx.Validation(issue("avatar", code, params))
+	}
+	if len(data) > AvatarMaxBytes {
+		return bad("max_size", map[string]any{"max_kb": AvatarMaxBytes >> 10})
+	}
+	format, w, h, err := imaging.Inspect(data)
+	if err != nil || (format != "jpeg" && format != "png" && format != "webp") {
+		return bad("image", map[string]any{"types": "jpg, png, webp"})
+	}
+	if w < avatarMinSide || h < avatarMinSide || w > avatarMaxSide || h > avatarMaxSide {
+		return bad("image_dimensions", map[string]any{"min": avatarMinSide, "max": avatarMaxSide})
+	}
+	webp, err := imaging.SquareWebP(data, avatarSide, avatarQuality)
+	if err != nil {
+		return bad("image", map[string]any{"types": "jpg, png, webp"})
+	}
+	var rnd [16]byte
+	if _, err := rand.Read(rnd[:]); err != nil {
+		return err
+	}
+	name := "avatars/" + strconv.FormatUint(userID, 10) + "/" + hex.EncodeToString(rnd[:]) + ".webp"
+	if err := s.disk.Put(ctx, name, webp, "image/webp"); err != nil {
+		return err
+	}
+	previous, err := s.swapAvatar(ctx, userID, sql.NullString{String: name, Valid: true})
+	if err != nil {
+		_ = s.disk.Delete(context.WithoutCancel(ctx), name) // do not leave an orphan
+		return err
+	}
+	s.forget(ctx, previous)
+	return nil
+}
+
+// RemoveAvatar deletes the avatar, if there is one.
+func (s *Service) RemoveAvatar(ctx context.Context, userID uint64) error {
+	previous, err := s.swapAvatar(ctx, userID, sql.NullString{})
+	if err != nil {
+		return err
+	}
+	s.forget(ctx, previous)
+	return nil
+}
+
+// swapAvatar points the profile at path (or at nothing) and returns what it pointed at before.
+func (s *Service) swapAvatar(ctx context.Context, userID uint64, path sql.NullString) (string, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback() //nolint:errcheck // no effect after Commit
+	q := s.q.WithTx(tx)
+	if err := q.EnsureProfile(ctx, userID); err != nil {
+		return "", err
+	}
+	prev, err := q.AvatarPath(ctx, userID)
+	if err != nil {
+		return "", err
+	}
+	if err := q.SetAvatarPath(ctx, store.SetAvatarPathParams{AvatarPath: path, UserID: userID}); err != nil {
+		return "", err
+	}
+	return prev.String, tx.Commit()
+}
+
+// forget deletes a file nothing points at any more. A failure leaves an orphan, never a broken
+// profile, so it is logged and not returned.
+func (s *Service) forget(ctx context.Context, name string) {
+	if name == "" {
+		return
+	}
+	if err := s.disk.Delete(context.WithoutCancel(ctx), name); err != nil {
+		slog.WarnContext(ctx, "avatar file not deleted", "path", name, "error", err)
+	}
 }

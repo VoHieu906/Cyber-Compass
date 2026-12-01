@@ -56,8 +56,27 @@ services:
       mysql:
         condition: service_healthy
 
-  # The queue worker and the scheduler return as `cybercompass worker` and `cybercompass scheduler`
-  # in Phases 2 and 6 of the Go migration (docs/migration/go-migration-plan.md, section F).
+  # The queue worker (F8 Phase 2b): sends the queued mail, to Mailpit. It restarts on rebuild after
+  # a graceful stop. The scheduler returns as `cybercompass scheduler` in Phase 6.
+  worker:
+    image: cybercompass-api:dev
+    env_file: backend/.env
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+    command: ["air", "-c", ".air.worker.toml"]
+    stop_grace_period: 120s
+    volumes:
+      - ./backend:/src
+      - go-mod:/go/pkg/mod
+      - go-build:/root/.cache/go-build
+    depends_on:
+      mysql:
+        condition: service_healthy
+      api:
+        condition: service_started
 
   # Opt-in: `docker compose --profile web up`. For day-to-day frontend work run `npm run dev`
   # in frontend/ on the host instead: Docker Desktop's file sharing on Windows/macOS delays or

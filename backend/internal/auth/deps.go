@@ -14,6 +14,8 @@ import (
 type Profiles interface {
 	Create(ctx context.Context, tx *sql.Tx, userID uint64, locale string) error
 	View(ctx context.Context, userID uint64) (apicommon.User, error)
+	// Locale is the language the account saved (emails follow it).
+	Locale(ctx context.Context, userID uint64) (string, error)
 }
 
 // Throttle is the stored fixed-window limiter (platform/ratelimit.Window) that guards logins: it

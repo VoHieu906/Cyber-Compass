@@ -1,5 +1,5 @@
 # Auth module contract (F8 Phase 2a): register, login, logout and the signed-in user. Password
-# reset joins in Phase 2b with the mail package.
+# reset (F8 Phase 2b) queues its email.
 openapi: 3.0.3
 info:
   title: CyberCompass auth
@@ -79,6 +79,56 @@ paths:
               $ref: "#/components/headers/SetCookie"
         default:
           $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/auth/forgot-password:
+    post:
+      operationId: forgotPassword
+      tags: [auth]
+      summary: Ask for a password reset link
+      description: >
+        Always answers 202, whether or not the email has an account, so the endpoint cannot be used
+        to find registered addresses. The link is emailed by a queued job, in the language the
+        account saved; it expires after 60 minutes, and at most one link a minute is sent per account.
+      x-rate-limit: password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForgotPasswordInput"
+      responses:
+        "202":
+          description: Accepted; a link is on its way if the account exists.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/auth/reset-password:
+    post:
+      operationId: resetPassword
+      tags: [auth]
+      summary: Set a new password with an emailed token
+      description: >
+        Uses the token and email of the emailed link. Ends every session of the account (J5). An
+        unknown email, a wrong token and an expired link all answer 422 with issue
+        `invalid_reset_token` on `email`.
+      x-rate-limit: password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordInput"
+      responses:
+        "200":
+          description: The password was changed; the learner signs in again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
   /api/v1/me:
     get:
       operationId: getMe
@@ -102,6 +152,50 @@ components:
       schema:
         type: string
   schemas:
+    MessageEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [message]
+          properties:
+            message:
+              type: string
+              description: English text for logs and tools; the app words its own.
+    ForgotPasswordInput:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email:
+          type: string
+          x-trim: true
+          minLength: 1
+          maxLength: 255
+    ResetPasswordInput:
+      type: object
+      additionalProperties: false
+      required: [token, email, password, password_confirmation]
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 128
+        email:
+          type: string
+          x-trim: true
+          minLength: 1
+          maxLength: 255
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+        password_confirmation:
+          type: string
+          maxLength: 128
     RegisterInput:
       type: object
       additionalProperties: false
@@ -109,10 +203,12 @@ components:
       properties:
         name:
           type: string
+          x-trim: true
           minLength: 1
           maxLength: 120
         email:
           type: string
+          x-trim: true
           minLength: 1
           maxLength: 255
         password:
@@ -130,6 +226,7 @@ components:
       properties:
         email:
           type: string
+          x-trim: true
           minLength: 1
           maxLength: 255
         password:

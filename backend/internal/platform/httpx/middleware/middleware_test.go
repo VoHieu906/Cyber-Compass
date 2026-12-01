@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strings"
 	"testing"
 
@@ -120,14 +121,24 @@ func TestCORS(t *testing.T) {
 	}
 }
 
-func TestTrustProxyUsesOnlyTheEntryTheLoadBalancerAdded(t *testing.T) {
+func TestTrustProxy(t *testing.T) {
+	trusted := []netip.Prefix{netip.MustParsePrefix("10.0.0.0/24"), netip.MustParsePrefix("fd00::/8")}
 	var got string
-	h := TrustProxy(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { got = ClientIP(r) }))
-	cases := []struct{ remote, xff, want string }{
-		{"10.0.0.2:5000", "", "10.0.0.2"},
-		{"10.0.0.2:5000", "203.0.113.7", "203.0.113.7"},
-		{"10.0.0.2:5000", "1.2.3.4, 203.0.113.7", "203.0.113.7"}, // the client forged 1.2.3.4
-		{"10.0.0.2:5000", "garbage", "10.0.0.2"},
+	h := TrustProxy(trusted)(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { got = ClientIP(r) }))
+	cases := []struct{ name, remote, xff, want string }{
+		{"no header", "10.0.0.2:5000", "", "10.0.0.2"},
+		{"the ALB appended the client", "10.0.0.2:5000", "203.0.113.7", "203.0.113.7"},
+		{"the client forged an entry on the left", "10.0.0.2:5000", "1.2.3.4, 203.0.113.7", "203.0.113.7"},
+		{"a second trusted proxy is skipped", "10.0.0.2:5000", "203.0.113.7, 10.0.0.9", "203.0.113.7"},
+		{"the client forged a trusted address on the left", "10.0.0.2:5000", "10.0.0.50, 203.0.113.7", "203.0.113.7"},
+		{"several header lines are one list", "10.0.0.2:5000", "", "198.51.100.4"},
+		{"garbage ends the walk", "10.0.0.2:5000", "garbage", "10.0.0.2"},
+		{"garbage left of a good entry is not read", "10.0.0.2:5000", "garbage, 203.0.113.7", "203.0.113.7"},
+		{"every entry trusted", "10.0.0.2:5000", "10.0.0.7, 10.0.0.9", "10.0.0.2"},
+		{"an untrusted peer cannot spoof", "198.51.100.9:5000", "203.0.113.7", "198.51.100.9"},
+		{"an untrusted peer cannot rotate values", "198.51.100.9:5000", "1.1.1.1, 2.2.2.2", "198.51.100.9"},
+		{"a trusted IPv6 peer", "[fd00::1]:5000", "2001:db8::7", "2001:db8::7"},
+		{"an IPv4-mapped address in the header", "10.0.0.2:5000", "::ffff:203.0.113.7", "203.0.113.7"},
 	}
 	for _, c := range cases {
 		req := httptest.NewRequest("GET", "/", nil)
@@ -135,10 +146,26 @@ func TestTrustProxyUsesOnlyTheEntryTheLoadBalancerAdded(t *testing.T) {
 		if c.xff != "" {
 			req.Header.Set("X-Forwarded-For", c.xff)
 		}
+		if c.name == "several header lines are one list" {
+			req.Header.Add("X-Forwarded-For", "9.9.9.9")
+			req.Header.Add("X-Forwarded-For", "198.51.100.4")
+		}
 		h.ServeHTTP(httptest.NewRecorder(), req)
 		if got != c.want {
-			t.Errorf("remote %s xff %q: got %s, want %s", c.remote, c.xff, got, c.want)
+			t.Errorf("%s: remote %s xff %q: got %s, want %s", c.name, c.remote, c.xff, got, c.want)
 		}
+	}
+}
+
+func TestWithNoTrustedProxiesTheHeaderIsNeverRead(t *testing.T) {
+	var got string
+	h := TrustProxy(nil)(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { got = ClientIP(r) }))
+	req := httptest.NewRequest("GET", "/", nil)
+	req.RemoteAddr = "10.0.0.2:5000"
+	req.Header.Set("X-Forwarded-For", "203.0.113.7")
+	h.ServeHTTP(httptest.NewRecorder(), req)
+	if got != "10.0.0.2" {
+		t.Fatalf("got %s", got)
 	}
 }
 

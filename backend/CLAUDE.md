@@ -11,6 +11,7 @@ Go, MySQL and every tool run **only in Docker**; nothing is installed on the hos
 | Start the stack | `docker compose up -d` (the `api` container builds with air and restarts on change) |
 | A backend command | `docker compose exec api cybercompass <command>` (runs the current source; `cybercompass help`) |
 | Migrate | `docker compose exec api cybercompass migrate` |
+| Queue worker | `docker compose exec api cybercompass worker` runs in the compose `worker` service; mail goes to Mailpit, http://localhost:8025 |
 | Accounts | `cybercompass cybercompass:make-admin <email>`, `cybercompass cybercompass:e2e-users --learners=2 --admins=1` (or `--purge`; local and testing only), `db:seed` (content and the demo accounts from `DEMO_USER_PASSWORD` and `DEMO_ADMIN_PASSWORD`) |
 | Tests | `docker compose exec api go test ./...` (each package gets its own MySQL database, `cybercompass_test_<package>`, so packages run in parallel) |
 | Generated code | `docker compose exec api go generate ./...` (oapi-codegen per module, the common models, the OpenAPI bundle) |

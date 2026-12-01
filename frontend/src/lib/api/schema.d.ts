@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for a password reset link
+         * @description Always answers 202, whether or not the email has an account, so the endpoint cannot be used to find registered addresses. The link is emailed by a queued job, in the language the account saved; it expires after 60 minutes, and at most one link a minute is sent per account.
+         */
+        post: operations["forgotPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -64,6 +84,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set a new password with an emailed token
+         * @description Uses the token and email of the emailed link. Ends every session of the account (J5). An unknown email, a wrong token and an expired link all answer 422 with issue `invalid_reset_token` on `email`.
+         */
+        post: operations["resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -96,6 +136,27 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload an avatar
+         * @description JPEG, PNG or WebP (no SVG: it can carry script), at most 2 MB, between 64 and 6000 px on each side. It is decoded, cropped to a square and stored as a 256 px WebP under a random name; the previous avatar is deleted. Refusals are issues on `avatar`: `required`, `max_size`, `image`, `image_dimensions`.
+         */
+        post: operations["uploadAvatar"];
+        /** Remove the avatar */
+        delete: operations["removeAvatar"];
         options?: never;
         head?: never;
         patch?: never;
@@ -202,6 +263,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AvatarInput: {
+            /** Format: binary */
+            avatar: string;
+        };
+        ForgotPasswordInput: {
+            email: string;
+        };
         Health: {
             /** @enum {string} */
             database: "ok" | "down";
@@ -249,6 +317,12 @@ export interface components {
             password: string;
             /** @description A persistent session of SESSION_REMEMBER_DAYS (30) instead of one that ends with the browser. */
             remember?: boolean;
+        };
+        MessageEnvelope: {
+            data: {
+                /** @description English text for logs and tools; the app words its own. */
+                message: string;
+            };
         };
         /** @description Pagination of a list response (`?page=` and `?per_page=`). */
         PageMeta: {
@@ -305,6 +379,12 @@ export interface components {
             /** @description At least a letter and a number; at most 72 bytes (bcrypt ignores the rest). */
             password: string;
             password_confirmation: string;
+        };
+        ResetPasswordInput: {
+            email: string;
+            password: string;
+            password_confirmation: string;
+            token: string;
         };
         /** @description One key (`key`, a single character) or one physical key (`code`), with modifier flags. */
         ShortcutBinding: {
@@ -386,6 +466,31 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    forgotPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordInput"];
+            };
+        };
+        responses: {
+            /** @description Accepted; a link is on its way if the account exists. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     login: {
         parameters: {
             query?: never;
@@ -458,6 +563,31 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordInput"];
+            };
+        };
+        responses: {
+            /** @description The password was changed; the learner signs in again. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     getHealth: {
         parameters: {
             query?: never;
@@ -491,6 +621,52 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The user, with profile and learning goal. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    uploadAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["AvatarInput"];
+            };
+        };
+        responses: {
+            /** @description The updated user. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    removeAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The updated user. */
             200: {
                 headers: {
                     [name: string]: unknown;

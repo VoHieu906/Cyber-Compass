@@ -19,6 +19,7 @@ import (
 
 	"cybercompass/internal/auth"
 	"cybercompass/internal/platform/config"
+	"cybercompass/internal/platform/mail"
 	"cybercompass/testkit"
 )
 
@@ -54,7 +55,7 @@ func (c *client) do(method, path string, body any) *httptest.ResponseRecorder {
 		r = bytes.NewReader(raw)
 	}
 	req := httptest.NewRequest(method, "http://localhost:8000"+path, r)
-	req.Header.Set("X-Forwarded-For", c.ip)
+	req.RemoteAddr = c.ip + ":4000"
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -132,10 +133,25 @@ type userBody struct {
 }
 
 type world struct {
-	t   *testing.T
-	db  *sql.DB
-	h   http.Handler
-	svc *Services
+	t      *testing.T
+	db     *sql.DB
+	h      http.Handler
+	svc    *Services
+	app    *App
+	mailer *mail.Memory
+}
+
+// drain runs the queue as the worker would and returns the mail it sent.
+func (w *world) drain() []mail.Message {
+	w.t.Helper()
+	worker, err := w.app.Worker(w.mailer)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	if _, err := worker.Drain(context.Background()); err != nil {
+		w.t.Fatal(err)
+	}
+	return w.mailer.Sent()
 }
 
 func newWorld(t *testing.T, env map[string]string) *world {
@@ -153,7 +169,11 @@ func newWorld(t *testing.T, env map[string]string) *world {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &world{t: t, db: a.DB, h: h, svc: a.Services()}
+	svc, err := a.Services()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &world{t: t, db: a.DB, h: h, svc: svc, app: a, mailer: &mail.Memory{}}
 }
 
 var emailCounter atomic.Uint32
@@ -518,7 +538,7 @@ func TestCrossOriginLoginIsRefusedAndTheFrontendOriginIsNot(t *testing.T) {
 		raw, _ := json.Marshal(map[string]any{"email": email, "password": password})
 		req := httptest.NewRequest("POST", "http://localhost:8000/api/v1/auth/login", bytes.NewReader(raw))
 		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("X-Forwarded-For", newClient(t, w.h).ip)
+		req.RemoteAddr = newClient(t, w.h).ip + ":4000"
 		for k, v := range headers {
 			req.Header.Set(k, v)
 		}
@@ -584,7 +604,7 @@ func TestTheGeneralLimitAndTheInternalTokenExemption(t *testing.T) {
 	server := newClient(t, w.h)
 	for i := range 130 {
 		req := httptest.NewRequest("GET", "http://localhost:8000/api/v1/health", nil)
-		req.Header.Set("X-Forwarded-For", server.ip)
+		req.RemoteAddr = server.ip + ":4000"
 		req.Header.Set("X-Internal-Token", "s3cret-internal")
 		rec := httptest.NewRecorder()
 		w.h.ServeHTTP(rec, req)
@@ -597,7 +617,7 @@ func TestTheGeneralLimitAndTheInternalTokenExemption(t *testing.T) {
 		wrong.do("GET", "/api/v1/health", nil)
 	}
 	req := httptest.NewRequest("GET", "http://localhost:8000/api/v1/health", nil)
-	req.Header.Set("X-Forwarded-For", wrong.ip)
+	req.RemoteAddr = wrong.ip + ":4000"
 	req.Header.Set("X-Internal-Token", "guess")
 	out := httptest.NewRecorder()
 	w.h.ServeHTTP(out, req)
@@ -685,5 +705,61 @@ func TestSeedingResetsSessionsAndSuspensionAndRefusesProduction(t *testing.T) {
 	}
 	if err := accountsApp(t, config.EnvProduction, map[string]string{"DEMO_ADMIN_PASSWORD": "x1234567"}).SeedDemoUsers(ctx, io.Discard); err == nil {
 		t.Fatal("production must refuse")
+	}
+}
+
+func loginFrom(w *world, remote, xff, email, pass string) int {
+	raw, _ := json.Marshal(map[string]any{"email": email, "password": pass})
+	req := httptest.NewRequest("POST", "http://localhost:8000/api/v1/auth/login", bytes.NewReader(raw))
+	req.Header.Set("Content-Type", "application/json")
+	req.RemoteAddr = remote + ":4000"
+	if xff != "" {
+		req.Header.Set("X-Forwarded-For", xff)
+	}
+	rec := httptest.NewRecorder()
+	w.h.ServeHTTP(rec, req)
+	return rec.Code
+}
+
+// Owner fix after the Phase 2a review: the client address decides the login, register and password
+// limits, so a header the client controls must never choose it.
+func TestRotatingForwardedForCannotBypassTheLockout(t *testing.T) {
+	w := newWorld(t, nil) // no trusted proxy: the header is ignored
+	email := w.register(newClient(t, w.h), "Rotate")
+	peer := newClient(t, w.h).ip
+	for i := range 5 {
+		if code := loginFrom(w, peer, fmt.Sprintf("198.51.100.%d", i+1), email, "wrong password 1"); code != 422 {
+			t.Fatalf("attempt %d: %d", i+1, code)
+		}
+	}
+	if code := loginFrom(w, peer, "198.51.100.99", email, password); code != 429 {
+		t.Fatalf("a new forged address must not escape the lockout: %d", code)
+	}
+}
+
+func TestBehindATrustedProxyTheRightmostUntrustedEntryIsTheClient(t *testing.T) {
+	w := newWorld(t, map[string]string{"TRUSTED_PROXIES": "10.200.0.0/16"})
+	email := w.register(newClient(t, w.h), "Behind")
+	alb := "10.200.0.5"
+	// The forged left entry changes every time; the ALB appended the same real client.
+	for i := range 5 {
+		if code := loginFrom(w, alb, fmt.Sprintf("1.1.1.%d, 203.0.113.50", i+1), email, "wrong password 1"); code != 422 {
+			t.Fatalf("attempt %d: %d", i+1, code)
+		}
+	}
+	if code := loginFrom(w, alb, "9.9.9.9, 203.0.113.50", email, password); code != 429 {
+		t.Fatalf("the real client is locked whatever the forged entries: %d", code)
+	}
+	// Another real client behind the same ALB is not locked.
+	if code := loginFrom(w, alb, "9.9.9.9, 203.0.113.51", email, password); code != 200 {
+		t.Fatalf("another client: %d", code)
+	}
+	// A peer outside the trusted list cannot pick its own address.
+	outside := newClient(t, w.h).ip
+	for i := range 5 {
+		loginFrom(w, outside, fmt.Sprintf("203.0.113.%d", 100+i), email, "wrong password 1")
+	}
+	if code := loginFrom(w, outside, "203.0.113.200", email, password); code != 429 {
+		t.Fatalf("an untrusted peer is judged by its own address: %d", code)
 	}
 }

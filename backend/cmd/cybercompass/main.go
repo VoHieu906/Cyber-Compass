@@ -39,6 +39,7 @@ type command struct {
 
 var commands = map[string]command{
 	"serve":                   {"Run the HTTP API", serve},
+	"worker":                  {"Run the queue worker (mail now; notifications and transfers later)", worker},
 	"migrate":                 {"Apply pending database migrations", migrate},
 	"healthcheck":             {"Exit 0 when the given URL answers 200 (container health checks)", healthcheck},
 	"openapi:bundle":          {"Bundle api/common.yaml and internal/*/openapi.yaml into api/openapi.json", bundle},
@@ -283,6 +284,33 @@ func seed(ctx context.Context, args []string) error {
 	return a.SeedDemoUsers(ctx, os.Stdout)
 }
 
+func worker(ctx context.Context, args []string) error {
+	fset := flag.NewFlagSet("worker", flag.ExitOnError)
+	concurrency := fset.Int("concurrency", 4, "jobs run at once")
+	grace := fset.Duration("grace", 110*time.Second, "how long a shutdown waits for running jobs")
+	if err := fset.Parse(args); err != nil {
+		return err
+	}
+	a, done, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	mailer, err := a.Mailer(ctx)
+	if err != nil {
+		return err
+	}
+	w, err := a.Worker(mailer)
+	if err != nil {
+		return err
+	}
+	w.Concurrency, w.Grace = *concurrency, *grace
+	a.Logger.Info("worker started", "concurrency", w.Concurrency)
+	err = w.Run(ctx)
+	a.Logger.Info("worker stopped")
+	return err
+}
+
 func makeAdmin(ctx context.Context, args []string) error {
 	if len(args) != 1 {
 		return errors.New("usage: cybercompass cybercompass:make-admin <email>")
@@ -326,7 +354,10 @@ func contentExport(ctx context.Context, args []string) error {
 		return err
 	}
 	defer done()
-	svc := a.Content()
+	svc, err := a.Content(ctx)
+	if err != nil {
+		return err
+	}
 	var export *content.Export
 	if *post {
 		export, err = svc.ExportPost(ctx, fset.Arg(0))
@@ -364,7 +395,11 @@ func checkGraphs(ctx context.Context, args []string) error {
 		return err
 	}
 	defer done()
-	check, err := a.Content().CheckGraphs(ctx)
+	content, err := a.Content(ctx)
+	if err != nil {
+		return err
+	}
+	check, err := content.CheckGraphs(ctx)
 	if err != nil {
 		return err
 	}

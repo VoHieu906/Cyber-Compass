@@ -40,10 +40,13 @@ func (a *App) Router() (http.Handler, error) {
 		return nil, fmt.Errorf("trusted origins: %w", err)
 	}
 
-	svc := a.Services()
+	svc, err := a.Services()
+	if err != nil {
+		return nil, err
+	}
 	r := chi.NewRouter()
 	r.Use(
-		middleware.TrustProxy,
+		middleware.TrustProxy(a.Config.TrustedProxies),
 		middleware.AccessLog(a.Logger), // outside Recover, so a request that panicked is logged as a 500
 		middleware.Recover,
 		middleware.SecurityHeaders(a.Config.IsProduction()),
@@ -68,6 +71,9 @@ func (a *App) Router() (http.Handler, error) {
 	profile.Mount(r, svc.Profile, a.Config.Session)
 
 	if !a.Config.IsProduction() {
+		if a.Config.UploadsDisk == "public" {
+			r.Get("/storage/*", localFiles(a.Config.UploadsRoot).ServeHTTP)
+		}
 		mountDocs(r)
 	}
 	return r, nil

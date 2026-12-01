@@ -135,7 +135,7 @@ aws ec2 describe-subnets --filters "Name=vpc-id,Values=$VPC_ID" \
   --query 'Subnets[].[SubnetId,AvailabilityZone,CidrBlock]' --output table
 ```
 
-Save `VPC_ID`, and in `PUBLIC_SUBNETS` two or more of those subnet ids in different availability zones, comma separated.
+Save `VPC_ID`, and in `PUBLIC_SUBNETS` two or more of those subnet ids in different availability zones, comma separated. Also save the `CidrBlock` of each of those subnets, comma separated, as `ALB_SUBNET_CIDRS`: the API reads the client address from `X-Forwarded-For` only when the connection comes from one of these (see "Trusted proxies" below).
 
 **Private subnets for the database.** Two new subnets in two zones, with a route table that has no route to the internet:
 
@@ -488,10 +488,22 @@ A deployment (by hand or from GitHub) keeps each service's desired count, so it 
 
 **Long breaks.** AWS restarts a stopped database by itself after 7 days (the budget alert would tell you). For a break of weeks, take a final snapshot and delete the instance instead (`aws rds delete-db-instance --db-instance-identifier "$APP" --final-db-snapshot-identifier ${APP}-break`, after turning deletion protection off), and restore it later with `aws rds restore-db-instance-from-db-snapshot` with the same identifier, subnet group and security group. Snapshot storage costs about $2 a month.
 
+## Trusted proxies (`TRUSTED_PROXIES`)
+
+The login, registration and password limits (5 failures a minute for an email and address, 10 registrations an hour, and so on) are counted per client address. Behind the ALB the connection's address is always the ALB's, so the API takes the client from `X-Forwarded-For`, and only under these rules (F8 Phase 2b):
+
+- The header is read only when the direct peer is inside `TRUSTED_PROXIES`, a comma-separated list of CIDRs or addresses. The ALB lives in the subnets it was created in (step 10), so the value is those subnets' CIDRs: `ALB_SUBNET_CIDRS` in `config.sh`, filled into the API task definition. The security group lets only the ALB reach port 8080 (step 4), which is what makes trusting those CIDRs safe.
+- The client is the **rightmost entry that is not itself trusted**: the address the ALB appended. Entries to its left are whatever the caller sent and are never used, so rotating a forged header changes nothing.
+- A peer outside the list is judged by its own address; the header is ignored.
+- **If the variable is empty or wrong**, every request looks like it comes from the ALB: nothing is bypassed, but all learners share one login limit and one registration limit, so a few failures lock everyone out. Check it after the first deployment: sign in from two networks and look at the `ip` field of the access log lines.
+- With CloudFront in front of the ALB for the API, CloudFront's addresses are the peer; this deployment sends the API's traffic from the browser to the ALB directly (`api.<domain>`, step 10), so they do not apply.
+
 ## Environment variables
 
 Every production variable, its value and whether it is a secret: [`backend/.env.production.example`](../backend/.env.production.example) and [`frontend/.env.production.example`](../frontend/.env.production.example). On AWS:
 
+- **The ECS templates other than `task-api.json` still describe the Laravel image** (`task-worker.json` runs `php artisan queue:work`, `task-release.json` the Laravel release command) until Phase 12 of the Go migration ports them (`cybercompass worker` with `stopTimeout` 120, `cybercompass cybercompass:release`). Do not deploy before then.
+- `TRUSTED_PROXIES` is the CIDR list above; `MAIL_MAILER=ses` (the worker container sends the queued mail, step 9) and `UPLOADS_DISK=s3` with `AWS_BUCKET` and `AWS_URL` are in the production example.
 - **Plain values** are in the task definitions' `environment` ([`templates/ecs/`](../infrastructure/aws/templates/ecs/)), filled in from `config.sh`.
 - **Secrets** (`APP_KEY`, `DB_PASSWORD`, `INTERNAL_API_TOKEN`) are in Secrets Manager (step 7) and reach the containers through the task definitions' `secrets`.
 - **No AWS keys anywhere:** S3 and SES use the task role (step 12); GitHub uses OIDC (step 16).
