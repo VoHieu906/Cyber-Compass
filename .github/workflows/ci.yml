@@ -104,6 +104,9 @@ jobs:
       - name: Start MySQL, Mailpit and the API
         if: steps.specs.outputs.list != ''
         run: ./.github/scripts/start-stack.sh mailpit api worker
+      - name: Import the content (courses, careers, posts, exercises, assessment)
+        if: steps.specs.outputs.list != ''
+        run: docker compose exec -T api cybercompass content:import
       - name: Install frontend dependencies
         if: steps.specs.outputs.list != ''
         working-directory: frontend
