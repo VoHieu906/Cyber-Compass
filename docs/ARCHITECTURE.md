@@ -148,12 +148,24 @@ Rule-based, deterministic and documented, so a learner can see why a node was re
 ### 6.1 Assessment scoring
 
 - Each question has a domain and a difficulty of 1, 2 or 3. The **weight is the difficulty**.
-- `domain_score = Σ weight(correct) / Σ weight(answered in domain) × 100`
-- Unanswered questions count as incorrect once the attempt is submitted.
+- For a domain: `earned` is the sum of the weights of its correctly answered questions and `possible` the sum of the weights of **all** its questions in the attempt, answered or not. `domain_score = earned / possible × 100`, **rounded half up to a whole percent** (5 of 9 is 56).
+- Unanswered questions count as incorrect once the attempt is submitted (they stay in `possible`).
 - Bands: **gap** below 40, **developing** from 40 to 74, **strength** from 75 up.
-- The overall score uses the same weighted formula across all questions.
+- The overall score uses the same formula across all questions of the attempt (it is not an average of the domain scores). It is stored on the submitted attempt as `score_percent` and never changes.
+- Domain figures (`earned`, `possible`, bands) are derived from the questions' current domain and difficulty, not frozen per attempt; only the overall `score_percent` is stored. The bank is fixed, so a past result changes only if an author edits a question's difficulty or domain.
+- Counts shown with every score: `earned`, `possible`, `correct`, `answered` (questions with a chosen option), `total` (questions).
 - The result page shows the formula and the counts per domain. For questions answered wrongly (or left unanswered) it shows the correct option and the explanation; correctly answered questions only show that they were correct (D26).
 - The bank is fixed (5 questions per domain, difficulties 1, 1, 2, 2, 3). This is a transparent questionnaire, not an adaptive or AI assessment, and the UI says so.
+
+**An attempt** (`/assessments/{slug}/attempts` and the routes under `/assessment-attempts/{id}`):
+
+1. Starting draws the assessment's active questions (an assessment with none is 404: there is nothing to take), in bank order, into the attempt as unanswered rows, so the attempt keeps its own question set when the bank changes later. A learner has at most one open attempt per assessment: starting again returns it (200) instead of creating another (201); two requests racing return the same attempt.
+2. Saving an answer (autosave) stores one chosen option, or clears it with `null`. 404 for a question the attempt did not draw; 422 (`option_id`) for an option of another question; 409 once the attempt is submitted. Saves and submission are serialised, so no answer lands after scoring.
+3. Submitting marks every answer correct or not, stores the overall score and the submission time in one transaction, and raises `AssessmentSubmitted` after the commit. 409 if already submitted; the result of an open attempt is 409 too.
+4. Another learner's attempt is 404 on every route.
+5. The learner's **latest** attempt is the submitted one with the newest `submitted_at` (ties: the highest id). The roadmap and the knowledge map use it.
+
+**Result lists.** `strengths` and `gaps` are the domains in the strength and gap bands, in curriculum order. `next_steps` recommends the introductory course of weak domains: gap domains first, then developing ones; within a band the learner's areas of interest come first, then the lowest score, then curriculum order; at most 3; a domain with no published course is skipped; the *introductory* course of a domain is its published course with the lowest difficulty, ties by the oldest (lowest id). Strength domains get none.
 
 ### 6.2 Roadmap generation (✅ Phase 4, `Roadmap\Services\RoadmapGenerator`)
 
@@ -167,11 +179,14 @@ For each topic in the career template, in order:
 | Domain score below 40 | `required`, with the domain's foundation topics inserted before it when they are missing | "Networking is a gap (31%)" |
 | Otherwise | `required` | "Needed for SOC Analyst" |
 
-- **Foundations:** a domain's lowest-level topics. They are inserted only when the gap topic sits above that level; a gap in a foundation topic itself inserts nothing. An inserted topic goes into the same stage, just before the topic that needed it, after any of its own missing prerequisites; its reason is "Foundation for <topic>". A topic is never placed twice.
-- **Left out:** topics with no lesson a learner can see.
+- **Foundations:** a domain's lowest-level topics, counting only topics that have a lesson learners can see. They are inserted only when the gap topic sits above that level; a gap in a foundation topic itself inserts nothing. An inserted topic goes into the same stage, just before the topic that needed it, after any of its own missing prerequisites (a topic's prerequisites are placed first, in id order, recursively); its reason is "Foundation for <topic>". A topic is never placed twice.
+- **Order:** stages ascend; inside a stage topics keep the career template's order, with inserted foundations before the topic that needed them. `position` counts from 1 inside each stage.
+- **Scores used:** the learner's latest submitted attempt (§6.1), one score per domain. A domain without a score (no question in it) is treated as having no assessment.
+- **Left out:** topics with no lesson a learner can see; a gap topic that is left out inserts no foundations either. A career without a published template topic that has lessons produces an empty path (it is still a version).
 - **No assessment:** every topic is `required`.
+- **Generating** needs a published career goal (422, issue `career_required` on `career`, if there is none) and runs in one transaction that locks the learner, archives the active version and stores the next one (`version` = highest + 1, from 1). It returns the new path with 201.
 - **Versions:** the path is a snapshot (`learning_paths`, `learning_path_nodes`), so it stays stable while the learner works through it. Only `POST /learning-path/generate` creates a version (D26); it archives the active one in the same transaction. A unique index on a generated column keeps one active path per learner. Progress lives in `lesson_progress` and is never copied, so it carries over.
-- **Out of date:** the path reports `career_changed` when the goal's career differs from the path's, and `new_assessment` when a newer attempt was submitted. The learner decides when to update.
+- **Out of date:** the path reports `career_changed` when the goal has a career and it differs from the path's, and `new_assessment` when the learner's latest submitted attempt is not the one the path was built from (including a path built without one). The learner decides when to update.
 - **Other goal fields:** areas of interest order the assessment's next steps within a band; the weekly study time gives the estimate (remaining required minutes ÷ weekly minutes, rounded up to weeks); the self-rated level is shown beside the result and never affects scoring or generation.
 
 ### 6.3 Node status (computed on read, never stored; `Roadmap\Services\TopicStatus`, used by `PathProgress` and `KnowledgeMap`)
@@ -181,7 +196,10 @@ For each topic in the career template, in order:
 - **available:** every prerequisite topic that is part of the path is completed or marked `review`. Prerequisites outside the path are not part of the plan and are ignored.
 - **locked:** otherwise. Locking is guidance: the lessons themselves stay open.
 
-Completion counts the required lessons of `required` topics only. The next lesson is the first unfinished lesson of the first open `required` topic, else of the first open `review` topic.
+- **Required lessons of a topic:** the lessons of the topic marked required; when none is marked, all of them. A topic's `percent` is its completed required lessons over its required lessons, rounded half up (a topic without lessons counts 100).
+- **On the knowledge map** a topic is available once every prerequisite topic that is on the map is completed (there is no plan, so `review` opens nothing). The map lists the topics that have a lesson learners can see, by domain position, level and id. A domain's completion counts the distinct required lessons of its topics; its score and band are the latest assessment's (null before the first).
+
+Completion counts the required lessons of `required` topics only, each lesson once even if two topics share it (the knowledge map's domain completion does the same); the path's `completion_percent` is `completed / total` of those, rounded half up (0 when there are none). The estimate is the minutes of the remaining ones; `weeks` is that over the goal's weekly minutes, rounded up (null without a weekly goal). The next lesson is the first unfinished lesson (any lesson of the topic, required or not) of the first open `required` topic, else of the first open `review` topic.
 
 Lesson completion rule (D31, `Learning\Actions\RecordLessonProgress`): the learner marks the lesson complete at its end (the client reports time on page, capped at 4 hours per visit); a lesson with an exercise is completed instead by a passing attempt (score at or above `pass_percent`), in the same transaction as the attempt, and `POST /complete` returns 422 until then. Completions recorded before the exercise existed stay. Completing the last lesson of an enrolled course stamps `enrollments.completed_at` once.
 
@@ -203,12 +221,13 @@ These rules complete D31 and D33; the Go tests in `internal/learning` and `inter
 **An exercise attempt** (`POST /lessons/{slug}/exercise/attempts`):
 
 1. Shape first: an answer for a question not in the exercise, a second answer to the same question, or a response of the wrong shape for its type (API_SPECIFICATION, Learning) is 422 and nothing is written. A question left out, or answered with `null`, is unanswered.
-2. Grading is all or nothing per question (D31). Blanks are compared after lowercasing, trimming and turning every run of whitespace into one space; any of the accepted texts matches. A well-formed but incomplete response is an answer, graded wrong: an empty `options` list for `multi_choice` (a key always has at least one option), or `matching` with two left items on the same right item or a `null`.
+2. Grading is all or nothing per question (D31). Blanks are compared after lowercasing, trimming and turning every run of whitespace into one space; any of the accepted texts matches. A question marked `case_sensitive: true` (fill_blank only, in the content file's schema; shown to the learner as "upper and lower case matter") skips the lowercasing: the text must match an accepted answer in case too, spacing still ignored. A well-formed but incomplete response is an answer, graded wrong: an empty `options` list for `multi_choice` (a key always has at least one option), or `matching` with two left items on the same right item or a `null`.
 3. The score is the share of correct questions as a whole percent, **rounded half up** (2 of 3 is 67, 1 of 8 is 13). The attempt passes when the score is at least the exercise's `pass_percent`.
 4. Time counted is `time_spent_seconds` capped the same way (0 to 4 hours).
 5. A passing attempt completes the lesson in the same transaction, as in "Completing by reading" step 2 to 4, except that it adds no study time to the lesson and `LessonCompleted` carries 0 seconds: the attempt's time is counted once, on the attempt and its `exercise_submitted` activity. A failing attempt starts the lesson if it was not started.
 6. `ExerciseSubmitted` is raised with the attempt.
-7. The result reveals, for every question, whether it was correct and its explanation; a wrong one also shows the correct answer (for blanks, every accepted text) and its theory section. Nothing about the key is sent before an attempt is submitted.
+7. The attempt is all or nothing: the grading, the rows and the result built from them are one transaction, and the events are raised only after the commit. If building the result fails, nothing is stored and a retry is safe.
+8. The result reveals, for every question, whether it was correct and its explanation; a wrong one also shows the correct answer (for blanks, every accepted text) and its theory section. Nothing about the key is sent before an attempt is submitted.
 
 **Learning activity (D33).** The `progress` module turns the events into rows of `learning_activities`, after the action's transaction commits, so a rolled-back action leaves none:
 

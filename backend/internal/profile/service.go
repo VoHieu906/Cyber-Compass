@@ -111,6 +111,19 @@ func (s *Service) profileView(r store.ProfileByUserRow) apicommon.UserProfile {
 	return p
 }
 
+// Interests are the domain slugs of the learner's areas of interest, in curriculum order (the
+// assessment orders its next steps by them).
+func (s *Service) Interests(ctx context.Context, userID uint64) ([]string, error) {
+	g, err := s.q.GoalByUser(ctx, userID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return s.q.GoalDomains(ctx, g.ID)
+}
+
 func (s *Service) goalView(ctx context.Context, userID uint64) (*apicommon.LearningGoal, error) {
 	g, err := s.q.GoalByUser(ctx, userID)
 	if errors.Is(err, sql.ErrNoRows) {

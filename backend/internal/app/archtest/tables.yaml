@@ -44,6 +44,9 @@ owners:
     - learning_goal_domains
   progress:
     - learning_activities
+  roadmap:
+    - learning_paths
+    - learning_path_nodes
   catalog:
     - enrollments
     - course_favorites
@@ -67,6 +70,7 @@ reads:
     domains: the lesson reader names its course's domain
   assessment:
     domains: questions belong to a domain
+    courses: a result's next steps recommend the introductory course of a weak domain
   profile:
     careers: a learning goal names its career by slug and title, and only a published career can be chosen
     domains: a learning goal lists its areas of interest by domain slug, in curriculum order
@@ -103,3 +107,20 @@ reads:
     course_chapters: a lesson hit names its course
     careers: search finds published careers
     posts: search finds published posts
+  roadmap:
+    learning_goals: the goal's career and weekly minutes shape the roadmap (profile owns it)
+    careers: a roadmap is built from a published career
+    career_topics: the career's template is the roadmap's starting point
+    topics: the roadmap and the knowledge map are made of topics
+    topic_prerequisites: a topic's prerequisites open the next one
+    topic_lessons: a topic's lessons
+    lessons: a lesson is visible when published in a published course
+    course_chapters: a lesson belongs to a course through its chapter
+    courses: a lesson is visible only in a published course
+    domains: a topic belongs to a domain; domain scores and completion
+    lesson_progress: topic status follows the learner's lesson progress (learning owns it)
+    exercises: a lesson with an exercise counts as practised when it is passed
+    exercise_questions: an exercise counts only with an active question
+    exercise_attempts: whether the learner passed a lesson's exercise
+    assessment_attempts: the roadmap names the assessment attempt it was built from
+    users: generating a roadmap locks the learner so two requests cannot race

@@ -9,6 +9,7 @@ import (
 	"github.com/oapi-codegen/nullable"
 
 	"cybercompass/internal/learning/apigen"
+	"cybercompass/internal/learning/store"
 	"cybercompass/internal/platform/httpx"
 )
 
@@ -16,18 +17,23 @@ import (
 // was right and its explanation; a wrong one also shows the correct answer. Anyone else's attempt
 // is 404.
 func (s *Service) Result(ctx context.Context, userID, attemptID uint64) (apigen.Result, error) {
-	a, err := s.q.AttemptByID(ctx, attemptID)
+	return s.result(ctx, s.q, userID, attemptID)
+}
+
+// result builds the result from q: the service's queries, or a transaction's (Submit).
+func (s *Service) result(ctx context.Context, q *store.Queries, userID, attemptID uint64) (apigen.Result, error) {
+	a, err := q.AttemptByID(ctx, attemptID)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && a.UserID != userID) {
 		return apigen.Result{}, httpx.ErrNotFound
 	}
 	if err != nil {
 		return apigen.Result{}, err
 	}
-	rows, err := s.q.AttemptAnswers(ctx, a.ID)
+	rows, err := q.AttemptAnswers(ctx, a.ID)
 	if err != nil {
 		return apigen.Result{}, err
 	}
-	progress, err := s.progress(ctx, userID, a.LessonID)
+	progress, err := progressOf(ctx, q, userID, a.LessonID)
 	if err != nil {
 		return apigen.Result{}, err
 	}

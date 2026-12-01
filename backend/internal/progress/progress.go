@@ -15,8 +15,9 @@ import (
 
 // Subject types of activity rows.
 const (
-	SubjectLesson          = "lesson"
-	SubjectExerciseAttempt = "exercise_attempt"
+	SubjectLesson            = "lesson"
+	SubjectExerciseAttempt   = "exercise_attempt"
+	SubjectAssessmentAttempt = "assessment_attempt"
 )
 
 // Service records activity.
@@ -72,4 +73,9 @@ func WeekStart(at time.Time, zone string) string {
 	local := at.In(Zone(zone))
 	back := (int(local.Weekday()) + 6) % 7 // Monday 0 … Sunday 6
 	return local.AddDate(0, 0, -back).Format(time.DateOnly)
+}
+
+// AssessmentSubmitted records `assessment_submitted` (no duration).
+func (s *Service) AssessmentSubmitted(ctx context.Context, e events.AssessmentSubmitted) error {
+	return s.record(ctx, e.UserID, store.LearningActivitiesTypeAssessmentSubmitted, SubjectAssessmentAttempt, e.AttemptID, 0, e.At)
 }

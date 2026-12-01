@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://cybercompass.dev/contracts/content/exercises.schema.json",
   "title": "Graded lesson exercises (content/exercises/<course>.yaml)",
-  "description": "One exercise per lesson; questions in order, identified by key. Every question names the section that teaches it: `section` (a section key) or `section_uuid`. Type rules: single_choice and scenario take options (2 to 6) and an answer index (scenario also a scenario text); multi_choice options (3 to 6) and answer indexes; true_false a boolean answer; fill_blank a text with one ___ per blank (1 to 4) and the accepted answers per blank; matching 3 to 6 [left, right] pairs; ordering 3 to 7 items in the right order.",
+  "description": "One exercise per lesson; questions in order, identified by key. Every question names the section that teaches it: `section` (a section key) or `section_uuid`. Type rules: single_choice and scenario take options (2 to 6) and an answer index (scenario also a scenario text); multi_choice options (3 to 6) and answer indexes; true_false a boolean answer; fill_blank a text with one ___ per blank (1 to 4) and the accepted answers per blank, optionally `case_sensitive: true`; matching 3 to 6 [left, right] pairs; ordering 3 to 7 items in the right order.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -96,6 +96,10 @@
                     "boolean",
                     "array"
                   ]
+                },
+                "case_sensitive": {
+                  "type": "boolean",
+                  "description": "fill_blank only: when true the learner's text must match an accepted answer in upper and lower case too (command flags, environment variables, encodings). Spacing is still ignored. Default false: case is ignored."
                 },
                 "answers": {
                   "type": "array",

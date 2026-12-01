@@ -118,7 +118,10 @@ func ResponseError(typ string, payload map[string]any, response any) string {
 }
 
 // Normalize is how blanks are compared: lowercased, trimmed, every run of whitespace one space.
-func Normalize(s string) string { return strings.ToLower(strings.Join(strings.Fields(s), " ")) }
+func Normalize(s string) string { return strings.ToLower(squash(s)) }
+
+// squash is Normalize without the lowercasing, for a question marked case_sensitive.
+func squash(s string) string { return strings.Join(strings.Fields(s), " ") }
 
 // IsCorrect grades a response that passed ResponseError against the key, all or nothing.
 func IsCorrect(typ string, answer map[string]any, response any) bool {
@@ -153,12 +156,16 @@ func IsCorrect(typ string, answer map[string]any, response any) bool {
 	case "fill_blank":
 		got := asList(r["blanks"])
 		accepted := asList(answer["blanks"])
+		fold := Normalize
+		if cs, _ := answer["case_sensitive"].(bool); cs {
+			fold = squash
+		}
 		if len(got) != len(accepted) {
 			return false
 		}
 		for i, texts := range accepted {
 			s, _ := got[i].(string)
-			if !slices.ContainsFunc(asList(texts), func(a any) bool { t, _ := a.(string); return Normalize(t) == Normalize(s) }) {
+			if !slices.ContainsFunc(asList(texts), func(a any) bool { t, _ := a.(string); return fold(t) == fold(s) }) {
 				return false
 			}
 		}

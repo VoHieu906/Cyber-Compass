@@ -12,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"cybercompass/api"
+	"cybercompass/internal/assessment"
 	"cybercompass/internal/auth"
 	"cybercompass/internal/blog"
 	"cybercompass/internal/careers"
@@ -23,6 +24,7 @@ import (
 	"cybercompass/internal/platform/httpx"
 	"cybercompass/internal/platform/httpx/middleware"
 	"cybercompass/internal/profile"
+	"cybercompass/internal/roadmap"
 	"cybercompass/internal/search"
 	"cybercompass/internal/system"
 )
@@ -79,6 +81,8 @@ func (a *App) Router() (http.Handler, error) {
 	blog.Mount(r, svc.Blog)
 	search.Mount(r, svc.Search)
 	learning.Mount(r, svc.Learning)
+	assessment.Mount(r, svc.Assessment)
+	roadmap.Mount(r, svc.Roadmap)
 
 	if !a.Config.IsProduction() {
 		if a.Config.UploadsDisk == "public" {

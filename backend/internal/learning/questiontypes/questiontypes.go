@@ -6,7 +6,7 @@
 //   - single_choice, scenario: options (2 to 6), answer index → {options[, scenario]} / {option}
 //   - multi_choice: options (3 to 6), answer indexes → {options} / {options}
 //   - true_false: answer bool → [] / {value}
-//   - fill_blank: text with one ___ per blank (1 to 4), answers per blank → {text, blanks} / {blanks}
+//   - fill_blank: text with one ___ per blank (1 to 4), answers per blank, optional case_sensitive → {text, blanks[, case_sensitive]} / {blanks[, case_sensitive]}
 //   - matching: 3 to 6 [left, right] pairs → {left, right (shuffled)} / {matches}
 //   - ordering: 3 to 7 items in the right order → {items (shuffled)} / {order}
 package questiontypes
@@ -93,6 +93,11 @@ func Validate(q map[string]any) []string {
 		if !valid {
 			add("answers must list the accepted texts for each blank")
 		}
+		if v, set := q["case_sensitive"]; set {
+			if _, isBool := v.(bool); !isBool {
+				add("case_sensitive must be true or false")
+			}
+		}
 	case "matching":
 		pairs, ok := q["pairs"].([]any)
 		var left, right []any
@@ -112,6 +117,9 @@ func Validate(q map[string]any) []string {
 		add(texts(right, 3, 6, "right items"))
 	case "ordering":
 		add(texts(q["items"], 3, 7, "items"))
+	}
+	if _, set := q["case_sensitive"]; set && typ != "fill_blank" {
+		add("case_sensitive applies to fill_blank questions only")
 	}
 	return errs
 }
@@ -177,7 +185,13 @@ func Compile(key string, q map[string]any) Compiled {
 		return Compiled{[]any{}, map[string]any{"value": q["answer"]}}
 	case "fill_blank":
 		answers := asList(q["answers"])
-		return Compiled{map[string]any{"text": q["text"], "blanks": len(answers)}, map[string]any{"blanks": answers}}
+		payload := map[string]any{"text": q["text"], "blanks": len(answers)}
+		answer := map[string]any{"blanks": answers}
+		// Shown to the learner too ("case matters"): the rule is not a secret.
+		if cs, _ := q["case_sensitive"].(bool); cs {
+			payload["case_sensitive"], answer["case_sensitive"] = true, true
+		}
+		return Compiled{payload, answer}
 	case "matching":
 		pairs := asList(q["pairs"])
 		order := shuffle(key, len(pairs))

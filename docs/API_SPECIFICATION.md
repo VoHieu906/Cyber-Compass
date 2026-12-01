@@ -187,7 +187,7 @@ Result shape (D26: `correct_option` and `explanation` are null when the answer w
 | | Method | Path |
 |---|---|---|
 | 🔒 | GET | `/learning-path`: my active roadmap, or `{"data": null}` before the first one |
-| 🔒 | POST | `/learning-path/generate`: no body. Builds a new version from my career goal and latest submitted assessment, archives the old one, 201. 422 (`errors.career`) without a career goal. |
+| 🔒 | POST | `/learning-path/generate`: no body. Builds a new version from my career goal and latest submitted assessment, archives the old one, 201. 422 (issue `career_required` on `career`) without a published career goal. |
 | 🔒 | GET | `/learning-paths`: my versions, newest first: id, version, status, generated_at, career, assessment_score, topic_count |
 
 Every route acts on the signed-in learner, so there is no id to address someone else's roadmap. The career template is already part of `GET /careers/{slug}` (`roadmap.stages`), so there is no separate template endpoint. The response is graph-ready but layout-free; the client computes positions (Phase 5 reuses it for the graph).

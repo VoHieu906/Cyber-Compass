@@ -89,11 +89,7 @@ func (h *Handler) SubmitExercise(ctx context.Context, req apigen.SubmitExerciseR
 	if req.Body.TimeSpentSeconds != nil {
 		seconds = *req.Body.TimeSpentSeconds
 	}
-	attempt, err := h.svc.Submit(ctx, id, req.Slug, answers, seconds)
-	if err != nil {
-		return nil, err
-	}
-	r, err := h.svc.Result(ctx, id, attempt)
+	r, err := h.svc.Submit(ctx, id, req.Slug, answers, seconds)
 	if err != nil {
 		return nil, err
 	}

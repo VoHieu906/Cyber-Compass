@@ -4,6 +4,140 @@
  */
 
 export interface paths {
+    "/api/v1/assessment-attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My submitted attempts, newest first */
+        get: operations["listAttempts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assessment-attempts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One attempt with its questions (no answer key) */
+        get: operations["getAttempt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assessment-attempts/{id}/answers/{questionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Autosave one answer
+         * @description `option_id` is required; null clears the answer. 409 once submitted, 404 for a question the attempt did not draw, 422 for an option of another question.
+         */
+        put: operations["saveAnswer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assessment-attempts/{id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The result of a submitted attempt
+         * @description 409 while the attempt is open.
+         */
+        get: operations["getResult"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assessment-attempts/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Score the attempt
+         * @description 409 if already submitted. The result is built before the commit, so a failure stores nothing.
+         */
+        post: operations["submitAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assessments/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The active assessment
+         * @description Title, domains with their question counts, the formula, my open attempt (or null) and my latest result (or null). 404 when none is active.
+         */
+        get: operations["getActiveAssessment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assessments/{slug}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start an attempt, or resume the open one
+         * @description 201 with a new attempt, or 200 with the open one (one open attempt per learner).
+         */
+        post: operations["startAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/forgot-password": {
         parameters: {
             query?: never;
@@ -294,6 +428,83 @@ export interface paths {
          * @description Reports the API's status, whether the database answers and the deployed version. Always 200 while the API is up; `status` is `degraded` when the database is down.
          */
         get: operations["getHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge-map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My knowledge map
+         * @description Every topic with a lesson I can study, by domain and level, with my status, prerequisite edges and whether it is on my roadmap; each domain carries my latest assessment score and band and my lesson completion. Needs no career goal.
+         */
+        get: operations["getKnowledgeMap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning-path": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My active roadmap
+         * @description `data` is null before the first one.
+         */
+        get: operations["getLearningPath"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning-path/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Build a new roadmap version
+         * @description From my career goal and my latest submitted assessment; archives the old version. 422 (issue `career` on `career`) without a published career goal.
+         */
+        post: operations["generateLearningPath"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning-paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My roadmap versions, newest first */
+        get: operations["listLearningPaths"];
         put?: never;
         post?: never;
         delete?: never;
@@ -601,10 +812,81 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ActiveAssessment: {
+            description: string;
+            domains: components["schemas"]["DomainQuestions"][];
+            formula: components["schemas"]["Formula"];
+            latest_result: components["schemas"]["LatestResult"] | null;
+            open_attempt: components["schemas"]["OpenAttempt"] | null;
+            question_count: number;
+            slug: string;
+            time_limit_minutes: number | null;
+            title: string;
+        };
+        AssessmentRef: {
+            slug: string;
+            title: string;
+        };
+        AssessmentResult: {
+            assessment: components["schemas"]["AssessmentRef"];
+            domains: components["schemas"]["DomainScore"][];
+            formula: components["schemas"]["Formula"];
+            gaps: string[];
+            id: number;
+            next_steps: components["schemas"]["NextStep"][];
+            overall: components["schemas"]["ScoreRow"];
+            review: components["schemas"]["ReviewItem"][];
+            /** Format: date-time */
+            started_at: string;
+            strengths: string[];
+            /** Format: date-time */
+            submitted_at: string;
+        };
+        AssessmentResultEnvelope: {
+            data: components["schemas"]["AssessmentResult"];
+        };
+        Attempt: {
+            answered: number;
+            assessment: components["schemas"]["AssessmentRef"];
+            id: number;
+            questions: components["schemas"]["AttemptQuestion"][];
+            /** Format: date-time */
+            started_at: string;
+            /** @enum {string} */
+            status: "in_progress" | "submitted";
+            /** Format: date-time */
+            submitted_at: string | null;
+            total: number;
+        };
+        AttemptEnvelope: {
+            data: components["schemas"]["Attempt"];
+        };
+        AttemptQuestion: {
+            code: string | null;
+            /** @enum {integer} */
+            difficulty: 1 | 2 | 3;
+            domain: components["schemas"]["DomainRef"];
+            id: number;
+            options: components["schemas"]["Option"][];
+            position: number;
+            prompt: string;
+            selected_option_id: number | null;
+        };
+        AttemptSummary: {
+            assessment: components["schemas"]["AssessmentRef"];
+            band: components["schemas"]["Band"];
+            domains: components["schemas"]["DomainBand"][];
+            id: number;
+            score: number;
+            /** Format: date-time */
+            submitted_at: string;
+        };
         AvatarInput: {
             /** Format: binary */
             avatar: string;
         };
+        /** @enum {string} */
+        Band: "gap" | "developing" | "strength";
         CareerDetail: components["schemas"]["CareerSummary"] & {
             description: string;
             responsibilities: string[];
@@ -620,6 +902,10 @@ export interface components {
             required_level: 1 | 2 | 3;
             slug: string;
         };
+        CareerRef: {
+            slug: string;
+            title: string;
+        };
         CareerSummary: {
             domains: components["schemas"]["CareerDomain"][];
             slug: string;
@@ -631,6 +917,11 @@ export interface components {
             lessons: components["schemas"]["LessonCard"][];
             position: number;
             title: string;
+        };
+        Completion: {
+            completed: number;
+            percent: number;
+            total: number;
         };
         /** @description A course summary plus everything the course page shows. */
         CourseDetail: components["schemas"]["CourseSummary"] & {
@@ -647,6 +938,10 @@ export interface components {
         };
         CourseHit: components["schemas"]["Hit"] & {
             domain: string | null;
+        };
+        CourseLink: {
+            slug: string;
+            title: string;
         };
         CourseProgress: {
             /** Format: date-time */
@@ -702,10 +997,32 @@ export interface components {
             name: string;
             slug: string;
         };
+        DomainBand: {
+            band: components["schemas"]["Band"];
+            score: number;
+            slug: string;
+        };
+        DomainQuestions: {
+            name: string;
+            question_count: number;
+            slug: string;
+        };
         /** @description A knowledge domain as other records name it. */
         DomainRef: {
             name: string;
             slug: string;
+        };
+        DomainScore: components["schemas"]["ScoreRow"] & {
+            domain: components["schemas"]["DomainRef"];
+        };
+        Edge: {
+            from: string;
+            to: string;
+        };
+        Estimate: {
+            remaining_minutes: number;
+            weekly_minutes: number | null;
+            weeks: number | null;
         };
         Exercise: {
             attempt_count: number;
@@ -728,6 +1045,15 @@ export interface components {
         };
         ForgotPasswordInput: {
             email: string;
+        };
+        Formula: {
+            developing_from: number;
+            strength_from: number;
+            /** @enum {string} */
+            unanswered: "incorrect";
+            weights: {
+                [key: string]: number;
+            };
         };
         Health: {
             /** @enum {string} */
@@ -757,6 +1083,13 @@ export interface components {
             };
             /** @example email */
             path: string;
+        };
+        LatestResult: {
+            band: components["schemas"]["Band"];
+            id: number;
+            score: number;
+            /** Format: date-time */
+            submitted_at: string;
         };
         LearningGoal: {
             career: {
@@ -820,6 +1153,9 @@ export interface components {
             slug: string;
             title: string;
         };
+        LessonPassed: {
+            passed: boolean;
+        };
         LessonProgress: {
             /** Format: date-time */
             completed_at: string | null;
@@ -840,6 +1176,31 @@ export interface components {
             /** @description A persistent session of SESSION_REMEMBER_DAYS (30) instead of one that ends with the browser. */
             remember?: boolean;
         };
+        Map: {
+            domains: components["schemas"]["MapDomain"][];
+            edges: components["schemas"]["Edge"][];
+            topics: components["schemas"]["MapTopic"][];
+        };
+        MapDomain: {
+            /** @enum {string|null} */
+            band: "gap" | "developing" | "strength" | null;
+            completion: components["schemas"]["Completion"];
+            name: string;
+            score: number | null;
+            slug: string;
+        };
+        MapTopic: {
+            domain: string;
+            in_path: boolean;
+            lessons: components["schemas"]["TopicLesson"][];
+            level: number;
+            percent: number;
+            requires: string[];
+            slug: string;
+            status: components["schemas"]["TopicStatus"];
+            summary: string;
+            title: string;
+        };
         MessageEnvelope: {
             data: {
                 /** @description English text for logs and tools; the app words its own. */
@@ -852,6 +1213,41 @@ export interface components {
             previous: components["schemas"]["LessonLink"] | null;
             total: number;
         };
+        NextLesson: {
+            slug: string;
+            title: string;
+            topic: string;
+        };
+        NextStep: {
+            course: components["schemas"]["CourseLink"];
+            domain: components["schemas"]["DomainRef"];
+            /** @enum {string} */
+            kind: "course";
+            /** @enum {string} */
+            reason: "gap" | "developing";
+            score: number;
+        };
+        Node: {
+            lessons: components["schemas"]["TopicLesson"][];
+            percent: number;
+            position: number;
+            reason: components["schemas"]["Reason"];
+            /** @enum {string} */
+            recommendation: "required" | "review";
+            requires: string[];
+            stage: number;
+            status: components["schemas"]["TopicStatus"];
+            topic: components["schemas"]["TopicRef"];
+        };
+        OpenAttempt: {
+            answered: number;
+            id: number;
+            total: number;
+        };
+        Option: {
+            id: number;
+            label: string;
+        };
         /** @description Pagination of a list response (`?page=` and `?per_page=`). */
         PageMeta: {
             last_page: number;
@@ -863,6 +1259,39 @@ export interface components {
             current_password: string;
             password: string;
             password_confirmation: string;
+        };
+        Path: {
+            assessment: components["schemas"]["PathAssessment"] | null;
+            career: components["schemas"]["CareerRef"];
+            completion_percent: number;
+            edges: components["schemas"]["Edge"][];
+            estimate: components["schemas"]["Estimate"];
+            /** Format: date-time */
+            generated_at: string;
+            id: number;
+            next_lesson: components["schemas"]["NextLesson"] | null;
+            nodes: components["schemas"]["Node"][];
+            outdated: ("career_changed" | "new_assessment")[];
+            /** @enum {string} */
+            status: "active" | "archived";
+            version: number;
+        };
+        PathAssessment: {
+            attempt_id: number;
+            score: number;
+            /** Format: date-time */
+            submitted_at: string;
+        };
+        PathVersion: {
+            assessment_score: number | null;
+            career: components["schemas"]["CareerRef"];
+            /** Format: date-time */
+            generated_at: string;
+            id: number;
+            /** @enum {string} */
+            status: "active" | "archived";
+            topic_count: number;
+            version: number;
         };
         Post: components["schemas"]["PostSummary"] & {
             /** @description Block sections (shape in backend/contracts/blocks). */
@@ -934,6 +1363,13 @@ export interface components {
         };
         /** @enum {string} */
         QuestionType: "single_choice" | "multi_choice" | "true_false" | "fill_blank" | "matching" | "ordering" | "scenario";
+        Reason: {
+            /** @enum {string} */
+            key: "career" | "gap" | "strength" | "foundation";
+            params: {
+                [key: string]: unknown;
+            };
+        };
         RegisterInput: {
             email: string;
             name: string;
@@ -989,6 +1425,21 @@ export interface components {
             posts: components["schemas"]["Hit"][];
             query: string;
         };
+        ReviewItem: {
+            code: string | null;
+            /** @description Only for wrong or unanswered questions (D26). */
+            correct_option: components["schemas"]["Option"] | null;
+            /** @enum {integer} */
+            difficulty: 1 | 2 | 3;
+            domain: string;
+            /** @description Only for wrong or unanswered questions (D26). */
+            explanation: string | null;
+            is_correct: boolean;
+            position: number;
+            prompt: string;
+            question_id: number;
+            your_option: components["schemas"]["Option"] | null;
+        };
         RoadmapStage: {
             stage: number;
             topics: components["schemas"]["RoadmapTopic"][];
@@ -1001,6 +1452,20 @@ export interface components {
             slug: string;
             summary: string;
             title: string;
+        };
+        SavedAnswer: {
+            answered: number;
+            question_id: number;
+            selected_option_id: number | null;
+        };
+        ScoreRow: {
+            answered: number;
+            band: components["schemas"]["Band"];
+            correct: number;
+            earned: number;
+            possible: number;
+            score: number;
+            total: number;
         };
         SectionRef: {
             heading: string | null;
@@ -1026,6 +1491,26 @@ export interface components {
         };
         /** @description Public content id. */
         Slug: string;
+        TopicLesson: {
+            estimated_minutes: number;
+            exercise: components["schemas"]["LessonPassed"] | null;
+            is_required: boolean;
+            slug: string;
+            status: components["schemas"]["TopicLessonStatus"];
+            summary: string;
+            title: string;
+        };
+        /** @enum {string} */
+        TopicLessonStatus: "not_started" | "started" | "completed";
+        TopicRef: {
+            domain: components["schemas"]["DomainRef"];
+            level: number;
+            slug: string;
+            summary: string;
+            title: string;
+        };
+        /** @enum {string} */
+        TopicStatus: "locked" | "available" | "in_progress" | "completed";
         /** @description The signed-in user as the app sees it (GET /me, and every endpoint that changes the user). */
         User: {
             /** Format: date-time */
@@ -1078,6 +1563,7 @@ export interface components {
         };
     };
     parameters: {
+        AttemptId: number;
         Page: number;
         PathSlug: string;
         PerPage: number;
@@ -1091,6 +1577,189 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listAttempts: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                per_page?: components["parameters"]["PerPage"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of attempts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AttemptSummary"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["AttemptId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The attempt. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttemptEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    saveAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["AttemptId"];
+                questionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    option_id: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The saved answer and how many are answered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SavedAnswer"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["AttemptId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentResultEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    submitAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["AttemptId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentResultEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getActiveAssessment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The assessment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ActiveAssessment"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    startAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: components["parameters"]["PathSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The open attempt. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttemptEnvelope"];
+                };
+            };
+            /** @description A new attempt. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttemptEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     forgotPassword: {
         parameters: {
             query?: never;
@@ -1484,6 +2153,98 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["Health"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getKnowledgeMap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The map. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Map"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getLearningPath: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The active roadmap, or null. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Path"] | null;
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    generateLearningPath: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new roadmap. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Path"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listLearningPaths: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The versions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PathVersion"][];
                     };
                 };
             };

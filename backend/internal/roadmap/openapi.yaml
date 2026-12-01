@@ -1,0 +1,390 @@
+# Roadmap module contract (F8 Phase 5): the learner's personal roadmap (versions of a snapshot built
+# from the career goal and the latest assessment) and the knowledge map. The rules are ARCHITECTURE
+# §6.2 and §6.3; status is computed on read and never stored. Every route acts on the signed-in
+# learner, so there is no id that addresses anyone else's roadmap.
+openapi: 3.0.3
+info:
+  title: CyberCompass roadmap
+  version: "1"
+tags:
+  - name: roadmap
+paths:
+  /api/v1/learning-path:
+    get:
+      operationId: getLearningPath
+      tags: [roadmap]
+      summary: My active roadmap
+      description: "`data` is null before the first one."
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The active roadmap, or null.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    allOf:
+                      - $ref: "#/components/schemas/Path"
+                    nullable: true
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/learning-path/generate:
+    post:
+      operationId: generateLearningPath
+      tags: [roadmap]
+      summary: Build a new roadmap version
+      description: >
+        From my career goal and my latest submitted assessment; archives the old version. 422
+        (issue `career` on `career`) without a published career goal.
+      security:
+        - sessionCookie: []
+      responses:
+        "201":
+          description: The new roadmap.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Path"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/learning-paths:
+    get:
+      operationId: listLearningPaths
+      tags: [roadmap]
+      summary: My roadmap versions, newest first
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The versions.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PathVersion"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/knowledge-map:
+    get:
+      operationId: getKnowledgeMap
+      tags: [roadmap]
+      summary: My knowledge map
+      description: >
+        Every topic with a lesson I can study, by domain and level, with my status, prerequisite
+        edges and whether it is on my roadmap; each domain carries my latest assessment score and
+        band and my lesson completion. Needs no career goal.
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The map.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Map"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+components:
+  schemas:
+    TopicStatus:
+      type: string
+      enum: [locked, available, in_progress, completed]
+    TopicLessonStatus:
+      type: string
+      enum: [not_started, started, completed]
+    LessonPassed:
+      type: object
+      additionalProperties: false
+      required: [passed]
+      properties:
+        passed:
+          type: boolean
+    TopicLesson:
+      type: object
+      additionalProperties: false
+      required: [slug, title, summary, estimated_minutes, is_required, status, exercise]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        estimated_minutes:
+          type: integer
+        is_required:
+          type: boolean
+        status:
+          $ref: "#/components/schemas/TopicLessonStatus"
+        exercise:
+          allOf:
+            - $ref: "#/components/schemas/LessonPassed"
+          nullable: true
+    TopicRef:
+      type: object
+      additionalProperties: false
+      required: [slug, title, summary, level, domain]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        level:
+          type: integer
+        domain:
+          $ref: "../../api/common.yaml#/components/schemas/DomainRef"
+    Reason:
+      type: object
+      additionalProperties: false
+      required: [key, params]
+      properties:
+        key:
+          type: string
+          enum: [career, gap, strength, foundation]
+        params:
+          type: object
+          additionalProperties: true
+    Node:
+      type: object
+      additionalProperties: false
+      required: [topic, stage, position, recommendation, status, percent, reason, requires, lessons]
+      properties:
+        topic:
+          $ref: "#/components/schemas/TopicRef"
+        stage:
+          type: integer
+        position:
+          type: integer
+        recommendation:
+          type: string
+          enum: [required, review]
+        status:
+          $ref: "#/components/schemas/TopicStatus"
+        percent:
+          type: integer
+        reason:
+          $ref: "#/components/schemas/Reason"
+        requires:
+          type: array
+          items:
+            type: string
+        lessons:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopicLesson"
+    Edge:
+      type: object
+      additionalProperties: false
+      required: [from, to]
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+    CareerRef:
+      type: object
+      additionalProperties: false
+      required: [slug, title]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+    PathAssessment:
+      type: object
+      additionalProperties: false
+      required: [attempt_id, score, submitted_at]
+      properties:
+        attempt_id:
+          type: integer
+        score:
+          type: integer
+        submitted_at:
+          type: string
+          format: date-time
+    Estimate:
+      type: object
+      additionalProperties: false
+      required: [remaining_minutes, weekly_minutes, weeks]
+      properties:
+        remaining_minutes:
+          type: integer
+        weekly_minutes:
+          type: integer
+          nullable: true
+        weeks:
+          type: integer
+          nullable: true
+    NextLesson:
+      type: object
+      additionalProperties: false
+      required: [slug, title, topic]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        topic:
+          type: string
+    Path:
+      type: object
+      additionalProperties: false
+      required: [id, version, status, generated_at, career, assessment, completion_percent, estimate, next_lesson, outdated, nodes, edges]
+      properties:
+        id:
+          type: integer
+        version:
+          type: integer
+        status:
+          type: string
+          enum: [active, archived]
+        generated_at:
+          type: string
+          format: date-time
+        career:
+          $ref: "#/components/schemas/CareerRef"
+        assessment:
+          allOf:
+            - $ref: "#/components/schemas/PathAssessment"
+          nullable: true
+        completion_percent:
+          type: integer
+        estimate:
+          $ref: "#/components/schemas/Estimate"
+        next_lesson:
+          allOf:
+            - $ref: "#/components/schemas/NextLesson"
+          nullable: true
+        outdated:
+          type: array
+          items:
+            type: string
+            enum: [career_changed, new_assessment]
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Node"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/Edge"
+    PathVersion:
+      type: object
+      additionalProperties: false
+      required: [id, version, status, generated_at, career, assessment_score, topic_count]
+      properties:
+        id:
+          type: integer
+        version:
+          type: integer
+        status:
+          type: string
+          enum: [active, archived]
+        generated_at:
+          type: string
+          format: date-time
+        career:
+          $ref: "#/components/schemas/CareerRef"
+        assessment_score:
+          type: integer
+          nullable: true
+        topic_count:
+          type: integer
+    Completion:
+      type: object
+      additionalProperties: false
+      required: [completed, total, percent]
+      properties:
+        completed:
+          type: integer
+        total:
+          type: integer
+        percent:
+          type: integer
+    MapDomain:
+      type: object
+      additionalProperties: false
+      required: [slug, name, score, band, completion]
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        score:
+          type: integer
+          nullable: true
+        band:
+          type: string
+          enum: [gap, developing, strength]
+          nullable: true
+        completion:
+          $ref: "#/components/schemas/Completion"
+    MapTopic:
+      type: object
+      additionalProperties: false
+      required: [slug, title, summary, level, domain, status, percent, in_path, requires, lessons]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        level:
+          type: integer
+        domain:
+          type: string
+        status:
+          $ref: "#/components/schemas/TopicStatus"
+        percent:
+          type: integer
+        in_path:
+          type: boolean
+        requires:
+          type: array
+          items:
+            type: string
+        lessons:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopicLesson"
+    Map:
+      type: object
+      additionalProperties: false
+      required: [domains, topics, edges]
+      properties:
+        domains:
+          type: array
+          items:
+            $ref: "#/components/schemas/MapDomain"
+        topics:
+          type: array
+          items:
+            $ref: "#/components/schemas/MapTopic"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/Edge"

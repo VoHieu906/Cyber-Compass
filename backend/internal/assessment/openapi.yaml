@@ -1,0 +1,538 @@
+# Assessment module contract (F8 Phase 5): the initial knowledge assessment, its attempts, autosave,
+# scoring and results. The rules are ARCHITECTURE §6.1 and D26: a correct answer is never restated,
+# and the key is revealed only for questions answered wrongly or left unanswered. Every route needs
+# a session; another learner's attempt is 404.
+openapi: 3.0.3
+info:
+  title: CyberCompass assessment
+  version: "1"
+tags:
+  - name: assessment
+paths:
+  /api/v1/assessments/active:
+    get:
+      operationId: getActiveAssessment
+      tags: [assessment]
+      summary: The active assessment
+      description: >
+        Title, domains with their question counts, the formula, my open attempt (or null) and my
+        latest result (or null). 404 when none is active.
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The assessment.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ActiveAssessment"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/assessments/{slug}/attempts:
+    post:
+      operationId: startAttempt
+      tags: [assessment]
+      summary: Start an attempt, or resume the open one
+      description: 201 with a new attempt, or 200 with the open one (one open attempt per learner).
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "../../api/common.yaml#/components/parameters/PathSlug"
+      responses:
+        "200":
+          description: The open attempt.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttemptEnvelope"
+        "201":
+          description: A new attempt.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttemptEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/assessment-attempts:
+    get:
+      operationId: listAttempts
+      tags: [assessment]
+      summary: My submitted attempts, newest first
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "../../api/common.yaml#/components/parameters/Page"
+        - $ref: "../../api/common.yaml#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: One page of attempts.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AttemptSummary"
+                  meta:
+                    $ref: "../../api/common.yaml#/components/schemas/PageMeta"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/assessment-attempts/{id}:
+    get:
+      operationId: getAttempt
+      tags: [assessment]
+      summary: One attempt with its questions (no answer key)
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/AttemptId"
+      responses:
+        "200":
+          description: The attempt.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttemptEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/assessment-attempts/{id}/answers/{questionId}:
+    put:
+      operationId: saveAnswer
+      tags: [assessment]
+      summary: Autosave one answer
+      description: >
+        `option_id` is required; null clears the answer. 409 once submitted, 404 for a question the
+        attempt did not draw, 422 for an option of another question.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/AttemptId"
+        - name: questionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [option_id]
+              properties:
+                option_id:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+      responses:
+        "200":
+          description: The saved answer and how many are answered.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/SavedAnswer"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/assessment-attempts/{id}/submit:
+    post:
+      operationId: submitAttempt
+      tags: [assessment]
+      summary: Score the attempt
+      description: 409 if already submitted. The result is built before the commit, so a failure stores nothing.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/AttemptId"
+      responses:
+        "200":
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssessmentResultEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/assessment-attempts/{id}/result:
+    get:
+      operationId: getResult
+      tags: [assessment]
+      summary: The result of a submitted attempt
+      description: 409 while the attempt is open.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/AttemptId"
+      responses:
+        "200":
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssessmentResultEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+components:
+  parameters:
+    AttemptId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+  schemas:
+    Band:
+      type: string
+      enum: [gap, developing, strength]
+    Formula:
+      type: object
+      additionalProperties: false
+      required: [weights, unanswered, developing_from, strength_from]
+      properties:
+        weights:
+          type: object
+          additionalProperties:
+            type: integer
+        unanswered:
+          type: string
+          enum: [incorrect]
+        developing_from:
+          type: integer
+        strength_from:
+          type: integer
+    DomainQuestions:
+      type: object
+      additionalProperties: false
+      required: [slug, name, question_count]
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        question_count:
+          type: integer
+    OpenAttempt:
+      type: object
+      additionalProperties: false
+      required: [id, answered, total]
+      properties:
+        id:
+          type: integer
+        answered:
+          type: integer
+        total:
+          type: integer
+    LatestResult:
+      type: object
+      additionalProperties: false
+      required: [id, score, band, submitted_at]
+      properties:
+        id:
+          type: integer
+        score:
+          type: integer
+        band:
+          $ref: "#/components/schemas/Band"
+        submitted_at:
+          type: string
+          format: date-time
+    ActiveAssessment:
+      type: object
+      additionalProperties: false
+      required: [slug, title, description, time_limit_minutes, question_count, domains, formula, open_attempt, latest_result]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        time_limit_minutes:
+          type: integer
+          nullable: true
+        question_count:
+          type: integer
+        domains:
+          type: array
+          items:
+            $ref: "#/components/schemas/DomainQuestions"
+        formula:
+          $ref: "#/components/schemas/Formula"
+        open_attempt:
+          allOf:
+            - $ref: "#/components/schemas/OpenAttempt"
+          nullable: true
+        latest_result:
+          allOf:
+            - $ref: "#/components/schemas/LatestResult"
+          nullable: true
+    Option:
+      type: object
+      additionalProperties: false
+      required: [id, label]
+      properties:
+        id:
+          type: integer
+        label:
+          type: string
+    AttemptQuestion:
+      type: object
+      additionalProperties: false
+      required: [id, position, domain, difficulty, prompt, code, options, selected_option_id]
+      properties:
+        id:
+          type: integer
+        position:
+          type: integer
+        domain:
+          $ref: "../../api/common.yaml#/components/schemas/DomainRef"
+        difficulty:
+          type: integer
+          enum: [1, 2, 3]
+        prompt:
+          type: string
+        code:
+          type: string
+          nullable: true
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/Option"
+        selected_option_id:
+          type: integer
+          nullable: true
+    AssessmentRef:
+      type: object
+      additionalProperties: false
+      required: [slug, title]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+    Attempt:
+      type: object
+      additionalProperties: false
+      required: [id, status, assessment, started_at, submitted_at, total, answered, questions]
+      properties:
+        id:
+          type: integer
+        status:
+          type: string
+          enum: [in_progress, submitted]
+        assessment:
+          $ref: "#/components/schemas/AssessmentRef"
+        started_at:
+          type: string
+          format: date-time
+        submitted_at:
+          type: string
+          format: date-time
+          nullable: true
+        total:
+          type: integer
+        answered:
+          type: integer
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttemptQuestion"
+    AttemptEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/Attempt"
+    SavedAnswer:
+      type: object
+      additionalProperties: false
+      required: [question_id, selected_option_id, answered]
+      properties:
+        question_id:
+          type: integer
+        selected_option_id:
+          type: integer
+          nullable: true
+        answered:
+          type: integer
+    ScoreRow:
+      type: object
+      additionalProperties: false
+      required: [score, band, earned, possible, correct, answered, total]
+      properties:
+        score:
+          type: integer
+        band:
+          $ref: "#/components/schemas/Band"
+        earned:
+          type: integer
+        possible:
+          type: integer
+        correct:
+          type: integer
+        answered:
+          type: integer
+        total:
+          type: integer
+    DomainScore:
+      allOf:
+        - $ref: "#/components/schemas/ScoreRow"
+        - type: object
+          required: [domain]
+          properties:
+            domain:
+              $ref: "../../api/common.yaml#/components/schemas/DomainRef"
+    CourseLink:
+      type: object
+      additionalProperties: false
+      required: [slug, title]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+    NextStep:
+      type: object
+      additionalProperties: false
+      required: [kind, reason, domain, score, course]
+      properties:
+        kind:
+          type: string
+          enum: [course]
+        reason:
+          type: string
+          enum: [gap, developing]
+        domain:
+          $ref: "../../api/common.yaml#/components/schemas/DomainRef"
+        score:
+          type: integer
+        course:
+          $ref: "#/components/schemas/CourseLink"
+    ReviewItem:
+      type: object
+      additionalProperties: false
+      required: [question_id, position, domain, difficulty, prompt, code, is_correct, your_option, correct_option, explanation]
+      properties:
+        question_id:
+          type: integer
+        position:
+          type: integer
+        domain:
+          type: string
+        difficulty:
+          type: integer
+          enum: [1, 2, 3]
+        prompt:
+          type: string
+        code:
+          type: string
+          nullable: true
+        is_correct:
+          type: boolean
+        your_option:
+          allOf:
+            - $ref: "#/components/schemas/Option"
+          nullable: true
+        correct_option:
+          allOf:
+            - $ref: "#/components/schemas/Option"
+          nullable: true
+          description: Only for wrong or unanswered questions (D26).
+        explanation:
+          type: string
+          nullable: true
+          description: Only for wrong or unanswered questions (D26).
+    AssessmentResult:
+      type: object
+      additionalProperties: false
+      required: [id, assessment, started_at, submitted_at, overall, domains, strengths, gaps, next_steps, formula, review]
+      properties:
+        id:
+          type: integer
+        assessment:
+          $ref: "#/components/schemas/AssessmentRef"
+        started_at:
+          type: string
+          format: date-time
+        submitted_at:
+          type: string
+          format: date-time
+        overall:
+          $ref: "#/components/schemas/ScoreRow"
+        domains:
+          type: array
+          items:
+            $ref: "#/components/schemas/DomainScore"
+        strengths:
+          type: array
+          items:
+            type: string
+        gaps:
+          type: array
+          items:
+            type: string
+        next_steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/NextStep"
+        formula:
+          $ref: "#/components/schemas/Formula"
+        review:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReviewItem"
+    AssessmentResultEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/AssessmentResult"
+    DomainBand:
+      type: object
+      additionalProperties: false
+      required: [slug, score, band]
+      properties:
+        slug:
+          type: string
+        score:
+          type: integer
+        band:
+          $ref: "#/components/schemas/Band"
+    AttemptSummary:
+      type: object
+      additionalProperties: false
+      required: [id, assessment, submitted_at, score, band, domains]
+      properties:
+        id:
+          type: integer
+        assessment:
+          $ref: "#/components/schemas/AssessmentRef"
+        submitted_at:
+          type: string
+          format: date-time
+        score:
+          type: integer
+        band:
+          $ref: "#/components/schemas/Band"
+        domains:
+          type: array
+          items:
+            $ref: "#/components/schemas/DomainBand"

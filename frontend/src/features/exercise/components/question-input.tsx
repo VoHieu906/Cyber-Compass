@@ -55,6 +55,7 @@ export function QuestionInput({ question, response, onChange, labelledBy }: Prop
         <Blanks
           text={question.payload.text}
           count={question.payload.blanks}
+          caseSensitive={question.payload.case_sensitive}
           values={response && "blanks" in response ? response.blanks : []}
           onChange={(blanks) => onChange({ blanks })}
         />
@@ -141,12 +142,13 @@ function TrueFalse({ name, value, onChange, labelledBy }: { name: string; value:
 }
 
 /** The sentence with a text field in place of each ___. */
-function Blanks({ text, count, values, onChange }: { text: string; count: number; values: string[]; onChange: (values: string[]) => void }) {
+function Blanks({ text, count, caseSensitive, values, onChange }: { text: string; count: number; caseSensitive?: boolean; values: string[]; onChange: (values: string[]) => void }) {
   const t = useTranslations("exercise.input");
   const parts = text.split("___");
   const set = (i: number, v: string) => onChange(Array.from({ length: count }, (_, j) => (j === i ? v : (values[j] ?? ""))));
   return (
-    <p className="rounded-control border border-rule bg-paper-2 px-4 py-4 text-[1.0625rem] leading-[2.6] text-ink">
+    <div>
+      <p className="rounded-control border border-rule bg-paper-2 px-4 py-4 text-[1.0625rem] leading-[2.6] text-ink">
       {parts.map((part, i) => (
         <span key={i}>
           {renderInline(part)}
@@ -164,7 +166,9 @@ function Blanks({ text, count, values, onChange }: { text: string; count: number
           ) : null}
         </span>
       ))}
-    </p>
+      </p>
+      {caseSensitive ? <p className="mt-2 text-sm text-muted">{t("caseMatters")}</p> : null}
+    </div>
   );
 }
 

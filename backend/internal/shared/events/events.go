@@ -28,3 +28,9 @@ type ExerciseSubmitted struct {
 	Passed                      bool
 	At                          time.Time
 }
+
+// AssessmentSubmitted: a learner submitted an assessment attempt.
+type AssessmentSubmitted struct {
+	UserID, AttemptID uint64
+	At                time.Time
+}

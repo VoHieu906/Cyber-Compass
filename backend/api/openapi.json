@@ -9,6 +9,15 @@
       }
     },
     "parameters": {
+      "AttemptId": {
+        "in": "path",
+        "name": "id",
+        "required": true,
+        "schema": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
       "Page": {
         "in": "query",
         "name": "page",
@@ -50,6 +59,309 @@
       }
     },
     "schemas": {
+      "ActiveAssessment": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/DomainQuestions"
+            },
+            "type": "array"
+          },
+          "formula": {
+            "$ref": "#/components/schemas/Formula"
+          },
+          "latest_result": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LatestResult"
+              }
+            ],
+            "nullable": true
+          },
+          "open_attempt": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OpenAttempt"
+              }
+            ],
+            "nullable": true
+          },
+          "question_count": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "time_limit_minutes": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "description",
+          "time_limit_minutes",
+          "question_count",
+          "domains",
+          "formula",
+          "open_attempt",
+          "latest_result"
+        ],
+        "type": "object"
+      },
+      "AssessmentRef": {
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title"
+        ],
+        "type": "object"
+      },
+      "AssessmentResult": {
+        "additionalProperties": false,
+        "properties": {
+          "assessment": {
+            "$ref": "#/components/schemas/AssessmentRef"
+          },
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/DomainScore"
+            },
+            "type": "array"
+          },
+          "formula": {
+            "$ref": "#/components/schemas/Formula"
+          },
+          "gaps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "next_steps": {
+            "items": {
+              "$ref": "#/components/schemas/NextStep"
+            },
+            "type": "array"
+          },
+          "overall": {
+            "$ref": "#/components/schemas/ScoreRow"
+          },
+          "review": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewItem"
+            },
+            "type": "array"
+          },
+          "started_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "strengths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "assessment",
+          "started_at",
+          "submitted_at",
+          "overall",
+          "domains",
+          "strengths",
+          "gaps",
+          "next_steps",
+          "formula",
+          "review"
+        ],
+        "type": "object"
+      },
+      "AssessmentResultEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AssessmentResult"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "Attempt": {
+        "additionalProperties": false,
+        "properties": {
+          "answered": {
+            "type": "integer"
+          },
+          "assessment": {
+            "$ref": "#/components/schemas/AssessmentRef"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/AttemptQuestion"
+            },
+            "type": "array"
+          },
+          "started_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "in_progress",
+              "submitted"
+            ],
+            "type": "string"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "assessment",
+          "started_at",
+          "submitted_at",
+          "total",
+          "answered",
+          "questions"
+        ],
+        "type": "object"
+      },
+      "AttemptEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Attempt"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "AttemptQuestion": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "nullable": true,
+            "type": "string"
+          },
+          "difficulty": {
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "type": "integer"
+          },
+          "domain": {
+            "$ref": "#/components/schemas/DomainRef"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "type": "array"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "selected_option_id": {
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "domain",
+          "difficulty",
+          "prompt",
+          "code",
+          "options",
+          "selected_option_id"
+        ],
+        "type": "object"
+      },
+      "AttemptSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "assessment": {
+            "$ref": "#/components/schemas/AssessmentRef"
+          },
+          "band": {
+            "$ref": "#/components/schemas/Band"
+          },
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/DomainBand"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "score": {
+            "type": "integer"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "assessment",
+          "submitted_at",
+          "score",
+          "band",
+          "domains"
+        ],
+        "type": "object"
+      },
       "AvatarInput": {
         "additionalProperties": false,
         "properties": {
@@ -62,6 +374,14 @@
           "avatar"
         ],
         "type": "object"
+      },
+      "Band": {
+        "enum": [
+          "gap",
+          "developing",
+          "strength"
+        ],
+        "type": "string"
       },
       "CareerDetail": {
         "allOf": [
@@ -143,6 +463,22 @@
         ],
         "type": "object"
       },
+      "CareerRef": {
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title"
+        ],
+        "type": "object"
+      },
       "CareerSummary": {
         "additionalProperties": false,
         "properties": {
@@ -194,6 +530,26 @@
           "title",
           "position",
           "lessons"
+        ],
+        "type": "object"
+      },
+      "Completion": {
+        "additionalProperties": false,
+        "properties": {
+          "completed": {
+            "type": "integer"
+          },
+          "percent": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "completed",
+          "total",
+          "percent"
         ],
         "type": "object"
       },
@@ -276,6 +632,22 @@
             "type": "object"
           }
         ]
+      },
+      "CourseLink": {
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title"
+        ],
+        "type": "object"
       },
       "CourseProgress": {
         "additionalProperties": false,
@@ -475,6 +847,46 @@
         ],
         "type": "object"
       },
+      "DomainBand": {
+        "additionalProperties": false,
+        "properties": {
+          "band": {
+            "$ref": "#/components/schemas/Band"
+          },
+          "score": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "score",
+          "band"
+        ],
+        "type": "object"
+      },
+      "DomainQuestions": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "question_count": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "question_count"
+        ],
+        "type": "object"
+      },
       "DomainRef": {
         "additionalProperties": false,
         "description": "A knowledge domain as other records name it.",
@@ -489,6 +901,62 @@
         "required": [
           "slug",
           "name"
+        ],
+        "type": "object"
+      },
+      "DomainScore": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ScoreRow"
+          },
+          {
+            "properties": {
+              "domain": {
+                "$ref": "#/components/schemas/DomainRef"
+              }
+            },
+            "required": [
+              "domain"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Edge": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object"
+      },
+      "Estimate": {
+        "additionalProperties": false,
+        "properties": {
+          "remaining_minutes": {
+            "type": "integer"
+          },
+          "weekly_minutes": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "weeks": {
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "remaining_minutes",
+          "weekly_minutes",
+          "weeks"
         ],
         "type": "object"
       },
@@ -588,6 +1056,36 @@
         ],
         "type": "object"
       },
+      "Formula": {
+        "additionalProperties": false,
+        "properties": {
+          "developing_from": {
+            "type": "integer"
+          },
+          "strength_from": {
+            "type": "integer"
+          },
+          "unanswered": {
+            "enum": [
+              "incorrect"
+            ],
+            "type": "string"
+          },
+          "weights": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "weights",
+          "unanswered",
+          "developing_from",
+          "strength_from"
+        ],
+        "type": "object"
+      },
       "Health": {
         "additionalProperties": false,
         "properties": {
@@ -668,6 +1166,31 @@
           "path",
           "code",
           "message"
+        ],
+        "type": "object"
+      },
+      "LatestResult": {
+        "additionalProperties": false,
+        "properties": {
+          "band": {
+            "$ref": "#/components/schemas/Band"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "score": {
+            "type": "integer"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "score",
+          "band",
+          "submitted_at"
         ],
         "type": "object"
       },
@@ -941,6 +1464,18 @@
         ],
         "type": "object"
       },
+      "LessonPassed": {
+        "additionalProperties": false,
+        "properties": {
+          "passed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "passed"
+        ],
+        "type": "object"
+      },
       "LessonProgress": {
         "additionalProperties": false,
         "properties": {
@@ -1020,6 +1555,124 @@
         ],
         "type": "object"
       },
+      "Map": {
+        "additionalProperties": false,
+        "properties": {
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/MapDomain"
+            },
+            "type": "array"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/Edge"
+            },
+            "type": "array"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/MapTopic"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "domains",
+          "topics",
+          "edges"
+        ],
+        "type": "object"
+      },
+      "MapDomain": {
+        "additionalProperties": false,
+        "properties": {
+          "band": {
+            "enum": [
+              "gap",
+              "developing",
+              "strength"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "completion": {
+            "$ref": "#/components/schemas/Completion"
+          },
+          "name": {
+            "type": "string"
+          },
+          "score": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "score",
+          "band",
+          "completion"
+        ],
+        "type": "object"
+      },
+      "MapTopic": {
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "string"
+          },
+          "in_path": {
+            "type": "boolean"
+          },
+          "lessons": {
+            "items": {
+              "$ref": "#/components/schemas/TopicLesson"
+            },
+            "type": "array"
+          },
+          "level": {
+            "type": "integer"
+          },
+          "percent": {
+            "type": "integer"
+          },
+          "requires": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TopicStatus"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "summary",
+          "level",
+          "domain",
+          "status",
+          "percent",
+          "in_path",
+          "requires",
+          "lessons"
+        ],
+        "type": "object"
+      },
       "MessageEnvelope": {
         "additionalProperties": false,
         "properties": {
@@ -1076,6 +1729,151 @@
         ],
         "type": "object"
       },
+      "NextLesson": {
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "topic"
+        ],
+        "type": "object"
+      },
+      "NextStep": {
+        "additionalProperties": false,
+        "properties": {
+          "course": {
+            "$ref": "#/components/schemas/CourseLink"
+          },
+          "domain": {
+            "$ref": "#/components/schemas/DomainRef"
+          },
+          "kind": {
+            "enum": [
+              "course"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "gap",
+              "developing"
+            ],
+            "type": "string"
+          },
+          "score": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "reason",
+          "domain",
+          "score",
+          "course"
+        ],
+        "type": "object"
+      },
+      "Node": {
+        "additionalProperties": false,
+        "properties": {
+          "lessons": {
+            "items": {
+              "$ref": "#/components/schemas/TopicLesson"
+            },
+            "type": "array"
+          },
+          "percent": {
+            "type": "integer"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/Reason"
+          },
+          "recommendation": {
+            "enum": [
+              "required",
+              "review"
+            ],
+            "type": "string"
+          },
+          "requires": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "stage": {
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TopicStatus"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/TopicRef"
+          }
+        },
+        "required": [
+          "topic",
+          "stage",
+          "position",
+          "recommendation",
+          "status",
+          "percent",
+          "reason",
+          "requires",
+          "lessons"
+        ],
+        "type": "object"
+      },
+      "OpenAttempt": {
+        "additionalProperties": false,
+        "properties": {
+          "answered": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "answered",
+          "total"
+        ],
+        "type": "object"
+      },
+      "Option": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "type": "object"
+      },
       "PageMeta": {
         "additionalProperties": false,
         "description": "Pagination of a list response (`?page=` and `?per_page=`).",
@@ -1127,6 +1925,153 @@
           "current_password",
           "password",
           "password_confirmation"
+        ],
+        "type": "object"
+      },
+      "Path": {
+        "additionalProperties": false,
+        "properties": {
+          "assessment": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PathAssessment"
+              }
+            ],
+            "nullable": true
+          },
+          "career": {
+            "$ref": "#/components/schemas/CareerRef"
+          },
+          "completion_percent": {
+            "type": "integer"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/Edge"
+            },
+            "type": "array"
+          },
+          "estimate": {
+            "$ref": "#/components/schemas/Estimate"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "next_lesson": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NextLesson"
+              }
+            ],
+            "nullable": true
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/Node"
+            },
+            "type": "array"
+          },
+          "outdated": {
+            "items": {
+              "enum": [
+                "career_changed",
+                "new_assessment"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "archived"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "status",
+          "generated_at",
+          "career",
+          "assessment",
+          "completion_percent",
+          "estimate",
+          "next_lesson",
+          "outdated",
+          "nodes",
+          "edges"
+        ],
+        "type": "object"
+      },
+      "PathAssessment": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt_id": {
+            "type": "integer"
+          },
+          "score": {
+            "type": "integer"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "score",
+          "submitted_at"
+        ],
+        "type": "object"
+      },
+      "PathVersion": {
+        "additionalProperties": false,
+        "properties": {
+          "assessment_score": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "career": {
+            "$ref": "#/components/schemas/CareerRef"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "archived"
+            ],
+            "type": "string"
+          },
+          "topic_count": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "status",
+          "generated_at",
+          "career",
+          "assessment_score",
+          "topic_count"
         ],
         "type": "object"
       },
@@ -1375,6 +2320,29 @@
         ],
         "type": "string"
       },
+      "Reason": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "enum": [
+              "career",
+              "gap",
+              "strength",
+              "foundation"
+            ],
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "key",
+          "params"
+        ],
+        "type": "object"
+      },
       "RegisterInput": {
         "additionalProperties": false,
         "properties": {
@@ -1604,6 +2572,73 @@
         ],
         "type": "object"
       },
+      "ReviewItem": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "nullable": true,
+            "type": "string"
+          },
+          "correct_option": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Option"
+              }
+            ],
+            "description": "Only for wrong or unanswered questions (D26).",
+            "nullable": true
+          },
+          "difficulty": {
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "type": "integer"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "explanation": {
+            "description": "Only for wrong or unanswered questions (D26).",
+            "nullable": true,
+            "type": "string"
+          },
+          "is_correct": {
+            "type": "boolean"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "question_id": {
+            "type": "integer"
+          },
+          "your_option": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Option"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "question_id",
+          "position",
+          "domain",
+          "difficulty",
+          "prompt",
+          "code",
+          "is_correct",
+          "your_option",
+          "correct_option",
+          "explanation"
+        ],
+        "type": "object"
+      },
       "RoadmapStage": {
         "additionalProperties": false,
         "properties": {
@@ -1656,6 +2691,63 @@
           "domain",
           "lesson_count",
           "requires"
+        ],
+        "type": "object"
+      },
+      "SavedAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "answered": {
+            "type": "integer"
+          },
+          "question_id": {
+            "type": "integer"
+          },
+          "selected_option_id": {
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "question_id",
+          "selected_option_id",
+          "answered"
+        ],
+        "type": "object"
+      },
+      "ScoreRow": {
+        "additionalProperties": false,
+        "properties": {
+          "answered": {
+            "type": "integer"
+          },
+          "band": {
+            "$ref": "#/components/schemas/Band"
+          },
+          "correct": {
+            "type": "integer"
+          },
+          "earned": {
+            "type": "integer"
+          },
+          "possible": {
+            "type": "integer"
+          },
+          "score": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score",
+          "band",
+          "earned",
+          "possible",
+          "correct",
+          "answered",
+          "total"
         ],
         "type": "object"
       },
@@ -1736,6 +2828,92 @@
         "description": "Public content id.",
         "maxLength": 191,
         "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "type": "string"
+      },
+      "TopicLesson": {
+        "additionalProperties": false,
+        "properties": {
+          "estimated_minutes": {
+            "type": "integer"
+          },
+          "exercise": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LessonPassed"
+              }
+            ],
+            "nullable": true
+          },
+          "is_required": {
+            "type": "boolean"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TopicLessonStatus"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "summary",
+          "estimated_minutes",
+          "is_required",
+          "status",
+          "exercise"
+        ],
+        "type": "object"
+      },
+      "TopicLessonStatus": {
+        "enum": [
+          "not_started",
+          "started",
+          "completed"
+        ],
+        "type": "string"
+      },
+      "TopicRef": {
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "$ref": "#/components/schemas/DomainRef"
+          },
+          "level": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "summary",
+          "level",
+          "domain"
+        ],
+        "type": "object"
+      },
+      "TopicStatus": {
+        "enum": [
+          "locked",
+          "available",
+          "in_progress",
+          "completed"
+        ],
         "type": "string"
       },
       "User": {
@@ -1899,6 +3077,321 @@
   },
   "openapi": "3.0.3",
   "paths": {
+    "/api/v1/assessment-attempts": {
+      "get": {
+        "operationId": "listAttempts",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/AttemptSummary"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "One page of attempts."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "My submitted attempts, newest first",
+        "tags": [
+          "assessment"
+        ]
+      }
+    },
+    "/api/v1/assessment-attempts/{id}": {
+      "get": {
+        "operationId": "getAttempt",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AttemptId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptEnvelope"
+                }
+              }
+            },
+            "description": "The attempt."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "One attempt with its questions (no answer key)",
+        "tags": [
+          "assessment"
+        ]
+      }
+    },
+    "/api/v1/assessment-attempts/{id}/answers/{questionId}": {
+      "put": {
+        "description": "`option_id` is required; null clears the answer. 409 once submitted, 404 for a question the attempt did not draw, 422 for an option of another question.\n",
+        "operationId": "saveAnswer",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AttemptId"
+          },
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "option_id": {
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "option_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SavedAnswer"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The saved answer and how many are answered."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Autosave one answer",
+        "tags": [
+          "assessment"
+        ]
+      }
+    },
+    "/api/v1/assessment-attempts/{id}/result": {
+      "get": {
+        "description": "409 while the attempt is open.",
+        "operationId": "getResult",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AttemptId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentResultEnvelope"
+                }
+              }
+            },
+            "description": "The result."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "The result of a submitted attempt",
+        "tags": [
+          "assessment"
+        ]
+      }
+    },
+    "/api/v1/assessment-attempts/{id}/submit": {
+      "post": {
+        "description": "409 if already submitted. The result is built before the commit, so a failure stores nothing.",
+        "operationId": "submitAttempt",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AttemptId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentResultEnvelope"
+                }
+              }
+            },
+            "description": "The result."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Score the attempt",
+        "tags": [
+          "assessment"
+        ]
+      }
+    },
+    "/api/v1/assessments/active": {
+      "get": {
+        "description": "Title, domains with their question counts, the formula, my open attempt (or null) and my latest result (or null). 404 when none is active.\n",
+        "operationId": "getActiveAssessment",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ActiveAssessment"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The assessment."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "The active assessment",
+        "tags": [
+          "assessment"
+        ]
+      }
+    },
+    "/api/v1/assessments/{slug}/attempts": {
+      "post": {
+        "description": "201 with a new attempt, or 200 with the open one (one open attempt per learner).",
+        "operationId": "startAttempt",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PathSlug"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptEnvelope"
+                }
+              }
+            },
+            "description": "The open attempt."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptEnvelope"
+                }
+              }
+            },
+            "description": "A new attempt."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Start an attempt, or resume the open one",
+        "tags": [
+          "assessment"
+        ]
+      }
+    },
     "/api/v1/auth/forgot-password": {
       "post": {
         "description": "Always answers 202, whether or not the email has an account, so the endpoint cannot be used to find registered addresses. The link is emailed by a queued job, in the language the account saved; it expires after 60 minutes, and at most one link a minute is sent per account.\n",
@@ -2553,6 +4046,169 @@
         "summary": "Service health",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/v1/knowledge-map": {
+      "get": {
+        "description": "Every topic with a lesson I can study, by domain and level, with my status, prerequisite edges and whether it is on my roadmap; each domain carries my latest assessment score and band and my lesson completion. Needs no career goal.\n",
+        "operationId": "getKnowledgeMap",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Map"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The map."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "My knowledge map",
+        "tags": [
+          "roadmap"
+        ]
+      }
+    },
+    "/api/v1/learning-path": {
+      "get": {
+        "description": "`data` is null before the first one.",
+        "operationId": "getLearningPath",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Path"
+                        }
+                      ],
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The active roadmap, or null."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "My active roadmap",
+        "tags": [
+          "roadmap"
+        ]
+      }
+    },
+    "/api/v1/learning-path/generate": {
+      "post": {
+        "description": "From my career goal and my latest submitted assessment; archives the old version. 422 (issue `career` on `career`) without a published career goal.\n",
+        "operationId": "generateLearningPath",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Path"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The new roadmap."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Build a new roadmap version",
+        "tags": [
+          "roadmap"
+        ]
+      }
+    },
+    "/api/v1/learning-paths": {
+      "get": {
+        "operationId": "listLearningPaths",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/PathVersion"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The versions."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "My roadmap versions, newest first",
+        "tags": [
+          "roadmap"
         ]
       }
     },
@@ -3253,6 +4909,9 @@
   },
   "tags": [
     {
+      "name": "assessment"
+    },
+    {
       "name": "auth"
     },
     {
@@ -3269,6 +4928,9 @@
     },
     {
       "name": "profile"
+    },
+    {
+      "name": "roadmap"
     },
     {
       "name": "search"

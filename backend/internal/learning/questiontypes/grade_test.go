@@ -61,6 +61,13 @@ func TestGradingByType(t *testing.T) {
 		{"fill_blank", `{"text":"a ___ b ___","blanks":2}`, `{"blanks":[["Segment"],["packet","datagram"]]}`, `{"blanks":["  segment ","DATAGRAM"]}`, true, true},
 		{"fill_blank", `{"text":"a ___ b ___","blanks":2}`, `{"blanks":[["Segment"],["packet","datagram"]]}`, `{"blanks":["segment","frame"]}`, true, false},
 		{"fill_blank", `{"text":"a ___ b ___","blanks":2}`, `{"blanks":[["Segment"],["packet"]]}`, `{"blanks":["segment"]}`, false, false},
+		// case_sensitive: upper and lower case must match; spacing is still ignored.
+		{"fill_blank", `{"text":"use ___","blanks":1,"case_sensitive":true}`, `{"blanks":[["-L"]],"case_sensitive":true}`, `{"blanks":["  -L "]}`, true, true},
+		{"fill_blank", `{"text":"use ___","blanks":1,"case_sensitive":true}`, `{"blanks":[["-L"]],"case_sensitive":true}`, `{"blanks":["-l"]}`, true, false},
+		{"fill_blank", `{"text":"use ___","blanks":1,"case_sensitive":true}`, `{"blanks":[["PATH","$PATH"]],"case_sensitive":true}`, `{"blanks":["$PATH"]}`, true, true},
+		{"fill_blank", `{"text":"use ___","blanks":1,"case_sensitive":true}`, `{"blanks":[["PATH"]],"case_sensitive":true}`, `{"blanks":["path"]}`, true, false},
+		// Not set, or false: case is ignored (the default).
+		{"fill_blank", `{"text":"use ___","blanks":1}`, `{"blanks":[["-L"]]}`, `{"blanks":["-l"]}`, true, true},
 		{"matching", `{"left":[{"id":0},{"id":1},{"id":2}],"right":[{"id":0},{"id":1},{"id":2}]}`, `{"matches":[2,0,1]}`, `{"matches":[2,0,1]}`, true, true},
 		{"matching", `{"left":[{"id":0},{"id":1},{"id":2}],"right":[{"id":0},{"id":1},{"id":2}]}`, `{"matches":[2,0,1]}`, `{"matches":[2,0,null]}`, true, false},
 		{"matching", `{"left":[{"id":0},{"id":1},{"id":2}],"right":[{"id":0},{"id":1},{"id":2}]}`, `{"matches":[2,0,1]}`, `{"matches":[2,0]}`, false, false},
@@ -81,6 +88,33 @@ func TestGradingByType(t *testing.T) {
 				t.Errorf("%d %s %s: correct %v, want %v", i, c.typ, c.response, got, c.correct)
 			}
 		}
+	}
+}
+
+func TestCaseSensitiveIsCompiledOnlyForFillBlank(t *testing.T) {
+	on := Compile("l/q", map[string]any{"type": "fill_blank", "text": "x ___", "answers": []any{[]any{"A"}}, "case_sensitive": true})
+	if on.Answer["case_sensitive"] != true || on.Payload.(map[string]any)["case_sensitive"] != true {
+		t.Fatalf("%+v", on)
+	}
+	off := Compile("l/q", map[string]any{"type": "fill_blank", "text": "x ___", "answers": []any{[]any{"A"}}})
+	if _, has := off.Answer["case_sensitive"]; has {
+		t.Fatalf("absent means the default: %+v", off)
+	}
+	base := map[string]any{"type": "fill_blank", "text": "x ___", "answers": []any{[]any{"A"}}}
+	if errs := Validate(base); len(errs) != 0 {
+		t.Fatal(errs)
+	}
+	base["case_sensitive"] = true
+	if errs := Validate(base); len(errs) != 0 {
+		t.Fatal(errs)
+	}
+	base["case_sensitive"] = "yes"
+	if errs := Validate(base); len(errs) != 1 {
+		t.Fatalf("a text is not a boolean: %v", errs)
+	}
+	tf := map[string]any{"type": "true_false", "answer": true, "case_sensitive": true}
+	if errs := Validate(tf); len(errs) != 1 {
+		t.Fatalf("only fill_blank takes it: %v", errs)
 	}
 }
 

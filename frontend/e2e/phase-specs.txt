@@ -26,3 +26,9 @@ e2e/sweep.spec.ts:98
 # Phase 4: lessons and exercises. The learner journey needs the assessment and roadmap (Phase 5) and
 # the dashboard (Phase 6); lesson-exercise.spec runs its exercise part, signed in to the lesson.
 e2e/lesson-exercise.spec.ts
+# Phase 6 TODO: when the notifications endpoint exists, remove `test.use({ allowedConsole: /status of 404/ })`
+# from lesson-exercise.spec.ts (the bell polls /notifications/unread-count, a 404 until then).
+# Phase 5: assessment, roadmap and knowledge map. learner-journey.spec needs the dashboard and the
+# bell (Phase 6); assessment-roadmap.spec runs its middle steps, signed in to the assessment. The
+# routes in sweep.spec that need a roadmap join with Phase 6 (the dashboard).
+e2e/assessment-roadmap.spec.ts

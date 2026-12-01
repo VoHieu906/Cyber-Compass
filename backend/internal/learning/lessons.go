@@ -30,6 +30,8 @@ type Service struct {
 	labs        PracticeLabs
 	events      Publisher
 	now         func() time.Time
+	// resultFailure is set by tests to make building the result fail.
+	resultFailure func() error
 }
 
 // New builds the service.
@@ -57,9 +59,13 @@ func (s *Service) visible(ctx context.Context, slug string) (store.VisibleLesson
 }
 
 func (s *Service) progress(ctx context.Context, userID, lessonID uint64) (apigen.LessonProgress, error) {
+	return progressOf(ctx, s.q, userID, lessonID)
+}
+
+func progressOf(ctx context.Context, q *store.Queries, userID, lessonID uint64) (apigen.LessonProgress, error) {
 	p := apigen.LessonProgress{Status: "not_started"}
 	p.CompletedAt.SetNull()
-	row, err := s.q.ProgressOf(ctx, store.ProgressOfParams{UserID: userID, LessonID: lessonID})
+	row, err := q.ProgressOf(ctx, store.ProgressOfParams{UserID: userID, LessonID: lessonID})
 	if errors.Is(err, sql.ErrNoRows) {
 		return p, nil
 	}
@@ -315,22 +321,24 @@ type Answer struct {
 	Response   any
 }
 
-// Submit scores an attempt (ARCHITECTURE §6.4, "An exercise attempt") and returns its id.
-func (s *Service) Submit(ctx context.Context, userID uint64, slug string, answers []Answer, seconds int) (uint64, error) {
+// Submit scores an attempt (ARCHITECTURE §6.4, "An exercise attempt") and returns its result.
+// The result is built inside the transaction, before the commit: if building it fails, nothing is
+// stored, no event is raised and a retry is safe.
+func (s *Service) Submit(ctx context.Context, userID uint64, slug string, answers []Answer, seconds int) (apigen.Result, error) {
 	l, err := s.visible(ctx, slug)
 	if err != nil {
-		return 0, err
+		return apigen.Result{}, err
 	}
 	e, ok, err := s.exercise(ctx, s.q, l.ID)
 	if err != nil {
-		return 0, err
+		return apigen.Result{}, err
 	}
 	if !ok {
-		return 0, httpx.ErrNotFound
+		return apigen.Result{}, httpx.ErrNotFound
 	}
 	questions, err := s.q.ActiveQuestions(ctx, e.ID)
 	if err != nil {
-		return 0, err
+		return apigen.Result{}, err
 	}
 	byID := map[uint64]store.ActiveQuestionsRow{}
 	for _, q := range questions {
@@ -357,7 +365,7 @@ func (s *Service) Submit(ctx context.Context, userID uint64, slug string, answer
 		}
 	}
 	if len(issues) > 0 {
-		return 0, httpx.Validation(issues...)
+		return apigen.Result{}, httpx.Validation(issues...)
 	}
 
 	correct := 0
@@ -377,7 +385,7 @@ func (s *Service) Submit(ctx context.Context, userID uint64, slug string, answer
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return 0, err
+		return apigen.Result{}, err
 	}
 	defer tx.Rollback() //nolint:errcheck // no effect after Commit
 	q := s.q.WithTx(tx)
@@ -386,43 +394,53 @@ func (s *Service) Submit(ctx context.Context, userID uint64, slug string, answer
 		TimeSpentSeconds: uint32(counted), SubmittedAt: now.UTC().Truncate(time.Second), //nolint:gosec // capped at 4 hours
 	})
 	if err != nil {
-		return 0, err
+		return apigen.Result{}, err
 	}
 	for i, qu := range questions {
 		var raw json.RawMessage
 		if r := responses[qu.ID]; r != nil {
 			if raw, err = json.Marshal(r); err != nil {
-				return 0, err
+				return apigen.Result{}, err
 			}
 		}
 		if err := q.InsertAnswer(ctx, store.InsertAnswerParams{ExerciseAttemptID: uint64(id), ExerciseQuestionID: qu.ID, Response: raw, IsCorrect: graded[i]}); err != nil { //nolint:gosec // an auto-increment id
-			return 0, err
+			return apigen.Result{}, err
 		}
 	}
+	attempt := uint64(id) //nolint:gosec // an auto-increment id
 	// A passing attempt completes the lesson; a failing one starts it if it was not started.
 	var created, first bool
 	if passed {
 		if created, first, err = s.complete(ctx, tx, userID, l.ID, 0, false); err != nil {
-			return 0, err
+			return apigen.Result{}, err
 		}
 	} else {
 		n, err := q.StartProgress(ctx, store.StartProgressParams{UserID: userID, LessonID: l.ID})
 		if err != nil {
-			return 0, err
+			return apigen.Result{}, err
 		}
 		created = n == 1
 	}
-	if err := tx.Commit(); err != nil {
-		return 0, err
+	// The result is built from what this transaction wrote, before anything is committed.
+	if s.resultFailure != nil {
+		if err := s.resultFailure(); err != nil {
+			return apigen.Result{}, err
+		}
 	}
-	attempt := uint64(id) //nolint:gosec // an auto-increment id
+	result, err := s.result(ctx, q, userID, attempt)
+	if err != nil {
+		return apigen.Result{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return apigen.Result{}, err
+	}
 	if passed {
 		if err := s.afterCompletion(ctx, userID, l.ID, l.CourseID, 0, created, first); err != nil {
-			return 0, err
+			return apigen.Result{}, err
 		}
 	} else if created {
 		s.events.Publish(context.WithoutCancel(ctx), events.LessonStarted{UserID: userID, LessonID: l.ID, At: now})
 	}
 	s.events.Publish(context.WithoutCancel(ctx), events.ExerciseSubmitted{UserID: userID, AttemptID: attempt, LessonID: l.ID, Seconds: counted, Passed: passed, At: now})
-	return attempt, nil
+	return result, nil
 }

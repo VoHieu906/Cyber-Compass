@@ -14,7 +14,7 @@ export type ExerciseQuestion = Base &
     | { type: "scenario"; payload: { scenario: string; options: Choice[] } }
     | { type: "multi_choice"; payload: { options: Choice[] } }
     | { type: "true_false"; payload: Record<string, never> }
-    | { type: "fill_blank"; payload: { text: string; blanks: number } }
+    | { type: "fill_blank"; payload: { text: string; blanks: number; case_sensitive?: boolean } }
     | { type: "matching"; payload: { left: Choice[]; right: Choice[] } }
     | { type: "ordering"; payload: { items: Choice[] } }
   );

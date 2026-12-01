@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"cybercompass/internal/assessment"
 	"cybercompass/internal/auth"
 	"cybercompass/internal/blog"
 	"cybercompass/internal/careers"
@@ -15,6 +16,7 @@ import (
 	"cybercompass/internal/platform/storage"
 	"cybercompass/internal/profile"
 	"cybercompass/internal/progress"
+	"cybercompass/internal/roadmap"
 	"cybercompass/internal/search"
 )
 
@@ -22,17 +24,19 @@ import (
 // tests) builds the same way. This file is where modules meet: each module declares what it needs
 // in its deps.go, and the adapters below implement it over the module that provides it.
 type Services struct {
-	Auth     *auth.Service
-	Profile  *profile.Service
-	Limits   *ratelimit.Limiters
-	Content  *content.Service
-	Catalog  *catalog.Service
-	Careers  *careers.Service
-	Blog     *blog.Service
-	Search   *search.Service
-	Learning *learning.Service
-	Progress *progress.Service
-	Events   *events.Bus
+	Auth       *auth.Service
+	Profile    *profile.Service
+	Limits     *ratelimit.Limiters
+	Content    *content.Service
+	Catalog    *catalog.Service
+	Careers    *careers.Service
+	Blog       *blog.Service
+	Search     *search.Service
+	Learning   *learning.Service
+	Assessment *assessment.Service
+	Roadmap    *roadmap.Service
+	Progress   *progress.Service
+	Events     *events.Bus
 }
 
 // Services wires the modules over the app's database.
@@ -54,18 +58,21 @@ func (a *App) Services() (*Services, error) {
 	bus := events.New(a.Logger)
 	prog := progress.New(a.DB)
 	listen(bus, prog)
+	assess := assessment.New(a.DB, prof, bus)
 	return &Services{
-		Content:  cont,
-		Catalog:  cat,
-		Careers:  careers.New(a.DB, &coursesForCareers{cat}),
-		Blog:     blog.New(a.DB, cont, disk),
-		Search:   search.New(a.DB),
-		Learning: learning.New(a.DB, cont, cat, noLabsYet, bus),
-		Progress: prog,
-		Events:   bus,
-		Auth:     au,
-		Profile:  prof,
-		Limits:   &ratelimit.Limiters{Memory: ratelimit.NewMemory(), Window: window, InternalToken: a.Config.InternalAPIToken},
+		Content:    cont,
+		Catalog:    cat,
+		Careers:    careers.New(a.DB, &coursesForCareers{cat}),
+		Blog:       blog.New(a.DB, cont, disk),
+		Search:     search.New(a.DB),
+		Learning:   learning.New(a.DB, cont, cat, noLabsYet, bus),
+		Assessment: assess,
+		Roadmap:    roadmap.New(a.DB, &scoresForRoadmap{assess}),
+		Progress:   prog,
+		Events:     bus,
+		Auth:       au,
+		Profile:    prof,
+		Limits:     &ratelimit.Limiters{Memory: ratelimit.NewMemory(), Window: window, InternalToken: a.Config.InternalAPIToken},
 	}, nil
 }
 
@@ -115,7 +122,24 @@ func listen(bus *events.Bus, prog *progress.Service) {
 	events.On(bus, prog.LessonStarted)
 	events.On(bus, prog.LessonCompleted)
 	events.On(bus, prog.ExerciseSubmitted)
+	events.On(bus, prog.AssessmentSubmitted)
 }
 
 // noLabsYet stands in for the labs module until F8 Phase 8: no lesson has practice labs yet.
 func noLabsYet(context.Context, uint64) ([]learning.Lab, error) { return nil, nil }
+
+// scoresForRoadmap implements roadmap.Scores over the assessment module: the learner's latest
+// submitted attempt and its domain scores.
+type scoresForRoadmap struct{ svc *assessment.Service }
+
+func (s *scoresForRoadmap) LatestScores(ctx context.Context, userID uint64) (*roadmap.Latest, error) {
+	l, err := s.svc.LatestScores(ctx, userID)
+	if l == nil || err != nil {
+		return nil, err
+	}
+	out := &roadmap.Latest{AttemptID: l.AttemptID, Domains: map[string]roadmap.DomainScore{}}
+	for slug, d := range l.Domains {
+		out.Domains[slug] = roadmap.DomainScore{Score: d.Score, Band: d.Band}
+	}
+	return out, nil
+}
