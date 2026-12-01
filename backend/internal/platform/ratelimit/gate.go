@@ -37,7 +37,7 @@ func who(r *http.Request, p *auth.Principal) string {
 	if p != nil {
 		return strconv.FormatUint(p.UserID, 10)
 	}
-	return middleware.ClientIP(r)
+	return middleware.ClientKey(r)
 }
 
 func by(prefix string) func(r *http.Request, p *auth.Principal) string {
@@ -53,14 +53,14 @@ var policies = map[string]policy{
 	"search":            {60, time.Minute, false, by("search:")},
 	"exercise-attempts": {20, time.Minute, false, by("exercise:")},
 
-	"login":    {20, time.Minute, true, func(r *http.Request, _ *auth.Principal) string { return "login:" + middleware.ClientIP(r) }},
-	"register": {10, time.Hour, true, func(r *http.Request, _ *auth.Principal) string { return "register:" + middleware.ClientIP(r) }},
+	"login":    {20, time.Minute, true, func(r *http.Request, _ *auth.Principal) string { return "login:" + middleware.ClientKey(r) }},
+	"register": {10, time.Hour, true, func(r *http.Request, _ *auth.Principal) string { return "register:" + middleware.ClientKey(r) }},
 	"password": {5, time.Minute, true, func(r *http.Request, p *auth.Principal) string {
 		id := "guest"
 		if p != nil {
 			id = strconv.FormatUint(p.UserID, 10)
 		}
-		return "password:" + id + "|" + middleware.ClientIP(r)
+		return "password:" + id + "|" + middleware.ClientKey(r)
 	}},
 }
 

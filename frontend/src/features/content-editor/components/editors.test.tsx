@@ -34,7 +34,7 @@ vi.mock("../api", () => {
       { key: "prose", label: "Text", description: "Paragraphs", editor: "form", schema: {}, example: { text: "" } },
     ],
     fetchCourses: async () => [],
-    fetchMedia: async () => ({ data: [], meta: { current_page: 1, last_page: 1, per_page: 20, total: 0 } }),
+    fetchMedia: async () => ({ data: [], meta: { page: 1, last_page: 1, per_page: 20, total: 0 } }),
   };
 });
 

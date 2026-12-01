@@ -24,12 +24,13 @@ type Service struct {
 	blocks   *blocks.Registry
 	importer *importer.Importer
 	maps     *coursemap.Validator
+	disk     storage.Disk
 }
 
 // New builds the service. scriptedThreeD is CONTENT_SCRIPTED_3D; disk is where imported images go.
 func New(db *sql.DB, scriptedThreeD bool, disk storage.Disk) *Service {
 	reg := blocks.New(scriptedThreeD)
-	return &Service{db: db, blocks: reg, importer: importer.New(db, reg, disk), maps: coursemap.NewValidator(reg.Schemas())}
+	return &Service{db: db, blocks: reg, importer: importer.New(db, reg, disk), maps: coursemap.NewValidator(reg.Schemas()), disk: disk}
 }
 
 // Blocks is the block registry (shared validation for every caller that stores sections).

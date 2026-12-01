@@ -45,3 +45,35 @@ sql:
         package: store
         omit_unused_structs: true
         out: internal/profile/store
+  - engine: mysql
+    schema: migrations
+    queries: internal/catalog/queries
+    gen:
+      go:
+        package: store
+        omit_unused_structs: true
+        out: internal/catalog/store
+  - engine: mysql
+    schema: migrations
+    queries: internal/careers/queries
+    gen:
+      go:
+        package: store
+        omit_unused_structs: true
+        out: internal/careers/store
+  - engine: mysql
+    schema: migrations
+    queries: internal/blog/queries
+    gen:
+      go:
+        package: store
+        omit_unused_structs: true
+        out: internal/blog/store
+  - engine: mysql
+    schema: migrations
+    queries: internal/search/queries
+    gen:
+      go:
+        package: store
+        omit_unused_structs: true
+        out: internal/search/store

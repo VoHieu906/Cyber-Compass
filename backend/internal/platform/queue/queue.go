@@ -59,6 +59,17 @@ type Worker struct {
 	ID          string // names the lease holder in locked_by
 	// Backoff is the wait before attempt n+1 after attempt n failed (default 5 s doubling to 5 min).
 	Backoff func(attempt int) time.Duration
+	// Redact, per kind, strips what must not outlive the job from a payload that is moved to
+	// failed_jobs (a secret that was only good while the job was waiting to be sent).
+	Redact map[string]func(json.RawMessage) json.RawMessage
+}
+
+// failedPayload is the payload as failed_jobs keeps it.
+func (w *Worker) failedPayload(kind string, payload json.RawMessage) []byte {
+	if f, ok := w.Redact[kind]; ok {
+		return f(payload)
+	}
+	return payload
 }
 
 func (w *Worker) defaults() {
@@ -181,7 +192,7 @@ func (w *Worker) claim(ctx context.Context, n int) ([]job, error) {
 		return nil, err
 	}
 	defer tx.Rollback() //nolint:errcheck // no effect after Commit
-	if err := failExhausted(ctx, tx); err != nil {
+	if err := w.failExhausted(ctx, tx); err != nil {
 		return nil, err
 	}
 	jobs, err := dueJobs(ctx, tx, n)
@@ -249,7 +260,7 @@ func (w *Worker) fail(ctx context.Context, j job, cause error) error {
 	defer tx.Rollback() //nolint:errcheck // no effect after Commit
 	if _, err := tx.ExecContext(ctx,
 		"INSERT INTO failed_jobs (kind, payload, attempts, error, failed_at) VALUES (?, ?, ?, ?, NOW(3))",
-		j.kind, []byte(j.payload), j.attempts, truncate(cause.Error(), 10000)); err != nil {
+		j.kind, w.failedPayload(j.kind, j.payload), j.attempts, truncate(cause.Error(), 10000)); err != nil {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM jobs WHERE id = ?", j.id); err != nil {
@@ -298,7 +309,7 @@ func Metrics(ctx context.Context, db *sql.DB) (Stats, error) {
 // failExhausted moves to failed_jobs the jobs whose last attempt never reported back: a worker that
 // crashed or was killed while running it. Without this a job that kills its worker would be claimed
 // again for ever.
-func failExhausted(ctx context.Context, tx *sql.Tx) error {
+func (w *Worker) failExhausted(ctx context.Context, tx *sql.Tx) error {
 	rows, err := tx.QueryContext(ctx,
 		"SELECT id, kind, payload, attempts FROM jobs "+
 			"WHERE attempts >= max_attempts AND locked_until IS NOT NULL AND locked_until < NOW(3) "+
@@ -321,7 +332,7 @@ func failExhausted(ctx context.Context, tx *sql.Tx) error {
 	for _, j := range stuck {
 		if _, err := tx.ExecContext(ctx,
 			"INSERT INTO failed_jobs (kind, payload, attempts, error, failed_at) VALUES (?, ?, ?, ?, NOW(3))",
-			j.kind, []byte(j.payload), j.attempts, "the worker stopped before the last attempt finished"); err != nil {
+			j.kind, w.failedPayload(j.kind, j.payload), j.attempts, "the worker stopped before the last attempt finished"); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, "DELETE FROM jobs WHERE id = ?", j.id); err != nil {

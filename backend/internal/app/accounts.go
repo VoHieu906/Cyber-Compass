@@ -83,7 +83,7 @@ func (a *App) MakeAdmin(ctx context.Context, email string, w io.Writer) error {
 }
 
 // E2EUsers creates throwaway accounts, or with purge deletes every e2e-*@example.test account (the
-// ones the suite registered through the UI too). It prints one JSON line. It refuses to run outside
+// ones the suite registered through the UI too, and the stored rate limit windows). It prints one JSON line. It refuses to run outside
 // local and testing environments.
 func (a *App) E2EUsers(ctx context.Context, learners, admins int, purge bool, w io.Writer) error {
 	if a.Config.Env != config.EnvLocal && a.Config.Env != config.EnvTesting {
@@ -103,7 +103,14 @@ func (a *App) E2EUsers(ctx context.Context, learners, admins int, purge bool, w 
 				return err
 			}
 		}
-		return json.NewEncoder(w).Encode(map[string]int{"deleted": len(ids)})
+		// Repeated runs register more accounts than the register limit allows; clearing the stored
+		// windows is allowed here only because this command refuses every other environment.
+		res, err := a.DB.ExecContext(ctx, "DELETE FROM rate_limits")
+		if err != nil {
+			return err
+		}
+		cleared, _ := res.RowsAffected()
+		return json.NewEncoder(w).Encode(map[string]int64{"deleted": int64(len(ids)), "rate_limits_cleared": cleared})
 	}
 	if learners < 0 || learners > 20 || admins < 0 || admins > 20 {
 		return errors.New("--learners and --admins must be whole numbers from 0 to 20")

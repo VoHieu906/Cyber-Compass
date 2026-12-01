@@ -1,0 +1,143 @@
+# Blog module contract (F8 Phase 3): the public reader of published posts. Writing posts is the
+# content module's admin (Phase 10).
+openapi: 3.0.3
+info:
+  title: CyberCompass blog
+  version: "1"
+tags:
+  - name: blog
+paths:
+  /api/v1/posts:
+    get:
+      operationId: listPosts
+      tags: [blog]
+      summary: List blog posts
+      description: >
+        Published posts, newest first, without their sections. `tags` lists every tag in use, for
+        the filter.
+      parameters:
+        - name: tag
+          in: query
+          schema:
+            type: string
+            maxLength: 30
+        - $ref: "../../api/common.yaml#/components/parameters/Page"
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 30
+            default: 12
+      responses:
+        "200":
+          description: One page of posts.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta, tags]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PostSummary"
+                  meta:
+                    $ref: "../../api/common.yaml#/components/schemas/PageMeta"
+                  tags:
+                    type: array
+                    items:
+                      type: string
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/posts/{slug}:
+    get:
+      operationId: getPost
+      tags: [blog]
+      summary: Read a blog post
+      description: >
+        The post with its sections, rendered by the same blocks as lessons. 404 for drafts and
+        archived posts.
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 191
+      responses:
+        "200":
+          description: The post.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Post"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+components:
+  schemas:
+    Cover:
+      type: object
+      additionalProperties: false
+      required: [id, url, alt, width, height]
+      properties:
+        id:
+          type: string
+        url:
+          type: string
+        alt:
+          type: string
+        width:
+          type: integer
+        height:
+          type: integer
+    PostSummary:
+      type: object
+      additionalProperties: false
+      required: [slug, title, summary, tags, estimated_minutes, published_at, author, cover]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        estimated_minutes:
+          type: integer
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        author:
+          type: string
+          nullable: true
+        cover:
+          allOf:
+            - $ref: "#/components/schemas/Cover"
+          nullable: true
+    Post:
+      allOf:
+        - $ref: "#/components/schemas/PostSummary"
+        - type: object
+          required: [updated_at, sections]
+          properties:
+            updated_at:
+              type: string
+              format: date-time
+              nullable: true
+            sections:
+              type: array
+              description: Block sections (shape in backend/contracts/blocks).
+              items:
+                type: object
+                additionalProperties: true

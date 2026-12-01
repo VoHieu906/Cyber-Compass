@@ -212,3 +212,18 @@ func TestLimitBodyAnswers413(t *testing.T) {
 		t.Fatalf("got %d", rec.Code)
 	}
 }
+
+func TestNetKeyGroupsIPv6ByPrefix(t *testing.T) {
+	for in, want := range map[string]string{
+		"203.0.113.7":                    "203.0.113.7",
+		"2001:db8:1:2::1":                "2001:db8:1:2::/64",
+		"2001:db8:1:2:ffff:ffff:ffff:ff": "2001:db8:1:2::/64",
+		"2001:db8:1:3::1":                "2001:db8:1:3::/64",
+		"::ffff:203.0.113.7":             "203.0.113.7",
+		"not an address":                 "not an address",
+	} {
+		if got := NetKey(in); got != want {
+			t.Errorf("NetKey(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

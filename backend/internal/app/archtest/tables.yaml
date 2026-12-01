@@ -42,6 +42,9 @@ owners:
     - user_profiles
     - learning_goals
     - learning_goal_domains
+  catalog:
+    - enrollments
+    - course_favorites
   assessment:
     - assessments
     - assessment_questions
@@ -61,3 +64,36 @@ reads:
   profile:
     careers: a learning goal names its career by slug and title, and only a published career can be chosen
     domains: a learning goal lists its areas of interest by domain slug, in curriculum order
+  catalog:
+    domains: the catalog lists them and filters courses by their slug
+    courses: the catalog is the public view of published courses
+    skills: a course page names its skills
+    course_skills: a course page names its skills
+    course_prerequisites: a course page names its prerequisites and related courses
+    course_chapters: a course page lists chapters; progress follows reading order
+    lessons: published lessons are counted, listed and ordered per course
+    lesson_progress: a learner's progress in a course is derived from it (learning writes it)
+  careers:
+    careers: a career page is the public view of a published career
+    career_domains: a career names the domains it needs and how much
+    career_skills: a career page lists its skills
+    career_topics: the roadmap template is the career's topics in stages
+    topics: the roadmap template names its topics
+    topic_prerequisites: each topic names the topics it requires
+    topic_lessons: a topic's lesson count
+    domains: careers and topics name their domain
+    skills: a career page lists its skills
+    lessons: a topic counts the lessons a learner may see
+    course_chapters: a lesson belongs to a course through its chapter
+    courses: a lesson is visible only in a published course
+  blog:
+    posts: the reader of published posts
+    lesson_media: a post's cover image
+    users: the author's name
+  search:
+    courses: search finds published courses
+    domains: a course hit names its domain
+    lessons: search finds the lessons a learner may see
+    course_chapters: a lesson hit names its course
+    careers: search finds published careers
+    posts: search finds published posts

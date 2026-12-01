@@ -2,6 +2,8 @@ package app
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -10,6 +12,7 @@ import (
 	"cybercompass/internal/assessment"
 	"cybercompass/internal/content"
 	"cybercompass/internal/learning"
+	"cybercompass/internal/platform/config"
 )
 
 // Content builds the content module over the app's database and uploads disk.
@@ -68,4 +71,21 @@ func (a *App) ImportContent(ctx context.Context, fsys fs.FS, force bool, w io.Wr
 		fmt.Fprintln(w, "Archived (no longer in the assessment file): "+strings.Join(bank.Archived, ", "))
 	}
 	return nil
+}
+
+// E2ECourseMap installs or removes the test course map on Applied Cryptography (the Playwright
+// suite's fixture). It refuses to run outside local and testing environments.
+func (a *App) E2ECourseMap(ctx context.Context, action string, w io.Writer) error {
+	if a.Config.Env != config.EnvLocal && a.Config.Env != config.EnvTesting {
+		return errors.New("cybercompass:e2e-course-map runs only in local and testing environments")
+	}
+	svc, err := a.Content(ctx)
+	if err != nil {
+		return err
+	}
+	done, err := svc.E2ECourseMap(ctx, action)
+	if err != nil {
+		return err
+	}
+	return json.NewEncoder(w).Encode(map[string]string{done: content.E2ECourse})
 }

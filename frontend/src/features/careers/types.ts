@@ -1,28 +1,8 @@
-import type { CourseSummary, DomainRef } from "@/features/catalog/types";
+import type { components } from "@/lib/api/schema";
 
-export type CareerDomain = DomainRef & { required_level: 1 | 2 | 3 };
+type Schemas = components["schemas"];
 
-export type CareerSummary = {
-  slug: string;
-  title: string;
-  summary: string;
-  domains: CareerDomain[];
-  topic_count: number;
-};
-
-export type RoadmapTopic = {
-  slug: string;
-  title: string;
-  summary: string;
-  domain: DomainRef;
-  lesson_count: number;
-  requires: string[];
-};
-
-export type CareerDetail = CareerSummary & {
-  description: string;
-  responsibilities: string[];
-  skills: { slug: string; name: string }[];
-  suggested_courses: CourseSummary[];
-  roadmap: { stages: { stage: number; topics: RoadmapTopic[] }[] };
-};
+export type CareerDomain = Schemas["CareerDomain"];
+export type CareerSummary = Schemas["CareerSummary"];
+export type RoadmapTopic = Schemas["RoadmapTopic"];
+export type CareerDetail = Schemas["CareerDetail"];

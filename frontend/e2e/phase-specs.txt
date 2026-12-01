@@ -11,3 +11,15 @@ e2e/account.spec.ts
 # Phase 2b: the reset email through the worker and Mailpit, and the avatar upload.
 e2e/password-reset.spec.ts
 e2e/uploads.spec.ts
+# Phase 3: public reading. The learner tests of search.spec and course-graph.spec sign in and land
+# on the dashboard (Phase 6) or open the lesson reader (Phase 4); blog.spec writes posts through the
+# admin API (Phase 10), so blog-reader.spec reads the seeded post; performance.spec measures routes
+# of later phases. sweep.spec:98 is the public and sign-in routes.
+e2e/search.spec.ts:6
+e2e/search.spec.ts:47
+e2e/course-graph.spec.ts:12
+e2e/course-graph.spec.ts:79
+e2e/course-graph.spec.ts:117
+e2e/course-graph.spec.ts:179
+e2e/blog-reader.spec.ts
+e2e/sweep.spec.ts:98

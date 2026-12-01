@@ -144,7 +144,12 @@ func (s *Service) ResetPassword(ctx context.Context, token, email, password, con
 	if _, err := q.DeleteUserSessions(ctx, u.ID); err != nil {
 		return err
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	// Whoever owns the mailbox is let back in even if guessers used up the account's hour.
+	sum := sha256.Sum256([]byte(email))
+	return s.throttle.Clear(ctx, "login-account:"+hex.EncodeToString(sum[:]))
 }
 
 // PruneResets deletes reset tokens that have expired.

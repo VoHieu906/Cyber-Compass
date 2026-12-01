@@ -13,12 +13,16 @@ import (
 
 	"cybercompass/api"
 	"cybercompass/internal/auth"
+	"cybercompass/internal/blog"
+	"cybercompass/internal/careers"
+	"cybercompass/internal/catalog"
 	"cybercompass/internal/platform/apispec"
 	pauth "cybercompass/internal/platform/auth"
 	"cybercompass/internal/platform/config"
 	"cybercompass/internal/platform/httpx"
 	"cybercompass/internal/platform/httpx/middleware"
 	"cybercompass/internal/profile"
+	"cybercompass/internal/search"
 	"cybercompass/internal/system"
 )
 
@@ -69,6 +73,10 @@ func (a *App) Router() (http.Handler, error) {
 	system.Mount(r, system.NewService(a.DB, a.Config.Version))
 	auth.Mount(r, svc.Auth, a.Config.Session)
 	profile.Mount(r, svc.Profile, a.Config.Session)
+	catalog.Mount(r, svc.Catalog)
+	careers.Mount(r, svc.Careers)
+	blog.Mount(r, svc.Blog)
+	search.Mount(r, svc.Search)
 
 	if !a.Config.IsProduction() {
 		if a.Config.UploadsDisk == "public" {

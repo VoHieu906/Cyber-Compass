@@ -1,0 +1,347 @@
+# Catalog module contract (F8 Phase 3): knowledge domains, the course catalog and course pages, and
+# the signed-in learner's relationship with a course (progress, enrolment, favourite). Everything
+# before `/progress` is public; a signed-in viewer also gets `is_favorited` on each course.
+openapi: 3.0.3
+info:
+  title: CyberCompass catalog
+  version: "1"
+tags:
+  - name: catalog
+paths:
+  /api/v1/domains:
+    get:
+      operationId: listDomains
+      tags: [catalog]
+      summary: List knowledge domains
+      description: With the number of published courses in each, in curriculum order.
+      responses:
+        "200":
+          description: The domains.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Domain"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/courses:
+    get:
+      operationId: listCourses
+      tags: [catalog]
+      summary: List courses
+      description: >
+        Case-insensitive substring search (`q`) over title and summary, filters (`filter[domain]`,
+        `filter[difficulty]`, and for a signed-in viewer `filter[favorited]`) and a sort. A guest
+        asking for favourites gets an empty page. An unknown domain or sort is a 422.
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: filter
+          in: query
+          style: deepObject
+          explode: true
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              domain:
+                type: string
+                maxLength: 64
+              difficulty:
+                $ref: "../../api/common.yaml#/components/schemas/Difficulty"
+              favorited:
+                type: boolean
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [newest, title, -title, difficulty, -difficulty, duration, -duration]
+            default: newest
+        - $ref: "../../api/common.yaml#/components/parameters/Page"
+        - $ref: "../../api/common.yaml#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: One page of courses.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "../../api/common.yaml#/components/schemas/CourseSummary"
+                  meta:
+                    $ref: "../../api/common.yaml#/components/schemas/PageMeta"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/courses/{slug}:
+    get:
+      operationId: getCourse
+      tags: [catalog]
+      summary: Course detail
+      description: >
+        Overview, objectives, skills, prerequisites, chapters with their published lessons, related
+        courses and the course map (`graph`, null when the course has none). The same for everyone.
+      parameters:
+        - $ref: "#/components/parameters/Slug"
+      responses:
+        "200":
+          description: The course.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CourseDetail"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/courses/{slug}/progress:
+    get:
+      operationId: getCourseProgress
+      tags: [catalog]
+      summary: My progress in a course
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/Slug"
+      responses:
+        "200":
+          description: Progress, with the status of each lesson and the next lesson to take.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseProgressEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/courses/{slug}/enroll:
+    post:
+      operationId: enrollInCourse
+      tags: [catalog]
+      summary: Enrol in a course
+      description: "Idempotent: 201 the first time, 200 after, and the first date is kept."
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/Slug"
+      responses:
+        "200":
+          description: Already enrolled.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseProgressEnvelope"
+        "201":
+          description: Enrolled now.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseProgressEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/courses/{slug}/favorite:
+    post:
+      operationId: favoriteCourse
+      tags: [catalog]
+      summary: Add a course to my favourites
+      description: Idempotent.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/Slug"
+      responses:
+        "200":
+          description: Favourited.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FavoriteEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+    delete:
+      operationId: unfavoriteCourse
+      tags: [catalog]
+      summary: Remove a course from my favourites
+      description: Idempotent.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/Slug"
+      responses:
+        "200":
+          description: No longer a favourite.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FavoriteEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+components:
+  parameters:
+    Slug:
+      name: slug
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 191
+  schemas:
+    Domain:
+      type: object
+      additionalProperties: false
+      required: [slug, name, description, course_count]
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        course_count:
+          type: integer
+    CourseRef:
+      type: object
+      additionalProperties: false
+      required: [slug, title]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+    LessonCard:
+      type: object
+      additionalProperties: false
+      required: [slug, title, summary, estimated_minutes]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        estimated_minutes:
+          type: integer
+    Chapter:
+      type: object
+      additionalProperties: false
+      required: [title, position, lessons]
+      properties:
+        title:
+          type: string
+        position:
+          type: integer
+        lessons:
+          type: array
+          items:
+            $ref: "#/components/schemas/LessonCard"
+    CourseDetail:
+      description: A course summary plus everything the course page shows.
+      allOf:
+        - $ref: "../../api/common.yaml#/components/schemas/CourseSummary"
+        - type: object
+          required: [description, objectives, skills, prerequisites, chapters, related, graph]
+          properties:
+            description:
+              type: string
+            objectives:
+              type: array
+              items:
+                type: string
+            skills:
+              type: array
+              items:
+                $ref: "../../api/common.yaml#/components/schemas/SkillRef"
+            prerequisites:
+              type: array
+              items:
+                $ref: "#/components/schemas/CourseRef"
+            chapters:
+              type: array
+              items:
+                $ref: "#/components/schemas/Chapter"
+            related:
+              type: array
+              items:
+                $ref: "../../api/common.yaml#/components/schemas/CourseSummary"
+            graph:
+              type: object
+              nullable: true
+              additionalProperties: true
+              description: The course map (shape in backend/contracts/coursemap), or null.
+    LessonStatus:
+      type: string
+      enum: [not_started, started, completed]
+    LessonRef:
+      type: object
+      additionalProperties: false
+      required: [slug, title]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+    CourseProgress:
+      type: object
+      additionalProperties: false
+      required: [enrolled, enrolled_at, completed_at, favorited, completed_lessons, total_lessons, percent, next_lesson, lessons]
+      properties:
+        enrolled:
+          type: boolean
+        enrolled_at:
+          type: string
+          format: date-time
+          nullable: true
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+        favorited:
+          type: boolean
+        completed_lessons:
+          type: integer
+        total_lessons:
+          type: integer
+        percent:
+          type: integer
+        next_lesson:
+          allOf:
+            - $ref: "#/components/schemas/LessonRef"
+          nullable: true
+        lessons:
+          type: object
+          description: The status of each published lesson, by slug.
+          additionalProperties:
+            $ref: "#/components/schemas/LessonStatus"
+    CourseProgressEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/CourseProgress"
+    FavoriteEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [favorited]
+          properties:
+            favorited:
+              type: boolean

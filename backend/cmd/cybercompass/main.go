@@ -38,18 +38,19 @@ type command struct {
 }
 
 var commands = map[string]command{
-	"serve":                   {"Run the HTTP API", serve},
-	"worker":                  {"Run the queue worker (mail now; notifications and transfers later)", worker},
-	"migrate":                 {"Apply pending database migrations", migrate},
-	"healthcheck":             {"Exit 0 when the given URL answers 200 (container health checks)", healthcheck},
-	"openapi:bundle":          {"Bundle api/common.yaml and internal/*/openapi.yaml into api/openapi.json", bundle},
-	"content:import":          {"Import the content files (curriculum, posts, exercises, assessment)", contentImport},
-	"content:export":          {"Write a course (or --post) from the database back to its YAML content file", contentExport},
-	"content:check-graphs":    {"Validate every course map and lesson architecture", checkGraphs},
-	"db:seed":                 {"Seed the database: the content files and the demo accounts", seed},
-	"cybercompass:make-admin": {"Promote an existing account to admin (also lifts a suspension)", makeAdmin},
-	"cybercompass:e2e-users":  {"Create or --purge throwaway accounts for end-to-end tests (local and testing only)", e2eUsers},
-	"version":                 {"Print the version", version},
+	"serve":                       {"Run the HTTP API", serve},
+	"worker":                      {"Run the queue worker (mail now; notifications and transfers later)", worker},
+	"migrate":                     {"Apply pending database migrations", migrate},
+	"healthcheck":                 {"Exit 0 when the given URL answers 200 (container health checks)", healthcheck},
+	"openapi:bundle":              {"Bundle api/common.yaml and internal/*/openapi.yaml into api/openapi.json", bundle},
+	"content:import":              {"Import the content files (curriculum, posts, exercises, assessment)", contentImport},
+	"content:export":              {"Write a course (or --post) from the database back to its YAML content file", contentExport},
+	"content:check-graphs":        {"Validate every course map and lesson architecture", checkGraphs},
+	"db:seed":                     {"Seed the database: the content files and the demo accounts", seed},
+	"cybercompass:make-admin":     {"Promote an existing account to admin (also lifts a suspension)", makeAdmin},
+	"cybercompass:e2e-users":      {"Create or --purge throwaway accounts for end-to-end tests (local and testing only)", e2eUsers},
+	"cybercompass:e2e-course-map": {"Install or remove the test course map on Applied Cryptography (local and testing only)", e2eCourseMap},
+	"version":                     {"Print the version", version},
 }
 
 func main() {
@@ -337,6 +338,18 @@ func e2eUsers(ctx context.Context, args []string) error {
 	}
 	defer done()
 	return a.E2EUsers(ctx, *learners, *admins, *purge, os.Stdout)
+}
+
+func e2eCourseMap(ctx context.Context, args []string) error {
+	if len(args) != 1 {
+		return errors.New("usage: cybercompass cybercompass:e2e-course-map install|remove")
+	}
+	a, done, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	return a.E2ECourseMap(ctx, args[0], os.Stdout)
 }
 
 func contentExport(ctx context.Context, args []string) error {

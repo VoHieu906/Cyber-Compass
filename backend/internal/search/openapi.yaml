@@ -1,0 +1,93 @@
+# Search module contract (F8 Phase 3): the header search, open to guests.
+openapi: 3.0.3
+info:
+  title: CyberCompass search
+  version: "1"
+tags:
+  - name: search
+paths:
+  /api/v1/search:
+    get:
+      operationId: search
+      tags: [search]
+      summary: Search courses, lessons, careers and blog posts
+      description: >
+        `q` is 2 to 100 characters after trimming. At most five of each kind, titles that start with
+        the term first. Only what a reader may see is searched, so drafts never leak.
+      x-rate-limit: search
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 100
+      responses:
+        "200":
+          description: The matches, grouped.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Results"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+components:
+  schemas:
+    Hit:
+      type: object
+      additionalProperties: false
+      required: [slug, title, summary]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+          nullable: true
+    CourseHit:
+      allOf:
+        - $ref: "#/components/schemas/Hit"
+        - type: object
+          required: [domain]
+          properties:
+            domain:
+              type: string
+              nullable: true
+    LessonHit:
+      allOf:
+        - $ref: "#/components/schemas/Hit"
+        - type: object
+          required: [course]
+          properties:
+            course:
+              type: string
+    Results:
+      type: object
+      additionalProperties: false
+      required: [query, courses, lessons, careers, posts]
+      properties:
+        query:
+          type: string
+        courses:
+          type: array
+          items:
+            $ref: "#/components/schemas/CourseHit"
+        lessons:
+          type: array
+          items:
+            $ref: "#/components/schemas/LessonHit"
+        careers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Hit"
+        posts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Hit"

@@ -113,14 +113,18 @@ Phase 7 review of every phase, not only recent work: the API (Part B) and the we
 | Limiter | Limit | Key |
 |---|---|---|
 | `api` (every API route) | 120 a minute | user, else address |
-| `login` | 20 a minute | address (plus 5 failures per email and address in `AttemptLogin`) |
-| `register` | 10 an hour | address |
+| `login` | 20 a minute | address (IPv6 by its /64), plus 5 failures a minute per email and network and **30 an hour per email from any address** (a slowdown that expires, never a lock; a correct login or a completed reset clears it) |
+| `register` | 10 an hour | address (IPv6 by its /64) |
 | `password` (forgot, reset, change) | 5 a minute | user or guest, and address |
 | `admin` | 120 a minute | admin |
 | `uploads` | 10 a minute | user |
 | `lab-actions` | 60 a minute | user |
 | `exercise-attempts` | 20 a minute | user |
 | `search` | 60 a minute | user, else address |
+
+**Accepted: the forgot-password timing difference (owner, Phase 2b review).** `POST /auth/forgot-password` always answers 202 with the same body, but a known email does a little more work (it writes a token and a job) than an unknown one, so a patient attacker could tell them apart by response time. Accepted with no change: registration already says whether an email is taken (a 422 `taken`), so closing this channel alone would gain nothing, and the 5 a minute limit slows anyone who tries. Revisit both together if account enumeration ever becomes a concern.
+
+**Reset links in the queue.** The raw token exists only in the waiting `mail.send` job and the email. When a job moves to `failed_jobs` its payload is redacted (`mail.Redact`), so a failed send leaves no usable link in the database (test `TestAFailedResetMailLeavesNoLinkInFailedJobs`).
 
 One dashboard load makes 8 requests and the bell polls once a minute, so normal use stays far below the `api` limit; Part D measures it. Per-address limits use the address the load balancer adds (S9; D41 keeps the API off CloudFront, so that is the real client). The Next.js server's own reads skip the per-address limit with its shared secret (S8).
 

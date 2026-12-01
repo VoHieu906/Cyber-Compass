@@ -57,9 +57,17 @@ func TestE2EUsersCreatesAndPurgesOnlyItsOwnAccounts(t *testing.T) {
 	if _, err := a.DB.Exec(`INSERT INTO users (name, email, password, role, created_at, updated_at) VALUES ('R', 'real@example.test', 'x', 'learner', NOW(), NOW())`); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := a.DB.Exec("INSERT INTO rate_limits (`key`, hits, resets_at) VALUES ('login:x', 5, NOW() + INTERVAL 1 HOUR)"); err != nil {
+		t.Fatal(err)
+	}
 	out.Reset()
-	if err := a.E2EUsers(ctx, 0, 0, true, &out); err != nil || !strings.Contains(out.String(), `"deleted":3`) {
+	if err := a.E2EUsers(ctx, 0, 0, true, &out); err != nil || !strings.Contains(out.String(), `"deleted":3`) || !strings.Contains(out.String(), `"rate_limits_cleared"`) {
 		t.Fatalf("%v %s", err, out.String())
+	}
+	var windows int
+	_ = a.DB.QueryRow("SELECT COUNT(*) FROM rate_limits").Scan(&windows)
+	if windows != 0 {
+		t.Fatalf("the purge clears the stored windows: %d", windows)
 	}
 	var left int
 	_ = a.DB.QueryRow("SELECT COUNT(*) FROM users WHERE email = 'real@example.test'").Scan(&left)
@@ -72,6 +80,19 @@ func TestE2EUsersCreatesAndPurgesOnlyItsOwnAccounts(t *testing.T) {
 	}
 	if err := accountsApp(t, config.EnvProduction, nil).E2EUsers(ctx, 1, 0, false, &out); err == nil {
 		t.Error("e2e users never run in production")
+	}
+	// The purge, which clears rate limits, is refused too (and clears nothing).
+	prod := accountsApp(t, config.EnvProduction, nil)
+	if _, err := prod.DB.Exec("INSERT INTO rate_limits (`key`, hits, resets_at) VALUES ('login:y', 5, NOW() + INTERVAL 1 HOUR)"); err != nil {
+		t.Fatal(err)
+	}
+	if err := prod.E2EUsers(ctx, 0, 0, true, &out); err == nil {
+		t.Error("the purge is refused in production")
+	}
+	var kept int
+	_ = prod.DB.QueryRow("SELECT COUNT(*) FROM rate_limits").Scan(&kept)
+	if kept != 1 {
+		t.Errorf("production rate limits are untouched: %d", kept)
 	}
 }
 

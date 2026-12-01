@@ -76,7 +76,7 @@ export function AuditView() {
 
       {page ? (
         <Pagination
-          page={page.meta.current_page}
+          page={page.meta.page}
           totalPages={page.meta.last_page}
           onChange={(p) => {
             update({ page: p });
@@ -86,7 +86,7 @@ export function AuditView() {
             nav: t("pagination"),
             previous: t("previous"),
             next: t("next"),
-            page: t("page", { page: page.meta.current_page, total: page.meta.last_page }),
+            page: t("page", { page: page.meta.page, total: page.meta.last_page }),
           }}
         />
       ) : null}

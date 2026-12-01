@@ -23,13 +23,19 @@ import (
 	pauth "cybercompass/internal/platform/auth"
 	"cybercompass/internal/platform/config"
 	"cybercompass/internal/platform/httpx"
+	"cybercompass/internal/platform/httpx/middleware"
 )
 
 const (
 	maxLoginFailures = 5
-	lockout          = time.Minute
-	passwordMaxBytes = 72 // bcrypt ignores what follows
-	touchEvery       = time.Minute
+	// maxAccountFailures per hour, from any address, slows the account itself: a guesser rotating
+	// networks is stopped here. It expires with its window (never a permanent lock, so it cannot
+	// be used to lock a victim out for good), and a correct password or a reset clears it.
+	maxAccountFailures = 30
+	accountWindow      = time.Hour
+	lockout            = time.Minute
+	passwordMaxBytes   = 72 // bcrypt ignores what follows
+	touchEvery         = time.Minute
 )
 
 // BcryptCost is the hashing cost (D.1). Tests lower it.
@@ -140,15 +146,22 @@ func (s *Service) Login(ctx context.Context, email, password string, remember bo
 	// The attempt is counted before the password is compared, so parallel guesses cannot all slip
 	// under the limit; a success clears it. The email is hashed: the key column is 191 characters.
 	sum := sha256.Sum256([]byte(email))
-	key := "login:" + hex.EncodeToString(sum[:]) + "|" + c.IP
-	within, retry, err := s.throttle.Hit(ctx, key, maxLoginFailures, lockout)
-	if err != nil {
-		return Session{}, err
-	}
-	if !within {
-		p := httpx.NewProblem(http.StatusTooManyRequests, issue("email", "throttled", map[string]any{"seconds": int(retry.Round(time.Second) / time.Second)}))
-		p.RetryAfter = retry
-		return Session{}, p
+	accountKey := "login-account:" + hex.EncodeToString(sum[:])
+	key := "login:" + hex.EncodeToString(sum[:]) + "|" + middleware.NetKey(c.IP)
+	for _, l := range []struct {
+		key    string
+		max    int
+		window time.Duration
+	}{{key, maxLoginFailures, lockout}, {accountKey, maxAccountFailures, accountWindow}} {
+		within, retry, err := s.throttle.Hit(ctx, l.key, l.max, l.window)
+		if err != nil {
+			return Session{}, err
+		}
+		if !within {
+			p := httpx.NewProblem(http.StatusTooManyRequests, issue("email", "throttled", map[string]any{"seconds": int(retry.Round(time.Second) / time.Second)}))
+			p.RetryAfter = retry
+			return Session{}, p
+		}
 	}
 
 	u, err := s.q.UserByEmail(ctx, email)
@@ -164,8 +177,10 @@ func (s *Service) Login(ctx context.Context, email, password string, remember bo
 	if !known || !matches {
 		return Session{}, httpx.Validation(issue("email", "invalid_credentials", nil))
 	}
-	if err := s.throttle.Clear(ctx, key); err != nil {
-		return Session{}, err
+	for _, k := range []string{key, accountKey} {
+		if err := s.throttle.Clear(ctx, k); err != nil {
+			return Session{}, err
+		}
 	}
 	if u.SuspendedAt.Valid {
 		return Session{}, httpx.Validation(issue("email", "suspended", nil))

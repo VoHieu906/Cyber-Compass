@@ -2,10 +2,14 @@ package app
 
 import (
 	"context"
+	"errors"
 	"net/url"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
+
+	"cybercompass/internal/platform/mail"
 )
 
 var linkInText = regexp.MustCompile(`https?://\S+/reset-password\?\S+`)
@@ -236,5 +240,45 @@ func TestForgotAndResetShareThePasswordLimit(t *testing.T) {
 	}
 	if code, _ := reset(c, "x", "someone@example.test", "brand new pass 1"); code != 429 {
 		t.Fatalf("reset shares the limit: %d", code)
+	}
+}
+
+type brokenMailer struct{}
+
+func (brokenMailer) Send(context.Context, mail.Message) error { return errors.New("smtp down") }
+
+// A reset email that could not be sent must not leave a usable link in failed_jobs.
+func TestAFailedResetMailLeavesNoLinkInFailedJobs(t *testing.T) {
+	w := newWorld(t, nil)
+	email := w.register(newClient(t, w.h), "Broken")
+	if rec := newClient(t, w.h).do("POST", "/api/v1/auth/forgot-password", map[string]string{"email": email}); rec.Code != 202 {
+		t.Fatal(rec.Code)
+	}
+	var queued string
+	if err := w.db.QueryRow("SELECT CAST(payload AS CHAR) FROM jobs WHERE kind = 'mail.send'").Scan(&queued); err != nil || !strings.Contains(queued, "reset-password?token=") {
+		t.Fatalf("the waiting job carries the link: %v %s", err, queued)
+	}
+	worker, err := w.app.Worker(brokenMailer{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker.Backoff = func(int) time.Duration { return 0 }
+	for range 5 {
+		if _, err := worker.Drain(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var kept string
+	if err := w.db.QueryRow("SELECT CAST(payload AS CHAR) FROM failed_jobs WHERE kind = 'mail.send'").Scan(&kept); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(kept, "token=") || strings.Contains(kept, "reset-password") {
+		t.Fatalf("failed_jobs keeps the link: %s", kept)
+	}
+	if !strings.Contains(kept, email) {
+		t.Fatalf("an operator still sees who it was for: %s", kept)
+	}
+	if n := w.count("SELECT COUNT(*) FROM jobs WHERE kind = 'mail.send'"); n != 0 {
+		t.Fatalf("the job left the queue: %d", n)
 	}
 }

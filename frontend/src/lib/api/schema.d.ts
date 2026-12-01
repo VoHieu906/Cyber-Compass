@@ -104,6 +104,164 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/careers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List career paths */
+        get: operations["listCareers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/careers/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Career detail
+         * @description Responsibilities, required domains and skills, suggested courses (courses in the career's domains, the most required domains first) and the roadmap template: topics in stages with what each requires. The roadmap is data; the client decides how to draw it.
+         */
+        get: operations["getCareer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List courses
+         * @description Case-insensitive substring search (`q`) over title and summary, filters (`filter[domain]`, `filter[difficulty]`, and for a signed-in viewer `filter[favorited]`) and a sort. A guest asking for favourites gets an empty page. An unknown domain or sort is a 422.
+         */
+        get: operations["listCourses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courses/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Course detail
+         * @description Overview, objectives, skills, prerequisites, chapters with their published lessons, related courses and the course map (`graph`, null when the course has none). The same for everyone.
+         */
+        get: operations["getCourse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courses/{slug}/enroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enrol in a course
+         * @description Idempotent: 201 the first time, 200 after, and the first date is kept.
+         */
+        post: operations["enrollInCourse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courses/{slug}/favorite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a course to my favourites
+         * @description Idempotent.
+         */
+        post: operations["favoriteCourse"];
+        /**
+         * Remove a course from my favourites
+         * @description Idempotent.
+         */
+        delete: operations["unfavoriteCourse"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courses/{slug}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My progress in a course */
+        get: operations["getCourseProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/domains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List knowledge domains
+         * @description With the number of published courses in each, in curriculum order.
+         */
+        get: operations["listDomains"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -239,6 +397,66 @@ export interface paths {
         patch: operations["updateProfile"];
         trace?: never;
     };
+    "/api/v1/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List blog posts
+         * @description Published posts, newest first, without their sections. `tags` lists every tag in use, for the filter.
+         */
+        get: operations["listPosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/posts/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a blog post
+         * @description The post with its sections, rendered by the same blocks as lessons. 404 for drafts and archived posts.
+         */
+        get: operations["getPost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search courses, lessons, careers and blog posts
+         * @description `q` is 2 to 100 characters after trimming. At most five of each kind, titles that start with the term first. Only what a reader may see is searched, so drafts never leak.
+         */
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/up": {
         parameters: {
             query?: never;
@@ -267,6 +485,113 @@ export interface components {
             /** Format: binary */
             avatar: string;
         };
+        CareerDetail: components["schemas"]["CareerSummary"] & {
+            description: string;
+            responsibilities: string[];
+            roadmap: {
+                stages: components["schemas"]["RoadmapStage"][];
+            };
+            skills: components["schemas"]["SkillRef"][];
+            suggested_courses: components["schemas"]["CourseSummary"][];
+        };
+        CareerDomain: {
+            name: string;
+            /** @enum {integer} */
+            required_level: 1 | 2 | 3;
+            slug: string;
+        };
+        CareerSummary: {
+            domains: components["schemas"]["CareerDomain"][];
+            slug: string;
+            summary: string;
+            title: string;
+            topic_count: number;
+        };
+        Chapter: {
+            lessons: components["schemas"]["LessonCard"][];
+            position: number;
+            title: string;
+        };
+        /** @description A course summary plus everything the course page shows. */
+        CourseDetail: components["schemas"]["CourseSummary"] & {
+            chapters: components["schemas"]["Chapter"][];
+            description: string;
+            /** @description The course map (shape in backend/contracts/coursemap), or null. */
+            graph: {
+                [key: string]: unknown;
+            } | null;
+            objectives: string[];
+            prerequisites: components["schemas"]["CourseRef"][];
+            related: components["schemas"]["CourseSummary"][];
+            skills: components["schemas"]["SkillRef"][];
+        };
+        CourseHit: components["schemas"]["Hit"] & {
+            domain: string | null;
+        };
+        CourseProgress: {
+            /** Format: date-time */
+            completed_at: string | null;
+            completed_lessons: number;
+            enrolled: boolean;
+            /** Format: date-time */
+            enrolled_at: string | null;
+            favorited: boolean;
+            /** @description The status of each published lesson, by slug. */
+            lessons: {
+                [key: string]: components["schemas"]["LessonStatus"];
+            };
+            next_lesson: components["schemas"]["LessonRef"] | null;
+            percent: number;
+            total_lessons: number;
+        };
+        CourseProgressEnvelope: {
+            data: components["schemas"]["CourseProgress"];
+        };
+        CourseRef: {
+            slug: string;
+            title: string;
+        };
+        /** @description A course as shown on a card (the catalog, related courses, a career's suggestions). */
+        CourseSummary: {
+            difficulty: components["schemas"]["Difficulty"];
+            domain: components["schemas"]["DomainRef"];
+            estimated_minutes: number;
+            /** @description Present only for a signed-in viewer. */
+            is_favorited?: boolean;
+            /** @description Published lessons only. */
+            lesson_count: number;
+            /** Format: date-time */
+            published_at: string | null;
+            slug: string;
+            summary: string;
+            thumbnail_url: string | null;
+            title: string;
+        };
+        Cover: {
+            alt: string;
+            height: number;
+            id: string;
+            url: string;
+            width: number;
+        };
+        /** @enum {string} */
+        Difficulty: "beginner" | "intermediate" | "advanced";
+        Domain: {
+            course_count: number;
+            description: string;
+            name: string;
+            slug: string;
+        };
+        /** @description A knowledge domain as other records name it. */
+        DomainRef: {
+            name: string;
+            slug: string;
+        };
+        FavoriteEnvelope: {
+            data: {
+                favorited: boolean;
+            };
+        };
         ForgotPasswordInput: {
             email: string;
         };
@@ -276,6 +601,11 @@ export interface components {
             /** @enum {string} */
             status: "ok" | "degraded";
             version: string;
+        };
+        Hit: {
+            slug: string;
+            summary: string | null;
+            title: string;
         };
         /**
          * Format: int64
@@ -312,6 +642,21 @@ export interface components {
             self_level?: "beginner" | "intermediate" | "advanced" | null;
             weekly_minutes?: number | null;
         };
+        LessonCard: {
+            estimated_minutes: number;
+            slug: string;
+            summary: string;
+            title: string;
+        };
+        LessonHit: components["schemas"]["Hit"] & {
+            course: string;
+        };
+        LessonRef: {
+            slug: string;
+            title: string;
+        };
+        /** @enum {string} */
+        LessonStatus: "not_started" | "started" | "completed";
         LoginInput: {
             email: string;
             password: string;
@@ -335,6 +680,25 @@ export interface components {
             current_password: string;
             password: string;
             password_confirmation: string;
+        };
+        Post: components["schemas"]["PostSummary"] & {
+            /** @description Block sections (shape in backend/contracts/blocks). */
+            sections: {
+                [key: string]: unknown;
+            }[];
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        PostSummary: {
+            author: string | null;
+            cover: components["schemas"]["Cover"] | null;
+            estimated_minutes: number;
+            /** Format: date-time */
+            published_at: string | null;
+            slug: string;
+            summary: string;
+            tags: string[];
+            title: string;
         };
         PreferencesInput: {
             compass_enabled?: boolean;
@@ -386,6 +750,26 @@ export interface components {
             password_confirmation: string;
             token: string;
         };
+        Results: {
+            careers: components["schemas"]["Hit"][];
+            courses: components["schemas"]["CourseHit"][];
+            lessons: components["schemas"]["LessonHit"][];
+            posts: components["schemas"]["Hit"][];
+            query: string;
+        };
+        RoadmapStage: {
+            stage: number;
+            topics: components["schemas"]["RoadmapTopic"][];
+        };
+        RoadmapTopic: {
+            domain: components["schemas"]["DomainRef"];
+            /** @description Lessons a learner may see. */
+            lesson_count: number;
+            requires: string[];
+            slug: string;
+            summary: string;
+            title: string;
+        };
         /** @description One key (`key`, a single character) or one physical key (`code`), with modifier flags. */
         ShortcutBinding: {
             alt?: boolean;
@@ -399,6 +783,10 @@ export interface components {
         /** @description Keyboard shortcut overrides by action id (D52, D53): a binding, or null when the learner turned the action off. */
         Shortcuts: {
             [key: string]: components["schemas"]["ShortcutBinding"];
+        };
+        SkillRef: {
+            name: string;
+            slug: string;
         };
         /** @description Public content id. */
         Slug: string;
@@ -456,6 +844,7 @@ export interface components {
     parameters: {
         Page: number;
         PerPage: number;
+        Slug: string;
     };
     requestBodies: never;
     headers: {
@@ -583,6 +972,237 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MessageEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCareers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The published careers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CareerSummary"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCareer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The career. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CareerDetail"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCourses: {
+        parameters: {
+            query?: {
+                q?: string;
+                filter?: {
+                    difficulty?: components["schemas"]["Difficulty"];
+                    domain?: string;
+                    favorited?: boolean;
+                };
+                sort?: "newest" | "title" | "-title" | "difficulty" | "-difficulty" | "duration" | "-duration";
+                page?: components["parameters"]["Page"];
+                per_page?: components["parameters"]["PerPage"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of courses. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CourseSummary"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The course. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CourseDetail"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    enrollInCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Already enrolled. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseProgressEnvelope"];
+                };
+            };
+            /** @description Enrolled now. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseProgressEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    favoriteCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Favourited. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    unfavoriteCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No longer a favourite. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCourseProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Progress, with the status of each lesson and the next lesson to take. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseProgressEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listDomains: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The domains. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Domain"][];
+                    };
                 };
             };
             default: components["responses"]["Problem"];
@@ -773,6 +1393,85 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPosts: {
+        parameters: {
+            query?: {
+                tag?: string;
+                page?: components["parameters"]["Page"];
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of posts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PostSummary"][];
+                        meta: components["schemas"]["PageMeta"];
+                        tags: string[];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The post. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Post"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    search: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The matches, grouped. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Results"];
+                    };
                 };
             };
             default: components["responses"]["Problem"];

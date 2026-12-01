@@ -90,6 +90,59 @@ components:
       type: string
       pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
       maxLength: 191
+    DomainRef:
+      description: A knowledge domain as other records name it.
+      type: object
+      additionalProperties: false
+      required: [slug, name]
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+    Difficulty:
+      type: string
+      enum: [beginner, intermediate, advanced]
+    CourseSummary:
+      description: A course as shown on a card (the catalog, related courses, a career's suggestions).
+      type: object
+      additionalProperties: false
+      required: [slug, title, summary, domain, difficulty, lesson_count, estimated_minutes, thumbnail_url, published_at]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        domain:
+          $ref: "#/components/schemas/DomainRef"
+        difficulty:
+          $ref: "#/components/schemas/Difficulty"
+        lesson_count:
+          type: integer
+          description: Published lessons only.
+        estimated_minutes:
+          type: integer
+        thumbnail_url:
+          type: string
+          nullable: true
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        is_favorited:
+          type: boolean
+          description: Present only for a signed-in viewer.
+    SkillRef:
+      type: object
+      additionalProperties: false
+      required: [slug, name]
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
     UserEnvelope:
       description: "The user as the one item of a response: {data: User}."
       type: object

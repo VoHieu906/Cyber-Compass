@@ -128,6 +128,27 @@ func ClientIP(r *http.Request) string {
 	return peerIP(r.RemoteAddr)
 }
 
+// NetKey is the address as a limit counts it: an IPv4 address as it is, an IPv6 address as its /64
+// network (one subscriber is usually handed a whole /64, so per-address limits would cost an
+// attacker nothing). Anything that is not an address is returned unchanged.
+func NetKey(ip string) string {
+	a, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+	if a = a.Unmap(); a.Is4() {
+		return a.String()
+	}
+	p, err := a.Prefix(64)
+	if err != nil {
+		return ip
+	}
+	return p.String()
+}
+
+// ClientKey is NetKey of the client address: what every IP-based limit keys on.
+func ClientKey(r *http.Request) string { return NetKey(ClientIP(r)) }
+
 func peerIP(remoteAddr string) string {
 	if host, _, err := net.SplitHostPort(remoteAddr); err == nil {
 		return host

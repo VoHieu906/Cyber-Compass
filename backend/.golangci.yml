@@ -44,6 +44,14 @@ linters:
               desc: platform packages never import a module
             - pkg: cybercompass/internal/profile
               desc: platform packages never import a module
+            - pkg: cybercompass/internal/catalog
+              desc: platform packages never import a module
+            - pkg: cybercompass/internal/careers
+              desc: platform packages never import a module
+            - pkg: cybercompass/internal/blog
+              desc: platform packages never import a module
+            - pkg: cybercompass/internal/search
+              desc: platform packages never import a module
         shared:
           files: ["**/internal/shared/**"]
           list-mode: strict
@@ -64,6 +72,14 @@ linters:
               desc: modules never import each other (declare an interface in deps.go)
             - pkg: cybercompass/internal/profile
               desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/catalog
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/careers
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/blog
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/search
+              desc: modules never import each other (declare an interface in deps.go)
         content:
           files: ["**/internal/content/**"]
           deny:
@@ -78,6 +94,14 @@ linters:
             - pkg: cybercompass/internal/auth
               desc: modules never import each other (declare an interface in deps.go)
             - pkg: cybercompass/internal/profile
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/catalog
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/careers
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/blog
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/search
               desc: modules never import each other (declare an interface in deps.go)
         learning:
           files: ["**/internal/learning/**"]
@@ -94,6 +118,14 @@ linters:
               desc: modules never import each other (declare an interface in deps.go)
             - pkg: cybercompass/internal/profile
               desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/catalog
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/careers
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/blog
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/search
+              desc: modules never import each other (declare an interface in deps.go)
         assessment:
           files: ["**/internal/assessment/**"]
           deny:
@@ -108,6 +140,14 @@ linters:
             - pkg: cybercompass/internal/auth
               desc: modules never import each other (declare an interface in deps.go)
             - pkg: cybercompass/internal/profile
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/catalog
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/careers
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/blog
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/search
               desc: modules never import each other (declare an interface in deps.go)
         auth:
           files: ["**/internal/auth/**"]
@@ -124,6 +164,14 @@ linters:
               desc: modules never import each other (declare an interface in deps.go)
             - pkg: cybercompass/internal/profile
               desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/catalog
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/careers
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/blog
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/search
+              desc: modules never import each other (declare an interface in deps.go)
         profile:
           files: ["**/internal/profile/**"]
           deny:
@@ -138,6 +186,106 @@ linters:
             - pkg: cybercompass/internal/assessment
               desc: modules never import each other (declare an interface in deps.go)
             - pkg: cybercompass/internal/auth
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/catalog
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/careers
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/blog
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/search
+              desc: modules never import each other (declare an interface in deps.go)
+        catalog:
+          files: ["**/internal/catalog/**"]
+          deny:
+            - pkg: cybercompass/internal/app
+              desc: modules never import the composition root
+            - pkg: cybercompass/internal/system
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/content
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/learning
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/assessment
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/auth
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/profile
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/careers
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/blog
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/search
+              desc: modules never import each other (declare an interface in deps.go)
+        careers:
+          files: ["**/internal/careers/**"]
+          deny:
+            - pkg: cybercompass/internal/app
+              desc: modules never import the composition root
+            - pkg: cybercompass/internal/system
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/content
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/learning
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/assessment
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/auth
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/profile
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/catalog
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/blog
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/search
+              desc: modules never import each other (declare an interface in deps.go)
+        blog:
+          files: ["**/internal/blog/**"]
+          deny:
+            - pkg: cybercompass/internal/app
+              desc: modules never import the composition root
+            - pkg: cybercompass/internal/system
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/content
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/learning
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/assessment
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/auth
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/profile
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/catalog
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/careers
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/search
+              desc: modules never import each other (declare an interface in deps.go)
+        search:
+          files: ["**/internal/search/**"]
+          deny:
+            - pkg: cybercompass/internal/app
+              desc: modules never import the composition root
+            - pkg: cybercompass/internal/system
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/content
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/learning
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/assessment
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/auth
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/profile
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/catalog
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/careers
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/blog
               desc: modules never import each other (declare an interface in deps.go)
     errcheck:
       exclude-functions:

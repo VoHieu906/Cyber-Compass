@@ -161,6 +161,9 @@ func TestOperationsDeclareAccessOnPurpose(t *testing.T) {
 		"GET /up": true, "GET /api/v1/health": true,
 		"POST /api/v1/auth/register": true, "POST /api/v1/auth/login": true,
 		"POST /api/v1/auth/forgot-password": true, "POST /api/v1/auth/reset-password": true,
+		"GET /api/v1/domains": true, "GET /api/v1/courses": true, "GET /api/v1/courses/{slug}": true,
+		"GET /api/v1/careers": true, "GET /api/v1/careers/{slug}": true,
+		"GET /api/v1/posts": true, "GET /api/v1/posts/{slug}": true, "GET /api/v1/search": true,
 	}
 	for path, item := range doc.Paths.Map() {
 		for method, op := range item.Operations() {

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"cybercompass/internal/platform/i18n"
@@ -30,5 +31,6 @@ func (a *App) Worker(m mail.Mailer) (*queue.Worker, error) {
 		Logger:   a.Logger,
 		Handlers: map[string]queue.Handler{mail.JobKind: mail.Handler(renderer, m)},
 		Timeouts: map[string]time.Duration{mail.JobKind: 60 * time.Second},
+		Redact:   map[string]func(json.RawMessage) json.RawMessage{mail.JobKind: mail.Redact},
 	}, nil
 }

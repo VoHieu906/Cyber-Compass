@@ -1,0 +1,150 @@
+# Careers module contract (F8 Phase 3): the public career paths and their roadmap templates.
+openapi: 3.0.3
+info:
+  title: CyberCompass careers
+  version: "1"
+tags:
+  - name: careers
+paths:
+  /api/v1/careers:
+    get:
+      operationId: listCareers
+      tags: [careers]
+      summary: List career paths
+      responses:
+        "200":
+          description: The published careers.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CareerSummary"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/careers/{slug}:
+    get:
+      operationId: getCareer
+      tags: [careers]
+      summary: Career detail
+      description: >
+        Responsibilities, required domains and skills, suggested courses (courses in the career's
+        domains, the most required domains first) and the roadmap template: topics in stages with
+        what each requires. The roadmap is data; the client decides how to draw it.
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 191
+      responses:
+        "200":
+          description: The career.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CareerDetail"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+components:
+  schemas:
+    CareerDomain:
+      type: object
+      additionalProperties: false
+      required: [slug, name, required_level]
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        required_level:
+          type: integer
+          enum: [1, 2, 3]
+    CareerSummary:
+      type: object
+      additionalProperties: false
+      required: [slug, title, summary, domains, topic_count]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        domains:
+          type: array
+          items:
+            $ref: "#/components/schemas/CareerDomain"
+        topic_count:
+          type: integer
+    RoadmapTopic:
+      type: object
+      additionalProperties: false
+      required: [slug, title, summary, domain, lesson_count, requires]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        domain:
+          $ref: "../../api/common.yaml#/components/schemas/DomainRef"
+        lesson_count:
+          type: integer
+          description: Lessons a learner may see.
+        requires:
+          type: array
+          items:
+            type: string
+    RoadmapStage:
+      type: object
+      additionalProperties: false
+      required: [stage, topics]
+      properties:
+        stage:
+          type: integer
+        topics:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoadmapTopic"
+    CareerDetail:
+      allOf:
+        - $ref: "#/components/schemas/CareerSummary"
+        - type: object
+          required: [description, responsibilities, skills, suggested_courses, roadmap]
+          properties:
+            description:
+              type: string
+            responsibilities:
+              type: array
+              items:
+                type: string
+            skills:
+              type: array
+              items:
+                $ref: "../../api/common.yaml#/components/schemas/SkillRef"
+            suggested_courses:
+              type: array
+              items:
+                $ref: "../../api/common.yaml#/components/schemas/CourseSummary"
+            roadmap:
+              type: object
+              additionalProperties: false
+              required: [stages]
+              properties:
+                stages:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/RoadmapStage"

@@ -9,21 +9,42 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for Difficulty.
+const (
+	DifficultyAdvanced     Difficulty = "advanced"
+	DifficultyBeginner     Difficulty = "beginner"
+	DifficultyIntermediate Difficulty = "intermediate"
+)
+
+// Valid indicates whether the value is a known member of the Difficulty enum.
+func (e Difficulty) Valid() bool {
+	switch e {
+	case DifficultyAdvanced:
+		return true
+	case DifficultyBeginner:
+		return true
+	case DifficultyIntermediate:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LearningGoalSelfLevel.
 const (
-	Advanced     LearningGoalSelfLevel = "advanced"
-	Beginner     LearningGoalSelfLevel = "beginner"
-	Intermediate LearningGoalSelfLevel = "intermediate"
+	LearningGoalSelfLevelAdvanced     LearningGoalSelfLevel = "advanced"
+	LearningGoalSelfLevelBeginner     LearningGoalSelfLevel = "beginner"
+	LearningGoalSelfLevelIntermediate LearningGoalSelfLevel = "intermediate"
 )
 
 // Valid indicates whether the value is a known member of the LearningGoalSelfLevel enum.
 func (e LearningGoalSelfLevel) Valid() bool {
 	switch e {
-	case Advanced:
+	case LearningGoalSelfLevelAdvanced:
 		return true
-	case Beginner:
+	case LearningGoalSelfLevelBeginner:
 		return true
-	case Intermediate:
+	case LearningGoalSelfLevelIntermediate:
 		return true
 	default:
 		return false
@@ -111,6 +132,35 @@ func (e UserProfileTheme) Valid() bool {
 	}
 }
 
+// CourseSummary A course as shown on a card (the catalog, related courses, a career's suggestions).
+type CourseSummary struct {
+	Difficulty Difficulty `json:"difficulty"`
+
+	// Domain A knowledge domain as other records name it.
+	Domain           DomainRef `json:"domain"`
+	EstimatedMinutes int       `json:"estimated_minutes"`
+
+	// IsFavorited Present only for a signed-in viewer.
+	IsFavorited *bool `json:"is_favorited,omitempty"`
+
+	// LessonCount Published lessons only.
+	LessonCount  int        `json:"lesson_count"`
+	PublishedAt  *time.Time `json:"published_at"`
+	Slug         string     `json:"slug"`
+	Summary      string     `json:"summary"`
+	ThumbnailUrl *string    `json:"thumbnail_url"`
+	Title        string     `json:"title"`
+}
+
+// Difficulty defines model for Difficulty.
+type Difficulty string
+
+// DomainRef A knowledge domain as other records name it.
+type DomainRef struct {
+	Name string `json:"name"`
+	Slug string `json:"slug"`
+}
+
 // Id Numeric id of a user-owned record.
 type Id = int64
 
@@ -181,6 +231,12 @@ type ShortcutBinding struct {
 
 // Shortcuts Keyboard shortcut overrides by action id (D52, D53): a binding, or null when the learner turned the action off.
 type Shortcuts map[string]*ShortcutBinding
+
+// SkillRef defines model for SkillRef.
+type SkillRef struct {
+	Name string `json:"name"`
+	Slug string `json:"slug"`
+}
 
 // Slug Public content id.
 type Slug = string

@@ -26,6 +26,15 @@
           "minimum": 1,
           "type": "integer"
         }
+      },
+      "Slug": {
+        "in": "path",
+        "name": "slug",
+        "required": true,
+        "schema": {
+          "maxLength": 191,
+          "type": "string"
+        }
       }
     },
     "responses": {
@@ -51,6 +60,456 @@
         },
         "required": [
           "avatar"
+        ],
+        "type": "object"
+      },
+      "CareerDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CareerSummary"
+          },
+          {
+            "properties": {
+              "description": {
+                "type": "string"
+              },
+              "responsibilities": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "roadmap": {
+                "additionalProperties": false,
+                "properties": {
+                  "stages": {
+                    "items": {
+                      "$ref": "#/components/schemas/RoadmapStage"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "stages"
+                ],
+                "type": "object"
+              },
+              "skills": {
+                "items": {
+                  "$ref": "#/components/schemas/SkillRef"
+                },
+                "type": "array"
+              },
+              "suggested_courses": {
+                "items": {
+                  "$ref": "#/components/schemas/CourseSummary"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "description",
+              "responsibilities",
+              "skills",
+              "suggested_courses",
+              "roadmap"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "CareerDomain": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "required_level": {
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "required_level"
+        ],
+        "type": "object"
+      },
+      "CareerSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/CareerDomain"
+            },
+            "type": "array"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "topic_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "summary",
+          "domains",
+          "topic_count"
+        ],
+        "type": "object"
+      },
+      "Chapter": {
+        "additionalProperties": false,
+        "properties": {
+          "lessons": {
+            "items": {
+              "$ref": "#/components/schemas/LessonCard"
+            },
+            "type": "array"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "position",
+          "lessons"
+        ],
+        "type": "object"
+      },
+      "CourseDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CourseSummary"
+          },
+          {
+            "properties": {
+              "chapters": {
+                "items": {
+                  "$ref": "#/components/schemas/Chapter"
+                },
+                "type": "array"
+              },
+              "description": {
+                "type": "string"
+              },
+              "graph": {
+                "additionalProperties": true,
+                "description": "The course map (shape in backend/contracts/coursemap), or null.",
+                "nullable": true,
+                "type": "object"
+              },
+              "objectives": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "prerequisites": {
+                "items": {
+                  "$ref": "#/components/schemas/CourseRef"
+                },
+                "type": "array"
+              },
+              "related": {
+                "items": {
+                  "$ref": "#/components/schemas/CourseSummary"
+                },
+                "type": "array"
+              },
+              "skills": {
+                "items": {
+                  "$ref": "#/components/schemas/SkillRef"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "description",
+              "objectives",
+              "skills",
+              "prerequisites",
+              "chapters",
+              "related",
+              "graph"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "A course summary plus everything the course page shows."
+      },
+      "CourseHit": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Hit"
+          },
+          {
+            "properties": {
+              "domain": {
+                "nullable": true,
+                "type": "string"
+              }
+            },
+            "required": [
+              "domain"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "CourseProgress": {
+        "additionalProperties": false,
+        "properties": {
+          "completed_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "completed_lessons": {
+            "type": "integer"
+          },
+          "enrolled": {
+            "type": "boolean"
+          },
+          "enrolled_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "favorited": {
+            "type": "boolean"
+          },
+          "lessons": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LessonStatus"
+            },
+            "description": "The status of each published lesson, by slug.",
+            "type": "object"
+          },
+          "next_lesson": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LessonRef"
+              }
+            ],
+            "nullable": true
+          },
+          "percent": {
+            "type": "integer"
+          },
+          "total_lessons": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enrolled",
+          "enrolled_at",
+          "completed_at",
+          "favorited",
+          "completed_lessons",
+          "total_lessons",
+          "percent",
+          "next_lesson",
+          "lessons"
+        ],
+        "type": "object"
+      },
+      "CourseProgressEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CourseProgress"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "CourseRef": {
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title"
+        ],
+        "type": "object"
+      },
+      "CourseSummary": {
+        "additionalProperties": false,
+        "description": "A course as shown on a card (the catalog, related courses, a career's suggestions).",
+        "properties": {
+          "difficulty": {
+            "$ref": "#/components/schemas/Difficulty"
+          },
+          "domain": {
+            "$ref": "#/components/schemas/DomainRef"
+          },
+          "estimated_minutes": {
+            "type": "integer"
+          },
+          "is_favorited": {
+            "description": "Present only for a signed-in viewer.",
+            "type": "boolean"
+          },
+          "lesson_count": {
+            "description": "Published lessons only.",
+            "type": "integer"
+          },
+          "published_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "thumbnail_url": {
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "summary",
+          "domain",
+          "difficulty",
+          "lesson_count",
+          "estimated_minutes",
+          "thumbnail_url",
+          "published_at"
+        ],
+        "type": "object"
+      },
+      "Cover": {
+        "additionalProperties": false,
+        "properties": {
+          "alt": {
+            "type": "string"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "alt",
+          "width",
+          "height"
+        ],
+        "type": "object"
+      },
+      "Difficulty": {
+        "enum": [
+          "beginner",
+          "intermediate",
+          "advanced"
+        ],
+        "type": "string"
+      },
+      "Domain": {
+        "additionalProperties": false,
+        "properties": {
+          "course_count": {
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "description",
+          "course_count"
+        ],
+        "type": "object"
+      },
+      "DomainRef": {
+        "additionalProperties": false,
+        "description": "A knowledge domain as other records name it.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name"
+        ],
+        "type": "object"
+      },
+      "FavoriteEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "favorited": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "favorited"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "data"
         ],
         "type": "object"
       },
@@ -94,6 +553,27 @@
           "status",
           "database",
           "version"
+        ],
+        "type": "object"
+      },
+      "Hit": {
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "summary": {
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "summary"
         ],
         "type": "object"
       },
@@ -213,6 +693,72 @@
         },
         "type": "object"
       },
+      "LessonCard": {
+        "additionalProperties": false,
+        "properties": {
+          "estimated_minutes": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "summary",
+          "estimated_minutes"
+        ],
+        "type": "object"
+      },
+      "LessonHit": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Hit"
+          },
+          {
+            "properties": {
+              "course": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "course"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "LessonRef": {
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title"
+        ],
+        "type": "object"
+      },
+      "LessonStatus": {
+        "enum": [
+          "not_started",
+          "started",
+          "completed"
+        ],
+        "type": "string"
+      },
       "LoginInput": {
         "additionalProperties": false,
         "properties": {
@@ -311,6 +857,86 @@
           "current_password",
           "password",
           "password_confirmation"
+        ],
+        "type": "object"
+      },
+      "Post": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PostSummary"
+          },
+          {
+            "properties": {
+              "sections": {
+                "description": "Block sections (shape in backend/contracts/blocks).",
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "updated_at": {
+                "format": "date-time",
+                "nullable": true,
+                "type": "string"
+              }
+            },
+            "required": [
+              "updated_at",
+              "sections"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "PostSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "author": {
+            "nullable": true,
+            "type": "string"
+          },
+          "cover": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Cover"
+              }
+            ],
+            "nullable": true
+          },
+          "estimated_minutes": {
+            "type": "integer"
+          },
+          "published_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "summary",
+          "tags",
+          "estimated_minutes",
+          "published_at",
+          "author",
+          "cover"
         ],
         "type": "object"
       },
@@ -487,6 +1113,101 @@
         ],
         "type": "object"
       },
+      "Results": {
+        "additionalProperties": false,
+        "properties": {
+          "careers": {
+            "items": {
+              "$ref": "#/components/schemas/Hit"
+            },
+            "type": "array"
+          },
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/CourseHit"
+            },
+            "type": "array"
+          },
+          "lessons": {
+            "items": {
+              "$ref": "#/components/schemas/LessonHit"
+            },
+            "type": "array"
+          },
+          "posts": {
+            "items": {
+              "$ref": "#/components/schemas/Hit"
+            },
+            "type": "array"
+          },
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query",
+          "courses",
+          "lessons",
+          "careers",
+          "posts"
+        ],
+        "type": "object"
+      },
+      "RoadmapStage": {
+        "additionalProperties": false,
+        "properties": {
+          "stage": {
+            "type": "integer"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/RoadmapTopic"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "stage",
+          "topics"
+        ],
+        "type": "object"
+      },
+      "RoadmapTopic": {
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "$ref": "#/components/schemas/DomainRef"
+          },
+          "lesson_count": {
+            "description": "Lessons a learner may see.",
+            "type": "integer"
+          },
+          "requires": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "summary",
+          "domain",
+          "lesson_count",
+          "requires"
+        ],
+        "type": "object"
+      },
       "ShortcutBinding": {
         "additionalProperties": false,
         "description": "One key (`key`, a single character) or one physical key (`code`), with modifier flags.",
@@ -525,6 +1246,22 @@
         },
         "description": "Keyboard shortcut overrides by action id (D52, D53): a binding, or null when the learner turned the action off.\n",
         "maxProperties": 64,
+        "type": "object"
+      },
+      "SkillRef": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name"
+        ],
         "type": "object"
       },
       "Slug": {
@@ -876,6 +1613,406 @@
         "x-rate-limit": "password"
       }
     },
+    "/api/v1/careers": {
+      "get": {
+        "operationId": "listCareers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/CareerSummary"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The published careers."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "List career paths",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/api/v1/careers/{slug}": {
+      "get": {
+        "description": "Responsibilities, required domains and skills, suggested courses (courses in the career's domains, the most required domains first) and the roadmap template: topics in stages with what each requires. The roadmap is data; the client decides how to draw it.\n",
+        "operationId": "getCareer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "maxLength": 191,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CareerDetail"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The career."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "Career detail",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/api/v1/courses": {
+      "get": {
+        "description": "Case-insensitive substring search (`q`) over title and summary, filters (`filter[domain]`, `filter[difficulty]`, and for a signed-in viewer `filter[favorited]`) and a sort. A guest asking for favourites gets an empty page. An unknown domain or sort is a 422.\n",
+        "operationId": "listCourses",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "explode": true,
+            "in": "query",
+            "name": "filter",
+            "schema": {
+              "additionalProperties": false,
+              "properties": {
+                "difficulty": {
+                  "$ref": "#/components/schemas/Difficulty"
+                },
+                "domain": {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                "favorited": {
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "style": "deepObject"
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "default": "newest",
+              "enum": [
+                "newest",
+                "title",
+                "-title",
+                "difficulty",
+                "-difficulty",
+                "duration",
+                "-duration"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/CourseSummary"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "One page of courses."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "List courses",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/courses/{slug}": {
+      "get": {
+        "description": "Overview, objectives, skills, prerequisites, chapters with their published lessons, related courses and the course map (`graph`, null when the course has none). The same for everyone.\n",
+        "operationId": "getCourse",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Slug"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CourseDetail"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The course."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "Course detail",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/courses/{slug}/enroll": {
+      "post": {
+        "description": "Idempotent: 201 the first time, 200 after, and the first date is kept.",
+        "operationId": "enrollInCourse",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Slug"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseProgressEnvelope"
+                }
+              }
+            },
+            "description": "Already enrolled."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseProgressEnvelope"
+                }
+              }
+            },
+            "description": "Enrolled now."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Enrol in a course",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/courses/{slug}/favorite": {
+      "delete": {
+        "description": "Idempotent.",
+        "operationId": "unfavoriteCourse",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Slug"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteEnvelope"
+                }
+              }
+            },
+            "description": "No longer a favourite."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Remove a course from my favourites",
+        "tags": [
+          "catalog"
+        ]
+      },
+      "post": {
+        "description": "Idempotent.",
+        "operationId": "favoriteCourse",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Slug"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteEnvelope"
+                }
+              }
+            },
+            "description": "Favourited."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Add a course to my favourites",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/courses/{slug}/progress": {
+      "get": {
+        "operationId": "getCourseProgress",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Slug"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseProgressEnvelope"
+                }
+              }
+            },
+            "description": "Progress, with the status of each lesson and the next lesson to take."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "My progress in a course",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/domains": {
+      "get": {
+        "description": "With the number of published courses in each, in curriculum order.",
+        "operationId": "listDomains",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Domain"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The domains."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "List knowledge domains",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "description": "Reports the API's status, whether the database answers and the deployed version. Always 200 while the API is up; `status` is `degraded` when the database is down.\n",
@@ -1168,6 +2305,169 @@
         ]
       }
     },
+    "/api/v1/posts": {
+      "get": {
+        "description": "Published posts, newest first, without their sections. `tags` lists every tag in use, for the filter.\n",
+        "operationId": "listPosts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tag",
+            "schema": {
+              "maxLength": 30,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "default": 12,
+              "maximum": 30,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/PostSummary"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMeta"
+                    },
+                    "tags": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta",
+                    "tags"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "One page of posts."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "List blog posts",
+        "tags": [
+          "blog"
+        ]
+      }
+    },
+    "/api/v1/posts/{slug}": {
+      "get": {
+        "description": "The post with its sections, rendered by the same blocks as lessons. 404 for drafts and archived posts.\n",
+        "operationId": "getPost",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "maxLength": 191,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Post"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The post."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "Read a blog post",
+        "tags": [
+          "blog"
+        ]
+      }
+    },
+    "/api/v1/search": {
+      "get": {
+        "description": "`q` is 2 to 100 characters after trimming. At most five of each kind, titles that start with the term first. Only what a reader may see is searched, so drafts never leak.\n",
+        "operationId": "search",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 2,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Results"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The matches, grouped."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "Search courses, lessons, careers and blog posts",
+        "tags": [
+          "search"
+        ],
+        "x-rate-limit": "search"
+      }
+    },
     "/up": {
       "get": {
         "description": "200 while the process serves HTTP. Used by the load balancer and the container health check; it touches no dependency, so a database outage never restarts the API.\n",
@@ -1189,7 +2489,19 @@
       "name": "auth"
     },
     {
+      "name": "blog"
+    },
+    {
+      "name": "careers"
+    },
+    {
+      "name": "catalog"
+    },
+    {
       "name": "profile"
+    },
+    {
+      "name": "search"
     },
     {
       "name": "system"

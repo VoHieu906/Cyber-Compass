@@ -5,9 +5,14 @@ import (
 	"database/sql"
 
 	"cybercompass/internal/auth"
+	"cybercompass/internal/blog"
+	"cybercompass/internal/careers"
+	"cybercompass/internal/catalog"
+	"cybercompass/internal/content"
 	"cybercompass/internal/platform/ratelimit"
 	"cybercompass/internal/platform/storage"
 	"cybercompass/internal/profile"
+	"cybercompass/internal/search"
 )
 
 // Services are the modules and platform services every entry point (the server, the commands, the
@@ -17,6 +22,11 @@ type Services struct {
 	Auth    *auth.Service
 	Profile *profile.Service
 	Limits  *ratelimit.Limiters
+	Content *content.Service
+	Catalog *catalog.Service
+	Careers *careers.Service
+	Blog    *blog.Service
+	Search  *search.Service
 }
 
 // Services wires the modules over the app's database.
@@ -30,7 +40,17 @@ func (a *App) Services() (*Services, error) {
 	prof := profile.New(a.DB, accounts, disk)
 	au := auth.New(a.DB, a.Config.Session, prof, window, auth.ResetConfig{FrontendURL: a.Config.FrontendURL})
 	accounts.svc = au
+	cont, err := a.Content(context.Background())
+	if err != nil {
+		return nil, err
+	}
+	cat := catalog.New(a.DB, cont)
 	return &Services{
+		Content: cont,
+		Catalog: cat,
+		Careers: careers.New(a.DB, &coursesForCareers{cat}),
+		Blog:    blog.New(a.DB, cont, disk),
+		Search:  search.New(a.DB),
 		Auth:    au,
 		Profile: prof,
 		Limits:  &ratelimit.Limiters{Memory: ratelimit.NewMemory(), Window: window, InternalToken: a.Config.InternalAPIToken},
@@ -63,4 +83,16 @@ func (a *accountsForProfile) Rename(ctx context.Context, tx *sql.Tx, id uint64, 
 
 func (a *accountsForProfile) ChangePassword(ctx context.Context, userID uint64, current, next, confirmation string) error {
 	return a.svc.ChangePassword(ctx, userID, current, next, confirmation)
+}
+
+// coursesForCareers implements careers.Courses over the catalog: the course card has one builder.
+type coursesForCareers struct{ cat *catalog.Service }
+
+func (c *coursesForCareers) InDomains(ctx context.Context, ids []uint64) ([]careers.SuggestedCourse, error) {
+	found, err := c.cat.InDomains(ctx, ids)
+	out := make([]careers.SuggestedCourse, len(found))
+	for i, f := range found {
+		out[i] = careers.SuggestedCourse{Course: f.Course, DomainID: f.DomainID, Difficulty: f.Difficulty}
+	}
+	return out, err
 }

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -156,6 +157,12 @@ func (w *world) drain() []mail.Message {
 
 func newWorld(t *testing.T, env map[string]string) *world {
 	t.Helper()
+	return newWorldOn(t, env, testkit.NewDB(t))
+}
+
+// newWorldOn is a world over the given database (the content tests use one with the curriculum).
+func newWorldOn(t *testing.T, env map[string]string, db *sql.DB) *world {
+	t.Helper()
 	vars := map[string]string{"APP_ENV": "testing", "APP_VERSION": "test", "CORS_ALLOWED_ORIGINS": "http://localhost:3000"}
 	for k, v := range env {
 		vars[k] = v
@@ -164,7 +171,7 @@ func newWorld(t *testing.T, env map[string]string) *world {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a := &App{Config: cfg, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), DB: testkit.NewDB(t)}
+	a := &App{Config: cfg, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), DB: db}
 	h, err := a.Router()
 	if err != nil {
 		t.Fatal(err)
@@ -712,7 +719,7 @@ func loginFrom(w *world, remote, xff, email, pass string) int {
 	raw, _ := json.Marshal(map[string]any{"email": email, "password": pass})
 	req := httptest.NewRequest("POST", "http://localhost:8000/api/v1/auth/login", bytes.NewReader(raw))
 	req.Header.Set("Content-Type", "application/json")
-	req.RemoteAddr = remote + ":4000"
+	req.RemoteAddr = net.JoinHostPort(remote, "4000")
 	if xff != "" {
 		req.Header.Set("X-Forwarded-For", xff)
 	}
@@ -763,3 +770,49 @@ func TestBehindATrustedProxyTheRightmostUntrustedEntryIsTheClient(t *testing.T) 
 		t.Fatalf("an untrusted peer is judged by its own address: %d", code)
 	}
 }
+
+// Owner fix after the Phase 2b review: an IPv6 subscriber holds a whole /64, so the lockout keys on it.
+func TestRotatingAddressesWithinOneIPv6PrefixCannotEscapeTheLockout(t *testing.T) {
+	w := newWorld(t, nil)
+	email := w.register(newClient(t, w.h), "Prefix")
+	for i := range 5 {
+		if code := loginFrom(w, fmt.Sprintf("2001:db8:1:2::%x", i+1), "", email, "wrong password 1"); code != 422 {
+			t.Fatalf("attempt %d: %d", i+1, code)
+		}
+	}
+	if code := loginFrom(w, "2001:db8:1:2:aaaa:bbbb:cccc:dddd", "", email, password); code != 429 {
+		t.Fatalf("another address in the same /64 is locked too: %d", code)
+	}
+	if code := loginFrom(w, "2001:db8:1:3::1", "", email, password); code != 200 {
+		t.Fatalf("a different /64 is not: %d", code)
+	}
+}
+
+// The account's own limit holds across addresses and expires with its window.
+func TestPerAccountLoginLimitHoldsAcrossAddressesAndExpires(t *testing.T) {
+	w := newWorld(t, nil)
+	email := w.register(newClient(t, w.h), "Account")
+	for i := range maxAccountFailuresForTest {
+		if code := loginFrom(w, fmt.Sprintf("10.%d.%d.1", i/200, i%200), "", email, "wrong password 1"); code != 422 {
+			t.Fatalf("attempt %d: %d", i+1, code)
+		}
+	}
+	code := loginFrom(w, "10.99.0.1", "", email, password)
+	if code != 429 {
+		t.Fatalf("the account is slowed whatever the address, even for the right password: %d", code)
+	}
+	// Another account is not affected.
+	other := w.register(newClient(t, w.h), "Bystander")
+	if code := loginFrom(w, "10.99.0.2", "", other, password); code != 200 {
+		t.Fatalf("another account: %d", code)
+	}
+	// It is a slowdown, not a lock: it ends with its window.
+	if _, err := w.db.Exec("UPDATE rate_limits SET resets_at = NOW() - INTERVAL 1 SECOND WHERE `key` LIKE 'login-account:%'"); err != nil {
+		t.Fatal(err)
+	}
+	if code := loginFrom(w, "10.99.0.3", "", email, password); code != 200 {
+		t.Fatalf("after the window: %d", code)
+	}
+}
+
+const maxAccountFailuresForTest = 30

@@ -1,15 +1,10 @@
 import { api } from "@/lib/api/client";
+import type { components } from "@/lib/api/schema";
 
-export type SearchHit = { slug: string; title: string; summary: string | null };
+export type SearchHit = components["schemas"]["Hit"];
 
 /** GET /search (D36): at most five of each, open to guests. */
-export type SearchResults = {
-  query: string;
-  courses: (SearchHit & { domain: string | null })[];
-  lessons: (SearchHit & { course: string })[];
-  careers: SearchHit[];
-  posts: SearchHit[];
-};
+export type SearchResults = components["schemas"]["Results"];
 
 /** The shortest query the API accepts. */
 export const MIN_QUERY = 2;

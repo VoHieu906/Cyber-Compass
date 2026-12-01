@@ -37,6 +37,9 @@ type Registry struct {
 	scriptedThreeD bool
 }
 
+// ScriptedThreeD reports whether `script-3d` blocks may reach readers with their code.
+func (r *Registry) ScriptedThreeD() bool { return r.scriptedThreeD }
+
 // New builds the registry over the contracts. scriptedThreeD is CONTENT_SCRIPTED_3D: when false,
 // new script-3d blocks are refused (docs/SANDBOXED_3D.md).
 func New(scriptedThreeD bool) *Registry {

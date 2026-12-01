@@ -48,7 +48,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
     getTranslations("blog"), // Not cached: a post an admin just published should be on the blog at once.
     serverGetBody<PostPage>(`/api/v1/posts?${query}`, { revalidate: 0 }),
   ]);
-  const { current_page: current, last_page: last } = posts.meta;
+  const { page: current, last_page: last } = posts.meta;
 
   return (
     <div className="container-page flex flex-col gap-8 py-[var(--space-2xl)]">
