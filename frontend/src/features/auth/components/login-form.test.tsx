@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/client";
@@ -97,11 +97,29 @@ describe("LoginForm", () => {
 
   it("explains a lockout in seconds and a rate limit without issues", async () => {
     loginMock.mockRejectedValueOnce(
-      new ApiError(429, { code: "too_many_requests", issues: [{ path: "email", code: "throttled", params: { seconds: 42 }, message: "x" }] }),
+      new ApiError(429, {
+        code: "too_many_requests",
+        issues: [{ path: "email", code: "throttled", params: { seconds: 42 }, message: "x" }],
+      }),
     );
     renderWithProviders(<LoginForm />);
     await fill("lan@example.com", "wrong-pass-1");
     expect(await screen.findByRole("alert")).toHaveTextContent("Try again in 42 seconds.");
+  });
+
+  it("offers a password reset when the account itself is locked", async () => {
+    loginMock.mockRejectedValueOnce(
+      new ApiError(429, {
+        code: "too_many_requests",
+        issues: [{ path: "email", code: "account_throttled", params: { seconds: 1800 }, message: "x" }],
+      }),
+    );
+    renderWithProviders(<LoginForm />);
+    await fill("lan@example.com", "wrong-pass-1");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Try again in 1,800 seconds, or reset your password to unlock it now.");
+    const link = within(alert).getByRole("link", { name: "Reset your password to unlock it now" });
+    expect(link).toHaveAttribute("href", "/forgot-password");
   });
 
   it("shows the notice after a password change signed the learner out", () => {

@@ -148,17 +148,19 @@ func (s *Service) Login(ctx context.Context, email, password string, remember bo
 	sum := sha256.Sum256([]byte(email))
 	accountKey := "login-account:" + hex.EncodeToString(sum[:])
 	key := "login:" + hex.EncodeToString(sum[:]) + "|" + middleware.NetKey(c.IP)
+	// The account's own limit has its own code: the learner is told a password reset unlocks it.
 	for _, l := range []struct {
 		key    string
 		max    int
 		window time.Duration
-	}{{key, maxLoginFailures, lockout}, {accountKey, maxAccountFailures, accountWindow}} {
+		code   string
+	}{{key, maxLoginFailures, lockout, "throttled"}, {accountKey, maxAccountFailures, accountWindow, "account_throttled"}} {
 		within, retry, err := s.throttle.Hit(ctx, l.key, l.max, l.window)
 		if err != nil {
 			return Session{}, err
 		}
 		if !within {
-			p := httpx.NewProblem(http.StatusTooManyRequests, issue("email", "throttled", map[string]any{"seconds": int(retry.Round(time.Second) / time.Second)}))
+			p := httpx.NewProblem(http.StatusTooManyRequests, issue("email", l.code, map[string]any{"seconds": int(retry.Round(time.Second) / time.Second)}))
 			p.RetryAfter = retry
 			return Session{}, p
 		}
@@ -454,6 +456,8 @@ func message(code string, params map[string]any) string {
 		return "These credentials do not match our records."
 	case "throttled":
 		return fmt.Sprintf("Too many login attempts. Try again in %v seconds.", params["seconds"])
+	case "account_throttled":
+		return fmt.Sprintf("Too many failed sign-ins on this account. Reset the password to unlock it now, or try again in %v seconds.", params["seconds"])
 	case "suspended":
 		return "This account is suspended."
 	case "invalid_reset_token":

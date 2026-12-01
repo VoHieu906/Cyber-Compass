@@ -9,7 +9,7 @@ import (
 func env(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
 
 func TestLoadDefaults(t *testing.T) {
-	c, err := Load(env(nil))
+	c, err := Load(env(map[string]string{"APP_ENV": "local"}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -22,7 +22,7 @@ func TestLoadDefaults(t *testing.T) {
 }
 
 func TestOriginsAreTrimmed(t *testing.T) {
-	c, err := Load(env(map[string]string{"CORS_ALLOWED_ORIGINS": " https://app.example.com/ , http://localhost:3000"}))
+	c, err := Load(env(map[string]string{"APP_ENV": "local", "CORS_ALLOWED_ORIGINS": " https://app.example.com/ , http://localhost:3000"}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,7 +33,7 @@ func TestOriginsAreTrimmed(t *testing.T) {
 
 func TestInvalidValuesAreReported(t *testing.T) {
 	_, err := Load(env(map[string]string{
-		"APP_ENV":              "staging",
+		"APP_ENV":              "dev",
 		"DB_PORT":              "three",
 		"LOG_LEVEL":            "loud",
 		"CORS_ALLOWED_ORIGINS": "app.example.com/path",
@@ -49,7 +49,7 @@ func TestInvalidValuesAreReported(t *testing.T) {
 }
 
 func TestValidationErrors(t *testing.T) {
-	_, err := Load(env(map[string]string{"APP_ENV": "staging", "CORS_ALLOWED_ORIGINS": "app.example.com"}))
+	_, err := Load(env(map[string]string{"APP_ENV": "qa", "CORS_ALLOWED_ORIGINS": "app.example.com"}))
 	if err == nil || !strings.Contains(err.Error(), "APP_ENV") || !strings.Contains(err.Error(), "not an origin") {
 		t.Fatalf("got %v", err)
 	}
@@ -76,7 +76,7 @@ func TestSessionSettings(t *testing.T) {
 
 func TestTrustedProxies(t *testing.T) {
 	c, err := Load(func(k string) string {
-		return map[string]string{"TRUSTED_PROXIES": "10.0.1.7/16, 192.0.2.5 ,fd00::/8"}[k]
+		return map[string]string{"APP_ENV": "local", "TRUSTED_PROXIES": "10.0.1.7/16, 192.0.2.5 ,fd00::/8"}[k]
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -93,5 +93,29 @@ func TestTrustedProxies(t *testing.T) {
 	}
 	if none, _ := Load(func(string) string { return "" }); len(none.TrustedProxies) != 0 {
 		t.Error("nothing is trusted by default")
+	}
+}
+
+// Owner decision (plan J.6): APP_ENV fails safe. No default; an unknown value stops the binary.
+func TestAppEnvHasNoDefaultAndOnlyFourValues(t *testing.T) {
+	for _, bad := range []string{"", "dev", "Production", "prod", " local"} {
+		if _, err := Load(env(map[string]string{"APP_ENV": bad})); err == nil || !strings.Contains(err.Error(), "APP_ENV") {
+			t.Errorf("APP_ENV=%q: %v", bad, err)
+		}
+		if CheckEnv(bad) == nil {
+			t.Errorf("CheckEnv(%q) accepted it", bad)
+		}
+	}
+	if _, err := Load(env(nil)); err == nil || !strings.Contains(err.Error(), "APP_ENV is not set") {
+		t.Errorf("unset: %v", err)
+	}
+	for _, good := range []string{"local", "testing", "staging", "production"} {
+		if err := CheckEnv(good); err != nil {
+			t.Errorf("%s: %v", good, err)
+		}
+	}
+	c, err := Load(env(map[string]string{"APP_ENV": "staging", "SESSION_DOMAIN": "example.org"}))
+	if err == nil && !c.IsProduction() {
+		t.Error("staging runs with the production rules")
 	}
 }

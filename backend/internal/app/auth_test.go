@@ -715,6 +715,16 @@ func TestSeedingResetsSessionsAndSuspensionAndRefusesProduction(t *testing.T) {
 	}
 }
 
+func loginRec(w *world, remote, email, pass string) *httptest.ResponseRecorder {
+	raw, _ := json.Marshal(map[string]any{"email": email, "password": pass})
+	req := httptest.NewRequest("POST", "http://localhost:8000/api/v1/auth/login", bytes.NewReader(raw))
+	req.Header.Set("Content-Type", "application/json")
+	req.RemoteAddr = net.JoinHostPort(remote, "4000")
+	rec := httptest.NewRecorder()
+	w.h.ServeHTTP(rec, req)
+	return rec
+}
+
 func loginFrom(w *world, remote, xff, email, pass string) int {
 	raw, _ := json.Marshal(map[string]any{"email": email, "password": pass})
 	req := httptest.NewRequest("POST", "http://localhost:8000/api/v1/auth/login", bytes.NewReader(raw))
@@ -797,9 +807,13 @@ func TestPerAccountLoginLimitHoldsAcrossAddressesAndExpires(t *testing.T) {
 			t.Fatalf("attempt %d: %d", i+1, code)
 		}
 	}
-	code := loginFrom(w, "10.99.0.1", "", email, password)
-	if code != 429 {
-		t.Fatalf("the account is slowed whatever the address, even for the right password: %d", code)
+	rec := loginRec(w, "10.99.0.1", email, password)
+	if rec.Code != 429 {
+		t.Fatalf("the account is slowed whatever the address, even for the right password: %d", rec.Code)
+	}
+	p := decode[problem](t, rec)
+	if len(p.Issues) != 1 || p.Issues[0].Code != "account_throttled" || p.Issues[0].Path != "email" || rec.Header().Get("Retry-After") == "" {
+		t.Fatalf("its own code, so the app can offer the reset: %+v", p)
 	}
 	// Another account is not affected.
 	other := w.register(newClient(t, w.h), "Bystander")

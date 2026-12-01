@@ -1,8 +1,8 @@
 # Backend migration plan: Laravel to Go
 
-Status: **revision 2, approved by the owner on 2026-11-29**, with the answers and additions recorded in [section J](#j-owner-decisions-2026-11-29). **Phases 0, 1, 2a, 2b and 3 are done (2026-11-29 to 2026-12-01; reports in IMPLEMENTATION_ROADMAP F8); Phase 4 waits for the owner's review.** Revision 1 aimed for byte-for-byte compatibility with Laravel. Revision 2 drops that goal. What stays fixed is the architecture and code organisation, and the results of the business rules. Everything else is redesigned to suit Go, and the frontend is updated in the same phase as each API change.
+Status: **revision 3 (2026-12-01)**: revision 2 was approved by the owner on 2026-11-29 with the answers in [section J](#j-owner-decisions-2026-11-29); after Phase 3 the owner dropped every requirement to match the PHP behaviour (**J.6**, binding from Phase 4 on). **Phases 0, 1, 2a, 2b and 3 are done (2026-11-29 to 2026-12-01; reports in IMPLEMENTATION_ROADMAP F8).** Revision 1 aimed for byte-for-byte compatibility with Laravel. Revision 2 drops that goal. What stays fixed is the architecture and code organisation, and the results of the business rules. Everything else is redesigned to suit Go, and the frontend is updated in the same phase as each API change.
 
-Reference implementation: branch `main-php`, checked out as the worktree `../Cyber-Compass-php` (commit `c093bfe`). It stays untouched and remains the working fallback. Inventory figures (section A) come from that code: 343 PHP files and about 23,500 lines under `backend/app`, 41 models, 28 migrations, 76 Pest files (1,159 tests once datasets expand), and 114 shared JSON schema and fixture files.
+Reference implementation: branch `main-php`, checked out as the worktree `../Cyber-Compass-php` (commit `c093bfe`). It stays untouched and remains the working fallback. **Since revision 3 it is reading material only**, consulted when the docs are unclear; nothing is compared with it. Inventory figures (section A) come from that code: 343 PHP files and about 23,500 lines under `backend/app`, 41 models, 28 migrations, 76 Pest files (1,159 tests once datasets expand), and 114 shared JSON schema and fixture files.
 
 **Fixed (must not change):**
 
@@ -10,7 +10,7 @@ Reference implementation: branch `main-php`, checked out as the worktree `../Cyb
 - handler, service and repository layers inside each module;
 - no imports between modules: consumer-declared interfaces, a composition root, one data-only shared events package and a read-only join allow-list, all enforced by the architecture test;
 - "one place per rule" (CLAUDE.md §3);
-- the results of exercise grading, assessment scoring and bands, roadmap generation, streaks and progress, lab engines and content import rules.
+- business rules are **correct as written in `docs/`** (ARCHITECTURE and its D-decisions, API_SPECIFICATION, the content and lab guides), not as the PHP code behaves (J.6). A rule area is written down before it is implemented, and its Go tests are derived from the document.
 
 **Free to change (with a stated reason):** API shapes, error format, pagination, validation messages, session and auth design, queue and scheduler design, configuration and schema details.
 
@@ -588,9 +588,9 @@ Read once at start into a typed struct, validated, and a bad value stops the pro
 |---|---|
 | Scope: about 23,500 lines of PHP, 1,159 tests | 16 small phases (F); every phase ends green on its own E2E specs |
 | `main` partly broken between phases (features not yet ported answer 404) | Accepted (owner constraint); `main-php` is the fallback; each phase lists which E2E specs must pass |
-| Business rule drift | PHP oracle fixtures for every rule area (G.2), replayed by Go tests in CI |
-| Lab engines' exact outputs (shell text, firewall verdicts, incident states) | Oracle replay of every seeded solution and decoy, plus generated action sequences |
-| RE2 versus PCRE in `grep -E` | `content:check-labs` replays all solutions; the oracle corpus includes patterns with backreferences and lookaround to pin the new "not supported" message; ARCHITECTURE §7.1 updated |
+| A business rule implemented from memory of the PHP code instead of a written rule | Each rule area is written in `docs/` first (J.6); tests are derived from the document; a rule that looks wrong or needlessly complex is proposed to the owner |
+| Lab engines behaving wrongly | Every lab's solutions must pass and its decoys must fail (`content:check-labs`, replayed in CI), plus engine unit tests (J.6) |
+| RE2 versus PCRE in `grep -E` | `content:check-labs` replays all solutions; the unsupported-pattern message has its own test; ARCHITECTURE §7.1 updated |
 | WebP output differs from GD | Only format, dimensions and size limits are contract; bytes are not |
 | Timezones (legacy aliases such as `Asia/Saigon`) | `time/tzdata` embedded; a test over every alias the PHP code accepts |
 | Frontend type churn | Types are switched to generated ones module by module, in the phase that ports the module; `tsc` and Vitest in each phase's gate |
@@ -645,7 +645,7 @@ Every other path, method, status code and field name stays as it is today unless
 
 - the Go tests for the phase are green (`go test ./...`);
 - the architecture test is green;
-- the phase's oracle replays are green;
+- each business rule area the phase implements is written in `docs/` (written or clarified first, J.6) and its Go tests are derived from that text;
 - the frontend's `tsc`, ESLint and Vitest are green;
 - the phase's Playwright specs are green;
 - docs, the CLAUDE.md §3 rows for the module, HANDOFF and the roadmap's F8 report are updated;
@@ -665,8 +665,8 @@ Specs not yet listed may fail until their phase.
 | **4. Learning and exercises** | <ul><li>Lessons (show, start, complete, D31)</li><li>exercises (7 question types, reveal)</li><li>events bus wiring</li><li>`progress` activity recorder and `Clock`</li></ul> | exercise parts of the learner journey |
 | **5. Assessment and Roadmap** | Assessment (attempts, autosave, submit, scoring, result), roadmap (generator, status, progress, versions), knowledge map, goal effects | `journey.spec` (whole), roadmap and map routes in `sweep` |
 | **6. Progress and Notifications** | <ul><li>`/progress/*`, streaks, milestones</li><li>notifications API, preferences, `SendOnce`</li><li>notification jobs and mail</li><li>full worker (pool, leases, shutdown) and `scheduler` (reminders, metrics, prune)</li><li>`progress:backfill`, `notifications:send-reminders`</li><li>E4 for notifications, E16</li></ul> | dashboard and bell parts of the journey, `notifications` checks in `sweep` |
-| **7. Lab engines** | <ul><li>`labs/engines` (shell, firewall, HTTP inspector, evidence review, incident response with its graph), `saferegex`</li><li>`labs/definition` validator and solution replay, without HTTP</li></ul> | none (pure logic; oracle replays are the gate) |
-| **8. Labs for learners** | <ul><li>`labs.Runner`, sessions (lock, version, caps, completion, debrief), presenter, learner routes</li><li>`content:import-labs`, `content:check-labs`, labs in `content:import`</li><li>E17</li><li>the lab tables get the same Laravel-vs-Go import comparison as the content tables in Phase 1: record the reference after `db:seed`, import the lab YAML with Go into a fresh database, diff every lab table, commit the recorded output (`test/oracle/labs`)</li></ul> | `labs.spec` |
+| **7. Lab engines** | <ul><li>`labs/engines` (shell, firewall, HTTP inspector, evidence review, incident response with its graph), `saferegex`</li><li>`labs/definition` validator and solution replay, without HTTP</li></ul> | none (pure logic; every lab's solutions pass and its decoys fail, plus engine unit tests, J.6) |
+| **8. Labs for learners** | <ul><li>`labs.Runner`, sessions (lock, version, caps, completion, debrief), presenter, learner routes</li><li>`content:import-labs`, `content:check-labs`, labs in `content:import`</li><li>E17</li><li>import tests for the lab tables (idempotent, an edited lab is archived not deleted; no comparison with the PHP import, J.6)</li></ul> | `labs.spec` |
 | **9. Admin users and audit** | Overview, users (role, suspend, reactivate, reset), audit log, `AuditWriter` interface for other modules, E4 for users and audit, E20 | admin user parts of `admin.spec` |
 | **10. Content authoring** | <ul><li>`content/documents` (working copy, drafts, lock version, publish, revisions)</li><li>lesson admin, course structure, media upload, course graph admin and suggestions, posts admin</li><li>E4 for lessons and posts, E18</li></ul> | the rest of `admin.spec`, `blog.spec` (editor), `course-map` specs |
 | **11. Packages, transfers, lab management** | <ul><li>`content/packages` (reader, planner, import to drafts, exporter, fingerprint, zip limits)</li><li>`content/transfers` (S3 multipart presign, local chunked mode, transfer jobs)</li><li>`content/guides` (`content:format-guide`)</li><li>`content:package`, `content:prune-transfers`</li><li>lab admin (working copy, publish with replay, preview, revisions, packages, overview, order)</li><li>E19</li></ul> | `content-packages.spec`, `lab-packages.spec`, lab admin specs |
@@ -691,25 +691,12 @@ Order rationale: content data first, because every later phase needs seeded data
   - client address and internal token tests.
 - **Shared JSON fixtures** in `backend/contracts/` stay the single source for both Go and Vitest.
 
-### G.2 Differential tests against the PHP reference (business rules only)
+### G.2 Business rules: from the docs, not from PHP (revision 3, J.6)
 
-- **The reference runs unchanged:** the `../Cyber-Compass-php` worktree is started as its own compose project (`docker compose -p cybercompass-php up -d`, ports 8001 and 3308 through an untracked `.env` in the worktree; `main-php` itself is not modified).
-- **Oracle scripts:** `backend/test/oracle/php/*.php` are mounted read-only into the reference `api` container and run with `php artisan tinker --execute` or a bootstrap include. Each reads JSON inputs on stdin, calls the PHP service directly, and writes JSON outputs. They live on `main`, not `main-php`.
-- **Recorded fixtures:** `make oracle-record AREA=…` runs an area against the reference and writes `backend/test/oracle/fixtures/<area>/*.json` (input and expected output). Go tests replay the fixtures on every run, so CI never needs PHP. Re-recording is needed only if `main-php` ever changes.
-
-| Area | Inputs generated | Compared |
-|---|---|---|
-| Exercise grading | Every seeded question × correct, wrong, partial, malformed and shuffled responses (about 2,000 cases) | `is_correct`, score, `correct_answer` reveal, rejection of malformed responses |
-| Assessment scoring | 500 random answer sets plus edge sets (all blank, all right, scores at 39, 40, 74, 75) | domain and overall scores, bands, strengths and gaps, next steps with interests |
-| Roadmap generation | every career × domain score vectors around the thresholds × "no assessment" | nodes (topic, stage, position, recommendation, reason), inserted foundations |
-| Topic status and path progress | generated lesson progress states per path, archived lessons | statuses, percents, completion, next lessons, estimate, outdated reasons |
-| Knowledge map | the same progress states | domain completion, topic statuses |
-| Streaks and weeks | generated activity histories × timezones (UTC, `Asia/Ho_Chi_Minh`, `Asia/Saigon`, `America/New_York` across DST, `Pacific/Kiritimati`) × "now" values | current, longest, active today, week minutes, Monday weeks, milestones reached |
-| Lab engines | every seeded lab's solutions and decoys; a shell command corpus (about 1,500 commands with pipes, quotes, refused metacharacters, `grep -E` patterns); firewall rule and packet sequences; HTTP inspector requests; evidence marks; incident choice sequences (every path up to the 500-state cap) | output, newly passed checkpoints, resulting state, debrief, refusals. Expected differences: only `grep -E` patterns RE2 cannot compile, listed explicitly in the fixtures |
-| Lab definition validation | the lab schema fixtures and every seeded lab, plus mutated copies | valid or not, and the set of failing paths (messages may differ) |
-| Content import rules | the converted YAML imported by Go into an empty database; the PHP originals imported by the reference into an empty database; then a second import after edits (renamed heading, removed lesson, admin-owned lesson) | normalized dumps of every content table (same rows, same UUIDs, same archive flags, same skips) |
-
-Normalisation for table dumps: auto-increment ids mapped by natural key, timestamps dropped, JSON compared semantically.
+- **No differential tests.** Nothing new is recorded from the PHP reference and nothing is fuzzed against it. `main-php` is read only when a document is unclear.
+- **Rules first in `docs/`.** Before a phase implements a rule area (exercise grading, assessment scoring and bands, roadmap generation, topic status, knowledge map, streaks, progress, notification triggers, lab engines), the rule is checked in ARCHITECTURE (and its D-decisions), API_SPECIFICATION or the content and lab guides. If it is missing or ambiguous, it is written there first, in the same phase, and the Go tests are derived from that text (table tests citing the section). A rule that looks wrong or needlessly complex is proposed to the owner as a simpler one before it is built.
+- **Phase 1 fixtures stay as regression tests.** `test/oracle/content` keeps the content import from regressing; where Go intentionally differs, the fixture is updated and the reason documented next to it.
+- **Labs:** each lab's own solutions must pass and its decoys must fail (`content:check-labs`, run in CI), plus engine unit tests. No comparison with the PHP engines.
 
 ### G.3 Frontend and end to end
 
@@ -722,7 +709,7 @@ Normalisation for table dumps: auto-increment ids mapped by natural key, timesta
 
 | Job | Steps |
 |---|---|
-| backend (compose stack) | `go vet ./...`, `golangci-lint run`, `go generate ./... && git diff --exit-code`, `go test ./...` (includes architecture, oracle replays, route inventory, query budgets) |
+| backend (compose stack) | `go vet ./...`, `golangci-lint run`, `go generate ./... && git diff --exit-code`, `go test ./...` (includes architecture, the content import regression fixture, lab solution replays, route inventory, query budgets) |
 | frontend | `npm run api:types && git diff --exit-code`, `tsc`, ESLint, Vitest |
 | e2e | unchanged runner; during the migration, a list in `frontend/e2e/phase-specs.txt` names the specs expected to pass, and Phase 12 deletes the list |
 | nightly (manual) | Go fuzz tests for 10 minutes each |
@@ -838,15 +825,17 @@ S is roughly a day of focused work, M two to three days, L a week. The previous 
 | 2a | Auth, sessions, rate limits, Profile without avatar, E2E commands | M |
 | 2b | Queue and minimal worker, mail and email i18n, password reset, storage, images, avatar | M |
 | 3 | Catalog, Careers, Blog reader, Search | M |
-| 4 | Learning, exercises, events, activity recording | M |
-| 5 | Assessment, Roadmap, knowledge map | M |
+| 4 | Learning, exercises, events, activity recording | S (was M) |
+| 5 | Assessment, Roadmap, knowledge map (rules written first where missing) | M |
 | 6 | Progress, Notifications, full worker and scheduler | M |
-| 7 | Lab engines and definition validation (pure) | M |
+| 7 | Lab engines and definition validation (pure); gate: solutions pass, decoys fail | M (smaller: no oracle corpus) |
 | 8 | Labs for learners, lab import and checks | S |
 | 9 | Admin users and audit | S |
 | 10 | Content authoring (documents, lessons, posts, course graph, media) | M |
 | 11 | Packages, transfers, guides, lab management | M |
 | 12 | Release, cutover, infrastructure, docs, full suite | S |
+
+**Re-estimate after revision 3 (2026-12-01):** the PHP comparison work is gone from every remaining phase (oracle scripts, recordings, replays, the lab import diff, generated action corpora). That was roughly a third of Phases 4, 5, 6 and 7, and the riskiest part of 7. Phase 4 drops to S; 5 and 7 stay M but smaller, and part of 5 is now writing down the rules the docs leave open (bands, roadmap rules, topic status). The frontend may change where it makes the Go code simpler (J.6), which trims Phases 5, 6 and 10. Remaining: five M and four S phases (was six M and three S).
 
 Total: about eleven M and three S phases (Phase 2 split into 2a and 2b after Phase 0, when auth, rate limits, queue, mail, i18n, storage and images all landed in it). No L phase remains. The largest risks are Phases 7 and 11, because of the size of the lab and package logic.
 
@@ -947,3 +936,16 @@ Phase 0 follows section F with two adjustments, both found while starting it:
 - **E15:** sort and difficulty are enums in the spec; an unknown domain slug is a 422 `exists` issue on `filter.domain` (the domains are data, not an enum).
 - **E4 in shared types:** the shared `Paginated` type changed to `meta.page`, so the admin list views (users, audit, lessons, posts) were renamed in the same commit though their endpoints return in Phases 9 and 10.
 - **Moved on:** `blog.spec.ts` (authoring) to Phase 10, `performance.spec.ts` to Phase 6 or later when the dashboard returns; `blog-reader.spec.ts` covers the reader on the seeded post meanwhile.
+
+### J.6 Revision 3: correctness from the docs, not from PHP (owner, 2026-12-01)
+
+Binding from Phase 4 on; recorded in CLAUDE.md and backend/CLAUDE.md.
+
+1. **No requirement to match PHP/Laravel behaviour anywhere, business logic included.** The PHP code on `main-php` is reading material, used only when the docs are unclear.
+2. **Business logic must be correct as defined in `docs/`** (ARCHITECTURE and the D-decisions, API_SPECIFICATION, the content and lab guides). Before implementing a rule area, check that the rule is written down; if it is not, or is ambiguous, write it into the docs first, then derive the Go tests from the doc. A rule that looks wrong or needlessly complex is proposed to the owner as a simpler rule.
+3. **No more oracle or differential work** (no recordings, no differential fuzzing). The Phase 1 content fixtures stay as regression tests; if Go intentionally differs, the fixture is updated and the reason documented.
+4. **Labs:** correctness is each lab's own solutions passing and its decoys failing, plus engine unit tests.
+5. **Module structure stays** as decided: 1:1 modules, layering, no cross-module imports, one place per rule.
+6. **Frontend:** keep frontend logic changes minimal, but change the frontend when that makes the Go code shorter or simpler (simpler response shapes, fewer endpoints, pure presentation logic moved to the frontend). Each such change is listed in section E with its phase.
+
+**Phase 3 decisions (same review):** the per-account login limit stays at 30 failures an hour, and its error (`account_throttled`, worded in en and vi) tells the learner that resetting the password unlocks the account at once, with a link to `/forgot-password`; no differential check for lists, related courses or search; the admin views' `meta.page` rename is accepted; **`APP_ENV` fails safe**: no default, and an unset or unknown value (not local, testing, staging or production) stops every subcommand except `version` and `healthcheck`.

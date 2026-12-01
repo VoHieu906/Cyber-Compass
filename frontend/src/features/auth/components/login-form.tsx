@@ -9,6 +9,7 @@ import { useForm } from "react-hook-form";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, PasswordField } from "@/components/ui/input";
+import { ApiError } from "@/lib/api/client";
 import { useLogin } from "../hooks";
 import { safeNext } from "../redirect";
 import { loginSchema } from "../schemas";
@@ -25,6 +26,8 @@ export function LoginForm() {
   const login = useLogin();
   const errorMessage = useErrorMessage();
   const [formError, setFormError] = useState<string | null>(null);
+  // The account's own limit (too many failures from anywhere): a password reset unlocks it at once.
+  const [offerReset, setOfferReset] = useState(false);
 
   const form = useForm<LoginInput>({
     resolver: zodResolver(loginSchema(tv)),
@@ -34,19 +37,33 @@ export function LoginForm() {
 
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
+    setOfferReset(false);
     try {
       await login.mutateAsync(values);
       router.replace(next);
     } catch (error) {
       // Wrong credentials and lockouts are about the attempt, not one field: show them above the form.
       setFormError(errorMessage(error));
+      setOfferReset(error instanceof ApiError && error.issues.some((i) => i.code === "account_throttled"));
     }
   });
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       {notice && !formError ? <Alert tone="success">{notice}</Alert> : null}
-      {formError ? <Alert tone="error">{formError}</Alert> : null}
+      {formError ? (
+        <Alert tone="error">
+          {formError}
+          {offerReset ? (
+            <>
+              {" "}
+              <Link href="/forgot-password" className="font-medium underline underline-offset-4">
+                {t("resetToUnlock")}
+              </Link>
+            </>
+          ) : null}
+        </Alert>
+      ) : null}
       <Field
         label={t("email")}
         type="email"

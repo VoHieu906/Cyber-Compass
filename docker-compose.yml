@@ -41,6 +41,7 @@ services:
     # The Go server reads its configuration from the environment only (go-migration-plan D.8).
     env_file: backend/.env
     environment:
+      APP_ENV: local
       DB_HOST: mysql
       DB_PORT: 3306
       MAIL_HOST: mailpit
@@ -62,6 +63,7 @@ services:
     image: cybercompass-api:dev
     env_file: backend/.env
     environment:
+      APP_ENV: local
       DB_HOST: mysql
       DB_PORT: 3306
       MAIL_HOST: mailpit

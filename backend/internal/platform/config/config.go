@@ -18,8 +18,31 @@ import (
 const (
 	EnvLocal      = "local"
 	EnvTesting    = "testing"
+	EnvStaging    = "staging"
 	EnvProduction = "production"
 )
+
+// Version is APP_VERSION alone, for `cybercompass version`, which runs without the rest of the
+// configuration.
+func Version(getenv func(string) string) string {
+	if v := getenv("APP_VERSION"); v != "" {
+		return v
+	}
+	return "dev"
+}
+
+// CheckEnv fails safe: APP_ENV has no default, and a value that is not one of the four
+// environments stops the binary (owner decision, plan J.6). main calls it before every subcommand
+// but version and healthcheck.
+func CheckEnv(v string) error {
+	switch v {
+	case EnvLocal, EnvTesting, EnvStaging, EnvProduction:
+		return nil
+	case "":
+		return errors.New("APP_ENV is not set: set it to local, testing, staging or production")
+	}
+	return fmt.Errorf("APP_ENV must be local, testing, staging or production, not %q", v)
+}
 
 type Config struct {
 	Env     string // APP_ENV
@@ -98,7 +121,7 @@ type DB struct {
 func Load(getenv func(string) string) (Config, error) {
 	r := reader{getenv: getenv}
 	c := Config{
-		Env:               r.str("APP_ENV", EnvLocal),
+		Env:               getenv("APP_ENV"),
 		URL:               strings.TrimRight(r.str("APP_URL", "http://localhost:8000"), "/"),
 		Version:           r.str("APP_VERSION", "dev"),
 		FrontendURL:       strings.TrimRight(r.str("FRONTEND_URL", "http://localhost:3000"), "/"),
@@ -152,14 +175,12 @@ func Load(getenv func(string) string) (Config, error) {
 	return c, c.validate()
 }
 
-func (c Config) IsProduction() bool { return c.Env == EnvProduction }
+func (c Config) IsProduction() bool { return c.Env == EnvProduction || c.Env == EnvStaging }
 
 func (c Config) validate() error {
 	var errs []error
-	switch c.Env {
-	case EnvLocal, EnvTesting, EnvProduction:
-	default:
-		errs = append(errs, fmt.Errorf("APP_ENV must be local, testing or production, not %q", c.Env))
+	if err := CheckEnv(c.Env); err != nil {
+		errs = append(errs, err)
 	}
 	if c.LogFormat != "json" && c.LogFormat != "text" {
 		errs = append(errs, fmt.Errorf("LOG_FORMAT must be json or text, not %q", c.LogFormat))

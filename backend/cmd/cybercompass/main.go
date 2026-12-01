@@ -67,6 +67,13 @@ func main() {
 		usage()
 		os.Exit(2)
 	}
+	// Fail safe: without a known APP_ENV nothing runs but the two commands that need no config.
+	if os.Args[1] != "version" && os.Args[1] != "healthcheck" {
+		if err := config.CheckEnv(os.Getenv("APP_ENV")); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
+	}
 	if err := cmd.run(ctx, os.Args[2:]); err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
@@ -219,11 +226,7 @@ func bundle(_ context.Context, args []string) error {
 }
 
 func version(context.Context, []string) error {
-	a, err := load()
-	if err != nil {
-		return err
-	}
-	fmt.Printf("cybercompass %s (%s)\n", a.Config.Version, runtime.Version())
+	fmt.Printf("cybercompass %s (%s)\n", config.Version(os.Getenv), runtime.Version())
 	return nil
 }
 
