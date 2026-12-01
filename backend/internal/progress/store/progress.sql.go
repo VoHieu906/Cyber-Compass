@@ -7,8 +7,232 @@ package store
 
 import (
 	"context"
+	"database/sql"
+	"strings"
 	"time"
 )
+
+const activeSince = `-- name: ActiveSince :one
+SELECT COUNT(*) FROM learning_activities WHERE user_id = ? AND occurred_at >= ?
+`
+
+type ActiveSinceParams struct {
+	UserID     uint64
+	OccurredAt time.Time
+}
+
+func (q *Queries) ActiveSince(ctx context.Context, arg ActiveSinceParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, activeSince, arg.UserID, arg.OccurredAt)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const activitiesSince = `-- name: ActivitiesSince :many
+SELECT type, duration_seconds, occurred_at FROM learning_activities WHERE user_id = ? AND occurred_at >= ?
+`
+
+type ActivitiesSinceParams struct {
+	UserID     uint64
+	OccurredAt time.Time
+}
+
+type ActivitiesSinceRow struct {
+	Type            LearningActivitiesType
+	DurationSeconds uint32
+	OccurredAt      time.Time
+}
+
+func (q *Queries) ActivitiesSince(ctx context.Context, arg ActivitiesSinceParams) ([]ActivitiesSinceRow, error) {
+	rows, err := q.db.QueryContext(ctx, activitiesSince, arg.UserID, arg.OccurredAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ActivitiesSinceRow
+	for rows.Next() {
+		var i ActivitiesSinceRow
+		if err := rows.Scan(&i.Type, &i.DurationSeconds, &i.OccurredAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const activityMoments = `-- name: ActivityMoments :many
+SELECT occurred_at FROM learning_activities WHERE user_id = ? ORDER BY occurred_at
+`
+
+// Every moment the learner was active: the local days are worked out from these (a streak needs them all).
+func (q *Queries) ActivityMoments(ctx context.Context, userID uint64) ([]time.Time, error) {
+	rows, err := q.db.QueryContext(ctx, activityMoments, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []time.Time
+	for rows.Next() {
+		var occurred_at time.Time
+		if err := rows.Scan(&occurred_at); err != nil {
+			return nil, err
+		}
+		items = append(items, occurred_at)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const assessmentSubjects = `-- name: AssessmentSubjects :many
+SELECT a.id, s.title, a.score_percent FROM assessment_attempts a JOIN assessments s ON s.id = a.assessment_id
+WHERE a.id IN (/*SLICE:ids*/?)
+`
+
+type AssessmentSubjectsRow struct {
+	ID           uint64
+	Title        string
+	ScorePercent sql.NullInt16
+}
+
+func (q *Queries) AssessmentSubjects(ctx context.Context, ids []uint64) ([]AssessmentSubjectsRow, error) {
+	query := assessmentSubjects
+	var queryParams []interface{}
+	if len(ids) > 0 {
+		for _, v := range ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AssessmentSubjectsRow
+	for rows.Next() {
+		var i AssessmentSubjectsRow
+		if err := rows.Scan(&i.ID, &i.Title, &i.ScorePercent); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const completedCourseOfLesson = `-- name: CompletedCourseOfLesson :one
+SELECT c.id, c.slug, c.title FROM lessons l
+JOIN course_chapters ch ON ch.id = l.course_chapter_id
+JOIN courses c ON c.id = ch.course_id
+JOIN enrollments e ON e.course_id = c.id AND e.user_id = ?
+WHERE l.id = ? AND e.completed_at IS NOT NULL
+`
+
+type CompletedCourseOfLessonParams struct {
+	UserID uint64
+	ID     uint64
+}
+
+type CompletedCourseOfLessonRow struct {
+	ID    uint64
+	Slug  string
+	Title string
+}
+
+// The course the lesson belongs to, when the learner's enrolment in it is complete.
+func (q *Queries) CompletedCourseOfLesson(ctx context.Context, arg CompletedCourseOfLessonParams) (CompletedCourseOfLessonRow, error) {
+	row := q.db.QueryRowContext(ctx, completedCourseOfLesson, arg.UserID, arg.ID)
+	var i CompletedCourseOfLessonRow
+	err := row.Scan(&i.ID, &i.Slug, &i.Title)
+	return i, err
+}
+
+const completionsBefore = `-- name: CompletionsBefore :one
+SELECT COUNT(*) FROM learning_activities WHERE user_id = ? AND type = 'lesson_completed' AND occurred_at < ?
+`
+
+type CompletionsBeforeParams struct {
+	UserID     uint64
+	OccurredAt time.Time
+}
+
+func (q *Queries) CompletionsBefore(ctx context.Context, arg CompletionsBeforeParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, completionsBefore, arg.UserID, arg.OccurredAt)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const exerciseSubjects = `-- name: ExerciseSubjects :many
+SELECT a.id, a.score_percent, a.passed, l.slug, l.title
+FROM exercise_attempts a JOIN exercises e ON e.id = a.exercise_id JOIN lessons l ON l.id = e.lesson_id
+WHERE a.id IN (/*SLICE:ids*/?)
+`
+
+type ExerciseSubjectsRow struct {
+	ID           uint64
+	ScorePercent uint8
+	Passed       bool
+	Slug         string
+	Title        string
+}
+
+func (q *Queries) ExerciseSubjects(ctx context.Context, ids []uint64) ([]ExerciseSubjectsRow, error) {
+	query := exerciseSubjects
+	var queryParams []interface{}
+	if len(ids) > 0 {
+		for _, v := range ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ExerciseSubjectsRow
+	for rows.Next() {
+		var i ExerciseSubjectsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ScorePercent,
+			&i.Passed,
+			&i.Slug,
+			&i.Title,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
 
 const insertActivity = `-- name: InsertActivity :exec
 
@@ -36,4 +260,191 @@ func (q *Queries) InsertActivity(ctx context.Context, arg InsertActivityParams) 
 		arg.OccurredAt,
 	)
 	return err
+}
+
+const labSubjects = `-- name: LabSubjects :many
+SELECT id, slug, title FROM labs WHERE id IN (/*SLICE:ids*/?)
+`
+
+type LabSubjectsRow struct {
+	ID    uint64
+	Slug  string
+	Title string
+}
+
+func (q *Queries) LabSubjects(ctx context.Context, ids []uint64) ([]LabSubjectsRow, error) {
+	query := labSubjects
+	var queryParams []interface{}
+	if len(ids) > 0 {
+		for _, v := range ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LabSubjectsRow
+	for rows.Next() {
+		var i LabSubjectsRow
+		if err := rows.Scan(&i.ID, &i.Slug, &i.Title); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lessonSubjects = `-- name: LessonSubjects :many
+SELECT id, slug, title FROM lessons WHERE id IN (/*SLICE:ids*/?)
+`
+
+type LessonSubjectsRow struct {
+	ID    uint64
+	Slug  string
+	Title string
+}
+
+func (q *Queries) LessonSubjects(ctx context.Context, ids []uint64) ([]LessonSubjectsRow, error) {
+	query := lessonSubjects
+	var queryParams []interface{}
+	if len(ids) > 0 {
+		for _, v := range ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LessonSubjectsRow
+	for rows.Next() {
+		var i LessonSubjectsRow
+		if err := rows.Scan(&i.ID, &i.Slug, &i.Title); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const profileZone = `-- name: ProfileZone :one
+
+SELECT COALESCE(timezone, '') AS timezone FROM user_profiles WHERE user_id = ?
+`
+
+// Figures and feeds (ARCHITECTURE §6.5). Reads of other modules' tables are listed in tables.yaml.
+func (q *Queries) ProfileZone(ctx context.Context, userID uint64) (string, error) {
+	row := q.db.QueryRowContext(ctx, profileZone, userID)
+	var timezone string
+	err := row.Scan(&timezone)
+	return timezone, err
+}
+
+const recentActivities = `-- name: RecentActivities :many
+SELECT id, type, subject_type, subject_id, duration_seconds, occurred_at FROM learning_activities
+WHERE user_id = ? AND type <> 'lesson_started' ORDER BY occurred_at DESC, id DESC LIMIT ?
+`
+
+type RecentActivitiesParams struct {
+	UserID uint64
+	Limit  int32
+}
+
+type RecentActivitiesRow struct {
+	ID              uint64
+	Type            LearningActivitiesType
+	SubjectType     string
+	SubjectID       uint64
+	DurationSeconds uint32
+	OccurredAt      time.Time
+}
+
+// Opening a lesson is left out: it would double every completion.
+func (q *Queries) RecentActivities(ctx context.Context, arg RecentActivitiesParams) ([]RecentActivitiesRow, error) {
+	rows, err := q.db.QueryContext(ctx, recentActivities, arg.UserID, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RecentActivitiesRow
+	for rows.Next() {
+		var i RecentActivitiesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Type,
+			&i.SubjectType,
+			&i.SubjectID,
+			&i.DurationSeconds,
+			&i.OccurredAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const secondsSince = `-- name: SecondsSince :one
+SELECT CAST(COALESCE(SUM(duration_seconds), 0) AS SIGNED) FROM learning_activities WHERE user_id = ? AND occurred_at >= ?
+`
+
+type SecondsSinceParams struct {
+	UserID     uint64
+	OccurredAt time.Time
+}
+
+func (q *Queries) SecondsSince(ctx context.Context, arg SecondsSinceParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, secondsSince, arg.UserID, arg.OccurredAt)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const totalSeconds = `-- name: TotalSeconds :one
+SELECT CAST(COALESCE(SUM(duration_seconds), 0) AS SIGNED) FROM learning_activities WHERE user_id = ?
+`
+
+func (q *Queries) TotalSeconds(ctx context.Context, userID uint64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, totalSeconds, userID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const weeklyGoal = `-- name: WeeklyGoal :one
+SELECT weekly_minutes FROM learning_goals WHERE user_id = ?
+`
+
+func (q *Queries) WeeklyGoal(ctx context.Context, userID uint64) (sql.NullInt16, error) {
+	row := q.db.QueryRowContext(ctx, weeklyGoal, userID)
+	var weekly_minutes sql.NullInt16
+	err := row.Scan(&weekly_minutes)
+	return weekly_minutes, err
 }

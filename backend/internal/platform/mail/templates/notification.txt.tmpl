@@ -1,0 +1,10 @@
+{{call .T "mail.notification.greeting" "name" (index .Data "name")}}
+
+{{call .D "line"}}
+
+{{call .D "action"}}: {{index .Data "url"}}
+
+{{call .T "mail.notification.footer"}}
+
+{{call .T "mail.layout.regards"}}
+{{call .T "mail.layout.team"}}

@@ -58,7 +58,7 @@ services:
         condition: service_healthy
 
   # The queue worker (F8 Phase 2b): sends the queued mail, to Mailpit. It restarts on rebuild after
-  # a graceful stop. The scheduler returns as `cybercompass scheduler` in Phase 6.
+  # a graceful stop.
   worker:
     image: cybercompass-api:dev
     env_file: backend/.env
@@ -70,6 +70,27 @@ services:
       MAIL_PORT: 1025
     command: ["air", "-c", ".air.worker.toml"]
     stop_grace_period: 120s
+    volumes:
+      - ./backend:/src
+      - go-mod:/go/pkg/mod
+      - go-build:/root/.cache/go-build
+    depends_on:
+      mysql:
+        condition: service_healthy
+      api:
+        condition: service_started
+
+  # The scheduler (F8 Phase 6): hourly reminders and pruning, the queue metrics line. One instance.
+  scheduler:
+    image: cybercompass-api:dev
+    env_file: backend/.env
+    environment:
+      APP_ENV: local
+      DB_HOST: mysql
+      DB_PORT: 3306
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+    command: ["air", "-c", ".air.scheduler.toml"]
     volumes:
       - ./backend:/src
       - go-mod:/go/pkg/mod

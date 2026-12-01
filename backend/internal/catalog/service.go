@@ -410,3 +410,51 @@ func (s *Service) SetFavorite(ctx context.Context, userID uint64, slug string, f
 func (s *Service) CompleteIfFinished(ctx context.Context, userID, courseID uint64) error {
 	return s.q.CompleteEnrollmentIfFinished(ctx, store.CompleteEnrollmentIfFinishedParams{UserID: userID, CourseID: courseID})
 }
+
+// EnrolledCourse is a learner's standing in one enrolled course (ARCHITECTURE §6.5).
+type EnrolledCourse struct {
+	Slug, Title, DomainSlug, DomainName string
+	EnrolledAt                          time.Time
+	CompletedAt                         *time.Time
+	Completed, Total, Percent           int
+	NextSlug, NextTitle                 string // the first lesson not completed; empty when none
+	NextMinutes                         int
+}
+
+// Enrolled lists the learner's enrolments in published courses, newest first, with their lesson
+// counts (percent rounds down) and next lesson.
+func (s *Service) Enrolled(ctx context.Context, userID uint64) ([]EnrolledCourse, error) {
+	rows, err := s.q.EnrollmentsOfLearner(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]EnrolledCourse, 0, len(rows))
+	for _, r := range rows {
+		lessons, err := s.q.CourseLessons(ctx, r.ID)
+		if err != nil {
+			return nil, err
+		}
+		statuses, err := s.q.LessonStatuses(ctx, store.LessonStatusesParams{UserID: userID, CourseID: r.ID})
+		if err != nil {
+			return nil, err
+		}
+		done := map[uint64]bool{}
+		for _, st := range statuses {
+			done[st.LessonID] = st.Status == "completed"
+		}
+		c := EnrolledCourse{Slug: r.Slug, Title: r.Title, DomainSlug: r.DomainSlug, DomainName: r.DomainName, EnrolledAt: r.EnrolledAt, CompletedAt: timePtr(r.CompletedAt), Total: len(lessons)}
+		for _, l := range lessons {
+			switch {
+			case done[l.LessonID]:
+				c.Completed++
+			case c.NextSlug == "":
+				c.NextSlug, c.NextTitle, c.NextMinutes = l.Slug, l.Title, int(l.EstimatedMinutes)
+			}
+		}
+		if c.Total > 0 {
+			c.Percent = c.Completed * 100 / c.Total
+		}
+		out = append(out, c)
+	}
+	return out, nil
+}

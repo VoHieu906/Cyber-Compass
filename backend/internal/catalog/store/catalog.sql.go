@@ -238,6 +238,54 @@ func (q *Queries) EnrollmentOf(ctx context.Context, arg EnrollmentOfParams) (Enr
 	return i, err
 }
 
+const enrollmentsOfLearner = `-- name: EnrollmentsOfLearner :many
+SELECT c.id, c.slug, c.title, d.slug AS domain_slug, d.name AS domain_name, e.enrolled_at, e.completed_at
+FROM enrollments e JOIN courses c ON c.id = e.course_id JOIN domains d ON d.id = c.domain_id
+WHERE e.user_id = ? AND c.is_published = 1 ORDER BY e.enrolled_at DESC, e.id DESC
+`
+
+type EnrollmentsOfLearnerRow struct {
+	ID          uint64
+	Slug        string
+	Title       string
+	DomainSlug  string
+	DomainName  string
+	EnrolledAt  time.Time
+	CompletedAt sql.NullTime
+}
+
+// Newest enrolment first; a course that is no longer published is not listed.
+func (q *Queries) EnrollmentsOfLearner(ctx context.Context, userID uint64) ([]EnrollmentsOfLearnerRow, error) {
+	rows, err := q.db.QueryContext(ctx, enrollmentsOfLearner, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []EnrollmentsOfLearnerRow
+	for rows.Next() {
+		var i EnrollmentsOfLearnerRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Title,
+			&i.DomainSlug,
+			&i.DomainName,
+			&i.EnrolledAt,
+			&i.CompletedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const insertEnrollment = `-- name: InsertEnrollment :execrows
 INSERT IGNORE INTO enrollments (user_id, course_id, enrolled_at, created_at, updated_at)
 VALUES (?, ?, NOW(), NOW(), NOW())

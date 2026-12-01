@@ -115,3 +115,13 @@ ORDER BY a.submitted_at DESC, a.id DESC LIMIT ? OFFSET ?;
 SELECT c.slug, c.title, d.slug AS domain_slug
 FROM courses c JOIN domains d ON d.id = c.domain_id
 WHERE c.is_published = 1 ORDER BY c.difficulty, c.id;
+
+-- name: SaveSnapshot :exec
+UPDATE assessment_attempts SET domain_snapshot = ?, review_snapshot = ?, updated_at = NOW() WHERE id = ?;
+
+-- name: Snapshot :one
+SELECT COALESCE(domain_snapshot, CAST('null' AS JSON)) AS domains, COALESCE(review_snapshot, CAST('null' AS JSON)) AS review
+FROM assessment_attempts WHERE id = ?;
+
+-- name: DomainSnapshots :many
+SELECT id, COALESCE(domain_snapshot, CAST('null' AS JSON)) AS domains FROM assessment_attempts WHERE id IN (sqlc.slice('attempts'));

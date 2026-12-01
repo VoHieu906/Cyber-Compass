@@ -8,6 +8,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"strings"
 	"time"
 )
@@ -329,6 +330,48 @@ func (q *Queries) DomainQuestionCounts(ctx context.Context, assessmentID uint64)
 	return items, nil
 }
 
+const domainSnapshots = `-- name: DomainSnapshots :many
+SELECT id, COALESCE(domain_snapshot, CAST('null' AS JSON)) AS domains FROM assessment_attempts WHERE id IN (/*SLICE:attempts*/?)
+`
+
+type DomainSnapshotsRow struct {
+	ID      uint64
+	Domains json.RawMessage
+}
+
+func (q *Queries) DomainSnapshots(ctx context.Context, attempts []uint64) ([]DomainSnapshotsRow, error) {
+	query := domainSnapshots
+	var queryParams []interface{}
+	if len(attempts) > 0 {
+		for _, v := range attempts {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:attempts*/?", strings.Repeat(",?", len(attempts))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:attempts*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []DomainSnapshotsRow
+	for rows.Next() {
+		var i DomainSnapshotsRow
+		if err := rows.Scan(&i.ID, &i.Domains); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const finishAttempt = `-- name: FinishAttempt :exec
 UPDATE assessment_attempts SET submitted_at = NOW(), score_percent = ?, updated_at = NOW() WHERE id = ?
 `
@@ -595,6 +638,21 @@ func (q *Queries) ReviewRows(ctx context.Context, assessmentAttemptID uint64) ([
 	return items, nil
 }
 
+const saveSnapshot = `-- name: SaveSnapshot :exec
+UPDATE assessment_attempts SET domain_snapshot = ?, review_snapshot = ?, updated_at = NOW() WHERE id = ?
+`
+
+type SaveSnapshotParams struct {
+	DomainSnapshot json.RawMessage
+	ReviewSnapshot json.RawMessage
+	ID             uint64
+}
+
+func (q *Queries) SaveSnapshot(ctx context.Context, arg SaveSnapshotParams) error {
+	_, err := q.db.ExecContext(ctx, saveSnapshot, arg.DomainSnapshot, arg.ReviewSnapshot, arg.ID)
+	return err
+}
+
 const scoreTally = `-- name: ScoreTally :many
 SELECT aa.assessment_attempt_id AS attempt_id, d.slug AS domain_slug, d.name AS domain_name, d.position AS domain_position,
   CAST(SUM(q.difficulty) AS SIGNED) AS possible,
@@ -678,4 +736,21 @@ type SetAnswerParams struct {
 func (q *Queries) SetAnswer(ctx context.Context, arg SetAnswerParams) error {
 	_, err := q.db.ExecContext(ctx, setAnswer, arg.AssessmentOptionID, arg.ID)
 	return err
+}
+
+const snapshot = `-- name: Snapshot :one
+SELECT COALESCE(domain_snapshot, CAST('null' AS JSON)) AS domains, COALESCE(review_snapshot, CAST('null' AS JSON)) AS review
+FROM assessment_attempts WHERE id = ?
+`
+
+type SnapshotRow struct {
+	Domains json.RawMessage
+	Review  json.RawMessage
+}
+
+func (q *Queries) Snapshot(ctx context.Context, id uint64) (SnapshotRow, error) {
+	row := q.db.QueryRowContext(ctx, snapshot, id)
+	var i SnapshotRow
+	err := row.Scan(&i.Domains, &i.Review)
+	return i, err
 }

@@ -9,8 +9,6 @@ import { expect, signIn, test } from "./support/test";
  */
 const LESSON = "osi-model";
 
-// The header bell polls /notifications/unread-count, a 404 until Phase 6 ports notifications.
-test.use({ allowedConsole: /status of 404/ });
 
 test("a learner fails the exercise, reads the revealed answers, passes it and completes the lesson", async ({
   page,

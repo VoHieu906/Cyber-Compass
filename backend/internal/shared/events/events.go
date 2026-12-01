@@ -32,5 +32,20 @@ type ExerciseSubmitted struct {
 // AssessmentSubmitted: a learner submitted an assessment attempt.
 type AssessmentSubmitted struct {
 	UserID, AttemptID uint64
+	Score             int    // the overall score, a whole percent
+	Band              string // gap, developing or strength
 	At                time.Time
 }
+
+// MilestoneReached: a learner reached a milestone (ARCHITECTURE §6.5). Params are what the
+// notification shows (`kind` is course, roadmap or streak); URL is a path in the web app.
+type MilestoneReached struct {
+	UserID uint64
+	Key    string // the one-off key; notifications claims it when it sends
+	Params map[string]any
+	URL    string
+}
+
+// LessonPublished: a lesson was published for the first time. Nothing in Go raises it before the
+// authoring phase (F8 Phase 10); notifications already react to it.
+type LessonPublished struct{ LessonID uint64 }

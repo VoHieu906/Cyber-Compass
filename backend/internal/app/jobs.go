@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
+	"cybercompass/internal/notifications"
 	"cybercompass/internal/platform/i18n"
 	"cybercompass/internal/platform/mail"
 	"cybercompass/internal/platform/queue"
@@ -26,11 +27,15 @@ func (a *App) Worker(m mail.Mailer) (*queue.Worker, error) {
 	if err != nil {
 		return nil, err
 	}
+	svc, err := a.Services()
+	if err != nil {
+		return nil, err
+	}
 	return &queue.Worker{
 		DB:       a.DB,
 		Logger:   a.Logger,
-		Handlers: map[string]queue.Handler{mail.JobKind: mail.Handler(renderer, m)},
-		Timeouts: map[string]time.Duration{mail.JobKind: 60 * time.Second},
+		Handlers: map[string]queue.Handler{mail.JobKind: mail.Handler(renderer, m), notifications.RecommendJob: svc.Notifications.Recommend},
+		Timeouts: map[string]time.Duration{mail.JobKind: 60 * time.Second, notifications.RecommendJob: 5 * time.Minute},
 		Redact:   map[string]func(json.RawMessage) json.RawMessage{mail.JobKind: mail.Redact},
 	}, nil
 }

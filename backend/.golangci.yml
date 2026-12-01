@@ -56,6 +56,8 @@ linters:
               desc: platform packages never import a module
             - pkg: cybercompass/internal/roadmap
               desc: platform packages never import a module
+            - pkg: cybercompass/internal/notifications
+              desc: platform packages never import a module
         shared:
           files: ["**/internal/shared/**"]
           list-mode: strict
@@ -88,6 +90,8 @@ linters:
               desc: modules never import each other (declare an interface in deps.go)
             - pkg: cybercompass/internal/roadmap
               desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/notifications
+              desc: modules never import each other (declare an interface in deps.go)
         content:
           files: ["**/internal/content/**"]
           deny:
@@ -114,6 +118,8 @@ linters:
             - pkg: cybercompass/internal/progress
               desc: modules never import each other (declare an interface in deps.go)
             - pkg: cybercompass/internal/roadmap
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/notifications
               desc: modules never import each other (declare an interface in deps.go)
         learning:
           files: ["**/internal/learning/**"]
@@ -142,6 +148,8 @@ linters:
               desc: modules never import each other (declare an interface in deps.go)
             - pkg: cybercompass/internal/roadmap
               desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/notifications
+              desc: modules never import each other (declare an interface in deps.go)
         assessment:
           files: ["**/internal/assessment/**"]
           deny:
@@ -168,6 +176,8 @@ linters:
             - pkg: cybercompass/internal/progress
               desc: modules never import each other (declare an interface in deps.go)
             - pkg: cybercompass/internal/roadmap
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/notifications
               desc: modules never import each other (declare an interface in deps.go)
         auth:
           files: ["**/internal/auth/**"]
@@ -196,6 +206,8 @@ linters:
               desc: modules never import each other (declare an interface in deps.go)
             - pkg: cybercompass/internal/roadmap
               desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/notifications
+              desc: modules never import each other (declare an interface in deps.go)
         profile:
           files: ["**/internal/profile/**"]
           deny:
@@ -222,6 +234,8 @@ linters:
             - pkg: cybercompass/internal/progress
               desc: modules never import each other (declare an interface in deps.go)
             - pkg: cybercompass/internal/roadmap
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/notifications
               desc: modules never import each other (declare an interface in deps.go)
         catalog:
           files: ["**/internal/catalog/**"]
@@ -250,6 +264,8 @@ linters:
               desc: modules never import each other (declare an interface in deps.go)
             - pkg: cybercompass/internal/roadmap
               desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/notifications
+              desc: modules never import each other (declare an interface in deps.go)
         careers:
           files: ["**/internal/careers/**"]
           deny:
@@ -276,6 +292,8 @@ linters:
             - pkg: cybercompass/internal/progress
               desc: modules never import each other (declare an interface in deps.go)
             - pkg: cybercompass/internal/roadmap
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/notifications
               desc: modules never import each other (declare an interface in deps.go)
         blog:
           files: ["**/internal/blog/**"]
@@ -304,6 +322,8 @@ linters:
               desc: modules never import each other (declare an interface in deps.go)
             - pkg: cybercompass/internal/roadmap
               desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/notifications
+              desc: modules never import each other (declare an interface in deps.go)
         search:
           files: ["**/internal/search/**"]
           deny:
@@ -330,6 +350,8 @@ linters:
             - pkg: cybercompass/internal/progress
               desc: modules never import each other (declare an interface in deps.go)
             - pkg: cybercompass/internal/roadmap
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/notifications
               desc: modules never import each other (declare an interface in deps.go)
         progress:
           files: ["**/internal/progress/**"]
@@ -358,6 +380,8 @@ linters:
               desc: modules never import each other (declare an interface in deps.go)
             - pkg: cybercompass/internal/roadmap
               desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/notifications
+              desc: modules never import each other (declare an interface in deps.go)
         roadmap:
           files: ["**/internal/roadmap/**"]
           deny:
@@ -384,6 +408,37 @@ linters:
             - pkg: cybercompass/internal/search
               desc: modules never import each other (declare an interface in deps.go)
             - pkg: cybercompass/internal/progress
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/notifications
+              desc: modules never import each other (declare an interface in deps.go)
+        notifications:
+          files: ["**/internal/notifications/**"]
+          deny:
+            - pkg: cybercompass/internal/app
+              desc: modules never import the composition root
+            - pkg: cybercompass/internal/system
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/content
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/learning
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/assessment
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/auth
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/profile
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/catalog
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/careers
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/blog
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/search
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/progress
+              desc: modules never import each other (declare an interface in deps.go)
+            - pkg: cybercompass/internal/roadmap
               desc: modules never import each other (declare an interface in deps.go)
     errcheck:
       exclude-functions:

@@ -328,3 +328,78 @@ func TestBandEdgesAcrossTheBank(t *testing.T) {
 		}
 	}
 }
+
+// §6.1, "The snapshot": editing the bank after a submission changes nothing in what the learner
+// sees of it, in the history, or in what the roadmap reads.
+func TestAnEditedQuestionNeverChangesASubmittedResult(t *testing.T) {
+	w := curriculumWorld(t)
+	c, _ := signedIn(t, w)
+	qs := bank(t, w)
+	id, _, _ := startAttempt(t, c)
+	for _, q := range qs {
+		if q.Domain == "networking" {
+			save(c, id, q.ID, q.Wrong) // wrong, so the review carries the key and the explanation
+		}
+	}
+	result := func() obj {
+		return decode[obj](t, c.do("GET", fmt.Sprintf("/api/v1/assessment-attempts/%d/result", id), nil))["data"].(obj)
+	}
+	history := func() any {
+		return decode[obj](t, c.do("GET", "/api/v1/assessment-attempts", nil))["data"]
+	}
+	submitted := decode[obj](t, c.do("POST", fmt.Sprintf("/api/v1/assessment-attempts/%d/submit", id), nil))["data"].(obj)
+	before, historyBefore := result(), history()
+	if fmt.Sprint(before) != fmt.Sprint(submitted) {
+		t.Fatalf("the result after submitting differs from the one submitted:\n%v\n%v", submitted, before)
+	}
+	// An author makes every question easy, moves networking's into another domain and rewrites the text.
+	var other uint64
+	if err := w.db.QueryRow(`SELECT id FROM domains WHERE slug <> 'networking' ORDER BY id LIMIT 1`).Scan(&other); err != nil {
+		t.Fatal(err)
+	}
+	var nid uint64
+	if err := w.db.QueryRow(`SELECT id FROM domains WHERE slug = 'networking'`).Scan(&nid); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { // the database is shared by the package's tests
+		for _, q := range qs {
+			_, _ = w.db.Exec(`UPDATE assessment_questions SET difficulty = ?, prompt = REPLACE(prompt, 'edited ', ''), domain_id = IF(id IN (`+idList(qs, "networking")+`), ?, domain_id) WHERE id = ?`, q.Difficulty, nid, q.ID)
+		}
+	})
+	mustExec(t, w, `UPDATE assessment_questions SET difficulty = 1, prompt = CONCAT('edited ', prompt)`)
+	mustExec(t, w, `UPDATE assessment_questions SET domain_id = ? WHERE id IN (`+idList(qs, "networking")+`)`, other)
+	if after := result(); fmt.Sprint(after) != fmt.Sprint(before) {
+		t.Fatalf("the result changed after the questions were edited:\n%v\n%v", before, after)
+	}
+	if fmt.Sprint(history()) != fmt.Sprint(historyBefore) {
+		t.Fatal("the history changed after the questions were edited")
+	}
+}
+
+func idList(qs []bankQuestion, domain string) string {
+	var ids []string
+	for _, q := range qs {
+		if q.Domain == domain {
+			ids = append(ids, fmt.Sprint(q.ID))
+		}
+	}
+	return strings.Join(ids, ",")
+}
+
+// An attempt submitted before snapshots existed gets its snapshot built once, on first read, and
+// keeps it from then on.
+func TestAnAttemptWithoutASnapshotGetsOneOnFirstRead(t *testing.T) {
+	w := curriculumWorld(t)
+	c, _ := signedIn(t, w)
+	id, _, _ := startAttempt(t, c)
+	url := fmt.Sprintf("/api/v1/assessment-attempts/%d/result", id)
+	c.do("POST", fmt.Sprintf("/api/v1/assessment-attempts/%d/submit", id), nil)
+	mustExec(t, w, `UPDATE assessment_attempts SET domain_snapshot = NULL, review_snapshot = NULL WHERE id = ?`, id)
+	first := decode[obj](t, c.do("GET", url, nil))["data"]
+	if w.count(`SELECT COUNT(*) FROM assessment_attempts WHERE id = ? AND domain_snapshot IS NOT NULL AND review_snapshot IS NOT NULL`, id) != 1 {
+		t.Fatal("the snapshot was not stored")
+	}
+	if fmt.Sprint(decode[obj](t, c.do("GET", url, nil))["data"]) != fmt.Sprint(first) {
+		t.Fatal("the result changed")
+	}
+}

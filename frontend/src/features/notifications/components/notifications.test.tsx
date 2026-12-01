@@ -53,7 +53,7 @@ const all = [
   n("g", "assessment_result", { score: 53, band: "developing", attempt: 4 }, true),
   n("h", "lesson_completed", { lesson: "The OSI model", slug: "osi-model" }, true),
 ];
-const page = (items: AppNotification[], last = 1): NotificationPage => ({ data: items, meta: { current_page: 1, last_page: last, per_page: 20, total: items.length } });
+const page = (items: AppNotification[], last = 1): NotificationPage => ({ data: items, meta: { page: 1, last_page: last, per_page: 20, total: items.length } });
 
 describe("notifications", () => {
   beforeEach(() => {

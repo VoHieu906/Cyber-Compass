@@ -1,0 +1,218 @@
+# Notifications module contract (F8 Phase 6): the learner's notifications and their preferences.
+# The rules are ARCHITECTURE §6.5 and D34. A notification holds a type, parameters and a path in
+# the web app, never text; the app words it. Another learner's id is always 404.
+openapi: 3.0.3
+info:
+  title: CyberCompass notifications
+  version: "1"
+tags:
+  - name: notifications
+paths:
+  /api/v1/notifications:
+    get:
+      operationId: listNotifications
+      tags: [notifications]
+      summary: My notifications, newest first
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: filter
+          in: query
+          style: deepObject
+          explode: true
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              unread:
+                type: boolean
+        - $ref: "../../api/common.yaml#/components/parameters/Page"
+        - $ref: "../../api/common.yaml#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: One page.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Notification"
+                  meta:
+                    $ref: "../../api/common.yaml#/components/schemas/PageMeta"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/notifications/unread-count:
+    get:
+      operationId: getUnreadCount
+      tags: [notifications]
+      summary: How many are unread (the header polls this)
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The count.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CountEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/notifications/read-all:
+    post:
+      operationId: readAllNotifications
+      tags: [notifications]
+      summary: Mark every unread notification read
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: How many were marked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CountEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/notifications/{id}/read:
+    post:
+      operationId: readNotification
+      tags: [notifications]
+      summary: Mark one read
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/NotificationId"
+      responses:
+        "200":
+          description: The notification.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Notification"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/notifications/{id}:
+    delete:
+      operationId: deleteNotification
+      tags: [notifications]
+      summary: Delete one
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/NotificationId"
+      responses:
+        "204":
+          description: Deleted.
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/me/notification-preferences:
+    get:
+      operationId: getNotificationPreferences
+      tags: [notifications]
+      summary: Which channels each type uses
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: One row per type; unchanged types show the defaults (in the app on, email off).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreferencesEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+    put:
+      operationId: updateNotificationPreferences
+      tags: [notifications]
+      summary: Change channels
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [preferences]
+              properties:
+                preferences:
+                  type: array
+                  maxItems: 5
+                  items:
+                    $ref: "#/components/schemas/Preference"
+      responses:
+        "200":
+          description: The preferences after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreferencesEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+components:
+  parameters:
+    NotificationId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    NotificationType:
+      type: string
+      enum: [recommendation, lesson_completed, milestone, reminder, assessment_result]
+    Notification:
+      type: object
+      additionalProperties: false
+      required: [id, type, params, url, read_at, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        type:
+          $ref: "#/components/schemas/NotificationType"
+        params:
+          type: object
+          additionalProperties: true
+        url: { type: string }
+        read_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+    Preference:
+      type: object
+      additionalProperties: false
+      required: [type, in_app, email]
+      properties:
+        type:
+          $ref: "#/components/schemas/NotificationType"
+        in_app: { type: boolean }
+        email: { type: boolean }
+    PreferencesEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Preference"
+    CountEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [count]
+          properties:
+            count: { type: integer }

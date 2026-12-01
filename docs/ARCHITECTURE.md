@@ -152,7 +152,7 @@ Rule-based, deterministic and documented, so a learner can see why a node was re
 - Unanswered questions count as incorrect once the attempt is submitted (they stay in `possible`).
 - Bands: **gap** below 40, **developing** from 40 to 74, **strength** from 75 up.
 - The overall score uses the same formula across all questions of the attempt (it is not an average of the domain scores). It is stored on the submitted attempt as `score_percent` and never changes.
-- Domain figures (`earned`, `possible`, bands) are derived from the questions' current domain and difficulty, not frozen per attempt; only the overall `score_percent` is stored. The bank is fixed, so a past result changes only if an author edits a question's difficulty or domain.
+- **The snapshot.** Submitting stores, with the attempt, its per-domain figures (`earned`, `possible`, `correct`, `answered`, `total`, `score`, `band`, with the domain's name) and its review (each question's text, code, domain, difficulty, the learner's option, and for wrong or unanswered questions the correct option and the explanation). Past results, the history and the roadmap's scores read the snapshot and never recompute from the questions, so editing, re-weighting, moving or archiving a question never changes a submitted attempt. Only the next steps look at the courses as they are now. An attempt submitted before snapshots existed gets its snapshot built once, from the questions as they are then, the first time it is read.
 - Counts shown with every score: `earned`, `possible`, `correct`, `answered` (questions with a chosen option), `total` (questions).
 - The result page shows the formula and the counts per domain. For questions answered wrongly (or left unanswered) it shows the correct option and the explanation; correctly answered questions only show that they were correct (D26).
 - The bank is fixed (5 questions per domain, difficulties 1, 1, 2, 2, 3). This is a transparent questionnaire, not an adaptive or AI assessment, and the UI says so.
@@ -239,6 +239,46 @@ These rules complete D31 and D33; the Go tests in `internal/learning` and `inter
 | `ExerciseSubmitted` | `exercise_submitted` | the attempt's seconds | the attempt |
 
 `occurred_at` is the moment of the event in UTC, to the second. The learner's local date of an activity is that moment in the profile's timezone (UTC when it is missing or not a known IANA name, legacy aliases such as `Asia/Saigon` included); weeks start on Monday. Streaks and weekly figures that read these rows arrive with Phase 6.
+
+### 6.5 Progress figures, milestones and notifications (the rules, written down for F8 Phase 6)
+
+These rules complete D33 and D34; the Go tests in `internal/progress` and `internal/notifications` are derived from them.
+
+**The learner's day.** A learner's *local date* and *week* come from the profile's timezone (§6.4). A day *counts* when it holds any activity row (a lesson only started counts). All figures below are in local time.
+
+**Streaks.** From the set of counted days: `longest` is the longest run of consecutive days; `current` is the run that ends today, or, when today has no activity yet, the run that ends yesterday (today does not break a streak until it ends); `active_today` says whether today counts; `last_active_on` is the latest counted day (null before the first).
+
+**`GET /progress/summary`.**
+- `enrolled_courses` and `completed_courses` count the learner's enrolments and those with `completed_at`.
+- `completed_lessons` counts the lessons the learner completed, among lessons they can see (§6.4) in the courses they are enrolled in.
+- `total_minutes` is the whole seconds of every activity divided by 60, rounded down. `week.minutes` is the same for activity since Monday 00:00 local; `week.goal_minutes` is the learning goal's weekly minutes or null; `week.starts_on` is that Monday.
+- `roadmap` is the active roadmap's career title and its `completion_percent` (§6.3), or null without one. `timezone` is the zone in use (UTC when none is known).
+
+**Other progress routes.**
+- `GET /progress/activity?range=Nw` (4 to 52, otherwise 422): the last N local weeks including this one, oldest first, each with its whole minutes (rounded down) and the number of `lesson_completed` activities; `lessons_completed_before` counts those before the first week.
+- `GET /progress/recent`: the 15 newest activities (by time, then id), without `lesson_started`; `minutes` rounded down; the subject is the lesson, lab, exercise attempt (its lesson, score, passed) or assessment attempt (id, title, score), or null if it no longer exists.
+- `GET /progress/next`: up to 3 lessons to study next. With an active roadmap: open lessons of its topics, topics that are required before review ones, in node order (§6.3); source `roadmap`. Without one: the first unfinished lesson of each unfinished enrolled course, newest enrolment first; source `courses`. Otherwise source null and no lessons.
+- `GET /progress/courses`: every enrolled course with its completed and total lessons and percent (completed lessons × 100 ÷ total, rounded down); unfinished courses first, newest enrolment first, then finished courses the same way.
+- The skills chart reads `GET /knowledge-map` (its `domains`) and the assessment chart reads `GET /assessment-attempts`; Phase 6 removed `/progress/skills` and `/progress/assessments` (plan E23).
+
+**Milestones** are announced once per learner, after the action that reached them, by the key shown (a claimed key is never reused, even if the notification is deleted):
+- `course:{course id}`: the lesson just completed finished its course (the enrolment has `completed_at`).
+- `roadmap:{career slug}:{25, 50, 75 or 100}`: the active roadmap's completion percent has reached the step. Every step reached is claimed; only the highest newly reached one is announced. A regenerated roadmap for the same career does not repeat a step.
+- `streak:{days}:{first day}`: today is active and the current streak is exactly 7, 30 or 100 days; the first day of the run is part of the key, so a new run of 7 days later announces again.
+
+**Notifications (D34).** Five types, each with an in-app and an email channel, **defaults in-app on, email off**; only changed types are stored (`PUT /me/notification-preferences` sends the whole list and stores each row). A notification row holds its type, params and a path in the web app, never text; the app words it in its current language and emails are written in the account's language. A suspended account gets neither channel. The channels are read when the notification is created.
+
+| Type | When | Once |
+|---|---|---|
+| `lesson_completed` | a lesson is completed for the first time | each completion |
+| `assessment_result` | an assessment is submitted | each submission |
+| `milestone` | a milestone above is reached | by its key |
+| `recommendation` | a lesson is published for the first time: to learners whose active roadmap holds one of its topics, or who are enrolled in its course, unless they completed it; the context is the roadmap topic when there is one, else the course | `recommendation:lesson:{lesson id}` |
+| `reminder` | hourly: at 18:00 local time, to learners (role learner, not suspended) with a learning goal and no activity yet that local day whose reminder channels are not both off; carries the current streak | `reminder:{local date}` |
+
+Each is created by a listener after the action that caused it has committed: the in-app row, the queued `mail.send` job and, for a one-off key, the claim of the key are one transaction, and an email is never sent inside a request. A one-off key is not used up while both channels are off. Milestone keys are claimed by `progress` just before the event is raised. Notifications of another learner are 404 on every route. `GET /notifications` lists newest first (`filter[unread]=1`, `per_page` 1 to 50, default 20); `POST /notifications/read-all` marks every unread one and returns how many; `DELETE` answers 204.
+
+**The scheduler** (`cybercompass scheduler`, one instance) runs on the minute: hourly the reminders, then the pruning of expired sessions, rate-limit windows and reset tokens, and the queue metrics line. A task that fails is logged and tried again at its next time; none of them is critical to a request.
 
 ## 7. Labs architecture (D28)
 

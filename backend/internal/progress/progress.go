@@ -16,15 +16,25 @@ import (
 // Subject types of activity rows.
 const (
 	SubjectLesson            = "lesson"
+	SubjectLab               = "lab"
 	SubjectExerciseAttempt   = "exercise_attempt"
 	SubjectAssessmentAttempt = "assessment_attempt"
 )
 
-// Service records activity.
-type Service struct{ q *store.Queries }
+// Service records activity, reports the learner's figures and detects milestones.
+type Service struct {
+	q       *store.Queries
+	roadmap Roadmap
+	courses Courses
+	once    Once
+	events  Publisher
+	now     func() time.Time
+}
 
 // New builds the service.
-func New(db *sql.DB) *Service { return &Service{q: store.New(db)} }
+func New(db *sql.DB, roadmap Roadmap, courses Courses, once Once, events Publisher) *Service {
+	return &Service{q: store.New(db), roadmap: roadmap, courses: courses, once: once, events: events, now: time.Now}
+}
 
 func (s *Service) record(ctx context.Context, userID uint64, typ store.LearningActivitiesType, subject string, id uint64, seconds int, at time.Time) error {
 	return s.q.InsertActivity(ctx, store.InsertActivityParams{
@@ -35,7 +45,10 @@ func (s *Service) record(ctx context.Context, userID uint64, typ store.LearningA
 
 // LessonStarted records `lesson_started`.
 func (s *Service) LessonStarted(ctx context.Context, e events.LessonStarted) error {
-	return s.record(ctx, e.UserID, store.LearningActivitiesTypeLessonStarted, SubjectLesson, e.LessonID, 0, e.At)
+	if err := s.record(ctx, e.UserID, store.LearningActivitiesTypeLessonStarted, SubjectLesson, e.LessonID, 0, e.At); err != nil {
+		return err
+	}
+	return s.streakMilestone(ctx, e.UserID)
 }
 
 // LessonCompleted records `lesson_completed` the first time and `study_session` after.
@@ -44,12 +57,21 @@ func (s *Service) LessonCompleted(ctx context.Context, e events.LessonCompleted)
 	if e.FirstTime {
 		typ = store.LearningActivitiesTypeLessonCompleted
 	}
-	return s.record(ctx, e.UserID, typ, SubjectLesson, e.LessonID, e.Seconds, e.At)
+	if err := s.record(ctx, e.UserID, typ, SubjectLesson, e.LessonID, e.Seconds, e.At); err != nil {
+		return err
+	}
+	if err := s.lessonMilestones(ctx, e.UserID, e.LessonID); err != nil {
+		return err
+	}
+	return s.streakMilestone(ctx, e.UserID)
 }
 
 // ExerciseSubmitted records `exercise_submitted` with the attempt's time.
 func (s *Service) ExerciseSubmitted(ctx context.Context, e events.ExerciseSubmitted) error {
-	return s.record(ctx, e.UserID, store.LearningActivitiesTypeExerciseSubmitted, SubjectExerciseAttempt, e.AttemptID, e.Seconds, e.At)
+	if err := s.record(ctx, e.UserID, store.LearningActivitiesTypeExerciseSubmitted, SubjectExerciseAttempt, e.AttemptID, e.Seconds, e.At); err != nil {
+		return err
+	}
+	return s.streakMilestone(ctx, e.UserID)
 }
 
 // Zone is the learner's timezone: the stored IANA name (legacy aliases such as Asia/Saigon
@@ -77,5 +99,8 @@ func WeekStart(at time.Time, zone string) string {
 
 // AssessmentSubmitted records `assessment_submitted` (no duration).
 func (s *Service) AssessmentSubmitted(ctx context.Context, e events.AssessmentSubmitted) error {
-	return s.record(ctx, e.UserID, store.LearningActivitiesTypeAssessmentSubmitted, SubjectAssessmentAttempt, e.AttemptID, 0, e.At)
+	if err := s.record(ctx, e.UserID, store.LearningActivitiesTypeAssessmentSubmitted, SubjectAssessmentAttempt, e.AttemptID, 0, e.At); err != nil {
+		return err
+	}
+	return s.streakMilestone(ctx, e.UserID)
 }

@@ -18,12 +18,14 @@ import (
 	"cybercompass/internal/careers"
 	"cybercompass/internal/catalog"
 	"cybercompass/internal/learning"
+	"cybercompass/internal/notifications"
 	"cybercompass/internal/platform/apispec"
 	pauth "cybercompass/internal/platform/auth"
 	"cybercompass/internal/platform/config"
 	"cybercompass/internal/platform/httpx"
 	"cybercompass/internal/platform/httpx/middleware"
 	"cybercompass/internal/profile"
+	"cybercompass/internal/progress"
 	"cybercompass/internal/roadmap"
 	"cybercompass/internal/search"
 	"cybercompass/internal/system"
@@ -83,6 +85,8 @@ func (a *App) Router() (http.Handler, error) {
 	learning.Mount(r, svc.Learning)
 	assessment.Mount(r, svc.Assessment)
 	roadmap.Mount(r, svc.Roadmap)
+	progress.Mount(r, svc.Progress)
+	notifications.Mount(r, svc.Notifications)
 
 	if !a.Config.IsProduction() {
 		if a.Config.UploadsDisk == "public" {

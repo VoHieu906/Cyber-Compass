@@ -11,6 +11,7 @@ import (
 	"cybercompass/internal/catalog"
 	"cybercompass/internal/content"
 	"cybercompass/internal/learning"
+	"cybercompass/internal/notifications"
 	"cybercompass/internal/platform/events"
 	"cybercompass/internal/platform/ratelimit"
 	"cybercompass/internal/platform/storage"
@@ -24,19 +25,20 @@ import (
 // tests) builds the same way. This file is where modules meet: each module declares what it needs
 // in its deps.go, and the adapters below implement it over the module that provides it.
 type Services struct {
-	Auth       *auth.Service
-	Profile    *profile.Service
-	Limits     *ratelimit.Limiters
-	Content    *content.Service
-	Catalog    *catalog.Service
-	Careers    *careers.Service
-	Blog       *blog.Service
-	Search     *search.Service
-	Learning   *learning.Service
-	Assessment *assessment.Service
-	Roadmap    *roadmap.Service
-	Progress   *progress.Service
-	Events     *events.Bus
+	Auth          *auth.Service
+	Profile       *profile.Service
+	Limits        *ratelimit.Limiters
+	Content       *content.Service
+	Catalog       *catalog.Service
+	Careers       *careers.Service
+	Blog          *blog.Service
+	Search        *search.Service
+	Learning      *learning.Service
+	Assessment    *assessment.Service
+	Roadmap       *roadmap.Service
+	Progress      *progress.Service
+	Notifications *notifications.Service
+	Events        *events.Bus
 }
 
 // Services wires the modules over the app's database.
@@ -56,23 +58,28 @@ func (a *App) Services() (*Services, error) {
 	}
 	cat := catalog.New(a.DB, cont)
 	bus := events.New(a.Logger)
-	prog := progress.New(a.DB)
-	listen(bus, prog)
 	assess := assessment.New(a.DB, prof, bus)
+	road := roadmap.New(a.DB, &scoresForRoadmap{assess})
+	streaks := &streaksForNotifications{}
+	notif := notifications.New(a.DB, a.Config.FrontendURL, streaks)
+	prog := progress.New(a.DB, &roadmapForProgress{road}, &coursesForProgress{cat}, notif, bus)
+	streaks.prog = prog
+	listen(bus, prog, notif)
 	return &Services{
-		Content:    cont,
-		Catalog:    cat,
-		Careers:    careers.New(a.DB, &coursesForCareers{cat}),
-		Blog:       blog.New(a.DB, cont, disk),
-		Search:     search.New(a.DB),
-		Learning:   learning.New(a.DB, cont, cat, noLabsYet, bus),
-		Assessment: assess,
-		Roadmap:    roadmap.New(a.DB, &scoresForRoadmap{assess}),
-		Progress:   prog,
-		Events:     bus,
-		Auth:       au,
-		Profile:    prof,
-		Limits:     &ratelimit.Limiters{Memory: ratelimit.NewMemory(), Window: window, InternalToken: a.Config.InternalAPIToken},
+		Content:       cont,
+		Catalog:       cat,
+		Careers:       careers.New(a.DB, &coursesForCareers{cat}),
+		Blog:          blog.New(a.DB, cont, disk),
+		Search:        search.New(a.DB),
+		Learning:      learning.New(a.DB, cont, cat, noLabsYet, bus),
+		Assessment:    assess,
+		Roadmap:       road,
+		Progress:      prog,
+		Notifications: notif,
+		Events:        bus,
+		Auth:          au,
+		Profile:       prof,
+		Limits:        &ratelimit.Limiters{Memory: ratelimit.NewMemory(), Window: window, InternalToken: a.Config.InternalAPIToken},
 	}, nil
 }
 
@@ -117,12 +124,52 @@ func (c *coursesForCareers) InDomains(ctx context.Context, ids []uint64) ([]care
 }
 
 // listen registers every domain event listener (ARCHITECTURE D33): the one place where events
-// meet the modules that react to them. Phase 6 adds milestones and notifications here.
-func listen(bus *events.Bus, prog *progress.Service) {
+// meet the modules that react to them. Progress records activity and finds milestones first;
+// notifications then tell the learner.
+func listen(bus *events.Bus, prog *progress.Service, notif *notifications.Service) {
 	events.On(bus, prog.LessonStarted)
 	events.On(bus, prog.LessonCompleted)
 	events.On(bus, prog.ExerciseSubmitted)
 	events.On(bus, prog.AssessmentSubmitted)
+	events.On(bus, notif.LessonCompleted)
+	events.On(bus, notif.AssessmentSubmitted)
+	events.On(bus, notif.MilestoneReached)
+	events.On(bus, notif.LessonPublished)
+}
+
+// roadmapForProgress implements progress.Roadmap over the roadmap module.
+type roadmapForProgress struct{ svc *roadmap.Service }
+
+func (r *roadmapForProgress) Summary(ctx context.Context, userID uint64, limit int) (*progress.RoadmapSummary, error) {
+	s, err := r.svc.Summary(ctx, userID, limit)
+	if s == nil || err != nil {
+		return nil, err
+	}
+	out := &progress.RoadmapSummary{Career: s.Career, CareerSlug: s.CareerSlug, CompletionPercent: s.CompletionPercent}
+	for _, l := range s.Next {
+		out.Next = append(out.Next, progress.OpenLesson(l))
+	}
+	return out, nil
+}
+
+// coursesForProgress implements progress.Courses over the catalog.
+type coursesForProgress struct{ svc *catalog.Service }
+
+func (c *coursesForProgress) Enrolled(ctx context.Context, userID uint64) ([]progress.EnrolledCourse, error) {
+	found, err := c.svc.Enrolled(ctx, userID)
+	out := make([]progress.EnrolledCourse, len(found))
+	for i, f := range found {
+		out[i] = progress.EnrolledCourse(f)
+	}
+	return out, err
+}
+
+// streaksForNotifications implements notifications.Streaks over progress (set once both exist).
+type streaksForNotifications struct{ prog *progress.Service }
+
+func (s *streaksForNotifications) CurrentStreak(ctx context.Context, userID uint64) (int, error) {
+	st, err := s.prog.StreakFor(ctx, userID)
+	return st.Current, err
 }
 
 // noLabsYet stands in for the labs module until F8 Phase 8: no lesson has practice labs yet.

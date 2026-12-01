@@ -18,11 +18,21 @@
           "type": "integer"
         }
       },
+      "NotificationId": {
+        "in": "path",
+        "name": "id",
+        "required": true,
+        "schema": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
       "Page": {
         "in": "query",
         "name": "page",
         "schema": {
           "default": 1,
+          "maximum": 100000,
           "minimum": 1,
           "type": "integer"
         }
@@ -114,6 +124,86 @@
           "formula",
           "open_attempt",
           "latest_result"
+        ],
+        "type": "object"
+      },
+      "Activity": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "subject": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActivitySubject"
+              }
+            ],
+            "nullable": true
+          },
+          "type": {
+            "enum": [
+              "lesson_started",
+              "lesson_completed",
+              "study_session",
+              "exercise_submitted",
+              "assessment_submitted",
+              "lab_completed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "occurred_at",
+          "minutes",
+          "subject"
+        ],
+        "type": "object"
+      },
+      "ActivitySubject": {
+        "additionalProperties": false,
+        "description": "What the activity was about. `lesson` and `lab` have `slug` and `title`; `exercise` has `lesson`, `score` and `passed`; `assessment` has `id`, `title` and `score`.\n",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "lesson",
+              "lab",
+              "exercise",
+              "assessment"
+            ],
+            "type": "string"
+          },
+          "lesson": {
+            "$ref": "#/components/schemas/SubjectLesson"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "score": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
         ],
         "type": "object"
       },
@@ -549,6 +639,70 @@
         "required": [
           "completed",
           "total",
+          "percent"
+        ],
+        "type": "object"
+      },
+      "CountEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "count": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "count"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "CourseCompletion": {
+        "additionalProperties": false,
+        "properties": {
+          "completed_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "completed_lessons": {
+            "type": "integer"
+          },
+          "domain": {
+            "$ref": "#/components/schemas/DomainRef"
+          },
+          "enrolled_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "percent": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "total_lessons": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "domain",
+          "enrolled_at",
+          "completed_at",
+          "completed_lessons",
+          "total_lessons",
           "percent"
         ],
         "type": "object"
@@ -1749,6 +1903,30 @@
         ],
         "type": "object"
       },
+      "NextLessons": {
+        "additionalProperties": false,
+        "properties": {
+          "lessons": {
+            "items": {
+              "$ref": "#/components/schemas/UpNextLesson"
+            },
+            "type": "array"
+          },
+          "source": {
+            "enum": [
+              "roadmap",
+              "courses"
+            ],
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "lessons"
+        ],
+        "type": "object"
+      },
       "NextStep": {
         "additionalProperties": false,
         "properties": {
@@ -1837,6 +2015,53 @@
           "lessons"
         ],
         "type": "object"
+      },
+      "Notification": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "read_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/NotificationType"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "params",
+          "url",
+          "read_at",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "NotificationType": {
+        "enum": [
+          "recommendation",
+          "lesson_completed",
+          "milestone",
+          "reminder",
+          "assessment_result"
+        ],
+        "type": "string"
       },
       "OpenAttempt": {
         "additionalProperties": false,
@@ -2155,6 +2380,41 @@
         ],
         "type": "object"
       },
+      "Preference": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "boolean"
+          },
+          "in_app": {
+            "type": "boolean"
+          },
+          "type": {
+            "$ref": "#/components/schemas/NotificationType"
+          }
+        },
+        "required": [
+          "type",
+          "in_app",
+          "email"
+        ],
+        "type": "object"
+      },
+      "PreferencesEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Preference"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
       "PreferencesInput": {
         "additionalProperties": false,
         "properties": {
@@ -2269,6 +2529,51 @@
           "completed"
         ],
         "type": "string"
+      },
+      "ProgressSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "completed_courses": {
+            "type": "integer"
+          },
+          "completed_lessons": {
+            "type": "integer"
+          },
+          "enrolled_courses": {
+            "type": "integer"
+          },
+          "roadmap": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoadmapProgress"
+              }
+            ],
+            "nullable": true
+          },
+          "streak": {
+            "$ref": "#/components/schemas/Streak"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "total_minutes": {
+            "type": "integer"
+          },
+          "week": {
+            "$ref": "#/components/schemas/WeekProgress"
+          }
+        },
+        "required": [
+          "enrolled_courses",
+          "completed_courses",
+          "completed_lessons",
+          "total_minutes",
+          "week",
+          "streak",
+          "roadmap",
+          "timezone"
+        ],
+        "type": "object"
       },
       "Question": {
         "additionalProperties": false,
@@ -2639,6 +2944,22 @@
         ],
         "type": "object"
       },
+      "RoadmapProgress": {
+        "additionalProperties": false,
+        "properties": {
+          "career": {
+            "type": "string"
+          },
+          "completion_percent": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "career",
+          "completion_percent"
+        ],
+        "type": "object"
+      },
       "RoadmapStage": {
         "additionalProperties": false,
         "properties": {
@@ -2830,6 +3151,48 @@
         "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
         "type": "string"
       },
+      "Streak": {
+        "additionalProperties": false,
+        "properties": {
+          "active_today": {
+            "type": "boolean"
+          },
+          "current": {
+            "type": "integer"
+          },
+          "last_active_on": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "longest": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "current",
+          "longest",
+          "active_today",
+          "last_active_on"
+        ],
+        "type": "object"
+      },
+      "SubjectLesson": {
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title"
+        ],
+        "type": "object"
+      },
       "TopicLesson": {
         "additionalProperties": false,
         "properties": {
@@ -2915,6 +3278,34 @@
           "completed"
         ],
         "type": "string"
+      },
+      "UpNextLesson": {
+        "additionalProperties": false,
+        "properties": {
+          "course": {
+            "description": "The course, when the source is the courses.",
+            "type": "string"
+          },
+          "estimated_minutes": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "topic": {
+            "description": "The roadmap topic, when the source is the roadmap.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "estimated_minutes"
+        ],
+        "type": "object"
       },
       "User": {
         "additionalProperties": false,
@@ -3053,6 +3444,72 @@
         "description": "Stable UUID (lesson sections, notifications).",
         "format": "uuid",
         "type": "string"
+      },
+      "WeekActivity": {
+        "additionalProperties": false,
+        "properties": {
+          "lessons_completed": {
+            "type": "integer"
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "starts_on": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "starts_on",
+          "minutes",
+          "lessons_completed"
+        ],
+        "type": "object"
+      },
+      "WeekProgress": {
+        "additionalProperties": false,
+        "properties": {
+          "goal_minutes": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "starts_on": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "starts_on",
+          "minutes",
+          "goal_minutes"
+        ],
+        "type": "object"
+      },
+      "WeeklyActivity": {
+        "additionalProperties": false,
+        "properties": {
+          "lessons_completed_before": {
+            "type": "integer"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/WeekActivity"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "timezone",
+          "lessons_completed_before",
+          "weeks"
+        ],
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -4607,6 +5064,85 @@
         ]
       }
     },
+    "/api/v1/me/notification-preferences": {
+      "get": {
+        "operationId": "getNotificationPreferences",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesEnvelope"
+                }
+              }
+            },
+            "description": "One row per type; unchanged types show the defaults (in the app on, email off)."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Which channels each type uses",
+        "tags": [
+          "notifications"
+        ]
+      },
+      "put": {
+        "operationId": "updateNotificationPreferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "preferences": {
+                    "items": {
+                      "$ref": "#/components/schemas/Preference"
+                    },
+                    "maxItems": 5,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "preferences"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesEnvelope"
+                }
+              }
+            },
+            "description": "The preferences after the change."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Change channels",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/api/v1/me/password": {
       "put": {
         "description": "Ends every session of the user, this one included (J5), clears the cookie and answers 204. The learner signs in again with the new password.\n",
@@ -4728,6 +5264,202 @@
         ]
       }
     },
+    "/api/v1/notifications": {
+      "get": {
+        "operationId": "listNotifications",
+        "parameters": [
+          {
+            "explode": true,
+            "in": "query",
+            "name": "filter",
+            "schema": {
+              "additionalProperties": false,
+              "properties": {
+                "unread": {
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "style": "deepObject"
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Notification"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "One page."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "My notifications, newest first",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/read-all": {
+      "post": {
+        "operationId": "readAllNotifications",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountEnvelope"
+                }
+              }
+            },
+            "description": "How many were marked."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Mark every unread notification read",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/unread-count": {
+      "get": {
+        "operationId": "getUnreadCount",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountEnvelope"
+                }
+              }
+            },
+            "description": "The count."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "How many are unread (the header polls this)",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/{id}": {
+      "delete": {
+        "operationId": "deleteNotification",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/NotificationId"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Delete one",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/{id}/read": {
+      "post": {
+        "operationId": "readNotification",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/NotificationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Notification"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The notification."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Mark one read",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/api/v1/posts": {
       "get": {
         "description": "Published posts, newest first, without their sections. `tags` lists every tag in use, for the filter.\n",
@@ -4844,6 +5576,214 @@
         ]
       }
     },
+    "/api/v1/progress/activity": {
+      "get": {
+        "operationId": "getWeeklyActivity",
+        "parameters": [
+          {
+            "description": "`4w` to `52w`, the weeks counted back from this one (default `12w`).",
+            "in": "query",
+            "name": "range",
+            "schema": {
+              "default": "12w",
+              "pattern": "^([4-9]|[1-4][0-9]|5[0-2])w$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/WeeklyActivity"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Oldest week first."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Study minutes and completed lessons per local week",
+        "tags": [
+          "progress"
+        ]
+      }
+    },
+    "/api/v1/progress/courses": {
+      "get": {
+        "operationId": "getCourseCompletion",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/CourseCompletion"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Unfinished courses first."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Completion of every enrolled course",
+        "tags": [
+          "progress"
+        ]
+      }
+    },
+    "/api/v1/progress/next": {
+      "get": {
+        "operationId": "getNextLessons",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/NextLessons"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "From the roadmap, else from the enrolled courses."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Up to three lessons to study next",
+        "tags": [
+          "progress"
+        ]
+      }
+    },
+    "/api/v1/progress/recent": {
+      "get": {
+        "operationId": "getRecentActivity",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Activity"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The feed."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "The last 15 activities, newest first",
+        "tags": [
+          "progress"
+        ]
+      }
+    },
+    "/api/v1/progress/summary": {
+      "get": {
+        "operationId": "getProgressSummary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProgressSummary"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The figures."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Headline figures, this week and the streak",
+        "tags": [
+          "progress"
+        ]
+      }
+    },
     "/api/v1/search": {
       "get": {
         "description": "`q` is 2 to 100 characters after trimming. At most five of each kind, titles that start with the term first. Only what a reader may see is searched, so drafts never leak.\n",
@@ -4927,7 +5867,13 @@
       "name": "learning"
     },
     {
+      "name": "notifications"
+    },
+    {
       "name": "profile"
+    },
+    {
+      "name": "progress"
     },
     {
       "name": "roadmap"

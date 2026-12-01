@@ -279,11 +279,11 @@ The lesson (`GET /lessons/{slug}`) lists `labs` [{slug, title}] that practise it
 |---|---|---|
 | 🔒 | GET | `/progress/summary`: `{enrolled_courses, completed_courses, completed_lessons, total_minutes, week {starts_on, minutes, goal_minutes}, streak {current, longest, active_today, last_active_on}, roadmap {career, completion_percent} \| null, timezone}` ✅ |
 | 🔒 | GET | `/progress/activity?range=12w` (4w to 52w, else 422): `{timezone, lessons_completed_before, weeks [{starts_on, minutes, lessons_completed}]}`, oldest first, Monday weeks ✅ |
-| 🔒 | GET | `/progress/skills`: the knowledge map's `domains` rows `[{slug, name, score, band, completion {completed, total, percent}}]` ✅ |
+| 🔒 | GET | ~~`/progress/skills`~~: removed in Phase 6 (plan E23); read the `domains` of `GET /knowledge-map` |
 | 🔒 | GET | `/progress/recent`: the last 15 activities, lesson starts left out, `[{id, type, occurred_at, minutes, subject}]`; `subject.kind` is `lesson` {slug, title}, `lab` {slug, title}, `exercise` {lesson, score, passed} or `assessment` {id, title, score} ✅ |
 | 🔒 | GET | `/progress/next`: `{source: roadmap \| courses \| null, lessons [{slug, title, topic or course, estimated_minutes}]}`; up to 3 from the active roadmap (`PathProgress::nextLessons`), else the next lesson of each unfinished enrolled course ✅ |
 | 🔒 | GET | `/progress/courses`: `[{slug, title, domain, enrolled_at, completed_at, completed_lessons, total_lessons, percent}]`, unfinished first ✅ |
-| 🔒 | GET | `/progress/assessments`: the last 20 submitted attempts, oldest first, in the `/assessment-attempts` summary shape ✅ |
+| 🔒 | GET | ~~`/progress/assessments`~~: removed in Phase 6 (plan E23); read `GET /assessment-attempts?per_page=20` and reverse it |
 
 Streaks and weeks use the learner's local date (`user_profiles.timezone`, D33; UTC until set). Phase 6 Part A.
 
@@ -291,10 +291,10 @@ Streaks and weeks use the learner's local date (`user_profiles.timezone`, D33; U
 
 | | Method | Path |
 |---|---|---|
-| 🔒 | GET | `/notifications?filter[unread]=1&per_page=20` (1 to 50), newest first: `{data: [{id, type, params, url, read_at, created_at}], meta {current_page, last_page, per_page, total}}` ✅ |
-| 🔒 | GET | `/notifications/unread-count`: `{count}` (the header polls it) ✅ |
+| 🔒 | GET | `/notifications?filter[unread]=1&per_page=20` (1 to 50), newest first: `{data: [{id, type, params, url, read_at, created_at}], meta {page, per_page, total, last_page}}` ✅ |
+| 🔒 | GET | `/notifications/unread-count`: `{data: {count}}` (the header polls it) ✅ |
 | 🔒 | POST | `/notifications/{id}/read`: the notification ✅ |
-| 🔒 | POST | `/notifications/read-all` ✅ |
+| 🔒 | POST | `/notifications/read-all`: `{data: {count}}`, how many were marked ✅ |
 | 🔒 | DELETE | `/notifications/{id}`: 204 ✅ |
 
 ✅ Phase 6 Part C (D34). `type` is `recommendation`, `lesson_completed`, `milestone`, `reminder` or `assessment_result`. A notification holds parameters and a path in the web app, never text, so the app words it in the current language:

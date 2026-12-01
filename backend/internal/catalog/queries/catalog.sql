@@ -139,3 +139,9 @@ WHERE e.user_id = sqlc.arg('user_id') AND e.course_id = sqlc.arg('course_id') AN
     SELECT 1 FROM lessons l JOIN course_chapters ch ON ch.id = l.course_chapter_id
     LEFT JOIN lesson_progress lp ON lp.lesson_id = l.id AND lp.user_id = sqlc.arg('user_id') AND lp.status = 'completed'
     WHERE ch.course_id = sqlc.arg('course_id') AND l.status = 'published' AND lp.id IS NULL);
+
+-- name: EnrollmentsOfLearner :many
+-- Newest enrolment first; a course that is no longer published is not listed.
+SELECT c.id, c.slug, c.title, d.slug AS domain_slug, d.name AS domain_name, e.enrolled_at, e.completed_at
+FROM enrollments e JOIN courses c ON c.id = e.course_id JOIN domains d ON d.id = c.domain_id
+WHERE e.user_id = ? AND c.is_published = 1 ORDER BY e.enrolled_at DESC, e.id DESC;

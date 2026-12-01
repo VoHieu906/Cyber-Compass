@@ -228,3 +228,26 @@ func TestLogMailerSendsNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// Every learner notification has an email in both languages: no placeholder is left and no string
+// falls back to its key.
+func TestEveryNotificationEmailRendersInBothLanguages(t *testing.T) {
+	r := renderer(t)
+	data := map[string]any{"name": "Linh", "url": "https://app.example.test/dashboard", "lesson": "OSI model", "context": "Networking", "score": "62", "title": "SOC Analyst", "percent": "50", "days": "7"}
+	for _, name := range []string{"recommendation", "lesson_completed", "assessment_result", "reminder", "milestone_course", "milestone_roadmap", "milestone_streak"} {
+		for _, locale := range []string{"en", "vi"} {
+			m, err := r.Render("notification."+name, locale, "a@example.test", data)
+			if err != nil {
+				t.Fatalf("%s %s: %v", name, locale, err)
+			}
+			for _, s := range []string{m.Subject, m.Text, m.HTML} {
+				if strings.Contains(s, "mail.notification") || strings.Contains(s, "{") {
+					t.Errorf("%s %s: %q", name, locale, s)
+				}
+			}
+			if !strings.Contains(m.Text, "Linh") || !strings.Contains(m.Text, "https://app.example.test/dashboard") {
+				t.Errorf("%s %s: %s", name, locale, m.Text)
+			}
+		}
+	}
+}

@@ -400,3 +400,42 @@ func orEmpty[T any](s []T) []T {
 	}
 	return s
 }
+
+// OpenLesson is a lesson still to study in the active roadmap.
+type OpenLesson struct {
+	Slug, Title, Topic string
+	EstimatedMinutes   int
+}
+
+// Summary is what the dashboard shows of the active roadmap (§6.5).
+type Summary struct {
+	Career, CareerSlug string
+	CompletionPercent  int
+	Next               []OpenLesson // up to the limit asked for
+}
+
+// Summary returns the active roadmap's career, completion and up to limit lessons to study next
+// (open lessons of open topics, required topics before review ones, in node order), or nil
+// without a roadmap.
+func (s *Service) Summary(ctx context.Context, userID uint64, limit int) (*Summary, error) {
+	p, err := s.Path(ctx, userID)
+	if p == nil || err != nil {
+		return nil, err
+	}
+	out := &Summary{Career: p.Career.Title, CareerSlug: p.Career.Slug, CompletionPercent: p.CompletionPercent}
+	seen := map[string]bool{} // a lesson shared by two topics is listed once
+	for _, rec := range []string{"required", "review"} {
+		for _, n := range p.Nodes {
+			if string(n.Recommendation) != rec || (n.Status != "in_progress" && n.Status != "available") {
+				continue
+			}
+			for _, l := range n.Lessons {
+				if l.Status != "completed" && len(out.Next) < limit && !seen[l.Slug] {
+					seen[l.Slug] = true
+					out.Next = append(out.Next, OpenLesson{Slug: l.Slug, Title: l.Title, Topic: n.Topic.Title, EstimatedMinutes: l.EstimatedMinutes})
+				}
+			}
+		}
+	}
+	return out, nil
+}

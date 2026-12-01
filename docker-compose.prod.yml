@@ -126,10 +126,16 @@ services:
       - "8100:8080"
 
   # D37 and D38: the worker and the scheduler are one ECS task with two containers. The worker
-  # (Phase 2b) sends the queued mail; the scheduler returns as `cybercompass scheduler` in Phase 6.
+  # (Phase 2b) sends the queued mail and notifications; the scheduler (Phase 6) runs the reminders and pruning.
   worker:
     <<: *api
     command: ["worker"]
+    healthcheck:
+      disable: true
+
+  scheduler:
+    <<: *api
+    command: ["scheduler"]
     healthcheck:
       disable: true
 

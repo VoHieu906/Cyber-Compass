@@ -335,13 +335,16 @@ func (s *Service) Submit(ctx context.Context, userID, id uint64) (apigen.Assessm
 	if err := q.MarkAnswers(ctx, id); err != nil {
 		return apigen.AssessmentResult{}, err
 	}
-	tally, err := q.ScoreTally(ctx, []uint64{id})
+	domains, review, err := build(ctx, q, id)
 	if err != nil {
 		return apigen.AssessmentResult{}, err
 	}
+	if err := s.save(ctx, q, id, domains, review); err != nil {
+		return apigen.AssessmentResult{}, err
+	}
 	overall := scoring.Tally{}
-	for _, r := range tally {
-		overall = overall.Add(rowTally(r))
+	for _, d := range domains {
+		overall = overall.Add(d.tally())
 	}
 	if err := q.FinishAttempt(ctx, store.FinishAttemptParams{ScorePercent: sql.NullInt16{Int16: int16(overall.Score()), Valid: true}, ID: id}); err != nil { //nolint:gosec // 0 to 100
 		return apigen.AssessmentResult{}, err
@@ -358,7 +361,7 @@ func (s *Service) Submit(ctx context.Context, userID, id uint64) (apigen.Assessm
 	if err := tx.Commit(); err != nil {
 		return apigen.AssessmentResult{}, err
 	}
-	s.events.Publish(context.WithoutCancel(ctx), events.AssessmentSubmitted{UserID: userID, AttemptID: id, At: s.now()})
+	s.events.Publish(context.WithoutCancel(ctx), events.AssessmentSubmitted{UserID: userID, AttemptID: id, Score: overall.Score(), Band: scoring.Band(overall.Score()), At: s.now()})
 	return result, nil
 }
 
@@ -387,46 +390,40 @@ func scoreRow(t scoring.Tally) apigen.ScoreRow {
 	return apigen.ScoreRow{Score: score, Band: apigen.Band(scoring.Band(score)), Earned: t.Earned, Possible: t.Possible, Correct: t.Correct, Answered: t.Answered, Total: t.Total}
 }
 
-// result builds the result of a scored attempt from q (the service's queries or the submitting
-// transaction's). The key (correct option, explanation) is revealed only for wrong or unanswered
-// questions (D26).
+// result builds the result of a submitted attempt from q (the service's queries or the submitting
+// transaction's) out of its snapshot (§6.1): the figures and the review as they were when it was
+// submitted. Only the next steps look at the courses as they are now.
 func (s *Service) result(ctx context.Context, q *store.Queries, id uint64, interests []string) (apigen.AssessmentResult, error) {
 	a, err := q.AttemptByID(ctx, id)
 	if err != nil {
 		return apigen.AssessmentResult{}, err
 	}
-	tally, err := q.ScoreTally(ctx, []uint64{id})
+	domains, review, err := s.snapshot(ctx, q, id)
 	if err != nil {
 		return apigen.AssessmentResult{}, err
 	}
 	out := apigen.AssessmentResult{
 		Id: int(a.ID), Assessment: apigen.AssessmentRef{Slug: a.AssessmentSlug, Title: a.AssessmentTitle}, //nolint:gosec // an auto-increment id
 		StartedAt: a.StartedAt, SubmittedAt: a.SubmittedAt.Time, Formula: formula(),
-		Domains: make([]apigen.DomainScore, len(tally)), Strengths: []string{}, Gaps: []string{},
+		Domains: make([]apigen.DomainScore, len(domains)), Strengths: []string{}, Gaps: []string{},
 	}
 	var overall scoring.Tally
 	var candidates []scoring.Candidate
-	scores := map[string]int{}
 	names := map[string]string{}
-	for i, r := range tally {
-		t := rowTally(r)
-		overall = overall.Add(t)
-		row := scoreRow(t)
+	for i, d := range domains {
+		overall = overall.Add(d.tally())
 		out.Domains[i] = apigen.DomainScore{
-			Domain: apicommon.DomainRef{Slug: r.DomainSlug, Name: r.DomainName}, Score: row.Score, Band: row.Band, Earned: row.Earned,
-			Possible: row.Possible, Correct: row.Correct, Answered: row.Answered, Total: row.Total,
+			Domain: apicommon.DomainRef{Slug: d.Slug, Name: d.Name}, Score: d.Score, Band: apigen.Band(d.Band), Earned: d.Earned,
+			Possible: d.Possible, Correct: d.Correct, Answered: d.Answered, Total: d.Total,
 		}
-		switch row.Band {
+		switch d.Band {
 		case "strength":
-			out.Strengths = append(out.Strengths, r.DomainSlug)
+			out.Strengths = append(out.Strengths, d.Slug)
 		case "gap":
-			out.Gaps = append(out.Gaps, r.DomainSlug)
+			out.Gaps = append(out.Gaps, d.Slug)
 		}
-		scores[r.DomainSlug], names[r.DomainSlug] = row.Score, r.DomainName
-		candidates = append(candidates, scoring.Candidate{
-			Slug: r.DomainSlug, Band: string(row.Band), Score: row.Score, Order: i,
-			Interest: contains(interests, r.DomainSlug),
-		})
+		names[d.Slug] = d.Name
+		candidates = append(candidates, scoring.Candidate{Slug: d.Slug, Band: d.Band, Score: d.Score, Order: i, Interest: contains(interests, d.Slug)})
 	}
 	out.Overall = scoreRow(overall)
 
@@ -448,9 +445,31 @@ func (s *Service) result(ctx context.Context, q *store.Queries, id uint64, inter
 			Domain: apicommon.DomainRef{Slug: d.Slug, Name: names[d.Slug]}, Course: apigen.CourseLink{Slug: c.Slug, Title: c.Title},
 		})
 	}
-
-	out.Review, err = s.review(ctx, q, id)
-	return out, err
+	out.Review = make([]apigen.ReviewItem, len(review))
+	for i, r := range review {
+		item := apigen.ReviewItem{
+			QuestionId: int(r.QuestionID), Position: r.Position, Domain: r.Domain, Difficulty: apigen.ReviewItemDifficulty(r.Difficulty), //nolint:gosec // an auto-increment id
+			Prompt: r.Prompt, IsCorrect: r.IsCorrect,
+		}
+		item.Code.SetNull()
+		if r.Code != nil {
+			item.Code = nullable.NewNullableWithValue(*r.Code)
+		}
+		item.YourOption.SetNull()
+		if r.Your != nil {
+			item.YourOption = nullable.NewNullableWithValue(apigen.Option{Id: int(r.Your.ID), Label: r.Your.Label}) //nolint:gosec // an auto-increment id
+		}
+		item.CorrectOption.SetNull()
+		if r.Correct != nil {
+			item.CorrectOption = nullable.NewNullableWithValue(apigen.Option{Id: int(r.Correct.ID), Label: r.Correct.Label}) //nolint:gosec // an auto-increment id
+		}
+		item.Explanation.SetNull()
+		if r.Explanation != nil {
+			item.Explanation = nullable.NewNullableWithValue(*r.Explanation)
+		}
+		out.Review[i] = item
+	}
+	return out, nil
 }
 
 func contains(list []string, v string) bool {
@@ -460,43 +479,6 @@ func contains(list []string, v string) bool {
 		}
 	}
 	return false
-}
-
-func (s *Service) review(ctx context.Context, q *store.Queries, id uint64) ([]apigen.ReviewItem, error) {
-	rows, err := q.ReviewRows(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	keys, err := q.CorrectOptions(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	key := map[uint64]store.CorrectOptionsRow{}
-	for _, k := range keys {
-		key[k.QuestionID] = k
-	}
-	out := make([]apigen.ReviewItem, len(rows))
-	for i, r := range rows {
-		correct := r.IsCorrect
-		item := apigen.ReviewItem{
-			QuestionId: int(r.QuestionID), Position: int(r.Position), Domain: r.DomainSlug, Difficulty: apigen.ReviewItemDifficulty(r.Difficulty), //nolint:gosec // an auto-increment id
-			Prompt: r.Prompt, Code: nullStr(r.Code), IsCorrect: correct,
-		}
-		item.YourOption.SetNull()
-		if r.AssessmentOptionID.Valid {
-			item.YourOption = nullable.NewNullableWithValue(apigen.Option{Id: int(r.AssessmentOptionID.Int64), Label: r.ChosenLabel.String})
-		}
-		item.CorrectOption.SetNull()
-		item.Explanation.SetNull()
-		if !correct { // D26: the key only for wrong or unanswered questions
-			if k, ok := key[r.QuestionID]; ok {
-				item.CorrectOption = nullable.NewNullableWithValue(apigen.Option{Id: int(k.ID), Label: k.Label}) //nolint:gosec // an auto-increment id
-			}
-			item.Explanation = nullable.NewNullableWithValue(r.Explanation)
-		}
-		out[i] = item
-	}
-	return out, nil
 }
 
 // History is the learner's submitted attempts, newest first, with their domain bands.
@@ -516,13 +498,14 @@ func (s *Service) History(ctx context.Context, userID uint64, page, perPage int)
 	}
 	byAttempt := map[uint64][]apigen.DomainBand{}
 	if len(ids) > 0 {
-		tally, err := s.q.ScoreTally(ctx, ids)
+		snaps, err := s.domainSnaps(ctx, ids)
 		if err != nil {
 			return nil, apicommon.PageMeta{}, err
 		}
-		for _, t := range tally {
-			score := rowTally(t).Score()
-			byAttempt[t.AttemptID] = append(byAttempt[t.AttemptID], apigen.DomainBand{Slug: t.DomainSlug, Score: score, Band: apigen.Band(scoring.Band(score))})
+		for id, domains := range snaps {
+			for _, d := range domains {
+				byAttempt[id] = append(byAttempt[id], apigen.DomainBand{Slug: d.Slug, Score: d.Score, Band: apigen.Band(d.Band)})
+			}
 		}
 	}
 	for i, r := range rows {
@@ -558,14 +541,13 @@ func (s *Service) LatestScores(ctx context.Context, userID uint64) (*Latest, err
 	if err != nil {
 		return nil, err
 	}
-	tally, err := s.q.ScoreTally(ctx, []uint64{l.ID})
+	domains, _, err := s.snapshot(ctx, s.q, l.ID)
 	if err != nil {
 		return nil, err
 	}
 	out := &Latest{AttemptID: l.ID, Domains: map[string]DomainScore{}}
-	for _, t := range tally {
-		score := rowTally(t).Score()
-		out.Domains[t.DomainSlug] = DomainScore{Score: score, Band: scoring.Band(score)}
+	for _, d := range domains {
+		out.Domains[d.Slug] = DomainScore{Score: d.Score, Band: d.Band}
 	}
 	return out, nil
 }

@@ -7,8 +7,6 @@ import { expect, signIn, test } from "./support/test";
  * middle steps of the learner journey, signed in straight to the assessment until the dashboard
  * returns (Phase 6).
  */
-// The header bell polls /notifications/unread-count, a 404 until Phase 6 ports notifications.
-test.use({ allowedConsole: /status of 404/ });
 
 test("a learner takes the assessment, builds a roadmap and finds it on the knowledge map", async ({ page }) => {
   test.setTimeout(180_000);

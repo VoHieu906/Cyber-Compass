@@ -1,0 +1,267 @@
+# Progress module contract (F8 Phase 6): the learner's dashboard figures. The rules are
+# ARCHITECTURE §6.5 (streaks, weeks, the feed, what to study next); activity rows are written
+# only by the module's event listeners (§6.4). Every route acts on the signed-in learner.
+openapi: 3.0.3
+info:
+  title: CyberCompass progress
+  version: "1"
+tags:
+  - name: progress
+paths:
+  /api/v1/progress/summary:
+    get:
+      operationId: getProgressSummary
+      tags: [progress]
+      summary: Headline figures, this week and the streak
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The figures.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ProgressSummary"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/progress/activity:
+    get:
+      operationId: getWeeklyActivity
+      tags: [progress]
+      summary: Study minutes and completed lessons per local week
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: range
+          in: query
+          description: "`4w` to `52w`, the weeks counted back from this one (default `12w`)."
+          schema:
+            type: string
+            pattern: "^([4-9]|[1-4][0-9]|5[0-2])w$"
+            default: 12w
+      responses:
+        "200":
+          description: Oldest week first.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/WeeklyActivity"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/progress/recent:
+    get:
+      operationId: getRecentActivity
+      tags: [progress]
+      summary: The last 15 activities, newest first
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The feed.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Activity"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/progress/next:
+    get:
+      operationId: getNextLessons
+      tags: [progress]
+      summary: Up to three lessons to study next
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: From the roadmap, else from the enrolled courses.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/NextLessons"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/progress/courses:
+    get:
+      operationId: getCourseCompletion
+      tags: [progress]
+      summary: Completion of every enrolled course
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Unfinished courses first.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CourseCompletion"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+components:
+  schemas:
+    ProgressSummary:
+      type: object
+      additionalProperties: false
+      required: [enrolled_courses, completed_courses, completed_lessons, total_minutes, week, streak, roadmap, timezone]
+      properties:
+        enrolled_courses: { type: integer }
+        completed_courses: { type: integer }
+        completed_lessons: { type: integer }
+        total_minutes: { type: integer }
+        week:
+          $ref: "#/components/schemas/WeekProgress"
+        streak:
+          $ref: "#/components/schemas/Streak"
+        roadmap:
+          allOf:
+            - $ref: "#/components/schemas/RoadmapProgress"
+          nullable: true
+        timezone: { type: string }
+    WeekProgress:
+      type: object
+      additionalProperties: false
+      required: [starts_on, minutes, goal_minutes]
+      properties:
+        starts_on: { type: string, format: date }
+        minutes: { type: integer }
+        goal_minutes: { type: integer, nullable: true }
+    RoadmapProgress:
+      type: object
+      additionalProperties: false
+      required: [career, completion_percent]
+      properties:
+        career: { type: string }
+        completion_percent: { type: integer }
+    Streak:
+      type: object
+      additionalProperties: false
+      required: [current, longest, active_today, last_active_on]
+      properties:
+        current: { type: integer }
+        longest: { type: integer }
+        active_today: { type: boolean }
+        last_active_on: { type: string, format: date, nullable: true }
+    WeeklyActivity:
+      type: object
+      additionalProperties: false
+      required: [timezone, lessons_completed_before, weeks]
+      properties:
+        timezone: { type: string }
+        lessons_completed_before: { type: integer }
+        weeks:
+          type: array
+          items:
+            $ref: "#/components/schemas/WeekActivity"
+    WeekActivity:
+      type: object
+      additionalProperties: false
+      required: [starts_on, minutes, lessons_completed]
+      properties:
+        starts_on: { type: string, format: date }
+        minutes: { type: integer }
+        lessons_completed: { type: integer }
+    Activity:
+      type: object
+      additionalProperties: false
+      required: [id, type, occurred_at, minutes, subject]
+      properties:
+        id: { type: integer }
+        type:
+          type: string
+          enum: [lesson_started, lesson_completed, study_session, exercise_submitted, assessment_submitted, lab_completed]
+        occurred_at: { type: string, format: date-time }
+        minutes: { type: integer }
+        subject:
+          allOf:
+            - $ref: "#/components/schemas/ActivitySubject"
+          nullable: true
+    ActivitySubject:
+      description: >
+        What the activity was about. `lesson` and `lab` have `slug` and `title`; `exercise` has
+        `lesson`, `score` and `passed`; `assessment` has `id`, `title` and `score`.
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [lesson, lab, exercise, assessment]
+        id: { type: integer }
+        slug: { type: string }
+        title: { type: string }
+        lesson:
+          $ref: "#/components/schemas/SubjectLesson"
+        score: { type: integer, nullable: true }
+        passed: { type: boolean }
+    SubjectLesson:
+      type: object
+      additionalProperties: false
+      required: [slug, title]
+      properties:
+        slug: { type: string }
+        title: { type: string }
+    NextLessons:
+      type: object
+      additionalProperties: false
+      required: [source, lessons]
+      properties:
+        source:
+          type: string
+          enum: [roadmap, courses]
+          nullable: true
+        lessons:
+          type: array
+          items:
+            $ref: "#/components/schemas/UpNextLesson"
+    UpNextLesson:
+      type: object
+      additionalProperties: false
+      required: [slug, title, estimated_minutes]
+      properties:
+        slug: { type: string }
+        title: { type: string }
+        estimated_minutes: { type: integer }
+        topic: { type: string, description: "The roadmap topic, when the source is the roadmap." }
+        course: { type: string, description: "The course, when the source is the courses." }
+    CourseCompletion:
+      type: object
+      additionalProperties: false
+      required: [slug, title, domain, enrolled_at, completed_at, completed_lessons, total_lessons, percent]
+      properties:
+        slug: { type: string }
+        title: { type: string }
+        domain:
+          $ref: "../../api/common.yaml#/components/schemas/DomainRef"
+        enrolled_at: { type: string, format: date-time }
+        completed_at: { type: string, format: date-time, nullable: true }
+        completed_lessons: { type: integer }
+        total_lessons: { type: integer }
+        percent: { type: integer }

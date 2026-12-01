@@ -38,19 +38,21 @@ type command struct {
 }
 
 var commands = map[string]command{
-	"serve":                       {"Run the HTTP API", serve},
-	"worker":                      {"Run the queue worker (mail now; notifications and transfers later)", worker},
-	"migrate":                     {"Apply pending database migrations", migrate},
-	"healthcheck":                 {"Exit 0 when the given URL answers 200 (container health checks)", healthcheck},
-	"openapi:bundle":              {"Bundle api/common.yaml and internal/*/openapi.yaml into api/openapi.json", bundle},
-	"content:import":              {"Import the content files (curriculum, posts, exercises, assessment)", contentImport},
-	"content:export":              {"Write a course (or --post) from the database back to its YAML content file", contentExport},
-	"content:check-graphs":        {"Validate every course map and lesson architecture", checkGraphs},
-	"db:seed":                     {"Seed the database: the content files and the demo accounts", seed},
-	"cybercompass:make-admin":     {"Promote an existing account to admin (also lifts a suspension)", makeAdmin},
-	"cybercompass:e2e-users":      {"Create or --purge throwaway accounts for end-to-end tests (local and testing only)", e2eUsers},
-	"cybercompass:e2e-course-map": {"Install or remove the test course map on Applied Cryptography (local and testing only)", e2eCourseMap},
-	"version":                     {"Print the version", version},
+	"serve":                        {"Run the HTTP API", serve},
+	"worker":                       {"Run the queue worker (mail and notifications; transfers later)", worker},
+	"scheduler":                    {"Run the recurring tasks: reminders, pruning, queue metrics (one instance)", scheduler},
+	"notifications:send-reminders": {"Send today's study reminders now (the scheduler does it hourly)", sendReminders},
+	"migrate":                      {"Apply pending database migrations", migrate},
+	"healthcheck":                  {"Exit 0 when the given URL answers 200 (container health checks)", healthcheck},
+	"openapi:bundle":               {"Bundle api/common.yaml and internal/*/openapi.yaml into api/openapi.json", bundle},
+	"content:import":               {"Import the content files (curriculum, posts, exercises, assessment)", contentImport},
+	"content:export":               {"Write a course (or --post) from the database back to its YAML content file", contentExport},
+	"content:check-graphs":         {"Validate every course map and lesson architecture", checkGraphs},
+	"db:seed":                      {"Seed the database: the content files and the demo accounts", seed},
+	"cybercompass:make-admin":      {"Promote an existing account to admin (also lifts a suspension)", makeAdmin},
+	"cybercompass:e2e-users":       {"Create or --purge throwaway accounts for end-to-end tests (local and testing only)", e2eUsers},
+	"cybercompass:e2e-course-map":  {"Install or remove the test course map on Applied Cryptography (local and testing only)", e2eCourseMap},
+	"version":                      {"Print the version", version},
 }
 
 func main() {
@@ -292,6 +294,7 @@ func worker(ctx context.Context, args []string) error {
 	fset := flag.NewFlagSet("worker", flag.ExitOnError)
 	concurrency := fset.Int("concurrency", 4, "jobs run at once")
 	grace := fset.Duration("grace", 110*time.Second, "how long a shutdown waits for running jobs")
+	health := fset.String("health-addr", ":8081", "address of GET /healthz for the container health check (empty to turn it off)")
 	if err := fset.Parse(args); err != nil {
 		return err
 	}
@@ -309,9 +312,51 @@ func worker(ctx context.Context, args []string) error {
 		return err
 	}
 	w.Concurrency, w.Grace = *concurrency, *grace
+	if *health != "" {
+		mux := http.NewServeMux()
+		mux.HandleFunc("GET /healthz", func(rw http.ResponseWriter, _ *http.Request) { rw.WriteHeader(http.StatusOK) })
+		srv := &http.Server{Addr: *health, Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+		go func() {
+			if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				a.Logger.Error("worker health endpoint stopped", "error", err)
+			}
+		}()
+		defer srv.Close() //nolint:errcheck // the process is ending
+	}
 	a.Logger.Info("worker started", "concurrency", w.Concurrency)
 	err = w.Run(ctx)
 	a.Logger.Info("worker stopped")
+	return err
+}
+
+func scheduler(ctx context.Context, _ []string) error {
+	a, done, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	sch, err := a.Scheduler()
+	if err != nil {
+		return err
+	}
+	a.Logger.Info("scheduler started")
+	sch.Run(ctx)
+	a.Logger.Info("scheduler stopped")
+	return nil
+}
+
+func sendReminders(ctx context.Context, _ []string) error {
+	a, done, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	svc, err := a.Services()
+	if err != nil {
+		return err
+	}
+	n, err := svc.Notifications.SendReminders(ctx)
+	fmt.Printf("Sent %d reminders.\n", n)
 	return err
 }
 

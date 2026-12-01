@@ -72,13 +72,13 @@ export function NotificationsView() {
 
       {list.data && list.data.meta.last_page > 1 ? (
         <Pagination
-          page={list.data.meta.current_page}
+          page={list.data.meta.page}
           totalPages={list.data.meta.last_page}
           onChange={(p) => {
             setPage(p);
             window.scrollTo?.({ top: 0 });
           }}
-          labels={{ nav: t("pagination"), previous: t("previous"), next: t("next"), page: t("page", { page: list.data.meta.current_page, total: list.data.meta.last_page }) }}
+          labels={{ nav: t("pagination"), previous: t("previous"), next: t("next"), page: t("page", { page: list.data.meta.page, total: list.data.meta.last_page }) }}
         />
       ) : null}
     </div>

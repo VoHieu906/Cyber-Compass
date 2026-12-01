@@ -671,6 +671,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/notification-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which channels each type uses */
+        get: operations["getNotificationPreferences"];
+        /** Change channels */
+        put: operations["updateNotificationPreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/password": {
         parameters: {
             query?: never;
@@ -728,6 +746,91 @@ export interface paths {
         patch: operations["updateProfile"];
         trace?: never;
     };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My notifications, newest first */
+        get: operations["listNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark every unread notification read */
+        post: operations["readAllNotifications"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many are unread (the header polls this) */
+        get: operations["getUnreadCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete one */
+        delete: operations["deleteNotification"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark one read */
+        post: operations["readNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/posts": {
         parameters: {
             query?: never;
@@ -760,6 +863,91 @@ export interface paths {
          * @description The post with its sections, rendered by the same blocks as lessons. 404 for drafts and archived posts.
          */
         get: operations["getPost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/progress/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Study minutes and completed lessons per local week */
+        get: operations["getWeeklyActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/progress/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Completion of every enrolled course */
+        get: operations["getCourseCompletion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/progress/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Up to three lessons to study next */
+        get: operations["getNextLessons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/progress/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The last 15 activities, newest first */
+        get: operations["getRecentActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/progress/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Headline figures, this week and the streak */
+        get: operations["getProgressSummary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -822,6 +1010,26 @@ export interface components {
             slug: string;
             time_limit_minutes: number | null;
             title: string;
+        };
+        Activity: {
+            id: number;
+            minutes: number;
+            /** Format: date-time */
+            occurred_at: string;
+            subject: components["schemas"]["ActivitySubject"] | null;
+            /** @enum {string} */
+            type: "lesson_started" | "lesson_completed" | "study_session" | "exercise_submitted" | "assessment_submitted" | "lab_completed";
+        };
+        /** @description What the activity was about. `lesson` and `lab` have `slug` and `title`; `exercise` has `lesson`, `score` and `passed`; `assessment` has `id`, `title` and `score`. */
+        ActivitySubject: {
+            id?: number;
+            /** @enum {string} */
+            kind: "lesson" | "lab" | "exercise" | "assessment";
+            lesson?: components["schemas"]["SubjectLesson"];
+            passed?: boolean;
+            score?: number | null;
+            slug?: string;
+            title?: string;
         };
         AssessmentRef: {
             slug: string;
@@ -922,6 +1130,23 @@ export interface components {
             completed: number;
             percent: number;
             total: number;
+        };
+        CountEnvelope: {
+            data: {
+                count: number;
+            };
+        };
+        CourseCompletion: {
+            /** Format: date-time */
+            completed_at: string | null;
+            completed_lessons: number;
+            domain: components["schemas"]["DomainRef"];
+            /** Format: date-time */
+            enrolled_at: string;
+            percent: number;
+            slug: string;
+            title: string;
+            total_lessons: number;
         };
         /** @description A course summary plus everything the course page shows. */
         CourseDetail: components["schemas"]["CourseSummary"] & {
@@ -1218,6 +1443,11 @@ export interface components {
             title: string;
             topic: string;
         };
+        NextLessons: {
+            lessons: components["schemas"]["UpNextLesson"][];
+            /** @enum {string|null} */
+            source: "roadmap" | "courses" | null;
+        };
         NextStep: {
             course: components["schemas"]["CourseLink"];
             domain: components["schemas"]["DomainRef"];
@@ -1239,6 +1469,21 @@ export interface components {
             status: components["schemas"]["TopicStatus"];
             topic: components["schemas"]["TopicRef"];
         };
+        Notification: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            params: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            read_at: string | null;
+            type: components["schemas"]["NotificationType"];
+            url: string;
+        };
+        /** @enum {string} */
+        NotificationType: "recommendation" | "lesson_completed" | "milestone" | "reminder" | "assessment_result";
         OpenAttempt: {
             answered: number;
             id: number;
@@ -1312,6 +1557,14 @@ export interface components {
             tags: string[];
             title: string;
         };
+        Preference: {
+            email: boolean;
+            in_app: boolean;
+            type: components["schemas"]["NotificationType"];
+        };
+        PreferencesEnvelope: {
+            data: components["schemas"]["Preference"][];
+        };
         PreferencesInput: {
             compass_enabled?: boolean;
             /** @enum {string} */
@@ -1351,6 +1604,16 @@ export interface components {
         };
         /** @enum {string} */
         ProgressStatus: "not_started" | "started" | "completed";
+        ProgressSummary: {
+            completed_courses: number;
+            completed_lessons: number;
+            enrolled_courses: number;
+            roadmap: components["schemas"]["RoadmapProgress"] | null;
+            streak: components["schemas"]["Streak"];
+            timezone: string;
+            total_minutes: number;
+            week: components["schemas"]["WeekProgress"];
+        };
         Question: {
             id: number;
             payload: {
@@ -1440,6 +1703,10 @@ export interface components {
             question_id: number;
             your_option: components["schemas"]["Option"] | null;
         };
+        RoadmapProgress: {
+            career: string;
+            completion_percent: number;
+        };
         RoadmapStage: {
             stage: number;
             topics: components["schemas"]["RoadmapTopic"][];
@@ -1491,6 +1758,17 @@ export interface components {
         };
         /** @description Public content id. */
         Slug: string;
+        Streak: {
+            active_today: boolean;
+            current: number;
+            /** Format: date */
+            last_active_on: string | null;
+            longest: number;
+        };
+        SubjectLesson: {
+            slug: string;
+            title: string;
+        };
         TopicLesson: {
             estimated_minutes: number;
             exercise: components["schemas"]["LessonPassed"] | null;
@@ -1511,6 +1789,15 @@ export interface components {
         };
         /** @enum {string} */
         TopicStatus: "locked" | "available" | "in_progress" | "completed";
+        UpNextLesson: {
+            /** @description The course, when the source is the courses. */
+            course?: string;
+            estimated_minutes: number;
+            slug: string;
+            title: string;
+            /** @description The roadmap topic, when the source is the roadmap. */
+            topic?: string;
+        };
         /** @description The signed-in user as the app sees it (GET /me, and every endpoint that changes the user). */
         User: {
             /** Format: date-time */
@@ -1550,6 +1837,23 @@ export interface components {
          * @description Stable UUID (lesson sections, notifications).
          */
         Uuid: string;
+        WeekActivity: {
+            lessons_completed: number;
+            minutes: number;
+            /** Format: date */
+            starts_on: string;
+        };
+        WeekProgress: {
+            goal_minutes: number | null;
+            minutes: number;
+            /** Format: date */
+            starts_on: string;
+        };
+        WeeklyActivity: {
+            lessons_completed_before: number;
+            timezone: string;
+            weeks: components["schemas"]["WeekActivity"][];
+        };
     };
     responses: {
         /** @description An error (see Problem). */
@@ -1564,6 +1868,7 @@ export interface components {
     };
     parameters: {
         AttemptId: number;
+        NotificationId: string;
         Page: number;
         PathSlug: string;
         PerPage: number;
@@ -2480,6 +2785,54 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    getNotificationPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One row per type; unchanged types show the defaults (in the app on, email off). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateNotificationPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    preferences: components["schemas"]["Preference"][];
+                };
+            };
+        };
+        responses: {
+            /** @description The preferences after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     updatePassword: {
         parameters: {
             query?: never;
@@ -2555,6 +2908,124 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listNotifications: {
+        parameters: {
+            query?: {
+                filter?: {
+                    unread?: boolean;
+                };
+                page?: components["parameters"]["Page"];
+                per_page?: components["parameters"]["PerPage"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Notification"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    readAllNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many were marked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getUnreadCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The count. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["NotificationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    readNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["NotificationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The notification. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Notification"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     listPosts: {
         parameters: {
             query?: {
@@ -2603,6 +3074,124 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["Post"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getWeeklyActivity: {
+        parameters: {
+            query?: {
+                /** @description `4w` to `52w`, the weeks counted back from this one (default `12w`). */
+                range?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Oldest week first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WeeklyActivity"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCourseCompletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unfinished courses first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CourseCompletion"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getNextLessons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description From the roadmap, else from the enrolled courses. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NextLessons"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getRecentActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The feed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Activity"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getProgressSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The figures. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProgressSummary"];
                     };
                 };
             };

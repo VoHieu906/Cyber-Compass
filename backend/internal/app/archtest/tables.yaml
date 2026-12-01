@@ -50,6 +50,10 @@ owners:
   catalog:
     - enrollments
     - course_favorites
+  notifications:
+    - notifications
+    - notification_preferences
+    - notification_sends
   assessment:
     - assessments
     - assessment_questions
@@ -124,3 +128,29 @@ reads:
     exercise_attempts: whether the learner passed a lesson's exercise
     assessment_attempts: the roadmap names the assessment attempt it was built from
     users: generating a roadmap locks the learner so two requests cannot race
+  progress:
+    user_profiles: the learner's timezone decides which local day an activity falls on
+    learning_goals: the weekly minutes goal shown beside this week's study time
+    lessons: a feed entry names its lesson
+    labs: a feed entry names its lab
+    exercise_attempts: a feed entry shows an exercise attempt's score and result
+    exercises: an exercise attempt belongs to a lesson
+    assessment_attempts: a feed entry shows an assessment attempt's score
+    assessments: a feed entry names its assessment
+    course_chapters: a lesson belongs to a course through its chapter
+    courses: a completed lesson's course can be a milestone
+    enrollments: a course milestone needs the learner's enrolment to be complete
+  notifications:
+    users: a notification is sent to a learner by name, email and role, and never to a suspended account
+    user_profiles: emails use the account's language and reminders the learner's timezone
+    learning_goals: reminders go to learners with a learning goal
+    learning_activities: a reminder is sent only when there is no activity yet that local day
+    lessons: notifications name a lesson and a new lesson is recommended
+    course_chapters: a lesson belongs to a course through its chapter
+    courses: a lesson is recommended with its course as the context
+    enrollments: a new lesson is recommended to the learners enrolled in its course
+    lesson_progress: a lesson already completed is not recommended
+    learning_paths: a new lesson is recommended to learners whose active roadmap holds its topic
+    learning_path_nodes: the roadmap's topics
+    topic_lessons: the topics a lesson belongs to
+    topics: the topic named as the reason for a recommendation
