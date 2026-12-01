@@ -121,12 +121,12 @@ Passwords: 8 to 128 characters, at least one letter and one number.
 |---|---|---|
 | 🔒 | GET | `/lessons/{slug}` (typed sections, objectives, takeaways, resources, course prerequisites, previous and next lesson across chapters, my progress, and `exercise` from Phase 5). ✅ Phase 3 |
 | 🔒 | POST | `/lessons/{slug}/start` (idempotent). ✅ Phase 3 |
-| 🔒 | POST | `/lessons/{slug}/complete` (time_spent_seconds, capped at 4 h per call; returns the course progress). ✅ Phase 3 |
+| 🔒 | POST | `/lessons/{slug}/complete` (`time_spent_seconds`, counted up to 4 h per call; returns `{status, completed_at}`; the client refetches the course progress, E22). Rules: ARCHITECTURE §6.4. ✅ Phase 3 |
 | 🔒 | GET | `/lessons/{slug}/exercise`: questions **without answers**, each with its theory section `{id (UUID), heading}`; `pass_percent`, `question_count`, `passed`, `best_score`, `attempt_count`. 404 when the lesson has no exercise or learners cannot see it. ✅ Phase 5 Part B |
 | 🔒 | POST | `/lessons/{slug}/exercise/attempts` `{answers: [{question_id, response}], time_spent_seconds?}` (rate limit `exercise-attempts`, 20 per minute): 201 with the result. A question left out is unanswered and wrong; a response of the wrong shape, a question of another exercise or the same question twice is 422 and nothing is written. A passing attempt completes the lesson (D31). ✅ Phase 5 Part B |
 | 🔒 | GET | `/exercise-attempts/{id}`: one of my attempts with its result; anyone else's is 404. ✅ Phase 5 Part B |
 
-The lesson (`GET /lessons/{slug}`) carries `exercise: {question_count, pass_percent, passed}` or null, and `POST /lessons/{slug}/complete` returns 422 (`errors.exercise`) for a lesson whose exercise is not passed yet; completions recorded before the exercise existed stay. Roadmap and knowledge map lessons carry `exercise: {passed}` or null.
+The lesson (`GET /lessons/{slug}`) carries `exercise: {question_count, pass_percent, passed}` or null, and `POST /lessons/{slug}/complete` returns 422 (issue `exercise_required`) for a lesson whose exercise is not passed yet; completions recorded before the exercise existed stay. Roadmap and knowledge map lessons carry `exercise: {passed}` or null.
 
 Question payloads and responses by type (`Learning\Services\QuestionTypes`; option, item and right-item ids are display positions, so an id never reveals an answer):
 

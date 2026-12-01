@@ -262,6 +262,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exercise-attempts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One of my exercise attempts
+         * @description Anyone else's attempt is 404.
+         */
+        get: operations["getExerciseAttempt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -276,6 +296,106 @@ export interface paths {
         get: operations["getHealth"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lessons/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a lesson
+         * @description Sections, objectives, takeaways, resources, the course's prerequisites, the previous and next lesson in reading order, my progress, the exercise summary (or null) and the labs that practise the lesson.
+         */
+        get: operations["getLesson"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lessons/{slug}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a lesson as read to the end
+         * @description `time_spent_seconds` is added to the lesson's study time, counted up to 4 hours per call. A lesson with an exercise not yet passed is 422 (issue `exercise_required` on `exercise`). The client refetches the course progress (E22).
+         */
+        post: operations["completeLesson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lessons/{slug}/exercise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The lesson's exercise, without its answers
+         * @description 404 when the lesson has no exercise.
+         */
+        get: operations["getExercise"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lessons/{slug}/exercise/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit an exercise attempt
+         * @description A question left out is unanswered and wrong. An answer to a question of another exercise, a second answer to one question, or a response of the wrong shape is 422 and nothing is written. A passing attempt completes the lesson (D31).
+         */
+        post: operations["submitExercise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lessons/{slug}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a lesson as started
+         * @description Idempotent.
+         */
+        post: operations["startLesson"];
         delete?: never;
         options?: never;
         head?: never;
@@ -587,6 +707,20 @@ export interface components {
             name: string;
             slug: string;
         };
+        Exercise: {
+            attempt_count: number;
+            best_score: number | null;
+            lesson: components["schemas"]["LessonLink"];
+            pass_percent: number;
+            passed: boolean;
+            question_count: number;
+            questions: components["schemas"]["Question"][];
+        };
+        ExerciseSummary: {
+            pass_percent: number;
+            passed: boolean;
+            question_count: number;
+        };
         FavoriteEnvelope: {
             data: {
                 favorited: boolean;
@@ -642,14 +776,57 @@ export interface components {
             self_level?: "beginner" | "intermediate" | "advanced" | null;
             weekly_minutes?: number | null;
         };
+        Lesson: {
+            chapter: components["schemas"]["LessonChapter"];
+            course: components["schemas"]["LessonCourse"];
+            estimated_minutes: number;
+            exercise: components["schemas"]["ExerciseSummary"] | null;
+            key_takeaways: string[];
+            labs: components["schemas"]["LessonLink"][];
+            navigation: components["schemas"]["Navigation"];
+            objectives: string[];
+            prerequisites: components["schemas"]["LessonLink"][];
+            progress: components["schemas"]["LessonProgress"];
+            resources: {
+                [key: string]: unknown;
+            }[];
+            /** @description Block sections (shape in backend/contracts/blocks). */
+            sections: {
+                [key: string]: unknown;
+            }[];
+            slug: string;
+            summary: string;
+            title: string;
+        };
         LessonCard: {
             estimated_minutes: number;
             slug: string;
             summary: string;
             title: string;
         };
+        LessonChapter: {
+            position: number;
+            title: string;
+        };
+        LessonCourse: {
+            domain: string;
+            slug: string;
+            title: string;
+        };
         LessonHit: components["schemas"]["Hit"] & {
             course: string;
+        };
+        LessonLink: {
+            slug: string;
+            title: string;
+        };
+        LessonProgress: {
+            /** Format: date-time */
+            completed_at: string | null;
+            status: components["schemas"]["ProgressStatus"];
+        };
+        LessonProgressEnvelope: {
+            data: components["schemas"]["LessonProgress"];
         };
         LessonRef: {
             slug: string;
@@ -668,6 +845,12 @@ export interface components {
                 /** @description English text for logs and tools; the app words its own. */
                 message: string;
             };
+        };
+        Navigation: {
+            next: components["schemas"]["LessonLink"] | null;
+            position: number;
+            previous: components["schemas"]["LessonLink"] | null;
+            total: number;
         };
         /** @description Pagination of a list response (`?page=` and `?per_page=`). */
         PageMeta: {
@@ -737,6 +920,20 @@ export interface components {
             /** @description International format, 6 to 32 of digits, spaces, dashes, dots and parentheses, with an optional leading +. */
             phone?: string | null;
         };
+        /** @enum {string} */
+        ProgressStatus: "not_started" | "started" | "completed";
+        Question: {
+            id: number;
+            payload: {
+                [key: string]: unknown;
+            };
+            position: number;
+            prompt: string;
+            section: components["schemas"]["SectionRef"] | null;
+            type: components["schemas"]["QuestionType"];
+        };
+        /** @enum {string} */
+        QuestionType: "single_choice" | "multi_choice" | "true_false" | "fill_blank" | "matching" | "ordering" | "scenario";
         RegisterInput: {
             email: string;
             name: string;
@@ -749,6 +946,41 @@ export interface components {
             password: string;
             password_confirmation: string;
             token: string;
+        };
+        Result: {
+            correct: number;
+            id: number;
+            lesson: components["schemas"]["LessonLink"];
+            lesson_status: components["schemas"]["ProgressStatus"];
+            pass_percent: number;
+            passed: boolean;
+            questions: components["schemas"]["ResultQuestion"][];
+            score: number;
+            /** Format: date-time */
+            submitted_at: string;
+            total: number;
+        };
+        ResultEnvelope: {
+            data: components["schemas"]["Result"];
+        };
+        ResultQuestion: {
+            /** @description Null when the answer was right (D31). */
+            correct_answer: {
+                [key: string]: unknown;
+            } | null;
+            explanation: string;
+            id: number;
+            is_correct: boolean;
+            payload: {
+                [key: string]: unknown;
+            };
+            position: number;
+            prompt: string;
+            response: {
+                [key: string]: unknown;
+            } | null;
+            section: components["schemas"]["SectionRef"] | null;
+            type: components["schemas"]["QuestionType"];
         };
         Results: {
             careers: components["schemas"]["Hit"][];
@@ -769,6 +1001,10 @@ export interface components {
             slug: string;
             summary: string;
             title: string;
+        };
+        SectionRef: {
+            heading: string | null;
+            id: string;
         };
         /** @description One key (`key`, a single character) or one physical key (`code`), with modifier flags. */
         ShortcutBinding: {
@@ -843,8 +1079,8 @@ export interface components {
     };
     parameters: {
         Page: number;
+        PathSlug: string;
         PerPage: number;
-        Slug: string;
     };
     requestBodies: never;
     headers: {
@@ -1064,7 +1300,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                slug: components["parameters"]["Slug"];
+                slug: components["parameters"]["PathSlug"];
             };
             cookie?: never;
         };
@@ -1089,7 +1325,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                slug: components["parameters"]["Slug"];
+                slug: components["parameters"]["PathSlug"];
             };
             cookie?: never;
         };
@@ -1121,7 +1357,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                slug: components["parameters"]["Slug"];
+                slug: components["parameters"]["PathSlug"];
             };
             cookie?: never;
         };
@@ -1144,7 +1380,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                slug: components["parameters"]["Slug"];
+                slug: components["parameters"]["PathSlug"];
             };
             cookie?: never;
         };
@@ -1167,7 +1403,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                slug: components["parameters"]["Slug"];
+                slug: components["parameters"]["PathSlug"];
             };
             cookie?: never;
         };
@@ -1208,6 +1444,29 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    getExerciseAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The scored attempt. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     getHealth: {
         parameters: {
             query?: never;
@@ -1226,6 +1485,143 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["Health"];
                     };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: components["parameters"]["PathSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lesson. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Lesson"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    completeLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: components["parameters"]["PathSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    time_spent_seconds: number;
+                };
+            };
+        };
+        responses: {
+            /** @description My progress in the lesson. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonProgressEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getExercise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: components["parameters"]["PathSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The exercise. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Exercise"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    submitExercise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: components["parameters"]["PathSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    answers: {
+                        question_id: number;
+                        response?: {
+                            [key: string]: unknown;
+                        } | null;
+                    }[];
+                    time_spent_seconds?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The scored attempt. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    startLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: components["parameters"]["PathSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description My progress in the lesson. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonProgressEnvelope"];
                 };
             };
             default: components["responses"]["Problem"];

@@ -18,6 +18,15 @@
           "type": "integer"
         }
       },
+      "PathSlug": {
+        "in": "path",
+        "name": "slug",
+        "required": true,
+        "schema": {
+          "maxLength": 191,
+          "type": "string"
+        }
+      },
       "PerPage": {
         "in": "query",
         "name": "per_page",
@@ -25,15 +34,6 @@
           "maximum": 50,
           "minimum": 1,
           "type": "integer"
-        }
-      },
-      "Slug": {
-        "in": "path",
-        "name": "slug",
-        "required": true,
-        "schema": {
-          "maxLength": 191,
-          "type": "string"
         }
       }
     },
@@ -492,6 +492,66 @@
         ],
         "type": "object"
       },
+      "Exercise": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt_count": {
+            "type": "integer"
+          },
+          "best_score": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "lesson": {
+            "$ref": "#/components/schemas/LessonLink"
+          },
+          "pass_percent": {
+            "type": "integer"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "question_count": {
+            "type": "integer"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "lesson",
+          "pass_percent",
+          "question_count",
+          "questions",
+          "passed",
+          "best_score",
+          "attempt_count"
+        ],
+        "type": "object"
+      },
+      "ExerciseSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "pass_percent": {
+            "type": "integer"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "question_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "question_count",
+          "pass_percent",
+          "passed"
+        ],
+        "type": "object"
+      },
       "FavoriteEnvelope": {
         "additionalProperties": false,
         "properties": {
@@ -693,6 +753,100 @@
         },
         "type": "object"
       },
+      "Lesson": {
+        "additionalProperties": false,
+        "properties": {
+          "chapter": {
+            "$ref": "#/components/schemas/LessonChapter"
+          },
+          "course": {
+            "$ref": "#/components/schemas/LessonCourse"
+          },
+          "estimated_minutes": {
+            "type": "integer"
+          },
+          "exercise": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExerciseSummary"
+              }
+            ],
+            "nullable": true
+          },
+          "key_takeaways": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "labs": {
+            "items": {
+              "$ref": "#/components/schemas/LessonLink"
+            },
+            "type": "array"
+          },
+          "navigation": {
+            "$ref": "#/components/schemas/Navigation"
+          },
+          "objectives": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "prerequisites": {
+            "items": {
+              "$ref": "#/components/schemas/LessonLink"
+            },
+            "type": "array"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/LessonProgress"
+          },
+          "resources": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "sections": {
+            "description": "Block sections (shape in backend/contracts/blocks).",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "summary",
+          "estimated_minutes",
+          "objectives",
+          "key_takeaways",
+          "resources",
+          "course",
+          "chapter",
+          "prerequisites",
+          "sections",
+          "navigation",
+          "exercise",
+          "labs",
+          "progress"
+        ],
+        "type": "object"
+      },
       "LessonCard": {
         "additionalProperties": false,
         "properties": {
@@ -717,6 +871,42 @@
         ],
         "type": "object"
       },
+      "LessonChapter": {
+        "additionalProperties": false,
+        "properties": {
+          "position": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "position"
+        ],
+        "type": "object"
+      },
+      "LessonCourse": {
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "domain"
+        ],
+        "type": "object"
+      },
       "LessonHit": {
         "allOf": [
           {
@@ -734,6 +924,52 @@
             "type": "object"
           }
         ]
+      },
+      "LessonLink": {
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title"
+        ],
+        "type": "object"
+      },
+      "LessonProgress": {
+        "additionalProperties": false,
+        "properties": {
+          "completed_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProgressStatus"
+          }
+        },
+        "required": [
+          "status",
+          "completed_at"
+        ],
+        "type": "object"
+      },
+      "LessonProgressEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/LessonProgress"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
       },
       "LessonRef": {
         "additionalProperties": false,
@@ -803,6 +1039,40 @@
         },
         "required": [
           "data"
+        ],
+        "type": "object"
+      },
+      "Navigation": {
+        "additionalProperties": false,
+        "properties": {
+          "next": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LessonLink"
+              }
+            ],
+            "nullable": true
+          },
+          "position": {
+            "type": "integer"
+          },
+          "previous": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LessonLink"
+              }
+            ],
+            "nullable": true
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "position",
+          "total",
+          "previous",
+          "next"
         ],
         "type": "object"
       },
@@ -1047,6 +1317,64 @@
         ],
         "type": "object"
       },
+      "ProgressStatus": {
+        "enum": [
+          "not_started",
+          "started",
+          "completed"
+        ],
+        "type": "string"
+      },
+      "Question": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "section": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SectionRef"
+              }
+            ],
+            "nullable": true
+          },
+          "type": {
+            "$ref": "#/components/schemas/QuestionType"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "type",
+          "prompt",
+          "payload",
+          "section"
+        ],
+        "type": "object"
+      },
+      "QuestionType": {
+        "enum": [
+          "single_choice",
+          "multi_choice",
+          "true_false",
+          "fill_blank",
+          "matching",
+          "ordering",
+          "scenario"
+        ],
+        "type": "string"
+      },
       "RegisterInput": {
         "additionalProperties": false,
         "properties": {
@@ -1110,6 +1438,129 @@
           "email",
           "password",
           "password_confirmation"
+        ],
+        "type": "object"
+      },
+      "Result": {
+        "additionalProperties": false,
+        "properties": {
+          "correct": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "lesson": {
+            "$ref": "#/components/schemas/LessonLink"
+          },
+          "lesson_status": {
+            "$ref": "#/components/schemas/ProgressStatus"
+          },
+          "pass_percent": {
+            "type": "integer"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/ResultQuestion"
+            },
+            "type": "array"
+          },
+          "score": {
+            "type": "integer"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "lesson",
+          "score",
+          "passed",
+          "pass_percent",
+          "correct",
+          "total",
+          "submitted_at",
+          "lesson_status",
+          "questions"
+        ],
+        "type": "object"
+      },
+      "ResultEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Result"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ResultQuestion": {
+        "additionalProperties": false,
+        "properties": {
+          "correct_answer": {
+            "additionalProperties": true,
+            "description": "Null when the answer was right (D31).",
+            "nullable": true,
+            "type": "object"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "is_correct": {
+            "type": "boolean"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "response": {
+            "additionalProperties": true,
+            "nullable": true,
+            "type": "object"
+          },
+          "section": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SectionRef"
+              }
+            ],
+            "nullable": true
+          },
+          "type": {
+            "$ref": "#/components/schemas/QuestionType"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "type",
+          "prompt",
+          "payload",
+          "section",
+          "response",
+          "is_correct",
+          "correct_answer",
+          "explanation"
         ],
         "type": "object"
       },
@@ -1205,6 +1656,23 @@
           "domain",
           "lesson_count",
           "requires"
+        ],
+        "type": "object"
+      },
+      "SectionRef": {
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "heading"
         ],
         "type": "object"
       },
@@ -1796,7 +2264,7 @@
         "operationId": "getCourse",
         "parameters": [
           {
-            "$ref": "#/components/parameters/Slug"
+            "$ref": "#/components/parameters/PathSlug"
           }
         ],
         "responses": {
@@ -1835,7 +2303,7 @@
         "operationId": "enrollInCourse",
         "parameters": [
           {
-            "$ref": "#/components/parameters/Slug"
+            "$ref": "#/components/parameters/PathSlug"
           }
         ],
         "responses": {
@@ -1880,7 +2348,7 @@
         "operationId": "unfavoriteCourse",
         "parameters": [
           {
-            "$ref": "#/components/parameters/Slug"
+            "$ref": "#/components/parameters/PathSlug"
           }
         ],
         "responses": {
@@ -1913,7 +2381,7 @@
         "operationId": "favoriteCourse",
         "parameters": [
           {
-            "$ref": "#/components/parameters/Slug"
+            "$ref": "#/components/parameters/PathSlug"
           }
         ],
         "responses": {
@@ -1947,7 +2415,7 @@
         "operationId": "getCourseProgress",
         "parameters": [
           {
-            "$ref": "#/components/parameters/Slug"
+            "$ref": "#/components/parameters/PathSlug"
           }
         ],
         "responses": {
@@ -2013,6 +2481,47 @@
         ]
       }
     },
+    "/api/v1/exercise-attempts/{id}": {
+      "get": {
+        "description": "Anyone else's attempt is 404.",
+        "operationId": "getExerciseAttempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultEnvelope"
+                }
+              }
+            },
+            "description": "The scored attempt."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "One of my exercise attempts",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "description": "Reports the API's status, whether the database answers and the deployed version. Always 200 while the API is up; `status` is `degraded` when the database is down.\n",
@@ -2044,6 +2553,264 @@
         "summary": "Service health",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/v1/lessons/{slug}": {
+      "get": {
+        "description": "Sections, objectives, takeaways, resources, the course's prerequisites, the previous and next lesson in reading order, my progress, the exercise summary (or null) and the labs that practise the lesson.\n",
+        "operationId": "getLesson",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PathSlug"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Lesson"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The lesson."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Read a lesson",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/api/v1/lessons/{slug}/complete": {
+      "post": {
+        "description": "`time_spent_seconds` is added to the lesson's study time, counted up to 4 hours per call. A lesson with an exercise not yet passed is 422 (issue `exercise_required` on `exercise`). The client refetches the course progress (E22).\n",
+        "operationId": "completeLesson",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PathSlug"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "time_spent_seconds": {
+                    "maximum": 86400,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "time_spent_seconds"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonProgressEnvelope"
+                }
+              }
+            },
+            "description": "My progress in the lesson."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Mark a lesson as read to the end",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/api/v1/lessons/{slug}/exercise": {
+      "get": {
+        "description": "404 when the lesson has no exercise.",
+        "operationId": "getExercise",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PathSlug"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Exercise"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The exercise."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "The lesson's exercise, without its answers",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/api/v1/lessons/{slug}/exercise/attempts": {
+      "post": {
+        "description": "A question left out is unanswered and wrong. An answer to a question of another exercise, a second answer to one question, or a response of the wrong shape is 422 and nothing is written. A passing attempt completes the lesson (D31).\n",
+        "operationId": "submitExercise",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PathSlug"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "answers": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "question_id": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "response": {
+                          "additionalProperties": true,
+                          "nullable": true,
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "question_id"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
+                  },
+                  "time_spent_seconds": {
+                    "maximum": 86400,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "answers"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultEnvelope"
+                }
+              }
+            },
+            "description": "The scored attempt."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Submit an exercise attempt",
+        "tags": [
+          "learning"
+        ],
+        "x-rate-limit": "exercise-attempts"
+      }
+    },
+    "/api/v1/lessons/{slug}/start": {
+      "post": {
+        "description": "Idempotent.",
+        "operationId": "startLesson",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PathSlug"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonProgressEnvelope"
+                }
+              }
+            },
+            "description": "My progress in the lesson."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Mark a lesson as started",
+        "tags": [
+          "learning"
         ]
       }
     },
@@ -2496,6 +3263,9 @@
     },
     {
       "name": "catalog"
+    },
+    {
+      "name": "learning"
     },
     {
       "name": "profile"

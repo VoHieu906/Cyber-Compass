@@ -77,3 +77,11 @@ sql:
         package: store
         omit_unused_structs: true
         out: internal/search/store
+  - engine: mysql
+    schema: migrations
+    queries: internal/progress/queries
+    gen:
+      go:
+        package: store
+        omit_unused_structs: true
+        out: internal/progress/store

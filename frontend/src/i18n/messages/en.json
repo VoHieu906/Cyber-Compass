@@ -2412,6 +2412,7 @@
       "max_bytes": "Use at most {max} bytes. Shorter text or fewer special characters help.",
       "invalid_credentials": "These credentials do not match our records.",
       "account_throttled": "Too many failed sign-ins on this account. Try again in {seconds, plural, one {# second} other {# seconds}}, or reset your password to unlock it now.",
+      "exercise_required": "Pass the lesson's exercise to complete it.",
       "throttled": "Too many login attempts. Try again in {seconds, plural, one {# second} other {# seconds}}.",
       "suspended": "This account is suspended. Contact support if you think this is a mistake.",
       "current_password": "The current password is not correct.",

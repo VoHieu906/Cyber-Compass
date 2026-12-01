@@ -113,6 +113,30 @@ func (s *Service) PostSections(ctx context.Context, postID uint64) ([]map[string
 	if err != nil {
 		return nil, err
 	}
+	sections := make([]readerRow, len(rows))
+	for i, r := range rows {
+		sections[i] = readerRow(r)
+	}
+	return s.forReaders(ctx, q, sections)
+}
+
+// LessonSections is a lesson's sections in the same shape as PostSections.
+func (s *Service) LessonSections(ctx context.Context, lessonID uint64) ([]map[string]any, error) {
+	q := store.New(s.db)
+	rows, err := q.LessonSectionsForReader(ctx, lessonID)
+	if err != nil {
+		return nil, err
+	}
+	sections := make([]readerRow, len(rows))
+	for i, r := range rows {
+		sections[i] = readerRow(r)
+	}
+	return s.forReaders(ctx, q, sections)
+}
+
+type readerRow store.PostSectionsForReaderRow
+
+func (s *Service) forReaders(ctx context.Context, q *store.Queries, rows []readerRow) ([]map[string]any, error) {
 	var ids []string
 	out := make([]map[string]any, 0, len(rows))
 	for _, r := range rows {

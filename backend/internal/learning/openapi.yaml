@@ -1,0 +1,445 @@
+# Learning module contract (F8 Phase 4): reading lessons, starting and completing them, and lesson
+# exercises. The rules are ARCHITECTURE §6.4 and D31; question payloads and responses by type are in
+# API_SPECIFICATION (Learning). Every route needs a session; a lesson a learner may not see is 404.
+openapi: 3.0.3
+info:
+  title: CyberCompass learning
+  version: "1"
+tags:
+  - name: learning
+paths:
+  /api/v1/lessons/{slug}:
+    get:
+      operationId: getLesson
+      tags: [learning]
+      security:
+        - sessionCookie: []
+      summary: Read a lesson
+      description: >
+        Sections, objectives, takeaways, resources, the course's prerequisites, the previous and next
+        lesson in reading order, my progress, the exercise summary (or null) and the labs that
+        practise the lesson.
+      parameters:
+        - $ref: "../../api/common.yaml#/components/parameters/PathSlug"
+      responses:
+        "200":
+          description: The lesson.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Lesson"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/lessons/{slug}/start:
+    post:
+      operationId: startLesson
+      tags: [learning]
+      security:
+        - sessionCookie: []
+      summary: Mark a lesson as started
+      description: Idempotent.
+      parameters:
+        - $ref: "../../api/common.yaml#/components/parameters/PathSlug"
+      responses:
+        "200":
+          description: My progress in the lesson.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LessonProgressEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/lessons/{slug}/complete:
+    post:
+      operationId: completeLesson
+      tags: [learning]
+      security:
+        - sessionCookie: []
+      summary: Mark a lesson as read to the end
+      description: >
+        `time_spent_seconds` is added to the lesson's study time, counted up to 4 hours per call. A
+        lesson with an exercise not yet passed is 422 (issue `exercise_required` on `exercise`).
+        The client refetches the course progress (E22).
+      parameters:
+        - $ref: "../../api/common.yaml#/components/parameters/PathSlug"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [time_spent_seconds]
+              properties:
+                time_spent_seconds:
+                  type: integer
+                  minimum: 0
+                  maximum: 86400
+      responses:
+        "200":
+          description: My progress in the lesson.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LessonProgressEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/lessons/{slug}/exercise:
+    get:
+      operationId: getExercise
+      tags: [learning]
+      security:
+        - sessionCookie: []
+      summary: The lesson's exercise, without its answers
+      description: 404 when the lesson has no exercise.
+      parameters:
+        - $ref: "../../api/common.yaml#/components/parameters/PathSlug"
+      responses:
+        "200":
+          description: The exercise.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Exercise"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/lessons/{slug}/exercise/attempts:
+    post:
+      operationId: submitExercise
+      tags: [learning]
+      security:
+        - sessionCookie: []
+      summary: Submit an exercise attempt
+      description: >
+        A question left out is unanswered and wrong. An answer to a question of another exercise,
+        a second answer to one question, or a response of the wrong shape is 422 and nothing is
+        written. A passing attempt completes the lesson (D31).
+      x-rate-limit: exercise-attempts
+      parameters:
+        - $ref: "../../api/common.yaml#/components/parameters/PathSlug"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [answers]
+              properties:
+                answers:
+                  type: array
+                  maxItems: 100
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [question_id]
+                    properties:
+                      question_id:
+                        type: integer
+                        minimum: 1
+                      response:
+                        type: object
+                        nullable: true
+                        additionalProperties: true
+                time_spent_seconds:
+                  type: integer
+                  minimum: 0
+                  maximum: 86400
+      responses:
+        "201":
+          description: The scored attempt.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/exercise-attempts/{id}:
+    get:
+      operationId: getExerciseAttempt
+      tags: [learning]
+      security:
+        - sessionCookie: []
+      summary: One of my exercise attempts
+      description: Anyone else's attempt is 404.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: The scored attempt.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+components:
+  schemas:
+    LessonLink:
+      type: object
+      additionalProperties: false
+      required: [slug, title]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+    ProgressStatus:
+      type: string
+      enum: [not_started, started, completed]
+    LessonProgress:
+      type: object
+      additionalProperties: false
+      required: [status, completed_at]
+      properties:
+        status:
+          $ref: "#/components/schemas/ProgressStatus"
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+    LessonProgressEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/LessonProgress"
+    Lesson:
+      type: object
+      additionalProperties: false
+      required: [slug, title, summary, estimated_minutes, objectives, key_takeaways, resources, course, chapter, prerequisites, sections, navigation, exercise, labs, progress]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        estimated_minutes:
+          type: integer
+        objectives:
+          type: array
+          items:
+            type: string
+        key_takeaways:
+          type: array
+          items:
+            type: string
+        resources:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        course:
+          $ref: "#/components/schemas/LessonCourse"
+        chapter:
+          $ref: "#/components/schemas/LessonChapter"
+        prerequisites:
+          type: array
+          items:
+            $ref: "#/components/schemas/LessonLink"
+        sections:
+          type: array
+          description: Block sections (shape in backend/contracts/blocks).
+          items:
+            type: object
+            additionalProperties: true
+        navigation:
+          $ref: "#/components/schemas/Navigation"
+        exercise:
+          allOf:
+            - $ref: "#/components/schemas/ExerciseSummary"
+          nullable: true
+        labs:
+          type: array
+          items:
+            $ref: "#/components/schemas/LessonLink"
+        progress:
+          $ref: "#/components/schemas/LessonProgress"
+    LessonCourse:
+      type: object
+      additionalProperties: false
+      required: [slug, title, domain]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        domain:
+          type: string
+    LessonChapter:
+      type: object
+      additionalProperties: false
+      required: [title, position]
+      properties:
+        title:
+          type: string
+        position:
+          type: integer
+    Navigation:
+      type: object
+      additionalProperties: false
+      required: [position, total, previous, next]
+      properties:
+        position:
+          type: integer
+        total:
+          type: integer
+        previous:
+          allOf:
+            - $ref: "#/components/schemas/LessonLink"
+          nullable: true
+        next:
+          allOf:
+            - $ref: "#/components/schemas/LessonLink"
+          nullable: true
+    ExerciseSummary:
+      type: object
+      additionalProperties: false
+      required: [question_count, pass_percent, passed]
+      properties:
+        question_count:
+          type: integer
+        pass_percent:
+          type: integer
+        passed:
+          type: boolean
+    SectionRef:
+      type: object
+      additionalProperties: false
+      required: [id, heading]
+      properties:
+        id:
+          type: string
+        heading:
+          type: string
+          nullable: true
+    QuestionType:
+      type: string
+      enum: [single_choice, multi_choice, true_false, fill_blank, matching, ordering, scenario]
+    Question:
+      type: object
+      additionalProperties: false
+      required: [id, position, type, prompt, payload, section]
+      properties:
+        id:
+          type: integer
+        position:
+          type: integer
+        type:
+          $ref: "#/components/schemas/QuestionType"
+        prompt:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+        section:
+          allOf:
+            - $ref: "#/components/schemas/SectionRef"
+          nullable: true
+    Exercise:
+      type: object
+      additionalProperties: false
+      required: [lesson, pass_percent, question_count, questions, passed, best_score, attempt_count]
+      properties:
+        lesson:
+          $ref: "#/components/schemas/LessonLink"
+        pass_percent:
+          type: integer
+        question_count:
+          type: integer
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Question"
+        passed:
+          type: boolean
+        best_score:
+          type: integer
+          nullable: true
+        attempt_count:
+          type: integer
+    ResultQuestion:
+      type: object
+      additionalProperties: false
+      required: [id, position, type, prompt, payload, section, response, is_correct, correct_answer, explanation]
+      properties:
+        id:
+          type: integer
+        position:
+          type: integer
+        type:
+          $ref: "#/components/schemas/QuestionType"
+        prompt:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+        section:
+          allOf:
+            - $ref: "#/components/schemas/SectionRef"
+          nullable: true
+        response:
+          type: object
+          nullable: true
+          additionalProperties: true
+        is_correct:
+          type: boolean
+        correct_answer:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: Null when the answer was right (D31).
+        explanation:
+          type: string
+    Result:
+      type: object
+      additionalProperties: false
+      required: [id, lesson, score, passed, pass_percent, correct, total, submitted_at, lesson_status, questions]
+      properties:
+        id:
+          type: integer
+        lesson:
+          $ref: "#/components/schemas/LessonLink"
+        score:
+          type: integer
+        passed:
+          type: boolean
+        pass_percent:
+          type: integer
+        correct:
+          type: integer
+        total:
+          type: integer
+        submitted_at:
+          type: string
+          format: date-time
+        lesson_status:
+          $ref: "#/components/schemas/ProgressStatus"
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ResultQuestion"
+    ResultEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/Result"

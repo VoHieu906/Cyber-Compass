@@ -403,3 +403,10 @@ func (s *Service) SetFavorite(ctx context.Context, userID uint64, slug string, f
 	}
 	return s.q.DeleteFavorite(ctx, store.DeleteFavoriteParams{UserID: userID, CourseID: c.ID})
 }
+
+// CompleteIfFinished stamps the learner's enrolment in the course as completed, once, when every
+// published lesson of it is completed. Learning calls it after each committed completion
+// (ARCHITECTURE §6.4); one statement, so two completions at once both see each other.
+func (s *Service) CompleteIfFinished(ctx context.Context, userID, courseID uint64) error {
+	return s.q.CompleteEnrollmentIfFinished(ctx, store.CompleteEnrollmentIfFinishedParams{UserID: userID, CourseID: courseID})
+}

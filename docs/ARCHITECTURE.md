@@ -185,6 +185,42 @@ Completion counts the required lessons of `required` topics only. The next lesso
 
 Lesson completion rule (D31, `Learning\Actions\RecordLessonProgress`): the learner marks the lesson complete at its end (the client reports time on page, capped at 4 hours per visit); a lesson with an exercise is completed instead by a passing attempt (score at or above `pass_percent`), in the same transaction as the attempt, and `POST /complete` returns 422 until then. Completions recorded before the exercise existed stay. Completing the last lesson of an enrolled course stamps `enrollments.completed_at` once.
 
+### 6.4 Lessons, exercises and learning activity (the rules, written down for F8 Phase 4)
+
+These rules complete D31 and D33; the Go tests in `internal/learning` and `internal/progress` are derived from them.
+
+**Who sees a lesson.** A learner sees a lesson that is published in a published course (the visibility rule of D19). Anything else is 404, for every lesson route.
+
+**Starting.** `POST /lessons/{slug}/start` creates the learner's progress row (`started`) the first time and changes nothing after. `LessonStarted` is raised whenever a learner's progress row for the lesson is created, whichever action creates it (starting, completing by reading, or an attempt), so every lesson a learner touches has exactly one `lesson_started` activity.
+
+**Completing by reading.** `POST /lessons/{slug}/complete` with `time_spent_seconds` (0 to 86,400; the server counts at most 4 hours, 14,400 seconds, per call):
+
+1. If the lesson has an exercise (an exercise with at least one active question) that the learner has not passed, and the lesson is not already completed, the answer is 422 with the issue `exercise_required` and nothing changes.
+2. Otherwise the counted seconds are added to the lesson's study time. The first completion sets `completed` and `completed_at`; a later one keeps them.
+3. After every completion is saved, an enrolment in the course without `completed_at` gets it when every published lesson of the course is completed; it is never changed afterwards. (A course finished only by lessons being unpublished is stamped at the learner's next completion in it.)
+4. `LessonCompleted` is raised with the counted seconds and whether this was the first completion.
+
+**An exercise attempt** (`POST /lessons/{slug}/exercise/attempts`):
+
+1. Shape first: an answer for a question not in the exercise, a second answer to the same question, or a response of the wrong shape for its type (API_SPECIFICATION, Learning) is 422 and nothing is written. A question left out, or answered with `null`, is unanswered.
+2. Grading is all or nothing per question (D31). Blanks are compared after lowercasing, trimming and turning every run of whitespace into one space; any of the accepted texts matches. A well-formed but incomplete response is an answer, graded wrong: an empty `options` list for `multi_choice` (a key always has at least one option), or `matching` with two left items on the same right item or a `null`.
+3. The score is the share of correct questions as a whole percent, **rounded half up** (2 of 3 is 67, 1 of 8 is 13). The attempt passes when the score is at least the exercise's `pass_percent`.
+4. Time counted is `time_spent_seconds` capped the same way (0 to 4 hours).
+5. A passing attempt completes the lesson in the same transaction, as in "Completing by reading" step 2 to 4, except that it adds no study time to the lesson and `LessonCompleted` carries 0 seconds: the attempt's time is counted once, on the attempt and its `exercise_submitted` activity. A failing attempt starts the lesson if it was not started.
+6. `ExerciseSubmitted` is raised with the attempt.
+7. The result reveals, for every question, whether it was correct and its explanation; a wrong one also shows the correct answer (for blanks, every accepted text) and its theory section. Nothing about the key is sent before an attempt is submitted.
+
+**Learning activity (D33).** The `progress` module turns the events into rows of `learning_activities`, after the action's transaction commits, so a rolled-back action leaves none:
+
+| Event | Activity type | Duration | Subject |
+|---|---|---|---|
+| `LessonStarted` | `lesson_started` | 0 | the lesson |
+| `LessonCompleted`, first completion | `lesson_completed` | the counted seconds | the lesson |
+| `LessonCompleted`, later completion | `study_session` | the counted seconds | the lesson |
+| `ExerciseSubmitted` | `exercise_submitted` | the attempt's seconds | the attempt |
+
+`occurred_at` is the moment of the event in UTC, to the second. The learner's local date of an activity is that moment in the profile's timezone (UTC when it is missing or not a known IANA name, legacy aliases such as `Asia/Saigon` included); weeks start on Monday. Streaks and weekly figures that read these rows arrive with Phase 6.
+
 ## 7. Labs architecture (D28)
 
 ```mermaid

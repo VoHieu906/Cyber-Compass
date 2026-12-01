@@ -296,5 +296,8 @@ type Uuid = openapi_types.UUID
 // Page defines model for Page.
 type Page = int
 
+// PathSlug defines model for PathSlug.
+type PathSlug = string
+
 // PerPage defines model for PerPage.
 type PerPage = int

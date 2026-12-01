@@ -1,4 +1,4 @@
-import type { CourseProgress, LessonStatus } from "@/features/catalog/types";
+import type { LessonStatus } from "@/features/catalog/types";
 
 export type CalloutTone = "info" | "tip" | "warning" | "recap" | "fun-fact";
 
@@ -87,5 +87,4 @@ export type Lesson = {
 export type CompleteLessonResult = {
   status: LessonStatus;
   completed_at: string | null;
-  course: CourseProgress;
 };

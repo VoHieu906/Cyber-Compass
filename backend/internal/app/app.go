@@ -16,6 +16,7 @@ import (
 	"cybercompass/internal/blog"
 	"cybercompass/internal/careers"
 	"cybercompass/internal/catalog"
+	"cybercompass/internal/learning"
 	"cybercompass/internal/platform/apispec"
 	pauth "cybercompass/internal/platform/auth"
 	"cybercompass/internal/platform/config"
@@ -77,6 +78,7 @@ func (a *App) Router() (http.Handler, error) {
 	careers.Mount(r, svc.Careers)
 	blog.Mount(r, svc.Blog)
 	search.Mount(r, svc.Search)
+	learning.Mount(r, svc.Learning)
 
 	if !a.Config.IsProduction() {
 		if a.Config.UploadsDisk == "public" {

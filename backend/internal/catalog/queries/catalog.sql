@@ -130,3 +130,12 @@ INSERT IGNORE INTO course_favorites (user_id, course_id, created_at) VALUES (?, 
 
 -- name: DeleteFavorite :exec
 DELETE FROM course_favorites WHERE user_id = ? AND course_id = ?;
+
+-- name: CompleteEnrollmentIfFinished :exec
+-- Stamped once, the first time every published lesson of the course is completed (§6.4).
+UPDATE enrollments e SET e.completed_at = NOW(), e.updated_at = NOW()
+WHERE e.user_id = sqlc.arg('user_id') AND e.course_id = sqlc.arg('course_id') AND e.completed_at IS NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM lessons l JOIN course_chapters ch ON ch.id = l.course_chapter_id
+    LEFT JOIN lesson_progress lp ON lp.lesson_id = l.id AND lp.user_id = sqlc.arg('user_id') AND lp.status = 'completed'
+    WHERE ch.course_id = sqlc.arg('course_id') AND l.status = 'published' AND lp.id IS NULL);

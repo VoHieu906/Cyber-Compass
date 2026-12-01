@@ -95,7 +95,7 @@ paths:
         Overview, objectives, skills, prerequisites, chapters with their published lessons, related
         courses and the course map (`graph`, null when the course has none). The same for everyone.
       parameters:
-        - $ref: "#/components/parameters/Slug"
+        - $ref: "../../api/common.yaml#/components/parameters/PathSlug"
       responses:
         "200":
           description: The course.
@@ -118,7 +118,7 @@ paths:
       security:
         - sessionCookie: []
       parameters:
-        - $ref: "#/components/parameters/Slug"
+        - $ref: "../../api/common.yaml#/components/parameters/PathSlug"
       responses:
         "200":
           description: Progress, with the status of each lesson and the next lesson to take.
@@ -137,7 +137,7 @@ paths:
       security:
         - sessionCookie: []
       parameters:
-        - $ref: "#/components/parameters/Slug"
+        - $ref: "../../api/common.yaml#/components/parameters/PathSlug"
       responses:
         "200":
           description: Already enrolled.
@@ -162,7 +162,7 @@ paths:
       security:
         - sessionCookie: []
       parameters:
-        - $ref: "#/components/parameters/Slug"
+        - $ref: "../../api/common.yaml#/components/parameters/PathSlug"
       responses:
         "200":
           description: Favourited.
@@ -180,7 +180,7 @@ paths:
       security:
         - sessionCookie: []
       parameters:
-        - $ref: "#/components/parameters/Slug"
+        - $ref: "../../api/common.yaml#/components/parameters/PathSlug"
       responses:
         "200":
           description: No longer a favourite.
@@ -191,14 +191,6 @@ paths:
         default:
           $ref: "../../api/common.yaml#/components/responses/Problem"
 components:
-  parameters:
-    Slug:
-      name: slug
-      in: path
-      required: true
-      schema:
-        type: string
-        maxLength: 191
   schemas:
     Domain:
       type: object

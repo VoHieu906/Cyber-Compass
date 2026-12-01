@@ -42,6 +42,8 @@ owners:
     - user_profiles
     - learning_goals
     - learning_goal_domains
+  progress:
+    - learning_activities
   catalog:
     - enrollments
     - course_favorites
@@ -59,6 +61,10 @@ reads:
   learning:
     lessons: exercises point at lessons by slug
     lesson_sections: every exercise question points at the section that teaches it
+    course_chapters: a lesson's chapter and its place in the course's reading order
+    courses: a lesson is visible only in a published course; the reader names its course
+    course_prerequisites: the lesson reader lists its course's prerequisites
+    domains: the lesson reader names its course's domain
   assessment:
     domains: questions belong to a domain
   profile:

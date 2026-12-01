@@ -12,6 +12,47 @@ import (
 	"strings"
 )
 
+const lessonSectionsForReader = `-- name: LessonSectionsForReader :many
+SELECT uuid, type, heading, payload, COALESCE(sources, CAST('null' AS JSON)) AS sources FROM lesson_sections WHERE lesson_id = ? ORDER BY position, id
+`
+
+type LessonSectionsForReaderRow struct {
+	Uuid    string
+	Type    string
+	Heading sql.NullString
+	Payload json.RawMessage
+	Sources json.RawMessage
+}
+
+func (q *Queries) LessonSectionsForReader(ctx context.Context, lessonID uint64) ([]LessonSectionsForReaderRow, error) {
+	rows, err := q.db.QueryContext(ctx, lessonSectionsForReader, lessonID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LessonSectionsForReaderRow
+	for rows.Next() {
+		var i LessonSectionsForReaderRow
+		if err := rows.Scan(
+			&i.Uuid,
+			&i.Type,
+			&i.Heading,
+			&i.Payload,
+			&i.Sources,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const mediaForReader = `-- name: MediaForReader :many
 SELECT uuid, path, alt, width, height FROM lesson_media WHERE uuid IN (/*SLICE:uuids*/?)
 `

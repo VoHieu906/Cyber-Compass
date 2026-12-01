@@ -166,9 +166,6 @@ type LessonRef struct {
 // LessonStatus defines model for LessonStatus.
 type LessonStatus string
 
-// Slug defines model for Slug.
-type Slug = string
-
 // ListCoursesParams defines parameters for ListCourses.
 type ListCoursesParams struct {
 	Q      *string `form:"q,omitempty" json:"q,omitempty"`
@@ -192,19 +189,19 @@ type ServerInterface interface {
 	ListCourses(w http.ResponseWriter, r *http.Request, params ListCoursesParams)
 	// GetCourse Course detail
 	// (GET /api/v1/courses/{slug})
-	GetCourse(w http.ResponseWriter, r *http.Request, slug Slug)
+	GetCourse(w http.ResponseWriter, r *http.Request, slug externalRef0.PathSlug)
 	// EnrollInCourse Enrol in a course
 	// (POST /api/v1/courses/{slug}/enroll)
-	EnrollInCourse(w http.ResponseWriter, r *http.Request, slug Slug)
+	EnrollInCourse(w http.ResponseWriter, r *http.Request, slug externalRef0.PathSlug)
 	// UnfavoriteCourse Remove a course from my favourites
 	// (DELETE /api/v1/courses/{slug}/favorite)
-	UnfavoriteCourse(w http.ResponseWriter, r *http.Request, slug Slug)
+	UnfavoriteCourse(w http.ResponseWriter, r *http.Request, slug externalRef0.PathSlug)
 	// FavoriteCourse Add a course to my favourites
 	// (POST /api/v1/courses/{slug}/favorite)
-	FavoriteCourse(w http.ResponseWriter, r *http.Request, slug Slug)
+	FavoriteCourse(w http.ResponseWriter, r *http.Request, slug externalRef0.PathSlug)
 	// GetCourseProgress My progress in a course
 	// (GET /api/v1/courses/{slug}/progress)
-	GetCourseProgress(w http.ResponseWriter, r *http.Request, slug Slug)
+	GetCourseProgress(w http.ResponseWriter, r *http.Request, slug externalRef0.PathSlug)
 	// ListDomains List knowledge domains
 	// (GET /api/v1/domains)
 	ListDomains(w http.ResponseWriter, r *http.Request)
@@ -221,31 +218,31 @@ func (_ Unimplemented) ListCourses(w http.ResponseWriter, r *http.Request, param
 
 // GetCourse Course detail
 // (GET /api/v1/courses/{slug})
-func (_ Unimplemented) GetCourse(w http.ResponseWriter, r *http.Request, slug Slug) {
+func (_ Unimplemented) GetCourse(w http.ResponseWriter, r *http.Request, slug externalRef0.PathSlug) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
 // EnrollInCourse Enrol in a course
 // (POST /api/v1/courses/{slug}/enroll)
-func (_ Unimplemented) EnrollInCourse(w http.ResponseWriter, r *http.Request, slug Slug) {
+func (_ Unimplemented) EnrollInCourse(w http.ResponseWriter, r *http.Request, slug externalRef0.PathSlug) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
 // UnfavoriteCourse Remove a course from my favourites
 // (DELETE /api/v1/courses/{slug}/favorite)
-func (_ Unimplemented) UnfavoriteCourse(w http.ResponseWriter, r *http.Request, slug Slug) {
+func (_ Unimplemented) UnfavoriteCourse(w http.ResponseWriter, r *http.Request, slug externalRef0.PathSlug) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
 // FavoriteCourse Add a course to my favourites
 // (POST /api/v1/courses/{slug}/favorite)
-func (_ Unimplemented) FavoriteCourse(w http.ResponseWriter, r *http.Request, slug Slug) {
+func (_ Unimplemented) FavoriteCourse(w http.ResponseWriter, r *http.Request, slug externalRef0.PathSlug) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
 // GetCourseProgress My progress in a course
 // (GET /api/v1/courses/{slug}/progress)
-func (_ Unimplemented) GetCourseProgress(w http.ResponseWriter, r *http.Request, slug Slug) {
+func (_ Unimplemented) GetCourseProgress(w http.ResponseWriter, r *http.Request, slug externalRef0.PathSlug) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -356,7 +353,7 @@ func (siw *ServerInterfaceWrapper) GetCourse(w http.ResponseWriter, r *http.Requ
 	_ = err
 
 	// ------------- Path parameter "slug" -------------
-	var slug Slug
+	var slug externalRef0.PathSlug
 
 	err = runtime.BindStyledParameterWithOptions("simple", "slug", chi.URLParam(r, "slug"), &slug, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
 	if err != nil {
@@ -382,7 +379,7 @@ func (siw *ServerInterfaceWrapper) EnrollInCourse(w http.ResponseWriter, r *http
 	_ = err
 
 	// ------------- Path parameter "slug" -------------
-	var slug Slug
+	var slug externalRef0.PathSlug
 
 	err = runtime.BindStyledParameterWithOptions("simple", "slug", chi.URLParam(r, "slug"), &slug, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
 	if err != nil {
@@ -408,7 +405,7 @@ func (siw *ServerInterfaceWrapper) UnfavoriteCourse(w http.ResponseWriter, r *ht
 	_ = err
 
 	// ------------- Path parameter "slug" -------------
-	var slug Slug
+	var slug externalRef0.PathSlug
 
 	err = runtime.BindStyledParameterWithOptions("simple", "slug", chi.URLParam(r, "slug"), &slug, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
 	if err != nil {
@@ -434,7 +431,7 @@ func (siw *ServerInterfaceWrapper) FavoriteCourse(w http.ResponseWriter, r *http
 	_ = err
 
 	// ------------- Path parameter "slug" -------------
-	var slug Slug
+	var slug externalRef0.PathSlug
 
 	err = runtime.BindStyledParameterWithOptions("simple", "slug", chi.URLParam(r, "slug"), &slug, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
 	if err != nil {
@@ -460,7 +457,7 @@ func (siw *ServerInterfaceWrapper) GetCourseProgress(w http.ResponseWriter, r *h
 	_ = err
 
 	// ------------- Path parameter "slug" -------------
-	var slug Slug
+	var slug externalRef0.PathSlug
 
 	err = runtime.BindStyledParameterWithOptions("simple", "slug", chi.URLParam(r, "slug"), &slug, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
 	if err != nil {
@@ -677,7 +674,7 @@ func (response ListCoursesdefaultApplicationProblemPlusJSONResponse) VisitListCo
 }
 
 type GetCourseRequestObject struct {
-	Slug Slug `json:"slug"`
+	Slug externalRef0.PathSlug `json:"slug"`
 }
 
 type GetCourseResponseObject interface {
@@ -719,7 +716,7 @@ func (response GetCoursedefaultApplicationProblemPlusJSONResponse) VisitGetCours
 }
 
 type EnrollInCourseRequestObject struct {
-	Slug Slug `json:"slug"`
+	Slug externalRef0.PathSlug `json:"slug"`
 }
 
 type EnrollInCourseResponseObject interface {
@@ -772,7 +769,7 @@ func (response EnrollInCoursedefaultApplicationProblemPlusJSONResponse) VisitEnr
 }
 
 type UnfavoriteCourseRequestObject struct {
-	Slug Slug `json:"slug"`
+	Slug externalRef0.PathSlug `json:"slug"`
 }
 
 type UnfavoriteCourseResponseObject interface {
@@ -811,7 +808,7 @@ func (response UnfavoriteCoursedefaultApplicationProblemPlusJSONResponse) VisitU
 }
 
 type FavoriteCourseRequestObject struct {
-	Slug Slug `json:"slug"`
+	Slug externalRef0.PathSlug `json:"slug"`
 }
 
 type FavoriteCourseResponseObject interface {
@@ -850,7 +847,7 @@ func (response FavoriteCoursedefaultApplicationProblemPlusJSONResponse) VisitFav
 }
 
 type GetCourseProgressRequestObject struct {
-	Slug Slug `json:"slug"`
+	Slug externalRef0.PathSlug `json:"slug"`
 }
 
 type GetCourseProgressResponseObject interface {
@@ -1022,7 +1019,7 @@ func (sh *strictHandler) ListCourses(w http.ResponseWriter, r *http.Request, par
 }
 
 // GetCourse operation middleware
-func (sh *strictHandler) GetCourse(w http.ResponseWriter, r *http.Request, slug Slug) {
+func (sh *strictHandler) GetCourse(w http.ResponseWriter, r *http.Request, slug externalRef0.PathSlug) {
 	var request GetCourseRequestObject
 
 	request.Slug = slug
@@ -1048,7 +1045,7 @@ func (sh *strictHandler) GetCourse(w http.ResponseWriter, r *http.Request, slug 
 }
 
 // EnrollInCourse operation middleware
-func (sh *strictHandler) EnrollInCourse(w http.ResponseWriter, r *http.Request, slug Slug) {
+func (sh *strictHandler) EnrollInCourse(w http.ResponseWriter, r *http.Request, slug externalRef0.PathSlug) {
 	var request EnrollInCourseRequestObject
 
 	request.Slug = slug
@@ -1074,7 +1071,7 @@ func (sh *strictHandler) EnrollInCourse(w http.ResponseWriter, r *http.Request, 
 }
 
 // UnfavoriteCourse operation middleware
-func (sh *strictHandler) UnfavoriteCourse(w http.ResponseWriter, r *http.Request, slug Slug) {
+func (sh *strictHandler) UnfavoriteCourse(w http.ResponseWriter, r *http.Request, slug externalRef0.PathSlug) {
 	var request UnfavoriteCourseRequestObject
 
 	request.Slug = slug
@@ -1100,7 +1097,7 @@ func (sh *strictHandler) UnfavoriteCourse(w http.ResponseWriter, r *http.Request
 }
 
 // FavoriteCourse operation middleware
-func (sh *strictHandler) FavoriteCourse(w http.ResponseWriter, r *http.Request, slug Slug) {
+func (sh *strictHandler) FavoriteCourse(w http.ResponseWriter, r *http.Request, slug externalRef0.PathSlug) {
 	var request FavoriteCourseRequestObject
 
 	request.Slug = slug
@@ -1126,7 +1123,7 @@ func (sh *strictHandler) FavoriteCourse(w http.ResponseWriter, r *http.Request, 
 }
 
 // GetCourseProgress operation middleware
-func (sh *strictHandler) GetCourseProgress(w http.ResponseWriter, r *http.Request, slug Slug) {
+func (sh *strictHandler) GetCourseProgress(w http.ResponseWriter, r *http.Request, slug externalRef0.PathSlug) {
 	var request GetCourseProgressRequestObject
 
 	request.Slug = slug

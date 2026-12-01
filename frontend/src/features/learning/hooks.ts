@@ -56,7 +56,8 @@ export function useCompleteLesson(lesson: Lesson) {
       queryClient.setQueryData<Lesson>(lessonKey(lesson.slug), (current) =>
         current ? { ...current, progress: { status: result.status, completed_at: result.completed_at } } : current,
       );
-      queryClient.setQueryData(catalogKeys.progress(lesson.course.slug), result.course);
+      // The course progress is refetched where it is shown (E22).
+      void queryClient.invalidateQueries({ queryKey: catalogKeys.progress(lesson.course.slug) });
       // Topic status on the roadmap and the knowledge map follows lesson progress.
       void queryClient.invalidateQueries({ queryKey: ["roadmap"] });
     },

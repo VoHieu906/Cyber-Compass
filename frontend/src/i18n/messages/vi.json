@@ -2412,6 +2412,7 @@
       "max_bytes": "Hãy dùng tối đa {max} byte. Văn bản ngắn hơn hoặc ít ký tự đặc biệt hơn sẽ giúp ích.",
       "invalid_credentials": "Thông tin đăng nhập không khớp với hồ sơ của chúng tôi.",
       "account_throttled": "Tài khoản này có quá nhiều lần đăng nhập sai. Hãy thử lại sau {seconds} giây, hoặc đặt lại mật khẩu để mở khóa ngay.",
+      "exercise_required": "Hãy vượt qua bài tập của bài học để hoàn thành bài học.",
       "throttled": "Quá nhiều lần đăng nhập. Hãy thử lại sau {seconds} giây.",
       "suspended": "Tài khoản này đã bị tạm khóa. Hãy liên hệ hỗ trợ nếu bạn cho rằng đây là nhầm lẫn.",
       "current_password": "Mật khẩu hiện tại không đúng.",

@@ -634,6 +634,7 @@ Each change lands in the phase named, together with its frontend change, so the 
 | E19 | Content packages | Report `errors` becomes `issues` `[{path, code, message}]` (at most 100) with `more_issues`; `warnings` unchanged | `ImportDialog` and `features/content-packages` read `issues` | 11 |
 | E20 | Admin | `PATCH /admin/users/{id}/role` and suspension rules: same codes as issues (`self_change`, `last_admin`, `already_suspended`) | Users view wording via codes | 9 |
 | E21 | Profile | `PUT /me/password` ends **every** session of the user, the current one included (J5), and answers 204 with the session cookie cleared | The password form signs the learner out and sends them to `/login` with a notice | 2a |
+| E22 | Learning | `POST /lessons/{slug}/complete` returns `{status, completed_at}` only; the course progress is no longer embedded (learning would need the catalog's progress builder through an interface for one field). The 422 for a lesson whose exercise is not passed is the issue `exercise_required` on `exercise` | `useCompleteLesson` invalidates the catalog progress query instead of writing `result.course` into it; `errors.issues.exercise_required` in en and vi (J.6 rule 6: a frontend change that makes the Go code simpler) | 4 |
 
 Every other path, method, status code and field name stays as it is today unless the generated contract reveals an inconsistency worth fixing. Each such change is then added to this table before it is made.
 
@@ -949,3 +950,12 @@ Binding from Phase 4 on; recorded in CLAUDE.md and backend/CLAUDE.md.
 6. **Frontend:** keep frontend logic changes minimal, but change the frontend when that makes the Go code shorter or simpler (simpler response shapes, fewer endpoints, pure presentation logic moved to the frontend). Each such change is listed in section E with its phase.
 
 **Phase 3 decisions (same review):** the per-account login limit stays at 30 failures an hour, and its error (`account_throttled`, worded in en and vi) tells the learner that resetting the password unlocks the account at once, with a link to `/forgot-password`; no differential check for lists, related courses or search; the admin views' `meta.page` rename is accepted; **`APP_ENV` fails safe**: no default, and an unset or unknown value (not local, testing, staging or production) stops every subcommand except `version` and `healthcheck`.
+
+### J.7 Phase 4 scope notes (2026-12-01)
+
+- **Rules first (J.6).** D31, D33 and API_SPECIFICATION already said most of it; ARCHITECTURE §6.4 now writes down what they left open: the 4-hour cap per call, the score rounded half up, blank normalisation, repeat completions as `study_session`, a failing attempt starting the lesson, the enrolment stamped once, the activity table (type, duration, subject) and the learner's local date. The Go tests (`questiontypes/grade_test.go`, `internal/app/learning_test.go`, `internal/progress`) are derived from that section.
+- **Events.** `platform/events.Bus` (in process, after commit, listener errors logged) with payloads in `internal/shared/events`; `app.listen` registers the `progress` listeners. Phase 6 adds milestones and notifications there.
+- **Simplified with the frontend (J.6 rule 6):** E22.
+- **Practice labs** on the lesson are an interface (`learning.PracticeLabs`) answered with none until the labs module returns in Phase 8.
+- **Not ported here:** `progress:backfill` (no history to fill on the fresh database; it returns with Phase 6 only if still needed) and the `Clock`'s users beyond the local date and Monday weeks (streaks and weekly figures, Phase 6).
+- **Playwright:** `lesson-exercise.spec.ts` (new) runs the exercise part of the learner journey, signed in straight to the lesson; the bell's `/notifications/unread-count` is a 404 until Phase 6, so that spec allows 404 console lines. `learner-journey.spec.ts` joins with Phases 5 and 6.

@@ -8,5 +8,8 @@ ORDER BY ch.position, ch.id, l.position, l.id;
 -- name: PostSectionsForReader :many
 SELECT uuid, type, heading, payload, COALESCE(sources, CAST('null' AS JSON)) AS sources FROM post_sections WHERE post_id = ? ORDER BY position, id;
 
+-- name: LessonSectionsForReader :many
+SELECT uuid, type, heading, payload, COALESCE(sources, CAST('null' AS JSON)) AS sources FROM lesson_sections WHERE lesson_id = ? ORDER BY position, id;
+
 -- name: MediaForReader :many
 SELECT uuid, path, alt, width, height FROM lesson_media WHERE uuid IN (sqlc.slice('uuids'));

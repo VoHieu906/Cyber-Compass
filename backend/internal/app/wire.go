@@ -9,9 +9,12 @@ import (
 	"cybercompass/internal/careers"
 	"cybercompass/internal/catalog"
 	"cybercompass/internal/content"
+	"cybercompass/internal/learning"
+	"cybercompass/internal/platform/events"
 	"cybercompass/internal/platform/ratelimit"
 	"cybercompass/internal/platform/storage"
 	"cybercompass/internal/profile"
+	"cybercompass/internal/progress"
 	"cybercompass/internal/search"
 )
 
@@ -19,14 +22,17 @@ import (
 // tests) builds the same way. This file is where modules meet: each module declares what it needs
 // in its deps.go, and the adapters below implement it over the module that provides it.
 type Services struct {
-	Auth    *auth.Service
-	Profile *profile.Service
-	Limits  *ratelimit.Limiters
-	Content *content.Service
-	Catalog *catalog.Service
-	Careers *careers.Service
-	Blog    *blog.Service
-	Search  *search.Service
+	Auth     *auth.Service
+	Profile  *profile.Service
+	Limits   *ratelimit.Limiters
+	Content  *content.Service
+	Catalog  *catalog.Service
+	Careers  *careers.Service
+	Blog     *blog.Service
+	Search   *search.Service
+	Learning *learning.Service
+	Progress *progress.Service
+	Events   *events.Bus
 }
 
 // Services wires the modules over the app's database.
@@ -45,15 +51,21 @@ func (a *App) Services() (*Services, error) {
 		return nil, err
 	}
 	cat := catalog.New(a.DB, cont)
+	bus := events.New(a.Logger)
+	prog := progress.New(a.DB)
+	listen(bus, prog)
 	return &Services{
-		Content: cont,
-		Catalog: cat,
-		Careers: careers.New(a.DB, &coursesForCareers{cat}),
-		Blog:    blog.New(a.DB, cont, disk),
-		Search:  search.New(a.DB),
-		Auth:    au,
-		Profile: prof,
-		Limits:  &ratelimit.Limiters{Memory: ratelimit.NewMemory(), Window: window, InternalToken: a.Config.InternalAPIToken},
+		Content:  cont,
+		Catalog:  cat,
+		Careers:  careers.New(a.DB, &coursesForCareers{cat}),
+		Blog:     blog.New(a.DB, cont, disk),
+		Search:   search.New(a.DB),
+		Learning: learning.New(a.DB, cont, cat, noLabsYet, bus),
+		Progress: prog,
+		Events:   bus,
+		Auth:     au,
+		Profile:  prof,
+		Limits:   &ratelimit.Limiters{Memory: ratelimit.NewMemory(), Window: window, InternalToken: a.Config.InternalAPIToken},
 	}, nil
 }
 
@@ -96,3 +108,14 @@ func (c *coursesForCareers) InDomains(ctx context.Context, ids []uint64) ([]care
 	}
 	return out, err
 }
+
+// listen registers every domain event listener (ARCHITECTURE D33): the one place where events
+// meet the modules that react to them. Phase 6 adds milestones and notifications here.
+func listen(bus *events.Bus, prog *progress.Service) {
+	events.On(bus, prog.LessonStarted)
+	events.On(bus, prog.LessonCompleted)
+	events.On(bus, prog.ExerciseSubmitted)
+}
+
+// noLabsYet stands in for the labs module until F8 Phase 8: no lesson has practice labs yet.
+func noLabsYet(context.Context, uint64) ([]learning.Lab, error) { return nil, nil }

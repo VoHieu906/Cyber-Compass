@@ -23,3 +23,6 @@ e2e/course-graph.spec.ts:117
 e2e/course-graph.spec.ts:179
 e2e/blog-reader.spec.ts
 e2e/sweep.spec.ts:98
+# Phase 4: lessons and exercises. The learner journey needs the assessment and roadmap (Phase 5) and
+# the dashboard (Phase 6); lesson-exercise.spec runs its exercise part, signed in to the lesson.
+e2e/lesson-exercise.spec.ts
