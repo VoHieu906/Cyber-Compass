@@ -47,6 +47,7 @@ var commands = map[string]command{
 	"openapi:bundle":               {"Bundle api/common.yaml and internal/*/openapi.yaml into api/openapi.json", bundle},
 	"content:import":               {"Import the content files (curriculum, posts, exercises, assessment)", contentImport},
 	"content:export":               {"Write a course (or --post) from the database back to its YAML content file", contentExport},
+	"content:check-labs":           {"Replay every lab's reference solutions and decoys through the engines", checkLabs},
 	"content:check-graphs":         {"Validate every course map and lesson architecture", checkGraphs},
 	"db:seed":                      {"Seed the database: the content files and the demo accounts", seed},
 	"cybercompass:make-admin":      {"Promote an existing account to admin (also lifts a suspension)", makeAdmin},
@@ -455,6 +456,19 @@ func contentExport(ctx context.Context, args []string) error {
 		fmt.Println("Chapters without published lessons (kept, the importer matches chapters by position): " + strings.Join(export.EmptyChapters, ", "))
 	}
 	return nil
+}
+
+func checkLabs(_ context.Context, args []string) error {
+	fset := flag.NewFlagSet("content:check-labs", flag.ExitOnError)
+	dir := fset.String("dir", "", "a content directory with labs/*.yaml (default: the embedded content)")
+	if err := fset.Parse(args); err != nil {
+		return err
+	}
+	var files fs.FS = contentfiles.FS
+	if *dir != "" {
+		files = os.DirFS(*dir)
+	}
+	return app.CheckLabs(files, os.Stdout)
 }
 
 func checkGraphs(ctx context.Context, args []string) error {

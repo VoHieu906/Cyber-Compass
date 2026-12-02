@@ -66,7 +66,7 @@ Phase 7 review of every phase, not only recent work: the API (Part B) and the we
 |---|---|---|
 | No process, file system, network or dynamic-code call in any engine (token scan) | Pass | `EngineSafetyTest` (4 tests, including one proving the scan catches a forbidden call) |
 | Shell metacharacters (`;`, `&&`, `\|\|`, `&`, redirects, backticks, `$()`, `${}`, `find -exec`) refused with a message | Pass | `LinuxShellEngineTest`; E2E `labs.spec.ts` |
-| ReDoS: `grep -E` length-capped and run under lowered PCRE limits with the JIT off | Pass | `LinuxShellEngineTest`: "runs -E patterns within the length and backtracking limits"; E2E answers in under 5 s |
+| ReDoS: `grep -E` length-capped (100 characters) and run on RE2, which is linear in the text (D88) | Pass | `internal/labs` tests: the invalid-pattern refusal and the length cap; the lab replay runs every solution |
 | Bounded work: command 500 characters, 5 pipe stages, output 64 KB, state 256 KB, request 8 KB | Pass | `LinuxShellEngineTest`, `LabTest`: "refuses an action once the stored state would pass its cap" |
 | 60 actions a minute per learner | Pass | `LabTest`: "limits actions per learner per minute" |
 | Stale state version answers 409 and changes nothing | Pass | `LabTest`; E2E second tab |
