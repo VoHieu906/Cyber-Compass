@@ -18,6 +18,15 @@
           "type": "integer"
         }
       },
+      "LabAttemptId": {
+        "in": "path",
+        "name": "id",
+        "required": true,
+        "schema": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
       "NotificationId": {
         "in": "path",
         "name": "id",
@@ -69,6 +78,37 @@
       }
     },
     "schemas": {
+      "ActionResult": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt": {
+            "$ref": "#/components/schemas/LabAttempt"
+          },
+          "checkpoints": {
+            "items": {
+              "$ref": "#/components/schemas/LabCheckpoint"
+            },
+            "type": "array"
+          },
+          "newly_passed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "output": {
+            "additionalProperties": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "output",
+          "newly_passed",
+          "checkpoints",
+          "attempt"
+        ],
+        "type": "object"
+      },
       "ActiveAssessment": {
         "additionalProperties": false,
         "properties": {
@@ -1320,6 +1360,336 @@
           "path",
           "code",
           "message"
+        ],
+        "type": "object"
+      },
+      "LabAttempt": {
+        "additionalProperties": false,
+        "properties": {
+          "completed_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "debrief": {
+            "additionalProperties": true,
+            "description": "The reasoning behind the answers, written when the attempt first completed and kept until it starts over (D80). Never during play.",
+            "nullable": true,
+            "type": "object"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "restarted": {
+            "description": "The scenario changed since the learner began, so the lab started over (D75).",
+            "type": "boolean"
+          },
+          "state": {
+            "additionalProperties": true,
+            "description": "The engine's view of the state (ARCHITECTURE §7).",
+            "type": "object"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "state",
+          "completed_at",
+          "restarted",
+          "debrief"
+        ],
+        "type": "object"
+      },
+      "LabCheckpoint": {
+        "additionalProperties": false,
+        "description": "A `conclusion` also carries its question, the options (in this attempt's own order, so the order the author wrote them in cannot tell the answer), `max_cited` and what can be cited now. Never `answer`, `answers`, `evidence` or `explanation`.\n",
+        "properties": {
+          "citable": {
+            "items": {
+              "$ref": "#/components/schemas/LabCitable"
+            },
+            "type": "array"
+          },
+          "hint": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "max_cited": {
+            "type": "integer"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/LabOption"
+            },
+            "type": "array"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "question": {
+            "type": "string"
+          },
+          "starts_true": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "kind",
+          "hint",
+          "passed",
+          "starts_true"
+        ],
+        "type": "object"
+      },
+      "LabCitable": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "type": "object"
+      },
+      "LabDetail": {
+        "additionalProperties": false,
+        "description": "The summary fields plus the briefing, the public scenario, the checkpoints and my attempt.",
+        "properties": {
+          "attempt": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabAttempt"
+              }
+            ],
+            "nullable": true
+          },
+          "briefing": {
+            "type": "string"
+          },
+          "checkpoints": {
+            "items": {
+              "$ref": "#/components/schemas/LabCheckpoint"
+            },
+            "type": "array"
+          },
+          "difficulty": {
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "type": "integer"
+          },
+          "domain": {
+            "$ref": "#/components/schemas/DomainRef"
+          },
+          "engine": {
+            "enum": [
+              "linux-shell",
+              "firewall-rules",
+              "http-inspector",
+              "evidence-review",
+              "incident-response"
+            ],
+            "type": "string"
+          },
+          "estimated_minutes": {
+            "type": "integer"
+          },
+          "lesson": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabLesson"
+              }
+            ],
+            "nullable": true
+          },
+          "progress": {
+            "$ref": "#/components/schemas/LabProgress"
+          },
+          "scenario": {
+            "additionalProperties": true,
+            "description": "Only what the learner may see (never answers, hidden test packets, routes or files).",
+            "type": "object"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "summary",
+          "engine",
+          "difficulty",
+          "estimated_minutes",
+          "domain",
+          "lesson",
+          "progress",
+          "briefing",
+          "scenario",
+          "checkpoints",
+          "attempt"
+        ],
+        "type": "object"
+      },
+      "LabDetailEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/LabDetail"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "LabLesson": {
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title"
+        ],
+        "type": "object"
+      },
+      "LabOption": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "LabProgress": {
+        "additionalProperties": false,
+        "description": "`passed` and `total` count tasks only; `holds` counts conditions already true at the start (to keep, not earn).",
+        "properties": {
+          "completed": {
+            "type": "boolean"
+          },
+          "holds": {
+            "type": "integer"
+          },
+          "passed": {
+            "type": "integer"
+          },
+          "started": {
+            "type": "boolean"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "started",
+          "completed",
+          "passed",
+          "total",
+          "holds"
+        ],
+        "type": "object"
+      },
+      "LabSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "difficulty": {
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "type": "integer"
+          },
+          "domain": {
+            "$ref": "#/components/schemas/DomainRef"
+          },
+          "engine": {
+            "enum": [
+              "linux-shell",
+              "firewall-rules",
+              "http-inspector",
+              "evidence-review",
+              "incident-response"
+            ],
+            "type": "string"
+          },
+          "estimated_minutes": {
+            "type": "integer"
+          },
+          "lesson": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabLesson"
+              }
+            ],
+            "nullable": true
+          },
+          "progress": {
+            "$ref": "#/components/schemas/LabProgress"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "summary",
+          "engine",
+          "difficulty",
+          "estimated_minutes",
+          "domain",
+          "lesson",
+          "progress"
         ],
         "type": "object"
       },
@@ -4545,6 +4915,306 @@
         ]
       }
     },
+    "/api/v1/lab-attempts/{id}/actions": {
+      "post": {
+        "description": "`version` is the attempt version the page last saw: 409 when another tab moved on, and nothing changes. 422 (issue `action_rejected` on `action`, its English text in `params.message`) for a malformed or out-of-bounds action, or an action over 8 KB, or when the stored state would grow past its cap. A command a real tool would refuse is output, not an error.\n",
+        "operationId": "actInLab",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LabAttemptId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "version": {
+                    "maximum": 4294967295,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version",
+                  "action"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ActionResult"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The action's output and my attempt after it."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Run one action on the server engine",
+        "tags": [
+          "labs"
+        ],
+        "x-rate-limit": "lab-actions"
+      }
+    },
+    "/api/v1/lab-attempts/{id}/notice-seen": {
+      "post": {
+        "description": "The notice shows once; it also goes at my next action or reset (D75).",
+        "operationId": "labNoticeSeen",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LabAttemptId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "restarted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "restarted"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Acknowledged."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "I have read that the lab started over",
+        "tags": [
+          "labs"
+        ]
+      }
+    },
+    "/api/v1/lab-attempts/{id}/reset": {
+      "post": {
+        "description": "Same version check as actions (409). Completion is kept.",
+        "operationId": "resetLab",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LabAttemptId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "maximum": 4294967295,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabDetailEnvelope"
+                }
+              }
+            },
+            "description": "The lab with my fresh attempt."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Start my attempt over",
+        "tags": [
+          "labs"
+        ]
+      }
+    },
+    "/api/v1/labs": {
+      "get": {
+        "operationId": "listLabs",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/LabSummary"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The labs."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Labs on offer, in order, with my progress",
+        "tags": [
+          "labs"
+        ]
+      }
+    },
+    "/api/v1/labs/{slug}": {
+      "get": {
+        "operationId": "getLab",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PathSlug"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabDetailEnvelope"
+                }
+              }
+            },
+            "description": "The lab."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "One lab: briefing, public scenario, checkpoints and my attempt",
+        "tags": [
+          "labs"
+        ]
+      }
+    },
+    "/api/v1/labs/{slug}/attempts": {
+      "post": {
+        "description": "201 the first time, then 200 (one attempt per learner and lab).",
+        "operationId": "startLab",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PathSlug"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabDetailEnvelope"
+                }
+              }
+            },
+            "description": "My existing attempt."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabDetailEnvelope"
+                }
+              }
+            },
+            "description": "A new attempt."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Start the lab, or return my existing attempt",
+        "tags": [
+          "labs"
+        ]
+      }
+    },
     "/api/v1/learning-path": {
       "get": {
         "description": "`data` is null before the first one.",
@@ -5862,6 +6532,9 @@
     },
     {
       "name": "catalog"
+    },
+    {
+      "name": "labs"
     },
     {
       "name": "learning"

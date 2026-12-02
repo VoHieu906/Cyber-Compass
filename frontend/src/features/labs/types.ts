@@ -3,36 +3,19 @@
  * only what the learner may see; answers, hidden packets and routes stay on the server.
  */
 
+import type { components } from "@/lib/api/schema";
+
+type Schemas = components["schemas"];
+
 export type Engine = "linux-shell" | "firewall-rules" | "http-inspector" | "evidence-review" | "incident-response";
 
 /** `passed` and `total` count tasks only; `holds` counts conditions already true at the start (to keep, not earn). */
-export type LabProgress = { started: boolean; completed: boolean; passed: number; total: number; holds: number };
+export type LabProgress = Schemas["LabProgress"];
 
-export type LabSummary = {
-  slug: string;
-  title: string;
-  summary: string;
-  engine: Engine;
-  difficulty: 1 | 2 | 3;
-  estimated_minutes: number;
-  domain: { slug: string; name: string };
-  lesson: { slug: string; title: string } | null;
-  progress: LabProgress;
-};
+export type LabSummary = Schemas["LabSummary"];
 
 /** A `conclusion` checkpoint also carries its question, the options (already in this attempt's own order) and what can be cited now. */
-export type Checkpoint = {
-  id: string;
-  title: string;
-  kind: string;
-  hint: string | null;
-  passed: boolean;
-  starts_true: boolean;
-  question?: string;
-  options?: { id: string; text: string }[];
-  max_cited?: number;
-  citable?: { id: string; label: string }[];
-};
+export type Checkpoint = Schemas["LabCheckpoint"];
 
 export type ShellEntry = { command: string; output: string; error: boolean };
 export type ShellScenario = { hostname: string; user: string; commands: string[] };
@@ -91,20 +74,11 @@ export type Debrief = {
   conclusions: { checkpoint: string; title: string; explanation: string | null; tries: number | null }[];
 };
 
-export type LabAttempt<S = unknown> = {
-  id: number;
-  version: number;
-  state: S;
-  completed_at: string | null;
-  /** The scenario changed since the learner began, so the lab started over (D75). */
-  restarted: boolean;
-  debrief: Debrief | null;
-};
+/** The state is the engine's view of it (ARCHITECTURE §7); the contract leaves it open, each console knows its own. */
+export type LabAttempt<S = unknown> = Omit<Schemas["LabAttempt"], "state" | "debrief"> & { state: S; debrief: Debrief | null };
 
-export type LabDetail = LabSummary & {
-  briefing: string;
+export type LabDetail = Omit<Schemas["LabDetail"], "scenario" | "attempt"> & {
   scenario: ShellScenario | FirewallScenario | HttpScenario | EvidenceScenario | IncidentScenario;
-  checkpoints: Checkpoint[];
   attempt: LabAttempt | null;
 };
 

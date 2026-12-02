@@ -79,6 +79,14 @@ sql:
         out: internal/search/store
   - engine: mysql
     schema: migrations
+    queries: internal/labs/queries
+    gen:
+      go:
+        package: store
+        omit_unused_structs: true
+        out: internal/labs/store
+  - engine: mysql
+    schema: migrations
     queries: internal/notifications/queries
     gen:
       go:

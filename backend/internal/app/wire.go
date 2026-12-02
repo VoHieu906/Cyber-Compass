@@ -10,6 +10,7 @@ import (
 	"cybercompass/internal/careers"
 	"cybercompass/internal/catalog"
 	"cybercompass/internal/content"
+	"cybercompass/internal/labs"
 	"cybercompass/internal/learning"
 	"cybercompass/internal/notifications"
 	"cybercompass/internal/platform/events"
@@ -38,6 +39,7 @@ type Services struct {
 	Roadmap       *roadmap.Service
 	Progress      *progress.Service
 	Notifications *notifications.Service
+	Labs          *labs.Service
 	Events        *events.Bus
 }
 
@@ -59,6 +61,7 @@ func (a *App) Services() (*Services, error) {
 	cat := catalog.New(a.DB, cont)
 	bus := events.New(a.Logger)
 	assess := assessment.New(a.DB, prof, bus)
+	labSvc := labs.New(a.DB, labs.Default(), bus)
 	road := roadmap.New(a.DB, &scoresForRoadmap{assess})
 	streaks := &streaksForNotifications{}
 	notif := notifications.New(a.DB, a.Config.FrontendURL, streaks)
@@ -71,11 +74,12 @@ func (a *App) Services() (*Services, error) {
 		Careers:       careers.New(a.DB, &coursesForCareers{cat}),
 		Blog:          blog.New(a.DB, cont, disk),
 		Search:        search.New(a.DB),
-		Learning:      learning.New(a.DB, cont, cat, noLabsYet, bus),
+		Learning:      learning.New(a.DB, cont, cat, practiceLabs(labSvc), bus),
 		Assessment:    assess,
 		Roadmap:       road,
 		Progress:      prog,
 		Notifications: notif,
+		Labs:          labSvc,
 		Events:        bus,
 		Auth:          au,
 		Profile:       prof,
@@ -131,6 +135,7 @@ func listen(bus *events.Bus, prog *progress.Service, notif *notifications.Servic
 	events.On(bus, prog.LessonCompleted)
 	events.On(bus, prog.ExerciseSubmitted)
 	events.On(bus, prog.AssessmentSubmitted)
+	events.On(bus, prog.LabCompleted)
 	events.On(bus, notif.LessonCompleted)
 	events.On(bus, notif.AssessmentSubmitted)
 	events.On(bus, notif.MilestoneReached)
@@ -176,8 +181,17 @@ func (s *streaksForNotifications) CurrentStreak(ctx context.Context, userID uint
 	return st.Current, err
 }
 
-// noLabsYet stands in for the labs module until F8 Phase 8: no lesson has practice labs yet.
-func noLabsYet(context.Context, uint64) ([]learning.Lab, error) { return nil, nil }
+// practiceLabs implements learning.PracticeLabs over the labs module: the offered labs of a lesson.
+func practiceLabs(svc *labs.Service) learning.PracticeLabs {
+	return func(ctx context.Context, lessonID uint64) ([]learning.Lab, error) {
+		found, err := svc.ForLesson(ctx, lessonID)
+		out := make([]learning.Lab, len(found))
+		for i, f := range found {
+			out[i] = learning.Lab(f)
+		}
+		return out, err
+	}
+}
 
 // scoresForRoadmap implements roadmap.Scores over the assessment module: the learner's latest
 // submitted attempt and its domain scores.

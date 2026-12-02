@@ -35,7 +35,7 @@ func (Engine) Key() string { return "http-inspector" }
 
 // Description implements engine.Engine.
 func (Engine) Description() string {
-	return "A simulated web application. The learner reads recorded exchanges and sends their own requests, answered from the scenario's routes (never the network). Tasks are `request` (a route answered with success) or typed answers. Good for sessions, cookies, headers and access control flaws.\n\nActions a solution or decoy sends:\n- `{\"type\": \"send\", \"request\": {\"method\": \"GET\", \"path\": \"/api/orders/1002\", \"cookies\": {\"session\": \"value\"}}}` (`headers` and `body` optional).\n- `{\"type\": \"answer\", \"checkpoint\": \"id\", \"value\": \"text\"}` answers an `answer` checkpoint.\n- `{\"type\": \"conclude\", \"checkpoint\": \"id\", \"option\": \"option-id\", \"cited\": [\"evidence-id\"]}` answers a `conclusion` checkpoint."
+	return "A simulated web application. The learner reads recorded exchanges and sends their own requests, answered from the scenario's routes (never the network). Tasks are `request` (a route answered with success) or typed answers. Good for sessions, cookies, headers and access control flaws. Each method and path has exactly one route (the validator refuses two), so a route that needs a cookie answers 401 without it and a lab cannot offer two variants of one path.\n\nActions a solution or decoy sends:\n- `{\"type\": \"send\", \"request\": {\"method\": \"GET\", \"path\": \"/api/orders/1002\", \"cookies\": {\"session\": \"value\"}}}` (`headers` and `body` optional).\n- `{\"type\": \"answer\", \"checkpoint\": \"id\", \"value\": \"text\"}` answers an `answer` checkpoint.\n- `{\"type\": \"conclude\", \"checkpoint\": \"id\", \"option\": \"option-id\", \"cited\": [\"evidence-id\"]}` answers a `conclusion` checkpoint."
 }
 
 // CheckpointKinds implements engine.Engine.
@@ -51,6 +51,17 @@ func (Engine) ValidateScenario(sc engine.Obj) map[string][]string {
 			errs.Add(engine.Path("routes", i, "id"), "duplicate route id")
 		}
 		ids = append(ids, id)
+	}
+	// Two routes with one method and path would leave the second unreachable (the first match
+	// answers), so the lab is ambiguous: refuse it, at the later route.
+	seen := map[string]bool{}
+	for i, r := range engine.Items(sc, "routes") {
+		route := engine.AsMap(r)
+		key := engine.Str(route, "method") + " " + engine.Str(route, "path")
+		if seen[key] {
+			errs.Add(engine.Path("routes", i, "path"), fmt.Sprintf("another route already answers %s; give each method and path one route", key))
+		}
+		seen[key] = true
 	}
 	for i, c := range engine.Items(sc, "checkpoints") {
 		cp := engine.AsMap(c)

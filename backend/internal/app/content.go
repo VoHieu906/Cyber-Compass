@@ -11,6 +11,7 @@ import (
 
 	"cybercompass/internal/assessment"
 	"cybercompass/internal/content"
+	"cybercompass/internal/labs"
 	"cybercompass/internal/learning"
 	"cybercompass/internal/platform/config"
 )
@@ -70,6 +71,28 @@ func (a *App) ImportContent(ctx context.Context, fsys fs.FS, force bool, w io.Wr
 	if len(bank.Archived) > 0 {
 		fmt.Fprintln(w, "Archived (no longer in the assessment file): "+strings.Join(bank.Archived, ", "))
 	}
+
+	labReport, err := labs.NewLoader(a.DB).Load(ctx, fsys, force)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(w, "Labs: %d written.\n", labReport.Labs)
+	if len(labReport.Skipped) > 0 {
+		fmt.Fprintln(w, "Skipped (edited in the admin; use content:import --force to overwrite): "+strings.Join(labReport.Skipped, ", "))
+	}
+	if len(labReport.Archived) > 0 {
+		fmt.Fprintln(w, "Archived (no longer in the lab files): "+strings.Join(labReport.Archived, ", "))
+	}
+	return nil
+}
+
+// ImportLabs loads only the lab files (content:import-labs).
+func (a *App) ImportLabs(ctx context.Context, fsys fs.FS, force bool, w io.Writer) error {
+	r, err := labs.NewLoader(a.DB).Load(ctx, fsys, force)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(w, "Labs: %d written, %d skipped, %d archived.\n", r.Labs, len(r.Skipped), len(r.Archived))
 	return nil
 }
 

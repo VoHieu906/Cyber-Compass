@@ -320,3 +320,19 @@ func TestATypedAnswerIsComparedLikeABlankAndAConclusionNeedsItsEvidence(t *testi
 		}
 	}
 }
+
+func TestTwoRoutesWithOneMethodAndPathAreRefusedAtTheLaterOne(t *testing.T) {
+	var starter map[string]any
+	fixture(t, "http-inspector/starter.json", &starter)
+	def := FromContent(starter)
+	def.Engine = "http-inspector"
+	routes := engine.Items(def.Scenario, "routes")
+	dup := engine.Clone(engine.AsMap(routes[0]))
+	dup["id"] = "duplicate-route"
+	def.Scenario["routes"] = append(routes, dup)
+	report := NewValidator(Default()).Check(def, false)
+	path := engine.Path("scenario.routes", len(routes), "path")
+	if len(report.Errors[path]) != 1 || !strings.Contains(report.Errors[path][0], "another route already answers") {
+		t.Fatalf("%v", report.Messages())
+	}
+}

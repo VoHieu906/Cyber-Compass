@@ -99,7 +99,7 @@ The engines on this platform, generated from its registry. A scenario must match
 
 ### `linux-shell`
 
-A Linux command line over a virtual file system. The learner reads files and logs with `ls`, `cd`, `cat`, `grep`, `head`, `tail`, `wc`, `sort`, `uniq`, `cut`, `find` and simple pipes; nothing runs for real. Good for log analysis and file investigation. Tasks are `read` (a file was opened) or typed answers.
+A Linux command line over a virtual file system. The learner reads files and logs with `ls`, `cd`, `cat`, `grep`, `head`, `tail`, `wc`, `sort`, `uniq`, `cut`, `find` and simple pipes; nothing runs for real. Good for log analysis and file investigation. Tasks are `read` (a file was opened) or typed answers. A `read` task is met when the learner has named the file to `cat`, `head`, `tail`, `grep`, `wc`, `sort`, `uniq` or `cut` (or piped from one of those): the file counts as read even when the command then shows nothing of it (`head -n 0 file`) or fails on another file (`cat file missing` marks `file`). `ls` and `find` read nothing.
 
 Actions a solution or decoy sends:
 - `{"type": "command", "command": "cat notes.txt"}` runs one command (at most 500 characters, at most 5 pipe stages).
@@ -814,7 +814,7 @@ Starter (`scenario` and `solutions`):
 
 ### `http-inspector`
 
-A simulated web application. The learner reads recorded exchanges and sends their own requests, answered from the scenario's routes (never the network). Tasks are `request` (a route answered with success) or typed answers. Good for sessions, cookies, headers and access control flaws.
+A simulated web application. The learner reads recorded exchanges and sends their own requests, answered from the scenario's routes (never the network). Tasks are `request` (a route answered with success) or typed answers. Good for sessions, cookies, headers and access control flaws. Each method and path has exactly one route (the validator refuses two), so a route that needs a cookie answers 401 without it and a lab cannot offer two variants of one path.
 
 Actions a solution or decoy sends:
 - `{"type": "send", "request": {"method": "GET", "path": "/api/orders/1002", "cookies": {"session": "value"}}}` (`headers` and `body` optional).
@@ -1734,7 +1734,7 @@ Starter (`scenario` and `solutions`):
 
 ### `incident-response`
 
-A technical incident as a state machine. Visible variables (host isolated, evidence preserved, attacker access, services up) change as the learner takes technical actions; each action shows its effect and the attacker's next move. Tasks are `outcome` checkpoints on the state, so several orders can pass, and a choice that makes a task impossible is a dead end the learner is told about. Good for containment, evidence handling and recovery.
+A technical incident as a state machine. Visible variables (host isolated, evidence preserved, attacker access, services up) change as the learner takes technical actions; each action shows its effect and the attacker's next move. Tasks are `outcome` checkpoints on the state, so several orders can pass, and a choice that makes a task impossible is a dead end the learner is told about. Good for containment, evidence handling and recovery. A run allows at most 60 choices, and the validator refuses an incident whose shortest way to finish is longer.
 
 Actions a solution or decoy sends:
 - `{"type": "choose", "choice": "isolate-port"}` takes a choice that is open in the current state.

@@ -29,6 +29,12 @@ type ExerciseSubmitted struct {
 	At                          time.Time
 }
 
+// LabCompleted: a learner completed a lab for the first time (never again after a restart).
+type LabCompleted struct {
+	UserID, LabID, AttemptID uint64
+	At                       time.Time
+}
+
 // AssessmentSubmitted: a learner submitted an assessment attempt.
 type AssessmentSubmitted struct {
 	UserID, AttemptID uint64

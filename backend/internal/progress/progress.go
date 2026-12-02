@@ -97,6 +97,14 @@ func WeekStart(at time.Time, zone string) string {
 	return local.AddDate(0, 0, -back).Format(time.DateOnly)
 }
 
+// LabCompleted records `lab_completed` (no duration: lab time is not measured, D33).
+func (s *Service) LabCompleted(ctx context.Context, e events.LabCompleted) error {
+	if err := s.record(ctx, e.UserID, store.LearningActivitiesTypeLabCompleted, SubjectLab, e.LabID, 0, e.At); err != nil {
+		return err
+	}
+	return s.streakMilestone(ctx, e.UserID)
+}
+
 // AssessmentSubmitted records `assessment_submitted` (no duration).
 func (s *Service) AssessmentSubmitted(ctx context.Context, e events.AssessmentSubmitted) error {
 	if err := s.record(ctx, e.UserID, store.LearningActivitiesTypeAssessmentSubmitted, SubjectAssessmentAttempt, e.AttemptID, 0, e.At); err != nil {

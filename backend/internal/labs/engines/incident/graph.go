@@ -149,6 +149,8 @@ type row struct {
 	ends     bool
 	complete bool
 	reach    []string
+	depth    int  // fewest choices from the start to this state
+	finished bool // every outcome holds here itself, with no further choice
 }
 
 // table is the walk of a scenario: its states in discovery order.
@@ -207,7 +209,7 @@ func build(s scenario) *table {
 					t.truncated = true
 					continue
 				}
-				t.states[next] = &row{node: c.Next, vars: vars, succ: map[string]string{}}
+				t.states[next] = &row{node: c.Next, vars: vars, succ: map[string]string{}, depth: r.depth + 1}
 				t.order = append(t.order, next)
 			}
 			r.succ[c.ID] = next
@@ -226,6 +228,7 @@ func build(s scenario) *table {
 			}
 		}
 		r.complete = all
+		r.finished = all
 	}
 	for changed := true; changed; {
 		changed = false
@@ -270,4 +273,16 @@ func maps2(base, overrides map[string]string) map[string]string {
 		out[k] = v
 	}
 	return out
+}
+
+// shortest is the fewest choices that finish the incident (every outcome true at once), or -1 when
+// none does. The walk is breadth first, so a state's depth is its shortest way from the start.
+func (t *table) shortest() int {
+	best := -1
+	for _, r := range t.states {
+		if r.finished && (best < 0 || r.depth < best) {
+			best = r.depth
+		}
+	}
+	return best
 }

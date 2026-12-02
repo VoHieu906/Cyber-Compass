@@ -32,10 +32,15 @@ e2e/lesson-exercise.spec.ts
 # routes in sweep.spec that need a roadmap join with Phase 6 (the dashboard).
 e2e/assessment-roadmap.spec.ts
 # Phase 6: the dashboard, the bell, progress and notifications. The whole learner journey runs, and the
-# learner tests of auth, search and course-graph that waited for the dashboard. sweep.spec's learning routes
-# need labs (Phase 8), its admin routes Phase 9, and performance.spec both: they join then.
+# learner tests of auth, search and course-graph that waited for the dashboard. sweep.spec's admin routes
+# need Phase 9 and performance.spec writes a post through the admin API (Phase 10): they join then.
 e2e/learner-journey.spec.ts
 e2e/auth.spec.ts
 e2e/search.spec.ts
 e2e/course-graph.spec.ts
+e2e/sweep.spec.ts:152
 e2e/sweep.spec.ts:197
+# Phase 8: the learner side of labs against the Go API (the lab admin specs join with Phase 11).
+e2e/labs.spec.ts
+e2e/evidence-lab.spec.ts
+e2e/incident-lab.spec.ts

@@ -50,6 +50,11 @@ owners:
   catalog:
     - enrollments
     - course_favorites
+  labs:
+    - labs
+    - lab_attempts
+    - lab_drafts
+    - lab_revisions
   notifications:
     - notifications
     - notification_preferences
@@ -154,3 +159,8 @@ reads:
     learning_path_nodes: the roadmap's topics
     topic_lessons: the topics a lesson belongs to
     topics: the topic named as the reason for a recommendation
+  labs:
+    domains: a lab belongs to a domain
+    lessons: a lab may practise a lesson, linked only when learners can see it
+    course_chapters: a lesson belongs to a course through its chapter
+    courses: a lesson is visible only in a published course

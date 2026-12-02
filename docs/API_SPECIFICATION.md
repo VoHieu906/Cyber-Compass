@@ -232,15 +232,18 @@ Topic status uses the same rule as the roadmap (`TopicStatus`, ARCHITECTURE §6.
 
 `score` and `band` are null before the first submitted assessment.
 
-### Labs (✅ Phase 5 Part D, ARCHITECTURE §7, D28)
+### Labs (✅ Go since F8 Phase 8; ARCHITECTURE §7, D28)
 
 | | Method | Path |
 |---|---|---|
-| 🔒 | GET | `/labs`: labs on offer, in order: slug, title, summary, engine, difficulty, estimated_minutes, domain, lesson (only if learners can see it), `progress` {started, completed, passed, total} |
-| 🔒 | GET | `/labs/{slug}`: the summary plus `briefing` (markdown), `scenario` (only what the learner may see: never answers, hidden test packets, routes or files), `checkpoints` [{id, title, kind, hint, passed}] and `attempt` {id, version, state, completed_at} or null. 404 for an archived lab. |
+| 🔒 | GET | `/labs`: labs on offer, in order: slug, title, summary, engine, difficulty, estimated_minutes, domain, lesson (only if learners can see it), `progress` {started, completed, passed, total, holds} (`passed` and `total` count tasks only; `holds` counts conditions already true at the start) |
+| 🔒 | GET | `/labs/{slug}`: the summary plus `briefing` (markdown), `scenario` (only what the learner may see: never answers, hidden test packets, routes or files), `checkpoints` [{id, title, kind, hint, passed, starts_true}, a `conclusion` also with `question`, `options` (in the attempt's own order), `max_cited`, `citable`] and `attempt` {id, version, state, completed_at, restarted, debrief} or null (`debrief` only once the attempt has completed). 404 for an archived lab. |
 | 🔒 | POST | `/labs/{slug}/attempts`: start, 201 the first time, then 200 with my existing attempt (one per learner and lab). |
-| 🔒 | POST | `/lab-attempts/{id}/actions` `{version, action}` (`throttle:lab-actions`, 60 per minute; action at most 8 KB): runs one action on the server engine and returns `{output, newly_passed, checkpoints, attempt}`. 409 when `version` is not the attempt's current version (another tab moved on; nothing changes). 422 (`errors.action`) for a malformed action or when the stored state would pass 256 KB. Someone else's attempt is 404. |
+| 🔒 | POST | `/lab-attempts/{id}/actions` `{version, action}` (`throttle:lab-actions`, 60 per minute; action at most 8 KB): runs one action on the server engine and returns `{output, newly_passed, checkpoints, attempt}`. 409 when `version` is not the attempt's current version (another tab moved on; nothing changes). 422 (issue `action_rejected` on `action`) for a malformed action or when the stored state would pass 256 KB. Someone else's attempt is 404. |
 | 🔒 | POST | `/lab-attempts/{id}/reset` `{version}`: starts the attempt over (same version check); completion is kept. |
+| 🔒 | POST | `/lab-attempts/{id}/notice-seen`: the learner has read that the lab started over (D75); `{data: {restarted: false}}` (plan E17). |
+
+Errors: a stale `version` is 409 (issue `lab_changed` on `version`); a refused action is 422 with the issue `action_rejected` on `action`, its English text in `params.message` (engine messages are not translated); an action over 8 KB is the same 422. Another learner's attempt, an archived lab and an unknown id are 404.
 
 Actions by engine (each engine validates its own; a refused shell command is output, not an error):
 

@@ -1,0 +1,344 @@
+# Labs module contract, the learner side (F8 Phase 8): the labs on offer, my attempt at each and
+# the actions I take in it. The rules are ARCHITECTURE §7, §7.1 and D73 to D81. What a learner may
+# see of a scenario is only what the engine's PublicScenario says; a checkpoint's answers, hidden
+# packets, routes and explanations never appear before completion. Another learner's attempt, or one
+# on an archived lab, is 404.
+openapi: 3.0.3
+info:
+  title: CyberCompass labs
+  version: "1"
+tags:
+  - name: labs
+paths:
+  /api/v1/labs:
+    get:
+      operationId: listLabs
+      tags: [labs]
+      summary: Labs on offer, in order, with my progress
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The labs.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/LabSummary"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/labs/{slug}:
+    get:
+      operationId: getLab
+      tags: [labs]
+      summary: "One lab: briefing, public scenario, checkpoints and my attempt"
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "../../api/common.yaml#/components/parameters/PathSlug"
+      responses:
+        "200":
+          description: The lab.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabDetailEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/labs/{slug}/attempts:
+    post:
+      operationId: startLab
+      tags: [labs]
+      summary: Start the lab, or return my existing attempt
+      description: 201 the first time, then 200 (one attempt per learner and lab).
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "../../api/common.yaml#/components/parameters/PathSlug"
+      responses:
+        "200":
+          description: My existing attempt.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabDetailEnvelope"
+        "201":
+          description: A new attempt.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabDetailEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/lab-attempts/{id}/actions:
+    post:
+      operationId: actInLab
+      tags: [labs]
+      summary: Run one action on the server engine
+      description: >
+        `version` is the attempt version the page last saw: 409 when another tab moved on, and
+        nothing changes. 422 (issue `action_rejected` on `action`, its English text in `params.message`)
+        for a malformed or out-of-bounds action, or an action over 8 KB, or when the stored state would
+        grow past its cap. A command a real tool would refuse is output, not an error.
+      x-rate-limit: lab-actions
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/LabAttemptId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, action]
+              properties:
+                version: { type: integer, minimum: 0, maximum: 4294967295 }
+                action:
+                  type: object
+                  additionalProperties: true
+      responses:
+        "200":
+          description: The action's output and my attempt after it.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ActionResult"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/lab-attempts/{id}/notice-seen:
+    post:
+      operationId: labNoticeSeen
+      tags: [labs]
+      summary: I have read that the lab started over
+      description: The notice shows once; it also goes at my next action or reset (D75).
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/LabAttemptId"
+      responses:
+        "200":
+          description: Acknowledged.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [restarted]
+                    properties:
+                      restarted: { type: boolean }
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/lab-attempts/{id}/reset:
+    post:
+      operationId: resetLab
+      tags: [labs]
+      summary: Start my attempt over
+      description: Same version check as actions (409). Completion is kept.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/LabAttemptId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version]
+              properties:
+                version: { type: integer, minimum: 0, maximum: 4294967295 }
+      responses:
+        "200":
+          description: The lab with my fresh attempt.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabDetailEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+components:
+  parameters:
+    LabAttemptId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+  schemas:
+    LabProgress:
+      description: "`passed` and `total` count tasks only; `holds` counts conditions already true at the start (to keep, not earn)."
+      type: object
+      additionalProperties: false
+      required: [started, completed, passed, total, holds]
+      properties:
+        started: { type: boolean }
+        completed: { type: boolean }
+        passed: { type: integer }
+        total: { type: integer }
+        holds: { type: integer }
+    LabLesson:
+      type: object
+      additionalProperties: false
+      required: [slug, title]
+      properties:
+        slug: { type: string }
+        title: { type: string }
+    LabSummary:
+      type: object
+      additionalProperties: false
+      required: [slug, title, summary, engine, difficulty, estimated_minutes, domain, lesson, progress]
+      properties:
+        slug: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        engine:
+          type: string
+          enum: [linux-shell, firewall-rules, http-inspector, evidence-review, incident-response]
+        difficulty: { type: integer, enum: [1, 2, 3] }
+        estimated_minutes: { type: integer }
+        domain:
+          $ref: "../../api/common.yaml#/components/schemas/DomainRef"
+        lesson:
+          allOf:
+            - $ref: "#/components/schemas/LabLesson"
+          nullable: true
+        progress:
+          $ref: "#/components/schemas/LabProgress"
+    LabCitable:
+      type: object
+      additionalProperties: false
+      required: [id, label]
+      properties:
+        id: { type: string }
+        label: { type: string }
+    LabOption:
+      type: object
+      additionalProperties: false
+      required: [id, text]
+      properties:
+        id: { type: string }
+        text: { type: string }
+    LabCheckpoint:
+      description: >
+        A `conclusion` also carries its question, the options (in this attempt's own order, so the
+        order the author wrote them in cannot tell the answer), `max_cited` and what can be cited now.
+        Never `answer`, `answers`, `evidence` or `explanation`.
+      type: object
+      additionalProperties: false
+      required: [id, title, kind, hint, passed, starts_true]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        kind: { type: string }
+        hint: { type: string, nullable: true }
+        passed: { type: boolean }
+        starts_true: { type: boolean }
+        question: { type: string }
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/LabOption"
+        max_cited: { type: integer }
+        citable:
+          type: array
+          items:
+            $ref: "#/components/schemas/LabCitable"
+    LabAttempt:
+      type: object
+      additionalProperties: false
+      required: [id, version, state, completed_at, restarted, debrief]
+      properties:
+        id: { type: integer }
+        version: { type: integer }
+        state:
+          description: The engine's view of the state (ARCHITECTURE §7).
+          type: object
+          additionalProperties: true
+        completed_at: { type: string, format: date-time, nullable: true }
+        restarted:
+          description: The scenario changed since the learner began, so the lab started over (D75).
+          type: boolean
+        debrief:
+          description: The reasoning behind the answers, written when the attempt first completed and kept until it starts over (D80). Never during play.
+          type: object
+          additionalProperties: true
+          nullable: true
+    LabDetail:
+      description: The summary fields plus the briefing, the public scenario, the checkpoints and my attempt.
+      type: object
+      additionalProperties: false
+      required: [slug, title, summary, engine, difficulty, estimated_minutes, domain, lesson, progress, briefing, scenario, checkpoints, attempt]
+      properties:
+        slug: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        engine:
+          type: string
+          enum: [linux-shell, firewall-rules, http-inspector, evidence-review, incident-response]
+        difficulty: { type: integer, enum: [1, 2, 3] }
+        estimated_minutes: { type: integer }
+        domain:
+          $ref: "../../api/common.yaml#/components/schemas/DomainRef"
+        lesson:
+          allOf:
+            - $ref: "#/components/schemas/LabLesson"
+          nullable: true
+        progress:
+          $ref: "#/components/schemas/LabProgress"
+        briefing: { type: string }
+        scenario:
+          description: Only what the learner may see (never answers, hidden test packets, routes or files).
+          type: object
+          additionalProperties: true
+        checkpoints:
+          type: array
+          items:
+            $ref: "#/components/schemas/LabCheckpoint"
+        attempt:
+          allOf:
+            - $ref: "#/components/schemas/LabAttempt"
+          nullable: true
+    LabDetailEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/LabDetail"
+    ActionResult:
+      type: object
+      additionalProperties: false
+      required: [output, newly_passed, checkpoints, attempt]
+      properties:
+        output:
+          type: object
+          additionalProperties: true
+        newly_passed:
+          type: array
+          items: { type: string }
+        checkpoints:
+          type: array
+          items:
+            $ref: "#/components/schemas/LabCheckpoint"
+        attempt:
+          $ref: "#/components/schemas/LabAttempt"

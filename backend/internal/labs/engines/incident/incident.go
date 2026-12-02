@@ -37,7 +37,7 @@ func (Engine) Key() string { return "incident-response" }
 
 // Description implements engine.Engine.
 func (Engine) Description() string {
-	return "A technical incident as a state machine. Visible variables (host isolated, evidence preserved, attacker access, services up) change as the learner takes technical actions; each action shows its effect and the attacker's next move. Tasks are `outcome` checkpoints on the state, so several orders can pass, and a choice that makes a task impossible is a dead end the learner is told about. Good for containment, evidence handling and recovery.\n\nActions a solution or decoy sends:\n- `{\"type\": \"choose\", \"choice\": \"isolate-port\"}` takes a choice that is open in the current state.\n- `{\"type\": \"answer\", \"checkpoint\": \"id\", \"value\": \"text\"}` answers an `answer` checkpoint.\n- `{\"type\": \"conclude\", \"checkpoint\": \"id\", \"option\": \"option-id\", \"cited\": [\"evidence-id\"]}` answers a `conclusion` checkpoint."
+	return "A technical incident as a state machine. Visible variables (host isolated, evidence preserved, attacker access, services up) change as the learner takes technical actions; each action shows its effect and the attacker's next move. Tasks are `outcome` checkpoints on the state, so several orders can pass, and a choice that makes a task impossible is a dead end the learner is told about. Good for containment, evidence handling and recovery. A run allows at most 60 choices, and the validator refuses an incident whose shortest way to finish is longer.\n\nActions a solution or decoy sends:\n- `{\"type\": \"choose\", \"choice\": \"isolate-port\"}` takes a choice that is open in the current state.\n- `{\"type\": \"answer\", \"checkpoint\": \"id\", \"value\": \"text\"}` answers an `answer` checkpoint.\n- `{\"type\": \"conclude\", \"checkpoint\": \"id\", \"option\": \"option-id\", \"cited\": [\"evidence-id\"]}` answers a `conclusion` checkpoint."
 }
 
 // CheckpointKinds implements engine.Engine.
@@ -167,6 +167,10 @@ func graphErrors(s scenario) map[string][]string {
 	}
 	if !start.complete && !hasCheckpointError {
 		errs.Add("checkpoints", "Each task can be passed, but no sequence of choices passes them all together.")
+	}
+	// A run allows maxHistory choices: a lab whose shortest way to finish is longer cannot be finished.
+	if n := t.shortest(); n > maxHistory {
+		errs.Add("nodes", fmt.Sprintf("The shortest way to finish this incident takes %d choices, but a run allows at most %d. Shorten the incident or merge steps.", n, maxHistory))
 	}
 	return dedupe(errs)
 }

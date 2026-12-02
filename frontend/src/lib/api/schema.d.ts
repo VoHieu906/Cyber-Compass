@@ -456,6 +456,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lab-attempts/{id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run one action on the server engine
+         * @description `version` is the attempt version the page last saw: 409 when another tab moved on, and nothing changes. 422 (issue `action_rejected` on `action`, its English text in `params.message`) for a malformed or out-of-bounds action, or an action over 8 KB, or when the stored state would grow past its cap. A command a real tool would refuse is output, not an error.
+         */
+        post: operations["actInLab"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab-attempts/{id}/notice-seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * I have read that the lab started over
+         * @description The notice shows once; it also goes at my next action or reset (D75).
+         */
+        post: operations["labNoticeSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab-attempts/{id}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start my attempt over
+         * @description Same version check as actions (409). Completion is kept.
+         */
+        post: operations["resetLab"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Labs on offer, in order, with my progress */
+        get: operations["listLabs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labs/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One lab: briefing, public scenario, checkpoints and my attempt */
+        get: operations["getLab"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labs/{slug}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start the lab, or return my existing attempt
+         * @description 201 the first time, then 200 (one attempt per learner and lab).
+         */
+        post: operations["startLab"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learning-path": {
         parameters: {
             query?: never;
@@ -1000,6 +1114,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ActionResult: {
+            attempt: components["schemas"]["LabAttempt"];
+            checkpoints: components["schemas"]["LabCheckpoint"][];
+            newly_passed: string[];
+            output: {
+                [key: string]: unknown;
+            };
+        };
         ActiveAssessment: {
             description: string;
             domains: components["schemas"]["DomainQuestions"][];
@@ -1308,6 +1430,92 @@ export interface components {
             };
             /** @example email */
             path: string;
+        };
+        LabAttempt: {
+            /** Format: date-time */
+            completed_at: string | null;
+            /** @description The reasoning behind the answers, written when the attempt first completed and kept until it starts over (D80). Never during play. */
+            debrief: {
+                [key: string]: unknown;
+            } | null;
+            id: number;
+            /** @description The scenario changed since the learner began, so the lab started over (D75). */
+            restarted: boolean;
+            /** @description The engine's view of the state (ARCHITECTURE §7). */
+            state: {
+                [key: string]: unknown;
+            };
+            version: number;
+        };
+        /** @description A `conclusion` also carries its question, the options (in this attempt's own order, so the order the author wrote them in cannot tell the answer), `max_cited` and what can be cited now. Never `answer`, `answers`, `evidence` or `explanation`. */
+        LabCheckpoint: {
+            citable?: components["schemas"]["LabCitable"][];
+            hint: string | null;
+            id: string;
+            kind: string;
+            max_cited?: number;
+            options?: components["schemas"]["LabOption"][];
+            passed: boolean;
+            question?: string;
+            starts_true: boolean;
+            title: string;
+        };
+        LabCitable: {
+            id: string;
+            label: string;
+        };
+        /** @description The summary fields plus the briefing, the public scenario, the checkpoints and my attempt. */
+        LabDetail: {
+            attempt: components["schemas"]["LabAttempt"] | null;
+            briefing: string;
+            checkpoints: components["schemas"]["LabCheckpoint"][];
+            /** @enum {integer} */
+            difficulty: 1 | 2 | 3;
+            domain: components["schemas"]["DomainRef"];
+            /** @enum {string} */
+            engine: "linux-shell" | "firewall-rules" | "http-inspector" | "evidence-review" | "incident-response";
+            estimated_minutes: number;
+            lesson: components["schemas"]["LabLesson"] | null;
+            progress: components["schemas"]["LabProgress"];
+            /** @description Only what the learner may see (never answers, hidden test packets, routes or files). */
+            scenario: {
+                [key: string]: unknown;
+            };
+            slug: string;
+            summary: string;
+            title: string;
+        };
+        LabDetailEnvelope: {
+            data: components["schemas"]["LabDetail"];
+        };
+        LabLesson: {
+            slug: string;
+            title: string;
+        };
+        LabOption: {
+            id: string;
+            text: string;
+        };
+        /** @description `passed` and `total` count tasks only; `holds` counts conditions already true at the start (to keep, not earn). */
+        LabProgress: {
+            completed: boolean;
+            holds: number;
+            passed: number;
+            started: boolean;
+            total: number;
+        };
+        LabSummary: {
+            /** @enum {integer} */
+            difficulty: 1 | 2 | 3;
+            domain: components["schemas"]["DomainRef"];
+            /** @enum {string} */
+            engine: "linux-shell" | "firewall-rules" | "http-inspector" | "evidence-review" | "incident-response";
+            estimated_minutes: number;
+            lesson: components["schemas"]["LabLesson"] | null;
+            progress: components["schemas"]["LabProgress"];
+            slug: string;
+            summary: string;
+            title: string;
         };
         LatestResult: {
             band: components["schemas"]["Band"];
@@ -1868,6 +2076,7 @@ export interface components {
     };
     parameters: {
         AttemptId: number;
+        LabAttemptId: number;
         NotificationId: string;
         Page: number;
         PathSlug: string;
@@ -2482,6 +2691,174 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["Map"];
                     };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    actInLab: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["LabAttemptId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    action: {
+                        [key: string]: unknown;
+                    };
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The action's output and my attempt after it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ActionResult"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    labNoticeSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["LabAttemptId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Acknowledged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            restarted: boolean;
+                        };
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    resetLab: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["LabAttemptId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The lab with my fresh attempt. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabDetailEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listLabs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The labs. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LabSummary"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getLab: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: components["parameters"]["PathSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lab. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabDetailEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    startLab: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: components["parameters"]["PathSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description My existing attempt. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabDetailEnvelope"];
+                };
+            };
+            /** @description A new attempt. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabDetailEnvelope"];
                 };
             };
             default: components["responses"]["Problem"];

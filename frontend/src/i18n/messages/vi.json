@@ -2415,6 +2415,8 @@
       "account_throttled": "Tài khoản này có quá nhiều lần đăng nhập sai. Hãy thử lại sau {seconds} giây, hoặc đặt lại mật khẩu để mở khóa ngay.",
       "exercise_required": "Hãy vượt qua bài tập của bài học để hoàn thành bài học.",
       "career_required": "Hãy chọn mục tiêu nghề nghiệp trước khi tạo lộ trình.",
+      "action_rejected": "{message}",
+      "lab_changed": "Bài thực hành đã thay đổi ở tab hoặc cửa sổ khác. Hãy tải lại để tiếp tục từ đó.",
       "already_submitted": "Lượt làm bài này đã được nộp.",
       "not_submitted": "Lượt làm bài này chưa được nộp.",
       "throttled": "Quá nhiều lần đăng nhập. Hãy thử lại sau {seconds} giây.",

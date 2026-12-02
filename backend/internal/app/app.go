@@ -17,6 +17,7 @@ import (
 	"cybercompass/internal/blog"
 	"cybercompass/internal/careers"
 	"cybercompass/internal/catalog"
+	"cybercompass/internal/labs"
 	"cybercompass/internal/learning"
 	"cybercompass/internal/notifications"
 	"cybercompass/internal/platform/apispec"
@@ -87,6 +88,7 @@ func (a *App) Router() (http.Handler, error) {
 	roadmap.Mount(r, svc.Roadmap)
 	progress.Mount(r, svc.Progress)
 	notifications.Mount(r, svc.Notifications)
+	labs.Mount(r, svc.Labs)
 
 	if !a.Config.IsProduction() {
 		if a.Config.UploadsDisk == "public" {

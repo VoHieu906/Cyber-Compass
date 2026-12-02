@@ -47,6 +47,7 @@ var commands = map[string]command{
 	"openapi:bundle":               {"Bundle api/common.yaml and internal/*/openapi.yaml into api/openapi.json", bundle},
 	"content:import":               {"Import the content files (curriculum, posts, exercises, assessment)", contentImport},
 	"content:export":               {"Write a course (or --post) from the database back to its YAML content file", contentExport},
+	"content:import-labs":          {"Import only the lab files (labs/*.yaml)", importLabs},
 	"content:check-labs":           {"Replay every lab's reference solutions and decoys through the engines", checkLabs},
 	"content:check-graphs":         {"Validate every course map and lesson architecture", checkGraphs},
 	"db:seed":                      {"Seed the database: the content files and the demo accounts", seed},
@@ -272,6 +273,25 @@ func contentImport(ctx context.Context, args []string) error {
 	}
 	defer done()
 	return a.ImportContent(ctx, contentFS(*dir), *force, os.Stdout)
+}
+
+func importLabs(ctx context.Context, args []string) error {
+	fset := flag.NewFlagSet("content:import-labs", flag.ExitOnError)
+	force := fset.Bool("force", false, "also overwrite labs edited in the admin")
+	yes := fset.Bool("yes", false, "confirm --force (it replaces admin edits with the files)")
+	dir := fset.String("dir", "", "read the labs from this directory instead of the files built into the binary")
+	if err := fset.Parse(args); err != nil {
+		return err
+	}
+	if *force && !*yes {
+		return errors.New("--force overwrites labs edited in the admin: add --yes to confirm")
+	}
+	a, done, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	return a.ImportLabs(ctx, contentFS(*dir), *force, os.Stdout)
 }
 
 func seed(ctx context.Context, args []string) error {
