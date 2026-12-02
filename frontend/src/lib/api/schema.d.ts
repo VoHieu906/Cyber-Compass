@@ -4,6 +4,157 @@
  */
 
 export interface paths {
+    "/api/v1/admin/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The admin audit log, newest first */
+        get: operations["listAuditLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Account and lesson counts and the latest admin actions */
+        get: operations["getAdminOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List users
+         * @description Search the name and the email (`q`), filter by role and status, sort. Phone and date of birth are never included.
+         */
+        get: operations["listAdminUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One user with their totals and the last admin actions about them */
+        get: operations["getAdminUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the user a password reset email
+         * @description The same email the user could request themselves, to the account's own address. 422 `user` (`suspended`) for a suspended account; 429 when a link was issued in the last minute.
+         */
+        post: operations["sendAdminPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reactivate a suspended user
+         * @description 422 `not_suspended` on `user` when the account is not suspended.
+         */
+        post: operations["reactivateAdminUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a user's role
+         * @description Ends the user's sessions. 422 `self_change` (an admin demoting themselves) or `last_admin` on `role`. The same role is a no-op with no audit entry.
+         */
+        patch: operations["changeAdminUserRole"];
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspend a user
+         * @description Blocks sign-in and ends every session; learning data is kept. 422 on `user`: `self_change`, `last_admin` or `already_suspended`.
+         */
+        post: operations["suspendAdminUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assessment-attempts": {
         parameters: {
             query?: never;
@@ -1153,6 +1304,52 @@ export interface components {
             slug?: string;
             title?: string;
         };
+        AdminOverview: {
+            lessons: components["schemas"]["LessonCounts"];
+            recent_activity: components["schemas"]["AuditEntry"][];
+            users: components["schemas"]["UserCounts"];
+        };
+        AdminUser: {
+            avatar_url: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+            email: string;
+            email_verified: boolean;
+            id: number;
+            is_self: boolean;
+            /** Format: date-time */
+            last_login_at: string | null;
+            name: string;
+            /** @enum {string} */
+            role: "learner" | "admin";
+            /** @enum {string} */
+            status: "active" | "suspended";
+        };
+        AdminUserDetail: {
+            avatar_url: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+            education_level: string | null;
+            email: string;
+            email_verified: boolean;
+            id: number;
+            is_last_active_admin: boolean;
+            is_self: boolean;
+            /** Format: date-time */
+            last_login_at: string | null;
+            locale: string;
+            name: string;
+            recent_activity: components["schemas"]["AuditEntry"][];
+            /** @enum {string} */
+            role: "learner" | "admin";
+            stats: components["schemas"]["UserStats"];
+            /** @enum {string} */
+            status: "active" | "suspended";
+            suspension: components["schemas"]["Suspension"] | null;
+        };
+        AdminUserDetailEnvelope: {
+            data: components["schemas"]["AdminUserDetail"];
+        };
         AssessmentRef: {
             slug: string;
             title: string;
@@ -1210,6 +1407,26 @@ export interface components {
             score: number;
             /** Format: date-time */
             submitted_at: string;
+        };
+        AuditActor: {
+            id: number;
+            name: string;
+        };
+        AuditEntry: {
+            action: string;
+            actor: components["schemas"]["AuditActor"] | null;
+            changes: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at: string | null;
+            id: number;
+            subject: components["schemas"]["AuditSubject"];
+        };
+        AuditSubject: {
+            id: number | null;
+            label: string | null;
+            type: string;
         };
         AvatarInput: {
             /** Format: binary */
@@ -1573,6 +1790,11 @@ export interface components {
         LessonChapter: {
             position: number;
             title: string;
+        };
+        LessonCounts: {
+            archived: number;
+            draft: number;
+            published: number;
         };
         LessonCourse: {
             domain: string;
@@ -1977,6 +2199,11 @@ export interface components {
             slug: string;
             title: string;
         };
+        Suspension: {
+            /** Format: date-time */
+            at: string;
+            reason: string | null;
+        };
         TopicLesson: {
             estimated_minutes: number;
             exercise: components["schemas"]["LessonPassed"] | null;
@@ -2020,6 +2247,13 @@ export interface components {
             /** @enum {string} */
             role: "learner" | "admin";
         };
+        UserCounts: {
+            active_last_7_days: number;
+            admins: number;
+            new_last_7_days: number;
+            suspended: number;
+            total: number;
+        };
         /** @description The user as the one item of a response: {data: User}. */
         UserEnvelope: {
             data: components["schemas"]["User"];
@@ -2039,6 +2273,10 @@ export interface components {
             theme: "light" | "dark" | "system";
             /** @description IANA name; decides "today" for streaks and reminders. Null until the browser reports one. */
             timezone: string | null;
+        };
+        UserStats: {
+            completed_lessons: number;
+            enrollments: number;
         };
         /**
          * Format: uuid
@@ -2081,6 +2319,7 @@ export interface components {
         Page: number;
         PathSlug: string;
         PerPage: number;
+        UserId: number;
     };
     requestBodies: never;
     headers: {
@@ -2091,6 +2330,229 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listAuditLogs: {
+        parameters: {
+            query?: {
+                filter?: {
+                    action?: string;
+                    actor?: number;
+                    subject_id?: number;
+                    subject_type?: string;
+                };
+                page?: components["parameters"]["Page"];
+                per_page?: components["parameters"]["PerPage"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of entries (25 by default). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AuditEntry"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAdminOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The overview. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminOverview"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listAdminUsers: {
+        parameters: {
+            query?: {
+                q?: string;
+                filter?: {
+                    /** @enum {string} */
+                    role?: "learner" | "admin";
+                    /** @enum {string} */
+                    status?: "active" | "suspended";
+                };
+                sort?: "name" | "-name" | "created_at" | "-created_at" | "last_login_at" | "-last_login_at";
+                page?: components["parameters"]["Page"];
+                per_page?: components["parameters"]["PerPage"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of users (20 by default). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminUser"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAdminUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserDetailEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    sendAdminPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            message: string;
+                        };
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    reactivateAdminUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserDetailEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    changeAdminUserRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    role: "learner" | "admin";
+                };
+            };
+        };
+        responses: {
+            /** @description The user after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserDetailEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    suspendAdminUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The user after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserDetailEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     listAttempts: {
         parameters: {
             query?: {

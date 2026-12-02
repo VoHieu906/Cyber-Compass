@@ -321,11 +321,11 @@ Another learner's notification id answers 404. Ids are UUIDs.
 | 🛡 | GET | `/admin/overview` (user counts: total, admins, suspended, new and signed in over 7 days; lessons by status; last 5 audit entries) | ✅ |
 | 🛡 | GET | `/admin/users` (q on name and email, filter[role] = learner, admin; filter[status] = active, suspended; sort = name, -name, created_at, -created_at (default), last_login_at, -last_login_at; page, per_page default 20, max 50). Phone and date of birth are never included. | ✅ |
 | 🛡 | GET | `/admin/users/{id}` (role, status, suspension {at, reason}, `is_last_active_admin`, stats {enrollments, completed_lessons}, last 10 audit entries about the user) | ✅ |
-| 🛡 | PATCH | `/admin/users/{id}/role` (role). Ends the user's sessions. 422 `role` for self-demotion or the last active admin. Same role: no-op, no audit entry. | ✅ |
-| 🛡 | POST | `/admin/users/{id}/suspend` (reason, 5 to 300 chars, admin-only). Ends sessions and rotates the remember token. 422 `user` for your own account, the last active admin, or an already suspended account. | ✅ |
-| 🛡 | POST | `/admin/users/{id}/reactivate`. 422 `user` if not suspended. | ✅ |
-| 🛡 | POST | `/admin/users/{id}/password-reset`. 202; sends the standard reset email to the account's own address. 429 if one was sent in the last minute, 422 for a suspended account. | ✅ |
-| 🛡 | GET | `/admin/audit-logs` (filter[actor], filter[subject_type] = user, lesson, chapter; filter[subject_id], filter[action]; newest first; per_page default 25) | ✅ |
+| 🛡 | PATCH | `/admin/users/{id}/role` (role). Ends the user's sessions. 422 `role` for self-demotion (`self_change`) or the last active admin (`last_admin`). Same role: no-op, no audit entry. | ✅ |
+| 🛡 | POST | `/admin/users/{id}/suspend` (reason, 5 to 300 chars, admin-only). Ends the user's sessions. 422 `user` for your own account (`self_change`), the last active admin (`last_admin`) or an already suspended account (`already_suspended`). | ✅ |
+| 🛡 | POST | `/admin/users/{id}/reactivate`. 422 `user` (`not_suspended`) if not suspended. | ✅ |
+| 🛡 | POST | `/admin/users/{id}/password-reset`. 202; sends the standard reset email to the account's own address. 429 if one was sent in the last minute, 422 `user` (`suspended`) for a suspended account. The answer is `{data: {message}}`. The rules are ARCHITECTURE §6.6. | ✅ |
+| 🛡 | GET | `/admin/audit-logs` (filter[actor], filter[subject_type] (user, lesson, chapter, course, media, post, lab); filter[subject_id], filter[action]; newest first; per_page default 25) | ✅ |
 | 🛡 | GET | `/admin/content/block-types` (key, label, description, editor `form`/`json`/`scene`/`script`, JSON Schema, example; `diagram_keys` lists the bespoke diagrams offered for new blocks; the legacy `osi-model` and `tcp-handshake` still validate but are not listed) | ✅ B |
 | 🛡 | GET | `/admin/content/courses` (every course, chapter and lesson in order, any status, with `has_unpublished_changes`) | ✅ B |
 | 🛡 | POST | `/admin/content/courses/{id}/chapters` (title; added at the end) | ✅ B |

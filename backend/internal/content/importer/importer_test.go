@@ -384,3 +384,41 @@ func TestRepeatedSlugsAreRefused(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+// A forced import overwrites what an admin may have open: their working copy gets a new lock
+// version, so saving it is a 409 instead of a silent overwrite (plan J.13).
+func TestAForcedImportInvalidatesTheAdminsOpenWorkingCopy(t *testing.T) {
+	im, db := importer(t)
+	ctx := context.Background()
+	lessons := [][2]string{{"lockd-a", "Intro"}}
+	if _, err := im.Import(ctx, withPost(tree("lockd", lessons), "lockd-post"), false); err != nil {
+		t.Fatal(err)
+	}
+	adminUser(t, db, "lockd-admin@example.test")
+	for _, q := range []string{
+		`INSERT INTO lesson_drafts (lesson_id, snapshot, lock_version, created_at, updated_at) SELECT id, '{}', 4, NOW(), NOW() FROM lessons WHERE slug = 'lockd-a'`,
+		`INSERT INTO post_drafts (post_id, snapshot, lock_version, created_at, updated_at) SELECT id, '{}', 7, NOW(), NOW() FROM posts WHERE slug = 'lockd-post'`,
+	} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	lessonLock := `SELECT d.lock_version FROM lesson_drafts d JOIN lessons l ON l.id = d.lesson_id WHERE l.slug = 'lockd-a'`
+	postLock := `SELECT d.lock_version FROM post_drafts d JOIN posts p ON p.id = d.post_id WHERE p.slug = 'lockd-post'`
+	// Without --force a draft makes the lesson and the post skipped, and nothing changes.
+	if _, err := im.Import(ctx, withPost(tree("lockd", lessons), "lockd-post"), false); err != nil {
+		t.Fatal(err)
+	}
+	if scalar[int](t, db, lessonLock) != 4 || scalar[int](t, db, postLock) != 7 {
+		t.Fatal("a skipped import leaves the working copies alone")
+	}
+	if _, err := im.Import(ctx, withPost(tree("lockd", lessons), "lockd-post"), true); err != nil {
+		t.Fatal(err)
+	}
+	if got := scalar[int](t, db, lessonLock); got != 5 {
+		t.Fatalf("lesson draft lock_version %d, want 5", got)
+	}
+	if got := scalar[int](t, db, postLock); got != 8 {
+		t.Fatalf("post draft lock_version %d, want 8", got)
+	}
+}

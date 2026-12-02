@@ -10,6 +10,34 @@ import (
 	"database/sql"
 )
 
+const activeAdminsForUpdate = `-- name: ActiveAdminsForUpdate :many
+SELECT id FROM users WHERE role = 'admin' AND suspended_at IS NULL FOR UPDATE
+`
+
+// Locks the admins who can still sign in, so two admins demoting each other at once cannot both succeed.
+func (q *Queries) ActiveAdminsForUpdate(ctx context.Context) ([]uint64, error) {
+	rows, err := q.db.QueryContext(ctx, activeAdminsForUpdate)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uint64
+	for rows.Next() {
+		var id uint64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const consumeResetToken = `-- name: ConsumeResetToken :execrows
 DELETE FROM password_reset_tokens WHERE email = ? AND token = ?
 `
@@ -262,6 +290,20 @@ func (q *Queries) SetPassword(ctx context.Context, arg SetPasswordParams) error 
 	return err
 }
 
+const setRole = `-- name: SetRole :exec
+UPDATE users SET role = ?, updated_at = NOW() WHERE id = ?
+`
+
+type SetRoleParams struct {
+	Role UsersRole
+	ID   uint64
+}
+
+func (q *Queries) SetRole(ctx context.Context, arg SetRoleParams) error {
+	_, err := q.db.ExecContext(ctx, setRole, arg.Role, arg.ID)
+	return err
+}
+
 const suspendUser = `-- name: SuspendUser :execrows
 UPDATE users SET suspended_at = NOW(), suspension_reason = ?, updated_at = NOW() WHERE id = ? AND suspended_at IS NULL
 `
@@ -277,6 +319,17 @@ func (q *Queries) SuspendUser(ctx context.Context, arg SuspendUserParams) (int64
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const suspensionReason = `-- name: SuspensionReason :one
+SELECT suspension_reason FROM users WHERE id = ?
+`
+
+func (q *Queries) SuspensionReason(ctx context.Context, id uint64) (sql.NullString, error) {
+	row := q.db.QueryRowContext(ctx, suspensionReason, id)
+	var suspension_reason sql.NullString
+	err := row.Scan(&suspension_reason)
+	return suspension_reason, err
 }
 
 const touchLogin = `-- name: TouchLogin :exec
@@ -391,6 +444,36 @@ type UserByIDRow struct {
 func (q *Queries) UserByID(ctx context.Context, id uint64) (UserByIDRow, error) {
 	row := q.db.QueryRowContext(ctx, userByID, id)
 	var i UserByIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Email,
+		&i.Role,
+		&i.EmailVerifiedAt,
+		&i.CreatedAt,
+		&i.SuspendedAt,
+	)
+	return i, err
+}
+
+const userByIDForUpdate = `-- name: UserByIDForUpdate :one
+SELECT id, name, email, role, email_verified_at, created_at, suspended_at FROM users WHERE id = ? FOR UPDATE
+`
+
+type UserByIDForUpdateRow struct {
+	ID              uint64
+	Name            string
+	Email           string
+	Role            UsersRole
+	EmailVerifiedAt sql.NullTime
+	CreatedAt       sql.NullTime
+	SuspendedAt     sql.NullTime
+}
+
+// The account an admin changes, locked so two admins acting at once are served one after the other.
+func (q *Queries) UserByIDForUpdate(ctx context.Context, id uint64) (UserByIDForUpdateRow, error) {
+	row := q.db.QueryRowContext(ctx, userByIDForUpdate, id)
+	var i UserByIDForUpdateRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,

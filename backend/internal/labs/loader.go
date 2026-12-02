@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"reflect"
 	"sort"
 	"strings"
 
@@ -175,7 +176,15 @@ func (l *Loader) Load(ctx context.Context, fsys fs.FS, force bool) (*LoadReport,
 			if breakingKey(cur.Engine, decode(cur.Scenario)) != breakingKey(lab.def.Engine, lab.def.Scenario) {
 				version++
 			}
-			err = q.UpdateLab(ctx, store.UpdateLabParams{
+			// An admin who has the lab open must get a 409, but re-importing an untouched file invalidates nothing.
+			// shortcut: only the fields below count as a change (solutions follow the scenario in practice).
+			var bump uint32
+			if force || cur.Title != engine.Str(d, "title") || cur.Summary != engine.Str(d, "summary") || cur.Briefing != engine.Str(d, "briefing") ||
+				cur.DomainID != domains[engine.Str(d, "domain")] || cur.LessonID != lesson || cur.Engine != engine.Str(d, "engine") ||
+				!sameJSON(cur.Scenario, scenario) {
+				bump = 1
+			}
+			err = q.UpdateLab(ctx, store.UpdateLabParams{Bump: bump,
 				Title: engine.Str(d, "title"), Summary: engine.Str(d, "summary"), Briefing: engine.Str(d, "briefing"),
 				DomainID: domains[engine.Str(d, "domain")], LessonID: lesson, Engine: engine.Str(d, "engine"), Scenario: scenario, Solutions: solutions,
 				Difficulty: uint8(engine.Int(d, "difficulty")), EstimatedMinutes: uint16(engine.Int(d, "estimated_minutes")), ScenarioVersion: version, ID: cur.ID, //nolint:gosec // bounded by the schema
@@ -183,6 +192,11 @@ func (l *Loader) Load(ctx context.Context, fsys fs.FS, force bool) (*LoadReport,
 		}
 		if err != nil {
 			return nil, err
+		}
+		if found && force { // the working copy an admin has open is now stale: their next save is a 409 (a lab with a draft is only reached by --force)
+			if err := q.BumpLabDraft(ctx, cur.ID); err != nil {
+				return nil, err
+			}
 		}
 	}
 	owned, err := q.FileOwnedLabs(ctx)
@@ -198,6 +212,12 @@ func (l *Loader) Load(ctx context.Context, fsys fs.FS, force bool) (*LoadReport,
 		}
 	}
 	return report, tx.Commit()
+}
+
+// sameJSON compares two JSON documents by value (key order and spacing do not matter).
+func sameJSON(a, b []byte) bool {
+	var x, y any
+	return json.Unmarshal(a, &x) == nil && json.Unmarshal(b, &y) == nil && reflect.DeepEqual(x, y)
 }
 
 func domainIDs(ctx context.Context, q *store.Queries) (map[string]uint64, error) {

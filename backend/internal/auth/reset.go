@@ -47,23 +47,20 @@ func (s *Service) RequestReset(ctx context.Context, email string) error {
 	return s.issueReset(ctx, u.ID, u.Name, email)
 }
 
-// AdminReset sends a reset link on an admin's behalf (Phase 9 routes it). A suspended account
-// is refused: reactivate it first. The one-link-a-minute rule does not apply.
-func (s *Service) AdminReset(ctx context.Context, userID uint64) error {
-	u, err := s.q.UserByID(ctx, userID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return httpx.ErrNotFound
-	}
+func (s *Service) issueReset(ctx context.Context, userID uint64, name, email string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
-	if u.SuspendedAt.Valid {
-		return httpx.Validation(issue("user", "suspended", nil))
+	defer tx.Rollback() //nolint:errcheck // no effect after Commit
+	if err := s.issueResetIn(ctx, tx, userID, name, email); err != nil {
+		return err
 	}
-	return s.issueReset(ctx, u.ID, u.Name, u.Email)
+	return tx.Commit()
 }
 
-func (s *Service) issueReset(ctx context.Context, userID uint64, name, email string) error {
+// issueResetIn stores the token and queues the email in the caller's transaction.
+func (s *Service) issueResetIn(ctx context.Context, tx *sql.Tx, userID uint64, name, email string) error {
 	locale, err := s.profiles.Locale(ctx, userID)
 	if err != nil {
 		return err
@@ -74,24 +71,15 @@ func (s *Service) issueReset(ctx context.Context, userID uint64, name, email str
 	}
 	token := base64.RawURLEncoding.EncodeToString(raw)
 	link := s.frontendURL + "/reset-password?token=" + url.QueryEscape(token) + "&email=" + url.QueryEscape(email)
-
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback() //nolint:errcheck // no effect after Commit
 	if err := s.q.WithTx(tx).UpsertResetToken(ctx, store.UpsertResetTokenParams{
 		Email: email, Token: hashToken(token), DATEADD: int32(ResetTTL / time.Second),
 	}); err != nil {
 		return err
 	}
-	if err := queue.Enqueue(ctx, tx, mail.JobKind, mail.Job{
+	return queue.Enqueue(ctx, tx, mail.JobKind, mail.Job{
 		To: email, Template: "password_reset", Locale: locale,
 		Data: map[string]any{"name": name, "url": link, "minutes": int(ResetTTL / time.Minute)},
-	}); err != nil {
-		return err
-	}
-	return tx.Commit()
+	})
 }
 
 // ResetPassword sets a new password with the token of an emailed link and ends every session of the

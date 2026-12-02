@@ -12,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"cybercompass/api"
+	"cybercompass/internal/admin"
 	"cybercompass/internal/assessment"
 	"cybercompass/internal/auth"
 	"cybercompass/internal/blog"
@@ -89,6 +90,7 @@ func (a *App) Router() (http.Handler, error) {
 	progress.Mount(r, svc.Progress)
 	notifications.Mount(r, svc.Notifications)
 	labs.Mount(r, svc.Labs)
+	admin.Mount(r, svc.Admin)
 
 	if !a.Config.IsProduction() {
 		if a.Config.UploadsDisk == "public" {

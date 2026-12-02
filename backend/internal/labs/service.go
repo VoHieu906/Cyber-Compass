@@ -74,24 +74,42 @@ func (s *Service) offered(ctx context.Context) ([]lab, error) {
 	}
 	out := make([]lab, 0, len(rows))
 	for _, r := range rows {
-		if _, ok := s.provider.Engine(r.Engine); ok { // a lab on a removed engine cannot be played, so it is not offered
-			out = append(out, lab{r, decode(r.Scenario)})
+		if l, err := s.wrap(r); err == nil {
+			out = append(out, l)
 		}
 	}
 	return out, nil
 }
 
-func (s *Service) offeredBy(ctx context.Context, match func(lab) bool) (lab, error) {
-	labs, err := s.offered(ctx)
+func (s *Service) wrap(row store.OfferedLabsRow) (lab, error) {
+	if _, ok := s.provider.Engine(row.Engine); !ok { // a lab on a removed engine cannot be played, so it is not offered
+		return lab{}, httpx.ErrNotFound
+	}
+	return lab{row, decode(row.Scenario)}, nil
+}
+
+// bySlug loads one offered lab; 404 when there is none.
+func (s *Service) bySlug(ctx context.Context, slug string) (lab, error) {
+	r, err := s.q.OfferedLabBySlug(ctx, slug)
+	if errors.Is(err, sql.ErrNoRows) {
+		return lab{}, httpx.ErrNotFound
+	}
 	if err != nil {
 		return lab{}, err
 	}
-	for _, l := range labs {
-		if match(l) {
-			return l, nil
-		}
+	return s.wrap(store.OfferedLabsRow(r))
+}
+
+// byID loads one offered lab; 404 when there is none.
+func (s *Service) byID(ctx context.Context, id uint64) (lab, error) {
+	r, err := s.q.OfferedLabByID(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return lab{}, httpx.ErrNotFound
 	}
-	return lab{}, httpx.ErrNotFound
+	if err != nil {
+		return lab{}, err
+	}
+	return s.wrap(store.OfferedLabsRow(r))
 }
 
 // attempt is a stored attempt with its state decoded.
@@ -125,13 +143,13 @@ func (s *Service) List(ctx context.Context, userID uint64) ([]apigen.LabSummary,
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.q.AttemptsOfLearner(ctx, userID)
+	rows, err := s.q.AttemptSummariesOfLearner(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
 	attempts := map[uint64]attempt{}
 	for _, r := range rows {
-		attempts[r.LabID] = decodeAttempt(r.ID, userID, r.LabID, r.State, r.StateVersion, r.ScenarioVersion, 0, r.CheckpointsPassed, r.CompletedAt, r.RestartedAt, r.Debrief)
+		attempts[r.LabID] = decodeAttempt(r.ID, userID, r.LabID, nil, r.StateVersion, r.ScenarioVersion, 0, r.CheckpointsPassed, r.CompletedAt, r.RestartedAt, nil)
 	}
 	out := make([]apigen.LabSummary, len(labs))
 	for i, l := range labs {
@@ -147,48 +165,47 @@ func (s *Service) List(ctx context.Context, userID uint64) ([]apigen.LabSummary,
 	return out, nil
 }
 
+// myAttempt loads the learner's attempt at a lab, or nil.
+func (s *Service) myAttempt(ctx context.Context, userID uint64, l lab) (*attempt, error) {
+	r, err := s.q.AttemptOfLab(ctx, store.AttemptOfLabParams{UserID: userID, LabID: l.ID})
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	a := decodeAttempt(r.ID, r.UserID, r.LabID, r.State, r.StateVersion, r.ScenarioVersion, r.ActionCount, r.CheckpointsPassed, r.CompletedAt, r.RestartedAt, r.Debrief)
+	return &a, nil
+}
+
 // Detail is one lab with the learner's attempt (nil before they start).
 func (s *Service) Detail(ctx context.Context, userID uint64, slug string) (apigen.LabDetail, error) {
-	l, err := s.offeredBy(ctx, func(l lab) bool { return l.Slug == slug })
+	l, err := s.bySlug(ctx, slug)
 	if err != nil {
 		return apigen.LabDetail{}, err
 	}
-	rows, err := s.q.AttemptsOfLearner(ctx, userID)
+	a, err := s.myAttempt(ctx, userID, l)
+	if err != nil || a == nil {
+		return s.detail(l, nil), err
+	}
+	synced, err := s.sync(ctx, *a, l)
 	if err != nil {
 		return apigen.LabDetail{}, err
 	}
-	for _, r := range rows {
-		if r.LabID == l.ID {
-			a := decodeAttempt(r.ID, userID, r.LabID, r.State, r.StateVersion, r.ScenarioVersion, 0, r.CheckpointsPassed, r.CompletedAt, r.RestartedAt, r.Debrief)
-			if a, err = s.sync(ctx, a, l); err != nil {
-				return apigen.LabDetail{}, err
-			}
-			return s.detail(l, &a), nil
-		}
-	}
-	return s.detail(l, nil), nil
+	return s.detail(l, &synced), nil
 }
 
 // Start starts the lab, or returns the learner's existing attempt; created says which.
 func (s *Service) Start(ctx context.Context, userID uint64, slug string) (d apigen.LabDetail, created bool, err error) {
-	l, err := s.offeredBy(ctx, func(l lab) bool { return l.Slug == slug })
+	l, err := s.bySlug(ctx, slug)
 	if err != nil {
 		return d, false, err
 	}
-	rows, err := s.q.AttemptsOfLearner(ctx, userID)
+	a, err := s.myAttempt(ctx, userID, l)
 	if err != nil {
 		return d, false, err
 	}
-	find := func(rows []store.AttemptsOfLearnerRow) *attempt {
-		for _, r := range rows {
-			if r.LabID == l.ID {
-				a := decodeAttempt(r.ID, userID, r.LabID, r.State, r.StateVersion, r.ScenarioVersion, 0, r.CheckpointsPassed, r.CompletedAt, r.RestartedAt, r.Debrief)
-				return &a
-			}
-		}
-		return nil
-	}
-	if a := find(rows); a != nil {
+	if a != nil {
 		synced, err := s.sync(ctx, *a, l)
 		if err != nil {
 			return d, false, err
@@ -205,10 +222,10 @@ func (s *Service) Start(ctx context.Context, userID uint64, slug string) (d apig
 	default:
 		return d, false, err
 	}
-	if rows, err = s.q.AttemptsOfLearner(ctx, userID); err != nil {
+	if a, err = s.myAttempt(ctx, userID, l); err != nil {
 		return d, false, err
 	}
-	return s.detail(l, find(rows)), created, nil
+	return s.detail(l, a), created, nil
 }
 
 // owned finds the learner's attempt and the lab it belongs to (404 for someone else's or one on a
@@ -221,7 +238,7 @@ func (s *Service) owned(ctx context.Context, q *store.Queries, userID, id uint64
 	if err != nil {
 		return attempt{}, lab{}, err
 	}
-	l, err := s.offeredBy(ctx, func(l lab) bool { return l.ID == r.LabID })
+	l, err := s.byID(ctx, r.LabID)
 	if err != nil {
 		return attempt{}, lab{}, err
 	}
@@ -389,7 +406,7 @@ func (s *Service) NoticeSeen(ctx context.Context, userID, id uint64) error {
 	if err != nil {
 		return err
 	}
-	if _, err := s.offeredBy(ctx, func(l lab) bool { return l.ID == r.LabID }); err != nil {
+	if _, err := s.byID(ctx, r.LabID); err != nil {
 		return err
 	}
 	return s.q.ClearRestartNotice(ctx, store.ClearRestartNoticeParams{ID: id, UserID: userID})

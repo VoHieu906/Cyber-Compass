@@ -298,9 +298,19 @@ func TestTheLabLoaderIsIdempotentArchivesAndLeavesAdminLabsAlone(t *testing.T) {
 	if err != nil || len(rep.Skipped) != 1 || w.count(`SELECT COUNT(*) FROM labs WHERE slug = 'zz-extra' AND title = 'Edited in the admin'`) != 1 {
 		t.Fatalf("%v %+v", err, rep)
 	}
+	// The admin has a working copy open; --force bumps the lab's and the working copy's lock version, so their next save is a 409.
+	mustExec(t, w, `INSERT INTO lab_drafts (lab_id, snapshot, lock_version, created_at, updated_at) SELECT id, '{}', 3, NOW(), NOW() FROM labs WHERE slug = 'zz-extra'`)
+	labLock := w.count(`SELECT lock_version FROM labs WHERE slug = 'zz-extra'`)
 	if _, err := loader.Load(ctx, files(map[string][]byte{"zz-extra": copyOf("zz-extra", "From the files")}), true); err != nil || w.count(`SELECT COUNT(*) FROM labs WHERE slug = 'zz-extra' AND title = 'From the files' AND updated_by IS NULL`) != 1 {
 		t.Fatalf("--force takes it back: %v", err)
 	}
+	if got := w.count(`SELECT lock_version FROM labs WHERE slug = 'zz-extra'`); got != labLock+1 {
+		t.Fatalf("--force must bump the lab's lock_version: %d, was %d", got, labLock)
+	}
+	if got := w.count(`SELECT d.lock_version FROM lab_drafts d JOIN labs l ON l.id = d.lab_id WHERE l.slug = 'zz-extra'`); got != 4 {
+		t.Fatalf("--force must bump the open working copy's lock_version: %d", got)
+	}
+	mustExec(t, w, `DELETE FROM lab_drafts WHERE lab_id = (SELECT id FROM labs WHERE slug = 'zz-extra')`)
 	// A lab that leaves the files is archived, never deleted; an admin-owned one is left alone.
 	rep, err = loader.Load(ctx, files(nil), false)
 	if err != nil || len(rep.Archived) != 1 || rep.Archived[0] != "zz-extra" || w.count(`SELECT COUNT(*) FROM labs WHERE slug = 'zz-extra' AND is_archived = 1`) != 1 {
@@ -343,5 +353,42 @@ func TestTwoActionsOnOneVersionCannotBothWin(t *testing.T) {
 	}
 	if won != 1 {
 		t.Fatalf("%d actions won on one version", won)
+	}
+}
+
+// A lab request loads its one lab (and its one attempt), however many labs there are (plan J.13).
+func TestADetailRequestReadsOneLabNotAll(t *testing.T) {
+	w := curriculumWorld(t)
+	c, _ := signedIn(t, w)
+	w.db.SetMaxOpenConns(1) // one connection: its session counters are exact
+	t.Cleanup(func() { w.db.SetMaxOpenConns(0) })
+	selects := func() int {
+		var name string
+		var n int
+		if err := w.db.QueryRow(`SHOW SESSION STATUS LIKE 'Com_select'`).Scan(&name, &n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	detail := func() int {
+		before := selects()
+		if code, _ := get(t, c, "/api/v1/labs/lock-down-a-web-server"); code != 200 {
+			t.Fatal(code)
+		}
+		return selects() - before - 1 // the measuring SELECT itself
+	}
+	few := detail()
+	t.Cleanup(func() { _, _ = w.db.Exec(`DELETE FROM labs WHERE slug LIKE 'zz-many-%'`) })
+	for i := 0; i < 60; i++ {
+		mustExec(t, w, `INSERT INTO labs (slug, title, summary, briefing, domain_id, engine, provider, status, scenario_version, lock_version, scenario, difficulty, estimated_minutes, position, is_archived, created_at, updated_at)
+			SELECT ?, 'many', 'many', 'many', domain_id, engine, provider, 'published', 1, 1, scenario, 1, 5, 900 + ?, 0, NOW(), NOW() FROM labs WHERE slug = 'lock-down-a-web-server'`, fmt.Sprintf("zz-many-%d", i), i)
+	}
+	if many := detail(); many != few || few > 8 {
+		t.Fatalf("a detail request runs %d queries with 5 labs and %d with 65 (at most 8, and the same)", few, many)
+	}
+	// The list stays bounded: at most 200 labs, however many exist.
+	code, body := get(t, c, "/api/v1/labs")
+	if code != 200 || len(list(body["data"])) != 65 {
+		t.Fatalf("%d %d", code, len(list(body["data"])))
 	}
 }

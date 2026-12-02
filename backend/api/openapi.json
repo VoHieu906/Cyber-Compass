@@ -63,6 +63,15 @@
           "minimum": 1,
           "type": "integer"
         }
+      },
+      "UserId": {
+        "in": "path",
+        "name": "id",
+        "required": true,
+        "schema": {
+          "minimum": 1,
+          "type": "integer"
+        }
       }
     },
     "responses": {
@@ -244,6 +253,196 @@
         },
         "required": [
           "kind"
+        ],
+        "type": "object"
+      },
+      "AdminOverview": {
+        "additionalProperties": false,
+        "properties": {
+          "lessons": {
+            "$ref": "#/components/schemas/LessonCounts"
+          },
+          "recent_activity": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            },
+            "type": "array"
+          },
+          "users": {
+            "$ref": "#/components/schemas/UserCounts"
+          }
+        },
+        "required": [
+          "users",
+          "lessons",
+          "recent_activity"
+        ],
+        "type": "object"
+      },
+      "AdminUser": {
+        "additionalProperties": false,
+        "properties": {
+          "avatar_url": {
+            "nullable": true,
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "email_verified": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "is_self": {
+            "type": "boolean"
+          },
+          "last_login_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "learner",
+              "admin"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "suspended"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "status",
+          "avatar_url",
+          "email_verified",
+          "created_at",
+          "last_login_at",
+          "is_self"
+        ],
+        "type": "object"
+      },
+      "AdminUserDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "avatar_url": {
+            "nullable": true,
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "education_level": {
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "email_verified": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "is_last_active_admin": {
+            "type": "boolean"
+          },
+          "is_self": {
+            "type": "boolean"
+          },
+          "last_login_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "recent_activity": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            },
+            "type": "array"
+          },
+          "role": {
+            "enum": [
+              "learner",
+              "admin"
+            ],
+            "type": "string"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/UserStats"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "suspended"
+            ],
+            "type": "string"
+          },
+          "suspension": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Suspension"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "status",
+          "avatar_url",
+          "email_verified",
+          "created_at",
+          "last_login_at",
+          "is_self",
+          "locale",
+          "education_level",
+          "suspension",
+          "is_last_active_admin",
+          "stats",
+          "recent_activity"
+        ],
+        "type": "object"
+      },
+      "AdminUserDetailEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AdminUserDetail"
+          }
+        },
+        "required": [
+          "data"
         ],
         "type": "object"
       },
@@ -489,6 +688,84 @@
           "score",
           "band",
           "domains"
+        ],
+        "type": "object"
+      },
+      "AuditActor": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "AuditEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actor": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditActor"
+              }
+            ],
+            "nullable": true
+          },
+          "changes": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/AuditSubject"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "actor",
+          "subject",
+          "changes",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "AuditSubject": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "label": {
+            "nullable": true,
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "label"
         ],
         "type": "object"
       },
@@ -1931,6 +2208,26 @@
         "required": [
           "title",
           "position"
+        ],
+        "type": "object"
+      },
+      "LessonCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "archived": {
+            "type": "integer"
+          },
+          "draft": {
+            "type": "integer"
+          },
+          "published": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "draft",
+          "published",
+          "archived"
         ],
         "type": "object"
       },
@@ -3563,6 +3860,24 @@
         ],
         "type": "object"
       },
+      "Suspension": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "reason"
+        ],
+        "type": "object"
+      },
       "TopicLesson": {
         "additionalProperties": false,
         "properties": {
@@ -3731,6 +4046,34 @@
         ],
         "type": "object"
       },
+      "UserCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "active_last_7_days": {
+            "type": "integer"
+          },
+          "admins": {
+            "type": "integer"
+          },
+          "new_last_7_days": {
+            "type": "integer"
+          },
+          "suspended": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "admins",
+          "suspended",
+          "new_last_7_days",
+          "active_last_7_days"
+        ],
+        "type": "object"
+      },
       "UserEnvelope": {
         "additionalProperties": false,
         "description": "The user as the one item of a response: {data: User}.",
@@ -3807,6 +4150,22 @@
           "timezone",
           "compass_enabled",
           "shortcuts"
+        ],
+        "type": "object"
+      },
+      "UserStats": {
+        "additionalProperties": false,
+        "properties": {
+          "completed_lessons": {
+            "type": "integer"
+          },
+          "enrollments": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enrollments",
+          "completed_lessons"
         ],
         "type": "object"
       },
@@ -3904,6 +4263,474 @@
   },
   "openapi": "3.0.3",
   "paths": {
+    "/api/v1/admin/audit-logs": {
+      "get": {
+        "operationId": "listAuditLogs",
+        "parameters": [
+          {
+            "explode": true,
+            "in": "query",
+            "name": "filter",
+            "schema": {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                "actor": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "subject_id": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "subject_type": {
+                  "maxLength": 40,
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "style": "deepObject"
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/AuditEntry"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "One page of entries (25 by default)."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "The admin audit log, newest first",
+        "tags": [
+          "admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/overview": {
+      "get": {
+        "operationId": "getAdminOverview",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AdminOverview"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The overview."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Account and lesson counts and the latest admin actions",
+        "tags": [
+          "admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "description": "Search the name and the email (`q`), filter by role and status, sort. Phone and date of birth are never included.\n",
+        "operationId": "listAdminUsers",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "explode": true,
+            "in": "query",
+            "name": "filter",
+            "schema": {
+              "additionalProperties": false,
+              "properties": {
+                "role": {
+                  "enum": [
+                    "learner",
+                    "admin"
+                  ],
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "active",
+                    "suspended"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "style": "deepObject"
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "default": "-created_at",
+              "enum": [
+                "name",
+                "-name",
+                "created_at",
+                "-created_at",
+                "last_login_at",
+                "-last_login_at"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/AdminUser"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "One page of users (20 by default)."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "List users",
+        "tags": [
+          "admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/users/{id}": {
+      "get": {
+        "operationId": "getAdminUser",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/UserId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDetailEnvelope"
+                }
+              }
+            },
+            "description": "The user."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "One user with their totals and the last admin actions about them",
+        "tags": [
+          "admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/users/{id}/password-reset": {
+      "post": {
+        "description": "The same email the user could request themselves, to the account's own address. 422 `user` (`suspended`) for a suspended account; 429 when a link was issued in the last minute.\n",
+        "operationId": "sendAdminPasswordReset",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/UserId"
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Queued."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Send the user a password reset email",
+        "tags": [
+          "admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/users/{id}/reactivate": {
+      "post": {
+        "description": "422 `not_suspended` on `user` when the account is not suspended.",
+        "operationId": "reactivateAdminUser",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/UserId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDetailEnvelope"
+                }
+              }
+            },
+            "description": "The user after the change."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Reactivate a suspended user",
+        "tags": [
+          "admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/users/{id}/role": {
+      "patch": {
+        "description": "Ends the user's sessions. 422 `self_change` (an admin demoting themselves) or `last_admin` on `role`. The same role is a no-op with no audit entry.\n",
+        "operationId": "changeAdminUserRole",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/UserId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "role": {
+                    "enum": [
+                      "learner",
+                      "admin"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "role"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDetailEnvelope"
+                }
+              }
+            },
+            "description": "The user after the change."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Change a user's role",
+        "tags": [
+          "admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/users/{id}/suspend": {
+      "post": {
+        "description": "Blocks sign-in and ends every session; learning data is kept. 422 on `user`: `self_change`, `last_admin` or `already_suspended`.\n",
+        "operationId": "suspendAdminUser",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/UserId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "reason": {
+                    "maxLength": 300,
+                    "minLength": 5,
+                    "type": "string",
+                    "x-trim": true
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDetailEnvelope"
+                }
+              }
+            },
+            "description": "The user after the change."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Suspend a user",
+        "tags": [
+          "admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
     "/api/v1/assessment-attempts": {
       "get": {
         "operationId": "listAttempts",
@@ -6518,6 +7345,9 @@
     }
   },
   "tags": [
+    {
+      "name": "admin"
+    },
     {
       "name": "assessment"
     },

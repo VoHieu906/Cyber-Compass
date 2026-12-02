@@ -9,6 +9,10 @@ SELECT id, name, email, password, role, suspended_at FROM users WHERE email = ?;
 -- name: UserByID :one
 SELECT id, name, email, role, email_verified_at, created_at, suspended_at FROM users WHERE id = ?;
 
+-- name: UserByIDForUpdate :one
+-- The account an admin changes, locked so two admins acting at once are served one after the other.
+SELECT id, name, email, role, email_verified_at, created_at, suspended_at FROM users WHERE id = ? FOR UPDATE;
+
 -- name: UserPasswordHash :one
 SELECT password FROM users WHERE id = ?;
 
@@ -86,3 +90,13 @@ DELETE FROM password_reset_tokens WHERE email = ? AND token = ?;
 
 -- name: DeleteExpiredResets :execrows
 DELETE FROM password_reset_tokens WHERE expires_at <= NOW();
+
+-- name: ActiveAdminsForUpdate :many
+-- Locks the admins who can still sign in, so two admins demoting each other at once cannot both succeed.
+SELECT id FROM users WHERE role = 'admin' AND suspended_at IS NULL FOR UPDATE;
+
+-- name: SetRole :exec
+UPDATE users SET role = ?, updated_at = NOW() WHERE id = ?;
+
+-- name: SuspensionReason :one
+SELECT suspension_reason FROM users WHERE id = ?;

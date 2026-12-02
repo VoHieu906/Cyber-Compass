@@ -151,3 +151,10 @@ VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NOW(), NOW());
 
 -- name: UpdateMediaAlt :exec
 UPDATE lesson_media SET alt = ?, updated_at = NOW() WHERE uuid = ?;
+
+-- name: BumpLessonDraft :exec
+-- A forced import overwrites the live lesson: the working copy an admin has open is stale, so their next save is a 409.
+UPDATE lesson_drafts SET lock_version = lock_version + 1, updated_at = NOW() WHERE lesson_id = ?;
+
+-- name: BumpPostDraft :exec
+UPDATE post_drafts SET lock_version = lock_version + 1, updated_at = NOW() WHERE post_id = ?;

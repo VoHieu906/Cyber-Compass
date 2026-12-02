@@ -142,6 +142,25 @@ func (q *Queries) ArchivePost(ctx context.Context, id uint64) error {
 	return err
 }
 
+const bumpLessonDraft = `-- name: BumpLessonDraft :exec
+UPDATE lesson_drafts SET lock_version = lock_version + 1, updated_at = NOW() WHERE lesson_id = ?
+`
+
+// A forced import overwrites the live lesson: the working copy an admin has open is stale, so their next save is a 409.
+func (q *Queries) BumpLessonDraft(ctx context.Context, lessonID uint64) error {
+	_, err := q.db.ExecContext(ctx, bumpLessonDraft, lessonID)
+	return err
+}
+
+const bumpPostDraft = `-- name: BumpPostDraft :exec
+UPDATE post_drafts SET lock_version = lock_version + 1, updated_at = NOW() WHERE post_id = ?
+`
+
+func (q *Queries) BumpPostDraft(ctx context.Context, postID uint64) error {
+	_, err := q.db.ExecContext(ctx, bumpPostDraft, postID)
+	return err
+}
+
 const courseGraph = `-- name: CourseGraph :one
 SELECT graph, lock_version, updated_by FROM course_graphs WHERE course_id = ?
 `

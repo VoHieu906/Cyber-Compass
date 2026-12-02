@@ -5,7 +5,7 @@ package like
 
 import "strings"
 
-var escaper = strings.NewReplacer(`\`, `\`, `%`, `\%`, `_`, `\_`)
+var escaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 // Pattern matches rows that contain term anywhere.
 func Pattern(term string) string { return "%" + escaper.Replace(term) + "%" }

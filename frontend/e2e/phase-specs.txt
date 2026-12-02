@@ -44,3 +44,6 @@ e2e/sweep.spec.ts:197
 e2e/labs.spec.ts
 e2e/evidence-lab.spec.ts
 e2e/incident-lab.spec.ts
+# Phase 9: admin users and the audit log. admin.spec.ts and the admin sweep also need the lesson, course and lab
+# admin (Phases 10 and 11).
+e2e/admin-users.spec.ts

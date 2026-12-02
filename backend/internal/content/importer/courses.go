@@ -295,6 +295,11 @@ func (im *Importer) writeCourse(ctx context.Context, q *store.Queries, c prepare
 			if err := writeLesson(ctx, q, chapterID, li+1, l, current, ok, f.PublishedAt); err != nil {
 				return fmt.Errorf("lesson %s: %w", l.file.Slug, err)
 			}
+			if ok && current.HasDraft { // only reached with --force: the admin's open working copy is stale now
+				if err := q.BumpLessonDraft(ctx, current.ID); err != nil {
+					return err
+				}
+			}
 			report.LessonsWritten++
 		}
 	}

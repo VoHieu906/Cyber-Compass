@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"cybercompass/internal/admin"
 	"cybercompass/internal/assessment"
 	"cybercompass/internal/auth"
 	"cybercompass/internal/blog"
@@ -40,6 +41,7 @@ type Services struct {
 	Progress      *progress.Service
 	Notifications *notifications.Service
 	Labs          *labs.Service
+	Admin         *admin.Service
 	Events        *events.Bus
 }
 
@@ -80,6 +82,7 @@ func (a *App) Services() (*Services, error) {
 		Progress:      prog,
 		Notifications: notif,
 		Labs:          labSvc,
+		Admin:         admin.New(a.DB, &accountsForAdmin{au}, disk),
 		Events:        bus,
 		Auth:          au,
 		Profile:       prof,
@@ -171,6 +174,25 @@ func (c *coursesForProgress) Enrolled(ctx context.Context, userID uint64) ([]pro
 
 func (c *coursesForProgress) CompletedLessons(ctx context.Context, userID uint64) (int, error) {
 	return c.svc.CompletedLessons(ctx, userID)
+}
+
+// accountsForAdmin implements admin.Accounts over the auth module.
+type accountsForAdmin struct{ svc *auth.Service }
+
+func (a *accountsForAdmin) ChangeRole(ctx context.Context, tx *sql.Tx, actor, id uint64, role string) (string, bool, error) {
+	return a.svc.ChangeRole(ctx, tx, actor, id, role)
+}
+
+func (a *accountsForAdmin) Suspend(ctx context.Context, tx *sql.Tx, actor, id uint64, reason string) error {
+	return a.svc.AdminSuspend(ctx, tx, actor, id, reason)
+}
+
+func (a *accountsForAdmin) Reactivate(ctx context.Context, tx *sql.Tx, id uint64) (string, error) {
+	return a.svc.AdminReactivate(ctx, tx, id)
+}
+
+func (a *accountsForAdmin) SendReset(ctx context.Context, tx *sql.Tx, id uint64) error {
+	return a.svc.AdminResetIn(ctx, tx, id)
 }
 
 // streaksForNotifications implements notifications.Streaks over progress (set once both exist).

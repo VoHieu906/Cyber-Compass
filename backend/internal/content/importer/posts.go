@@ -161,6 +161,11 @@ func writePosts(ctx context.Context, q *store.Queries, posts []preparedPost, for
 		if err := documents.WritePostSections(ctx, q, postID, rows); err != nil {
 			return err
 		}
+		if ok && current.HasDraft { // only reached with --force: the admin's open working copy is stale now
+			if err := q.BumpPostDraft(ctx, postID); err != nil {
+				return err
+			}
+		}
 		report.PostsWritten++
 	}
 	removed, err := q.RemovedPosts(ctx, nonEmpty(slugs))

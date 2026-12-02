@@ -1,0 +1,415 @@
+# Admin module contract (F8 Phase 9): the overview, user administration and the audit log. The
+# rules are ARCHITECTURE §6.6. Every route needs an active admin session (a guest is 401, a learner
+# 403) and shares the `admin` limit of 120 a minute. Admins never see or set a password.
+openapi: 3.0.3
+info:
+  title: CyberCompass admin
+  version: "1"
+tags:
+  - name: admin
+paths:
+  /api/v1/admin/overview:
+    get:
+      operationId: getAdminOverview
+      tags: [admin]
+      summary: Account and lesson counts and the latest admin actions
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      responses:
+        "200":
+          description: The overview.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AdminOverview"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/users:
+    get:
+      operationId: listAdminUsers
+      tags: [admin]
+      summary: List users
+      description: >
+        Search the name and the email (`q`), filter by role and status, sort. Phone and date of birth
+        are never included.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: filter
+          in: query
+          style: deepObject
+          explode: true
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              role:
+                type: string
+                enum: [learner, admin]
+              status:
+                type: string
+                enum: [active, suspended]
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [name, -name, created_at, -created_at, last_login_at, -last_login_at]
+            default: -created_at
+        - $ref: "../../api/common.yaml#/components/parameters/Page"
+        - $ref: "../../api/common.yaml#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: One page of users (20 by default).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AdminUser"
+                  meta:
+                    $ref: "../../api/common.yaml#/components/schemas/PageMeta"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/users/{id}:
+    get:
+      operationId: getAdminUser
+      tags: [admin]
+      summary: One user with their totals and the last admin actions about them
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "200":
+          description: The user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserDetailEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/users/{id}/role:
+    patch:
+      operationId: changeAdminUserRole
+      tags: [admin]
+      summary: Change a user's role
+      description: >
+        Ends the user's sessions. 422 `self_change` (an admin demoting themselves) or `last_admin` on
+        `role`. The same role is a no-op with no audit entry.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [role]
+              properties:
+                role:
+                  type: string
+                  enum: [learner, admin]
+      responses:
+        "200":
+          description: The user after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserDetailEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/users/{id}/suspend:
+    post:
+      operationId: suspendAdminUser
+      tags: [admin]
+      summary: Suspend a user
+      description: >
+        Blocks sign-in and ends every session; learning data is kept. 422 on `user`:
+        `self_change`, `last_admin` or `already_suspended`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  x-trim: true
+                  minLength: 5
+                  maxLength: 300
+      responses:
+        "200":
+          description: The user after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserDetailEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/users/{id}/reactivate:
+    post:
+      operationId: reactivateAdminUser
+      tags: [admin]
+      summary: Reactivate a suspended user
+      description: 422 `not_suspended` on `user` when the account is not suspended.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "200":
+          description: The user after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserDetailEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/users/{id}/password-reset:
+    post:
+      operationId: sendAdminPasswordReset
+      tags: [admin]
+      summary: Send the user a password reset email
+      description: >
+        The same email the user could request themselves, to the account's own address. 422 `user`
+        (`suspended`) for a suspended account; 429 when a link was issued in the last minute.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "202":
+          description: Queued.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [message]
+                    properties:
+                      message: { type: string }
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/audit-logs:
+    get:
+      operationId: listAuditLogs
+      tags: [admin]
+      summary: The admin audit log, newest first
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - name: filter
+          in: query
+          style: deepObject
+          explode: true
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              actor:
+                type: integer
+                minimum: 1
+              subject_type:
+                type: string
+                maxLength: 40
+              subject_id:
+                type: integer
+                minimum: 1
+              action:
+                type: string
+                maxLength: 60
+        - $ref: "../../api/common.yaml#/components/parameters/Page"
+        - $ref: "../../api/common.yaml#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: One page of entries (25 by default).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AuditEntry"
+                  meta:
+                    $ref: "../../api/common.yaml#/components/schemas/PageMeta"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+components:
+  parameters:
+    UserId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+  schemas:
+    AdminUser:
+      type: object
+      additionalProperties: false
+      required: [id, name, email, role, status, avatar_url, email_verified, created_at, last_login_at, is_self]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [learner, admin] }
+        status: { type: string, enum: [active, suspended] }
+        avatar_url: { type: string, nullable: true }
+        email_verified: { type: boolean }
+        created_at: { type: string, format: date-time, nullable: true }
+        last_login_at: { type: string, format: date-time, nullable: true }
+        is_self: { type: boolean }
+    AuditSubject:
+      type: object
+      additionalProperties: false
+      required: [type, id, label]
+      properties:
+        type: { type: string }
+        id: { type: integer, nullable: true }
+        label: { type: string, nullable: true }
+    AuditActor:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+    AuditEntry:
+      type: object
+      additionalProperties: false
+      required: [id, action, actor, subject, changes, created_at]
+      properties:
+        id: { type: integer }
+        action: { type: string }
+        actor:
+          allOf:
+            - $ref: "#/components/schemas/AuditActor"
+          nullable: true
+        subject:
+          $ref: "#/components/schemas/AuditSubject"
+        changes:
+          type: object
+          additionalProperties: true
+        created_at: { type: string, format: date-time, nullable: true }
+    Suspension:
+      type: object
+      additionalProperties: false
+      required: [at, reason]
+      properties:
+        at: { type: string, format: date-time }
+        reason: { type: string, nullable: true }
+    UserStats:
+      type: object
+      additionalProperties: false
+      required: [enrollments, completed_lessons]
+      properties:
+        enrollments: { type: integer }
+        completed_lessons: { type: integer }
+    AdminUserDetail:
+      type: object
+      additionalProperties: false
+      required: [id, name, email, role, status, avatar_url, email_verified, created_at, last_login_at, is_self, locale, education_level, suspension, is_last_active_admin, stats, recent_activity]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [learner, admin] }
+        status: { type: string, enum: [active, suspended] }
+        avatar_url: { type: string, nullable: true }
+        email_verified: { type: boolean }
+        created_at: { type: string, format: date-time, nullable: true }
+        last_login_at: { type: string, format: date-time, nullable: true }
+        is_self: { type: boolean }
+        locale: { type: string }
+        education_level: { type: string, nullable: true }
+        suspension:
+          allOf:
+            - $ref: "#/components/schemas/Suspension"
+          nullable: true
+        is_last_active_admin: { type: boolean }
+        stats:
+          $ref: "#/components/schemas/UserStats"
+        recent_activity:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditEntry"
+    AdminUserDetailEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/AdminUserDetail"
+    UserCounts:
+      type: object
+      additionalProperties: false
+      required: [total, admins, suspended, new_last_7_days, active_last_7_days]
+      properties:
+        total: { type: integer }
+        admins: { type: integer }
+        suspended: { type: integer }
+        new_last_7_days: { type: integer }
+        active_last_7_days: { type: integer }
+    LessonCounts:
+      type: object
+      additionalProperties: false
+      required: [draft, published, archived]
+      properties:
+        draft: { type: integer }
+        published: { type: integer }
+        archived: { type: integer }
+    AdminOverview:
+      type: object
+      additionalProperties: false
+      required: [users, lessons, recent_activity]
+      properties:
+        users:
+          $ref: "#/components/schemas/UserCounts"
+        lessons:
+          $ref: "#/components/schemas/LessonCounts"
+        recent_activity:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditEntry"

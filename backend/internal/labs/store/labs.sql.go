@@ -64,42 +64,82 @@ func (q *Queries) AttemptByID(ctx context.Context, arg AttemptByIDParams) (Attem
 	return i, err
 }
 
-const attemptsOfLearner = `-- name: AttemptsOfLearner :many
-SELECT id, lab_id, state, state_version, scenario_version, checkpoints_passed, completed_at, restarted_at, COALESCE(debrief, CAST('null' AS JSON)) AS debrief
-FROM lab_attempts WHERE user_id = ?
+const attemptOfLab = `-- name: AttemptOfLab :one
+SELECT id, user_id, lab_id, state, state_version, scenario_version, action_count, checkpoints_passed, completed_at, restarted_at, COALESCE(debrief, CAST('null' AS JSON)) AS debrief
+FROM lab_attempts WHERE user_id = ? AND lab_id = ?
 `
 
-type AttemptsOfLearnerRow struct {
+type AttemptOfLabParams struct {
+	UserID uint64
+	LabID  uint64
+}
+
+type AttemptOfLabRow struct {
 	ID                uint64
+	UserID            uint64
 	LabID             uint64
 	State             json.RawMessage
 	StateVersion      uint32
 	ScenarioVersion   uint32
+	ActionCount       uint32
 	CheckpointsPassed json.RawMessage
 	CompletedAt       sql.NullTime
 	RestartedAt       sql.NullTime
 	Debrief           json.RawMessage
 }
 
-func (q *Queries) AttemptsOfLearner(ctx context.Context, userID uint64) ([]AttemptsOfLearnerRow, error) {
-	rows, err := q.db.QueryContext(ctx, attemptsOfLearner, userID)
+func (q *Queries) AttemptOfLab(ctx context.Context, arg AttemptOfLabParams) (AttemptOfLabRow, error) {
+	row := q.db.QueryRowContext(ctx, attemptOfLab, arg.UserID, arg.LabID)
+	var i AttemptOfLabRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.LabID,
+		&i.State,
+		&i.StateVersion,
+		&i.ScenarioVersion,
+		&i.ActionCount,
+		&i.CheckpointsPassed,
+		&i.CompletedAt,
+		&i.RestartedAt,
+		&i.Debrief,
+	)
+	return i, err
+}
+
+const attemptSummariesOfLearner = `-- name: AttemptSummariesOfLearner :many
+SELECT id, lab_id, state_version, scenario_version, checkpoints_passed, completed_at, restarted_at
+FROM lab_attempts WHERE user_id = ?
+`
+
+type AttemptSummariesOfLearnerRow struct {
+	ID                uint64
+	LabID             uint64
+	StateVersion      uint32
+	ScenarioVersion   uint32
+	CheckpointsPassed json.RawMessage
+	CompletedAt       sql.NullTime
+	RestartedAt       sql.NullTime
+}
+
+// Without the state: the list needs only what progress counts.
+func (q *Queries) AttemptSummariesOfLearner(ctx context.Context, userID uint64) ([]AttemptSummariesOfLearnerRow, error) {
+	rows, err := q.db.QueryContext(ctx, attemptSummariesOfLearner, userID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []AttemptsOfLearnerRow
+	var items []AttemptSummariesOfLearnerRow
 	for rows.Next() {
-		var i AttemptsOfLearnerRow
+		var i AttemptSummariesOfLearnerRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.LabID,
-			&i.State,
 			&i.StateVersion,
 			&i.ScenarioVersion,
 			&i.CheckpointsPassed,
 			&i.CompletedAt,
 			&i.RestartedAt,
-			&i.Debrief,
 		); err != nil {
 			return nil, err
 		}
@@ -112,6 +152,16 @@ func (q *Queries) AttemptsOfLearner(ctx context.Context, userID uint64) ([]Attem
 		return nil, err
 	}
 	return items, nil
+}
+
+const bumpLabDraft = `-- name: BumpLabDraft :exec
+UPDATE lab_drafts SET lock_version = lock_version + 1, updated_at = NOW() WHERE lab_id = ?
+`
+
+// An import that overwrites a lab invalidates the working copy an admin has open (they get a 409).
+func (q *Queries) BumpLabDraft(ctx context.Context, labID uint64) error {
+	_, err := q.db.ExecContext(ctx, bumpLabDraft, labID)
+	return err
 }
 
 const clearRestartNotice = `-- name: ClearRestartNotice :exec
@@ -452,6 +502,108 @@ func (q *Queries) MaxLabPosition(ctx context.Context) (int64, error) {
 	return column_1, err
 }
 
+const offeredLabByID = `-- name: OfferedLabByID :one
+SELECT l.id, l.slug, l.title, l.summary, l.briefing, l.engine, l.difficulty, l.estimated_minutes, l.scenario, l.scenario_version,
+  d.slug AS domain_slug, d.name AS domain_name,
+  COALESCE(ls.slug, '') AS lesson_slug, COALESCE(ls.title, '') AS lesson_title
+FROM labs l
+JOIN domains d ON d.id = l.domain_id
+LEFT JOIN (SELECT les.id, les.slug, les.title FROM lessons les
+  JOIN course_chapters ch ON ch.id = les.course_chapter_id JOIN courses c ON c.id = ch.course_id
+  WHERE les.status = 'published' AND c.is_published = 1) ls ON ls.id = l.lesson_id
+WHERE l.status = 'published' AND l.is_archived = 0 AND l.id = ?
+`
+
+type OfferedLabByIDRow struct {
+	ID               uint64
+	Slug             string
+	Title            string
+	Summary          string
+	Briefing         string
+	Engine           string
+	Difficulty       uint8
+	EstimatedMinutes uint16
+	Scenario         json.RawMessage
+	ScenarioVersion  uint32
+	DomainSlug       string
+	DomainName       string
+	LessonSlug       string
+	LessonTitle      string
+}
+
+func (q *Queries) OfferedLabByID(ctx context.Context, id uint64) (OfferedLabByIDRow, error) {
+	row := q.db.QueryRowContext(ctx, offeredLabByID, id)
+	var i OfferedLabByIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Title,
+		&i.Summary,
+		&i.Briefing,
+		&i.Engine,
+		&i.Difficulty,
+		&i.EstimatedMinutes,
+		&i.Scenario,
+		&i.ScenarioVersion,
+		&i.DomainSlug,
+		&i.DomainName,
+		&i.LessonSlug,
+		&i.LessonTitle,
+	)
+	return i, err
+}
+
+const offeredLabBySlug = `-- name: OfferedLabBySlug :one
+SELECT l.id, l.slug, l.title, l.summary, l.briefing, l.engine, l.difficulty, l.estimated_minutes, l.scenario, l.scenario_version,
+  d.slug AS domain_slug, d.name AS domain_name,
+  COALESCE(ls.slug, '') AS lesson_slug, COALESCE(ls.title, '') AS lesson_title
+FROM labs l
+JOIN domains d ON d.id = l.domain_id
+LEFT JOIN (SELECT les.id, les.slug, les.title FROM lessons les
+  JOIN course_chapters ch ON ch.id = les.course_chapter_id JOIN courses c ON c.id = ch.course_id
+  WHERE les.status = 'published' AND c.is_published = 1) ls ON ls.id = l.lesson_id
+WHERE l.status = 'published' AND l.is_archived = 0 AND l.slug = ?
+`
+
+type OfferedLabBySlugRow struct {
+	ID               uint64
+	Slug             string
+	Title            string
+	Summary          string
+	Briefing         string
+	Engine           string
+	Difficulty       uint8
+	EstimatedMinutes uint16
+	Scenario         json.RawMessage
+	ScenarioVersion  uint32
+	DomainSlug       string
+	DomainName       string
+	LessonSlug       string
+	LessonTitle      string
+}
+
+func (q *Queries) OfferedLabBySlug(ctx context.Context, slug string) (OfferedLabBySlugRow, error) {
+	row := q.db.QueryRowContext(ctx, offeredLabBySlug, slug)
+	var i OfferedLabBySlugRow
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Title,
+		&i.Summary,
+		&i.Briefing,
+		&i.Engine,
+		&i.Difficulty,
+		&i.EstimatedMinutes,
+		&i.Scenario,
+		&i.ScenarioVersion,
+		&i.DomainSlug,
+		&i.DomainName,
+		&i.LessonSlug,
+		&i.LessonTitle,
+	)
+	return i, err
+}
+
 const offeredLabs = `-- name: OfferedLabs :many
 
 SELECT l.id, l.slug, l.title, l.summary, l.briefing, l.engine, l.difficulty, l.estimated_minutes, l.scenario, l.scenario_version,
@@ -463,7 +615,7 @@ LEFT JOIN (SELECT les.id, les.slug, les.title FROM lessons les
   JOIN course_chapters ch ON ch.id = les.course_chapter_id JOIN courses c ON c.id = ch.course_id
   WHERE les.status = 'published' AND c.is_published = 1) ls ON ls.id = l.lesson_id
 WHERE l.status = 'published' AND l.is_archived = 0
-ORDER BY l.position, l.id
+ORDER BY l.position, l.id LIMIT 200
 `
 
 type OfferedLabsRow struct {
@@ -485,8 +637,9 @@ type OfferedLabsRow struct {
 
 // Labs, their attempts and the lab loader (ARCHITECTURE §7, D73 to D79). labs, lab_attempts,
 // lab_drafts and lab_revisions are this module's; domains and lessons are read.
-// Labs a learner is offered, in order: published and not archived. The lesson is named only when
-// learners can see it (published, in a published course).
+// Labs a learner is offered, in order: published and not archived, at most 200 (the list is bounded;
+// every other request loads its one lab by slug or id). The lesson is named only when learners can
+// see it (published, in a published course).
 func (q *Queries) OfferedLabs(ctx context.Context) ([]OfferedLabsRow, error) {
 	rows, err := q.db.QueryContext(ctx, offeredLabs)
 	if err != nil {
@@ -559,7 +712,7 @@ func (q *Queries) SaveAttempt(ctx context.Context, arg SaveAttemptParams) error 
 
 const updateLab = `-- name: UpdateLab :exec
 UPDATE labs SET title = ?, summary = ?, briefing = ?, domain_id = ?, lesson_id = ?, engine = ?, scenario = ?, solutions = ?, difficulty = ?,
-  estimated_minutes = ?, scenario_version = ?, status = 'published', is_archived = 0, updated_by = NULL, updated_at = NOW() WHERE id = ?
+  estimated_minutes = ?, scenario_version = ?, status = 'published', is_archived = 0, updated_by = NULL, lock_version = lock_version + ?, updated_at = NOW() WHERE id = ?
 `
 
 type UpdateLabParams struct {
@@ -574,6 +727,7 @@ type UpdateLabParams struct {
 	Difficulty       uint8
 	EstimatedMinutes uint16
 	ScenarioVersion  uint32
+	Bump             uint32
 	ID               uint64
 }
 
@@ -590,6 +744,7 @@ func (q *Queries) UpdateLab(ctx context.Context, arg UpdateLabParams) error {
 		arg.Difficulty,
 		arg.EstimatedMinutes,
 		arg.ScenarioVersion,
+		arg.Bump,
 		arg.ID,
 	)
 	return err

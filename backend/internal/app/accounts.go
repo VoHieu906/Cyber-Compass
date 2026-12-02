@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"time"
 
+	"cybercompass/internal/admin"
 	"cybercompass/internal/auth"
 	"cybercompass/internal/platform/config"
 	"cybercompass/internal/platform/httpx"
@@ -61,13 +62,13 @@ func (a *App) SeedDemoUsers(ctx context.Context, w io.Writer) error {
 
 // MakeAdmin promotes an existing account: the first admin of a fresh deployment, and recovery when
 // every admin is lost. It never creates accounts or touches passwords. The audit entry
-// (user.promoted_from_cli) joins in Phase 9 with the audit log.
+// (user.promoted_from_cli, no actor) is written in the transaction of the change.
 func (a *App) MakeAdmin(ctx context.Context, email string, w io.Writer) error {
 	svc, err := a.Services()
 	if err != nil {
 		return err
 	}
-	changed, err := svc.Auth.Promote(ctx, email)
+	changed, err := a.promote(ctx, svc, email)
 	var problem *httpx.Problem
 	switch {
 	case errors.As(err, &problem) && problem.Status == http.StatusNotFound:
@@ -194,3 +195,20 @@ func randomLower(n int) string {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// promote makes the account an admin and records `user.promoted_from_cli` in the same transaction.
+func (a *App) promote(ctx context.Context, svc *Services, email string) (changed bool, err error) {
+	tx, err := a.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback() //nolint:errcheck // no effect after Commit
+	id, changed, err := svc.Auth.PromoteIn(ctx, tx, email)
+	if err != nil || !changed {
+		return false, err
+	}
+	if err := svc.Admin.Record(ctx, tx, admin.Entry{Action: "user.promoted_from_cli", SubjectType: "user", SubjectID: &id}); err != nil {
+		return false, err
+	}
+	return true, tx.Commit()
+}

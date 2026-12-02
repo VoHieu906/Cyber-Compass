@@ -284,6 +284,25 @@ Each is created by a listener after the action that caused it has committed: the
 
 **Worker health.** `GET /healthz` on the worker answers 200 only while its claim loop has turned within `--health-max-age` (30 s) and the database answers; otherwise 503. The compose files use it as the container health check.
 
+### 6.6 Admin users and the audit log (the rules, written down for F8 Phase 9)
+
+These rules complete the admin threat notes of [PHASE_3_5_CONTENT_AND_ADMIN.md](PHASE_3_5_CONTENT_AND_ADMIN.md) §8 and the admin tables of API_SPECIFICATION; the Go tests in `internal/admin` and `internal/app` are derived from them.
+
+**Access.** Every `/admin/*` route needs an active admin session: a guest is 401, a learner 403, and the `admin` limit (120 a minute per admin) applies. A suspended account has no session at all.
+
+**The list** (`GET /admin/users`): `q` is a case-insensitive substring of the name or the email; `filter[role]` is `learner` or `admin`; `filter[status]` is `active` or `suspended`; `sort` is one of `name`, `-name`, `created_at`, `-created_at` (default), `last_login_at`, `-last_login_at`, always ending by id; an account that never signed in is last in both directions of `last_login_at`; `per_page` 20 by default, 50 at most. A user shows id, name, email, role, status, avatar, whether the email is verified, `created_at`, `last_login_at` and `is_self`; phone and date of birth are never shown.
+
+**The detail** adds the language, the education level, the suspension (when and why), `is_last_active_admin` (the account is an active admin and the only one), `stats` {enrollments, completed lessons: the lessons the user completed that learners can see} and the last 10 audit entries about the user.
+
+**Keeping the platform administrable.** An admin cannot remove their own access, and the last active admin cannot lose theirs. Losing access means being demoted or suspended. The check locks the active admins in the transaction that makes the change, so two admins demoting each other at once cannot both succeed.
+- **Change role** (`PATCH /admin/users/{id}/role`): the same role is a no-op with no audit entry. Making someone an admin always works. Demoting yourself is 422 `self_change` on `role`; demoting the last active admin is 422 `last_admin` on `role`. A change ends the user's sessions (they sign in again into the new role). Audit `user.role_changed` with `role: [from, to]`.
+- **Suspend** (`POST /admin/users/{id}/suspend`): a reason of 5 to 300 characters after trimming. 422 `already_suspended`, `self_change` or `last_admin` on `user`. Ends every session, keeps all learning data. Audit `user.suspended` with the reason.
+- **Reactivate**: 422 `not_suspended` on `user` when the account is not suspended. Audit `user.reactivated` with `previous_reason`.
+- **Password reset** (`POST /admin/users/{id}/password-reset`, 202): the same email the user could request; admins never see or set a password. 422 `suspended` on `user` for a suspended account (reactivate first); 429 when a link was issued to that account in the last minute. Audit `user.password_reset_sent`.
+- The command `cybercompass:make-admin` is the recovery path and writes `user.promoted_from_cli` with no actor.
+
+**The audit log** is append-only: nothing edits or deletes a row. Every mutating admin action writes its entry **in the same transaction as the change**, so a change is never recorded without happening or happen without being recorded. An entry holds the actor (null for the command line), an action such as `user.role_changed`, a subject (type and id), `changes` (usually `{field: [from, to]}` plus context such as a reason; at any depth the keys `password`, `password_confirmation`, `current_password`, `remember_token`, `token` and `secret` are dropped before storing, whatever the caller passes) and the address of the request (null from the command line). `GET /admin/audit-logs` lists newest first (by id) with `filter[actor]`, `filter[subject_type]`, `filter[subject_id]` and `filter[action]`, 25 a page (50 at most); each entry names its subject (a user's name, a lesson's, chapter's or course's title, a media file's alt text) with one query per subject type, never one per row. `GET /admin/overview` counts users (total, admins, suspended, created and signed in over the last 7 days), lessons by status and shows the 5 latest entries. Other modules write the log through an `AuditWriter` interface in their `deps.go` (one method, implemented by `admin.Service.Record`, wired in the composition root; Phases 10 and 11), never the table. A refused or no-op action writes nothing, and two admins acting on one account at once are served one after the other (the target row is locked).
+
 ## 7. Labs architecture (D28)
 
 ```mermaid

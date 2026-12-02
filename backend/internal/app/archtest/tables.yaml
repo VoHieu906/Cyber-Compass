@@ -50,6 +50,8 @@ owners:
   catalog:
     - enrollments
     - course_favorites
+  admin:
+    - admin_audit_logs
   labs:
     - labs
     - lab_attempts
@@ -164,3 +166,12 @@ reads:
     lessons: a lab may practise a lesson, linked only when learners can see it
     course_chapters: a lesson belongs to a course through its chapter
     courses: a lesson is visible only in a published course
+  admin:
+    users: the user list, the detail and the counts read the accounts that auth owns and changes
+    user_profiles: a user shows an avatar, a language and an education level
+    enrollments: a user's detail counts their enrolments
+    lesson_progress: a user's detail counts the lessons they completed
+    lessons: the overview counts lessons by status; a user's completed lessons are the visible ones; an audit entry names its lesson
+    course_chapters: an audit entry names its chapter, and a lesson is visible through its chapter's course
+    courses: an audit entry names its course, and a lesson is visible only in a published course
+    lesson_media: an audit entry names its media file

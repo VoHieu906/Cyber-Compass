@@ -338,29 +338,36 @@ func (s *Service) Reactivate(ctx context.Context, id uint64) (ok bool, err error
 // Promote makes an existing account an admin, lifts a suspension and ends its sessions (the
 // person signs in again). changed is false when it already was an active admin.
 func (s *Service) Promote(ctx context.Context, email string) (changed bool, err error) {
-	u, err := s.q.UserByEmail(ctx, strings.ToLower(strings.TrimSpace(email)))
-	if errors.Is(err, sql.ErrNoRows) {
-		return false, httpx.ErrNotFound
-	}
-	if err != nil {
-		return false, err
-	}
-	if u.Role == store.UsersRoleAdmin && !u.SuspendedAt.Valid {
-		return false, nil
-	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return false, err
 	}
 	defer tx.Rollback() //nolint:errcheck // no effect after Commit
+	_, changed, err = s.PromoteIn(ctx, tx, email)
+	if err != nil {
+		return false, err
+	}
+	return changed, tx.Commit()
+}
+
+// PromoteIn is Promote inside the caller's transaction (the command writes its audit entry in it).
+func (s *Service) PromoteIn(ctx context.Context, tx *sql.Tx, email string) (id uint64, changed bool, err error) {
 	q := s.q.WithTx(tx)
+	u, err := q.UserByEmail(ctx, strings.ToLower(strings.TrimSpace(email)))
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, false, httpx.ErrNotFound
+	}
+	if err != nil {
+		return 0, false, err
+	}
+	if u.Role == store.UsersRoleAdmin && !u.SuspendedAt.Valid {
+		return u.ID, false, nil
+	}
 	if err := q.PromoteUser(ctx, u.ID); err != nil {
-		return false, err
+		return 0, false, err
 	}
-	if _, err := q.DeleteUserSessions(ctx, u.ID); err != nil {
-		return false, err
-	}
-	return true, tx.Commit()
+	_, err = q.DeleteUserSessions(ctx, u.ID)
+	return u.ID, true, err
 }
 
 // Seed creates or resets a demonstration account (db:seed) with a known password and role, and
@@ -460,6 +467,16 @@ func message(code string, params map[string]any) string {
 		return fmt.Sprintf("Too many failed sign-ins on this account. Reset the password to unlock it now, or try again in %v seconds.", params["seconds"])
 	case "suspended":
 		return "This account is suspended."
+	case "self_change":
+		return "You cannot remove your own admin access. Ask another admin."
+	case "last_admin":
+		return "This is the last active admin. Promote another admin first."
+	case "already_suspended":
+		return "This account is already suspended."
+	case "not_suspended":
+		return "This account is not suspended."
+	case "too_many_requests":
+		return "A reset link was sent to this account a moment ago. Try again in a minute."
 	case "invalid_reset_token":
 		return "This password reset link is not valid or has expired."
 	case "current_password":
