@@ -145,3 +145,10 @@ WHERE e.user_id = sqlc.arg('user_id') AND e.course_id = sqlc.arg('course_id') AN
 SELECT c.id, c.slug, c.title, d.slug AS domain_slug, d.name AS domain_name, e.enrolled_at, e.completed_at
 FROM enrollments e JOIN courses c ON c.id = e.course_id JOIN domains d ON d.id = c.domain_id
 WHERE e.user_id = ? AND c.is_published = 1 ORDER BY e.enrolled_at DESC, e.id DESC;
+
+-- name: CountCompletedLessons :one
+-- Lessons the learner completed that a learner can still see (published, in a published course),
+-- whether or not they are enrolled in the course.
+SELECT COUNT(*) FROM lesson_progress lp
+JOIN lessons l ON l.id = lp.lesson_id JOIN course_chapters ch ON ch.id = l.course_chapter_id JOIN courses c ON c.id = ch.course_id
+WHERE lp.user_id = ? AND lp.status = 'completed' AND l.status = 'published' AND c.is_published = 1;

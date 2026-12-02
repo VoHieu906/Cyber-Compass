@@ -211,6 +211,8 @@ These rules complete D31 and D33; the Go tests in `internal/learning` and `inter
 
 **Starting.** `POST /lessons/{slug}/start` creates the learner's progress row (`started`) the first time and changes nothing after. `LessonStarted` is raised whenever a learner's progress row for the lesson is created, whichever action creates it (starting, completing by reading, or an attempt), so every lesson a learner touches has exactly one `lesson_started` activity.
 
+**Enrolment is not required.** Starting or completing a lesson, and passing its exercise, work for any visible lesson whether or not the learner is enrolled in its course; completing never enrols. An existing enrolment is stamped complete when its course is finished (below).
+
 **Completing by reading.** `POST /lessons/{slug}/complete` with `time_spent_seconds` (0 to 86,400; the server counts at most 4 hours, 14,400 seconds, per call):
 
 1. If the lesson has an exercise (an exercise with at least one active question) that the learner has not passed, and the lesson is not already completed, the answer is 422 with the issue `exercise_required` and nothing changes.
@@ -250,7 +252,7 @@ These rules complete D33 and D34; the Go tests in `internal/progress` and `inter
 
 **`GET /progress/summary`.**
 - `enrolled_courses` and `completed_courses` count the learner's enrolments and those with `completed_at`.
-- `completed_lessons` counts the lessons the learner completed, among lessons they can see (§6.4) in the courses they are enrolled in.
+- `completed_lessons` counts every lesson the learner completed that they can still see (§6.4), in any course: completing a lesson needs no enrolment (opening it from the roadmap or search is enough), so the count never depends on enrolments.
 - `total_minutes` is the whole seconds of every activity divided by 60, rounded down. `week.minutes` is the same for activity since Monday 00:00 local; `week.goal_minutes` is the learning goal's weekly minutes or null; `week.starts_on` is that Monday.
 - `roadmap` is the active roadmap's career title and its `completion_percent` (§6.3), or null without one. `timezone` is the zone in use (UTC when none is known).
 
@@ -278,7 +280,9 @@ These rules complete D33 and D34; the Go tests in `internal/progress` and `inter
 
 Each is created by a listener after the action that caused it has committed: the in-app row, the queued `mail.send` job and, for a one-off key, the claim of the key are one transaction, and an email is never sent inside a request. A one-off key is not used up while both channels are off. Milestone keys are claimed by `progress` just before the event is raised. Notifications of another learner are 404 on every route. `GET /notifications` lists newest first (`filter[unread]=1`, `per_page` 1 to 50, default 20); `POST /notifications/read-all` marks every unread one and returns how many; `DELETE` answers 204.
 
-**The scheduler** (`cybercompass scheduler`, one instance) runs on the minute: hourly the reminders, then the pruning of expired sessions, rate-limit windows and reset tokens, and the queue metrics line. A task that fails is logged and tried again at its next time; none of them is critical to a request.
+**The scheduler** (`cybercompass scheduler`, one instance) runs on the minute: hourly the reminders, then the pruning of expired sessions, rate-limit windows and reset tokens, and the queue metrics line. Every task runs once at start and then once per period, under a deadline (`SCHEDULER_REMINDERS_TIMEOUT_SECONDS` 600, `SCHEDULER_PRUNE_TIMEOUT_SECONDS` 300, `SCHEDULER_METRICS_TIMEOUT_SECONDS` 20) and under a MySQL `GET_LOCK` named for the task, so a second scheduler skips it and a task that hangs is cancelled, its lock released and the timeout logged; the next period runs it again. A task that fails is logged and tried again at its next time; none of them is critical to a request.
+
+**Worker health.** `GET /healthz` on the worker answers 200 only while its claim loop has turned within `--health-max-age` (30 s) and the database answers; otherwise 503. The compose files use it as the container health check.
 
 ## 7. Labs architecture (D28)
 

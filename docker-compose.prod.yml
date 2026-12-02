@@ -131,7 +131,10 @@ services:
     <<: *api
     command: ["worker"]
     healthcheck:
-      disable: true
+      test: ["CMD", "cybercompass", "healthcheck", "http://localhost:8081/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   scheduler:
     <<: *api

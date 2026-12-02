@@ -164,6 +164,10 @@ func (c *coursesForProgress) Enrolled(ctx context.Context, userID uint64) ([]pro
 	return out, err
 }
 
+func (c *coursesForProgress) CompletedLessons(ctx context.Context, userID uint64) (int, error) {
+	return c.svc.CompletedLessons(ctx, userID)
+}
+
 // streaksForNotifications implements notifications.Streaks over progress (set once both exist).
 type streaksForNotifications struct{ prog *progress.Service }
 

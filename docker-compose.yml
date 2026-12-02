@@ -69,6 +69,11 @@ services:
       MAIL_HOST: mailpit
       MAIL_PORT: 1025
     command: ["air", "-c", ".air.worker.toml"]
+    healthcheck:
+      test: ["CMD", "cybercompass", "healthcheck", "http://localhost:8081/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     stop_grace_period: 120s
     volumes:
       - ./backend:/src

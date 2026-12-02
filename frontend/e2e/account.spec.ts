@@ -1,4 +1,5 @@
 import { account } from "./support/accounts";
+import { clearLimits } from "./support/cli";
 import { expect, login, test } from "./support/test";
 
 /**
@@ -7,6 +8,7 @@ import { expect, login, test } from "./support/test";
  * later phase, so these tests allow its not-yet-ported reads to fail with 404.
  */
 test.use({ allowedConsole: /status of (404|422|429)/ });
+test.beforeAll(() => clearLimits());
 
 test("registering signs the new learner in", async ({ page }) => {
   await page.goto("/register");

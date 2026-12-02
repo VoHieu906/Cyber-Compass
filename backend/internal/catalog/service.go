@@ -458,3 +458,10 @@ func (s *Service) Enrolled(ctx context.Context, userID uint64) ([]EnrolledCourse
 	}
 	return out, nil
 }
+
+// CompletedLessons counts the visible lessons the learner completed, in any course: completing a
+// lesson does not need an enrolment (ARCHITECTURE §6.4).
+func (s *Service) CompletedLessons(ctx context.Context, userID uint64) (int, error) {
+	n, err := s.q.CountCompletedLessons(ctx, userID)
+	return int(n), err
+}

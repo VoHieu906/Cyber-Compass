@@ -38,6 +38,21 @@ func (q *Queries) CompleteEnrollmentIfFinished(ctx context.Context, arg Complete
 	return err
 }
 
+const countCompletedLessons = `-- name: CountCompletedLessons :one
+SELECT COUNT(*) FROM lesson_progress lp
+JOIN lessons l ON l.id = lp.lesson_id JOIN course_chapters ch ON ch.id = l.course_chapter_id JOIN courses c ON c.id = ch.course_id
+WHERE lp.user_id = ? AND lp.status = 'completed' AND l.status = 'published' AND c.is_published = 1
+`
+
+// Lessons the learner completed that a learner can still see (published, in a published course),
+// whether or not they are enrolled in the course.
+func (q *Queries) CountCompletedLessons(ctx context.Context, userID uint64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countCompletedLessons, userID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countCourses = `-- name: CountCourses :one
 SELECT COUNT(*)
 FROM courses c JOIN domains d ON d.id = c.domain_id

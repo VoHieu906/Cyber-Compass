@@ -77,10 +77,12 @@ func (s *Service) Summary(ctx context.Context, userID uint64) (apigen.ProgressSu
 	}
 	out := apigen.ProgressSummary{EnrolledCourses: len(courses), Timezone: zoneName(zone)}
 	for _, c := range courses {
-		out.CompletedLessons += c.Completed
 		if c.CompletedAt != nil {
 			out.CompletedCourses++
 		}
+	}
+	if out.CompletedLessons, err = s.courses.CompletedLessons(ctx, userID); err != nil {
+		return out, err
 	}
 	total, err := s.q.TotalSeconds(ctx, userID)
 	if err != nil {

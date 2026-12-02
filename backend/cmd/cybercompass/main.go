@@ -295,6 +295,7 @@ func worker(ctx context.Context, args []string) error {
 	concurrency := fset.Int("concurrency", 4, "jobs run at once")
 	grace := fset.Duration("grace", 110*time.Second, "how long a shutdown waits for running jobs")
 	health := fset.String("health-addr", ":8081", "address of GET /healthz for the container health check (empty to turn it off)")
+	healthAge := fset.Duration("health-max-age", 30*time.Second, "GET /healthz fails when the claim loop has not turned for this long")
 	if err := fset.Parse(args); err != nil {
 		return err
 	}
@@ -314,7 +315,14 @@ func worker(ctx context.Context, args []string) error {
 	w.Concurrency, w.Grace = *concurrency, *grace
 	if *health != "" {
 		mux := http.NewServeMux()
-		mux.HandleFunc("GET /healthz", func(rw http.ResponseWriter, _ *http.Request) { rw.WriteHeader(http.StatusOK) })
+		mux.HandleFunc("GET /healthz", func(rw http.ResponseWriter, r *http.Request) {
+			if err := w.Healthy(r.Context(), *healthAge); err != nil {
+				a.Logger.Warn("worker unhealthy", "error", err)
+				rw.WriteHeader(http.StatusServiceUnavailable)
+				return
+			}
+			rw.WriteHeader(http.StatusOK)
+		})
 		srv := &http.Server{Addr: *health, Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 		go func() {
 			if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -377,6 +385,7 @@ func e2eUsers(ctx context.Context, args []string) error {
 	learners := fset.Int("learners", 1, "learner accounts to create (0 to 20)")
 	admins := fset.Int("admins", 0, "admin accounts to create (0 to 20)")
 	purge := fset.Bool("purge", false, "delete every e2e-*@example.test account instead")
+	clearLimits := fset.Bool("clear-limits", false, "only clear the stored rate limit windows")
 	if err := fset.Parse(args); err != nil {
 		return err
 	}
@@ -385,6 +394,9 @@ func e2eUsers(ctx context.Context, args []string) error {
 		return err
 	}
 	defer done()
+	if *clearLimits {
+		return a.E2EClearLimits(ctx, os.Stdout)
+	}
 	return a.E2EUsers(ctx, *learners, *admins, *purge, os.Stdout)
 }
 

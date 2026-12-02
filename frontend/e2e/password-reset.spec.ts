@@ -1,5 +1,6 @@
 import { account } from "./support/accounts";
 import { clearMail, linkTo, waitForMail } from "./support/mailpit";
+import { clearLimits } from "./support/cli";
 import { expect, login, test } from "./support/test";
 
 /**
@@ -8,6 +9,7 @@ import { expect, login, test } from "./support/test";
  * dashboard behind a login belongs to a later phase, so its not-yet-ported reads may 404.
  */
 test.use({ allowedConsole: /status of (404|422)/ });
+test.beforeAll(() => clearLimits());
 
 test("a forgotten password is reset through the emailed link and signs out every device", async ({ browser, page }) => {
   const learner = account("reset");

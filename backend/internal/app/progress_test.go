@@ -121,6 +121,28 @@ func TestProgressFiguresFollowTheActivityRows(t *testing.T) {
 	}
 }
 
+// Completing a lesson needs no enrolment (ARCHITECTURE §6.4), so the dashboard counts it all the same.
+func TestTheDashboardCountsALessonCompletedWithoutAnEnrolment(t *testing.T) {
+	w := curriculumWorld(t)
+	c, _ := signedIn(t, w)
+	f := lessonWith(t, w, false)
+	if rec := c.do("POST", "/api/v1/lessons/"+f.slug+"/complete", obj{"time_spent_seconds": 60}); rec.Code != 200 {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	_, body := get(t, c, "/api/v1/progress/summary")
+	d := body["data"].(obj)
+	if d["enrolled_courses"].(float64) != 0 || d["completed_lessons"].(float64) != 1 {
+		t.Fatalf("%v", d)
+	}
+	// A lesson that is no longer visible stops counting.
+	mustExec(t, w, `UPDATE lessons SET status = 'draft' WHERE id = ?`, f.id)
+	t.Cleanup(func() { _, _ = w.db.Exec(`UPDATE lessons SET status = 'published' WHERE id = ?`, f.id) })
+	_, body = get(t, c, "/api/v1/progress/summary")
+	if body["data"].(obj)["completed_lessons"].(float64) != 0 {
+		t.Fatalf("%v", body)
+	}
+}
+
 func TestTheFeedHoldsTheLatest15AndTheLearnersLocalDaysDecideTheStreak(t *testing.T) {
 	w := curriculumWorld(t)
 	c, user := signedIn(t, w)

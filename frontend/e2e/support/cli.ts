@@ -47,3 +47,11 @@ function dockerPath(): string {
   const desktop = path.join(process.env.LOCALAPPDATA, "Programs", "DockerDesktop", "resources", "bin");
   return fs.existsSync(desktop) ? `${desktop}${path.delimiter}${current}` : current;
 }
+
+/**
+ * Clears the stored rate limit windows (local and testing only). The suite shares one client
+ * address, so a spec that logs in many times starts from an empty window; no limit is loosened.
+ */
+export function clearLimits(): void {
+  cli("cybercompass:e2e-users", "--clear-limits");
+}

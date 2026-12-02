@@ -301,3 +301,36 @@ func TestTruncateKeepsCharactersWhole(t *testing.T) {
 		t.Fatalf("%q", got)
 	}
 }
+
+func TestHealthFollowsTheClaimLoopAndTheDatabase(t *testing.T) {
+	db := testkit.NewDB(t)
+	w := &Worker{DB: db, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Handlers: map[string]Handler{}}
+	ctx := context.Background()
+	if err := w.Healthy(ctx, time.Second); err == nil {
+		t.Fatal("a worker whose loop never turned is not healthy")
+	}
+	runCtx, stop := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() { _ = w.Run(runCtx); close(done) }()
+	time.Sleep(500 * time.Millisecond)
+	if err := w.Healthy(ctx, 5*time.Second); err != nil {
+		t.Fatalf("a running worker: %v", err)
+	}
+	// The loop stops turning (here: the worker is stopped): the heartbeat goes stale.
+	stop()
+	<-done
+	time.Sleep(150 * time.Millisecond)
+	if err := w.Healthy(ctx, 100*time.Millisecond); err == nil {
+		t.Fatal("a stale heartbeat must fail")
+	}
+	// The loop is fresh but the database is gone.
+	w.beat.Store(time.Now().UnixNano())
+	other, err := sql.Open("mysql", "root:nope@tcp(127.0.0.1:1)/none")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.DB = other
+	if err := w.Healthy(ctx, time.Minute); err == nil {
+		t.Fatal("an unreachable database must fail")
+	}
+}

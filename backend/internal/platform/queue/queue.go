@@ -15,6 +15,7 @@ import (
 	"os"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 )
@@ -62,6 +63,19 @@ type Worker struct {
 	// Redact, per kind, strips what must not outlive the job from a payload that is moved to
 	// failed_jobs (a secret that was only good while the job was waiting to be sent).
 	Redact map[string]func(json.RawMessage) json.RawMessage
+
+	beat atomic.Int64 // unix nanoseconds of the claim loop's last turn
+}
+
+// Healthy says whether the worker can be trusted to take jobs: its claim loop turned within
+// maxAge (a wedged loop stops the heartbeat) and the database answers.
+func (w *Worker) Healthy(ctx context.Context, maxAge time.Duration) error {
+	if last := time.Unix(0, w.beat.Load()); w.beat.Load() == 0 || time.Since(last) > maxAge {
+		return fmt.Errorf("queue: the claim loop has not turned for %s", time.Since(last).Round(time.Second))
+	}
+	c, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	return w.DB.PingContext(c)
 }
 
 // failedPayload is the payload as failed_jobs keeps it.
@@ -122,6 +136,7 @@ func (w *Worker) Run(ctx context.Context) error {
 	var running sync.WaitGroup
 	wait := 200 * time.Millisecond
 	for ctx.Err() == nil {
+		w.beat.Store(time.Now().UnixNano())
 		free := w.Concurrency - len(slots)
 		var claimed []job
 		if free > 0 {

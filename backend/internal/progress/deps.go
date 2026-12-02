@@ -36,6 +36,8 @@ type EnrolledCourse struct {
 // Courses is what progress needs from the catalog: the learner's enrolments, newest first.
 type Courses interface {
 	Enrolled(ctx context.Context, userID uint64) ([]EnrolledCourse, error)
+	// CompletedLessons counts every visible lesson the learner completed, enrolled or not.
+	CompletedLessons(ctx context.Context, userID uint64) (int, error)
 }
 
 // Once claims a one-off key for a learner (notifications' notification_sends): true the first time.

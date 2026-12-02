@@ -49,8 +49,10 @@ type Config struct {
 	URL     string // APP_URL: the API's own public address
 	Version string // APP_VERSION, reported by /api/v1/health
 
-	FrontendURL string   // FRONTEND_URL
-	Origins     []string // CORS_ALLOWED_ORIGINS (default: FRONTEND_URL), also the trusted origins for CSRF
+	FrontendURL string // FRONTEND_URL
+	// Deadlines of the scheduler's tasks, in seconds (SCHEDULER_<TASK>_TIMEOUT_SECONDS).
+	Scheduler SchedulerTimeouts
+	Origins   []string // CORS_ALLOWED_ORIGINS (default: FRONTEND_URL), also the trusted origins for CSRF
 
 	HTTPAddr string // HTTP_ADDR
 
@@ -121,10 +123,15 @@ type DB struct {
 func Load(getenv func(string) string) (Config, error) {
 	r := reader{getenv: getenv}
 	c := Config{
-		Env:               getenv("APP_ENV"),
-		URL:               strings.TrimRight(r.str("APP_URL", "http://localhost:8000"), "/"),
-		Version:           r.str("APP_VERSION", "dev"),
-		FrontendURL:       strings.TrimRight(r.str("FRONTEND_URL", "http://localhost:3000"), "/"),
+		Env:         getenv("APP_ENV"),
+		URL:         strings.TrimRight(r.str("APP_URL", "http://localhost:8000"), "/"),
+		Version:     r.str("APP_VERSION", "dev"),
+		FrontendURL: strings.TrimRight(r.str("FRONTEND_URL", "http://localhost:3000"), "/"),
+		Scheduler: SchedulerTimeouts{
+			Reminders: time.Duration(r.int("SCHEDULER_REMINDERS_TIMEOUT_SECONDS", 600)) * time.Second,
+			Prune:     time.Duration(r.int("SCHEDULER_PRUNE_TIMEOUT_SECONDS", 300)) * time.Second,
+			Metrics:   time.Duration(r.int("SCHEDULER_METRICS_TIMEOUT_SECONDS", 20)) * time.Second,
+		},
 		HTTPAddr:          r.str("HTTP_ADDR", ":8080"),
 		UploadsDisk:       r.str("UPLOADS_DISK", "public"),
 		UploadsRoot:       r.str("UPLOADS_ROOT", "storage/public"),
@@ -179,6 +186,9 @@ func (c Config) IsProduction() bool { return c.Env == EnvProduction || c.Env == 
 
 func (c Config) validate() error {
 	var errs []error
+	if t := c.Scheduler; t.Reminders <= 0 || t.Prune <= 0 || t.Metrics <= 0 {
+		errs = append(errs, errors.New("the SCHEDULER_*_TIMEOUT_SECONDS settings must be positive"))
+	}
 	if err := CheckEnv(c.Env); err != nil {
 		errs = append(errs, err)
 	}
@@ -220,6 +230,9 @@ type reader struct {
 	getenv func(string) string
 	errs   []error
 }
+
+// SchedulerTimeouts are the deadlines of one run of each scheduled task.
+type SchedulerTimeouts struct{ Reminders, Prune, Metrics time.Duration }
 
 func (r *reader) str(key, def string) string {
 	if v := strings.TrimSpace(r.getenv(key)); v != "" {
