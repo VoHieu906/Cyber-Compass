@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/url"
 	"regexp"
 	"strings"
@@ -186,9 +187,10 @@ func TestBadAndExpiredLinksAreAllTheSameAnswer(t *testing.T) {
 }
 
 // Owner acceptance for Phase 2b (J5): an admin-triggered password reset revokes all of the user's
-// sessions. The admin route arrives in Phase 9; it calls AdminReset, which this test calls.
+// sessions. The test goes through the admin route, which audits (ARCHITECTURE §6.6).
 func TestAnAdminTriggeredResetRevokesAllSessions(t *testing.T) {
 	w := newWorld(t, nil)
+	admin, _ := adminOf(t, w)
 	a := newClient(t, w.h)
 	email := w.register(a, "AdminReset")
 	b := newClient(t, w.h)
@@ -196,8 +198,8 @@ func TestAnAdminTriggeredResetRevokesAllSessions(t *testing.T) {
 	var id uint64
 	_ = w.db.QueryRow("SELECT id FROM users WHERE email = ?", email).Scan(&id)
 
-	if err := w.svc.Auth.AdminReset(context.Background(), id); err != nil {
-		t.Fatal(err)
+	if rec := admin.do("POST", fmt.Sprintf("/api/v1/admin/users/%d/password-reset", id), nil); rec.Code != 202 {
+		t.Fatal(rec.Code, rec.Body.String())
 	}
 	sent := w.drain()
 	if len(sent) != 1 {
@@ -222,8 +224,8 @@ func TestAnAdminTriggeredResetRevokesAllSessions(t *testing.T) {
 	if _, err := w.svc.Auth.Suspend(context.Background(), id, "x"); err != nil {
 		t.Fatal(err)
 	}
-	if err := w.svc.Auth.AdminReset(context.Background(), id); err == nil {
-		t.Fatal("a suspended account gets no link from an admin")
+	if rec := admin.do("POST", fmt.Sprintf("/api/v1/admin/users/%d/password-reset", id), nil); rec.Code != 422 {
+		t.Fatalf("a suspended account gets no link from an admin: %d", rec.Code)
 	}
 }
 

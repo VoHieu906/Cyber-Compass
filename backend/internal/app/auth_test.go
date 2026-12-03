@@ -511,29 +511,35 @@ func TestRevokeSessionsEndsEverySession(t *testing.T) {
 	}
 }
 
-func TestPromoteLiftsASuspensionAndEndsSessions(t *testing.T) {
+func TestMakeAdminLiftsASuspensionAndEndsSessions(t *testing.T) {
 	w := newWorld(t, nil)
 	a := newClient(t, w.h)
 	email := w.register(a, "Promote")
 	if _, err := w.db.Exec("UPDATE users SET suspended_at = NOW(), suspension_reason = 'x' WHERE email = ?", email); err != nil {
 		t.Fatal(err)
 	}
-	changed, err := w.svc.Auth.Promote(context.Background(), strings.ToUpper(email))
-	if err != nil || !changed {
-		t.Fatal(changed, err)
+	var out bytes.Buffer
+	if err := w.app.MakeAdmin(context.Background(), strings.ToUpper(email), &out); err != nil {
+		t.Fatal(err)
 	}
 	var role string
 	var suspended bool
-	if err := w.db.QueryRow("SELECT role, suspended_at IS NOT NULL FROM users WHERE email = ?", email).Scan(&role, &suspended); err != nil || role != "admin" || suspended {
+	var id uint64
+	if err := w.db.QueryRow("SELECT id, role, suspended_at IS NOT NULL FROM users WHERE email = ?", email).Scan(&id, &role, &suspended); err != nil || role != "admin" || suspended {
 		t.Fatal(role, suspended, err)
 	}
 	if a.do("GET", "/api/v1/me", nil).Code != 401 {
 		t.Error("the person signs in again as an admin")
 	}
-	if again, err := w.svc.Auth.Promote(context.Background(), email); err != nil || again {
-		t.Fatal("promoting an active admin changes nothing", again, err)
+	// The entry says what changed: the previous role and that a suspension was lifted.
+	rows := auditRows(t, w, "user.promoted_from_cli", id)
+	if len(rows) != 1 || rows[0]["changes"] != `{"role": ["learner", "admin"], "suspension_lifted": true}` {
+		t.Fatalf("%v", rows)
 	}
-	if _, err := w.svc.Auth.Promote(context.Background(), "nobody@example.test"); err == nil {
+	if err := w.app.MakeAdmin(context.Background(), email, &out); err != nil || len(auditRows(t, w, "user.promoted_from_cli", id)) != 1 {
+		t.Fatal("promoting an active admin changes nothing and records nothing")
+	}
+	if err := w.app.MakeAdmin(context.Background(), "nobody@example.test", &out); err == nil {
 		t.Fatal("an unknown email is an error")
 	}
 }

@@ -1,0 +1,1611 @@
+# Content module contract (F8 Phase 10a): the admin authoring of lessons, posts and media and the course structure.
+# The rules are ARCHITECTURE §6.7. Every route needs an active admin session (a guest is 401, a
+# learner 403) and shares the `admin` limit. Content is stored as written: no field is trimmed on the
+# way in (no x-trim anywhere); the services trim what should be trimmed. Body problems are 422 with
+# issues keyed by body path (`sections.3.payload.items.0`).
+openapi: 3.0.3
+info:
+  title: CyberCompass content authoring
+  version: "1"
+tags:
+  - name: content-admin
+paths:
+  /api/v1/admin/content/block-types:
+    get:
+      operationId: listContentBlockTypes
+      tags: [content-admin]
+      summary: Every block type with its JSON Schema and an example
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      responses:
+        "200":
+          description: The block types, in registry order.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ContentBlockType"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/courses:
+    get:
+      operationId: listContentCourses
+      tags: [content-admin]
+      summary: Every course with its chapters and lessons in order, any status
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      responses:
+        "200":
+          description: The courses by title.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ContentCourse"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/courses/{id}/chapters:
+    post:
+      operationId: createContentChapter
+      tags: [content-admin]
+      summary: Add a chapter at the end of a course
+      description: Audited as `chapter.created`. Answers with the course.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentChapterBody"
+      responses:
+        "200":
+          description: The course after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentCourseEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/chapters/{id}:
+    patch:
+      operationId: renameContentChapter
+      tags: [content-admin]
+      summary: Rename a chapter
+      description: The same title does nothing and writes no audit entry. Audited as `chapter.renamed`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentChapterBody"
+      responses:
+        "200":
+          description: The course after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentCourseEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/courses/{id}/chapters/order:
+    put:
+      operationId: reorderContentChapters
+      tags: [content-admin]
+      summary: Put a course's chapters in order
+      description: >
+        `chapter_ids` holds every chapter of the course exactly once, else 422 `set_mismatch` on
+        `chapter_ids`. The same order does nothing. Audited as `chapters.reordered`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [chapter_ids]
+              properties:
+                chapter_ids:
+                  $ref: "#/components/schemas/ContentIdList"
+      responses:
+        "200":
+          description: The course after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentCourseEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/courses/{id}/graph:
+    get:
+      operationId: getContentCourseGraph
+      tags: [content-admin]
+      summary: The course map panel
+      description: >
+        The stored map (null without one), `lock_version` to send back (0 without a map),
+        `owned_by_admin`, every lesson of the course, the issues to look at, the rule-based
+        suggestions that resolve them and the last 20 map changes (ARCHITECTURE §6.8).
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "200":
+          description: The panel.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentCourseGraphEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+    put:
+      operationId: saveContentCourseGraph
+      tags: [content-admin]
+      summary: Save the course map
+      description: >
+        Saved live (no draft). 422 issues are keyed `graph.edges.2.type`; references to lessons that
+        are not live are kept and listed as issues. 409 `conflict` for a stale lock. The database
+        owns the map afterwards. Audited as `course_graph.saved` with the whole map before and after.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [graph, lock_version]
+              properties:
+                graph:
+                  type: object
+                  additionalProperties: true
+                lock_version:
+                  type: integer
+                  minimum: 0
+                  maximum: 4294967295
+      responses:
+        "200":
+          description: The panel after the save.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentCourseGraphEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/courses/{id}/graph/restore/{audit_id}:
+    post:
+      operationId: restoreContentCourseGraph
+      tags: [content-admin]
+      summary: Put back an earlier course map
+      description: >
+        `side` is the map as it was `after` (default) or `before` the audited change. Saved like any
+        edit (validated, lock checked, audited as `course_graph.restored`). 422 `entry` for an entry
+        that is not a map change of this course or has no map on that side.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+        - name: audit_id
+          in: path
+          required: true
+          schema:
+            $ref: "../../api/common.yaml#/components/schemas/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [lock_version]
+              properties:
+                lock_version:
+                  type: integer
+                  minimum: 0
+                  maximum: 4294967295
+                side:
+                  type: string
+                  enum: [before, after]
+      responses:
+        "200":
+          description: The panel after the restore.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentCourseGraphEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/chapters/{id}/lessons/order:
+    put:
+      operationId: reorderContentLessons
+      tags: [content-admin]
+      summary: Put a chapter's lessons (any status) in order
+      description: >
+        `lesson_ids` holds every lesson of the chapter exactly once, else 422 `set_mismatch` on
+        `lesson_ids`. Reordered lessons become admin-owned, so imports keep the order. The same order
+        does nothing. Audited as `lessons.reordered`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [lesson_ids]
+              properties:
+                lesson_ids:
+                  $ref: "#/components/schemas/ContentIdList"
+      responses:
+        "200":
+          description: The course after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentCourseEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/lessons:
+    get:
+      operationId: listContentLessons
+      tags: [content-admin]
+      summary: Lessons for editing, any status
+      description: >
+        Search the title and slug (`q`), filter by course, chapter, status and whether a draft
+        exists, sort by last change (default), course order or title. A row shows the draft's title
+        when a draft exists. 20 a page by default.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: filter
+          in: query
+          style: deepObject
+          explode: true
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              course:
+                type: integer
+                minimum: 1
+              chapter:
+                type: integer
+                minimum: 1
+              status:
+                type: string
+                enum: [draft, published, archived]
+              has_draft:
+                type: boolean
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: ["-updated_at", course, title]
+            default: "-updated_at"
+        - $ref: "../../api/common.yaml#/components/parameters/Page"
+        - $ref: "../../api/common.yaml#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: One page of lessons.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ContentLessonListItem"
+                  meta:
+                    $ref: "../../api/common.yaml#/components/schemas/PageMeta"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+    post:
+      operationId: createContentLesson
+      tags: [content-admin]
+      summary: Create a lesson
+      description: >
+        A `draft` lesson at the end of the chapter, invisible to learners, with its first draft.
+        422 `unknown_chapter` on `chapter_id`, `slug_taken` or `pattern` on `slug`. Audited as
+        `lesson.created`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [chapter_id, title, slug]
+              properties:
+                chapter_id:
+                  type: integer
+                title:
+                  type: string
+                slug:
+                  type: string
+      responses:
+        "201":
+          description: The lesson as the editor shows it.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentLessonEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/lessons/{id}:
+    get:
+      operationId: getContentLesson
+      tags: [content-admin]
+      summary: A lesson for editing
+      description: >
+        The working copy (the draft if one exists, else the live lesson), the same sections as
+        learners get them for the preview, and the `lock_version` to send back with any change.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "200":
+          description: The lesson.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentLessonEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+    delete:
+      operationId: deleteContentLesson
+      tags: [content-admin]
+      summary: Delete a lesson that never reached learners
+      description: 409 `conflict` when it was published or has progress or topic links (archive it instead). Audited as `lesson.deleted`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "204":
+          description: Deleted.
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/lessons/{id}/draft:
+    put:
+      operationId: saveContentLessonDraft
+      tags: [content-admin]
+      summary: Save the whole working copy as the draft
+      description: >
+        The working copy's fields (`chapter_id`, `slug`, `title`, `summary`, `estimated_minutes`,
+        `objectives`, `key_takeaways`, `resources`, `sections`, `architecture`) plus the `lock_version`
+        the editor loaded. 409 `conflict` for a stale lock; 422 keyed like the body. Not audited.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentDraftBody"
+      responses:
+        "200":
+          description: The lesson after the save.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentLessonEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+    delete:
+      operationId: discardContentLessonDraft
+      tags: [content-admin]
+      summary: Discard unpublished changes
+      description: 422 `never_published` on `lesson` for a lesson that was never published. Audited as `lesson.draft_discarded`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "200":
+          description: The lesson after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentLessonEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/lessons/{id}/publish:
+    post:
+      operationId: publishContentLesson
+      tags: [content-admin]
+      summary: Publish the working copy
+      description: >
+        Re-validates, needs a summary and at least one section, writes revision n+1 and drops the
+        draft. Republishes an archived lesson. 409 `conflict` for a stale lock, 409
+        `section_referenced` when an exercise question teaches a removed section. Audited as `lesson.published`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [lock_version]
+              properties:
+                lock_version:
+                  type: integer
+                  minimum: 0
+                  maximum: 4294967295
+                note:
+                  type: string
+                  nullable: true
+                  maxLength: 300
+      responses:
+        "200":
+          description: The lesson after publishing.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentLessonEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/lessons/{id}/archive:
+    post:
+      operationId: archiveContentLesson
+      tags: [content-admin]
+      summary: Hide a published lesson from learners
+      description: 422 `not_published` on `lesson` unless it is published. Audited as `lesson.archived`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "200":
+          description: The lesson after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentLessonEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/lessons/{id}/revisions:
+    get:
+      operationId: listContentLessonRevisions
+      tags: [content-admin]
+      summary: Published versions, newest first, with what each changed
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "200":
+          description: The revisions.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ContentRevision"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/lessons/{id}/revisions/{version}/restore:
+    post:
+      operationId: restoreContentLessonRevision
+      tags: [content-admin]
+      summary: Copy a revision into the draft
+      description: The live lesson is untouched until the draft is published. 404 for an unknown version. Audited as `lesson.revision_restored`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+        - name: version
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [lock_version]
+              properties:
+                lock_version:
+                  type: integer
+                  minimum: 0
+                  maximum: 4294967295
+      responses:
+        "200":
+          description: The lesson with the restored draft.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentLessonEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/posts:
+    get:
+      operationId: listContentPosts
+      tags: [content-admin]
+      summary: Posts for editing, any status
+      description: >
+        Search the title and slug (`q`), filter by status and whether a draft exists. Last edited
+        first, 20 a page by default. A row shows the draft's title and tags when a draft exists.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: filter
+          in: query
+          style: deepObject
+          explode: true
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              status:
+                type: string
+                enum: [draft, published, archived]
+              has_draft:
+                type: boolean
+        - $ref: "../../api/common.yaml#/components/parameters/Page"
+        - $ref: "../../api/common.yaml#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: One page of posts.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ContentPostListItem"
+                  meta:
+                    $ref: "../../api/common.yaml#/components/schemas/PageMeta"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+    post:
+      operationId: createContentPost
+      tags: [content-admin]
+      summary: Create a post
+      description: >
+        A `draft` post readers never see, with its first draft. 422 `slug_taken` or `pattern` on
+        `slug`. Audited as `post.created`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [title, slug]
+              properties:
+                title:
+                  type: string
+                slug:
+                  type: string
+      responses:
+        "201":
+          description: The post as the editor shows it.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentPostEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/posts/{id}:
+    get:
+      operationId: getContentPost
+      tags: [content-admin]
+      summary: A post for editing
+      description: >
+        The working copy (the draft if one exists, else the live post), the cover resolved, the
+        preview sections and the `lock_version` to send back with any change.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "200":
+          description: The post.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentPostEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+    delete:
+      operationId: deleteContentPost
+      tags: [content-admin]
+      summary: Delete a post that was never published
+      description: 409 `conflict` once it was published (archive it instead). Audited as `post.deleted`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "204":
+          description: Deleted.
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/posts/{id}/draft:
+    put:
+      operationId: saveContentPostDraft
+      tags: [content-admin]
+      summary: Save the whole working copy as the draft
+      description: >
+        The working copy's fields (`slug`, `title`, `summary`, `cover`, `tags`, `sections`) plus the
+        `lock_version` the editor loaded; `estimated_minutes` is computed and a sent value ignored.
+        409 `conflict` for a stale lock; 422 keyed like the body. Not audited.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentDraftBody"
+      responses:
+        "200":
+          description: The post after the save.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentPostEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+    delete:
+      operationId: discardContentPostDraft
+      tags: [content-admin]
+      summary: Discard unpublished changes
+      description: 422 `never_published` on `post` for a post that was never published. Audited as `post.draft_discarded`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "200":
+          description: The post after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentPostEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/posts/{id}/publish:
+    post:
+      operationId: publishContentPost
+      tags: [content-admin]
+      summary: Publish the working copy
+      description: >
+        Re-validates, needs a summary and at least one section, writes revision n+1 and drops the
+        draft. Republishes an archived post. 409 `conflict` for a stale lock. Audited as `post.published`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [lock_version]
+              properties:
+                lock_version:
+                  type: integer
+                  minimum: 0
+                  maximum: 4294967295
+                note:
+                  type: string
+                  nullable: true
+                  maxLength: 300
+      responses:
+        "200":
+          description: The post after publishing.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentPostEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/posts/{id}/archive:
+    post:
+      operationId: archiveContentPost
+      tags: [content-admin]
+      summary: Hide a published post from readers
+      description: 422 `not_published` on `post` unless it is published. Audited as `post.archived`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "200":
+          description: The post after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentPostEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/posts/{id}/unarchive:
+    post:
+      operationId: unarchiveContentPost
+      tags: [content-admin]
+      summary: Show an archived post again
+      description: The last published version comes back. 422 `not_archived` on `post` unless it is archived. Audited as `post.unarchived`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "200":
+          description: The post after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentPostEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/posts/{id}/revisions:
+    get:
+      operationId: listContentPostRevisions
+      tags: [content-admin]
+      summary: Published versions, newest first, with what each changed
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "200":
+          description: The revisions.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ContentRevision"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/posts/{id}/revisions/{version}/restore:
+    post:
+      operationId: restoreContentPostRevision
+      tags: [content-admin]
+      summary: Copy a revision into the draft
+      description: The live post is untouched until the draft is published. 404 for an unknown version. Audited as `post.revision_restored`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+        - name: version
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [lock_version]
+              properties:
+                lock_version:
+                  type: integer
+                  minimum: 0
+                  maximum: 4294967295
+      responses:
+        "200":
+          description: The post with the restored draft.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentPostEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/media:
+    get:
+      operationId: listContentMedia
+      tags: [content-admin]
+      summary: Uploaded images, newest first
+      description: 24 a page.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "../../api/common.yaml#/components/parameters/Page"
+      responses:
+        "200":
+          description: One page of images.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ContentMedia"
+                  meta:
+                    $ref: "../../api/common.yaml#/components/schemas/PageMeta"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+    post:
+      operationId: uploadContentMedia
+      tags: [content-admin]
+      summary: Upload an image
+      description: >
+        JPEG, PNG or WebP (no SVG: it can carry script), at most 5 MB, 64 to 6000 px on each side,
+        plus `alt` text of 3 to 250 characters after trimming. Only the pixels survive: it is
+        re-encoded as WebP at most 1600 px wide and stored under a random name. Refusals are issues
+        on `image` (`required`, `max_size`, `image`, `image_dimensions`) and `alt` (`required`,
+        `min_length`, `max_length`). Audited as `media.uploaded`.
+      x-rate-limit: uploads
+      security:
+        - adminSession: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/ContentMediaInput"
+      responses:
+        "201":
+          description: The stored image.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentMediaEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+components:
+  parameters:
+    ContentId:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: "../../api/common.yaml#/components/schemas/Id"
+  schemas:
+    ContentCourseGraph:
+      type: object
+      additionalProperties: false
+      required: [course, graph, lock_version, owned_by_admin, lessons, issues, suggestions, history]
+      properties:
+        course:
+          type: object
+          additionalProperties: false
+          required: [id, slug, title]
+          properties:
+            id:
+              type: integer
+            slug:
+              type: string
+            title:
+              type: string
+        graph:
+          description: The course map (contracts/coursemap), null without one.
+          type: object
+          nullable: true
+          additionalProperties: true
+        lock_version:
+          type: integer
+          description: Send back with a save or restore; 0 without a map.
+        owned_by_admin:
+          type: boolean
+        lessons:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, slug, title, status, problem, shape, architecture]
+            properties:
+              id:
+                type: integer
+              slug:
+                type: string
+              title:
+                type: string
+              status:
+                $ref: "#/components/schemas/ContentStatus"
+              problem:
+                type: string
+                nullable: true
+              shape:
+                type: string
+                nullable: true
+              architecture:
+                type: object
+                nullable: true
+                additionalProperties: true
+        issues:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [type, lesson]
+            properties:
+              type:
+                type: string
+                enum: [unplaced, unconnected, dangling, link_outside, no_problem]
+              lesson:
+                type: string
+              detail:
+                type: string
+        suggestions:
+          description: Rule-based fixes (ARCHITECTURE §6.8); each has a stable `key` and a `type` of relation, placement, start_map, problem or shape.
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+            required: [key, type]
+            properties:
+              key:
+                type: string
+              type:
+                type: string
+        history:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, action, at, actor, has_before]
+            properties:
+              id:
+                type: integer
+              action:
+                type: string
+                enum: [course_graph.saved, course_graph.restored]
+              at:
+                type: string
+                format: date-time
+              actor:
+                type: string
+                nullable: true
+              has_before:
+                type: boolean
+    ContentCourseGraphEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ContentCourseGraph"
+    ContentIdList:
+      type: array
+      minItems: 1
+      maxItems: 200
+      items:
+        type: integer
+        minimum: 1
+    ContentChapterBody:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title:
+          type: string
+    ContentDraftBody:
+      description: The working copy with its lock version. Every field but `lock_version` is checked by the authoring rules (ARCHITECTURE §6.7).
+      type: object
+      additionalProperties: true
+      required: [lock_version]
+      properties:
+        lock_version:
+          type: integer
+          minimum: 0
+          maximum: 4294967295
+    ContentBlockType:
+      type: object
+      additionalProperties: false
+      required: [key, label, description, editor, schema, example]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        description:
+          type: string
+        editor:
+          type: string
+          enum: [form, json, scene, script]
+        schema:
+          type: object
+          additionalProperties: true
+        example:
+          type: object
+          additionalProperties: true
+        diagram_keys:
+          type: array
+          items:
+            type: string
+    ContentCourseLesson:
+      type: object
+      additionalProperties: false
+      required: [id, slug, title, status, has_unpublished_changes, position]
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        title:
+          type: string
+        status:
+          $ref: "#/components/schemas/ContentStatus"
+        has_unpublished_changes:
+          type: boolean
+        position:
+          type: integer
+    ContentStatus:
+      type: string
+      enum: [draft, published, archived]
+    ContentChapter:
+      type: object
+      additionalProperties: false
+      required: [id, title, position, lessons]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        position:
+          type: integer
+        lessons:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentCourseLesson"
+    ContentCourse:
+      type: object
+      additionalProperties: false
+      required: [id, slug, title, is_published, chapters]
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        title:
+          type: string
+        is_published:
+          type: boolean
+        chapters:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentChapter"
+    ContentCourseEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ContentCourse"
+    ContentLessonListItem:
+      type: object
+      additionalProperties: false
+      required: [id, slug, title, status, has_unpublished_changes, course, chapter, position, section_count, visual_count, published_at, last_edited_at, last_edited_by]
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        title:
+          type: string
+        status:
+          $ref: "#/components/schemas/ContentStatus"
+        has_unpublished_changes:
+          type: boolean
+        course:
+          type: object
+          additionalProperties: false
+          required: [id, title]
+          properties:
+            id:
+              type: integer
+            title:
+              type: string
+        chapter:
+          type: object
+          additionalProperties: false
+          required: [id, title, position]
+          properties:
+            id:
+              type: integer
+            title:
+              type: string
+            position:
+              type: integer
+        position:
+          type: integer
+        section_count:
+          type: integer
+        visual_count:
+          type: integer
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_edited_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_edited_by:
+          type: string
+          nullable: true
+    ContentSection:
+      description: A section as the editor holds it and as it is stored in a snapshot (`id` is its stable UUID).
+      type: object
+      additionalProperties: false
+      required: [id, type, heading, payload, sources]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        heading:
+          type: string
+          nullable: true
+        payload:
+          type: object
+          additionalProperties: true
+        sources:
+          type: array
+          nullable: true
+          items:
+            type: object
+            additionalProperties: true
+    ContentLessonCopy:
+      description: The lesson's working copy. `architecture` is the F3 architecture or null.
+      type: object
+      additionalProperties: false
+      required: [chapter_id, slug, title, summary, estimated_minutes, objectives, key_takeaways, resources, sections, architecture]
+      properties:
+        chapter_id:
+          type: integer
+        slug:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        estimated_minutes:
+          type: integer
+        objectives:
+          type: array
+          items:
+            type: string
+        key_takeaways:
+          type: array
+          items:
+            type: string
+        resources:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, url]
+            properties:
+              label:
+                type: string
+              url:
+                type: string
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentSection"
+        architecture:
+          type: object
+          nullable: true
+          additionalProperties: true
+    ContentLesson:
+      type: object
+      additionalProperties: false
+      required: [id, slug, status, published_at, slug_editable, has_unpublished_changes, lock_version, draft, course, chapter, topics, can_delete, exercise_references, architecture_issues, architecture_suggestions, working_copy, preview_sections]
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        status:
+          $ref: "#/components/schemas/ContentStatus"
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        slug_editable:
+          type: boolean
+        has_unpublished_changes:
+          type: boolean
+        lock_version:
+          type: integer
+          description: Send back with every change; 0 while there is no draft.
+        draft:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [updated_at, updated_by]
+          properties:
+            updated_at:
+              type: string
+              format: date-time
+              nullable: true
+            updated_by:
+              type: string
+              nullable: true
+        course:
+          type: object
+          additionalProperties: false
+          required: [id, slug, title, is_published]
+          properties:
+            id:
+              type: integer
+            slug:
+              type: string
+            title:
+              type: string
+            is_published:
+              type: boolean
+        chapter:
+          type: object
+          additionalProperties: false
+          required: [id, title]
+          properties:
+            id:
+              type: integer
+            title:
+              type: string
+        topics:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [slug, title]
+            properties:
+              slug:
+                type: string
+              title:
+                type: string
+        can_delete:
+          type: boolean
+        exercise_references:
+          description: Section id to the exercise questions ("lesson/key") that teach it; removing such a section is refused on publish.
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        architecture_issues:
+          description: Lessons the architecture links to that readers will not see.
+          type: array
+          items:
+            type: string
+        architecture_suggestions:
+          description: Rule-based architecture suggestions for the working copy (ARCHITECTURE §6.8); each has a type of problem or shape.
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        working_copy:
+          $ref: "#/components/schemas/ContentLessonCopy"
+        preview_sections:
+          description: The working copy's sections serialized exactly as readers receive them.
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    ContentLessonEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ContentLesson"
+    ContentRevision:
+      type: object
+      additionalProperties: false
+      required: [version, title, note, author, created_at, section_count, changes]
+      properties:
+        version:
+          type: integer
+        title:
+          type: string
+        note:
+          type: string
+          nullable: true
+        author:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        section_count:
+          type: integer
+        changes:
+          type: object
+          additionalProperties: false
+          required: [initial, fields, sections]
+          properties:
+            initial:
+              type: boolean
+            fields:
+              type: array
+              items:
+                type: string
+            sections:
+              type: object
+              additionalProperties: false
+              required: [added, removed, edited, reordered]
+              properties:
+                added:
+                  type: integer
+                removed:
+                  type: integer
+                edited:
+                  type: integer
+                reordered:
+                  type: boolean
+    ContentMediaInput:
+      type: object
+      additionalProperties: false
+      required: [image, alt]
+      properties:
+        image:
+          type: string
+          format: binary
+        alt:
+          type: string
+    ContentMedia:
+      type: object
+      additionalProperties: false
+      required: [id, url, alt, width, height, size_bytes, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+        alt:
+          type: string
+        width:
+          type: integer
+        height:
+          type: integer
+        size_bytes:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+    ContentMediaEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ContentMedia"
+    ContentPostListItem:
+      type: object
+      additionalProperties: false
+      required: [id, slug, title, status, has_unpublished_changes, tags, section_count, published_at, last_edited_at, last_edited_by]
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        title:
+          type: string
+        status:
+          $ref: "#/components/schemas/ContentStatus"
+        has_unpublished_changes:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+        section_count:
+          type: integer
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_edited_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_edited_by:
+          type: string
+          nullable: true
+    ContentPostCopy:
+      description: The post's working copy. `cover` is a media id or null; `estimated_minutes` is computed from the sections.
+      type: object
+      additionalProperties: false
+      required: [slug, title, summary, cover, tags, estimated_minutes, sections]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        cover:
+          type: string
+          format: uuid
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+        estimated_minutes:
+          type: integer
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentSection"
+    ContentPost:
+      type: object
+      additionalProperties: false
+      required: [id, slug, status, published_at, slug_editable, has_unpublished_changes, lock_version, draft, can_delete, cover, working_copy, preview_sections]
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        status:
+          $ref: "#/components/schemas/ContentStatus"
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        slug_editable:
+          type: boolean
+        has_unpublished_changes:
+          type: boolean
+        lock_version:
+          type: integer
+          description: Send back with every change; 0 while there is no draft.
+        draft:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [updated_at, updated_by]
+          properties:
+            updated_at:
+              type: string
+              format: date-time
+              nullable: true
+            updated_by:
+              type: string
+              nullable: true
+        can_delete:
+          type: boolean
+        cover:
+          description: The working copy's cover, resolved.
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [id, url, alt, width, height]
+          properties:
+            id:
+              type: string
+              format: uuid
+            url:
+              type: string
+            alt:
+              type: string
+            width:
+              type: integer
+            height:
+              type: integer
+        working_copy:
+          $ref: "#/components/schemas/ContentPostCopy"
+        preview_sections:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    ContentPostEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ContentPost"

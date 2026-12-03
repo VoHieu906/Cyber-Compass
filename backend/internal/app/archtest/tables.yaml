@@ -72,6 +72,10 @@ reads:
   content:
     exercises: a section an active exercise question teaches cannot be removed (D30)
     exercise_questions: a section an active exercise question teaches cannot be removed (D30)
+    lesson_progress: a lesson with learner progress cannot be deleted (ARCHITECTURE §6.7)
+    users: the editor's and the revision author's name (ARCHITECTURE §6.7)
+    admin_audit_logs: the course map history and restore read the audited map changes (ARCHITECTURE §6.8)
+    labs: a lesson with a lab attached cannot be deleted (ARCHITECTURE §6.7)
   learning:
     lessons: exercises point at lessons by slug
     lesson_sections: every exercise question points at the section that teaches it
@@ -175,3 +179,4 @@ reads:
     course_chapters: an audit entry names its chapter, and a lesson is visible through its chapter's course
     courses: an audit entry names its course, and a lesson is visible only in a published course
     lesson_media: an audit entry names its media file
+    posts: an audit entry names its post

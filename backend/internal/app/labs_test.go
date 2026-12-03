@@ -386,9 +386,30 @@ func TestADetailRequestReadsOneLabNotAll(t *testing.T) {
 	if many := detail(); many != few || few > 8 {
 		t.Fatalf("a detail request runs %d queries with 5 labs and %d with 65 (at most 8, and the same)", few, many)
 	}
-	// The list stays bounded: at most 200 labs, however many exist.
+	// The list is paginated like every list: 12 a page by default, meta says how many there are.
 	code, body := get(t, c, "/api/v1/labs")
-	if code != 200 || len(list(body["data"])) != 65 {
-		t.Fatalf("%d %d", code, len(list(body["data"])))
+	meta := body["meta"].(obj)
+	if code != 200 || len(list(body["data"])) != 12 || meta["total"] != float64(65) || meta["last_page"] != float64(6) || meta["page"] != float64(1) || meta["per_page"] != float64(12) {
+		t.Fatalf("%d %d %v", code, len(list(body["data"])), meta)
+	}
+	seen := map[string]bool{}
+	for page := 1; page <= 6; page++ {
+		_, body := get(t, c, fmt.Sprintf("/api/v1/labs?page=%d", page))
+		for _, l := range list(body["data"]) {
+			slug := str(l.(obj)["slug"])
+			if seen[slug] {
+				t.Fatalf("%s is on two pages", slug)
+			}
+			seen[slug] = true
+		}
+	}
+	if len(seen) != 65 {
+		t.Fatalf("every lab is on exactly one page: %d", len(seen))
+	}
+	if _, body := get(t, c, "/api/v1/labs?per_page=50&page=2"); len(list(body["data"])) != 15 {
+		t.Fatalf("the second page of 50: %d", len(list(body["data"])))
+	}
+	if code, _ := get(t, c, "/api/v1/labs?per_page=51"); code != 422 && code != 400 {
+		t.Fatalf("the page size is capped by the spec: %d", code)
 	}
 }

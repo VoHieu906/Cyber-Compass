@@ -22,8 +22,8 @@ import (
 // MaxMediaWidth is the widest stored image; wider ones are scaled down (StoreLessonMedia).
 const MaxMediaWidth = 1600
 
-// webpQuality is the WebP quality every stored image is encoded at.
-const webpQuality = 82
+// WebPQuality is the WebP quality every stored image is encoded at.
+const WebPQuality = 82
 
 var mediaExtensions = []string{"png", "jpg", "jpeg", "webp", "gif"}
 
@@ -102,7 +102,7 @@ func (m *fileMedia) store(ctx context.Context, q *store.Queries, disk storage.Di
 			}
 			continue
 		}
-		webp, err := imaging.ToWebP(img.data, MaxMediaWidth, webpQuality)
+		webp, err := imaging.ToWebP(img.data, MaxMediaWidth, WebPQuality)
 		if err != nil {
 			return fmt.Errorf("%s: %w", img.path, err)
 		}

@@ -2,9 +2,11 @@
 
 import { ArrowRight, Check, FileSearch, Globe, Shield, ShieldAlert, SquareTerminal } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
+import { Pagination } from "@/components/ui/pagination";
 import { ProgressTrack } from "@/features/assessment/components/parts";
 import { DifficultyChip, Duration } from "@/features/catalog/components/labels";
 import { useLabs } from "../hooks";
@@ -22,7 +24,8 @@ export const ENGINE_ICON: Record<Engine, typeof Shield> = {
 /** The labs on offer, with my progress in each. */
 export function LabsList() {
   const t = useTranslations("labs");
-  const labs = useLabs();
+  const [page, setPage] = useState(1);
+  const labs = useLabs(page);
 
   return (
     <div className="container-page flex flex-col gap-8 py-[var(--space-xl)]">
@@ -40,11 +43,27 @@ export function LabsList() {
         <div role="status" className="min-h-[40vh]" />
       ) : (
         <ol className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {labs.data.map((lab) => (
+          {labs.data.data.map((lab) => (
             <LabCard key={lab.slug} lab={lab} />
           ))}
         </ol>
       )}
+      {labs.data ? (
+        <Pagination
+          page={labs.data.meta.page}
+          totalPages={labs.data.meta.last_page}
+          onChange={(p) => {
+            setPage(p);
+            window.scrollTo({ top: 0 });
+          }}
+          labels={{
+            nav: t("pagination"),
+            previous: t("previous"),
+            next: t("next"),
+            page: t("page", { page: labs.data.meta.page, total: labs.data.meta.last_page }),
+          }}
+        />
+      ) : null}
     </div>
   );
 }

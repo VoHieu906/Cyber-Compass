@@ -9,6 +9,7 @@ import (
 	"io"
 	"math/big"
 	"net/http"
+	"strings"
 	"time"
 
 	"cybercompass/internal/admin"
@@ -113,6 +114,32 @@ func (a *App) E2EUsers(ctx context.Context, learners, admins int, purge bool, w 
 		if err != nil {
 			return err
 		}
+		// What the suite's admins authored goes with them (posts, course maps, e2e-* lessons and labs, the
+		// uploads they made): none of it would otherwise leave when the account does.
+		if len(ids) > 0 {
+			marks, args := strings.TrimSuffix(strings.Repeat("?,", len(ids)), ","), make([]any, len(ids))
+			for i, id := range ids {
+				args[i] = id
+			}
+			for _, q := range []string{
+				"DELETE FROM posts WHERE created_by IN (" + marks + ")",
+				"DELETE FROM course_graphs WHERE updated_by IN (" + marks + ")",
+				"DELETE FROM lesson_media WHERE uploaded_by IN (" + marks + ")",
+			} {
+				if _, err := a.DB.ExecContext(ctx, q, args...); err != nil {
+					return err
+				}
+			}
+		}
+		for _, q := range []string{
+			"DELETE FROM posts WHERE slug LIKE '" + E2EPrefix + "%'",
+			"DELETE FROM lessons WHERE slug LIKE '" + E2EPrefix + "%'",
+			"DELETE FROM labs WHERE slug LIKE '" + E2EPrefix + "%'",
+		} {
+			if _, err := a.DB.ExecContext(ctx, q); err != nil {
+				return err
+			}
+		}
 		for _, id := range ids {
 			if err := svc.Auth.DeleteUser(ctx, id); err != nil {
 				return err
@@ -160,7 +187,7 @@ func (a *App) E2EUsers(ctx context.Context, learners, admins int, purge bool, w 
 		if err != nil {
 			return err
 		}
-		if _, err := svc.Auth.Promote(ctx, email); err != nil {
+		if _, err := a.promote(ctx, svc, email); err != nil {
 			return err
 		}
 		out.Admins = append(out.Admins, email)
@@ -203,11 +230,12 @@ func (a *App) promote(ctx context.Context, svc *Services, email string) (changed
 		return false, err
 	}
 	defer tx.Rollback() //nolint:errcheck // no effect after Commit
-	id, changed, err := svc.Auth.PromoteIn(ctx, tx, email)
+	p, changed, err := svc.Auth.PromoteIn(ctx, tx, email)
 	if err != nil || !changed {
 		return false, err
 	}
-	if err := svc.Admin.Record(ctx, tx, admin.Entry{Action: "user.promoted_from_cli", SubjectType: "user", SubjectID: &id}); err != nil {
+	if err := svc.Admin.Record(ctx, tx, admin.Entry{Action: "user.promoted_from_cli", SubjectType: "user", SubjectID: &p.ID,
+		Changes: map[string]any{"role": []string{p.From, "admin"}, "suspension_lifted": p.LiftedSuspension}}); err != nil {
 		return false, err
 	}
 	return true, tx.Commit()

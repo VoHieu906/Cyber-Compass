@@ -47,3 +47,8 @@ e2e/incident-lab.spec.ts
 # Phase 9: admin users and the audit log. admin.spec.ts and the admin sweep also need the lesson, course and lab
 # admin (Phases 10 and 11).
 e2e/admin-users.spec.ts
+# Phase 10: content authoring against the Go API: lessons, posts, media, course structure and the course map panel. The lab and
+# package admin (Phase 11) still answer 404, so the admin sweep, performance.spec (which needs the lab admin) and the package specs wait.
+e2e/admin.spec.ts
+e2e/blog.spec.ts
+e2e/course-map-suggestions.spec.ts

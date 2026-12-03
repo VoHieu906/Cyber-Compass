@@ -18,6 +18,7 @@ import (
 	"cybercompass/internal/blog"
 	"cybercompass/internal/careers"
 	"cybercompass/internal/catalog"
+	"cybercompass/internal/content"
 	"cybercompass/internal/labs"
 	"cybercompass/internal/learning"
 	"cybercompass/internal/notifications"
@@ -38,6 +39,8 @@ type App struct {
 	Config config.Config
 	Logger *slog.Logger
 	DB     *sql.DB
+
+	services *Services // built once, so the router and a caller share one event bus
 }
 
 // Router builds the HTTP handler: global middleware, then every module under its full paths.
@@ -91,6 +94,7 @@ func (a *App) Router() (http.Handler, error) {
 	notifications.Mount(r, svc.Notifications)
 	labs.Mount(r, svc.Labs)
 	admin.Mount(r, svc.Admin)
+	content.Mount(r, svc.Authoring)
 
 	if !a.Config.IsProduction() {
 		if a.Config.UploadsDisk == "public" {

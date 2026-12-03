@@ -2,9 +2,9 @@
 -- lab_drafts and lab_revisions are this module's; domains and lessons are read.
 
 -- name: OfferedLabs :many
--- Labs a learner is offered, in order: published and not archived, at most 200 (the list is bounded;
--- every other request loads its one lab by slug or id). The lesson is named only when learners can
--- see it (published, in a published course).
+-- Labs a learner is offered, in order, one page at a time: published, not archived, on an engine this
+-- build has (every other request loads its one lab by slug or id). The lesson is named only when
+-- learners can see it (published, in a published course).
 SELECT l.id, l.slug, l.title, l.summary, l.briefing, l.engine, l.difficulty, l.estimated_minutes, l.scenario, l.scenario_version,
   d.slug AS domain_slug, d.name AS domain_name,
   COALESCE(ls.slug, '') AS lesson_slug, COALESCE(ls.title, '') AS lesson_title
@@ -13,8 +13,12 @@ JOIN domains d ON d.id = l.domain_id
 LEFT JOIN (SELECT les.id, les.slug, les.title FROM lessons les
   JOIN course_chapters ch ON ch.id = les.course_chapter_id JOIN courses c ON c.id = ch.course_id
   WHERE les.status = 'published' AND c.is_published = 1) ls ON ls.id = l.lesson_id
-WHERE l.status = 'published' AND l.is_archived = 0
-ORDER BY l.position, l.id LIMIT 200;
+WHERE l.status = 'published' AND l.is_archived = 0 AND l.engine IN (sqlc.slice('engines'))
+ORDER BY l.position, l.id LIMIT ? OFFSET ?;
+
+-- name: CountOfferedLabs :one
+SELECT COUNT(*) FROM labs l
+WHERE l.status = 'published' AND l.is_archived = 0 AND l.engine IN (sqlc.slice('engines'));
 
 -- name: OfferedLabBySlug :one
 SELECT l.id, l.slug, l.title, l.summary, l.briefing, l.engine, l.difficulty, l.estimated_minutes, l.scenario, l.scenario_version,

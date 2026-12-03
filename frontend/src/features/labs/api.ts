@@ -1,7 +1,10 @@
-import { api } from "@/lib/api/client";
+import { api, request } from "@/lib/api/client";
+import type { Paginated } from "@/features/catalog/types";
 import type { LabAction, LabActionResult, LabDetail, LabSummary } from "./types";
 
-export const fetchLabs = (signal?: AbortSignal) => api.get<LabSummary[]>("/api/v1/labs", { signal });
+/** One page of the labs on offer (12 a page). */
+export const fetchLabs = (page: number, signal?: AbortSignal) =>
+  request<Paginated<LabSummary>>("GET", "/api/v1/labs", { query: { page }, signal });
 
 export const fetchLab = (slug: string, signal?: AbortSignal) => api.get<LabDetail>(`/api/v1/labs/${encodeURIComponent(slug)}`, { signal });
 

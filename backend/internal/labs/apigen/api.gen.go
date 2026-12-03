@@ -6,6 +6,7 @@ package apigen
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -250,6 +251,12 @@ type ResetLabJSONBody struct {
 	Version int `json:"version"`
 }
 
+// ListLabsParams defines parameters for ListLabs.
+type ListLabsParams struct {
+	Page    *externalRef0.Page    `form:"page,omitempty" json:"page,omitempty"`
+	PerPage *externalRef0.PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
+}
+
 // ActInLabJSONRequestBody defines body for ActInLab for application/json ContentType.
 type ActInLabJSONRequestBody ActInLabJSONBody
 
@@ -267,9 +274,9 @@ type ServerInterface interface {
 	// ResetLab Start my attempt over
 	// (POST /api/v1/lab-attempts/{id}/reset)
 	ResetLab(w http.ResponseWriter, r *http.Request, id LabAttemptId)
-	// ListLabs Labs on offer, in order, with my progress
+	// ListLabs Labs on offer, in order, with my progress (paginated, 12 a page)
 	// (GET /api/v1/labs)
-	ListLabs(w http.ResponseWriter, r *http.Request)
+	ListLabs(w http.ResponseWriter, r *http.Request, params ListLabsParams)
 	// GetLab One lab: briefing, public scenario, checkpoints and my attempt
 	// (GET /api/v1/labs/{slug})
 	GetLab(w http.ResponseWriter, r *http.Request, slug externalRef0.PathSlug)
@@ -299,9 +306,9 @@ func (_ Unimplemented) ResetLab(w http.ResponseWriter, r *http.Request, id LabAt
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// ListLabs Labs on offer, in order, with my progress
+// ListLabs Labs on offer, in order, with my progress (paginated, 12 a page)
 // (GET /api/v1/labs)
-func (_ Unimplemented) ListLabs(w http.ResponseWriter, r *http.Request) {
+func (_ Unimplemented) ListLabs(w http.ResponseWriter, r *http.Request, params ListLabsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -407,8 +414,40 @@ func (siw *ServerInterfaceWrapper) ResetLab(w http.ResponseWriter, r *http.Reque
 // ListLabs operation middleware
 func (siw *ServerInterfaceWrapper) ListLabs(w http.ResponseWriter, r *http.Request) {
 
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListLabsParams
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", r.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "per_page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "per_page", r.URL.Query(), &params.PerPage, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "per_page"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "per_page", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListLabs(w, r)
+		siw.Handler.ListLabs(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -732,6 +771,7 @@ func (response ResetLabdefaultApplicationProblemPlusJSONResponse) VisitResetLabR
 }
 
 type ListLabsRequestObject struct {
+	Params ListLabsParams
 }
 
 type ListLabsResponseObject interface {
@@ -740,6 +780,9 @@ type ListLabsResponseObject interface {
 
 type ListLabs200JSONResponse struct {
 	Data []LabSummary `json:"data"`
+
+	// Meta Pagination of a list response (`?page=` and `?per_page=`).
+	Meta externalRef0.PageMeta `json:"meta"`
 }
 
 func (response ListLabs200JSONResponse) VisitListLabsResponse(w http.ResponseWriter) error {
@@ -874,7 +917,7 @@ type StrictServerInterface interface {
 	// ResetLab Start my attempt over
 	// (POST /api/v1/lab-attempts/{id}/reset)
 	ResetLab(ctx context.Context, request ResetLabRequestObject) (ResetLabResponseObject, error)
-	// ListLabs Labs on offer, in order, with my progress
+	// ListLabs Labs on offer, in order, with my progress (paginated, 12 a page)
 	// (GET /api/v1/labs)
 	ListLabs(ctx context.Context, request ListLabsRequestObject) (ListLabsResponseObject, error)
 	// GetLab One lab: briefing, public scenario, checkpoints and my attempt
@@ -1020,8 +1063,10 @@ func (sh *strictHandler) ResetLab(w http.ResponseWriter, r *http.Request, id Lab
 }
 
 // ListLabs operation middleware
-func (sh *strictHandler) ListLabs(w http.ResponseWriter, r *http.Request) {
+func (sh *strictHandler) ListLabs(w http.ResponseWriter, r *http.Request, params ListLabsParams) {
 	var request ListLabsRequestObject
+
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.ListLabs(ctx, request.(ListLabsRequestObject))

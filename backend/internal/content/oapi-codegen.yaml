@@ -1,0 +1,11 @@
+# Generates the module's strict server interface, chi router and models from openapi.yaml.
+package: apigen
+output: apigen/api.gen.go
+generate:
+  chi-server: true
+  strict-server: true
+  models: true
+import-mapping:
+  ../../api/common.yaml: cybercompass/internal/platform/httpx/apicommon
+output-options:
+  nullable-type: true

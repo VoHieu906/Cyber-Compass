@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io/fs"
 
+	"cybercompass/internal/content/authoring"
 	"cybercompass/internal/content/blocks"
 	"cybercompass/internal/content/coursemap"
 	"cybercompass/internal/content/documents"
@@ -121,6 +122,13 @@ func (s *Service) CheckGraphs(ctx context.Context) (*GraphCheck, error) {
 				line += " (" + i.Detail + ")"
 			}
 			out.Warnings = append(out.Warnings, line)
+		}
+		suggestions, err := authoring.CourseSuggestions(ctx, s.db, g.CourseID, graph)
+		if err != nil {
+			return nil, err
+		}
+		for _, sg := range suggestions {
+			out.Warnings = append(out.Warnings, fmt.Sprintf("%s: suggest %s", g.Slug, sg["key"]))
 		}
 	}
 	return out, nil

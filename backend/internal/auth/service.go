@@ -335,39 +335,35 @@ func (s *Service) Reactivate(ctx context.Context, id uint64) (ok bool, err error
 	return n > 0, err
 }
 
-// Promote makes an existing account an admin, lifts a suspension and ends its sessions (the
-// person signs in again). changed is false when it already was an active admin.
-func (s *Service) Promote(ctx context.Context, email string) (changed bool, err error) {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return false, err
-	}
-	defer tx.Rollback() //nolint:errcheck // no effect after Commit
-	_, changed, err = s.PromoteIn(ctx, tx, email)
-	if err != nil {
-		return false, err
-	}
-	return changed, tx.Commit()
+// Promotion is what PromoteIn did to an account.
+type Promotion struct {
+	ID               uint64
+	From             string // the role before
+	LiftedSuspension bool
 }
 
-// PromoteIn is Promote inside the caller's transaction (the command writes its audit entry in it).
-func (s *Service) PromoteIn(ctx context.Context, tx *sql.Tx, email string) (id uint64, changed bool, err error) {
+// PromoteIn makes an existing account an admin, lifts a suspension and ends its sessions (the person
+// signs in again), inside the caller's transaction: the command line writes its audit entry in it,
+// and there is no other way to promote (no route, no unaudited method). changed is false when it
+// already was an active admin.
+func (s *Service) PromoteIn(ctx context.Context, tx *sql.Tx, email string) (p Promotion, changed bool, err error) {
 	q := s.q.WithTx(tx)
 	u, err := q.UserByEmail(ctx, strings.ToLower(strings.TrimSpace(email)))
 	if errors.Is(err, sql.ErrNoRows) {
-		return 0, false, httpx.ErrNotFound
+		return p, false, httpx.ErrNotFound
 	}
 	if err != nil {
-		return 0, false, err
+		return p, false, err
 	}
+	p = Promotion{ID: u.ID, From: string(u.Role), LiftedSuspension: u.SuspendedAt.Valid}
 	if u.Role == store.UsersRoleAdmin && !u.SuspendedAt.Valid {
-		return u.ID, false, nil
+		return p, false, nil
 	}
 	if err := q.PromoteUser(ctx, u.ID); err != nil {
-		return 0, false, err
+		return p, false, err
 	}
 	_, err = q.DeleteUserSessions(ctx, u.ID)
-	return u.ID, true, err
+	return p, true, err
 }
 
 // Seed creates or resets a demonstration account (db:seed) with a known password and role, and

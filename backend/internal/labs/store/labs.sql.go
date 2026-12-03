@@ -178,6 +178,28 @@ func (q *Queries) ClearRestartNotice(ctx context.Context, arg ClearRestartNotice
 	return err
 }
 
+const countOfferedLabs = `-- name: CountOfferedLabs :one
+SELECT COUNT(*) FROM labs l
+WHERE l.status = 'published' AND l.is_archived = 0 AND l.engine IN (/*SLICE:engines*/?)
+`
+
+func (q *Queries) CountOfferedLabs(ctx context.Context, engines []string) (int64, error) {
+	query := countOfferedLabs
+	var queryParams []interface{}
+	if len(engines) > 0 {
+		for _, v := range engines {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:engines*/?", strings.Repeat(",?", len(engines))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:engines*/?", "NULL", 1)
+	}
+	row := q.db.QueryRowContext(ctx, query, queryParams...)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const domainIDs = `-- name: DomainIDs :many
 SELECT id, slug FROM domains
 `
@@ -614,9 +636,15 @@ JOIN domains d ON d.id = l.domain_id
 LEFT JOIN (SELECT les.id, les.slug, les.title FROM lessons les
   JOIN course_chapters ch ON ch.id = les.course_chapter_id JOIN courses c ON c.id = ch.course_id
   WHERE les.status = 'published' AND c.is_published = 1) ls ON ls.id = l.lesson_id
-WHERE l.status = 'published' AND l.is_archived = 0
-ORDER BY l.position, l.id LIMIT 200
+WHERE l.status = 'published' AND l.is_archived = 0 AND l.engine IN (/*SLICE:engines*/?)
+ORDER BY l.position, l.id LIMIT ? OFFSET ?
 `
+
+type OfferedLabsParams struct {
+	Engines []string
+	Limit   int32
+	Offset  int32
+}
 
 type OfferedLabsRow struct {
 	ID               uint64
@@ -637,11 +665,23 @@ type OfferedLabsRow struct {
 
 // Labs, their attempts and the lab loader (ARCHITECTURE §7, D73 to D79). labs, lab_attempts,
 // lab_drafts and lab_revisions are this module's; domains and lessons are read.
-// Labs a learner is offered, in order: published and not archived, at most 200 (the list is bounded;
-// every other request loads its one lab by slug or id). The lesson is named only when learners can
-// see it (published, in a published course).
-func (q *Queries) OfferedLabs(ctx context.Context) ([]OfferedLabsRow, error) {
-	rows, err := q.db.QueryContext(ctx, offeredLabs)
+// Labs a learner is offered, in order, one page at a time: published, not archived, on an engine this
+// build has (every other request loads its one lab by slug or id). The lesson is named only when
+// learners can see it (published, in a published course).
+func (q *Queries) OfferedLabs(ctx context.Context, arg OfferedLabsParams) ([]OfferedLabsRow, error) {
+	query := offeredLabs
+	var queryParams []interface{}
+	if len(arg.Engines) > 0 {
+		for _, v := range arg.Engines {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:engines*/?", strings.Repeat(",?", len(arg.Engines))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:engines*/?", "NULL", 1)
+	}
+	queryParams = append(queryParams, arg.Limit)
+	queryParams = append(queryParams, arg.Offset)
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
 	if err != nil {
 		return nil, err
 	}

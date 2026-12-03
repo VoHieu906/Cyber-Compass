@@ -18,6 +18,14 @@
           "type": "integer"
         }
       },
+      "ContentId": {
+        "in": "path",
+        "name": "id",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/Id"
+        }
+      },
       "LabAttemptId": {
         "in": "path",
         "name": "id",
@@ -959,6 +967,1144 @@
           "percent"
         ],
         "type": "object"
+      },
+      "ContentBlockType": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "diagram_keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "editor": {
+            "enum": [
+              "form",
+              "json",
+              "scene",
+              "script"
+            ],
+            "type": "string"
+          },
+          "example": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "schema": {
+            "additionalProperties": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "description",
+          "editor",
+          "schema",
+          "example"
+        ],
+        "type": "object"
+      },
+      "ContentChapter": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "lessons": {
+            "items": {
+              "$ref": "#/components/schemas/ContentCourseLesson"
+            },
+            "type": "array"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "position",
+          "lessons"
+        ],
+        "type": "object"
+      },
+      "ContentChapterBody": {
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "ContentCourse": {
+        "additionalProperties": false,
+        "properties": {
+          "chapters": {
+            "items": {
+              "$ref": "#/components/schemas/ContentChapter"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "is_published": {
+            "type": "boolean"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "is_published",
+          "chapters"
+        ],
+        "type": "object"
+      },
+      "ContentCourseEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ContentCourse"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContentCourseGraph": {
+        "additionalProperties": false,
+        "properties": {
+          "course": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "slug",
+              "title"
+            ],
+            "type": "object"
+          },
+          "graph": {
+            "additionalProperties": true,
+            "description": "The course map (contracts/coursemap), null without one.",
+            "nullable": true,
+            "type": "object"
+          },
+          "history": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "enum": [
+                    "course_graph.saved",
+                    "course_graph.restored"
+                  ],
+                  "type": "string"
+                },
+                "actor": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "at": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "has_before": {
+                  "type": "boolean"
+                },
+                "id": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "action",
+                "at",
+                "actor",
+                "has_before"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "issues": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "detail": {
+                  "type": "string"
+                },
+                "lesson": {
+                  "type": "string"
+                },
+                "type": {
+                  "enum": [
+                    "unplaced",
+                    "unconnected",
+                    "dangling",
+                    "link_outside",
+                    "no_problem"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type",
+                "lesson"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "lessons": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "architecture": {
+                  "additionalProperties": true,
+                  "nullable": true,
+                  "type": "object"
+                },
+                "id": {
+                  "type": "integer"
+                },
+                "problem": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "shape": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/ContentStatus"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "slug",
+                "title",
+                "status",
+                "problem",
+                "shape",
+                "architecture"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "lock_version": {
+            "description": "Send back with a save or restore; 0 without a map.",
+            "type": "integer"
+          },
+          "owned_by_admin": {
+            "type": "boolean"
+          },
+          "suggestions": {
+            "description": "Rule-based fixes (ARCHITECTURE §6.8); each has a stable `key` and a `type` of relation, placement, start_map, problem or shape.",
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "type"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "course",
+          "graph",
+          "lock_version",
+          "owned_by_admin",
+          "lessons",
+          "issues",
+          "suggestions",
+          "history"
+        ],
+        "type": "object"
+      },
+      "ContentCourseGraphEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ContentCourseGraph"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContentCourseLesson": {
+        "additionalProperties": false,
+        "properties": {
+          "has_unpublished_changes": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ContentStatus"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "status",
+          "has_unpublished_changes",
+          "position"
+        ],
+        "type": "object"
+      },
+      "ContentDraftBody": {
+        "additionalProperties": true,
+        "description": "The working copy with its lock version. Every field but `lock_version` is checked by the authoring rules (ARCHITECTURE §6.7).",
+        "properties": {
+          "lock_version": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lock_version"
+        ],
+        "type": "object"
+      },
+      "ContentIdList": {
+        "items": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "maxItems": 200,
+        "minItems": 1,
+        "type": "array"
+      },
+      "ContentLesson": {
+        "additionalProperties": false,
+        "properties": {
+          "architecture_issues": {
+            "description": "Lessons the architecture links to that readers will not see.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "architecture_suggestions": {
+            "description": "Rule-based architecture suggestions for the working copy (ARCHITECTURE §6.8); each has a type of problem or shape.",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "can_delete": {
+            "type": "boolean"
+          },
+          "chapter": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ],
+            "type": "object"
+          },
+          "course": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "is_published": {
+                "type": "boolean"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "slug",
+              "title",
+              "is_published"
+            ],
+            "type": "object"
+          },
+          "draft": {
+            "additionalProperties": false,
+            "nullable": true,
+            "properties": {
+              "updated_at": {
+                "format": "date-time",
+                "nullable": true,
+                "type": "string"
+              },
+              "updated_by": {
+                "nullable": true,
+                "type": "string"
+              }
+            },
+            "required": [
+              "updated_at",
+              "updated_by"
+            ],
+            "type": "object"
+          },
+          "exercise_references": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "description": "Section id to the exercise questions (\"lesson/key\") that teach it; removing such a section is refused on publish.",
+            "type": "object"
+          },
+          "has_unpublished_changes": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "lock_version": {
+            "description": "Send back with every change; 0 while there is no draft.",
+            "type": "integer"
+          },
+          "preview_sections": {
+            "description": "The working copy's sections serialized exactly as readers receive them.",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "published_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "slug_editable": {
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ContentStatus"
+          },
+          "topics": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "slug": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slug",
+                "title"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "working_copy": {
+            "$ref": "#/components/schemas/ContentLessonCopy"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "status",
+          "published_at",
+          "slug_editable",
+          "has_unpublished_changes",
+          "lock_version",
+          "draft",
+          "course",
+          "chapter",
+          "topics",
+          "can_delete",
+          "exercise_references",
+          "architecture_issues",
+          "architecture_suggestions",
+          "working_copy",
+          "preview_sections"
+        ],
+        "type": "object"
+      },
+      "ContentLessonCopy": {
+        "additionalProperties": false,
+        "description": "The lesson's working copy. `architecture` is the F3 architecture or null.",
+        "properties": {
+          "architecture": {
+            "additionalProperties": true,
+            "nullable": true,
+            "type": "object"
+          },
+          "chapter_id": {
+            "type": "integer"
+          },
+          "estimated_minutes": {
+            "type": "integer"
+          },
+          "key_takeaways": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "objectives": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "resources": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "url"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/ContentSection"
+            },
+            "type": "array"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "chapter_id",
+          "slug",
+          "title",
+          "summary",
+          "estimated_minutes",
+          "objectives",
+          "key_takeaways",
+          "resources",
+          "sections",
+          "architecture"
+        ],
+        "type": "object"
+      },
+      "ContentLessonEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ContentLesson"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContentLessonListItem": {
+        "additionalProperties": false,
+        "properties": {
+          "chapter": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "position": {
+                "type": "integer"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "position"
+            ],
+            "type": "object"
+          },
+          "course": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ],
+            "type": "object"
+          },
+          "has_unpublished_changes": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "last_edited_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "last_edited_by": {
+            "nullable": true,
+            "type": "string"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "published_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "section_count": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ContentStatus"
+          },
+          "title": {
+            "type": "string"
+          },
+          "visual_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "status",
+          "has_unpublished_changes",
+          "course",
+          "chapter",
+          "position",
+          "section_count",
+          "visual_count",
+          "published_at",
+          "last_edited_at",
+          "last_edited_by"
+        ],
+        "type": "object"
+      },
+      "ContentMedia": {
+        "additionalProperties": false,
+        "properties": {
+          "alt": {
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "size_bytes": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "alt",
+          "width",
+          "height",
+          "size_bytes",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "ContentMediaEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ContentMedia"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContentMediaInput": {
+        "additionalProperties": false,
+        "properties": {
+          "alt": {
+            "type": "string"
+          },
+          "image": {
+            "format": "binary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image",
+          "alt"
+        ],
+        "type": "object"
+      },
+      "ContentPost": {
+        "additionalProperties": false,
+        "properties": {
+          "can_delete": {
+            "type": "boolean"
+          },
+          "cover": {
+            "additionalProperties": false,
+            "description": "The working copy's cover, resolved.",
+            "nullable": true,
+            "properties": {
+              "alt": {
+                "type": "string"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "width": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "url",
+              "alt",
+              "width",
+              "height"
+            ],
+            "type": "object"
+          },
+          "draft": {
+            "additionalProperties": false,
+            "nullable": true,
+            "properties": {
+              "updated_at": {
+                "format": "date-time",
+                "nullable": true,
+                "type": "string"
+              },
+              "updated_by": {
+                "nullable": true,
+                "type": "string"
+              }
+            },
+            "required": [
+              "updated_at",
+              "updated_by"
+            ],
+            "type": "object"
+          },
+          "has_unpublished_changes": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "lock_version": {
+            "description": "Send back with every change; 0 while there is no draft.",
+            "type": "integer"
+          },
+          "preview_sections": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "published_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "slug_editable": {
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ContentStatus"
+          },
+          "working_copy": {
+            "$ref": "#/components/schemas/ContentPostCopy"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "status",
+          "published_at",
+          "slug_editable",
+          "has_unpublished_changes",
+          "lock_version",
+          "draft",
+          "can_delete",
+          "cover",
+          "working_copy",
+          "preview_sections"
+        ],
+        "type": "object"
+      },
+      "ContentPostCopy": {
+        "additionalProperties": false,
+        "description": "The post's working copy. `cover` is a media id or null; `estimated_minutes` is computed from the sections.",
+        "properties": {
+          "cover": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "estimated_minutes": {
+            "type": "integer"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/ContentSection"
+            },
+            "type": "array"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "summary",
+          "cover",
+          "tags",
+          "estimated_minutes",
+          "sections"
+        ],
+        "type": "object"
+      },
+      "ContentPostEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ContentPost"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContentPostListItem": {
+        "additionalProperties": false,
+        "properties": {
+          "has_unpublished_changes": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "last_edited_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "last_edited_by": {
+            "nullable": true,
+            "type": "string"
+          },
+          "published_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "section_count": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ContentStatus"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "status",
+          "has_unpublished_changes",
+          "tags",
+          "section_count",
+          "published_at",
+          "last_edited_at",
+          "last_edited_by"
+        ],
+        "type": "object"
+      },
+      "ContentRevision": {
+        "additionalProperties": false,
+        "properties": {
+          "author": {
+            "nullable": true,
+            "type": "string"
+          },
+          "changes": {
+            "additionalProperties": false,
+            "properties": {
+              "fields": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "initial": {
+                "type": "boolean"
+              },
+              "sections": {
+                "additionalProperties": false,
+                "properties": {
+                  "added": {
+                    "type": "integer"
+                  },
+                  "edited": {
+                    "type": "integer"
+                  },
+                  "removed": {
+                    "type": "integer"
+                  },
+                  "reordered": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "added",
+                  "removed",
+                  "edited",
+                  "reordered"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "initial",
+              "fields",
+              "sections"
+            ],
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "section_count": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "title",
+          "note",
+          "author",
+          "created_at",
+          "section_count",
+          "changes"
+        ],
+        "type": "object"
+      },
+      "ContentSection": {
+        "additionalProperties": false,
+        "description": "A section as the editor holds it and as it is stored in a snapshot (`id` is its stable UUID).",
+        "properties": {
+          "heading": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "sources": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "heading",
+          "payload",
+          "sources"
+        ],
+        "type": "object"
+      },
+      "ContentStatus": {
+        "enum": [
+          "draft",
+          "published",
+          "archived"
+        ],
+        "type": "string"
       },
       "CountEnvelope": {
         "additionalProperties": false,
@@ -4345,6 +5491,1596 @@
         "x-rate-limit": "admin"
       }
     },
+    "/api/v1/admin/content/block-types": {
+      "get": {
+        "operationId": "listContentBlockTypes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/ContentBlockType"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The block types, in registry order."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Every block type with its JSON Schema and an example",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/chapters/{id}": {
+      "patch": {
+        "description": "The same title does nothing and writes no audit entry. Audited as `chapter.renamed`.",
+        "operationId": "renameContentChapter",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentChapterBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCourseEnvelope"
+                }
+              }
+            },
+            "description": "The course after the change."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Rename a chapter",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/chapters/{id}/lessons/order": {
+      "put": {
+        "description": "`lesson_ids` holds every lesson of the chapter exactly once, else 422 `set_mismatch` on `lesson_ids`. Reordered lessons become admin-owned, so imports keep the order. The same order does nothing. Audited as `lessons.reordered`.\n",
+        "operationId": "reorderContentLessons",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "lesson_ids": {
+                    "$ref": "#/components/schemas/ContentIdList"
+                  }
+                },
+                "required": [
+                  "lesson_ids"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCourseEnvelope"
+                }
+              }
+            },
+            "description": "The course after the change."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Put a chapter's lessons (any status) in order",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/courses": {
+      "get": {
+        "operationId": "listContentCourses",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/ContentCourse"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The courses by title."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Every course with its chapters and lessons in order, any status",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/courses/{id}/chapters": {
+      "post": {
+        "description": "Audited as `chapter.created`. Answers with the course.",
+        "operationId": "createContentChapter",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentChapterBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCourseEnvelope"
+                }
+              }
+            },
+            "description": "The course after the change."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Add a chapter at the end of a course",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/courses/{id}/chapters/order": {
+      "put": {
+        "description": "`chapter_ids` holds every chapter of the course exactly once, else 422 `set_mismatch` on `chapter_ids`. The same order does nothing. Audited as `chapters.reordered`.\n",
+        "operationId": "reorderContentChapters",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "chapter_ids": {
+                    "$ref": "#/components/schemas/ContentIdList"
+                  }
+                },
+                "required": [
+                  "chapter_ids"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCourseEnvelope"
+                }
+              }
+            },
+            "description": "The course after the change."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Put a course's chapters in order",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/courses/{id}/graph": {
+      "get": {
+        "description": "The stored map (null without one), `lock_version` to send back (0 without a map), `owned_by_admin`, every lesson of the course, the issues to look at, the rule-based suggestions that resolve them and the last 20 map changes (ARCHITECTURE §6.8).\n",
+        "operationId": "getContentCourseGraph",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCourseGraphEnvelope"
+                }
+              }
+            },
+            "description": "The panel."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "The course map panel",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      },
+      "put": {
+        "description": "Saved live (no draft). 422 issues are keyed `graph.edges.2.type`; references to lessons that are not live are kept and listed as issues. 409 `conflict` for a stale lock. The database owns the map afterwards. Audited as `course_graph.saved` with the whole map before and after.\n",
+        "operationId": "saveContentCourseGraph",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "graph": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "lock_version": {
+                    "maximum": 4294967295,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "graph",
+                  "lock_version"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCourseGraphEnvelope"
+                }
+              }
+            },
+            "description": "The panel after the save."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Save the course map",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/courses/{id}/graph/restore/{audit_id}": {
+      "post": {
+        "description": "`side` is the map as it was `after` (default) or `before` the audited change. Saved like any edit (validated, lock checked, audited as `course_graph.restored`). 422 `entry` for an entry that is not a map change of this course or has no map on that side.\n",
+        "operationId": "restoreContentCourseGraph",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          },
+          {
+            "in": "path",
+            "name": "audit_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "lock_version": {
+                    "maximum": 4294967295,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "side": {
+                    "enum": [
+                      "before",
+                      "after"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "lock_version"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCourseGraphEnvelope"
+                }
+              }
+            },
+            "description": "The panel after the restore."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Put back an earlier course map",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/lessons": {
+      "get": {
+        "description": "Search the title and slug (`q`), filter by course, chapter, status and whether a draft exists, sort by last change (default), course order or title. A row shows the draft's title when a draft exists. 20 a page by default.\n",
+        "operationId": "listContentLessons",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "explode": true,
+            "in": "query",
+            "name": "filter",
+            "schema": {
+              "additionalProperties": false,
+              "properties": {
+                "chapter": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "course": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "has_draft": {
+                  "type": "boolean"
+                },
+                "status": {
+                  "enum": [
+                    "draft",
+                    "published",
+                    "archived"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "style": "deepObject"
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "default": "-updated_at",
+              "enum": [
+                "-updated_at",
+                "course",
+                "title"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/ContentLessonListItem"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "One page of lessons."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Lessons for editing, any status",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      },
+      "post": {
+        "description": "A `draft` lesson at the end of the chapter, invisible to learners, with its first draft. 422 `unknown_chapter` on `chapter_id`, `slug_taken` or `pattern` on `slug`. Audited as `lesson.created`.\n",
+        "operationId": "createContentLesson",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "chapter_id": {
+                    "type": "integer"
+                  },
+                  "slug": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "chapter_id",
+                  "title",
+                  "slug"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentLessonEnvelope"
+                }
+              }
+            },
+            "description": "The lesson as the editor shows it."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Create a lesson",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/lessons/{id}": {
+      "delete": {
+        "description": "409 `conflict` when it was published or has progress or topic links (archive it instead). Audited as `lesson.deleted`.",
+        "operationId": "deleteContentLesson",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Delete a lesson that never reached learners",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      },
+      "get": {
+        "description": "The working copy (the draft if one exists, else the live lesson), the same sections as learners get them for the preview, and the `lock_version` to send back with any change.\n",
+        "operationId": "getContentLesson",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentLessonEnvelope"
+                }
+              }
+            },
+            "description": "The lesson."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "A lesson for editing",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/lessons/{id}/archive": {
+      "post": {
+        "description": "422 `not_published` on `lesson` unless it is published. Audited as `lesson.archived`.",
+        "operationId": "archiveContentLesson",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentLessonEnvelope"
+                }
+              }
+            },
+            "description": "The lesson after the change."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Hide a published lesson from learners",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/lessons/{id}/draft": {
+      "delete": {
+        "description": "422 `never_published` on `lesson` for a lesson that was never published. Audited as `lesson.draft_discarded`.",
+        "operationId": "discardContentLessonDraft",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentLessonEnvelope"
+                }
+              }
+            },
+            "description": "The lesson after the change."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Discard unpublished changes",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      },
+      "put": {
+        "description": "The working copy's fields (`chapter_id`, `slug`, `title`, `summary`, `estimated_minutes`, `objectives`, `key_takeaways`, `resources`, `sections`, `architecture`) plus the `lock_version` the editor loaded. 409 `conflict` for a stale lock; 422 keyed like the body. Not audited.\n",
+        "operationId": "saveContentLessonDraft",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentDraftBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentLessonEnvelope"
+                }
+              }
+            },
+            "description": "The lesson after the save."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Save the whole working copy as the draft",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/lessons/{id}/publish": {
+      "post": {
+        "description": "Re-validates, needs a summary and at least one section, writes revision n+1 and drops the draft. Republishes an archived lesson. 409 `conflict` for a stale lock, 409 `section_referenced` when an exercise question teaches a removed section. Audited as `lesson.published`.\n",
+        "operationId": "publishContentLesson",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "lock_version": {
+                    "maximum": 4294967295,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "note": {
+                    "maxLength": 300,
+                    "nullable": true,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "lock_version"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentLessonEnvelope"
+                }
+              }
+            },
+            "description": "The lesson after publishing."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Publish the working copy",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/lessons/{id}/revisions": {
+      "get": {
+        "operationId": "listContentLessonRevisions",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/ContentRevision"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The revisions."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Published versions, newest first, with what each changed",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/lessons/{id}/revisions/{version}/restore": {
+      "post": {
+        "description": "The live lesson is untouched until the draft is published. 404 for an unknown version. Audited as `lesson.revision_restored`.",
+        "operationId": "restoreContentLessonRevision",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "lock_version": {
+                    "maximum": 4294967295,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "lock_version"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentLessonEnvelope"
+                }
+              }
+            },
+            "description": "The lesson with the restored draft."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Copy a revision into the draft",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/media": {
+      "get": {
+        "description": "24 a page.",
+        "operationId": "listContentMedia",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/ContentMedia"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "One page of images."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Uploaded images, newest first",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      },
+      "post": {
+        "description": "JPEG, PNG or WebP (no SVG: it can carry script), at most 5 MB, 64 to 6000 px on each side, plus `alt` text of 3 to 250 characters after trimming. Only the pixels survive: it is re-encoded as WebP at most 1600 px wide and stored under a random name. Refusals are issues on `image` (`required`, `max_size`, `image`, `image_dimensions`) and `alt` (`required`, `min_length`, `max_length`). Audited as `media.uploaded`.\n",
+        "operationId": "uploadContentMedia",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentMediaInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentMediaEnvelope"
+                }
+              }
+            },
+            "description": "The stored image."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Upload an image",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "uploads"
+      }
+    },
+    "/api/v1/admin/content/posts": {
+      "get": {
+        "description": "Search the title and slug (`q`), filter by status and whether a draft exists. Last edited first, 20 a page by default. A row shows the draft's title and tags when a draft exists.\n",
+        "operationId": "listContentPosts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "explode": true,
+            "in": "query",
+            "name": "filter",
+            "schema": {
+              "additionalProperties": false,
+              "properties": {
+                "has_draft": {
+                  "type": "boolean"
+                },
+                "status": {
+                  "enum": [
+                    "draft",
+                    "published",
+                    "archived"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "style": "deepObject"
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/ContentPostListItem"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "One page of posts."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Posts for editing, any status",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      },
+      "post": {
+        "description": "A `draft` post readers never see, with its first draft. 422 `slug_taken` or `pattern` on `slug`. Audited as `post.created`.\n",
+        "operationId": "createContentPost",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "slug": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title",
+                  "slug"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentPostEnvelope"
+                }
+              }
+            },
+            "description": "The post as the editor shows it."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Create a post",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/posts/{id}": {
+      "delete": {
+        "description": "409 `conflict` once it was published (archive it instead). Audited as `post.deleted`.",
+        "operationId": "deleteContentPost",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Delete a post that was never published",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      },
+      "get": {
+        "description": "The working copy (the draft if one exists, else the live post), the cover resolved, the preview sections and the `lock_version` to send back with any change.\n",
+        "operationId": "getContentPost",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentPostEnvelope"
+                }
+              }
+            },
+            "description": "The post."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "A post for editing",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/posts/{id}/archive": {
+      "post": {
+        "description": "422 `not_published` on `post` unless it is published. Audited as `post.archived`.",
+        "operationId": "archiveContentPost",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentPostEnvelope"
+                }
+              }
+            },
+            "description": "The post after the change."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Hide a published post from readers",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/posts/{id}/draft": {
+      "delete": {
+        "description": "422 `never_published` on `post` for a post that was never published. Audited as `post.draft_discarded`.",
+        "operationId": "discardContentPostDraft",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentPostEnvelope"
+                }
+              }
+            },
+            "description": "The post after the change."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Discard unpublished changes",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      },
+      "put": {
+        "description": "The working copy's fields (`slug`, `title`, `summary`, `cover`, `tags`, `sections`) plus the `lock_version` the editor loaded; `estimated_minutes` is computed and a sent value ignored. 409 `conflict` for a stale lock; 422 keyed like the body. Not audited.\n",
+        "operationId": "saveContentPostDraft",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentDraftBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentPostEnvelope"
+                }
+              }
+            },
+            "description": "The post after the save."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Save the whole working copy as the draft",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/posts/{id}/publish": {
+      "post": {
+        "description": "Re-validates, needs a summary and at least one section, writes revision n+1 and drops the draft. Republishes an archived post. 409 `conflict` for a stale lock. Audited as `post.published`.\n",
+        "operationId": "publishContentPost",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "lock_version": {
+                    "maximum": 4294967295,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "note": {
+                    "maxLength": 300,
+                    "nullable": true,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "lock_version"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentPostEnvelope"
+                }
+              }
+            },
+            "description": "The post after publishing."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Publish the working copy",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/posts/{id}/revisions": {
+      "get": {
+        "operationId": "listContentPostRevisions",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/ContentRevision"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The revisions."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Published versions, newest first, with what each changed",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/posts/{id}/revisions/{version}/restore": {
+      "post": {
+        "description": "The live post is untouched until the draft is published. 404 for an unknown version. Audited as `post.revision_restored`.",
+        "operationId": "restoreContentPostRevision",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "lock_version": {
+                    "maximum": 4294967295,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "lock_version"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentPostEnvelope"
+                }
+              }
+            },
+            "description": "The post with the restored draft."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Copy a revision into the draft",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/posts/{id}/unarchive": {
+      "post": {
+        "description": "The last published version comes back. 422 `not_archived` on `post` unless it is archived. Audited as `post.unarchived`.",
+        "operationId": "unarchiveContentPost",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentPostEnvelope"
+                }
+              }
+            },
+            "description": "The post after the change."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Show an archived post again",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
     "/api/v1/admin/overview": {
       "get": {
         "operationId": "getAdminOverview",
@@ -5925,6 +8661,14 @@
     "/api/v1/labs": {
       "get": {
         "operationId": "listLabs",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -5937,10 +8681,14 @@
                         "$ref": "#/components/schemas/LabSummary"
                       },
                       "type": "array"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMeta"
                     }
                   },
                   "required": [
-                    "data"
+                    "data",
+                    "meta"
                   ],
                   "type": "object"
                 }
@@ -5957,7 +8705,7 @@
             "sessionCookie": []
           }
         ],
-        "summary": "Labs on offer, in order, with my progress",
+        "summary": "Labs on offer, in order, with my progress (paginated, 12 a page)",
         "tags": [
           "labs"
         ]
@@ -7362,6 +10110,9 @@
     },
     {
       "name": "catalog"
+    },
+    {
+      "name": "content-admin"
     },
     {
       "name": "labs"

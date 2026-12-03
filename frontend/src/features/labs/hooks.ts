@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api/client";
 import { actInLab, fetchLab, fetchLabs, resetLab, startLab } from "./api";
 import type { LabAction, LabDetail } from "./types";
@@ -8,11 +8,12 @@ import type { LabAction, LabDetail } from "./types";
 export const labKeys = {
   all: ["labs"] as const,
   list: ["labs", "list"] as const,
+  page: (page: number) => ["labs", "list", page] as const,
   detail: (slug: string) => ["labs", "detail", slug] as const,
 };
 
-export function useLabs() {
-  return useQuery({ queryKey: labKeys.list, queryFn: ({ signal }) => fetchLabs(signal) });
+export function useLabs(page: number) {
+  return useQuery({ queryKey: labKeys.page(page), queryFn: ({ signal }) => fetchLabs(page, signal), placeholderData: keepPreviousData });
 }
 
 export function useLab(slug: string) {

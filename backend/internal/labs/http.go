@@ -25,16 +25,16 @@ func me(ctx context.Context) (uint64, error) {
 	return p.UserID, nil
 }
 
-func (h *Handler) ListLabs(ctx context.Context, _ apigen.ListLabsRequestObject) (apigen.ListLabsResponseObject, error) {
+func (h *Handler) ListLabs(ctx context.Context, req apigen.ListLabsRequestObject) (apigen.ListLabsResponseObject, error) {
 	id, err := me(ctx)
 	if err != nil {
 		return nil, err
 	}
-	d, err := h.svc.List(ctx, id)
+	d, meta, err := h.svc.List(ctx, id, req.Params)
 	if err != nil {
 		return nil, err
 	}
-	return apigen.ListLabs200JSONResponse{Data: orEmpty(d)}, nil
+	return apigen.ListLabs200JSONResponse{Data: orEmpty(d), Meta: meta}, nil
 }
 
 func (h *Handler) GetLab(ctx context.Context, req apigen.GetLabRequestObject) (apigen.GetLabResponseObject, error) {

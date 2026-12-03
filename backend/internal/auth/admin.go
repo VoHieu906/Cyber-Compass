@@ -136,16 +136,3 @@ func (s *Service) AdminResetIn(ctx context.Context, tx *sql.Tx, id uint64) error
 	}
 	return s.issueResetIn(ctx, tx, u.ID, u.Name, u.Email)
 }
-
-// AdminReset is AdminResetIn in a transaction of its own and writes no audit entry: tests only, the route uses AdminResetIn.
-func (s *Service) AdminReset(ctx context.Context, userID uint64) error {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback() //nolint:errcheck // no effect after Commit
-	if err := s.AdminResetIn(ctx, tx, userID); err != nil {
-		return err
-	}
-	return tx.Commit()
-}

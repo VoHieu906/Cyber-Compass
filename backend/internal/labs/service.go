@@ -50,6 +50,9 @@ func New(db *sql.DB, provider *Provider, events Publisher) *Service {
 	return &Service{db: db, q: store.New(db), provider: provider, events: events, now: time.Now}
 }
 
+// labsPerPage is the page size of the list when the request names none.
+const labsPerPage = 12
+
 // lab is an offered lab with its scenario decoded.
 type lab struct {
 	store.OfferedLabsRow
@@ -67,10 +70,16 @@ func decode(raw json.RawMessage) engine.Obj {
 	return o
 }
 
-func (s *Service) offered(ctx context.Context) ([]lab, error) {
-	rows, err := s.q.OfferedLabs(ctx)
+// offered is one page of the labs on offer, and how many there are.
+func (s *Service) offered(ctx context.Context, page, size int) ([]lab, int, error) {
+	engines := s.provider.Keys()
+	total, err := s.q.CountOfferedLabs(ctx, engines)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
+	}
+	rows, err := s.q.OfferedLabs(ctx, store.OfferedLabsParams{Engines: engines, Limit: int32(size), Offset: int32((page - 1) * size)}) //nolint:gosec // bounded by the spec
+	if err != nil {
+		return nil, 0, err
 	}
 	out := make([]lab, 0, len(rows))
 	for _, r := range rows {
@@ -78,7 +87,7 @@ func (s *Service) offered(ctx context.Context) ([]lab, error) {
 			out = append(out, l)
 		}
 	}
-	return out, nil
+	return out, int(total), nil
 }
 
 func (s *Service) wrap(row store.OfferedLabsRow) (lab, error) {
@@ -138,14 +147,21 @@ func decodeAttempt(id, userID, labID uint64, state json.RawMessage, version, sce
 }
 
 // List is the labs on offer with the learner's progress in each.
-func (s *Service) List(ctx context.Context, userID uint64) ([]apigen.LabSummary, error) {
-	labs, err := s.offered(ctx)
+func (s *Service) List(ctx context.Context, userID uint64, p apigen.ListLabsParams) ([]apigen.LabSummary, apicommon.PageMeta, error) {
+	page, size := 1, labsPerPage
+	if p.Page != nil {
+		page = max(1, *p.Page)
+	}
+	if p.PerPage != nil {
+		size = *p.PerPage
+	}
+	labs, total, err := s.offered(ctx, page, size)
 	if err != nil {
-		return nil, err
+		return nil, apicommon.PageMeta{}, err
 	}
 	rows, err := s.q.AttemptSummariesOfLearner(ctx, userID)
 	if err != nil {
-		return nil, err
+		return nil, apicommon.PageMeta{}, err
 	}
 	attempts := map[uint64]attempt{}
 	for _, r := range rows {
@@ -162,7 +178,7 @@ func (s *Service) List(ctx context.Context, userID uint64) ([]apigen.LabSummary,
 		}
 		out[i] = s.summary(l, a)
 	}
-	return out, nil
+	return out, apicommon.PageMeta{Page: page, PerPage: size, Total: total, LastPage: max(1, (total+size-1)/size)}, nil
 }
 
 // myAttempt loads the learner's attempt at a lab, or nil.

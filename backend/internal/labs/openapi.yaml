@@ -14,9 +14,12 @@ paths:
     get:
       operationId: listLabs
       tags: [labs]
-      summary: Labs on offer, in order, with my progress
+      summary: Labs on offer, in order, with my progress (paginated, 12 a page)
       security:
         - sessionCookie: []
+      parameters:
+        - $ref: "../../api/common.yaml#/components/parameters/Page"
+        - $ref: "../../api/common.yaml#/components/parameters/PerPage"
       responses:
         "200":
           description: The labs.
@@ -25,12 +28,14 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: [data]
+                required: [data, meta]
                 properties:
                   data:
                     type: array
                     items:
                       $ref: "#/components/schemas/LabSummary"
+                  meta:
+                    $ref: "../../api/common.yaml#/components/schemas/PageMeta"
         default:
           $ref: "../../api/common.yaml#/components/responses/Problem"
   /api/v1/labs/{slug}:

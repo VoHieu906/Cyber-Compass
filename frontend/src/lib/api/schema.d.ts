@@ -21,6 +21,506 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/content/block-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every block type with its JSON Schema and an example */
+        get: operations["listContentBlockTypes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/chapters/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename a chapter
+         * @description The same title does nothing and writes no audit entry. Audited as `chapter.renamed`.
+         */
+        patch: operations["renameContentChapter"];
+        trace?: never;
+    };
+    "/api/v1/admin/content/chapters/{id}/lessons/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put a chapter's lessons (any status) in order
+         * @description `lesson_ids` holds every lesson of the chapter exactly once, else 422 `set_mismatch` on `lesson_ids`. Reordered lessons become admin-owned, so imports keep the order. The same order does nothing. Audited as `lessons.reordered`.
+         */
+        put: operations["reorderContentLessons"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every course with its chapters and lessons in order, any status */
+        get: operations["listContentCourses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/courses/{id}/chapters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a chapter at the end of a course
+         * @description Audited as `chapter.created`. Answers with the course.
+         */
+        post: operations["createContentChapter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/courses/{id}/chapters/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put a course's chapters in order
+         * @description `chapter_ids` holds every chapter of the course exactly once, else 422 `set_mismatch` on `chapter_ids`. The same order does nothing. Audited as `chapters.reordered`.
+         */
+        put: operations["reorderContentChapters"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/courses/{id}/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The course map panel
+         * @description The stored map (null without one), `lock_version` to send back (0 without a map), `owned_by_admin`, every lesson of the course, the issues to look at, the rule-based suggestions that resolve them and the last 20 map changes (ARCHITECTURE §6.8).
+         */
+        get: operations["getContentCourseGraph"];
+        /**
+         * Save the course map
+         * @description Saved live (no draft). 422 issues are keyed `graph.edges.2.type`; references to lessons that are not live are kept and listed as issues. 409 `conflict` for a stale lock. The database owns the map afterwards. Audited as `course_graph.saved` with the whole map before and after.
+         */
+        put: operations["saveContentCourseGraph"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/courses/{id}/graph/restore/{audit_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put back an earlier course map
+         * @description `side` is the map as it was `after` (default) or `before` the audited change. Saved like any edit (validated, lock checked, audited as `course_graph.restored`). 422 `entry` for an entry that is not a map change of this course or has no map on that side.
+         */
+        post: operations["restoreContentCourseGraph"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lessons for editing, any status
+         * @description Search the title and slug (`q`), filter by course, chapter, status and whether a draft exists, sort by last change (default), course order or title. A row shows the draft's title when a draft exists. 20 a page by default.
+         */
+        get: operations["listContentLessons"];
+        put?: never;
+        /**
+         * Create a lesson
+         * @description A `draft` lesson at the end of the chapter, invisible to learners, with its first draft. 422 `unknown_chapter` on `chapter_id`, `slug_taken` or `pattern` on `slug`. Audited as `lesson.created`.
+         */
+        post: operations["createContentLesson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/lessons/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A lesson for editing
+         * @description The working copy (the draft if one exists, else the live lesson), the same sections as learners get them for the preview, and the `lock_version` to send back with any change.
+         */
+        get: operations["getContentLesson"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a lesson that never reached learners
+         * @description 409 `conflict` when it was published or has progress or topic links (archive it instead). Audited as `lesson.deleted`.
+         */
+        delete: operations["deleteContentLesson"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/lessons/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide a published lesson from learners
+         * @description 422 `not_published` on `lesson` unless it is published. Audited as `lesson.archived`.
+         */
+        post: operations["archiveContentLesson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/lessons/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the whole working copy as the draft
+         * @description The working copy's fields (`chapter_id`, `slug`, `title`, `summary`, `estimated_minutes`, `objectives`, `key_takeaways`, `resources`, `sections`, `architecture`) plus the `lock_version` the editor loaded. 409 `conflict` for a stale lock; 422 keyed like the body. Not audited.
+         */
+        put: operations["saveContentLessonDraft"];
+        post?: never;
+        /**
+         * Discard unpublished changes
+         * @description 422 `never_published` on `lesson` for a lesson that was never published. Audited as `lesson.draft_discarded`.
+         */
+        delete: operations["discardContentLessonDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/lessons/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish the working copy
+         * @description Re-validates, needs a summary and at least one section, writes revision n+1 and drops the draft. Republishes an archived lesson. 409 `conflict` for a stale lock, 409 `section_referenced` when an exercise question teaches a removed section. Audited as `lesson.published`.
+         */
+        post: operations["publishContentLesson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/lessons/{id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published versions, newest first, with what each changed */
+        get: operations["listContentLessonRevisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/lessons/{id}/revisions/{version}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy a revision into the draft
+         * @description The live lesson is untouched until the draft is published. 404 for an unknown version. Audited as `lesson.revision_restored`.
+         */
+        post: operations["restoreContentLessonRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Uploaded images, newest first
+         * @description 24 a page.
+         */
+        get: operations["listContentMedia"];
+        put?: never;
+        /**
+         * Upload an image
+         * @description JPEG, PNG or WebP (no SVG: it can carry script), at most 5 MB, 64 to 6000 px on each side, plus `alt` text of 3 to 250 characters after trimming. Only the pixels survive: it is re-encoded as WebP at most 1600 px wide and stored under a random name. Refusals are issues on `image` (`required`, `max_size`, `image`, `image_dimensions`) and `alt` (`required`, `min_length`, `max_length`). Audited as `media.uploaded`.
+         */
+        post: operations["uploadContentMedia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Posts for editing, any status
+         * @description Search the title and slug (`q`), filter by status and whether a draft exists. Last edited first, 20 a page by default. A row shows the draft's title and tags when a draft exists.
+         */
+        get: operations["listContentPosts"];
+        put?: never;
+        /**
+         * Create a post
+         * @description A `draft` post readers never see, with its first draft. 422 `slug_taken` or `pattern` on `slug`. Audited as `post.created`.
+         */
+        post: operations["createContentPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/posts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A post for editing
+         * @description The working copy (the draft if one exists, else the live post), the cover resolved, the preview sections and the `lock_version` to send back with any change.
+         */
+        get: operations["getContentPost"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a post that was never published
+         * @description 409 `conflict` once it was published (archive it instead). Audited as `post.deleted`.
+         */
+        delete: operations["deleteContentPost"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/posts/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide a published post from readers
+         * @description 422 `not_published` on `post` unless it is published. Audited as `post.archived`.
+         */
+        post: operations["archiveContentPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/posts/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the whole working copy as the draft
+         * @description The working copy's fields (`slug`, `title`, `summary`, `cover`, `tags`, `sections`) plus the `lock_version` the editor loaded; `estimated_minutes` is computed and a sent value ignored. 409 `conflict` for a stale lock; 422 keyed like the body. Not audited.
+         */
+        put: operations["saveContentPostDraft"];
+        post?: never;
+        /**
+         * Discard unpublished changes
+         * @description 422 `never_published` on `post` for a post that was never published. Audited as `post.draft_discarded`.
+         */
+        delete: operations["discardContentPostDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/posts/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish the working copy
+         * @description Re-validates, needs a summary and at least one section, writes revision n+1 and drops the draft. Republishes an archived post. 409 `conflict` for a stale lock. Audited as `post.published`.
+         */
+        post: operations["publishContentPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/posts/{id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published versions, newest first, with what each changed */
+        get: operations["listContentPostRevisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/posts/{id}/revisions/{version}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy a revision into the draft
+         * @description The live post is untouched until the draft is published. 404 for an unknown version. Audited as `post.revision_restored`.
+         */
+        post: operations["restoreContentPostRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/posts/{id}/unarchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show an archived post again
+         * @description The last published version comes back. 422 `not_archived` on `post` unless it is archived. Audited as `post.unarchived`.
+         */
+        post: operations["unarchiveContentPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/overview": {
         parameters: {
             query?: never;
@@ -674,7 +1174,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Labs on offer, in order, with my progress */
+        /** Labs on offer, in order, with my progress (paginated, 12 a page) */
         get: operations["listLabs"];
         put?: never;
         post?: never;
@@ -1470,6 +1970,306 @@ export interface components {
             percent: number;
             total: number;
         };
+        ContentBlockType: {
+            description: string;
+            diagram_keys?: string[];
+            /** @enum {string} */
+            editor: "form" | "json" | "scene" | "script";
+            example: {
+                [key: string]: unknown;
+            };
+            key: string;
+            label: string;
+            schema: {
+                [key: string]: unknown;
+            };
+        };
+        ContentChapter: {
+            id: number;
+            lessons: components["schemas"]["ContentCourseLesson"][];
+            position: number;
+            title: string;
+        };
+        ContentChapterBody: {
+            title: string;
+        };
+        ContentCourse: {
+            chapters: components["schemas"]["ContentChapter"][];
+            id: number;
+            is_published: boolean;
+            slug: string;
+            title: string;
+        };
+        ContentCourseEnvelope: {
+            data: components["schemas"]["ContentCourse"];
+        };
+        ContentCourseGraph: {
+            course: {
+                id: number;
+                slug: string;
+                title: string;
+            };
+            /** @description The course map (contracts/coursemap), null without one. */
+            graph: {
+                [key: string]: unknown;
+            } | null;
+            history: {
+                /** @enum {string} */
+                action: "course_graph.saved" | "course_graph.restored";
+                actor: string | null;
+                /** Format: date-time */
+                at: string;
+                has_before: boolean;
+                id: number;
+            }[];
+            issues: {
+                detail?: string;
+                lesson: string;
+                /** @enum {string} */
+                type: "unplaced" | "unconnected" | "dangling" | "link_outside" | "no_problem";
+            }[];
+            lessons: {
+                architecture: {
+                    [key: string]: unknown;
+                } | null;
+                id: number;
+                problem: string | null;
+                shape: string | null;
+                slug: string;
+                status: components["schemas"]["ContentStatus"];
+                title: string;
+            }[];
+            /** @description Send back with a save or restore; 0 without a map. */
+            lock_version: number;
+            owned_by_admin: boolean;
+            /** @description Rule-based fixes (ARCHITECTURE §6.8); each has a stable `key` and a `type` of relation, placement, start_map, problem or shape. */
+            suggestions: ({
+                key: string;
+                type: string;
+            } & {
+                [key: string]: unknown;
+            })[];
+        };
+        ContentCourseGraphEnvelope: {
+            data: components["schemas"]["ContentCourseGraph"];
+        };
+        ContentCourseLesson: {
+            has_unpublished_changes: boolean;
+            id: number;
+            position: number;
+            slug: string;
+            status: components["schemas"]["ContentStatus"];
+            title: string;
+        };
+        /** @description The working copy with its lock version. Every field but `lock_version` is checked by the authoring rules (ARCHITECTURE §6.7). */
+        ContentDraftBody: {
+            lock_version: number;
+        } & {
+            [key: string]: unknown;
+        };
+        ContentIdList: number[];
+        ContentLesson: {
+            /** @description Lessons the architecture links to that readers will not see. */
+            architecture_issues: string[];
+            /** @description Rule-based architecture suggestions for the working copy (ARCHITECTURE §6.8); each has a type of problem or shape. */
+            architecture_suggestions: {
+                [key: string]: unknown;
+            }[];
+            can_delete: boolean;
+            chapter: {
+                id: number;
+                title: string;
+            };
+            course: {
+                id: number;
+                is_published: boolean;
+                slug: string;
+                title: string;
+            };
+            draft: {
+                /** Format: date-time */
+                updated_at: string | null;
+                updated_by: string | null;
+            } | null;
+            /** @description Section id to the exercise questions ("lesson/key") that teach it; removing such a section is refused on publish. */
+            exercise_references: {
+                [key: string]: string[];
+            };
+            has_unpublished_changes: boolean;
+            id: number;
+            /** @description Send back with every change; 0 while there is no draft. */
+            lock_version: number;
+            /** @description The working copy's sections serialized exactly as readers receive them. */
+            preview_sections: {
+                [key: string]: unknown;
+            }[];
+            /** Format: date-time */
+            published_at: string | null;
+            slug: string;
+            slug_editable: boolean;
+            status: components["schemas"]["ContentStatus"];
+            topics: {
+                slug: string;
+                title: string;
+            }[];
+            working_copy: components["schemas"]["ContentLessonCopy"];
+        };
+        /** @description The lesson's working copy. `architecture` is the F3 architecture or null. */
+        ContentLessonCopy: {
+            architecture: {
+                [key: string]: unknown;
+            } | null;
+            chapter_id: number;
+            estimated_minutes: number;
+            key_takeaways: string[];
+            objectives: string[];
+            resources: {
+                label: string;
+                url: string;
+            }[];
+            sections: components["schemas"]["ContentSection"][];
+            slug: string;
+            summary: string;
+            title: string;
+        };
+        ContentLessonEnvelope: {
+            data: components["schemas"]["ContentLesson"];
+        };
+        ContentLessonListItem: {
+            chapter: {
+                id: number;
+                position: number;
+                title: string;
+            };
+            course: {
+                id: number;
+                title: string;
+            };
+            has_unpublished_changes: boolean;
+            id: number;
+            /** Format: date-time */
+            last_edited_at: string | null;
+            last_edited_by: string | null;
+            position: number;
+            /** Format: date-time */
+            published_at: string | null;
+            section_count: number;
+            slug: string;
+            status: components["schemas"]["ContentStatus"];
+            title: string;
+            visual_count: number;
+        };
+        ContentMedia: {
+            alt: string;
+            /** Format: date-time */
+            created_at: string | null;
+            height: number;
+            /** Format: uuid */
+            id: string;
+            size_bytes: number;
+            url: string;
+            width: number;
+        };
+        ContentMediaEnvelope: {
+            data: components["schemas"]["ContentMedia"];
+        };
+        ContentMediaInput: {
+            alt: string;
+            /** Format: binary */
+            image: string;
+        };
+        ContentPost: {
+            can_delete: boolean;
+            /** @description The working copy's cover, resolved. */
+            cover: {
+                alt: string;
+                height: number;
+                /** Format: uuid */
+                id: string;
+                url: string;
+                width: number;
+            } | null;
+            draft: {
+                /** Format: date-time */
+                updated_at: string | null;
+                updated_by: string | null;
+            } | null;
+            has_unpublished_changes: boolean;
+            id: number;
+            /** @description Send back with every change; 0 while there is no draft. */
+            lock_version: number;
+            preview_sections: {
+                [key: string]: unknown;
+            }[];
+            /** Format: date-time */
+            published_at: string | null;
+            slug: string;
+            slug_editable: boolean;
+            status: components["schemas"]["ContentStatus"];
+            working_copy: components["schemas"]["ContentPostCopy"];
+        };
+        /** @description The post's working copy. `cover` is a media id or null; `estimated_minutes` is computed from the sections. */
+        ContentPostCopy: {
+            /** Format: uuid */
+            cover: string | null;
+            estimated_minutes: number;
+            sections: components["schemas"]["ContentSection"][];
+            slug: string;
+            summary: string;
+            tags: string[];
+            title: string;
+        };
+        ContentPostEnvelope: {
+            data: components["schemas"]["ContentPost"];
+        };
+        ContentPostListItem: {
+            has_unpublished_changes: boolean;
+            id: number;
+            /** Format: date-time */
+            last_edited_at: string | null;
+            last_edited_by: string | null;
+            /** Format: date-time */
+            published_at: string | null;
+            section_count: number;
+            slug: string;
+            status: components["schemas"]["ContentStatus"];
+            tags: string[];
+            title: string;
+        };
+        ContentRevision: {
+            author: string | null;
+            changes: {
+                fields: string[];
+                initial: boolean;
+                sections: {
+                    added: number;
+                    edited: number;
+                    removed: number;
+                    reordered: boolean;
+                };
+            };
+            /** Format: date-time */
+            created_at: string;
+            note: string | null;
+            section_count: number;
+            title: string;
+            version: number;
+        };
+        /** @description A section as the editor holds it and as it is stored in a snapshot (`id` is its stable UUID). */
+        ContentSection: {
+            heading: string | null;
+            /** Format: uuid */
+            id: string;
+            payload: {
+                [key: string]: unknown;
+            };
+            sources: {
+                [key: string]: unknown;
+            }[] | null;
+            type: string;
+        };
+        /** @enum {string} */
+        ContentStatus: "draft" | "published" | "archived";
         CountEnvelope: {
             data: {
                 count: number;
@@ -2314,6 +3114,7 @@ export interface components {
     };
     parameters: {
         AttemptId: number;
+        ContentId: components["schemas"]["Id"];
         LabAttemptId: number;
         NotificationId: string;
         Page: number;
@@ -2358,6 +3159,855 @@ export interface operations {
                         data: components["schemas"]["AuditEntry"][];
                         meta: components["schemas"]["PageMeta"];
                     };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listContentBlockTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The block types, in registry order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentBlockType"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    renameContentChapter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContentChapterBody"];
+            };
+        };
+        responses: {
+            /** @description The course after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentCourseEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    reorderContentLessons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lesson_ids: components["schemas"]["ContentIdList"];
+                };
+            };
+        };
+        responses: {
+            /** @description The course after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentCourseEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listContentCourses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The courses by title. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentCourse"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createContentChapter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContentChapterBody"];
+            };
+        };
+        responses: {
+            /** @description The course after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentCourseEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    reorderContentChapters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    chapter_ids: components["schemas"]["ContentIdList"];
+                };
+            };
+        };
+        responses: {
+            /** @description The course after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentCourseEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getContentCourseGraph: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The panel. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentCourseGraphEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    saveContentCourseGraph: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    graph: {
+                        [key: string]: unknown;
+                    };
+                    lock_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The panel after the save. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentCourseGraphEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    restoreContentCourseGraph: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+                audit_id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lock_version: number;
+                    /** @enum {string} */
+                    side?: "before" | "after";
+                };
+            };
+        };
+        responses: {
+            /** @description The panel after the restore. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentCourseGraphEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listContentLessons: {
+        parameters: {
+            query?: {
+                q?: string;
+                filter?: {
+                    chapter?: number;
+                    course?: number;
+                    has_draft?: boolean;
+                    /** @enum {string} */
+                    status?: "draft" | "published" | "archived";
+                };
+                sort?: "-updated_at" | "course" | "title";
+                page?: components["parameters"]["Page"];
+                per_page?: components["parameters"]["PerPage"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of lessons. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentLessonListItem"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createContentLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    chapter_id: number;
+                    slug: string;
+                    title: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The lesson as the editor shows it. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentLessonEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getContentLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lesson. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentLessonEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteContentLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    archiveContentLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lesson after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentLessonEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    saveContentLessonDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContentDraftBody"];
+            };
+        };
+        responses: {
+            /** @description The lesson after the save. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentLessonEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    discardContentLessonDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lesson after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentLessonEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    publishContentLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lock_version: number;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The lesson after publishing. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentLessonEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listContentLessonRevisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The revisions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentRevision"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    restoreContentLessonRevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lock_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The lesson with the restored draft. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentLessonEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listContentMedia: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of images. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentMedia"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    uploadContentMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ContentMediaInput"];
+            };
+        };
+        responses: {
+            /** @description The stored image. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentMediaEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listContentPosts: {
+        parameters: {
+            query?: {
+                q?: string;
+                filter?: {
+                    has_draft?: boolean;
+                    /** @enum {string} */
+                    status?: "draft" | "published" | "archived";
+                };
+                page?: components["parameters"]["Page"];
+                per_page?: components["parameters"]["PerPage"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of posts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentPostListItem"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createContentPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    slug: string;
+                    title: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The post as the editor shows it. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentPostEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getContentPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The post. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentPostEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteContentPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    archiveContentPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The post after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentPostEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    saveContentPostDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContentDraftBody"];
+            };
+        };
+        responses: {
+            /** @description The post after the save. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentPostEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    discardContentPostDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The post after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentPostEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    publishContentPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lock_version: number;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The post after publishing. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentPostEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listContentPostRevisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The revisions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentRevision"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    restoreContentPostRevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lock_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The post with the restored draft. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentPostEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    unarchiveContentPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The post after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentPostEnvelope"];
                 };
             };
             default: components["responses"]["Problem"];
@@ -3250,7 +4900,10 @@ export interface operations {
     };
     listLabs: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: components["parameters"]["Page"];
+                per_page?: components["parameters"]["PerPage"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3265,6 +4918,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["LabSummary"][];
+                        meta: components["schemas"]["PageMeta"];
                     };
                 };
             };

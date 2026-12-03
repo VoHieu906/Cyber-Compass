@@ -1,0 +1,71 @@
+package blocks
+
+import (
+	"encoding/json"
+	"slices"
+
+	"cybercompass/contracts"
+)
+
+// Info is what the admin editor knows about a block type (GET /admin/content/block-types).
+type Info struct {
+	Key         string
+	Label       string
+	Description string
+	// Editor is form (generated fields), json (a validated JSON editor), scene or script (the 3D editors).
+	Editor      string
+	Schema      json.RawMessage
+	Example     json.RawMessage // the first valid fixture of the type
+	DiagramKeys []string        // diagram only: the keys offered for new blocks
+}
+
+type meta struct{ label, description, editor string }
+
+var metas = map[string]meta{
+	"prose":           {"Text", "Paragraphs, bullet and numbered lists, **bold**, `code` and [links](https://example.com).", "form"},
+	"callout":         {"Callout", "A short note set apart from the text: info, tip, warning, a recap that says the block before it another way, or a fun fact.", "form"},
+	"steps":           {"Steps", "A numbered procedure or worked example.", "form"},
+	"code":            {"Code", "A command, script, log or config file, shown verbatim with a copy button.", "form"},
+	"diagram":         {"Bespoke diagram", "A purpose-built interactive diagram, chosen by key, drawing data from the lesson.", "json"},
+	"media":           {"Image", "An uploaded screenshot or figure with alt text and an optional caption.", "form"},
+	"layer-stack":     {"Layer stack", "Ordered layers (OSI, TCP/IP, defence in depth); learners select a layer for its details.", "json"},
+	"sequence":        {"Sequence", "Messages between two to five actors, stepped through one at a time.", "json"},
+	"flow":            {"Flow", "A process or decision flow of steps and choices, laid out automatically.", "json"},
+	"tree":            {"Tree", "A hierarchy with one root, such as the DNS hierarchy or a folder structure.", "json"},
+	"topology":        {"Network topology", "Devices and links placed on a canvas, with optional zones such as a DMZ.", "json"},
+	"comparison":      {"Comparison", "Two to four things compared attribute by attribute.", "form"},
+	"timeline":        {"Timeline", "Events in order, each with a time and an optional detail.", "form"},
+	"bitfield":        {"Bit field", "Bits split into labelled fields, such as an IPv4 address and its mask.", "json"},
+	"calculator":      {"Calculator", "A tool learners try themselves: subnet (CIDR), chmod permissions or password strength.", "form"},
+	"step-through":    {"Step-through", "An annotated walkthrough with parts and values that change from step to step.", "json"},
+	"knowledge-check": {"Knowledge check", "One to three practice questions with explanations. Ungraded; never affects progress.", "form"},
+	"scene-3d":        {"3D scene", "An interactive 3D scene built from shapes, labels, links with moving packets, animations and guided steps.", "scene"},
+	"script-3d":       {"3D script", "Three.js code for 3D content a scene cannot express, run in an isolated sandbox.", "script"},
+}
+
+// Infos lists every block type in registry order. The example is the type's first valid fixture,
+// so the editor's "new block" template is checked by the same tests as the schema.
+func (r *Registry) Infos() ([]Info, error) {
+	out := make([]Info, 0, len(r.order))
+	for _, key := range r.order {
+		m := metas[key]
+		schema, err := contracts.FS.ReadFile("blocks/schemas/" + key + ".json")
+		if err != nil {
+			return nil, err
+		}
+		raw, err := contracts.FS.ReadFile("blocks/fixtures/" + key + ".valid.json")
+		if err != nil {
+			return nil, err
+		}
+		var examples []json.RawMessage
+		if err := json.Unmarshal(raw, &examples); err != nil || len(examples) == 0 {
+			examples = []json.RawMessage{json.RawMessage(`{}`)}
+		}
+		info := Info{Key: key, Label: m.label, Description: m.description, Editor: m.editor, Schema: schema, Example: examples[0]}
+		if key == "diagram" {
+			info.DiagramKeys = slices.DeleteFunc(DiagramKeys(), func(k string) bool { return k == "osi-model" || k == "tcp-handshake" })
+		}
+		out = append(out, info)
+	}
+	return out, nil
+}

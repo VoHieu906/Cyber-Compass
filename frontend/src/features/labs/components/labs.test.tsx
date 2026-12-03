@@ -10,7 +10,7 @@ import { LabsList } from "./labs-list";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/labs" }));
 const mocks = { list: vi.fn(), lab: vi.fn(), start: vi.fn(), act: vi.fn(), reset: vi.fn(), seen: vi.fn() };
 vi.mock("../api", () => ({
-  fetchLabs: () => mocks.list(),
+  fetchLabs: (...args: unknown[]) => mocks.list(...args),
   fetchLab: () => mocks.lab(),
   startLab: () => mocks.start(),
   actInLab: (...args: unknown[]) => mocks.act(...args),
@@ -95,16 +95,19 @@ describe("labs", () => {
   beforeEach(() => Object.values(mocks).forEach((m) => m.mockReset()));
 
   it("lists labs with progress and the right action", async () => {
-    mocks.list.mockResolvedValue([
-      summary,
-      {
-        ...summary,
-        slug: "b",
-        title: "Lock down",
-        engine: "firewall-rules",
-        progress: { started: true, completed: true, passed: 2, total: 2, holds: 0 },
-      },
-    ]);
+    mocks.list.mockResolvedValue({
+      data: [
+        summary,
+        {
+          ...summary,
+          slug: "b",
+          title: "Lock down",
+          engine: "firewall-rules",
+          progress: { started: true, completed: true, passed: 2, total: 2, holds: 0 },
+        },
+      ],
+      meta: { page: 1, per_page: 12, total: 2, last_page: 1 },
+    });
     renderWithProviders(<LabsList />);
 
     const first = (await screen.findByRole("link", { name: "Investigate a suspicious login" })).closest("li")!;

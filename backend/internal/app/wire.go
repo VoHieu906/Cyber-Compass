@@ -11,6 +11,7 @@ import (
 	"cybercompass/internal/careers"
 	"cybercompass/internal/catalog"
 	"cybercompass/internal/content"
+	"cybercompass/internal/content/authoring"
 	"cybercompass/internal/labs"
 	"cybercompass/internal/learning"
 	"cybercompass/internal/notifications"
@@ -42,11 +43,23 @@ type Services struct {
 	Notifications *notifications.Service
 	Labs          *labs.Service
 	Admin         *admin.Service
+	Authoring     *authoring.Service
 	Events        *events.Bus
 }
 
 // Services wires the modules over the app's database.
 func (a *App) Services() (*Services, error) {
+	if a.services == nil {
+		svc, err := a.buildServices()
+		if err != nil {
+			return nil, err
+		}
+		a.services = svc
+	}
+	return a.services, nil
+}
+
+func (a *App) buildServices() (*Services, error) {
 	disk, err := a.Disk(context.Background())
 	if err != nil {
 		return nil, err
@@ -70,6 +83,7 @@ func (a *App) Services() (*Services, error) {
 	prog := progress.New(a.DB, &roadmapForProgress{road}, &coursesForProgress{cat}, notif, bus)
 	streaks.prog = prog
 	listen(bus, prog, notif)
+	adm := admin.New(a.DB, &accountsForAdmin{au}, disk)
 	return &Services{
 		Content:       cont,
 		Catalog:       cat,
@@ -82,7 +96,8 @@ func (a *App) Services() (*Services, error) {
 		Progress:      prog,
 		Notifications: notif,
 		Labs:          labSvc,
-		Admin:         admin.New(a.DB, &accountsForAdmin{au}, disk),
+		Admin:         adm,
+		Authoring:     cont.NewAuthoring(&auditForContent{adm}, bus),
 		Events:        bus,
 		Auth:          au,
 		Profile:       prof,
@@ -229,4 +244,12 @@ func (s *scoresForRoadmap) LatestScores(ctx context.Context, userID uint64) (*ro
 		out.Domains[slug] = roadmap.DomainScore{Score: d.Score, Band: d.Band}
 	}
 	return out, nil
+}
+
+// auditForContent implements content.AuditWriter over admin.Service.Record: the one way to write
+// the audit log, in the transaction of the change.
+type auditForContent struct{ svc *admin.Service }
+
+func (a *auditForContent) Record(ctx context.Context, tx *sql.Tx, e content.AuditEntry) error {
+	return a.svc.Record(ctx, tx, admin.Entry{Actor: &e.Actor, Action: e.Action, SubjectType: e.SubjectType, SubjectID: &e.SubjectID, Changes: e.Changes})
 }
