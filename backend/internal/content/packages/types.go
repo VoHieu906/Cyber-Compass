@@ -1,0 +1,154 @@
+// Package packages is the content package pipeline for lessons and posts (ARCHITECTURE §6.9): a
+// reader that turns a .ccpkg.json into an envelope, a planner that applies it to the working copy
+// of each document it names and reports every problem precisely, an importer that stores the
+// result as drafts through the editor's workflow, the exporter and the course overview. Zip
+// bundles, transfers, course and lab packages are Phase 11c and plug in through Kind.
+package packages
+
+import (
+	"context"
+
+	"cybercompass/internal/content/store"
+	"cybercompass/internal/platform/httpx"
+)
+
+// The package format and its limits (ARCHITECTURE §6.9; the AI guide's "Limits" table says the same).
+const (
+	Format           = "cybercompass.content"
+	FormatVersion    = 1
+	MaxDocumentBytes = 10 << 20 // a package file
+	MaxPasteBytes    = 2 << 20  // a package pasted into the check box
+	MaxDepth         = 64
+	MaxOperations    = 200
+	MaxDocuments     = 60 // lessons in one course package
+	MaxIssues        = 100
+	MaxGenerator     = 200
+	MaxKeyLength     = 80
+)
+
+// Operations are the verbs of a `-sections` package.
+var Operations = []string{"append", "insert_after", "insert_before", "replace", "remove"}
+
+// SectionFields are the fields of a section in a package.
+var SectionFields = []string{"key", "uuid", "type", "heading", "payload", "sources"}
+
+// Document fields of a whole lesson and a whole post.
+var (
+	LessonDocumentFields = []string{"slug", "title", "minutes", "summary", "objectives", "takeaways", "resources", "sections", "architecture"}
+	PostDocumentFields   = []string{"slug", "title", "summary", "tags", "cover", "sections"}
+)
+
+// Envelope is a package read from JSON, its envelope fields already checked.
+type Envelope struct {
+	Kind       string
+	Generator  string
+	Target     map[string]any
+	Base       map[string]any
+	Document   map[string]any // set for kinds whose body is `document`
+	Operations []any          // set for kinds whose body is `operations`
+	Documents  []any          // set for kinds whose body is `documents`
+	Raw        map[string]any
+}
+
+// Kind is one kind of package. The reader checks the envelope against it; Plan applies a package
+// of the kind (11c registers `course` and `lab` the same way).
+type Kind struct {
+	Name string
+	// Target and Base are the keys the envelope's `target` and `base` may hold.
+	Target, Base []string
+	// Body is the one field that carries the content: "document", "operations" or "documents".
+	Body string
+	// ZipOnly refuses the kind in a json file (a course holds too much for one).
+	ZipOnly bool
+	Plan    func(ctx context.Context, run *Run) error
+}
+
+// Run is what a kind's Plan works with: one planning pass over one envelope.
+type Run struct {
+	S      *Service
+	Q      *store.Queries
+	Lock   bool // lock the documents' rows (an import), else read only (a check)
+	Env    *Envelope
+	Report *Report
+	// Docs are the documents planned, in order; Import writes them.
+	Docs []*DocPlan
+	// Media is the images the package's zip brings (nil source for a json file).
+	Media *mediaPlan
+}
+
+// Warning is something worth a person's attention that does not stop an import.
+type Warning struct {
+	Path    string `json:"path"`
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+// Change is what a package does to one section.
+type Change struct {
+	Change  string  `json:"change"` // added, replaced, removed, kept
+	Key     string  `json:"key"`
+	UUID    string  `json:"uuid"`
+	Type    *string `json:"type"`
+	Heading *string `json:"heading"`
+}
+
+// DocReport is the preview of one document.
+type DocReport struct {
+	Type        string         `json:"type"`
+	Slug        string         `json:"slug"`
+	Title       string         `json:"title"`
+	ID          *uint64        `json:"id"`
+	IsNew       bool           `json:"is_new"`
+	Chapter     map[string]any `json:"chapter"`
+	LockVersion uint32         `json:"lock_version"`
+	Fingerprint *string        `json:"fingerprint"`
+	Changes     []Change       `json:"changes"`
+	// Fields and Breaking describe a lab (its definition holds answers, so fields are named only):
+	// the fields the package sets or changes, and whether publishing would restart attempts (D75).
+	Fields   []FieldChange `json:"fields,omitempty"`
+	Breaking bool          `json:"breaking,omitempty"`
+}
+
+// FieldChange is a lab field a package adds or changes.
+type FieldChange struct {
+	Field  string `json:"field"`
+	Change string `json:"change"` // added, changed
+}
+
+// Report is what a check answers (E19: `issues` replaces the former `errors`).
+type Report struct {
+	Kind       *string       `json:"kind"`
+	Generator  *string       `json:"generator"`
+	Valid      bool          `json:"valid"`
+	Issues     []httpx.Issue `json:"issues"`
+	MoreIssues int           `json:"more_issues"`
+	Warnings   []Warning     `json:"warnings"`
+	Documents  []DocReport   `json:"documents"`
+
+	all []httpx.Issue
+}
+
+func (r *Report) add(is ...httpx.Issue) { r.all = append(r.all, is...) }
+
+func (r *Report) warn(path, code, message string) {
+	r.Warnings = append(r.Warnings, Warning{Path: path, Code: code, Message: message})
+}
+
+// finish cuts the issues to MaxIssues and settles `valid`.
+func (r *Report) finish() {
+	r.Valid = len(r.all) == 0
+	r.Issues = r.all
+	if len(r.Issues) > MaxIssues {
+		r.MoreIssues = len(r.Issues) - MaxIssues
+		r.Issues = r.Issues[:MaxIssues]
+	}
+	if r.Issues == nil {
+		r.Issues = []httpx.Issue{}
+	}
+	if r.Warnings == nil {
+		r.Warnings = []Warning{}
+	}
+	if r.Documents == nil {
+		r.Documents = []DocReport{}
+	}
+}

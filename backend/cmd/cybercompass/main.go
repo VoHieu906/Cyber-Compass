@@ -47,6 +47,9 @@ var commands = map[string]command{
 	"openapi:bundle":               {"Bundle api/common.yaml and internal/*/openapi.yaml into api/openapi.json", bundle},
 	"content:import":               {"Import the content files (curriculum, posts, exercises, assessment)", contentImport},
 	"content:export":               {"Write a course (or --post) from the database back to its YAML content file", contentExport},
+	"content:package":              {"validate, import, export or overview a content package: content:package <action> [flags] [file]", contentPackage},
+	"content:format-guide":         {"Generate the two AI authoring guides from their sources and the registries (--check only verifies)", formatGuide},
+	"content:prune-transfers":      {"Remove expired content package transfers and stale temporary folders (the scheduler does it hourly)", pruneTransfers},
 	"content:import-labs":          {"Import only the lab files (labs/*.yaml)", importLabs},
 	"content:check-labs":           {"Replay every lab's reference solutions and decoys through the engines", checkLabs},
 	"content:check-graphs":         {"Validate every course map and lesson architecture", checkGraphs},
@@ -273,6 +276,63 @@ func contentImport(ctx context.Context, args []string) error {
 	}
 	defer done()
 	return a.ImportContent(ctx, contentFS(*dir), *force, os.Stdout)
+}
+
+func contentPackage(ctx context.Context, args []string) error {
+	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
+		return errors.New("usage: content:package validate|import|export|overview [--as <admin email>] [--lesson <slug> | --post <slug>] [--sections a,b] [--course <slug>] [--json] [--out <file>] [<package file (.ccpkg.json or .ccpkg.zip)>|-]")
+	}
+	action := args[0]
+	fset := flag.NewFlagSet("content:package", flag.ExitOnError)
+	var o app.PackageOptions
+	var sections string
+	fset.StringVar(&o.As, "as", "", "the active admin an import or export is recorded for (their email)")
+	fset.StringVar(&o.Lesson, "lesson", "", "export: the lesson slug")
+	fset.StringVar(&o.Post, "post", "", "export: the post slug")
+	fset.StringVar(&o.Lab, "lab", "", "export: the lab slug")
+	fset.StringVar(&sections, "sections", "", "export: only these section keys or uuids, comma separated")
+	fset.StringVar(&o.Course, "course", "", "overview: the course slug")
+	fset.BoolVar(&o.JSON, "json", false, "print JSON (the report, or the overview) instead of text")
+	fset.StringVar(&o.Out, "out", "", "write an export or overview to this file instead of standard output")
+	if err := fset.Parse(args[1:]); err != nil {
+		return err
+	}
+	o.Action, o.File = action, fset.Arg(0)
+	if sections != "" {
+		o.Sections = strings.Split(sections, ",")
+	}
+	a, done, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	return a.Package(ctx, o, os.Stdin, os.Stdout)
+}
+
+func formatGuide(ctx context.Context, args []string) error {
+	fset := flag.NewFlagSet("content:format-guide", flag.ExitOnError)
+	dir := fset.String("dir", "resources/content-format", "the folder with the guide sources; the guides are written next to them")
+	check := fset.Bool("check", false, "fail if a guide is out of date instead of writing it")
+	if err := fset.Parse(args); err != nil {
+		return err
+	}
+	a, done, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	return a.FormatGuides(ctx, *dir, *check, os.Stdout)
+}
+
+func pruneTransfers(ctx context.Context, _ []string) error {
+	a, done, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	transfers, folders, err := a.PruneTransfers(ctx)
+	fmt.Printf("Removed %d expired transfers and %d stale folders.\n", transfers, folders)
+	return err
 }
 
 func importLabs(ctx context.Context, args []string) error {

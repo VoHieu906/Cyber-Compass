@@ -281,7 +281,7 @@ When the package has images, or long prose and code that are hard to escape insi
 
 <!-- shared: zip -->
 - A `.json` file can also hold a whole lesson, which lets a course bundle keep one file per lesson: `{ "chapter": 2, "document": { "$file": "lessons/arp.json" } }`.
-- An image is `{ "file": "media/osi-layers.png", "alt": "What the image shows" }` wherever a block expects an image (a `media` block's `media`, a post's `cover`). PNG, JPEG, WebP or GIF; alt text is required.
+- An image is `{ "file": "media/osi-layers.png", "alt": "What the image shows" }` wherever a block expects an image (a `media` block's `media`, a post's `cover`). PNG, JPEG or WebP (GIF is refused), at most 5 MB and 64 to 6000 pixels on each side; alt text of 3 to 250 characters is required.
 
 Without a zip, write everything inline in the JSON.
 

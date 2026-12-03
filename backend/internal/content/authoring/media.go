@@ -21,6 +21,20 @@ const (
 	altMax        = 250
 )
 
+type pendingMediaKey struct{}
+
+// WithPendingMedia tells validation that these media ids will exist when the work in ctx is
+// written: a package's image files are stored by the import, after the planner has checked the
+// sections that name them.
+func WithPendingMedia(ctx context.Context, ids map[string]bool) context.Context {
+	return context.WithValue(ctx, pendingMediaKey{}, ids)
+}
+
+func pendingMedia(ctx context.Context) map[string]bool {
+	m, _ := ctx.Value(pendingMediaKey{}).(map[string]bool)
+	return m
+}
+
 func mediaView(s *Service, r store.MediaByIDRow) Obj {
 	return Obj{
 		"id": r.Uuid, "url": s.disk.URL(r.Path), "alt": r.Alt, "width": r.Width, "height": r.Height,
@@ -48,34 +62,44 @@ func (s *Service) ListMedia(ctx context.Context, page int) ([]Obj, PageInfo, err
 	return out, PageInfo{Page: page, PerPage: per, Total: int(total), LastPage: max(1, (int(total)+per-1)/per)}, nil
 }
 
+// CheckImage applies the media rules to an image and its alt text (ARCHITECTURE §6.7 "Media"): at
+// most 5 MB, JPEG, PNG or WebP, 64 to 6000 px a side, alt text of 3 to 250 characters. It returns
+// the WebP (at most 1600 px wide) and every problem together, at imagePath and altPath; the
+// upload, a package's image files and the YAML importer's refusals say the same thing.
+func CheckImage(data []byte, alt, imagePath, altPath string) (imaging.WebP, string, []httpx.Issue) {
+	var issues []httpx.Issue
+	alt = trimmedAlt(alt, altPath, &issues)
+	var webp imaging.WebP
+	at := func(code, lead string, params map[string]any) {
+		is := issueAt(imagePath, code, lead, params)
+		issues = append(issues, is)
+	}
+	switch {
+	case data == nil:
+		issues = append(issues, requiredIssue(imagePath))
+	case len(data) > MediaMaxBytes:
+		at("max_size", "The image is too large.", map[string]any{"max_kb": MediaMaxBytes >> 10})
+	default:
+		format, w, h, err := imaging.Inspect(data)
+		switch {
+		case err != nil || (format != "jpeg" && format != "png" && format != "webp"):
+			at("image", "Use a JPEG, PNG or WebP image.", map[string]any{"types": "jpg, png, webp"})
+		case w < mediaMinSide || h < mediaMinSide || w > mediaMaxSide || h > mediaMaxSide:
+			at("image_dimensions", "Use a JPEG, PNG or WebP image.", map[string]any{"min": mediaMinSide, "max": mediaMaxSide})
+		default:
+			if webp, err = imaging.ToWebP(data, importer.MaxMediaWidth, importer.WebPQuality); err != nil {
+				at("image", "Use a JPEG, PNG or WebP image.", map[string]any{"types": "jpg, png, webp"})
+			}
+		}
+	}
+	return webp, alt, issues
+}
+
 // UploadMedia stores an image: only the pixels survive (decoded and re-encoded as WebP, at most
 // 1600 px wide) under a random name. data is nil when no file came with the request. Every
 // problem is reported together, keyed `image` and `alt`.
 func (s *Service) UploadMedia(ctx context.Context, actor uint64, data []byte, alt string) (Obj, error) {
-	var issues []httpx.Issue
-	alt = trimmedAlt(alt, &issues)
-	var webp imaging.WebP
-	switch {
-	case data == nil:
-		issues = append(issues, requiredIssue("image"))
-	case len(data) > MediaMaxBytes:
-		issues = append(issues, issueAt("image", "max_size", "The image is too large.", map[string]any{"max_kb": MediaMaxBytes >> 10}))
-	default:
-		format, w, h, err := imaging.Inspect(data)
-		bad := func(code string, params map[string]any) {
-			issues = append(issues, issueAt("image", code, "Use a JPEG, PNG or WebP image.", params))
-		}
-		switch {
-		case err != nil || (format != "jpeg" && format != "png" && format != "webp"):
-			bad("image", map[string]any{"types": "jpg, png, webp"})
-		case w < mediaMinSide || h < mediaMinSide || w > mediaMaxSide || h > mediaMaxSide:
-			bad("image_dimensions", map[string]any{"min": mediaMinSide, "max": mediaMaxSide})
-		default:
-			if webp, err = imaging.ToWebP(data, importer.MaxMediaWidth, importer.WebPQuality); err != nil {
-				bad("image", map[string]any{"types": "jpg, png, webp"})
-			}
-		}
-	}
+	webp, alt, issues := CheckImage(data, alt, "image", "alt")
 	if len(issues) > 0 {
 		return nil, httpx.Validation(issues...)
 	}
@@ -108,10 +132,10 @@ func (s *Service) UploadMedia(ctx context.Context, actor uint64, data []byte, al
 }
 
 // trimmedAlt checks the alt text (3 to 250 characters after trimming) and returns it trimmed.
-func trimmedAlt(alt string, issues *[]httpx.Issue) string {
-	s, found := text(alt, "alt", altMax, true)
+func trimmedAlt(alt, path string, issues *[]httpx.Issue) string {
+	s, found := text(alt, path, altMax, true)
 	if len(found) == 0 && len([]rune(s)) < altMin {
-		found = []httpx.Issue{issueAt("alt", "min_length", "Describe the image in at least 3 characters.", map[string]any{"min": altMin})}
+		found = []httpx.Issue{issueAt(path, "min_length", "Describe the image in at least 3 characters.", map[string]any{"min": altMin})}
 	}
 	*issues = append(*issues, found...)
 	return s

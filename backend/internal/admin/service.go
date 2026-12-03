@@ -387,6 +387,14 @@ func (s *Service) labels(ctx context.Context, typ string, ids []uint64) (map[uin
 		if err != nil {
 			return nil, err
 		}
+	case "lab":
+		r, err := s.q.LabTitles(ctx, ids)
+		for _, x := range r {
+			rows = append(rows, label{x.ID, x.Label})
+		}
+		if err != nil {
+			return nil, err
+		}
 	case "chapter":
 		r, err := s.q.ChapterTitles(ctx, ids)
 		for _, x := range r {

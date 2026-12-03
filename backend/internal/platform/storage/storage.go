@@ -17,6 +17,8 @@ import (
 type Disk interface {
 	Put(ctx context.Context, name string, data []byte, contentType string) error
 	Delete(ctx context.Context, name string) error
+	// Get reads a file back (a package export bundles the images it names); ErrNotFound when there is none.
+	Get(ctx context.Context, name string) ([]byte, error)
 	// URL is where browsers load the file from.
 	URL(name string) string
 }
@@ -56,6 +58,18 @@ func (l Local) Delete(_ context.Context, name string) error {
 		return err
 	}
 	return nil
+}
+
+func (l Local) Get(_ context.Context, name string) ([]byte, error) {
+	full, err := l.full(name)
+	if err != nil {
+		return nil, err
+	}
+	b, err := os.ReadFile(full) //nolint:gosec // validated by full
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, ErrNotFound
+	}
+	return b, err
 }
 
 func (l Local) URL(name string) string {

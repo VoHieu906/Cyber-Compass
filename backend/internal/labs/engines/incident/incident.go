@@ -51,14 +51,14 @@ func parse(sc engine.Obj) scenario {
 }
 
 // ValidateScenario implements engine.Engine.
-func (Engine) ValidateScenario(sc engine.Obj) map[string][]string {
+func (Engine) ValidateScenario(sc engine.Obj) engine.Errors {
 	s := parse(sc)
 	errs := engine.Errors{}
 	values := map[string][]string{}
 	seenVar := map[string]bool{}
 	for i, v := range s.Variables {
 		if seenVar[v.ID] {
-			errs.Add(engine.Path("variables", i, "id"), "duplicate variable id")
+			errs.Mismatch(engine.Path("variables", i, "id"), "duplicate_id", "Two variables share an id.", "a different id for every variable", fmt.Sprintf("%q used again", v.ID))
 		}
 		seenVar[v.ID] = true
 		var ids []string
@@ -66,10 +66,10 @@ func (Engine) ValidateScenario(sc engine.Obj) map[string][]string {
 			ids = append(ids, x.ID)
 		}
 		if len(ids) != len(uniq(ids)) {
-			errs.Add(engine.Path("variables", i, "values"), "two values have the same id")
+			errs.Mismatch(engine.Path("variables", i, "values"), "duplicate_id", "Two values of one variable share an id.", "a different id for every value of the variable", strings.Join(ids, ", "))
 		}
 		if !slices.Contains(ids, v.Initial) {
-			errs.Add(engine.Path("variables", i, "initial"), "must be one of the values")
+			errs.Mismatch(engine.Path("variables", i, "initial"), "unknown_reference", "A variable starts at a value it does not have.", "one of its values: "+strings.Join(ids, ", "), fmt.Sprintf("%q", v.Initial))
 		}
 		values[v.ID] = ids
 	}
@@ -78,9 +78,9 @@ func (Engine) ValidateScenario(sc engine.Obj) map[string][]string {
 			vals, ok := values[name]
 			switch {
 			case !ok:
-				errs.Add(at, "no variable "+name)
+				errs.Mismatch(at, "unknown_reference", "A condition or effect names a variable that does not exist.", "the id of a variable: "+strings.Join(sortedKeys(values), ", "), fmt.Sprintf("%q", name))
 			case !slices.Contains(vals, m[name]):
-				errs.Add(at, fmt.Sprintf("%s is not a value of %s", m[name], name))
+				errs.Mismatch(at, "unknown_reference", fmt.Sprintf("A condition or effect sets %s to something that is not one of its values.", name), "one of: "+strings.Join(vals, ", "), fmt.Sprintf("%q", m[name]))
 			}
 		}
 	}
@@ -89,26 +89,26 @@ func (Engine) ValidateScenario(sc engine.Obj) map[string][]string {
 		nodeIDs = append(nodeIDs, n.ID)
 	}
 	if len(nodeIDs) != len(uniq(nodeIDs)) {
-		errs.Add("nodes", "two nodes have the same id")
+		errs.Mismatch("nodes", "duplicate_id", "Two nodes share an id.", "a different id for every node", strings.Join(nodeIDs, ", "))
 	}
 	if !slices.Contains(nodeIDs, s.Start) {
-		errs.Add("start", "must be one of the node ids")
+		errs.Mismatch("start", "unknown_reference", "The incident starts at a node that does not exist.", "the id of a node: "+strings.Join(nodeIDs, ", "), fmt.Sprintf("%q", s.Start))
 	}
 	for i, n := range s.Nodes {
 		if n.Ending && len(n.Choices) > 0 {
-			errs.Add(engine.Path("nodes", i, "choices"), "an ending has no choices")
+			errs.Mismatch(engine.Path("nodes", i, "choices"), "ending_has_choices", "An ending is where the incident stops.", "no choices", fmt.Sprintf("%d choices", len(n.Choices)))
 		}
 		if !n.Ending && len(n.Choices) == 0 {
-			errs.Add(engine.Path("nodes", i, "choices"), "a node that is not an ending needs at least one choice, or the incident has no way on")
+			errs.Mismatch(engine.Path("nodes", i, "choices"), "no_choices", "A node that is not an ending needs a way on.", "at least one choice (or mark the node as an ending)", "no choices")
 		}
 		seen := map[string]bool{}
 		for j, c := range n.Choices {
 			if seen[c.ID] {
-				errs.Add(engine.Path("nodes", i, "choices", j, "id"), "another choice of this node has this id")
+				errs.Mismatch(engine.Path("nodes", i, "choices", j, "id"), "duplicate_id", "Two choices of one node share an id.", "a different id for every choice of the node", fmt.Sprintf("%q used again", c.ID))
 			}
 			seen[c.ID] = true
 			if !slices.Contains(nodeIDs, c.Next) {
-				errs.Add(engine.Path("nodes", i, "choices", j, "next"), "must be one of the node ids")
+				errs.Mismatch(engine.Path("nodes", i, "choices", j, "next"), "unknown_reference", "A choice leads to a node that does not exist.", "the id of a node: "+strings.Join(nodeIDs, ", "), fmt.Sprintf("%q", c.Next))
 			}
 			check(c.Effects, engine.Path("nodes", i, "choices", j, "effects"))
 			for k, all := range c.Requires {
@@ -130,10 +130,12 @@ func (Engine) ValidateScenario(sc engine.Obj) map[string][]string {
 // graphErrors is what a walk of every reachable state finds wrong (D80): too many states, a node
 // nothing reaches, a state with no way on, a state that cannot reach an ending, a task nothing
 // passes.
-func graphErrors(s scenario) map[string][]string {
+func graphErrors(s scenario) engine.Errors {
 	t := tableOf(s)
 	if t.truncated {
-		return map[string][]string{"nodes": {fmt.Sprintf("The incident has more than %d reachable states (a node and the values of the variables). Use fewer variables or values, or fewer ways to change them.", MaxStates)}}
+		errs := engine.Errors{}
+		errs.Mismatch("nodes", "too_large", "The incident has too many reachable states (a state is a node plus the values of the variables). Use fewer variables or values, or fewer ways to change them.", fmt.Sprintf("at most %d reachable states", MaxStates), "more than that")
+		return errs
 	}
 	errs := engine.Errors{}
 	reached := map[string]bool{}
@@ -142,21 +144,21 @@ func graphErrors(s scenario) map[string][]string {
 		reached[r.node] = true
 		n, idx := s.node(r.node)
 		if !n.Ending && len(r.succ) == 0 {
-			errs.Add(engine.Path("nodes", idx, "choices"), "In some states every choice of this node is unavailable, so the incident cannot go on. Add a choice that is always available there.")
+			errs.Add(engine.Path("nodes", idx, "choices"), "dead_end", "In some states every choice of this node is unavailable, so the incident cannot go on. Add a choice that is always available there.")
 		}
 		if !r.ends {
-			errs.Add(engine.Path("nodes", idx), "From some states of this node no choices lead to an ending: a cycle that never ends.")
+			errs.Add(engine.Path("nodes", idx), "no_ending", "From some states of this node no choices lead to an ending: a cycle that never ends.")
 		}
 	}
 	for i, n := range s.Nodes {
 		if !reached[n.ID] {
-			errs.Add(engine.Path("nodes", i), "No sequence of choices reaches this node.")
+			errs.Add(engine.Path("nodes", i), "unreachable_node", "No sequence of choices reaches this node.")
 		}
 	}
 	start := t.states[t.start]
 	for i, c := range s.Checkpoints {
 		if c.Kind == "outcome" && !slices.Contains(start.reach, c.ID) {
-			errs.Add(engine.Path("checkpoints", i), "No sequence of choices makes this task true, so nobody could finish the lab.")
+			errs.Add(engine.Path("checkpoints", i), "unreachable_task", "No sequence of choices makes this task true, so nobody could finish the lab.")
 		}
 	}
 	hasCheckpointError := false
@@ -166,11 +168,11 @@ func graphErrors(s scenario) map[string][]string {
 		}
 	}
 	if !start.complete && !hasCheckpointError {
-		errs.Add("checkpoints", "Each task can be passed, but no sequence of choices passes them all together.")
+		errs.Add("checkpoints", "tasks_conflict", "Each task can be passed, but no sequence of choices passes them all together.")
 	}
 	// A run allows maxHistory choices: a lab whose shortest way to finish is longer cannot be finished.
 	if n := t.shortest(); n > maxHistory {
-		errs.Add("nodes", fmt.Sprintf("The shortest way to finish this incident takes %d choices, but a run allows at most %d. Shorten the incident or merge steps.", n, maxHistory))
+		errs.Mismatch("nodes", "too_long", "The shortest way to finish this incident is too long.", fmt.Sprintf("at most %d choices (the most a run allows)", maxHistory), fmt.Sprintf("%d choices", n))
 	}
 	return dedupe(errs)
 }
@@ -178,7 +180,7 @@ func graphErrors(s scenario) map[string][]string {
 // dedupe drops repeated messages: a node can be flagged once per state that shows the problem.
 func dedupe(e engine.Errors) engine.Errors {
 	for k, msgs := range e {
-		var out []string
+		var out []engine.Problem
 		for _, m := range msgs {
 			if !slices.Contains(out, m) {
 				out = append(out, m)
@@ -395,7 +397,7 @@ func uniq(in []string) []string {
 	return out
 }
 
-func sortedKeys(m map[string]string) []string {
+func sortedKeys[V any](m map[string]V) []string {
 	out := make([]string, 0, len(m))
 	for k := range m {
 		out = append(out, k)

@@ -1,0 +1,448 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"testing"
+
+	"cybercompass/internal/content/packages"
+	"cybercompass/internal/platform/httpx"
+	"cybercompass/resources"
+)
+
+// The rules are ARCHITECTURE §6.9: a package never goes live, a check writes nothing, and every
+// problem is reported with its package path, code, what was expected and what was found.
+
+const pkgBase = "/api/v1/admin/content"
+
+func pkgJSON(t *testing.T, v any) []byte {
+	t.Helper()
+	raw, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+func sectionsPackage(slug string, base any, ops ...obj) obj {
+	list := []any{}
+	for _, o := range ops {
+		list = append(list, o)
+	}
+	p := obj{"format": "cybercompass.content", "format_version": 1, "kind": "lesson-sections", "generator": "a test", "target": obj{"lesson": slug}, "operations": list}
+	if base != nil {
+		p["base"] = obj{"lesson_fingerprint": base}
+	}
+	return p
+}
+
+func appendProse(heading, text string) obj {
+	return obj{"op": "append", "section": obj{"type": "prose", "heading": heading, "payload": obj{"text": text}}}
+}
+
+func check(t *testing.T, c *client, raw []byte) obj {
+	t.Helper()
+	rec := c.do("POST", pkgBase+"/packages/check", obj{"json": string(raw)})
+	if rec.Code != 200 {
+		t.Fatalf("check: %d %s", rec.Code, rec.Body.String())
+	}
+	return data(t, rec)
+}
+
+func issueAtPath(rep obj, path string) obj {
+	for _, i := range list(rep["issues"]) {
+		if str(i.(obj)["path"]) == path {
+			return i.(obj)
+		}
+	}
+	return nil
+}
+
+func importAs(t *testing.T, w *world, actor uint64, raw []byte, expected map[string]uint32) (*packages.Report, error) {
+	t.Helper()
+	return w.svc.Packages.Import(context.Background(), actor, raw, expected)
+}
+
+func lessonFingerprint(t *testing.T, c *client, id uint64) string {
+	t.Helper()
+	rec := c.do("GET", fmt.Sprintf("%s/lessons/%d/package", pkgBase, id), nil)
+	if rec.Code != 200 {
+		t.Fatalf("export: %d %s", rec.Code, rec.Body.String())
+	}
+	var p struct {
+		Base struct {
+			F string `json:"lesson_fingerprint"`
+		} `json:"base"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &p); err != nil {
+		t.Fatal(err)
+	}
+	return p.Base.F
+}
+
+func TestPackageRoutesAreForAdminsOnly(t *testing.T) {
+	w := authoringWorld(t)
+	guest := newClient(t, w.h)
+	learner, _ := signedIn(t, w)
+	for _, r := range [][2]string{
+		{"POST", "/packages/check"}, {"GET", "/packages/guide"}, {"GET", "/lessons/1/package"}, {"GET", "/posts/1/package"}, {"GET", "/courses/1/overview"},
+	} {
+		path := pkgBase + r[1]
+		if rec := guest.do(r[0], path, obj{"json": "{}"}); rec.Code != 401 {
+			t.Errorf("guest %s %s: %d", r[0], path, rec.Code)
+		}
+		if rec := learner.do(r[0], path, obj{"json": "{}"}); rec.Code != 403 {
+			t.Errorf("learner %s %s: %d", r[0], path, rec.Code)
+		}
+	}
+	admin, _ := adminOf(t, w)
+	for _, p := range []string{"/lessons/999999/package", "/posts/999999/package", "/courses/999999/overview"} {
+		if code, _ := get(t, admin, pkgBase+p); code != 404 {
+			t.Errorf("unknown %s: %d", p, code)
+		}
+	}
+}
+
+func TestACheckWritesNothingAndAnImportOnlyTouchesTheDraft(t *testing.T) {
+	w := authoringWorld(t)
+	admin, adminID := adminOf(t, w)
+	chapter, _, _ := firstChapter(t, w)
+	slug := newSlug()
+	id := publishNew(t, admin, chapter, slug)
+	pkg := pkgJSON(t, sectionsPackage(slug, lessonFingerprint(t, admin, id), appendProse("Added by package", "A new paragraph.")))
+
+	auditBefore := w.count(`SELECT COUNT(*) FROM admin_audit_logs`)
+	rep := check(t, admin, pkg)
+	if rep["valid"] != true || len(list(rep["issues"])) != 0 {
+		t.Fatalf("valid package: %v", rep)
+	}
+	if w.count(`SELECT COUNT(*) FROM lesson_drafts WHERE lesson_id = ?`, id) != 0 || w.count(`SELECT COUNT(*) FROM admin_audit_logs`) != auditBefore {
+		t.Error("a check writes no draft and no audit entry")
+	}
+
+	rep2, err := importAs(t, w, adminID, pkg, nil)
+	if err != nil || !rep2.Valid {
+		t.Fatalf("import: %v %+v", err, rep2)
+	}
+	if w.count(`SELECT COUNT(*) FROM lesson_drafts WHERE lesson_id = ?`, id) != 1 {
+		t.Error("the import stores a draft")
+	}
+	if w.count(`SELECT COUNT(*) FROM lesson_sections WHERE lesson_id = ?`, id) != 1 {
+		t.Error("the live sections stay as they were")
+	}
+	if got := auditCount(t, w, "lesson.package_imported", id); got != 1 {
+		t.Fatalf("one audit entry, got %d", got)
+	}
+
+}
+
+func TestAStaleBaseIsAWarningAndExplainsAMissingKey(t *testing.T) {
+	w := authoringWorld(t)
+	admin, _ := adminOf(t, w)
+	chapter, _, _ := firstChapter(t, w)
+	slug := newSlug()
+	publishNew(t, admin, chapter, slug)
+	rep := check(t, admin, pkgJSON(t, sectionsPackage(slug, "0123456789abcdef", appendProse("Fine", "Fine."))))
+	if rep["valid"] != true {
+		t.Fatalf("a stale base does not refuse the package: %v", rep)
+	}
+	if len(list(rep["warnings"])) == 0 || str(list(rep["warnings"])[0].(obj)["code"]) != "stale_base" {
+		t.Errorf("warnings: %v", rep["warnings"])
+	}
+	rep = check(t, admin, pkgJSON(t, sectionsPackage(slug, "0123456789abcdef", obj{"op": "remove", "key": "renamed-heading"})))
+	is := issueAtPath(rep, "operations.0.key")
+	if is == nil || is["code"] != "unknown_key" || !strings.Contains(str(is["message"]), "renamed") {
+		t.Errorf("a missing key explains the stale base: %v", is)
+	}
+}
+
+func TestEveryKindOfMistakeIsReportedPreciselyAndTheImportWritesNothing(t *testing.T) {
+	w := authoringWorld(t)
+	admin, adminID := adminOf(t, w)
+	chapter, _, courseSlug := firstChapter(t, w)
+	var chapterTitle string
+	if err := w.db.QueryRow(`SELECT title FROM course_chapters WHERE id = ?`, chapter).Scan(&chapterTitle); err != nil {
+		t.Fatal(err)
+	}
+	slug := newSlug()
+	id := publishNew(t, admin, chapter, slug)
+	var existingUUID string
+	if err := w.db.QueryRow(`SELECT uuid FROM lesson_sections WHERE lesson_id = ?`, id).Scan(&existingUUID); err != nil {
+		t.Fatal(err)
+	}
+	section := func(m obj) obj { return obj{"op": "append", "section": m} }
+	env := func(m obj) obj {
+		e := obj{"format": "cybercompass.content", "format_version": 1, "kind": "lesson-sections", "target": obj{"lesson": slug}, "operations": []any{appendProse("Ok", "Ok.")}}
+		for k, v := range m {
+			if v == nil {
+				delete(e, k)
+			} else {
+				e[k] = v
+			}
+		}
+		return e
+	}
+	withOps := func(ops ...obj) obj {
+		l := []any{}
+		for _, o := range ops {
+			l = append(l, o)
+		}
+		return env(obj{"operations": l})
+	}
+	lesson := func(doc obj) obj {
+		d := obj{"slug": newSlug(), "title": "T", "summary": "S", "sections": []any{}}
+		for k, v := range doc {
+			if v == nil {
+				delete(d, k)
+			} else {
+				d[k] = v
+			}
+		}
+		return obj{"format": "cybercompass.content", "format_version": 1, "kind": "lesson", "target": obj{"course": courseSlug, "chapter": chapterTitle}, "document": d}
+	}
+	post := func(doc obj) obj {
+		d := obj{"slug": newSlug(), "title": "T", "summary": "S", "tags": []any{}, "cover": nil, "sections": []any{}}
+		for k, v := range doc {
+			d[k] = v
+		}
+		return obj{"format": "cybercompass.content", "format_version": 1, "kind": "post", "target": obj{}, "document": d}
+	}
+	raw := func(s string) []byte { return []byte(s) }
+	withTarget := func(p obj, target obj) obj { p["target"] = target; return p }
+
+	cases := []struct {
+		name string
+		pkg  []byte
+		path string
+		code string
+		in   string
+	}{
+		{"not json", raw(`{"format": "cybercompass.content",}`), "package", "invalid_json", "line 1"},
+		{"an array", raw(`[1]`), "package", "type", "a list of 1 item"},
+		{"wrong format", pkgJSON(t, env(obj{"format": "other"})), "format", "format", `"other"`},
+		{"future version", pkgJSON(t, env(obj{"format_version": 9})), "format_version", "unsupported_version", "9"},
+		{"unknown kind", pkgJSON(t, env(obj{"kind": "lessons"})), "kind", "enum", "lesson-sections"},
+		{"unknown envelope field", pkgJSON(t, env(obj{"operation": []any{}})), "operation", "unknown_field", "operations"},
+		{"bad fingerprint", pkgJSON(t, env(obj{"base": obj{"lesson_fingerprint": "abc"}})), "base.lesson_fingerprint", "format", `"abc"`},
+		{"empty operations", pkgJSON(t, env(obj{"operations": []any{}})), "operations", "min_items", "empty list"},
+		{"file reference", pkgJSON(t, withOps(section(obj{"type": "prose", "payload": obj{"text": obj{"$file": "a.md"}}}))), "operations.0.section.payload.text", "file_reference", "zip"},
+		{"unknown operation", pkgJSON(t, withOps(obj{"op": "swap"})), "operations.0.op", "enum", "append"},
+		{"remove an unknown key", pkgJSON(t, withOps(obj{"op": "remove", "key": "nowhere"})), "operations.0.key", "unknown_key", "nowhere"},
+		{"invented uuid", pkgJSON(t, withOps(obj{"op": "remove", "uuid": "11111111-1111-4111-8111-111111111111"})), "operations.0.uuid", "unknown_uuid", "1111"},
+		{"unknown block type", pkgJSON(t, withOps(section(obj{"type": "paragraph", "payload": obj{}}))), "operations.0.section.type", "enum", "prose"},
+		{"payload missing a field", pkgJSON(t, withOps(section(obj{"type": "prose", "payload": obj{}}))), "operations.0.section.payload.text", "required", `"text" field`},
+		{"payload unknown field", pkgJSON(t, withOps(section(obj{"type": "prose", "payload": obj{"text": "x", "body": "y"}}))), "operations.0.section.payload", "unknown_field", "text"},
+		{"payload wrong type", pkgJSON(t, withOps(section(obj{"type": "prose", "payload": obj{"text": 42}}))), "operations.0.section.payload.text", "type", "42"},
+		{"bad enum value", pkgJSON(t, withOps(section(obj{"type": "callout", "payload": obj{"text": "x", "tone": "loud"}}))), "operations.0.section.payload.tone", "enum", `"loud"`},
+		{"heading too long", pkgJSON(t, withOps(section(obj{"type": "prose", "heading": strings.Repeat("h", 400), "payload": obj{"text": "x"}}))), "operations.0.section.heading", "max_length", "400 characters"},
+		{"bad key", pkgJSON(t, withOps(section(obj{"key": "Not A Key", "type": "prose", "payload": obj{"text": "x"}}))), "operations.0.section.key", "pattern", `"Not A Key"`},
+		{"unknown lesson", pkgJSON(t, env(obj{"target": obj{"lesson": "no-such-lesson"}})), "target.lesson", "unknown_lesson", `"no-such-lesson"`},
+		{"lesson unknown field", pkgJSON(t, lesson(obj{"takeways": []any{}})), "document.takeways", "unknown_field", "takeways"},
+		{"lesson minutes", pkgJSON(t, lesson(obj{"minutes": 999})), "document.minutes", "maximum", "999"},
+		{"new lesson unknown course", pkgJSON(t, withTarget(lesson(nil), obj{"course": "nope", "chapter": chapterTitle})), "target.course", "unknown_course", `"nope"`},
+		{"post lesson field", pkgJSON(t, post(obj{"minutes": 5})), "document.minutes", "unknown_field", "minutes"},
+		{"post unknown", pkgJSON(t, obj{"format": "cybercompass.content", "format_version": 1, "kind": "post-sections", "target": obj{"post": "no-such-post"}, "operations": []any{appendProse("a", "b")}}), "target.post", "unknown_post", `"no-such-post"`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			rep := check(t, admin, c.pkg)
+			if rep["valid"] != false {
+				t.Fatalf("the package must be invalid: %v", rep)
+			}
+			is := issueAtPath(rep, c.path)
+			if is == nil {
+				t.Fatalf("no issue at %s; issues: %v", c.path, rep["issues"])
+			}
+			params, _ := is["params"].(obj)
+			msg := str(is["message"])
+			if is["code"] != c.code || str(params["expected"]) == "" || str(params["found"]) == "" {
+				t.Errorf("code %v, params %v", is["code"], params)
+			}
+			if !strings.Contains(msg, "Expected ") || !strings.Contains(msg, "found: ") || !strings.Contains(msg, c.in) {
+				t.Errorf("message %q lacks %q", msg, c.in)
+			}
+			auditBefore := w.count(`SELECT COUNT(*) FROM admin_audit_logs`)
+			_, err := importAs(t, w, adminID, c.pkg, nil)
+			var problem *httpx.Problem
+			if !errors.As(err, &problem) || problem.Status != http.StatusUnprocessableEntity {
+				t.Errorf("a refused import is a 422: %v", err)
+			}
+			if w.count(`SELECT COUNT(*) FROM admin_audit_logs`) != auditBefore || w.count(`SELECT COUNT(*) FROM lesson_drafts WHERE lesson_id = ?`, id) != 0 {
+				t.Error("a refused import writes nothing")
+			}
+		})
+	}
+}
+
+func TestBlockProblemsCarryAnExample(t *testing.T) {
+	w := authoringWorld(t)
+	admin, _ := adminOf(t, w)
+	chapter, _, _ := firstChapter(t, w)
+	slug := newSlug()
+	publishNew(t, admin, chapter, slug)
+	rep := check(t, admin, pkgJSON(t, sectionsPackage(slug, nil, obj{"op": "append", "section": obj{"type": "prose", "payload": obj{}}})))
+	is := issueAtPath(rep, "operations.0.section.payload.text")
+	if is == nil || is["params"].(obj)["example"] == nil || !strings.Contains(str(is["message"]), "Example: ") {
+		t.Fatalf("a missing field comes with a valid example: %v %v", is, rep["issues"])
+	}
+}
+
+func TestMoreThanAHundredIssuesAreCounted(t *testing.T) {
+	w := authoringWorld(t)
+	admin, _ := adminOf(t, w)
+	chapter, _, _ := firstChapter(t, w)
+	slug := newSlug()
+	publishNew(t, admin, chapter, slug)
+	var ops []obj
+	for i := 0; i < 55; i++ {
+		ops = append(ops, obj{"op": "append", "section": obj{"type": "prose", "payload": obj{"a": 1}}})
+	}
+	rep := check(t, admin, pkgJSON(t, sectionsPackage(slug, nil, ops...)))
+	if n := len(list(rep["issues"])); n != 100 || rep["more_issues"].(float64) < 5 {
+		t.Errorf("%d issues, %v more: %v", n, rep["more_issues"], len(list(rep["issues"])))
+	}
+}
+
+func TestPastingMoreThanTwoMegabytesIsRefused(t *testing.T) {
+	w := authoringWorld(t)
+	admin, _ := adminOf(t, w)
+	rec := admin.do("POST", pkgBase+"/packages/check", obj{"json": strings.Repeat(" ", 2<<20+1)})
+	if rec.Code != 422 || !strings.Contains(rec.Body.String(), "max_size") {
+		t.Errorf("%d %.200s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestExportThenImportChangesNothing(t *testing.T) {
+	w := authoringWorld(t)
+	admin, adminID := adminOf(t, w)
+	chapter, _, _ := firstChapter(t, w)
+	lessonID := publishNew(t, admin, chapter, newSlug())
+
+	url := fmt.Sprintf("%s/lessons/%d/package", pkgBase, lessonID)
+	rec := admin.do("GET", url, nil)
+	if rec.Code != 200 || !strings.Contains(rec.Header().Get("Content-Disposition"), ".ccpkg.json") {
+		t.Fatalf("export: %d %v", rec.Code, rec.Header())
+	}
+	rep, err := importAs(t, w, adminID, rec.Body.Bytes(), nil)
+	if err != nil || !rep.Valid {
+		t.Fatalf("re-import: %v %+v", err, rep)
+	}
+	if got := auditCount(t, w, "lesson.package_imported", lessonID); got != 0 {
+		t.Errorf("nothing changed, so nothing is audited (%d)", got)
+	}
+	if w.count(`SELECT COUNT(*) FROM lesson_drafts WHERE lesson_id = ?`, lessonID) != 0 {
+		t.Error("an unchanged import creates no draft")
+	}
+	if got := auditCount(t, w, "lesson.package_exported", lessonID); got != 1 {
+		t.Errorf("each export is audited, got %d", got)
+	}
+	part := admin.do("GET", url+"?sections=intro", nil)
+	if part.Code != 200 || !strings.Contains(part.Body.String(), "lesson-sections") || !strings.Contains(part.Body.String(), `"replace"`) {
+		t.Fatalf("partial export: %d %s", part.Code, part.Body.String())
+	}
+	if _, err := importAs(t, w, adminID, part.Body.Bytes(), nil); err != nil {
+		t.Fatal(err)
+	}
+	if w.count(`SELECT COUNT(*) FROM lesson_drafts WHERE lesson_id = ?`, lessonID) != 0 {
+		t.Error("a partial export imports back unchanged")
+	}
+	if rec := admin.do("GET", url+"?sections=nope", nil); rec.Code != 422 || !strings.Contains(rec.Body.String(), "unknown_section") {
+		t.Errorf("an unknown section: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestANewLessonAndPostComeInAsDrafts(t *testing.T) {
+	w := authoringWorld(t)
+	_, adminID := adminOf(t, w)
+	chapter, _, courseSlug := firstChapter(t, w)
+	var chapterTitle string
+	if err := w.db.QueryRow(`SELECT title FROM course_chapters WHERE id = ?`, chapter).Scan(&chapterTitle); err != nil {
+		t.Fatal(err)
+	}
+	lessonSlug, postSlug := newSlug(), newSlug()
+	lessonPkg := pkgJSON(t, obj{"format": "cybercompass.content", "format_version": 1, "kind": "lesson", "generator": "test",
+		"target": obj{"course": courseSlug, "chapter": chapterTitle},
+		"document": obj{"slug": lessonSlug, "title": "From a package", "summary": "S", "minutes": 7, "objectives": []any{"Do it"}, "takeaways": []any{}, "resources": []any{},
+			"sections": []any{obj{"type": "prose", "heading": "First", "payload": obj{"text": "One."}}}}})
+	postPkg := pkgJSON(t, obj{"format": "cybercompass.content", "format_version": 1, "kind": "post", "target": obj{},
+		"document": obj{"slug": postSlug, "title": "A package post", "summary": "S", "tags": []any{"go"}, "cover": nil,
+			"sections": []any{obj{"type": "prose", "heading": "Hello", "payload": obj{"text": "Hi."}}}}})
+	for _, p := range [][]byte{lessonPkg, postPkg} {
+		if r, err := importAs(t, w, adminID, p, nil); err != nil || !r.Valid {
+			t.Fatalf("import: %v %+v", err, r)
+		}
+	}
+	var lessonID, postID uint64
+	var status string
+	if err := w.db.QueryRow(`SELECT id, status FROM lessons WHERE slug = ?`, lessonSlug).Scan(&lessonID, &status); err != nil || status != "draft" {
+		t.Fatalf("lesson %q: %v", status, err)
+	}
+	if err := w.db.QueryRow(`SELECT id FROM posts WHERE slug = ?`, postSlug).Scan(&postID); err != nil {
+		t.Fatal(err)
+	}
+	if w.count(`SELECT COUNT(*) FROM lesson_sections WHERE lesson_id = ?`, lessonID) != 0 || w.count(`SELECT COUNT(*) FROM lesson_drafts WHERE lesson_id = ?`, lessonID) != 1 {
+		t.Error("a new lesson has a draft and no live sections")
+	}
+	if auditCount(t, w, "lesson.package_imported", lessonID) != 1 || auditCount(t, w, "post.package_imported", postID) != 1 {
+		t.Error("each import is audited once")
+	}
+	if code, _ := get(t, newClient(t, w.h), "/api/v1/posts/"+postSlug); code != 404 {
+		t.Errorf("readers never see an imported post: %d", code)
+	}
+}
+
+func TestAnImportRefusesADocumentThatChangedSinceThePreview(t *testing.T) {
+	w := authoringWorld(t)
+	admin, adminID := adminOf(t, w)
+	chapter, _, _ := firstChapter(t, w)
+	slug := newSlug()
+	publishNew(t, admin, chapter, slug)
+	pkg := pkgJSON(t, sectionsPackage(slug, nil, appendProse("Late", "Late.")))
+	if _, err := importAs(t, w, adminID, pkgJSON(t, sectionsPackage(slug, nil, appendProse("Other", "Other."))), nil); err != nil {
+		t.Fatal(err)
+	}
+	_, err := importAs(t, w, adminID, pkg, map[string]uint32{"lesson:" + slug: 0})
+	var problem *httpx.Problem
+	if !errors.As(err, &problem) || problem.Status != 409 {
+		t.Errorf("a changed draft is a 409: %v", err)
+	}
+}
+
+func TestTheGuideIsServedAsShipped(t *testing.T) {
+	w := authoringWorld(t)
+	admin, _ := adminOf(t, w)
+	rec := admin.do("GET", pkgBase+"/packages/guide", nil)
+	want, _ := resources.FS.ReadFile("content-format/AI_AUTHORING_GUIDE.md")
+	if rec.Code != 200 || rec.Body.String() != string(want) {
+		t.Errorf("%d %v", rec.Code, rec.Header())
+	}
+}
+
+func TestTheCourseOverviewHasFingerprintsAndNoAnswers(t *testing.T) {
+	w := authoringWorld(t)
+	admin, _ := adminOf(t, w)
+	var course uint64
+	if err := w.db.QueryRow(`SELECT id FROM courses WHERE slug = 'networking-fundamentals'`).Scan(&course); err != nil {
+		t.Fatal(err)
+	}
+	md := admin.do("GET", fmt.Sprintf("%s/courses/%d/overview", pkgBase, course), nil)
+	if md.Code != 200 || !strings.Contains(md.Body.String(), "Networking Fundamentals") {
+		t.Fatalf("%d %.300s", md.Code, md.Body.String())
+	}
+	js := admin.do("GET", fmt.Sprintf("%s/courses/%d/overview?format=json", pkgBase, course), nil)
+	if js.Code != 200 {
+		t.Fatalf("%d %.300s", js.Code, js.Body.String())
+	}
+	for _, banned := range []string{`"correct`, `answer_key`, `"is_correct"`} {
+		if strings.Contains(js.Body.String(), banned) {
+			t.Errorf("the overview holds %s", banned)
+		}
+	}
+	if got := auditCount(t, w, "course.overview_exported", course); got != 2 {
+		t.Errorf("each export is audited: %d", got)
+	}
+}

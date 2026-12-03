@@ -213,7 +213,7 @@ func (c *postCopy) cover(ctx context.Context, q *store.Queries, v any) (string, 
 	if err != nil {
 		return "", nil, err
 	}
-	if len(rows) == 0 {
+	if len(rows) == 0 && !pendingMedia(ctx)[s] {
 		return "", []httpx.Issue{issueAt("cover", "missing_media", "This image does not exist. Upload it again.", nil)}, nil
 	}
 	return s, nil, nil

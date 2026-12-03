@@ -82,23 +82,66 @@ func (s *Set) Validate(path string, value any) ([]httpx.Issue, error) {
 		return nil, err
 	}
 	var issues []httpx.Issue
-	collect(verr, &issues)
+	s.collect(verr, &issues)
 	return dedupe(issues), nil
 }
 
 // collect keeps the leaves: the failures that name a concrete problem. A failed oneOf with no
 // deeper cause is a leaf too ("matches none of the allowed forms").
-func collect(e *sj.ValidationError, out *[]httpx.Issue) {
+func (s *Set) collect(e *sj.ValidationError, out *[]httpx.Issue) {
 	if len(e.Causes) == 0 {
-		*out = append(*out, toIssues(e)...)
+		*out = append(*out, s.toIssues(e)...)
 		return
 	}
 	for _, c := range e.Causes {
-		collect(c, out)
+		s.collect(c, out)
 	}
 }
 
-func toIssues(e *sj.ValidationError) []httpx.Issue {
+// allowedProperties names the properties the schema that raised e declares, so an unknown field is
+// reported with the fields that were allowed. Nil when the schema cannot be read that simply.
+func (s *Set) allowedProperties(e *sj.ValidationError) []string {
+	file, pointer, _ := strings.Cut(strings.TrimPrefix(e.SchemaURL, Base), "#")
+	data, err := fs.ReadFile(s.fsys, file)
+	if err != nil {
+		return nil
+	}
+	var node any
+	if json.Unmarshal(data, &node) != nil {
+		return nil
+	}
+	for _, part := range strings.Split(strings.TrimPrefix(pointer, "/"), "/") {
+		if part == "" {
+			continue
+		}
+		part = strings.ReplaceAll(strings.ReplaceAll(part, "~1", "/"), "~0", "~")
+		switch n := node.(type) {
+		case map[string]any:
+			node = n[part]
+		case []any:
+			i := 0
+			if _, err := fmt.Sscan(part, &i); err != nil || i < 0 || i >= len(n) {
+				return nil
+			}
+			node = n[i]
+		default:
+			return nil
+		}
+	}
+	props, _ := node.(map[string]any)
+	declared, _ := props["properties"].(map[string]any)
+	if len(declared) == 0 {
+		return nil
+	}
+	names := make([]string, 0, len(declared))
+	for name := range declared {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
+func (s *Set) toIssues(e *sj.ValidationError) []httpx.Issue {
 	path := slices.Clone(e.InstanceLocation)
 	var code string
 	var params map[string]any
@@ -118,7 +161,7 @@ func toIssues(e *sj.ValidationError) []httpx.Issue {
 	case *kind.Type:
 		names := make([]string, len(k.Want))
 		for i, w := range k.Want {
-			names[i] = typeName(w)
+			names[i] = TypeName(w)
 		}
 		code, params, message = "type", map[string]any{"expected": strings.Join(k.Want, " or ")}, "Expected "+strings.Join(names, " or ")+"."
 	case *kind.MinLength:
@@ -142,13 +185,17 @@ func toIssues(e *sj.ValidationError) []httpx.Issue {
 	case *kind.Const:
 		code, params, message = "enum", map[string]any{"values": []any{k.Want}}, fmt.Sprintf("Choose one of: %v.", k.Want)
 	case *kind.Pattern:
-		code, message = "pattern", "This is not in the expected format."
+		code, params, message = "pattern", map[string]any{"pattern": k.Want}, "This is not in the expected format."
 	case *kind.Format:
 		code, params, message = "format", map[string]any{"format": k.Want}, fmt.Sprintf("This is not a valid %s.", k.Want)
 	case *kind.AdditionalProperties:
 		props := slices.Clone(k.Properties)
 		sort.Strings(props)
-		code, params, message = "unknown_field", map[string]any{"fields": props}, "Unknown field: "+strings.Join(props, ", ")+"."
+		params = map[string]any{"fields": props}
+		if allowed := s.allowedProperties(e); allowed != nil {
+			params["allowed"] = allowed
+		}
+		code, message = "unknown_field", "Unknown field: "+strings.Join(props, ", ")+"."
 	case *kind.Minimum:
 		code, params, message = "minimum", map[string]any{"min": ratValue(k.Want)}, fmt.Sprintf("Use %s or more.", ratString(k.Want))
 	case *kind.Maximum:
@@ -170,7 +217,8 @@ func toIssues(e *sj.ValidationError) []httpx.Issue {
 	return []httpx.Issue{{Path: strings.Join(path, "."), Code: code, Params: params, Message: message}}
 }
 
-func typeName(t string) string {
+// TypeName is a JSON Schema type as a phrase ("string" is "text").
+func TypeName(t string) string {
 	switch t {
 	case "string":
 		return "text"

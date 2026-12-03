@@ -1,5 +1,6 @@
-# Labs module contract, the learner side (F8 Phase 8): the labs on offer, my attempt at each and
-# the actions I take in it. The rules are ARCHITECTURE §7, §7.1 and D73 to D81. What a learner may
+# Labs module contract: the learner side (F8 Phase 8: the labs on offer, my attempt at each and
+# the actions I take in it) and the admin side (F8 Phase 11a, ARCHITECTURE §7.2: the working copy,
+# publishing, revisions, preview and overview; every admin route carries answers). The rules are ARCHITECTURE §7, §7.1 and D73 to D81. What a learner may
 # see of a scenario is only what the engine's PublicScenario says; a checkpoint's answers, hidden
 # packets, routes and explanations never appear before completion. Another learner's attempt, or one
 # on an archived lab, is 404.
@@ -9,6 +10,7 @@ info:
   version: "1"
 tags:
   - name: labs
+  - name: labs-admin
 paths:
   /api/v1/labs:
     get:
@@ -180,8 +182,402 @@ paths:
                 $ref: "#/components/schemas/LabDetailEnvelope"
         default:
           $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/labs:
+    get:
+      operationId: listAdminLabs
+      tags: [labs-admin]
+      summary: "Every lab, archived too, in learners' order"
+      description: >
+        Every lab with its status, whether it has a draft, whether the database owns it (D73) and how many learners started and finished it. `meta` lists the domains and the engines (with their checkpoint kinds) a new lab can use.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      responses:
+        "200":
+          description: The labs.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabAdminIndex"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+    post:
+      operationId: createAdminLab
+      tags: [labs-admin]
+      summary: "Create a lab as a draft built from the engine's starter"
+      description: >
+        422 `slug_taken` on `slug`, `unknown_domain` on `domain`. Audited as `lab.created`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LabAdminCreateBody"
+      responses:
+        "201":
+          description: The new lab.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabAdminEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/labs/order:
+    put:
+      operationId: orderAdminLabs
+      tags: [labs-admin]
+      summary: "Set the order learners see"
+      description: >
+        The list must hold every lab id (archived too) exactly once: 422 `set_mismatch` on `ids`. The same order writes nothing. Audited as `labs.reordered`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LabAdminOrderBody"
+      responses:
+        "200":
+          description: The order now in force.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabAdminOrderEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/labs/overview:
+    get:
+      operationId: getAdminLabsOverview
+      tags: [labs-admin]
+      summary: What a chatbot needs before it writes a lab
+      description: >
+        The labs that exist (slug, title, engine, domain, lesson, difficulty, status, summary), the
+        engines with their checkpoint kinds, the domains and the lesson slugs a lab may link to.
+        Markdown by default, JSON with `?format=json`. Never a scenario, solution, decoy or briefing.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [markdown, json]
+      responses:
+        "200":
+          description: The overview.
+          headers:
+            Content-Disposition:
+              required: false
+              schema:
+                type: string
+          content:
+            text/markdown:
+              schema:
+                type: string
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabAdminOverviewEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/labs/{id}:
+    get:
+      operationId: getAdminLab
+      tags: [labs-admin]
+      summary: "One lab: the working copy, its lock version and what publishing would do to learners"
+      description: >
+        `definition` is the draft's snapshot when there is a draft, else the live lab. `lock_version` is 0 without a draft.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/LabAdminId"
+      responses:
+        "200":
+          description: The lab.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabAdminEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/labs/{id}/draft:
+    put:
+      operationId: saveAdminLabDraft
+      tags: [labs-admin]
+      summary: "Save the whole working copy as the draft"
+      description: >
+        The definition's fields plus the `lock_version` the editor loaded. 409 `conflict` for a stale lock; 422 keyed by body path (`scenario.checkpoints.0.path`). Sets the lab's owner (D73). Not audited.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/LabAdminId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LabAdminDraftBody"
+      responses:
+        "200":
+          description: The lab after the save.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabAdminEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+    delete:
+      operationId: discardAdminLabDraft
+      tags: [labs-admin]
+      summary: "Discard unpublished changes"
+      description: >
+        422 `never_published` on `lab` for a lab that was never published; nothing to discard is a no-op. Audited as `lab.draft_discarded`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/LabAdminId"
+      responses:
+        "200":
+          description: The lab after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabAdminEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/labs/{id}/check:
+    post:
+      operationId: checkAdminLab
+      tags: [labs-admin]
+      summary: "Errors and warnings without saving; every solution and decoy is replayed"
+      description: >
+        Body: optional definition fields (otherwise the working copy is checked). Always 200: the problems are in the answer.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/LabAdminId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LabAdminCheckBody"
+      responses:
+        "200":
+          description: The report.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabAdminCheckEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/labs/{id}/publish:
+    post:
+      operationId: publishAdminLab
+      tags: [labs-admin]
+      summary: "Publish the draft"
+      description: >
+        Replays every solution first. 409 `conflict` for a stale lock. 422 `no_changes` when there is no draft. A breaking change (the engine or scenario changed, D75) with attempts needs `confirm_restart`: 422 `confirm_restart` with `params.in_progress` and `params.completed`. Audited as `lab.published`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/LabAdminId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LabAdminPublishBody"
+      responses:
+        "200":
+          description: The lab after publishing.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabAdminEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/labs/{id}/archive:
+    post:
+      operationId: archiveAdminLab
+      tags: [labs-admin]
+      summary: "Hide the lab from learners; attempts are kept"
+      description: >
+        Already archived is a no-op. Audited as `lab.archived`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/LabAdminId"
+      responses:
+        "200":
+          description: The lab.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabAdminEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+    delete:
+      operationId: unarchiveAdminLab
+      tags: [labs-admin]
+      summary: "Offer the lab again"
+      description: >
+        Not archived is a no-op. Audited as `lab.unarchived`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/LabAdminId"
+      responses:
+        "200":
+          description: The lab.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabAdminEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/labs/{id}/revisions:
+    get:
+      operationId: listAdminLabRevisions
+      tags: [labs-admin]
+      summary: "Published versions, newest first"
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/LabAdminId"
+      responses:
+        "200":
+          description: The revisions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabAdminRevisionList"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/labs/{id}/revisions/{version}/restore:
+    post:
+      operationId: restoreAdminLabRevision
+      tags: [labs-admin]
+      summary: "Put an earlier version into the draft"
+      description: >
+        Nothing goes live until it is published. `lock_version` is optional and checked when sent. Audited as `lab.revision_restored`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/LabAdminId"
+        - $ref: "#/components/parameters/LabAdminVersion"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LabAdminRestoreBody"
+      responses:
+        "200":
+          description: The lab with the restored draft.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabAdminEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/labs/{id}/preview:
+    post:
+      operationId: openAdminLabPreview
+      tags: [labs-admin]
+      summary: "Open (or continue) the preview: what GET /labs/{slug} returns, for the working copy"
+      description: >
+        The attempt's `id` is 0. Nothing is written and no event is raised (D79).
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/LabAdminId"
+      responses:
+        "200":
+          description: The working copy as a learner sees it.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabDetailEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/labs/{id}/preview/actions:
+    post:
+      operationId: actInAdminLabPreview
+      tags: [labs-admin]
+      summary: "Run one action in the preview"
+      description: >
+        `version` is the preview's version: 409 `lab_changed` when it is stale or the working copy changed. 422 `action_rejected` as for learners.
+      x-rate-limit: lab-actions
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/LabAdminId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LabAdminPreviewActionBody"
+      responses:
+        "200":
+          description: The action's output and the preview after it.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabActionEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/labs/{id}/preview/reset:
+    post:
+      operationId: resetAdminLabPreview
+      tags: [labs-admin]
+      summary: "Start the preview over"
+      x-rate-limit: lab-actions
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/LabAdminId"
+      responses:
+        "200":
+          description: The working copy with a fresh state.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabDetailEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
 components:
   parameters:
+    LabAdminId:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: "../../api/common.yaml#/components/schemas/Id"
+    LabAdminVersion:
+      name: version
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
     LabAttemptId:
       name: id
       in: path
@@ -347,3 +743,263 @@ components:
             $ref: "#/components/schemas/LabCheckpoint"
         attempt:
           $ref: "#/components/schemas/LabAttempt"
+    LabActionEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ActionResult"
+    LabAdminRow:
+      type: object
+      additionalProperties: false
+      required: [id, slug, title, engine, status, is_archived, difficulty, domain, has_draft, owned, started, completed]
+      properties:
+        id: { type: integer }
+        slug: { type: string }
+        title: { type: string }
+        engine:
+          type: string
+          enum: [linux-shell, firewall-rules, http-inspector, evidence-review, incident-response]
+        status: { type: string, enum: [draft, published] }
+        is_archived: { type: boolean }
+        difficulty: { type: integer }
+        domain:
+          $ref: "../../api/common.yaml#/components/schemas/DomainRef"
+        has_draft: { type: boolean }
+        owned: { type: boolean, description: The database owns the lab (D73). }
+        started: { type: integer, description: Learners with at least one action. }
+        completed: { type: integer }
+    LabAdminEngine:
+      type: object
+      additionalProperties: false
+      required: [key, checkpoint_kinds]
+      properties:
+        key: { type: string }
+        checkpoint_kinds:
+          type: array
+          items: { type: string }
+    LabAdminIndex:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/LabAdminRow"
+        meta:
+          type: object
+          additionalProperties: false
+          required: [domains, engines]
+          properties:
+            domains:
+              type: array
+              items:
+                $ref: "../../api/common.yaml#/components/schemas/DomainRef"
+            engines:
+              type: array
+              items:
+                $ref: "#/components/schemas/LabAdminEngine"
+    LabAdminImpact:
+      type: object
+      additionalProperties: false
+      required: [breaking, in_progress, completed]
+      properties:
+        breaking: { type: boolean, description: Publishing the working copy would restart attempts (D75). }
+        in_progress: { type: integer }
+        completed: { type: integer }
+    LabAdmin:
+      type: object
+      additionalProperties: false
+      required: [id, slug, status, is_archived, position, has_draft, owned, lock_version, scenario_version, definition, impact, domains]
+      properties:
+        id: { type: integer }
+        slug: { type: string }
+        status: { type: string, enum: [draft, published] }
+        is_archived: { type: boolean }
+        position: { type: integer }
+        has_draft: { type: boolean }
+        owned: { type: boolean }
+        lock_version: { type: integer, description: The draft's; 0 without a draft. }
+        scenario_version: { type: integer }
+        definition:
+          description: >
+            The working copy: title, summary, briefing, domain (slug), lesson (slug or null), engine,
+            difficulty, estimated_minutes, scenario and solutions ({solutions, decoys}).
+          type: object
+          additionalProperties: true
+        impact:
+          $ref: "#/components/schemas/LabAdminImpact"
+        domains:
+          type: array
+          items:
+            $ref: "../../api/common.yaml#/components/schemas/DomainRef"
+    LabAdminEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/LabAdmin"
+    LabAdminCreateBody:
+      type: object
+      additionalProperties: false
+      required: [slug, engine, title, domain]
+      properties:
+        slug: { type: string, maxLength: 120, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+        engine:
+          type: string
+          enum: [linux-shell, firewall-rules, http-inspector, evidence-review, incident-response]
+        title: { type: string, maxLength: 200 }
+        domain: { type: string, maxLength: 64 }
+    LabAdminDraftBody:
+      description: The definition with the lock version it was loaded at. Every field but `lock_version` is checked by the lab rules (ARCHITECTURE §7.2).
+      type: object
+      additionalProperties: true
+      required: [lock_version]
+      properties:
+        lock_version: { type: integer, minimum: 0, maximum: 4294967295 }
+    LabAdminCheckBody:
+      description: A definition to check; empty means the working copy.
+      type: object
+      additionalProperties: true
+    LabAdminPublishBody:
+      type: object
+      additionalProperties: false
+      required: [lock_version]
+      properties:
+        lock_version: { type: integer, minimum: 0, maximum: 4294967295 }
+        note: { type: string, maxLength: 300, nullable: true }
+        confirm_restart: { type: boolean }
+    LabAdminRestoreBody:
+      type: object
+      additionalProperties: false
+      properties:
+        lock_version: { type: integer, minimum: 0, maximum: 4294967295 }
+    LabAdminOrderBody:
+      type: object
+      additionalProperties: false
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            $ref: "../../api/common.yaml#/components/schemas/Id"
+    LabAdminOrderEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [ids]
+          properties:
+            ids:
+              type: array
+              items: { type: integer }
+    LabAdminCheck:
+      type: object
+      additionalProperties: false
+      required: [valid, errors, warnings]
+      properties:
+        valid: { type: boolean }
+        errors:
+          type: array
+          items:
+            $ref: "../../api/common.yaml#/components/schemas/Issue"
+        warnings:
+          type: array
+          items:
+            $ref: "../../api/common.yaml#/components/schemas/Issue"
+    LabAdminCheckEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/LabAdminCheck"
+    LabAdminRevision:
+      type: object
+      additionalProperties: false
+      required: [id, version, note, created_by, created_at]
+      properties:
+        id: { type: integer }
+        version: { type: integer }
+        note: { type: string, nullable: true }
+        created_by: { type: integer, nullable: true }
+        created_at: { type: string, format: date-time, nullable: true }
+    LabAdminRevisionList:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/LabAdminRevision"
+    LabAdminPreviewActionBody:
+      type: object
+      additionalProperties: false
+      required: [version, action]
+      properties:
+        version: { type: integer, minimum: 0, maximum: 4294967295 }
+        action:
+          type: object
+          additionalProperties: true
+    LabAdminOverview:
+      type: object
+      additionalProperties: false
+      required: [labs, engines, domains, lessons]
+      properties:
+        labs:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [slug, title, engine, domain, lesson, difficulty, summary, status]
+            properties:
+              slug: { type: string }
+              title: { type: string }
+              engine: { type: string }
+              domain: { type: string }
+              lesson: { type: string, nullable: true }
+              difficulty: { type: integer }
+              summary: { type: string }
+              status: { type: string, enum: [draft, published, archived] }
+        engines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, description, checkpoint_kinds]
+            properties:
+              key: { type: string }
+              description: { type: string }
+              checkpoint_kinds:
+                type: array
+                items: { type: string }
+        domains:
+          type: array
+          items:
+            $ref: "../../api/common.yaml#/components/schemas/DomainRef"
+        lessons:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [slug, title, course]
+            properties:
+              slug: { type: string }
+              title: { type: string }
+              course: { type: string }
+    LabAdminOverviewEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/LabAdminOverview"

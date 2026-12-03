@@ -10,7 +10,7 @@ import { LabsList } from "./labs-list";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/labs" }));
 const mocks = { list: vi.fn(), lab: vi.fn(), start: vi.fn(), act: vi.fn(), reset: vi.fn(), seen: vi.fn() };
 vi.mock("../api", () => ({
-  fetchLabs: (...args: unknown[]) => mocks.list(...args),
+  fetchLabs: (page: number) => mocks.list(page),
   fetchLab: () => mocks.lab(),
   startLab: () => mocks.start(),
   actInLab: (...args: unknown[]) => mocks.act(...args),
@@ -119,6 +119,22 @@ describe("labs", () => {
     const second = screen.getByRole("link", { name: "Lock down" }).closest("li")!;
     expect(within(second).getByText("Completed")).toBeInTheDocument();
     expect(within(second).getByRole("link", { name: /Open again/ })).toBeInTheDocument();
+  });
+
+  it("shows a way back when the page is past the last one", async () => {
+    // Page 2 existed when the list loaded; a lab was archived since, so the server now has one page.
+    mocks.list.mockImplementation((page: number) =>
+      Promise.resolve(
+        page === 1
+          ? { data: [summary], meta: { page: 1, per_page: 12, total: 13, last_page: 2 } }
+          : { data: [], meta: { page, per_page: 12, total: 1, last_page: 1 } },
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<LabsList />);
+    await user.click(await screen.findByRole("button", { name: "Next" }));
+    await user.click(await screen.findByRole("button", { name: "Go to the last page" }));
+    expect(await screen.findByRole("link", { name: "Investigate a suspicious login" })).toBeInTheDocument();
   });
 
   it("starts the shell lab, runs commands on the server and checks answers", async () => {

@@ -49,30 +49,30 @@ func (Engine) Description() string {
 func (Engine) CheckpointKinds() []string { return []string{"read"} }
 
 // ValidateScenario implements engine.Engine.
-func (Engine) ValidateScenario(sc engine.Obj) map[string][]string {
+func (Engine) ValidateScenario(sc engine.Obj) engine.Errors {
 	errs := engine.Errors{}
 	files := engine.Map(sc, "files")
 	size := 0
 	for _, p := range sortedKeys(files) {
 		if normalize(p, "/", "/") != p || p == "/" {
-			errs.Add("files", fmt.Sprintf("file path %q must be absolute and normalized", p))
+			errs.Mismatch("files", "invalid_path", "A file path is not usable.", "an absolute path with no . or .. parts and no trailing slash, such as /etc/hostname", fmt.Sprintf("%q", p))
 		}
 		text, _ := files[p].(string)
 		size += len(text)
 	}
 	if size > maxFilesBytes {
-		errs.Add("files", fmt.Sprintf("files may hold at most %d KB in total", maxFilesBytes/1024))
+		errs.Mismatch("files", "too_large", "The files hold too much text in total.", fmt.Sprintf("at most %d KB", maxFilesBytes/1024), fmt.Sprintf("%d KB", (size+1023)/1024))
 	}
 	dirs := dirsOf(sc)
 	for _, field := range []string{"home", "cwd"} {
 		if !dirs[engine.Str(sc, field)] {
-			errs.Add(field, field+" must be a directory of the scenario")
+			errs.Mismatch(field, "unknown_reference", field+" is not a directory of the scenario.", "a directory that is the parent of one of the files", fmt.Sprintf("%q", engine.Str(sc, field)))
 		}
 	}
 	for i, c := range engine.Items(sc, "checkpoints") {
 		cp := engine.AsMap(c)
 		if _, ok := files[engine.Str(cp, "path")]; engine.Str(cp, "kind") == "read" && !ok {
-			errs.Add(engine.Path("checkpoints", i, "path"), "path must be one of the files")
+			errs.Mismatch(engine.Path("checkpoints", i, "path"), "unknown_reference", "A read checkpoint names a file that is not in the scenario.", "the path of one of the files", fmt.Sprintf("%q", engine.Str(cp, "path")))
 		}
 	}
 	return errs

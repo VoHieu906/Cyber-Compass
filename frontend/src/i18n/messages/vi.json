@@ -1688,6 +1688,8 @@
     "previous": "Trước",
     "next": "Sau",
     "page": "Trang {page} / {total}",
+    "pageEmpty": "Trang này không còn bài thực hành nào.",
+    "toLastPage": "Đến trang cuối",
     "loadError": "Không tải được các bài thực hành. Hãy thử lại sau giây lát.",
     "notFound": "Bài thực hành này không tồn tại hoặc không còn được cung cấp.",
     "backToLabs": "Tất cả bài thực hành",

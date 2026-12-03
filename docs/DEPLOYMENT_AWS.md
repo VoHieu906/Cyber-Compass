@@ -246,6 +246,8 @@ aws s3api put-public-access-block --bucket "$UPLOADS_BUCKET" --public-access-blo
 
 The bucket is private: new buckets have ACLs disabled and are encrypted by default, and nothing can make it public. Only the api task role writes to it (step 12) and only the media CloudFront distribution reads from it (step 11). This is why the app never sends a "public" visibility with an upload (Part F).
 
+**The transfers bucket (Go backend, F8 Phase 11c).** Content package uploads and exports (ARCHITECTURE §6.10) use a second private bucket, never the uploads bucket: create it the same way (block all public access; new buckets have ACLs off and are encrypted), add a lifecycle rule that expires objects after 8 days (the app prunes them after 7), and set `TRANSFERS_DISK=s3` and `AWS_TRANSFERS_BUCKET=<bucket>` on the api and worker tasks. The browser uploads parts straight to presigned URLs, so the bucket needs a CORS rule: allowed origin the app's origin, method `PUT` and `GET`, allowed headers `*`, and **`ExposeHeaders: ETag`** (without it the browser cannot read the part's ETag and cannot complete the upload). The api task role needs `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject`, `s3:AbortMultipartUpload` and `s3:ListBucketMultipartUploads` on this bucket (the worker, which reads the file, needs `s3:GetObject` and `s3:PutObject`). Not yet exercised against real AWS.
+
 ## Step 9. Mail (SES, D39)
 
 Verify the domain with DKIM, so mail from `no-reply@<domain>` is signed and trusted:

@@ -131,3 +131,36 @@ func TestMakeAdminAndDemoUsers(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+// The per-spec clear leaves the per-email lockout windows alone, so a spec counting failures does not
+// lose them to another worker's clear.
+func TestClearLimitsKeepsTheEmailLockouts(t *testing.T) {
+	a := accountsApp(t, config.EnvTesting, nil)
+	for _, k := range []string{"login:203.0.113.5", "register:203.0.113.5", "password:guest|203.0.113.5", "login:abc123|203.0.113.5", "login-account:abc123"} {
+		if _, err := a.DB.Exec("INSERT INTO rate_limits (`key`, hits, resets_at) VALUES (?, 5, NOW() + INTERVAL 1 HOUR) ON DUPLICATE KEY UPDATE hits = 5", k); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var out bytes.Buffer
+	if err := a.E2EClearLimits(context.Background(), &out); err != nil {
+		t.Fatal(err)
+	}
+	var kept []string
+	rows, err := a.DB.Query("SELECT `key` FROM rate_limits ORDER BY `key`")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var k string
+		_ = rows.Scan(&k)
+		kept = append(kept, k)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(kept, ",") != "login-account:abc123,login:abc123|203.0.113.5" {
+		t.Fatalf("kept %v", kept)
+	}
+	_, _ = a.DB.Exec("DELETE FROM rate_limits")
+}

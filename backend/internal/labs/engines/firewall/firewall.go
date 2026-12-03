@@ -37,21 +37,21 @@ func (Engine) Description() string {
 func (Engine) CheckpointKinds() []string { return []string{"traffic"} }
 
 // ValidateScenario implements engine.Engine.
-func (Engine) ValidateScenario(sc engine.Obj) map[string][]string {
+func (Engine) ValidateScenario(sc engine.Obj) engine.Errors {
 	errs := engine.Errors{}
 	if !isIP(engine.Map(sc, "server")["ip"]) {
-		errs.Add("server.ip", "server needs an IPv4 address")
+		errs.Mismatch("server.ip", "invalid_address", "The server needs an address.", "an IPv4 address such as 10.0.0.5", fmt.Sprintf("%v", engine.Map(sc, "server")["ip"]))
 	}
 	for i, r := range engine.Items(sc, "rules") {
 		src := engine.Str(engine.AsMap(r), "source")
 		if !isCIDR(src) && src != "any" {
-			errs.Add(engine.Path("rules", i, "source"), "source must be any, an IPv4 address or a CIDR range such as 10.0.0.0/24")
+			errs.Mismatch(engine.Path("rules", i, "source"), "invalid_address", "A rule's source is not an address.", "any, an IPv4 address or a CIDR range such as 10.0.0.0/24", fmt.Sprintf("%q", src))
 		}
 	}
 	for i, c := range engine.Items(sc, "checkpoints") {
 		for j, p := range engine.Items(engine.AsMap(c), "packets") {
 			if !isIP(engine.AsMap(p)["source"]) {
-				errs.Add(engine.Path("checkpoints", i, "packets", j, "source"), "a packet source is an IPv4 address")
+				errs.Mismatch(engine.Path("checkpoints", i, "packets", j, "source"), "invalid_address", "A test packet's source is not an address.", "an IPv4 address such as 203.0.113.9", fmt.Sprintf("%v", engine.AsMap(p)["source"]))
 			}
 		}
 	}

@@ -413,3 +413,24 @@ func TestADetailRequestReadsOneLabNotAll(t *testing.T) {
 		t.Fatalf("the page size is capped by the spec: %d", code)
 	}
 }
+
+// A conditions that holds from the start is shown as holding the moment an attempt begins.
+func TestConditionsThatHoldFromTheStartShowAsPassedInANewAttempt(t *testing.T) {
+	w := curriculumWorld(t)
+	c, _ := signedIn(t, w)
+	started := decode[obj](t, c.do("POST", "/api/v1/labs/lock-down-a-web-server/attempts", nil))["data"].(obj)
+	holding := 0
+	for _, cp := range list(started["checkpoints"]) {
+		if cp.(obj)["starts_true"] == true {
+			holding++
+			if cp.(obj)["passed"] != true {
+				t.Errorf("a condition that holds from the start is passed: %v", cp)
+			}
+		} else if cp.(obj)["passed"] == true {
+			t.Errorf("a task is not done before the first action: %v", cp)
+		}
+	}
+	if holding != 2 {
+		t.Fatalf("the seeded lab starts with two conditions: %d", holding)
+	}
+}

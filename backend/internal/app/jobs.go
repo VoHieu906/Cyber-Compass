@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
+	"cybercompass/internal/content/transfers"
 	"cybercompass/internal/notifications"
 	"cybercompass/internal/platform/i18n"
 	"cybercompass/internal/platform/mail"
@@ -17,7 +18,7 @@ func (a *App) Mailer(ctx context.Context) (mail.Mailer, error) {
 }
 
 // Worker is the queue worker with every job kind registered: the place where kinds meet their
-// handlers. Later phases add notifications and transfers here.
+// handlers. Mail, notifications and the content transfers meet their handlers here.
 func (a *App) Worker(m mail.Mailer) (*queue.Worker, error) {
 	tr, err := i18n.NewTranslator()
 	if err != nil {
@@ -31,11 +32,16 @@ func (a *App) Worker(m mail.Mailer) (*queue.Worker, error) {
 	if err != nil {
 		return nil, err
 	}
+	handlers := map[string]queue.Handler{mail.JobKind: mail.Handler(renderer, m), notifications.RecommendJob: svc.Notifications.Recommend}
+	timeouts := map[string]time.Duration{mail.JobKind: 60 * time.Second, notifications.RecommendJob: 5 * time.Minute}
+	for kind, h := range svc.Transfers.Handlers() { // content package validation, import and zip exports (ARCHITECTURE §6.10)
+		handlers[kind], timeouts[kind] = h, transfers.JobTimeout
+	}
 	return &queue.Worker{
 		DB:       a.DB,
 		Logger:   a.Logger,
-		Handlers: map[string]queue.Handler{mail.JobKind: mail.Handler(renderer, m), notifications.RecommendJob: svc.Notifications.Recommend},
-		Timeouts: map[string]time.Duration{mail.JobKind: 60 * time.Second, notifications.RecommendJob: 5 * time.Minute},
+		Handlers: handlers,
+		Timeouts: timeouts,
 		Redact:   map[string]func(json.RawMessage) json.RawMessage{mail.JobKind: mail.Redact},
 	}, nil
 }

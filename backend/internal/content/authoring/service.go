@@ -475,45 +475,51 @@ func (s *Service) canDelete(ctx context.Context, q *store.Queries, id uint64, pu
 // CreateLesson adds a draft lesson at the end of a chapter.
 func (s *Service) CreateLesson(ctx context.Context, actor uint64, chapter uint64, title, slug string) (uint64, error) {
 	var id uint64
-	err := InTx(ctx, s.db, func(q *store.Queries, tx *sql.Tx) error {
-		var issues []httpx.Issue
-		if _, err := q.LockChapter(ctx, chapter); errors.Is(err, sql.ErrNoRows) {
-			issues = append(issues, issueAt("chapter_id", "unknown_chapter", "This chapter does not exist.", nil))
-		} else if err != nil {
-			return err
-		}
-		t, found := text(title, "title", 160, true)
-		issues = append(issues, found...)
-		sl, found, err := lessonSlug(ctx, q, slug, 0)
-		if err != nil {
-			return err
-		}
-		issues = append(issues, found...)
-		if len(issues) > 0 {
-			return httpx.Validation(issues...)
-		}
-		max, err := q.MaxLessonPosition(ctx, chapter)
-		if err != nil {
-			return err
-		}
-		by := sql.NullInt64{Int64: int64(actor), Valid: true} //nolint:gosec // an auto-increment id
-		last, err := q.InsertAuthoredLesson(ctx, store.InsertAuthoredLessonParams{
-			CourseChapterID: chapter, Slug: sl, Title: t, Position: uint16(max + 1), CreatedBy: by, UpdatedBy: by, //nolint:gosec // a few lessons
-		})
-		if err != nil {
-			return err
-		}
-		id = uint64(last) //nolint:gosec // an auto-increment id
-		snap, err := s.lessons.Copy.FromLive(ctx, q, Doc{ID: id})
-		if err != nil {
-			return err
-		}
-		if err := s.lessons.Repo.SaveDraft(ctx, q, id, false, snap, actor); err != nil {
-			return err
-		}
-		return record(ctx, s.audit, tx, actor, "lesson.created", "lesson", id, Obj{"slug": sl, "chapter_id": chapter})
+	err := InTx(ctx, s.db, func(q *store.Queries, tx *sql.Tx) (err error) {
+		id, err = s.CreateLessonIn(ctx, q, tx, actor, chapter, title, slug)
+		return err
 	})
 	return id, err
+}
+
+// CreateLessonIn is CreateLesson inside the caller's transaction (q is bound to tx).
+func (s *Service) CreateLessonIn(ctx context.Context, q *store.Queries, tx *sql.Tx, actor, chapter uint64, title, slug string) (uint64, error) {
+	var issues []httpx.Issue
+	if _, err := q.LockChapter(ctx, chapter); errors.Is(err, sql.ErrNoRows) {
+		issues = append(issues, issueAt("chapter_id", "unknown_chapter", "This chapter does not exist.", nil))
+	} else if err != nil {
+		return 0, err
+	}
+	t, found := text(title, "title", 160, true)
+	issues = append(issues, found...)
+	sl, found, err := lessonSlug(ctx, q, slug, 0)
+	if err != nil {
+		return 0, err
+	}
+	issues = append(issues, found...)
+	if len(issues) > 0 {
+		return 0, httpx.Validation(issues...)
+	}
+	max, err := q.MaxLessonPosition(ctx, chapter)
+	if err != nil {
+		return 0, err
+	}
+	by := sql.NullInt64{Int64: int64(actor), Valid: true} //nolint:gosec // an auto-increment id
+	last, err := q.InsertAuthoredLesson(ctx, store.InsertAuthoredLessonParams{
+		CourseChapterID: chapter, Slug: sl, Title: t, Position: uint16(max + 1), CreatedBy: by, UpdatedBy: by, //nolint:gosec // a few lessons
+	})
+	if err != nil {
+		return 0, err
+	}
+	id := uint64(last) //nolint:gosec // an auto-increment id
+	snap, err := s.lessons.Copy.FromLive(ctx, q, Doc{ID: id})
+	if err != nil {
+		return 0, err
+	}
+	if err := s.lessons.Repo.SaveDraft(ctx, q, id, false, snap, actor); err != nil {
+		return 0, err
+	}
+	return id, record(ctx, s.audit, tx, actor, "lesson.created", "lesson", id, Obj{"slug": sl, "chapter_id": chapter})
 }
 
 // SaveDraft stores the working copy.

@@ -1,6 +1,7 @@
 package documents
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -91,5 +92,26 @@ func TestReadingMinutes(t *testing.T) {
 func TestTrimIsPHPs(t *testing.T) {
 	if got := Trim("  x \t\x0b"); got != "  x" {
 		t.Fatalf("got %q (a no-break space is not trimmed by PHP)", got)
+	}
+}
+
+func TestDescribeNeverEchoesAnythingLarge(t *testing.T) {
+	long := strings.Repeat("a", 500)
+	got := Describe(long)
+	if len(got) > 200 || !strings.Contains(got, "500 characters") {
+		t.Errorf("%q", got)
+	}
+	if Describe([]any{1, 2}) != "a list of 2 items" || Describe(nil) != "nothing (null)" || Describe("x") != `"x"` {
+		t.Error("short values")
+	}
+	if !strings.HasPrefix(Describe(map[string]any{"b": 1, "a": 2}), "an object with the fields: a, b") {
+		t.Error("objects list their fields")
+	}
+}
+
+func TestMismatchBuildsAFullSentenceWithParams(t *testing.T) {
+	is := Mismatch("a.b", "enum", "", "one of: x, y", `"z"`, map[string]any{"a": 1})
+	if is.Message != `Expected one of: x, y; found: "z". Example: {"a":1}.` || is.Params["expected"] != "one of: x, y" || is.Params["found"] != `"z"` {
+		t.Errorf("%+v", is)
 	}
 }

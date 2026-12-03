@@ -6,8 +6,10 @@ package apigen
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 
@@ -17,6 +19,117 @@ import (
 	"github.com/oapi-codegen/nullable"
 	"github.com/oapi-codegen/runtime"
 )
+
+// Defines values for LabAdminStatus.
+const (
+	LabAdminStatusDraft     LabAdminStatus = "draft"
+	LabAdminStatusPublished LabAdminStatus = "published"
+)
+
+// Valid indicates whether the value is a known member of the LabAdminStatus enum.
+func (e LabAdminStatus) Valid() bool {
+	switch e {
+	case LabAdminStatusDraft:
+		return true
+	case LabAdminStatusPublished:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LabAdminCreateBodyEngine.
+const (
+	LabAdminCreateBodyEngineEvidenceReview   LabAdminCreateBodyEngine = "evidence-review"
+	LabAdminCreateBodyEngineFirewallRules    LabAdminCreateBodyEngine = "firewall-rules"
+	LabAdminCreateBodyEngineHttpInspector    LabAdminCreateBodyEngine = "http-inspector"
+	LabAdminCreateBodyEngineIncidentResponse LabAdminCreateBodyEngine = "incident-response"
+	LabAdminCreateBodyEngineLinuxShell       LabAdminCreateBodyEngine = "linux-shell"
+)
+
+// Valid indicates whether the value is a known member of the LabAdminCreateBodyEngine enum.
+func (e LabAdminCreateBodyEngine) Valid() bool {
+	switch e {
+	case LabAdminCreateBodyEngineEvidenceReview:
+		return true
+	case LabAdminCreateBodyEngineFirewallRules:
+		return true
+	case LabAdminCreateBodyEngineHttpInspector:
+		return true
+	case LabAdminCreateBodyEngineIncidentResponse:
+		return true
+	case LabAdminCreateBodyEngineLinuxShell:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LabAdminOverviewLabsStatus.
+const (
+	LabAdminOverviewLabsStatusArchived  LabAdminOverviewLabsStatus = "archived"
+	LabAdminOverviewLabsStatusDraft     LabAdminOverviewLabsStatus = "draft"
+	LabAdminOverviewLabsStatusPublished LabAdminOverviewLabsStatus = "published"
+)
+
+// Valid indicates whether the value is a known member of the LabAdminOverviewLabsStatus enum.
+func (e LabAdminOverviewLabsStatus) Valid() bool {
+	switch e {
+	case LabAdminOverviewLabsStatusArchived:
+		return true
+	case LabAdminOverviewLabsStatusDraft:
+		return true
+	case LabAdminOverviewLabsStatusPublished:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LabAdminRowEngine.
+const (
+	LabAdminRowEngineEvidenceReview   LabAdminRowEngine = "evidence-review"
+	LabAdminRowEngineFirewallRules    LabAdminRowEngine = "firewall-rules"
+	LabAdminRowEngineHttpInspector    LabAdminRowEngine = "http-inspector"
+	LabAdminRowEngineIncidentResponse LabAdminRowEngine = "incident-response"
+	LabAdminRowEngineLinuxShell       LabAdminRowEngine = "linux-shell"
+)
+
+// Valid indicates whether the value is a known member of the LabAdminRowEngine enum.
+func (e LabAdminRowEngine) Valid() bool {
+	switch e {
+	case LabAdminRowEngineEvidenceReview:
+		return true
+	case LabAdminRowEngineFirewallRules:
+		return true
+	case LabAdminRowEngineHttpInspector:
+		return true
+	case LabAdminRowEngineIncidentResponse:
+		return true
+	case LabAdminRowEngineLinuxShell:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LabAdminRowStatus.
+const (
+	LabAdminRowStatusDraft     LabAdminRowStatus = "draft"
+	LabAdminRowStatusPublished LabAdminRowStatus = "published"
+)
+
+// Valid indicates whether the value is a known member of the LabAdminRowStatus enum.
+func (e LabAdminRowStatus) Valid() bool {
+	switch e {
+	case LabAdminRowStatusDraft:
+		return true
+	case LabAdminRowStatusPublished:
+		return true
+	default:
+		return false
+	}
+}
 
 // Defines values for LabDetailDifficulty.
 const (
@@ -114,6 +227,24 @@ func (e LabSummaryEngine) Valid() bool {
 	}
 }
 
+// Defines values for GetAdminLabsOverviewParamsFormat.
+const (
+	Json     GetAdminLabsOverviewParamsFormat = "json"
+	Markdown GetAdminLabsOverviewParamsFormat = "markdown"
+)
+
+// Valid indicates whether the value is a known member of the GetAdminLabsOverviewParamsFormat enum.
+func (e GetAdminLabsOverviewParamsFormat) Valid() bool {
+	switch e {
+	case Json:
+		return true
+	case Markdown:
+		return true
+	default:
+		return false
+	}
+}
+
 // ActionResult defines model for ActionResult.
 type ActionResult struct {
 	Attempt     LabAttempt      `json:"attempt"`
@@ -121,6 +252,198 @@ type ActionResult struct {
 	NewlyPassed []string        `json:"newly_passed"`
 	Output      map[string]any  `json:"output"`
 }
+
+// LabActionEnvelope defines model for LabActionEnvelope.
+type LabActionEnvelope struct {
+	Data ActionResult `json:"data"`
+}
+
+// LabAdmin defines model for LabAdmin.
+type LabAdmin struct {
+	// Definition The working copy: title, summary, briefing, domain (slug), lesson (slug or null), engine, difficulty, estimated_minutes, scenario and solutions ({solutions, decoys}).
+	Definition map[string]any           `json:"definition"`
+	Domains    []externalRef0.DomainRef `json:"domains"`
+	HasDraft   bool                     `json:"has_draft"`
+	Id         int                      `json:"id"`
+	Impact     LabAdminImpact           `json:"impact"`
+	IsArchived bool                     `json:"is_archived"`
+
+	// LockVersion The draft's; 0 without a draft.
+	LockVersion     int            `json:"lock_version"`
+	Owned           bool           `json:"owned"`
+	Position        int            `json:"position"`
+	ScenarioVersion int            `json:"scenario_version"`
+	Slug            string         `json:"slug"`
+	Status          LabAdminStatus `json:"status"`
+}
+
+// LabAdminStatus defines model for LabAdmin.Status.
+type LabAdminStatus string
+
+// LabAdminCheck defines model for LabAdminCheck.
+type LabAdminCheck struct {
+	Errors   []externalRef0.Issue `json:"errors"`
+	Valid    bool                 `json:"valid"`
+	Warnings []externalRef0.Issue `json:"warnings"`
+}
+
+// LabAdminCheckBody A definition to check; empty means the working copy.
+type LabAdminCheckBody map[string]any
+
+// LabAdminCheckEnvelope defines model for LabAdminCheckEnvelope.
+type LabAdminCheckEnvelope struct {
+	Data LabAdminCheck `json:"data"`
+}
+
+// LabAdminCreateBody defines model for LabAdminCreateBody.
+type LabAdminCreateBody struct {
+	Domain string                   `json:"domain"`
+	Engine LabAdminCreateBodyEngine `json:"engine"`
+	Slug   string                   `json:"slug"`
+	Title  string                   `json:"title"`
+}
+
+// LabAdminCreateBodyEngine defines model for LabAdminCreateBody.Engine.
+type LabAdminCreateBodyEngine string
+
+// LabAdminDraftBody The definition with the lock version it was loaded at. Every field but `lock_version` is checked by the lab rules (ARCHITECTURE §7.2).
+type LabAdminDraftBody struct {
+	LockVersion          int            `json:"lock_version"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
+// LabAdminEngine defines model for LabAdminEngine.
+type LabAdminEngine struct {
+	CheckpointKinds []string `json:"checkpoint_kinds"`
+	Key             string   `json:"key"`
+}
+
+// LabAdminEnvelope defines model for LabAdminEnvelope.
+type LabAdminEnvelope struct {
+	Data LabAdmin `json:"data"`
+}
+
+// LabAdminImpact defines model for LabAdminImpact.
+type LabAdminImpact struct {
+	// Breaking Publishing the working copy would restart attempts (D75).
+	Breaking   bool `json:"breaking"`
+	Completed  int  `json:"completed"`
+	InProgress int  `json:"in_progress"`
+}
+
+// LabAdminIndex defines model for LabAdminIndex.
+type LabAdminIndex struct {
+	Data []LabAdminRow `json:"data"`
+	Meta struct {
+		Domains []externalRef0.DomainRef `json:"domains"`
+		Engines []LabAdminEngine         `json:"engines"`
+	} `json:"meta"`
+}
+
+// LabAdminOrderBody defines model for LabAdminOrderBody.
+type LabAdminOrderBody struct {
+	Ids []externalRef0.Id `json:"ids"`
+}
+
+// LabAdminOrderEnvelope defines model for LabAdminOrderEnvelope.
+type LabAdminOrderEnvelope struct {
+	Data struct {
+		Ids []int `json:"ids"`
+	} `json:"data"`
+}
+
+// LabAdminOverview defines model for LabAdminOverview.
+type LabAdminOverview struct {
+	Domains []externalRef0.DomainRef `json:"domains"`
+	Engines []struct {
+		CheckpointKinds []string `json:"checkpoint_kinds"`
+		Description     string   `json:"description"`
+		Key             string   `json:"key"`
+	} `json:"engines"`
+	Labs []struct {
+		Difficulty int                        `json:"difficulty"`
+		Domain     string                     `json:"domain"`
+		Engine     string                     `json:"engine"`
+		Lesson     nullable.Nullable[string]  `json:"lesson"`
+		Slug       string                     `json:"slug"`
+		Status     LabAdminOverviewLabsStatus `json:"status"`
+		Summary    string                     `json:"summary"`
+		Title      string                     `json:"title"`
+	} `json:"labs"`
+	Lessons []struct {
+		Course string `json:"course"`
+		Slug   string `json:"slug"`
+		Title  string `json:"title"`
+	} `json:"lessons"`
+}
+
+// LabAdminOverviewLabsStatus defines model for LabAdminOverview.Labs.Status.
+type LabAdminOverviewLabsStatus string
+
+// LabAdminOverviewEnvelope defines model for LabAdminOverviewEnvelope.
+type LabAdminOverviewEnvelope struct {
+	Data LabAdminOverview `json:"data"`
+}
+
+// LabAdminPreviewActionBody defines model for LabAdminPreviewActionBody.
+type LabAdminPreviewActionBody struct {
+	Action  map[string]any `json:"action"`
+	Version int            `json:"version"`
+}
+
+// LabAdminPublishBody defines model for LabAdminPublishBody.
+type LabAdminPublishBody struct {
+	ConfirmRestart *bool                     `json:"confirm_restart,omitempty"`
+	LockVersion    int                       `json:"lock_version"`
+	Note           nullable.Nullable[string] `json:"note,omitempty"`
+}
+
+// LabAdminRestoreBody defines model for LabAdminRestoreBody.
+type LabAdminRestoreBody struct {
+	LockVersion *int `json:"lock_version,omitempty"`
+}
+
+// LabAdminRevision defines model for LabAdminRevision.
+type LabAdminRevision struct {
+	CreatedAt nullable.Nullable[time.Time] `json:"created_at"`
+	CreatedBy nullable.Nullable[int]       `json:"created_by"`
+	Id        int                          `json:"id"`
+	Note      nullable.Nullable[string]    `json:"note"`
+	Version   int                          `json:"version"`
+}
+
+// LabAdminRevisionList defines model for LabAdminRevisionList.
+type LabAdminRevisionList struct {
+	Data []LabAdminRevision `json:"data"`
+}
+
+// LabAdminRow defines model for LabAdminRow.
+type LabAdminRow struct {
+	Completed  int `json:"completed"`
+	Difficulty int `json:"difficulty"`
+
+	// Domain A knowledge domain as other records name it.
+	Domain     externalRef0.DomainRef `json:"domain"`
+	Engine     LabAdminRowEngine      `json:"engine"`
+	HasDraft   bool                   `json:"has_draft"`
+	Id         int                    `json:"id"`
+	IsArchived bool                   `json:"is_archived"`
+
+	// Owned The database owns the lab (D73).
+	Owned bool   `json:"owned"`
+	Slug  string `json:"slug"`
+
+	// Started Learners with at least one action.
+	Started int               `json:"started"`
+	Status  LabAdminRowStatus `json:"status"`
+	Title   string            `json:"title"`
+}
+
+// LabAdminRowEngine defines model for LabAdminRow.Engine.
+type LabAdminRowEngine string
+
+// LabAdminRowStatus defines model for LabAdminRow.Status.
+type LabAdminRowStatus string
 
 // LabAttempt defines model for LabAttempt.
 type LabAttempt struct {
@@ -237,8 +560,22 @@ type LabSummaryDifficulty int
 // LabSummaryEngine defines model for LabSummary.Engine.
 type LabSummaryEngine string
 
+// LabAdminId Numeric id of a user-owned record.
+type LabAdminId = externalRef0.Id
+
+// LabAdminVersion defines model for LabAdminVersion.
+type LabAdminVersion = int
+
 // LabAttemptId defines model for LabAttemptId.
 type LabAttemptId = int
+
+// GetAdminLabsOverviewParams defines parameters for GetAdminLabsOverview.
+type GetAdminLabsOverviewParams struct {
+	Format *GetAdminLabsOverviewParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+}
+
+// GetAdminLabsOverviewParamsFormat defines parameters for GetAdminLabsOverview.
+type GetAdminLabsOverviewParamsFormat string
 
 // ActInLabJSONBody defines body for ActInLab for application/json ContentType.
 type ActInLabJSONBody struct {
@@ -257,14 +594,149 @@ type ListLabsParams struct {
 	PerPage *externalRef0.PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 }
 
+// CreateAdminLabJSONRequestBody defines body for CreateAdminLab for application/json ContentType.
+type CreateAdminLabJSONRequestBody = LabAdminCreateBody
+
+// OrderAdminLabsJSONRequestBody defines body for OrderAdminLabs for application/json ContentType.
+type OrderAdminLabsJSONRequestBody = LabAdminOrderBody
+
+// CheckAdminLabJSONRequestBody defines body for CheckAdminLab for application/json ContentType.
+type CheckAdminLabJSONRequestBody = LabAdminCheckBody
+
+// SaveAdminLabDraftJSONRequestBody defines body for SaveAdminLabDraft for application/json ContentType.
+type SaveAdminLabDraftJSONRequestBody = LabAdminDraftBody
+
+// ActInAdminLabPreviewJSONRequestBody defines body for ActInAdminLabPreview for application/json ContentType.
+type ActInAdminLabPreviewJSONRequestBody = LabAdminPreviewActionBody
+
+// PublishAdminLabJSONRequestBody defines body for PublishAdminLab for application/json ContentType.
+type PublishAdminLabJSONRequestBody = LabAdminPublishBody
+
+// RestoreAdminLabRevisionJSONRequestBody defines body for RestoreAdminLabRevision for application/json ContentType.
+type RestoreAdminLabRevisionJSONRequestBody = LabAdminRestoreBody
+
 // ActInLabJSONRequestBody defines body for ActInLab for application/json ContentType.
 type ActInLabJSONRequestBody ActInLabJSONBody
 
 // ResetLabJSONRequestBody defines body for ResetLab for application/json ContentType.
 type ResetLabJSONRequestBody ResetLabJSONBody
 
+// Getter for additional properties for LabAdminDraftBody. Returns the specified
+// element and whether it was found
+func (a LabAdminDraftBody) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for LabAdminDraftBody
+func (a *LabAdminDraftBody) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for LabAdminDraftBody to handle AdditionalProperties
+func (a *LabAdminDraftBody) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["lock_version"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.LockVersion)
+		if err != nil {
+			return fmt.Errorf("error reading 'lock_version': %w", err)
+		}
+		delete(object, "lock_version")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for LabAdminDraftBody to handle AdditionalProperties
+func (a LabAdminDraftBody) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	object["lock_version"], err = runtime.JSONMarshal(a.LockVersion)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'lock_version': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// ListAdminLabs Every lab, archived too, in learners' order
+	// (GET /api/v1/admin/content/labs)
+	ListAdminLabs(w http.ResponseWriter, r *http.Request)
+	// CreateAdminLab Create a lab as a draft built from the engine's starter
+	// (POST /api/v1/admin/content/labs)
+	CreateAdminLab(w http.ResponseWriter, r *http.Request)
+	// OrderAdminLabs Set the order learners see
+	// (PUT /api/v1/admin/content/labs/order)
+	OrderAdminLabs(w http.ResponseWriter, r *http.Request)
+	// GetAdminLabsOverview What a chatbot needs before it writes a lab
+	// (GET /api/v1/admin/content/labs/overview)
+	GetAdminLabsOverview(w http.ResponseWriter, r *http.Request, params GetAdminLabsOverviewParams)
+	// GetAdminLab One lab: the working copy, its lock version and what publishing would do to learners
+	// (GET /api/v1/admin/content/labs/{id})
+	GetAdminLab(w http.ResponseWriter, r *http.Request, id LabAdminId)
+	// UnarchiveAdminLab Offer the lab again
+	// (DELETE /api/v1/admin/content/labs/{id}/archive)
+	UnarchiveAdminLab(w http.ResponseWriter, r *http.Request, id LabAdminId)
+	// ArchiveAdminLab Hide the lab from learners; attempts are kept
+	// (POST /api/v1/admin/content/labs/{id}/archive)
+	ArchiveAdminLab(w http.ResponseWriter, r *http.Request, id LabAdminId)
+	// CheckAdminLab Errors and warnings without saving; every solution and decoy is replayed
+	// (POST /api/v1/admin/content/labs/{id}/check)
+	CheckAdminLab(w http.ResponseWriter, r *http.Request, id LabAdminId)
+	// DiscardAdminLabDraft Discard unpublished changes
+	// (DELETE /api/v1/admin/content/labs/{id}/draft)
+	DiscardAdminLabDraft(w http.ResponseWriter, r *http.Request, id LabAdminId)
+	// SaveAdminLabDraft Save the whole working copy as the draft
+	// (PUT /api/v1/admin/content/labs/{id}/draft)
+	SaveAdminLabDraft(w http.ResponseWriter, r *http.Request, id LabAdminId)
+	// OpenAdminLabPreview Open (or continue) the preview: what GET /labs/{slug} returns, for the working copy
+	// (POST /api/v1/admin/content/labs/{id}/preview)
+	OpenAdminLabPreview(w http.ResponseWriter, r *http.Request, id LabAdminId)
+	// ActInAdminLabPreview Run one action in the preview
+	// (POST /api/v1/admin/content/labs/{id}/preview/actions)
+	ActInAdminLabPreview(w http.ResponseWriter, r *http.Request, id LabAdminId)
+	// ResetAdminLabPreview Start the preview over
+	// (POST /api/v1/admin/content/labs/{id}/preview/reset)
+	ResetAdminLabPreview(w http.ResponseWriter, r *http.Request, id LabAdminId)
+	// PublishAdminLab Publish the draft
+	// (POST /api/v1/admin/content/labs/{id}/publish)
+	PublishAdminLab(w http.ResponseWriter, r *http.Request, id LabAdminId)
+	// ListAdminLabRevisions Published versions, newest first
+	// (GET /api/v1/admin/content/labs/{id}/revisions)
+	ListAdminLabRevisions(w http.ResponseWriter, r *http.Request, id LabAdminId)
+	// RestoreAdminLabRevision Put an earlier version into the draft
+	// (POST /api/v1/admin/content/labs/{id}/revisions/{version}/restore)
+	RestoreAdminLabRevision(w http.ResponseWriter, r *http.Request, id LabAdminId, version LabAdminVersion)
 	// ActInLab Run one action on the server engine
 	// (POST /api/v1/lab-attempts/{id}/actions)
 	ActInLab(w http.ResponseWriter, r *http.Request, id LabAttemptId)
@@ -287,6 +759,102 @@ type ServerInterface interface {
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
 type Unimplemented struct{}
+
+// ListAdminLabs Every lab, archived too, in learners' order
+// (GET /api/v1/admin/content/labs)
+func (_ Unimplemented) ListAdminLabs(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateAdminLab Create a lab as a draft built from the engine's starter
+// (POST /api/v1/admin/content/labs)
+func (_ Unimplemented) CreateAdminLab(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// OrderAdminLabs Set the order learners see
+// (PUT /api/v1/admin/content/labs/order)
+func (_ Unimplemented) OrderAdminLabs(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAdminLabsOverview What a chatbot needs before it writes a lab
+// (GET /api/v1/admin/content/labs/overview)
+func (_ Unimplemented) GetAdminLabsOverview(w http.ResponseWriter, r *http.Request, params GetAdminLabsOverviewParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAdminLab One lab: the working copy, its lock version and what publishing would do to learners
+// (GET /api/v1/admin/content/labs/{id})
+func (_ Unimplemented) GetAdminLab(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UnarchiveAdminLab Offer the lab again
+// (DELETE /api/v1/admin/content/labs/{id}/archive)
+func (_ Unimplemented) UnarchiveAdminLab(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ArchiveAdminLab Hide the lab from learners; attempts are kept
+// (POST /api/v1/admin/content/labs/{id}/archive)
+func (_ Unimplemented) ArchiveAdminLab(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckAdminLab Errors and warnings without saving; every solution and decoy is replayed
+// (POST /api/v1/admin/content/labs/{id}/check)
+func (_ Unimplemented) CheckAdminLab(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DiscardAdminLabDraft Discard unpublished changes
+// (DELETE /api/v1/admin/content/labs/{id}/draft)
+func (_ Unimplemented) DiscardAdminLabDraft(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SaveAdminLabDraft Save the whole working copy as the draft
+// (PUT /api/v1/admin/content/labs/{id}/draft)
+func (_ Unimplemented) SaveAdminLabDraft(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// OpenAdminLabPreview Open (or continue) the preview: what GET /labs/{slug} returns, for the working copy
+// (POST /api/v1/admin/content/labs/{id}/preview)
+func (_ Unimplemented) OpenAdminLabPreview(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ActInAdminLabPreview Run one action in the preview
+// (POST /api/v1/admin/content/labs/{id}/preview/actions)
+func (_ Unimplemented) ActInAdminLabPreview(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ResetAdminLabPreview Start the preview over
+// (POST /api/v1/admin/content/labs/{id}/preview/reset)
+func (_ Unimplemented) ResetAdminLabPreview(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PublishAdminLab Publish the draft
+// (POST /api/v1/admin/content/labs/{id}/publish)
+func (_ Unimplemented) PublishAdminLab(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListAdminLabRevisions Published versions, newest first
+// (GET /api/v1/admin/content/labs/{id}/revisions)
+func (_ Unimplemented) ListAdminLabRevisions(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RestoreAdminLabRevision Put an earlier version into the draft
+// (POST /api/v1/admin/content/labs/{id}/revisions/{version}/restore)
+func (_ Unimplemented) RestoreAdminLabRevision(w http.ResponseWriter, r *http.Request, id LabAdminId, version LabAdminVersion) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
 
 // ActInLab Run one action on the server engine
 // (POST /api/v1/lab-attempts/{id}/actions)
@@ -332,6 +900,402 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// ListAdminLabs operation middleware
+func (siw *ServerInterfaceWrapper) ListAdminLabs(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAdminLabs(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateAdminLab operation middleware
+func (siw *ServerInterfaceWrapper) CreateAdminLab(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateAdminLab(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// OrderAdminLabs operation middleware
+func (siw *ServerInterfaceWrapper) OrderAdminLabs(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.OrderAdminLabs(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAdminLabsOverview operation middleware
+func (siw *ServerInterfaceWrapper) GetAdminLabsOverview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAdminLabsOverviewParams
+
+	// ------------- Optional query parameter "format" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "format", r.URL.Query(), &params.Format, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "format"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "format", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAdminLabsOverview(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAdminLab operation middleware
+func (siw *ServerInterfaceWrapper) GetAdminLab(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id LabAdminId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAdminLab(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnarchiveAdminLab operation middleware
+func (siw *ServerInterfaceWrapper) UnarchiveAdminLab(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id LabAdminId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnarchiveAdminLab(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ArchiveAdminLab operation middleware
+func (siw *ServerInterfaceWrapper) ArchiveAdminLab(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id LabAdminId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ArchiveAdminLab(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckAdminLab operation middleware
+func (siw *ServerInterfaceWrapper) CheckAdminLab(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id LabAdminId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckAdminLab(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DiscardAdminLabDraft operation middleware
+func (siw *ServerInterfaceWrapper) DiscardAdminLabDraft(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id LabAdminId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DiscardAdminLabDraft(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveAdminLabDraft operation middleware
+func (siw *ServerInterfaceWrapper) SaveAdminLabDraft(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id LabAdminId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveAdminLabDraft(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// OpenAdminLabPreview operation middleware
+func (siw *ServerInterfaceWrapper) OpenAdminLabPreview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id LabAdminId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.OpenAdminLabPreview(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ActInAdminLabPreview operation middleware
+func (siw *ServerInterfaceWrapper) ActInAdminLabPreview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id LabAdminId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ActInAdminLabPreview(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResetAdminLabPreview operation middleware
+func (siw *ServerInterfaceWrapper) ResetAdminLabPreview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id LabAdminId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResetAdminLabPreview(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PublishAdminLab operation middleware
+func (siw *ServerInterfaceWrapper) PublishAdminLab(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id LabAdminId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PublishAdminLab(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAdminLabRevisions operation middleware
+func (siw *ServerInterfaceWrapper) ListAdminLabRevisions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id LabAdminId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAdminLabRevisions(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreAdminLabRevision operation middleware
+func (siw *ServerInterfaceWrapper) RestoreAdminLabRevision(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id LabAdminId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "version" -------------
+	var version LabAdminVersion
+
+	err = runtime.BindStyledParameterWithOptions("simple", "version", chi.URLParam(r, "version"), &version, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreAdminLabRevision(w, r, id, version)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // ActInLab operation middleware
 func (siw *ServerInterfaceWrapper) ActInLab(w http.ResponseWriter, r *http.Request) {
@@ -641,8 +1605,731 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/api/v1/lab-attempts/{id}/reset", wrapper.ResetLab)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/admin/content/labs", wrapper.ListAdminLabs)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/admin/content/labs", wrapper.CreateAdminLab)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/api/v1/admin/content/labs/order", wrapper.OrderAdminLabs)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/admin/content/labs/overview", wrapper.GetAdminLabsOverview)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/admin/content/labs/{id}", wrapper.GetAdminLab)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/api/v1/admin/content/labs/{id}/draft", wrapper.DiscardAdminLabDraft)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/api/v1/admin/content/labs/{id}/draft", wrapper.SaveAdminLabDraft)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/admin/content/labs/{id}/check", wrapper.CheckAdminLab)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/admin/content/labs/{id}/publish", wrapper.PublishAdminLab)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/api/v1/admin/content/labs/{id}/archive", wrapper.UnarchiveAdminLab)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/admin/content/labs/{id}/archive", wrapper.ArchiveAdminLab)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/admin/content/labs/{id}/revisions", wrapper.ListAdminLabRevisions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/admin/content/labs/{id}/revisions/{version}/restore", wrapper.RestoreAdminLabRevision)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/admin/content/labs/{id}/preview", wrapper.OpenAdminLabPreview)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/admin/content/labs/{id}/preview/actions", wrapper.ActInAdminLabPreview)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/admin/content/labs/{id}/preview/reset", wrapper.ResetAdminLabPreview)
+	})
 
 	return r
+}
+
+type ListAdminLabsRequestObject struct {
+}
+
+type ListAdminLabsResponseObject interface {
+	VisitListAdminLabsResponse(w http.ResponseWriter) error
+}
+
+type ListAdminLabs200JSONResponse LabAdminIndex
+
+func (response ListAdminLabs200JSONResponse) VisitListAdminLabsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminLabsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response ListAdminLabsdefaultApplicationProblemPlusJSONResponse) VisitListAdminLabsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAdminLabRequestObject struct {
+	Body *CreateAdminLabJSONRequestBody
+}
+
+type CreateAdminLabResponseObject interface {
+	VisitCreateAdminLabResponse(w http.ResponseWriter) error
+}
+
+type CreateAdminLab201JSONResponse LabAdminEnvelope
+
+func (response CreateAdminLab201JSONResponse) VisitCreateAdminLabResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAdminLabdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response CreateAdminLabdefaultApplicationProblemPlusJSONResponse) VisitCreateAdminLabResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OrderAdminLabsRequestObject struct {
+	Body *OrderAdminLabsJSONRequestBody
+}
+
+type OrderAdminLabsResponseObject interface {
+	VisitOrderAdminLabsResponse(w http.ResponseWriter) error
+}
+
+type OrderAdminLabs200JSONResponse LabAdminOrderEnvelope
+
+func (response OrderAdminLabs200JSONResponse) VisitOrderAdminLabsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OrderAdminLabsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response OrderAdminLabsdefaultApplicationProblemPlusJSONResponse) VisitOrderAdminLabsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminLabsOverviewRequestObject struct {
+	Params GetAdminLabsOverviewParams
+}
+
+type GetAdminLabsOverviewResponseObject interface {
+	VisitGetAdminLabsOverviewResponse(w http.ResponseWriter) error
+}
+
+type GetAdminLabsOverview200ResponseHeaders struct {
+	ContentDisposition *string
+}
+
+type GetAdminLabsOverview200JSONResponse struct {
+	Body    LabAdminOverviewEnvelope
+	Headers GetAdminLabsOverview200ResponseHeaders
+}
+
+func (response GetAdminLabsOverview200JSONResponse) VisitGetAdminLabsOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminLabsOverview200TextmarkdownResponse struct {
+	Body          io.Reader
+	Headers       GetAdminLabsOverview200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetAdminLabsOverview200TextmarkdownResponse) VisitGetAdminLabsOverviewResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/markdown")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetAdminLabsOverviewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response GetAdminLabsOverviewdefaultApplicationProblemPlusJSONResponse) VisitGetAdminLabsOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminLabRequestObject struct {
+	Id LabAdminId `json:"id"`
+}
+
+type GetAdminLabResponseObject interface {
+	VisitGetAdminLabResponse(w http.ResponseWriter) error
+}
+
+type GetAdminLab200JSONResponse LabAdminEnvelope
+
+func (response GetAdminLab200JSONResponse) VisitGetAdminLabResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminLabdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response GetAdminLabdefaultApplicationProblemPlusJSONResponse) VisitGetAdminLabResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnarchiveAdminLabRequestObject struct {
+	Id LabAdminId `json:"id"`
+}
+
+type UnarchiveAdminLabResponseObject interface {
+	VisitUnarchiveAdminLabResponse(w http.ResponseWriter) error
+}
+
+type UnarchiveAdminLab200JSONResponse LabAdminEnvelope
+
+func (response UnarchiveAdminLab200JSONResponse) VisitUnarchiveAdminLabResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnarchiveAdminLabdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response UnarchiveAdminLabdefaultApplicationProblemPlusJSONResponse) VisitUnarchiveAdminLabResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchiveAdminLabRequestObject struct {
+	Id LabAdminId `json:"id"`
+}
+
+type ArchiveAdminLabResponseObject interface {
+	VisitArchiveAdminLabResponse(w http.ResponseWriter) error
+}
+
+type ArchiveAdminLab200JSONResponse LabAdminEnvelope
+
+func (response ArchiveAdminLab200JSONResponse) VisitArchiveAdminLabResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchiveAdminLabdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response ArchiveAdminLabdefaultApplicationProblemPlusJSONResponse) VisitArchiveAdminLabResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckAdminLabRequestObject struct {
+	Id   LabAdminId `json:"id"`
+	Body *CheckAdminLabJSONRequestBody
+}
+
+type CheckAdminLabResponseObject interface {
+	VisitCheckAdminLabResponse(w http.ResponseWriter) error
+}
+
+type CheckAdminLab200JSONResponse LabAdminCheckEnvelope
+
+func (response CheckAdminLab200JSONResponse) VisitCheckAdminLabResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckAdminLabdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response CheckAdminLabdefaultApplicationProblemPlusJSONResponse) VisitCheckAdminLabResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscardAdminLabDraftRequestObject struct {
+	Id LabAdminId `json:"id"`
+}
+
+type DiscardAdminLabDraftResponseObject interface {
+	VisitDiscardAdminLabDraftResponse(w http.ResponseWriter) error
+}
+
+type DiscardAdminLabDraft200JSONResponse LabAdminEnvelope
+
+func (response DiscardAdminLabDraft200JSONResponse) VisitDiscardAdminLabDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscardAdminLabDraftdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response DiscardAdminLabDraftdefaultApplicationProblemPlusJSONResponse) VisitDiscardAdminLabDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveAdminLabDraftRequestObject struct {
+	Id   LabAdminId `json:"id"`
+	Body *SaveAdminLabDraftJSONRequestBody
+}
+
+type SaveAdminLabDraftResponseObject interface {
+	VisitSaveAdminLabDraftResponse(w http.ResponseWriter) error
+}
+
+type SaveAdminLabDraft200JSONResponse LabAdminEnvelope
+
+func (response SaveAdminLabDraft200JSONResponse) VisitSaveAdminLabDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveAdminLabDraftdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response SaveAdminLabDraftdefaultApplicationProblemPlusJSONResponse) VisitSaveAdminLabDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OpenAdminLabPreviewRequestObject struct {
+	Id LabAdminId `json:"id"`
+}
+
+type OpenAdminLabPreviewResponseObject interface {
+	VisitOpenAdminLabPreviewResponse(w http.ResponseWriter) error
+}
+
+type OpenAdminLabPreview200JSONResponse LabDetailEnvelope
+
+func (response OpenAdminLabPreview200JSONResponse) VisitOpenAdminLabPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OpenAdminLabPreviewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response OpenAdminLabPreviewdefaultApplicationProblemPlusJSONResponse) VisitOpenAdminLabPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActInAdminLabPreviewRequestObject struct {
+	Id   LabAdminId `json:"id"`
+	Body *ActInAdminLabPreviewJSONRequestBody
+}
+
+type ActInAdminLabPreviewResponseObject interface {
+	VisitActInAdminLabPreviewResponse(w http.ResponseWriter) error
+}
+
+type ActInAdminLabPreview200JSONResponse LabActionEnvelope
+
+func (response ActInAdminLabPreview200JSONResponse) VisitActInAdminLabPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActInAdminLabPreviewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response ActInAdminLabPreviewdefaultApplicationProblemPlusJSONResponse) VisitActInAdminLabPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetAdminLabPreviewRequestObject struct {
+	Id LabAdminId `json:"id"`
+}
+
+type ResetAdminLabPreviewResponseObject interface {
+	VisitResetAdminLabPreviewResponse(w http.ResponseWriter) error
+}
+
+type ResetAdminLabPreview200JSONResponse LabDetailEnvelope
+
+func (response ResetAdminLabPreview200JSONResponse) VisitResetAdminLabPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetAdminLabPreviewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response ResetAdminLabPreviewdefaultApplicationProblemPlusJSONResponse) VisitResetAdminLabPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PublishAdminLabRequestObject struct {
+	Id   LabAdminId `json:"id"`
+	Body *PublishAdminLabJSONRequestBody
+}
+
+type PublishAdminLabResponseObject interface {
+	VisitPublishAdminLabResponse(w http.ResponseWriter) error
+}
+
+type PublishAdminLab200JSONResponse LabAdminEnvelope
+
+func (response PublishAdminLab200JSONResponse) VisitPublishAdminLabResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PublishAdminLabdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response PublishAdminLabdefaultApplicationProblemPlusJSONResponse) VisitPublishAdminLabResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminLabRevisionsRequestObject struct {
+	Id LabAdminId `json:"id"`
+}
+
+type ListAdminLabRevisionsResponseObject interface {
+	VisitListAdminLabRevisionsResponse(w http.ResponseWriter) error
+}
+
+type ListAdminLabRevisions200JSONResponse LabAdminRevisionList
+
+func (response ListAdminLabRevisions200JSONResponse) VisitListAdminLabRevisionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminLabRevisionsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response ListAdminLabRevisionsdefaultApplicationProblemPlusJSONResponse) VisitListAdminLabRevisionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreAdminLabRevisionRequestObject struct {
+	Id      LabAdminId      `json:"id"`
+	Version LabAdminVersion `json:"version"`
+	Body    *RestoreAdminLabRevisionJSONRequestBody
+}
+
+type RestoreAdminLabRevisionResponseObject interface {
+	VisitRestoreAdminLabRevisionResponse(w http.ResponseWriter) error
+}
+
+type RestoreAdminLabRevision200JSONResponse LabAdminEnvelope
+
+func (response RestoreAdminLabRevision200JSONResponse) VisitRestoreAdminLabRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreAdminLabRevisiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response RestoreAdminLabRevisiondefaultApplicationProblemPlusJSONResponse) VisitRestoreAdminLabRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type ActInLabRequestObject struct {
@@ -908,6 +2595,54 @@ func (response StartLabdefaultApplicationProblemPlusJSONResponse) VisitStartLabR
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// ListAdminLabs Every lab, archived too, in learners' order
+	// (GET /api/v1/admin/content/labs)
+	ListAdminLabs(ctx context.Context, request ListAdminLabsRequestObject) (ListAdminLabsResponseObject, error)
+	// CreateAdminLab Create a lab as a draft built from the engine's starter
+	// (POST /api/v1/admin/content/labs)
+	CreateAdminLab(ctx context.Context, request CreateAdminLabRequestObject) (CreateAdminLabResponseObject, error)
+	// OrderAdminLabs Set the order learners see
+	// (PUT /api/v1/admin/content/labs/order)
+	OrderAdminLabs(ctx context.Context, request OrderAdminLabsRequestObject) (OrderAdminLabsResponseObject, error)
+	// GetAdminLabsOverview What a chatbot needs before it writes a lab
+	// (GET /api/v1/admin/content/labs/overview)
+	GetAdminLabsOverview(ctx context.Context, request GetAdminLabsOverviewRequestObject) (GetAdminLabsOverviewResponseObject, error)
+	// GetAdminLab One lab: the working copy, its lock version and what publishing would do to learners
+	// (GET /api/v1/admin/content/labs/{id})
+	GetAdminLab(ctx context.Context, request GetAdminLabRequestObject) (GetAdminLabResponseObject, error)
+	// UnarchiveAdminLab Offer the lab again
+	// (DELETE /api/v1/admin/content/labs/{id}/archive)
+	UnarchiveAdminLab(ctx context.Context, request UnarchiveAdminLabRequestObject) (UnarchiveAdminLabResponseObject, error)
+	// ArchiveAdminLab Hide the lab from learners; attempts are kept
+	// (POST /api/v1/admin/content/labs/{id}/archive)
+	ArchiveAdminLab(ctx context.Context, request ArchiveAdminLabRequestObject) (ArchiveAdminLabResponseObject, error)
+	// CheckAdminLab Errors and warnings without saving; every solution and decoy is replayed
+	// (POST /api/v1/admin/content/labs/{id}/check)
+	CheckAdminLab(ctx context.Context, request CheckAdminLabRequestObject) (CheckAdminLabResponseObject, error)
+	// DiscardAdminLabDraft Discard unpublished changes
+	// (DELETE /api/v1/admin/content/labs/{id}/draft)
+	DiscardAdminLabDraft(ctx context.Context, request DiscardAdminLabDraftRequestObject) (DiscardAdminLabDraftResponseObject, error)
+	// SaveAdminLabDraft Save the whole working copy as the draft
+	// (PUT /api/v1/admin/content/labs/{id}/draft)
+	SaveAdminLabDraft(ctx context.Context, request SaveAdminLabDraftRequestObject) (SaveAdminLabDraftResponseObject, error)
+	// OpenAdminLabPreview Open (or continue) the preview: what GET /labs/{slug} returns, for the working copy
+	// (POST /api/v1/admin/content/labs/{id}/preview)
+	OpenAdminLabPreview(ctx context.Context, request OpenAdminLabPreviewRequestObject) (OpenAdminLabPreviewResponseObject, error)
+	// ActInAdminLabPreview Run one action in the preview
+	// (POST /api/v1/admin/content/labs/{id}/preview/actions)
+	ActInAdminLabPreview(ctx context.Context, request ActInAdminLabPreviewRequestObject) (ActInAdminLabPreviewResponseObject, error)
+	// ResetAdminLabPreview Start the preview over
+	// (POST /api/v1/admin/content/labs/{id}/preview/reset)
+	ResetAdminLabPreview(ctx context.Context, request ResetAdminLabPreviewRequestObject) (ResetAdminLabPreviewResponseObject, error)
+	// PublishAdminLab Publish the draft
+	// (POST /api/v1/admin/content/labs/{id}/publish)
+	PublishAdminLab(ctx context.Context, request PublishAdminLabRequestObject) (PublishAdminLabResponseObject, error)
+	// ListAdminLabRevisions Published versions, newest first
+	// (GET /api/v1/admin/content/labs/{id}/revisions)
+	ListAdminLabRevisions(ctx context.Context, request ListAdminLabRevisionsRequestObject) (ListAdminLabRevisionsResponseObject, error)
+	// RestoreAdminLabRevision Put an earlier version into the draft
+	// (POST /api/v1/admin/content/labs/{id}/revisions/{version}/restore)
+	RestoreAdminLabRevision(ctx context.Context, request RestoreAdminLabRevisionRequestObject) (RestoreAdminLabRevisionResponseObject, error)
 	// ActInLab Run one action on the server engine
 	// (POST /api/v1/lab-attempts/{id}/actions)
 	ActInLab(ctx context.Context, request ActInLabRequestObject) (ActInLabResponseObject, error)
@@ -968,6 +2703,472 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// ListAdminLabs operation middleware
+func (sh *strictHandler) ListAdminLabs(w http.ResponseWriter, r *http.Request) {
+	var request ListAdminLabsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAdminLabs(ctx, request.(ListAdminLabsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAdminLabs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAdminLabsResponseObject); ok {
+		if err := validResponse.VisitListAdminLabsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAdminLab operation middleware
+func (sh *strictHandler) CreateAdminLab(w http.ResponseWriter, r *http.Request) {
+	var request CreateAdminLabRequestObject
+
+	var body CreateAdminLabJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateAdminLab(ctx, request.(CreateAdminLabRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAdminLab")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateAdminLabResponseObject); ok {
+		if err := validResponse.VisitCreateAdminLabResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// OrderAdminLabs operation middleware
+func (sh *strictHandler) OrderAdminLabs(w http.ResponseWriter, r *http.Request) {
+	var request OrderAdminLabsRequestObject
+
+	var body OrderAdminLabsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.OrderAdminLabs(ctx, request.(OrderAdminLabsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "OrderAdminLabs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(OrderAdminLabsResponseObject); ok {
+		if err := validResponse.VisitOrderAdminLabsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAdminLabsOverview operation middleware
+func (sh *strictHandler) GetAdminLabsOverview(w http.ResponseWriter, r *http.Request, params GetAdminLabsOverviewParams) {
+	var request GetAdminLabsOverviewRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAdminLabsOverview(ctx, request.(GetAdminLabsOverviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAdminLabsOverview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAdminLabsOverviewResponseObject); ok {
+		if err := validResponse.VisitGetAdminLabsOverviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAdminLab operation middleware
+func (sh *strictHandler) GetAdminLab(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	var request GetAdminLabRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAdminLab(ctx, request.(GetAdminLabRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAdminLab")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAdminLabResponseObject); ok {
+		if err := validResponse.VisitGetAdminLabResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UnarchiveAdminLab operation middleware
+func (sh *strictHandler) UnarchiveAdminLab(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	var request UnarchiveAdminLabRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UnarchiveAdminLab(ctx, request.(UnarchiveAdminLabRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UnarchiveAdminLab")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UnarchiveAdminLabResponseObject); ok {
+		if err := validResponse.VisitUnarchiveAdminLabResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ArchiveAdminLab operation middleware
+func (sh *strictHandler) ArchiveAdminLab(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	var request ArchiveAdminLabRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ArchiveAdminLab(ctx, request.(ArchiveAdminLabRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ArchiveAdminLab")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ArchiveAdminLabResponseObject); ok {
+		if err := validResponse.VisitArchiveAdminLabResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckAdminLab operation middleware
+func (sh *strictHandler) CheckAdminLab(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	var request CheckAdminLabRequestObject
+
+	request.Id = id
+
+	var body CheckAdminLabJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckAdminLab(ctx, request.(CheckAdminLabRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckAdminLab")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckAdminLabResponseObject); ok {
+		if err := validResponse.VisitCheckAdminLabResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DiscardAdminLabDraft operation middleware
+func (sh *strictHandler) DiscardAdminLabDraft(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	var request DiscardAdminLabDraftRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DiscardAdminLabDraft(ctx, request.(DiscardAdminLabDraftRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DiscardAdminLabDraft")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DiscardAdminLabDraftResponseObject); ok {
+		if err := validResponse.VisitDiscardAdminLabDraftResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SaveAdminLabDraft operation middleware
+func (sh *strictHandler) SaveAdminLabDraft(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	var request SaveAdminLabDraftRequestObject
+
+	request.Id = id
+
+	var body SaveAdminLabDraftJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SaveAdminLabDraft(ctx, request.(SaveAdminLabDraftRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SaveAdminLabDraft")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SaveAdminLabDraftResponseObject); ok {
+		if err := validResponse.VisitSaveAdminLabDraftResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// OpenAdminLabPreview operation middleware
+func (sh *strictHandler) OpenAdminLabPreview(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	var request OpenAdminLabPreviewRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.OpenAdminLabPreview(ctx, request.(OpenAdminLabPreviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "OpenAdminLabPreview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(OpenAdminLabPreviewResponseObject); ok {
+		if err := validResponse.VisitOpenAdminLabPreviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ActInAdminLabPreview operation middleware
+func (sh *strictHandler) ActInAdminLabPreview(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	var request ActInAdminLabPreviewRequestObject
+
+	request.Id = id
+
+	var body ActInAdminLabPreviewJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ActInAdminLabPreview(ctx, request.(ActInAdminLabPreviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ActInAdminLabPreview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ActInAdminLabPreviewResponseObject); ok {
+		if err := validResponse.VisitActInAdminLabPreviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResetAdminLabPreview operation middleware
+func (sh *strictHandler) ResetAdminLabPreview(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	var request ResetAdminLabPreviewRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ResetAdminLabPreview(ctx, request.(ResetAdminLabPreviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResetAdminLabPreview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResetAdminLabPreviewResponseObject); ok {
+		if err := validResponse.VisitResetAdminLabPreviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PublishAdminLab operation middleware
+func (sh *strictHandler) PublishAdminLab(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	var request PublishAdminLabRequestObject
+
+	request.Id = id
+
+	var body PublishAdminLabJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PublishAdminLab(ctx, request.(PublishAdminLabRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PublishAdminLab")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PublishAdminLabResponseObject); ok {
+		if err := validResponse.VisitPublishAdminLabResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAdminLabRevisions operation middleware
+func (sh *strictHandler) ListAdminLabRevisions(w http.ResponseWriter, r *http.Request, id LabAdminId) {
+	var request ListAdminLabRevisionsRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAdminLabRevisions(ctx, request.(ListAdminLabRevisionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAdminLabRevisions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAdminLabRevisionsResponseObject); ok {
+		if err := validResponse.VisitListAdminLabRevisionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreAdminLabRevision operation middleware
+func (sh *strictHandler) RestoreAdminLabRevision(w http.ResponseWriter, r *http.Request, id LabAdminId, version LabAdminVersion) {
+	var request RestoreAdminLabRevisionRequestObject
+
+	request.Id = id
+	request.Version = version
+
+	var body RestoreAdminLabRevisionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RestoreAdminLabRevision(ctx, request.(RestoreAdminLabRevisionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreAdminLabRevision")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreAdminLabRevisionResponseObject); ok {
+		if err := validResponse.VisitRestoreAdminLabRevisionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // ActInLab operation middleware

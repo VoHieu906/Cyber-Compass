@@ -499,3 +499,13 @@ func timePtr(t sql.NullTime) *time.Time {
 	}
 	return &t.Time
 }
+
+// ActiveAdminID finds the active admin with this email: the actor of a command-line action. Anyone
+// else (unknown, learner, suspended) is a 403, so the command never acts as a user who could not.
+func (s *Service) ActiveAdminID(ctx context.Context, email string) (uint64, error) {
+	u, err := s.q.UserByEmail(ctx, strings.ToLower(strings.TrimSpace(email)))
+	if errors.Is(err, sql.ErrNoRows) || err == nil && (u.Role != "admin" || u.SuspendedAt.Valid) {
+		return 0, httpx.ErrForbidden
+	}
+	return u.ID, err
+}

@@ -69,3 +69,62 @@ func (r *Registry) Infos() ([]Info, error) {
 	}
 	return out, nil
 }
+
+// Example is the first valid fixture of a block type (a complete payload), or nil.
+func (r *Registry) Example(key string) any {
+	raw, err := contracts.FS.ReadFile("blocks/fixtures/" + key + ".valid.json")
+	if err != nil {
+		return nil
+	}
+	var list []any
+	if json.Unmarshal(raw, &list) != nil || len(list) == 0 {
+		return nil
+	}
+	return list[0]
+}
+
+// StatesFacts reports whether a payload of this type states facts that need sources (D69): the
+// schema's `x-factual` is true, false, or a condition on one payload property. A type without it
+// counts as factual.
+func (r *Registry) StatesFacts(key string, payload any) bool {
+	rule := r.factual(key)
+	switch f := rule.(type) {
+	case bool:
+		return f
+	case map[string]any:
+		prop, _ := f["property"].(string)
+		list, _ := f["in"].([]any)
+		p, _ := payload.(map[string]any)
+		v, _ := p[prop].(string)
+		for _, x := range list {
+			if x == v {
+				return true
+			}
+		}
+		return false
+	}
+	return true
+}
+
+// FactualNote is the schema's note for the payload's value of the conditional property, or "".
+func (r *Registry) FactualNote(key string, payload any) string {
+	f, _ := r.factual(key).(map[string]any)
+	prop, _ := f["property"].(string)
+	notes, _ := f["notes"].(map[string]any)
+	p, _ := payload.(map[string]any)
+	v, _ := p[prop].(string)
+	n, _ := notes[v].(string)
+	return n
+}
+
+func (r *Registry) factual(key string) any {
+	raw, err := contracts.FS.ReadFile("blocks/schemas/" + key + ".json")
+	if err != nil {
+		return nil
+	}
+	var schema map[string]any
+	if json.Unmarshal(raw, &schema) != nil {
+		return nil
+	}
+	return schema["x-factual"]
+}

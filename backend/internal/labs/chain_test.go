@@ -58,8 +58,11 @@ func TestAnIncidentWhoseShortestWayToFinishPassesTheChoiceCapIsRefused(t *testin
 	}
 	over := longIncident(21, 2) // 63 choices
 	report := v.Check(over, false)
-	msgs := strings.Join(report.Errors["scenario.nodes"], " ")
-	if report.OK() || !strings.Contains(msgs, "takes 63 choices") || !strings.Contains(msgs, "at most 60") {
+	var msgs string
+	for _, p := range report.Errors["scenario.nodes"] {
+		msgs += p.Message + " "
+	}
+	if report.OK() || !strings.Contains(msgs, "found 63 choices") || !strings.Contains(msgs, "at most 60") {
 		t.Fatalf("63 choices must be refused with its length: %v", report.Messages())
 	}
 	if under := longIncident(10, 2); !v.Check(under, false).OK() {

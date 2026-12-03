@@ -26,6 +26,41 @@
           "$ref": "#/components/schemas/Id"
         }
       },
+      "ContentPackageSections": {
+        "description": "Keys or uuids of the only sections to export, comma separated.",
+        "in": "query",
+        "name": "sections",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "ContentTransferPart": {
+        "in": "path",
+        "name": "part",
+        "required": true,
+        "schema": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "LabAdminId": {
+        "in": "path",
+        "name": "id",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/Id"
+        }
+      },
+      "LabAdminVersion": {
+        "in": "path",
+        "name": "version",
+        "required": true,
+        "schema": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
       "LabAttemptId": {
         "in": "path",
         "name": "id",
@@ -1760,6 +1795,199 @@
         ],
         "type": "object"
       },
+      "ContentPackageDocument": {
+        "additionalProperties": false,
+        "properties": {
+          "breaking": {
+            "description": "A lab package only; publishing the draft would restart attempts in progress (D75).",
+            "type": "boolean"
+          },
+          "changes": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "change": {
+                  "enum": [
+                    "added",
+                    "replaced",
+                    "removed",
+                    "kept"
+                  ],
+                  "type": "string"
+                },
+                "heading": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "type": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "uuid": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "change",
+                "key",
+                "uuid",
+                "type",
+                "heading"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "chapter": {
+            "additionalProperties": false,
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ],
+            "type": "object"
+          },
+          "fields": {
+            "description": "A lab package only the fields it adds or changes, by name (never their values).",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "change": {
+                  "enum": [
+                    "added",
+                    "changed"
+                  ],
+                  "type": "string"
+                },
+                "field": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "field",
+                "change"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "fingerprint": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "is_new": {
+            "type": "boolean"
+          },
+          "lock_version": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "lesson",
+              "post",
+              "lab"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "slug",
+          "title",
+          "id",
+          "is_new",
+          "chapter",
+          "lock_version",
+          "fingerprint",
+          "changes"
+        ],
+        "type": "object"
+      },
+      "ContentPackageReport": {
+        "additionalProperties": false,
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/ContentPackageDocument"
+            },
+            "type": "array"
+          },
+          "generator": {
+            "nullable": true,
+            "type": "string"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "nullable": true,
+            "type": "string"
+          },
+          "more_issues": {
+            "type": "integer"
+          },
+          "valid": {
+            "type": "boolean"
+          },
+          "warnings": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path",
+                "code",
+                "message"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "generator",
+          "valid",
+          "issues",
+          "more_issues",
+          "warnings",
+          "documents"
+        ],
+        "type": "object"
+      },
       "ContentPost": {
         "additionalProperties": false,
         "properties": {
@@ -2105,6 +2333,184 @@
           "archived"
         ],
         "type": "string"
+      },
+      "ContentTransfer": {
+        "additionalProperties": false,
+        "properties": {
+          "direction": {
+            "enum": [
+              "import",
+              "export"
+            ],
+            "type": "string"
+          },
+          "error": {
+            "nullable": true,
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "file_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "report": {
+            "additionalProperties": true,
+            "description": "An import's package report (ContentPackageReport), or an export's {kind, documents, images}.",
+            "nullable": true,
+            "type": "object"
+          },
+          "size_bytes": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "uploading",
+              "validating",
+              "ready",
+              "applying",
+              "applied",
+              "exporting",
+              "failed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "direction",
+          "status",
+          "file_name",
+          "size_bytes",
+          "report",
+          "error",
+          "expires_at"
+        ],
+        "type": "object"
+      },
+      "ContentTransferEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ContentTransfer"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContentTransferLinkEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "url"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContentTransferPartSent": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "part": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "part"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContentTransferStarted": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContentTransfer"
+              },
+              {
+                "properties": {
+                  "upload": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "mode": {
+                        "enum": [
+                          "s3",
+                          "chunked"
+                        ],
+                        "type": "string"
+                      },
+                      "part_bytes": {
+                        "type": "integer"
+                      },
+                      "parts": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "number": {
+                              "type": "integer"
+                            },
+                            "url": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "number",
+                            "url"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "mode",
+                      "part_bytes",
+                      "parts"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "upload"
+                ],
+                "type": "object"
+              }
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
       },
       "CountEnvelope": {
         "additionalProperties": false,
@@ -2783,6 +3189,604 @@
           "path",
           "code",
           "message"
+        ],
+        "type": "object"
+      },
+      "LabActionEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ActionResult"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "LabAdmin": {
+        "additionalProperties": false,
+        "properties": {
+          "definition": {
+            "additionalProperties": true,
+            "description": "The working copy: title, summary, briefing, domain (slug), lesson (slug or null), engine, difficulty, estimated_minutes, scenario and solutions ({solutions, decoys}).\n",
+            "type": "object"
+          },
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/DomainRef"
+            },
+            "type": "array"
+          },
+          "has_draft": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "impact": {
+            "$ref": "#/components/schemas/LabAdminImpact"
+          },
+          "is_archived": {
+            "type": "boolean"
+          },
+          "lock_version": {
+            "description": "The draft's; 0 without a draft.",
+            "type": "integer"
+          },
+          "owned": {
+            "type": "boolean"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "scenario_version": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "published"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "status",
+          "is_archived",
+          "position",
+          "has_draft",
+          "owned",
+          "lock_version",
+          "scenario_version",
+          "definition",
+          "impact",
+          "domains"
+        ],
+        "type": "object"
+      },
+      "LabAdminCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "valid",
+          "errors",
+          "warnings"
+        ],
+        "type": "object"
+      },
+      "LabAdminCheckBody": {
+        "additionalProperties": true,
+        "description": "A definition to check; empty means the working copy.",
+        "type": "object"
+      },
+      "LabAdminCheckEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/LabAdminCheck"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "LabAdminCreateBody": {
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "engine": {
+            "enum": [
+              "linux-shell",
+              "firewall-rules",
+              "http-inspector",
+              "evidence-review",
+              "incident-response"
+            ],
+            "type": "string"
+          },
+          "slug": {
+            "maxLength": 120,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "engine",
+          "title",
+          "domain"
+        ],
+        "type": "object"
+      },
+      "LabAdminDraftBody": {
+        "additionalProperties": true,
+        "description": "The definition with the lock version it was loaded at. Every field but `lock_version` is checked by the lab rules (ARCHITECTURE §7.2).",
+        "properties": {
+          "lock_version": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lock_version"
+        ],
+        "type": "object"
+      },
+      "LabAdminEngine": {
+        "additionalProperties": false,
+        "properties": {
+          "checkpoint_kinds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "checkpoint_kinds"
+        ],
+        "type": "object"
+      },
+      "LabAdminEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/LabAdmin"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "LabAdminImpact": {
+        "additionalProperties": false,
+        "properties": {
+          "breaking": {
+            "description": "Publishing the working copy would restart attempts (D75).",
+            "type": "boolean"
+          },
+          "completed": {
+            "type": "integer"
+          },
+          "in_progress": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "breaking",
+          "in_progress",
+          "completed"
+        ],
+        "type": "object"
+      },
+      "LabAdminIndex": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/LabAdminRow"
+            },
+            "type": "array"
+          },
+          "meta": {
+            "additionalProperties": false,
+            "properties": {
+              "domains": {
+                "items": {
+                  "$ref": "#/components/schemas/DomainRef"
+                },
+                "type": "array"
+              },
+              "engines": {
+                "items": {
+                  "$ref": "#/components/schemas/LabAdminEngine"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "domains",
+              "engines"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "LabAdminOrderBody": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "items": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
+      "LabAdminOrderEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "ids": {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "ids"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "LabAdminOverview": {
+        "additionalProperties": false,
+        "properties": {
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/DomainRef"
+            },
+            "type": "array"
+          },
+          "engines": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "checkpoint_kinds": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "description",
+                "checkpoint_kinds"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "labs": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "difficulty": {
+                  "type": "integer"
+                },
+                "domain": {
+                  "type": "string"
+                },
+                "engine": {
+                  "type": "string"
+                },
+                "lesson": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "draft",
+                    "published",
+                    "archived"
+                  ],
+                  "type": "string"
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slug",
+                "title",
+                "engine",
+                "domain",
+                "lesson",
+                "difficulty",
+                "summary",
+                "status"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "lessons": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "course": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slug",
+                "title",
+                "course"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "labs",
+          "engines",
+          "domains",
+          "lessons"
+        ],
+        "type": "object"
+      },
+      "LabAdminOverviewEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/LabAdminOverview"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "LabAdminPreviewActionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "version": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "action"
+        ],
+        "type": "object"
+      },
+      "LabAdminPublishBody": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm_restart": {
+            "type": "boolean"
+          },
+          "lock_version": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "note": {
+            "maxLength": 300,
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "lock_version"
+        ],
+        "type": "object"
+      },
+      "LabAdminRestoreBody": {
+        "additionalProperties": false,
+        "properties": {
+          "lock_version": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "LabAdminRevision": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "created_by": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "note",
+          "created_by",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "LabAdminRevisionList": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/LabAdminRevision"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "LabAdminRow": {
+        "additionalProperties": false,
+        "properties": {
+          "completed": {
+            "type": "integer"
+          },
+          "difficulty": {
+            "type": "integer"
+          },
+          "domain": {
+            "$ref": "#/components/schemas/DomainRef"
+          },
+          "engine": {
+            "enum": [
+              "linux-shell",
+              "firewall-rules",
+              "http-inspector",
+              "evidence-review",
+              "incident-response"
+            ],
+            "type": "string"
+          },
+          "has_draft": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "is_archived": {
+            "type": "boolean"
+          },
+          "owned": {
+            "description": "The database owns the lab (D73).",
+            "type": "boolean"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "started": {
+            "description": "Learners with at least one action.",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "published"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "engine",
+          "status",
+          "is_archived",
+          "difficulty",
+          "domain",
+          "has_draft",
+          "owned",
+          "started",
+          "completed"
         ],
         "type": "object"
       },
@@ -5945,6 +6949,808 @@
         "x-rate-limit": "admin"
       }
     },
+    "/api/v1/admin/content/courses/{id}/overview": {
+      "get": {
+        "description": "Markdown (an attachment) by default, JSON with `?format=json`. It holds each lesson's working copy with section keys, uuids, gists and the lesson's fingerprint, never an answer key. Audited as `course.overview_exported`.\n",
+        "operationId": "getContentCourseOverview",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "enum": [
+                "markdown",
+                "json"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": true,
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              },
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The overview.",
+            "headers": {
+              "Content-Disposition": {
+                "required": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "What a chatbot reads before it writes for a course",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/labs": {
+      "get": {
+        "description": "Every lab with its status, whether it has a draft, whether the database owns it (D73) and how many learners started and finished it. `meta` lists the domains and the engines (with their checkpoint kinds) a new lab can use.\n",
+        "operationId": "listAdminLabs",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabAdminIndex"
+                }
+              }
+            },
+            "description": "The labs."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Every lab, archived too, in learners' order",
+        "tags": [
+          "labs-admin"
+        ],
+        "x-rate-limit": "admin"
+      },
+      "post": {
+        "description": "422 `slug_taken` on `slug`, `unknown_domain` on `domain`. Audited as `lab.created`.\n",
+        "operationId": "createAdminLab",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabAdminCreateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabAdminEnvelope"
+                }
+              }
+            },
+            "description": "The new lab."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Create a lab as a draft built from the engine's starter",
+        "tags": [
+          "labs-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/labs/guide": {
+      "get": {
+        "operationId": "getContentLabGuide",
+        "responses": {
+          "200": {
+            "content": {
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "LAB_AUTHORING_GUIDE.md as an attachment.",
+            "headers": {
+              "Content-Disposition": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "The AI authoring guide for labs, as shipped with this release",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/labs/order": {
+      "put": {
+        "description": "The list must hold every lab id (archived too) exactly once: 422 `set_mismatch` on `ids`. The same order writes nothing. Audited as `labs.reordered`.\n",
+        "operationId": "orderAdminLabs",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabAdminOrderBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabAdminOrderEnvelope"
+                }
+              }
+            },
+            "description": "The order now in force."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Set the order learners see",
+        "tags": [
+          "labs-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/labs/overview": {
+      "get": {
+        "description": "The labs that exist (slug, title, engine, domain, lesson, difficulty, status, summary), the engines with their checkpoint kinds, the domains and the lesson slugs a lab may link to. Markdown by default, JSON with `?format=json`. Never a scenario, solution, decoy or briefing.\n",
+        "operationId": "getAdminLabsOverview",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "enum": [
+                "markdown",
+                "json"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabAdminOverviewEnvelope"
+                }
+              },
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The overview.",
+            "headers": {
+              "Content-Disposition": {
+                "required": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "What a chatbot needs before it writes a lab",
+        "tags": [
+          "labs-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/labs/{id}": {
+      "get": {
+        "description": "`definition` is the draft's snapshot when there is a draft, else the live lab. `lock_version` is 0 without a draft.\n",
+        "operationId": "getAdminLab",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LabAdminId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabAdminEnvelope"
+                }
+              }
+            },
+            "description": "The lab."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "One lab: the working copy, its lock version and what publishing would do to learners",
+        "tags": [
+          "labs-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/labs/{id}/archive": {
+      "delete": {
+        "description": "Not archived is a no-op. Audited as `lab.unarchived`.\n",
+        "operationId": "unarchiveAdminLab",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LabAdminId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabAdminEnvelope"
+                }
+              }
+            },
+            "description": "The lab."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Offer the lab again",
+        "tags": [
+          "labs-admin"
+        ],
+        "x-rate-limit": "admin"
+      },
+      "post": {
+        "description": "Already archived is a no-op. Audited as `lab.archived`.\n",
+        "operationId": "archiveAdminLab",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LabAdminId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabAdminEnvelope"
+                }
+              }
+            },
+            "description": "The lab."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Hide the lab from learners; attempts are kept",
+        "tags": [
+          "labs-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/labs/{id}/check": {
+      "post": {
+        "description": "Body: optional definition fields (otherwise the working copy is checked). Always 200: the problems are in the answer.\n",
+        "operationId": "checkAdminLab",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LabAdminId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabAdminCheckBody"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabAdminCheckEnvelope"
+                }
+              }
+            },
+            "description": "The report."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Errors and warnings without saving; every solution and decoy is replayed",
+        "tags": [
+          "labs-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/labs/{id}/draft": {
+      "delete": {
+        "description": "422 `never_published` on `lab` for a lab that was never published; nothing to discard is a no-op. Audited as `lab.draft_discarded`.\n",
+        "operationId": "discardAdminLabDraft",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LabAdminId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabAdminEnvelope"
+                }
+              }
+            },
+            "description": "The lab after the change."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Discard unpublished changes",
+        "tags": [
+          "labs-admin"
+        ],
+        "x-rate-limit": "admin"
+      },
+      "put": {
+        "description": "The definition's fields plus the `lock_version` the editor loaded. 409 `conflict` for a stale lock; 422 keyed by body path (`scenario.checkpoints.0.path`). Sets the lab's owner (D73). Not audited.\n",
+        "operationId": "saveAdminLabDraft",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LabAdminId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabAdminDraftBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabAdminEnvelope"
+                }
+              }
+            },
+            "description": "The lab after the save."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Save the whole working copy as the draft",
+        "tags": [
+          "labs-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/labs/{id}/package": {
+      "get": {
+        "description": "It holds the scenario and the solutions: answers. Audited as `lab.package_exported`.\n",
+        "operationId": "exportContentLabPackage",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The transfer.",
+            "headers": {
+              "Content-Disposition": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "A lab's working copy as a lab package (.ccpkg.json attachment)",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/labs/{id}/preview": {
+      "post": {
+        "description": "The attempt's `id` is 0. Nothing is written and no event is raised (D79).\n",
+        "operationId": "openAdminLabPreview",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LabAdminId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabDetailEnvelope"
+                }
+              }
+            },
+            "description": "The working copy as a learner sees it."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Open (or continue) the preview: what GET /labs/{slug} returns, for the working copy",
+        "tags": [
+          "labs-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/labs/{id}/preview/actions": {
+      "post": {
+        "description": "`version` is the preview's version: 409 `lab_changed` when it is stale or the working copy changed. 422 `action_rejected` as for learners.\n",
+        "operationId": "actInAdminLabPreview",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LabAdminId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabAdminPreviewActionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabActionEnvelope"
+                }
+              }
+            },
+            "description": "The action's output and the preview after it."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Run one action in the preview",
+        "tags": [
+          "labs-admin"
+        ],
+        "x-rate-limit": "lab-actions"
+      }
+    },
+    "/api/v1/admin/content/labs/{id}/preview/reset": {
+      "post": {
+        "operationId": "resetAdminLabPreview",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LabAdminId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabDetailEnvelope"
+                }
+              }
+            },
+            "description": "The working copy with a fresh state."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Start the preview over",
+        "tags": [
+          "labs-admin"
+        ],
+        "x-rate-limit": "lab-actions"
+      }
+    },
+    "/api/v1/admin/content/labs/{id}/publish": {
+      "post": {
+        "description": "Replays every solution first. 409 `conflict` for a stale lock. 422 `no_changes` when there is no draft. A breaking change (the engine or scenario changed, D75) with attempts needs `confirm_restart`: 422 `confirm_restart` with `params.in_progress` and `params.completed`. Audited as `lab.published`.\n",
+        "operationId": "publishAdminLab",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LabAdminId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabAdminPublishBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabAdminEnvelope"
+                }
+              }
+            },
+            "description": "The lab after publishing."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Publish the draft",
+        "tags": [
+          "labs-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/labs/{id}/revisions": {
+      "get": {
+        "operationId": "listAdminLabRevisions",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LabAdminId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabAdminRevisionList"
+                }
+              }
+            },
+            "description": "The revisions."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Published versions, newest first",
+        "tags": [
+          "labs-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/labs/{id}/revisions/{version}/restore": {
+      "post": {
+        "description": "Nothing goes live until it is published. `lock_version` is optional and checked when sent. Audited as `lab.revision_restored`.\n",
+        "operationId": "restoreAdminLabRevision",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LabAdminId"
+          },
+          {
+            "$ref": "#/components/parameters/LabAdminVersion"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabAdminRestoreBody"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabAdminEnvelope"
+                }
+              }
+            },
+            "description": "The lab with the restored draft."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Put an earlier version into the draft",
+        "tags": [
+          "labs-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
     "/api/v1/admin/content/lessons": {
       "get": {
         "description": "Search the title and slug (`q`), filter by course, chapter, status and whether a draft exists, sort by last change (default), course order or title. A row shows the draft's title when a draft exists. 20 a page by default.\n",
@@ -6287,6 +8093,54 @@
         "x-rate-limit": "admin"
       }
     },
+    "/api/v1/admin/content/lessons/{id}/package": {
+      "get": {
+        "description": "`sections` (keys or uuids, comma separated) exports only those sections as `replace` operations; a name that matches nothing is 422 `unknown_section`. Audited as `lesson.package_exported`.\n",
+        "operationId": "exportContentLessonPackage",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          },
+          {
+            "$ref": "#/components/parameters/ContentPackageSections"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The package.",
+            "headers": {
+              "Content-Disposition": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "A lesson's working copy as a .ccpkg.json attachment",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
     "/api/v1/admin/content/lessons/{id}/publish": {
       "post": {
         "description": "Re-validates, needs a summary and at least one section, writes revision n+1 and drops the draft. Republishes an archived lesson. 409 `conflict` for a stale lock, 409 `section_referenced` when an exercise question teaches a removed section. Audited as `lesson.published`.\n",
@@ -6551,6 +8405,103 @@
           "content-admin"
         ],
         "x-rate-limit": "uploads"
+      }
+    },
+    "/api/v1/admin/content/packages/check": {
+      "post": {
+        "description": "`json` is the text of a `.ccpkg.json`, at most 2 MB (larger is 422 `max_size` on `json`: upload it as a file). The answer is always 200 with the report: every problem of the package is an issue with its package path, a stable code and a message that says what was expected and what was found (ARCHITECTURE §6.9); `params` carries `expected`, `found` and sometimes `example`. At most 100 issues, `more_issues` counts the rest. Nothing is written.\n",
+        "operationId": "checkContentPackage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "json": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "json"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ContentPackageReport"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The report."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Check a pasted content package without storing anything",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/packages/guide": {
+      "get": {
+        "operationId": "getContentPackageGuide",
+        "responses": {
+          "200": {
+            "content": {
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "AI_AUTHORING_GUIDE.md as an attachment.",
+            "headers": {
+              "Content-Disposition": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "The AI authoring guide for lessons and posts, as shipped with this release",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
       }
     },
     "/api/v1/admin/content/posts": {
@@ -6870,6 +8821,54 @@
         "x-rate-limit": "admin"
       }
     },
+    "/api/v1/admin/content/posts/{id}/package": {
+      "get": {
+        "description": "As for a lesson. Audited as `post.package_exported`.",
+        "operationId": "exportContentPostPackage",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          },
+          {
+            "$ref": "#/components/parameters/ContentPackageSections"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The package.",
+            "headers": {
+              "Content-Disposition": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "A post's working copy as a .ccpkg.json attachment",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
     "/api/v1/admin/content/posts/{id}/publish": {
       "post": {
         "description": "Re-validates, needs a summary and at least one section, writes revision n+1 and drops the draft. Republishes an archived post. 409 `conflict` for a stale lock. Audited as `post.published`.\n",
@@ -7075,6 +9074,460 @@
           }
         ],
         "summary": "Show an archived post again",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/transfers": {
+      "post": {
+        "description": "An admin starts a transfer for one file; the answer says how to send its parts (ARCHITECTURE §6.10). On S3 the browser PUTs each part to its presigned `url` and keeps the `ETag` response header; locally each part goes to `PUT .../parts/{n}`. `file_name` ends in `.json` or `.zip`; `size` is at most 250 MB (a `.json` file at most 10 MB).\n",
+        "operationId": "startContentTransfer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "file_name": {
+                    "type": "string"
+                  },
+                  "size": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "file_name",
+                  "size"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentTransferStarted"
+                }
+              }
+            },
+            "description": "The transfer and how to upload it."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Start the upload of a package (a .json or a .zip)",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/transfers/exports": {
+      "post": {
+        "description": "`type` lesson, post or course; `sections` (lesson and post) the only sections to export, as for the JSON export. The bundle is built on the worker; poll the transfer until it is `ready`, then download it. Audited as `\u003ctype\u003e.package_exported`.\n",
+        "operationId": "startContentExport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "sections": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 200,
+                    "type": "array"
+                  },
+                  "type": {
+                    "enum": [
+                      "lesson",
+                      "post",
+                      "course"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentTransferEnvelope"
+                }
+              }
+            },
+            "description": "The export, queued."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Queue a .ccpkg.zip export with its images",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/transfers/{id}": {
+      "delete": {
+        "operationId": "deleteContentTransfer",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Remove a transfer, its file and its row",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      },
+      "get": {
+        "operationId": "getContentTransfer",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentTransferEnvelope"
+                }
+              }
+            },
+            "description": "The transfer."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Poll a transfer",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/transfers/{id}/apply": {
+      "post": {
+        "description": "Queues the import (never a publish). Idempotent: while `applying` or once `applied` it starts nothing. 422 when the report has issues, 409 when not `ready`, 410 when the file expired. A draft changed since the preview ends `failed` with \"changed since this preview\".\n",
+        "operationId": "applyContentTransfer",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentTransferEnvelope"
+                }
+              }
+            },
+            "description": "The transfer, now applying."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Import the previewed package into drafts",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/transfers/{id}/complete": {
+      "post": {
+        "description": "On S3 `parts` lists every part with the `ETag` its PUT returned. The stored size must equal the announced one (else the transfer fails and the file is removed). Then `status` is `validating`; poll until `ready`.\n",
+        "operationId": "completeContentTransfer",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "parts": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "etag": {
+                          "type": "string"
+                        },
+                        "number": {
+                          "minimum": 1,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "number",
+                        "etag"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 1000,
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentTransferEnvelope"
+                }
+              }
+            },
+            "description": "The transfer."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Finish the upload and queue its validation",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/transfers/{id}/download": {
+      "get": {
+        "description": "A 10-minute presigned S3 link, or on a local disk the API's own `file` route. 409 unless an export that is `ready`; 410 when expired.\n",
+        "operationId": "downloadContentTransfer",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentTransferLinkEnvelope"
+                }
+              }
+            },
+            "description": "The link."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "A short-lived link to a finished export",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/transfers/{id}/file": {
+      "get": {
+        "operationId": "getContentTransferFile",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The transfer.",
+            "headers": {
+              "Content-Disposition": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "The export file itself (local transfers disk only)",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/transfers/{id}/parts/{part}": {
+      "put": {
+        "description": "The raw body of exactly `part_bytes` (the last part the rest). 404 when the transfers disk is S3 (the browser sends parts to S3). 409 when the transfer is not `uploading` or has no such part; 422 `part_size` when the length is wrong.\n",
+        "operationId": "putContentTransferPart",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          },
+          {
+            "$ref": "#/components/parameters/ContentTransferPart"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentTransferPartSent"
+                }
+              }
+            },
+            "description": "The transfer."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Send one part of an upload (local disk only)",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/transfers/{id}/validate": {
+      "post": {
+        "description": "Only a `ready` or `failed` import whose file still exists (410 when it expired); 409 otherwise.\n",
+        "operationId": "validateContentTransfer",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentTransferEnvelope"
+                }
+              }
+            },
+            "description": "The transfer."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Validate the uploaded package again",
         "tags": [
           "content-admin"
         ],
@@ -10116,6 +12569,9 @@
     },
     {
       "name": "labs"
+    },
+    {
+      "name": "labs-admin"
     },
     {
       "name": "learning"

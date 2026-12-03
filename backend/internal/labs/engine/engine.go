@@ -55,7 +55,7 @@ type Engine interface {
 	// ValidateScenario says what a JSON Schema cannot about a scenario that already fits its schema
 	// (D76): references between its parts, address syntax, size budgets. Messages by path inside
 	// the scenario (`checkpoints.0.path`); empty when valid.
-	ValidateScenario(scenario Obj) map[string][]string
+	ValidateScenario(scenario Obj) Errors
 	// CheckpointKinds are the kinds this engine evaluates, besides `answer` and `conclusion`.
 	CheckpointKinds() []string
 	InitialState(scenario Obj) Obj

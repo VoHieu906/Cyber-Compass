@@ -13,14 +13,13 @@ export const MAX_ERROR_LINES = 100;
  * content in English (O2).
  */
 export function chatbotErrorText(
-  report: Pick<PackageReport, "errors" | "more_errors"> & { kind?: string | null },
+  report: Pick<PackageReport, "issues" | "more_issues"> & { kind?: string | null },
 ): string {
-  const all = Object.entries(report.errors).flatMap(([path, messages]) =>
-    messages.map((message) => `- ${path}: ${message}`),
-  );
+  // The server's message already says what was expected, what was found and an example.
+  const all = report.issues.map((issue) => `- ${issue.path}: ${issue.message}`);
   // A badly broken package can fail thousands of checks: the first ones are enough to act on.
   const lines = all.slice(0, MAX_ERROR_LINES);
-  const more = all.length - lines.length + (report.more_errors ?? 0);
+  const more = all.length - lines.length + (report.more_issues ?? 0);
   const total = lines.length + more;
   const count = total === 1 ? "1 error" : `${total} errors`;
 

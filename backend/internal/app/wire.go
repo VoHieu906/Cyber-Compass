@@ -12,6 +12,8 @@ import (
 	"cybercompass/internal/catalog"
 	"cybercompass/internal/content"
 	"cybercompass/internal/content/authoring"
+	"cybercompass/internal/content/packages"
+	"cybercompass/internal/content/transfers"
 	"cybercompass/internal/labs"
 	"cybercompass/internal/learning"
 	"cybercompass/internal/notifications"
@@ -42,8 +44,11 @@ type Services struct {
 	Progress      *progress.Service
 	Notifications *notifications.Service
 	Labs          *labs.Service
+	LabAdmin      *labs.Admin
 	Admin         *admin.Service
 	Authoring     *authoring.Service
+	Packages      *packages.Service
+	Transfers     *transfers.Service
 	Events        *events.Bus
 }
 
@@ -84,6 +89,14 @@ func (a *App) buildServices() (*Services, error) {
 	streaks.prog = prog
 	listen(bus, prog, notif)
 	adm := admin.New(a.DB, &accountsForAdmin{au}, disk)
+	authoring := cont.NewAuthoring(&auditForContent{adm}, bus)
+	labAdmin := labs.NewAdmin(a.DB, labSvc, &auditForLabs{adm})
+	pkgs := cont.NewPackages(&auditForContent{adm}, authoring)
+	pkgs.RegisterLabs(&labsForPackages{labAdmin})
+	blobs, err := a.TransferBlobs(context.Background())
+	if err != nil {
+		return nil, err
+	}
 	return &Services{
 		Content:       cont,
 		Catalog:       cat,
@@ -96,8 +109,11 @@ func (a *App) buildServices() (*Services, error) {
 		Progress:      prog,
 		Notifications: notif,
 		Labs:          labSvc,
+		LabAdmin:      labAdmin,
 		Admin:         adm,
-		Authoring:     cont.NewAuthoring(&auditForContent{adm}, bus),
+		Authoring:     authoring,
+		Packages:      pkgs,
+		Transfers:     transfers.New(a.DB, blobs, pkgs, &auditForContent{adm}, a.Logger),
 		Events:        bus,
 		Auth:          au,
 		Profile:       prof,
@@ -112,6 +128,17 @@ func (a *App) Disk(ctx context.Context) (storage.Disk, error) {
 		return storage.NewS3(ctx, a.Config.S3)
 	}
 	return storage.Local{Root: a.Config.UploadsRoot, BaseURL: a.Config.URL + "/storage"}, nil
+}
+
+// TransferBlobs is the disk content package uploads and exports live on between steps: a local
+// directory in development, the private transfers bucket (TRANSFERS_DISK=s3) in production.
+func (a *App) TransferBlobs(ctx context.Context) (storage.Blobs, error) {
+	if a.Config.TransfersDisk == "s3" {
+		c := a.Config.S3
+		c.Bucket = a.Config.TransfersBucket
+		return storage.NewS3Blobs(ctx, c)
+	}
+	return storage.LocalBlobs{Root: a.Config.TransfersRoot}, nil
 }
 
 // accountsForProfile implements profile.Accounts over the auth module.
@@ -253,3 +280,39 @@ type auditForContent struct{ svc *admin.Service }
 func (a *auditForContent) Record(ctx context.Context, tx *sql.Tx, e content.AuditEntry) error {
 	return a.svc.Record(ctx, tx, admin.Entry{Actor: &e.Actor, Action: e.Action, SubjectType: e.SubjectType, SubjectID: &e.SubjectID, Changes: e.Changes})
 }
+
+// auditForLabs implements labs.AuditWriter over admin.Service.Record: the one way to write the audit
+// log, in the transaction of the change. A subject id of 0 is an entry with no single subject.
+type auditForLabs struct{ svc *admin.Service }
+
+func (a *auditForLabs) Record(ctx context.Context, tx *sql.Tx, e labs.AuditEntry) error {
+	entry := admin.Entry{Actor: &e.Actor, Action: e.Action, SubjectType: e.SubjectType, Changes: e.Changes}
+	if e.SubjectID != 0 {
+		entry.SubjectID = &e.SubjectID
+	}
+	return a.svc.Record(ctx, tx, entry)
+}
+
+// labsForPackages implements packages.Labs over the labs admin: the `lab` package kind reaches the
+// one lab validator and the draft writer through it (D76, D81).
+type labsForPackages struct{ adm *labs.Admin }
+
+func (l *labsForPackages) PlanLab(ctx context.Context, slug string, fields map[string]any) (packages.LabPlan, error) {
+	p, err := l.adm.PlanPackage(ctx, slug, fields)
+	out := packages.LabPlan{ID: p.ID, Exists: p.Exists, Lock: p.Lock, Title: p.Title, Fingerprint: p.Fingerprint, After: p.After, Definition: p.Definition,
+		Issues: p.Issues, Warnings: p.Warnings, Breaking: p.Breaking}
+	for _, f := range p.Fields {
+		out.Fields = append(out.Fields, packages.FieldChange{Field: f.Field, Change: f.Change})
+	}
+	return out, err
+}
+
+func (l *labsForPackages) ImportLabIn(ctx context.Context, tx *sql.Tx, actor uint64, slug string, def map[string]any, lock uint32, audit map[string]any) (uint64, error) {
+	return l.adm.ImportPackageIn(ctx, tx, actor, slug, def, lock, audit)
+}
+
+func (l *labsForPackages) LabWorkingCopy(ctx context.Context, id uint64) (string, map[string]any, string, error) {
+	return l.adm.ExportCopy(ctx, id)
+}
+
+func (l *labsForPackages) LabExample(engine, path string) any { return labs.Example(engine, path) }

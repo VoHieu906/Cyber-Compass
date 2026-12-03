@@ -85,6 +85,9 @@ SELECT id, title AS label FROM lessons WHERE id IN (sqlc.slice('ids'));
 -- name: PostTitles :many
 SELECT id, title AS label FROM posts WHERE id IN (sqlc.slice('ids'));
 
+-- name: LabTitles :many
+SELECT id, title AS label FROM labs WHERE id IN (sqlc.slice('ids'));
+
 -- name: ChapterTitles :many
 SELECT id, title AS label FROM course_chapters WHERE id IN (sqlc.slice('ids'));
 

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"mime/multipart"
 	"net/http"
 	"time"
@@ -23,22 +24,22 @@ import (
 
 // Defines values for ContentBlockTypeEditor.
 const (
-	Form   ContentBlockTypeEditor = "form"
-	Json   ContentBlockTypeEditor = "json"
-	Scene  ContentBlockTypeEditor = "scene"
-	Script ContentBlockTypeEditor = "script"
+	ContentBlockTypeEditorForm   ContentBlockTypeEditor = "form"
+	ContentBlockTypeEditorJson   ContentBlockTypeEditor = "json"
+	ContentBlockTypeEditorScene  ContentBlockTypeEditor = "scene"
+	ContentBlockTypeEditorScript ContentBlockTypeEditor = "script"
 )
 
 // Valid indicates whether the value is a known member of the ContentBlockTypeEditor enum.
 func (e ContentBlockTypeEditor) Valid() bool {
 	switch e {
-	case Form:
+	case ContentBlockTypeEditorForm:
 		return true
-	case Json:
+	case ContentBlockTypeEditorJson:
 		return true
-	case Scene:
+	case ContentBlockTypeEditorScene:
 		return true
-	case Script:
+	case ContentBlockTypeEditorScript:
 		return true
 	default:
 		return false
@@ -90,6 +91,69 @@ func (e ContentCourseGraphIssuesType) Valid() bool {
 	}
 }
 
+// Defines values for ContentPackageDocumentChangesChange.
+const (
+	ContentPackageDocumentChangesChangeAdded    ContentPackageDocumentChangesChange = "added"
+	ContentPackageDocumentChangesChangeKept     ContentPackageDocumentChangesChange = "kept"
+	ContentPackageDocumentChangesChangeRemoved  ContentPackageDocumentChangesChange = "removed"
+	ContentPackageDocumentChangesChangeReplaced ContentPackageDocumentChangesChange = "replaced"
+)
+
+// Valid indicates whether the value is a known member of the ContentPackageDocumentChangesChange enum.
+func (e ContentPackageDocumentChangesChange) Valid() bool {
+	switch e {
+	case ContentPackageDocumentChangesChangeAdded:
+		return true
+	case ContentPackageDocumentChangesChangeKept:
+		return true
+	case ContentPackageDocumentChangesChangeRemoved:
+		return true
+	case ContentPackageDocumentChangesChangeReplaced:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ContentPackageDocumentFieldsChange.
+const (
+	ContentPackageDocumentFieldsChangeAdded   ContentPackageDocumentFieldsChange = "added"
+	ContentPackageDocumentFieldsChangeChanged ContentPackageDocumentFieldsChange = "changed"
+)
+
+// Valid indicates whether the value is a known member of the ContentPackageDocumentFieldsChange enum.
+func (e ContentPackageDocumentFieldsChange) Valid() bool {
+	switch e {
+	case ContentPackageDocumentFieldsChangeAdded:
+		return true
+	case ContentPackageDocumentFieldsChangeChanged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ContentPackageDocumentType.
+const (
+	ContentPackageDocumentTypeLab    ContentPackageDocumentType = "lab"
+	ContentPackageDocumentTypeLesson ContentPackageDocumentType = "lesson"
+	ContentPackageDocumentTypePost   ContentPackageDocumentType = "post"
+)
+
+// Valid indicates whether the value is a known member of the ContentPackageDocumentType enum.
+func (e ContentPackageDocumentType) Valid() bool {
+	switch e {
+	case ContentPackageDocumentTypeLab:
+		return true
+	case ContentPackageDocumentTypeLesson:
+		return true
+	case ContentPackageDocumentTypePost:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ContentStatus.
 const (
 	ContentStatusArchived  ContentStatus = "archived"
@@ -111,6 +175,126 @@ func (e ContentStatus) Valid() bool {
 	}
 }
 
+// Defines values for ContentTransferDirection.
+const (
+	ContentTransferDirectionExport ContentTransferDirection = "export"
+	ContentTransferDirectionImport ContentTransferDirection = "import"
+)
+
+// Valid indicates whether the value is a known member of the ContentTransferDirection enum.
+func (e ContentTransferDirection) Valid() bool {
+	switch e {
+	case ContentTransferDirectionExport:
+		return true
+	case ContentTransferDirectionImport:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ContentTransferStatus.
+const (
+	ContentTransferStatusApplied    ContentTransferStatus = "applied"
+	ContentTransferStatusApplying   ContentTransferStatus = "applying"
+	ContentTransferStatusExporting  ContentTransferStatus = "exporting"
+	ContentTransferStatusFailed     ContentTransferStatus = "failed"
+	ContentTransferStatusReady      ContentTransferStatus = "ready"
+	ContentTransferStatusUploading  ContentTransferStatus = "uploading"
+	ContentTransferStatusValidating ContentTransferStatus = "validating"
+)
+
+// Valid indicates whether the value is a known member of the ContentTransferStatus enum.
+func (e ContentTransferStatus) Valid() bool {
+	switch e {
+	case ContentTransferStatusApplied:
+		return true
+	case ContentTransferStatusApplying:
+		return true
+	case ContentTransferStatusExporting:
+		return true
+	case ContentTransferStatusFailed:
+		return true
+	case ContentTransferStatusReady:
+		return true
+	case ContentTransferStatusUploading:
+		return true
+	case ContentTransferStatusValidating:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ContentTransferStartedDataDirection.
+const (
+	ContentTransferStartedDataDirectionExport ContentTransferStartedDataDirection = "export"
+	ContentTransferStartedDataDirectionImport ContentTransferStartedDataDirection = "import"
+)
+
+// Valid indicates whether the value is a known member of the ContentTransferStartedDataDirection enum.
+func (e ContentTransferStartedDataDirection) Valid() bool {
+	switch e {
+	case ContentTransferStartedDataDirectionExport:
+		return true
+	case ContentTransferStartedDataDirectionImport:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ContentTransferStartedDataStatus.
+const (
+	ContentTransferStartedDataStatusApplied    ContentTransferStartedDataStatus = "applied"
+	ContentTransferStartedDataStatusApplying   ContentTransferStartedDataStatus = "applying"
+	ContentTransferStartedDataStatusExporting  ContentTransferStartedDataStatus = "exporting"
+	ContentTransferStartedDataStatusFailed     ContentTransferStartedDataStatus = "failed"
+	ContentTransferStartedDataStatusReady      ContentTransferStartedDataStatus = "ready"
+	ContentTransferStartedDataStatusUploading  ContentTransferStartedDataStatus = "uploading"
+	ContentTransferStartedDataStatusValidating ContentTransferStartedDataStatus = "validating"
+)
+
+// Valid indicates whether the value is a known member of the ContentTransferStartedDataStatus enum.
+func (e ContentTransferStartedDataStatus) Valid() bool {
+	switch e {
+	case ContentTransferStartedDataStatusApplied:
+		return true
+	case ContentTransferStartedDataStatusApplying:
+		return true
+	case ContentTransferStartedDataStatusExporting:
+		return true
+	case ContentTransferStartedDataStatusFailed:
+		return true
+	case ContentTransferStartedDataStatusReady:
+		return true
+	case ContentTransferStartedDataStatusUploading:
+		return true
+	case ContentTransferStartedDataStatusValidating:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ContentTransferStartedDataUploadMode.
+const (
+	Chunked ContentTransferStartedDataUploadMode = "chunked"
+	S3      ContentTransferStartedDataUploadMode = "s3"
+)
+
+// Valid indicates whether the value is a known member of the ContentTransferStartedDataUploadMode enum.
+func (e ContentTransferStartedDataUploadMode) Valid() bool {
+	switch e {
+	case Chunked:
+		return true
+	case S3:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RestoreContentCourseGraphJSONBodySide.
 const (
 	After  RestoreContentCourseGraphJSONBodySide = "after"
@@ -123,6 +307,24 @@ func (e RestoreContentCourseGraphJSONBodySide) Valid() bool {
 	case After:
 		return true
 	case Before:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetContentCourseOverviewParamsFormat.
+const (
+	GetContentCourseOverviewParamsFormatJson     GetContentCourseOverviewParamsFormat = "json"
+	GetContentCourseOverviewParamsFormatMarkdown GetContentCourseOverviewParamsFormat = "markdown"
+)
+
+// Valid indicates whether the value is a known member of the GetContentCourseOverviewParamsFormat enum.
+func (e GetContentCourseOverviewParamsFormat) Valid() bool {
+	switch e {
+	case GetContentCourseOverviewParamsFormatJson:
+		return true
+	case GetContentCourseOverviewParamsFormatMarkdown:
 		return true
 	default:
 		return false
@@ -152,19 +354,19 @@ func (e ListContentLessonsParamsFilterStatus) Valid() bool {
 
 // Defines values for ListContentLessonsParamsSort.
 const (
-	Course         ListContentLessonsParamsSort = "course"
-	MinusUpdatedAt ListContentLessonsParamsSort = "-updated_at"
-	Title          ListContentLessonsParamsSort = "title"
+	ListContentLessonsParamsSortCourse         ListContentLessonsParamsSort = "course"
+	ListContentLessonsParamsSortMinusUpdatedAt ListContentLessonsParamsSort = "-updated_at"
+	ListContentLessonsParamsSortTitle          ListContentLessonsParamsSort = "title"
 )
 
 // Valid indicates whether the value is a known member of the ListContentLessonsParamsSort enum.
 func (e ListContentLessonsParamsSort) Valid() bool {
 	switch e {
-	case Course:
+	case ListContentLessonsParamsSortCourse:
 		return true
-	case MinusUpdatedAt:
+	case ListContentLessonsParamsSortMinusUpdatedAt:
 		return true
-	case Title:
+	case ListContentLessonsParamsSortTitle:
 		return true
 	default:
 		return false
@@ -186,6 +388,27 @@ func (e ListContentPostsParamsFilterStatus) Valid() bool {
 	case ListContentPostsParamsFilterStatusDraft:
 		return true
 	case ListContentPostsParamsFilterStatusPublished:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StartContentExportJSONBodyType.
+const (
+	StartContentExportJSONBodyTypeCourse StartContentExportJSONBodyType = "course"
+	StartContentExportJSONBodyTypeLesson StartContentExportJSONBodyType = "lesson"
+	StartContentExportJSONBodyTypePost   StartContentExportJSONBodyType = "post"
+)
+
+// Valid indicates whether the value is a known member of the StartContentExportJSONBodyType enum.
+func (e StartContentExportJSONBodyType) Valid() bool {
+	switch e {
+	case StartContentExportJSONBodyTypeCourse:
+		return true
+	case StartContentExportJSONBodyTypeLesson:
+		return true
+	case StartContentExportJSONBodyTypePost:
 		return true
 	default:
 		return false
@@ -424,6 +647,60 @@ type ContentMediaInput struct {
 	Image openapi_types.File `json:"image"`
 }
 
+// ContentPackageDocument defines model for ContentPackageDocument.
+type ContentPackageDocument struct {
+	// Breaking A lab package only; publishing the draft would restart attempts in progress (D75).
+	Breaking *bool `json:"breaking,omitempty"`
+	Changes  []struct {
+		Change  ContentPackageDocumentChangesChange `json:"change"`
+		Heading nullable.Nullable[string]           `json:"heading"`
+		Key     string                              `json:"key"`
+		Type    nullable.Nullable[string]           `json:"type"`
+		Uuid    string                              `json:"uuid"`
+	} `json:"changes"`
+	Chapter nullable.Nullable[struct {
+		Id    int    `json:"id"`
+		Title string `json:"title"`
+	}] `json:"chapter"`
+
+	// Fields A lab package only the fields it adds or changes, by name (never their values).
+	Fields *[]struct {
+		Change ContentPackageDocumentFieldsChange `json:"change"`
+		Field  string                             `json:"field"`
+	} `json:"fields,omitempty"`
+	Fingerprint nullable.Nullable[string]  `json:"fingerprint"`
+	Id          nullable.Nullable[int]     `json:"id"`
+	IsNew       bool                       `json:"is_new"`
+	LockVersion int                        `json:"lock_version"`
+	Slug        string                     `json:"slug"`
+	Title       string                     `json:"title"`
+	Type        ContentPackageDocumentType `json:"type"`
+}
+
+// ContentPackageDocumentChangesChange defines model for ContentPackageDocument.Changes.Change.
+type ContentPackageDocumentChangesChange string
+
+// ContentPackageDocumentFieldsChange defines model for ContentPackageDocument.Fields.Change.
+type ContentPackageDocumentFieldsChange string
+
+// ContentPackageDocumentType defines model for ContentPackageDocument.Type.
+type ContentPackageDocumentType string
+
+// ContentPackageReport defines model for ContentPackageReport.
+type ContentPackageReport struct {
+	Documents  []ContentPackageDocument  `json:"documents"`
+	Generator  nullable.Nullable[string] `json:"generator"`
+	Issues     []externalRef0.Issue      `json:"issues"`
+	Kind       nullable.Nullable[string] `json:"kind"`
+	MoreIssues int                       `json:"more_issues"`
+	Valid      bool                      `json:"valid"`
+	Warnings   []struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+		Path    string `json:"path"`
+	} `json:"warnings"`
+}
+
 // ContentPost defines model for ContentPost.
 type ContentPost struct {
 	CanDelete bool `json:"can_delete"`
@@ -517,8 +794,86 @@ type ContentSection struct {
 // ContentStatus defines model for ContentStatus.
 type ContentStatus string
 
+// ContentTransfer defines model for ContentTransfer.
+type ContentTransfer struct {
+	Direction ContentTransferDirection  `json:"direction"`
+	Error     nullable.Nullable[string] `json:"error"`
+	ExpiresAt time.Time                 `json:"expires_at"`
+	FileName  string                    `json:"file_name"`
+	Id        int                       `json:"id"`
+
+	// Report An import's package report (ContentPackageReport), or an export's {kind, documents, images}.
+	Report    nullable.Nullable[map[string]any] `json:"report"`
+	SizeBytes nullable.Nullable[int]            `json:"size_bytes"`
+	Status    ContentTransferStatus             `json:"status"`
+}
+
+// ContentTransferDirection defines model for ContentTransfer.Direction.
+type ContentTransferDirection string
+
+// ContentTransferStatus defines model for ContentTransfer.Status.
+type ContentTransferStatus string
+
+// ContentTransferEnvelope defines model for ContentTransferEnvelope.
+type ContentTransferEnvelope struct {
+	Data ContentTransfer `json:"data"`
+}
+
+// ContentTransferLinkEnvelope defines model for ContentTransferLinkEnvelope.
+type ContentTransferLinkEnvelope struct {
+	Data struct {
+		Url string `json:"url"`
+	} `json:"data"`
+}
+
+// ContentTransferPartSent defines model for ContentTransferPartSent.
+type ContentTransferPartSent struct {
+	Data struct {
+		Part int `json:"part"`
+	} `json:"data"`
+}
+
+// ContentTransferStarted defines model for ContentTransferStarted.
+type ContentTransferStarted struct {
+	Data struct {
+		Direction ContentTransferStartedDataDirection `json:"direction"`
+		Error     nullable.Nullable[string]           `json:"error"`
+		ExpiresAt time.Time                           `json:"expires_at"`
+		FileName  string                              `json:"file_name"`
+		Id        int                                 `json:"id"`
+
+		// Report An import's package report (ContentPackageReport), or an export's {kind, documents, images}.
+		Report    nullable.Nullable[map[string]any] `json:"report"`
+		SizeBytes nullable.Nullable[int]            `json:"size_bytes"`
+		Status    ContentTransferStartedDataStatus  `json:"status"`
+		Upload    struct {
+			Mode      ContentTransferStartedDataUploadMode `json:"mode"`
+			PartBytes int                                  `json:"part_bytes"`
+			Parts     []struct {
+				Number int                       `json:"number"`
+				Url    nullable.Nullable[string] `json:"url"`
+			} `json:"parts"`
+		} `json:"upload"`
+	} `json:"data"`
+}
+
+// ContentTransferStartedDataDirection defines model for ContentTransferStarted.Data.Direction.
+type ContentTransferStartedDataDirection string
+
+// ContentTransferStartedDataStatus defines model for ContentTransferStarted.Data.Status.
+type ContentTransferStartedDataStatus string
+
+// ContentTransferStartedDataUploadMode defines model for ContentTransferStarted.Data.Upload.Mode.
+type ContentTransferStartedDataUploadMode string
+
 // ContentId Numeric id of a user-owned record.
 type ContentId = externalRef0.Id
+
+// ContentPackageSections defines model for ContentPackageSections.
+type ContentPackageSections = string
+
+// ContentTransferPart defines model for ContentTransferPart.
+type ContentTransferPart = int
 
 // ReorderContentLessonsJSONBody defines body for ReorderContentLessons for application/json ContentType.
 type ReorderContentLessonsJSONBody struct {
@@ -544,6 +899,14 @@ type RestoreContentCourseGraphJSONBody struct {
 
 // RestoreContentCourseGraphJSONBodySide defines model for RestoreContentCourseGraphJSONBody.Side.
 type RestoreContentCourseGraphJSONBodySide string
+
+// GetContentCourseOverviewParams defines parameters for GetContentCourseOverview.
+type GetContentCourseOverviewParams struct {
+	Format *GetContentCourseOverviewParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+}
+
+// GetContentCourseOverviewParamsFormat defines parameters for GetContentCourseOverview.
+type GetContentCourseOverviewParamsFormat string
 
 // ListContentLessonsParams defines parameters for ListContentLessons.
 type ListContentLessonsParams struct {
@@ -572,6 +935,12 @@ type CreateContentLessonJSONBody struct {
 	Title     string `json:"title"`
 }
 
+// ExportContentLessonPackageParams defines parameters for ExportContentLessonPackage.
+type ExportContentLessonPackageParams struct {
+	// Sections Keys or uuids of the only sections to export, comma separated.
+	Sections *ContentPackageSections `form:"sections,omitempty" json:"sections,omitempty"`
+}
+
 // PublishContentLessonJSONBody defines body for PublishContentLesson for application/json ContentType.
 type PublishContentLessonJSONBody struct {
 	LockVersion int                       `json:"lock_version"`
@@ -586,6 +955,11 @@ type RestoreContentLessonRevisionJSONBody struct {
 // ListContentMediaParams defines parameters for ListContentMedia.
 type ListContentMediaParams struct {
 	Page *externalRef0.Page `form:"page,omitempty" json:"page,omitempty"`
+}
+
+// CheckContentPackageJSONBody defines body for CheckContentPackage for application/json ContentType.
+type CheckContentPackageJSONBody struct {
+	Json string `json:"json"`
 }
 
 // ListContentPostsParams defines parameters for ListContentPosts.
@@ -608,6 +982,12 @@ type CreateContentPostJSONBody struct {
 	Title string `json:"title"`
 }
 
+// ExportContentPostPackageParams defines parameters for ExportContentPostPackage.
+type ExportContentPostPackageParams struct {
+	// Sections Keys or uuids of the only sections to export, comma separated.
+	Sections *ContentPackageSections `form:"sections,omitempty" json:"sections,omitempty"`
+}
+
 // PublishContentPostJSONBody defines body for PublishContentPost for application/json ContentType.
 type PublishContentPostJSONBody struct {
 	LockVersion int                       `json:"lock_version"`
@@ -617,6 +997,30 @@ type PublishContentPostJSONBody struct {
 // RestoreContentPostRevisionJSONBody defines body for RestoreContentPostRevision for application/json ContentType.
 type RestoreContentPostRevisionJSONBody struct {
 	LockVersion int `json:"lock_version"`
+}
+
+// StartContentTransferJSONBody defines body for StartContentTransfer for application/json ContentType.
+type StartContentTransferJSONBody struct {
+	FileName string `json:"file_name"`
+	Size     int    `json:"size"`
+}
+
+// StartContentExportJSONBody defines body for StartContentExport for application/json ContentType.
+type StartContentExportJSONBody struct {
+	Id       int                            `json:"id"`
+	Sections *[]string                      `json:"sections,omitempty"`
+	Type     StartContentExportJSONBodyType `json:"type"`
+}
+
+// StartContentExportJSONBodyType defines model for StartContentExportJSONBody.Type.
+type StartContentExportJSONBodyType string
+
+// CompleteContentTransferJSONBody defines body for CompleteContentTransfer for application/json ContentType.
+type CompleteContentTransferJSONBody struct {
+	Parts *[]struct {
+		Etag   string `json:"etag"`
+		Number int    `json:"number"`
+	} `json:"parts,omitempty"`
 }
 
 // RenameContentChapterJSONRequestBody defines body for RenameContentChapter for application/json ContentType.
@@ -652,6 +1056,9 @@ type RestoreContentLessonRevisionJSONRequestBody RestoreContentLessonRevisionJSO
 // UploadContentMediaMultipartRequestBody defines body for UploadContentMedia for multipart/form-data ContentType.
 type UploadContentMediaMultipartRequestBody = ContentMediaInput
 
+// CheckContentPackageJSONRequestBody defines body for CheckContentPackage for application/json ContentType.
+type CheckContentPackageJSONRequestBody CheckContentPackageJSONBody
+
 // CreateContentPostJSONRequestBody defines body for CreateContentPost for application/json ContentType.
 type CreateContentPostJSONRequestBody CreateContentPostJSONBody
 
@@ -663,6 +1070,15 @@ type PublishContentPostJSONRequestBody PublishContentPostJSONBody
 
 // RestoreContentPostRevisionJSONRequestBody defines body for RestoreContentPostRevision for application/json ContentType.
 type RestoreContentPostRevisionJSONRequestBody RestoreContentPostRevisionJSONBody
+
+// StartContentTransferJSONRequestBody defines body for StartContentTransfer for application/json ContentType.
+type StartContentTransferJSONRequestBody StartContentTransferJSONBody
+
+// StartContentExportJSONRequestBody defines body for StartContentExport for application/json ContentType.
+type StartContentExportJSONRequestBody StartContentExportJSONBody
+
+// CompleteContentTransferJSONRequestBody defines body for CompleteContentTransfer for application/json ContentType.
+type CompleteContentTransferJSONRequestBody CompleteContentTransferJSONBody
 
 // Getter for additional properties for ContentCourseGraph_Suggestions_Item. Returns the specified
 // element and whether it was found
@@ -838,6 +1254,15 @@ type ServerInterface interface {
 	// RestoreContentCourseGraph Put back an earlier course map
 	// (POST /api/v1/admin/content/courses/{id}/graph/restore/{audit_id})
 	RestoreContentCourseGraph(w http.ResponseWriter, r *http.Request, id ContentId, auditId externalRef0.Id)
+	// GetContentCourseOverview What a chatbot reads before it writes for a course
+	// (GET /api/v1/admin/content/courses/{id}/overview)
+	GetContentCourseOverview(w http.ResponseWriter, r *http.Request, id ContentId, params GetContentCourseOverviewParams)
+	// GetContentLabGuide The AI authoring guide for labs, as shipped with this release
+	// (GET /api/v1/admin/content/labs/guide)
+	GetContentLabGuide(w http.ResponseWriter, r *http.Request)
+	// ExportContentLabPackage A lab's working copy as a lab package (.ccpkg.json attachment)
+	// (GET /api/v1/admin/content/labs/{id}/package)
+	ExportContentLabPackage(w http.ResponseWriter, r *http.Request, id ContentId)
 	// ListContentLessons Lessons for editing, any status
 	// (GET /api/v1/admin/content/lessons)
 	ListContentLessons(w http.ResponseWriter, r *http.Request, params ListContentLessonsParams)
@@ -859,6 +1284,9 @@ type ServerInterface interface {
 	// SaveContentLessonDraft Save the whole working copy as the draft
 	// (PUT /api/v1/admin/content/lessons/{id}/draft)
 	SaveContentLessonDraft(w http.ResponseWriter, r *http.Request, id ContentId)
+	// ExportContentLessonPackage A lesson's working copy as a .ccpkg.json attachment
+	// (GET /api/v1/admin/content/lessons/{id}/package)
+	ExportContentLessonPackage(w http.ResponseWriter, r *http.Request, id ContentId, params ExportContentLessonPackageParams)
 	// PublishContentLesson Publish the working copy
 	// (POST /api/v1/admin/content/lessons/{id}/publish)
 	PublishContentLesson(w http.ResponseWriter, r *http.Request, id ContentId)
@@ -874,6 +1302,12 @@ type ServerInterface interface {
 	// UploadContentMedia Upload an image
 	// (POST /api/v1/admin/content/media)
 	UploadContentMedia(w http.ResponseWriter, r *http.Request)
+	// CheckContentPackage Check a pasted content package without storing anything
+	// (POST /api/v1/admin/content/packages/check)
+	CheckContentPackage(w http.ResponseWriter, r *http.Request)
+	// GetContentPackageGuide The AI authoring guide for lessons and posts, as shipped with this release
+	// (GET /api/v1/admin/content/packages/guide)
+	GetContentPackageGuide(w http.ResponseWriter, r *http.Request)
 	// ListContentPosts Posts for editing, any status
 	// (GET /api/v1/admin/content/posts)
 	ListContentPosts(w http.ResponseWriter, r *http.Request, params ListContentPostsParams)
@@ -895,6 +1329,9 @@ type ServerInterface interface {
 	// SaveContentPostDraft Save the whole working copy as the draft
 	// (PUT /api/v1/admin/content/posts/{id}/draft)
 	SaveContentPostDraft(w http.ResponseWriter, r *http.Request, id ContentId)
+	// ExportContentPostPackage A post's working copy as a .ccpkg.json attachment
+	// (GET /api/v1/admin/content/posts/{id}/package)
+	ExportContentPostPackage(w http.ResponseWriter, r *http.Request, id ContentId, params ExportContentPostPackageParams)
 	// PublishContentPost Publish the working copy
 	// (POST /api/v1/admin/content/posts/{id}/publish)
 	PublishContentPost(w http.ResponseWriter, r *http.Request, id ContentId)
@@ -907,6 +1344,36 @@ type ServerInterface interface {
 	// UnarchiveContentPost Show an archived post again
 	// (POST /api/v1/admin/content/posts/{id}/unarchive)
 	UnarchiveContentPost(w http.ResponseWriter, r *http.Request, id ContentId)
+	// StartContentTransfer Start the upload of a package (a .json or a .zip)
+	// (POST /api/v1/admin/content/transfers)
+	StartContentTransfer(w http.ResponseWriter, r *http.Request)
+	// StartContentExport Queue a .ccpkg.zip export with its images
+	// (POST /api/v1/admin/content/transfers/exports)
+	StartContentExport(w http.ResponseWriter, r *http.Request)
+	// DeleteContentTransfer Remove a transfer, its file and its row
+	// (DELETE /api/v1/admin/content/transfers/{id})
+	DeleteContentTransfer(w http.ResponseWriter, r *http.Request, id ContentId)
+	// GetContentTransfer Poll a transfer
+	// (GET /api/v1/admin/content/transfers/{id})
+	GetContentTransfer(w http.ResponseWriter, r *http.Request, id ContentId)
+	// ApplyContentTransfer Import the previewed package into drafts
+	// (POST /api/v1/admin/content/transfers/{id}/apply)
+	ApplyContentTransfer(w http.ResponseWriter, r *http.Request, id ContentId)
+	// CompleteContentTransfer Finish the upload and queue its validation
+	// (POST /api/v1/admin/content/transfers/{id}/complete)
+	CompleteContentTransfer(w http.ResponseWriter, r *http.Request, id ContentId)
+	// DownloadContentTransfer A short-lived link to a finished export
+	// (GET /api/v1/admin/content/transfers/{id}/download)
+	DownloadContentTransfer(w http.ResponseWriter, r *http.Request, id ContentId)
+	// GetContentTransferFile The export file itself (local transfers disk only)
+	// (GET /api/v1/admin/content/transfers/{id}/file)
+	GetContentTransferFile(w http.ResponseWriter, r *http.Request, id ContentId)
+	// PutContentTransferPart Send one part of an upload (local disk only)
+	// (PUT /api/v1/admin/content/transfers/{id}/parts/{part})
+	PutContentTransferPart(w http.ResponseWriter, r *http.Request, id ContentId, part ContentTransferPart)
+	// ValidateContentTransfer Validate the uploaded package again
+	// (POST /api/v1/admin/content/transfers/{id}/validate)
+	ValidateContentTransfer(w http.ResponseWriter, r *http.Request, id ContentId)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -966,6 +1433,24 @@ func (_ Unimplemented) RestoreContentCourseGraph(w http.ResponseWriter, r *http.
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetContentCourseOverview What a chatbot reads before it writes for a course
+// (GET /api/v1/admin/content/courses/{id}/overview)
+func (_ Unimplemented) GetContentCourseOverview(w http.ResponseWriter, r *http.Request, id ContentId, params GetContentCourseOverviewParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetContentLabGuide The AI authoring guide for labs, as shipped with this release
+// (GET /api/v1/admin/content/labs/guide)
+func (_ Unimplemented) GetContentLabGuide(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ExportContentLabPackage A lab's working copy as a lab package (.ccpkg.json attachment)
+// (GET /api/v1/admin/content/labs/{id}/package)
+func (_ Unimplemented) ExportContentLabPackage(w http.ResponseWriter, r *http.Request, id ContentId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListContentLessons Lessons for editing, any status
 // (GET /api/v1/admin/content/lessons)
 func (_ Unimplemented) ListContentLessons(w http.ResponseWriter, r *http.Request, params ListContentLessonsParams) {
@@ -1008,6 +1493,12 @@ func (_ Unimplemented) SaveContentLessonDraft(w http.ResponseWriter, r *http.Req
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ExportContentLessonPackage A lesson's working copy as a .ccpkg.json attachment
+// (GET /api/v1/admin/content/lessons/{id}/package)
+func (_ Unimplemented) ExportContentLessonPackage(w http.ResponseWriter, r *http.Request, id ContentId, params ExportContentLessonPackageParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // PublishContentLesson Publish the working copy
 // (POST /api/v1/admin/content/lessons/{id}/publish)
 func (_ Unimplemented) PublishContentLesson(w http.ResponseWriter, r *http.Request, id ContentId) {
@@ -1035,6 +1526,18 @@ func (_ Unimplemented) ListContentMedia(w http.ResponseWriter, r *http.Request, 
 // UploadContentMedia Upload an image
 // (POST /api/v1/admin/content/media)
 func (_ Unimplemented) UploadContentMedia(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckContentPackage Check a pasted content package without storing anything
+// (POST /api/v1/admin/content/packages/check)
+func (_ Unimplemented) CheckContentPackage(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetContentPackageGuide The AI authoring guide for lessons and posts, as shipped with this release
+// (GET /api/v1/admin/content/packages/guide)
+func (_ Unimplemented) GetContentPackageGuide(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1080,6 +1583,12 @@ func (_ Unimplemented) SaveContentPostDraft(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ExportContentPostPackage A post's working copy as a .ccpkg.json attachment
+// (GET /api/v1/admin/content/posts/{id}/package)
+func (_ Unimplemented) ExportContentPostPackage(w http.ResponseWriter, r *http.Request, id ContentId, params ExportContentPostPackageParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // PublishContentPost Publish the working copy
 // (POST /api/v1/admin/content/posts/{id}/publish)
 func (_ Unimplemented) PublishContentPost(w http.ResponseWriter, r *http.Request, id ContentId) {
@@ -1101,6 +1610,66 @@ func (_ Unimplemented) RestoreContentPostRevision(w http.ResponseWriter, r *http
 // UnarchiveContentPost Show an archived post again
 // (POST /api/v1/admin/content/posts/{id}/unarchive)
 func (_ Unimplemented) UnarchiveContentPost(w http.ResponseWriter, r *http.Request, id ContentId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartContentTransfer Start the upload of a package (a .json or a .zip)
+// (POST /api/v1/admin/content/transfers)
+func (_ Unimplemented) StartContentTransfer(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartContentExport Queue a .ccpkg.zip export with its images
+// (POST /api/v1/admin/content/transfers/exports)
+func (_ Unimplemented) StartContentExport(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteContentTransfer Remove a transfer, its file and its row
+// (DELETE /api/v1/admin/content/transfers/{id})
+func (_ Unimplemented) DeleteContentTransfer(w http.ResponseWriter, r *http.Request, id ContentId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetContentTransfer Poll a transfer
+// (GET /api/v1/admin/content/transfers/{id})
+func (_ Unimplemented) GetContentTransfer(w http.ResponseWriter, r *http.Request, id ContentId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApplyContentTransfer Import the previewed package into drafts
+// (POST /api/v1/admin/content/transfers/{id}/apply)
+func (_ Unimplemented) ApplyContentTransfer(w http.ResponseWriter, r *http.Request, id ContentId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CompleteContentTransfer Finish the upload and queue its validation
+// (POST /api/v1/admin/content/transfers/{id}/complete)
+func (_ Unimplemented) CompleteContentTransfer(w http.ResponseWriter, r *http.Request, id ContentId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DownloadContentTransfer A short-lived link to a finished export
+// (GET /api/v1/admin/content/transfers/{id}/download)
+func (_ Unimplemented) DownloadContentTransfer(w http.ResponseWriter, r *http.Request, id ContentId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetContentTransferFile The export file itself (local transfers disk only)
+// (GET /api/v1/admin/content/transfers/{id}/file)
+func (_ Unimplemented) GetContentTransferFile(w http.ResponseWriter, r *http.Request, id ContentId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PutContentTransferPart Send one part of an upload (local disk only)
+// (PUT /api/v1/admin/content/transfers/{id}/parts/{part})
+func (_ Unimplemented) PutContentTransferPart(w http.ResponseWriter, r *http.Request, id ContentId, part ContentTransferPart) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ValidateContentTransfer Validate the uploaded package again
+// (POST /api/v1/admin/content/transfers/{id}/validate)
+func (_ Unimplemented) ValidateContentTransfer(w http.ResponseWriter, r *http.Request, id ContentId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1323,6 +1892,88 @@ func (siw *ServerInterfaceWrapper) RestoreContentCourseGraph(w http.ResponseWrit
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RestoreContentCourseGraph(w, r, id, auditId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetContentCourseOverview operation middleware
+func (siw *ServerInterfaceWrapper) GetContentCourseOverview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ContentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetContentCourseOverviewParams
+
+	// ------------- Optional query parameter "format" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "format", r.URL.Query(), &params.Format, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "format"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "format", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetContentCourseOverview(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetContentLabGuide operation middleware
+func (siw *ServerInterfaceWrapper) GetContentLabGuide(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetContentLabGuide(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportContentLabPackage operation middleware
+func (siw *ServerInterfaceWrapper) ExportContentLabPackage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ContentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportContentLabPackage(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1561,6 +2212,48 @@ func (siw *ServerInterfaceWrapper) SaveContentLessonDraft(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// ExportContentLessonPackage operation middleware
+func (siw *ServerInterfaceWrapper) ExportContentLessonPackage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ContentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ExportContentLessonPackageParams
+
+	// ------------- Optional query parameter "sections" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sections", r.URL.Query(), &params.Sections, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sections"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sections", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportContentLessonPackage(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // PublishContentLesson operation middleware
 func (siw *ServerInterfaceWrapper) PublishContentLesson(w http.ResponseWriter, r *http.Request) {
 
@@ -1686,6 +2379,34 @@ func (siw *ServerInterfaceWrapper) UploadContentMedia(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UploadContentMedia(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckContentPackage operation middleware
+func (siw *ServerInterfaceWrapper) CheckContentPackage(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckContentPackage(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetContentPackageGuide operation middleware
+func (siw *ServerInterfaceWrapper) GetContentPackageGuide(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetContentPackageGuide(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1911,6 +2632,48 @@ func (siw *ServerInterfaceWrapper) SaveContentPostDraft(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// ExportContentPostPackage operation middleware
+func (siw *ServerInterfaceWrapper) ExportContentPostPackage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ContentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ExportContentPostPackageParams
+
+	// ------------- Optional query parameter "sections" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sections", r.URL.Query(), &params.Sections, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sections"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sections", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportContentPostPackage(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // PublishContentPost operation middleware
 func (siw *ServerInterfaceWrapper) PublishContentPost(w http.ResponseWriter, r *http.Request) {
 
@@ -2015,6 +2778,251 @@ func (siw *ServerInterfaceWrapper) UnarchiveContentPost(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UnarchiveContentPost(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartContentTransfer operation middleware
+func (siw *ServerInterfaceWrapper) StartContentTransfer(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartContentTransfer(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartContentExport operation middleware
+func (siw *ServerInterfaceWrapper) StartContentExport(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartContentExport(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteContentTransfer operation middleware
+func (siw *ServerInterfaceWrapper) DeleteContentTransfer(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ContentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteContentTransfer(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetContentTransfer operation middleware
+func (siw *ServerInterfaceWrapper) GetContentTransfer(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ContentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetContentTransfer(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApplyContentTransfer operation middleware
+func (siw *ServerInterfaceWrapper) ApplyContentTransfer(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ContentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApplyContentTransfer(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CompleteContentTransfer operation middleware
+func (siw *ServerInterfaceWrapper) CompleteContentTransfer(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ContentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CompleteContentTransfer(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DownloadContentTransfer operation middleware
+func (siw *ServerInterfaceWrapper) DownloadContentTransfer(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ContentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DownloadContentTransfer(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetContentTransferFile operation middleware
+func (siw *ServerInterfaceWrapper) GetContentTransferFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ContentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetContentTransferFile(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutContentTransferPart operation middleware
+func (siw *ServerInterfaceWrapper) PutContentTransferPart(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ContentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "part" -------------
+	var part ContentTransferPart
+
+	err = runtime.BindStyledParameterWithOptions("simple", "part", chi.URLParam(r, "part"), &part, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "part", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutContentTransferPart(w, r, id, part)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ValidateContentTransfer operation middleware
+func (siw *ServerInterfaceWrapper) ValidateContentTransfer(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ContentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ValidateContentTransfer(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2233,6 +3241,57 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/api/v1/admin/content/media", wrapper.UploadContentMedia)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/admin/content/packages/check", wrapper.CheckContentPackage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/admin/content/packages/guide", wrapper.GetContentPackageGuide)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/admin/content/transfers", wrapper.StartContentTransfer)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/admin/content/transfers/exports", wrapper.StartContentExport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/api/v1/admin/content/transfers/{id}", wrapper.DeleteContentTransfer)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/admin/content/transfers/{id}", wrapper.GetContentTransfer)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/api/v1/admin/content/transfers/{id}/parts/{part}", wrapper.PutContentTransferPart)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/admin/content/transfers/{id}/complete", wrapper.CompleteContentTransfer)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/admin/content/transfers/{id}/validate", wrapper.ValidateContentTransfer)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/admin/content/transfers/{id}/apply", wrapper.ApplyContentTransfer)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/admin/content/transfers/{id}/download", wrapper.DownloadContentTransfer)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/admin/content/transfers/{id}/file", wrapper.GetContentTransferFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/admin/content/labs/guide", wrapper.GetContentLabGuide)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/admin/content/labs/{id}/package", wrapper.ExportContentLabPackage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/admin/content/lessons/{id}/package", wrapper.ExportContentLessonPackage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/admin/content/posts/{id}/package", wrapper.ExportContentPostPackage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/admin/content/courses/{id}/overview", wrapper.GetContentCourseOverview)
 	})
 
 	return r
@@ -2598,6 +3657,207 @@ func (response RestoreContentCourseGraphdefaultApplicationProblemPlusJSONRespons
 	return err
 }
 
+type GetContentCourseOverviewRequestObject struct {
+	Id     ContentId `json:"id"`
+	Params GetContentCourseOverviewParams
+}
+
+type GetContentCourseOverviewResponseObject interface {
+	VisitGetContentCourseOverviewResponse(w http.ResponseWriter) error
+}
+
+type GetContentCourseOverview200ResponseHeaders struct {
+	ContentDisposition *string
+}
+
+type GetContentCourseOverview200JSONResponse struct {
+	Body struct {
+		Data map[string]any `json:"data"`
+	}
+	Headers GetContentCourseOverview200ResponseHeaders
+}
+
+func (response GetContentCourseOverview200JSONResponse) VisitGetContentCourseOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContentCourseOverview200TextmarkdownResponse struct {
+	Body          io.Reader
+	Headers       GetContentCourseOverview200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetContentCourseOverview200TextmarkdownResponse) VisitGetContentCourseOverviewResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/markdown")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetContentCourseOverviewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response GetContentCourseOverviewdefaultApplicationProblemPlusJSONResponse) VisitGetContentCourseOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContentLabGuideRequestObject struct {
+}
+
+type GetContentLabGuideResponseObject interface {
+	VisitGetContentLabGuideResponse(w http.ResponseWriter) error
+}
+
+type GetContentLabGuide200ResponseHeaders struct {
+	ContentDisposition string
+}
+
+type GetContentLabGuide200TextmarkdownResponse struct {
+	Body          io.Reader
+	Headers       GetContentLabGuide200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetContentLabGuide200TextmarkdownResponse) VisitGetContentLabGuideResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/markdown")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	{
+		v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+		}
+		w.Header().Set("Content-Disposition", v)
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetContentLabGuidedefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response GetContentLabGuidedefaultApplicationProblemPlusJSONResponse) VisitGetContentLabGuideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportContentLabPackageRequestObject struct {
+	Id ContentId `json:"id"`
+}
+
+type ExportContentLabPackageResponseObject interface {
+	VisitExportContentLabPackageResponse(w http.ResponseWriter) error
+}
+
+type ExportContentLabPackage200ResponseHeaders struct {
+	ContentDisposition string
+}
+
+type ExportContentLabPackage200ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	Headers       ExportContentLabPackage200ResponseHeaders
+	ContentLength int64
+}
+
+func (response ExportContentLabPackage200ApplicationoctetStreamResponse) VisitExportContentLabPackageResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	{
+		v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+		}
+		w.Header().Set("Content-Disposition", v)
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ExportContentLabPackagedefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response ExportContentLabPackagedefaultApplicationProblemPlusJSONResponse) VisitExportContentLabPackageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListContentLessonsRequestObject struct {
 	Params ListContentLessonsParams
 }
@@ -2871,6 +4131,64 @@ func (response SaveContentLessonDraftdefaultApplicationProblemPlusJSONResponse) 
 	return err
 }
 
+type ExportContentLessonPackageRequestObject struct {
+	Id     ContentId `json:"id"`
+	Params ExportContentLessonPackageParams
+}
+
+type ExportContentLessonPackageResponseObject interface {
+	VisitExportContentLessonPackageResponse(w http.ResponseWriter) error
+}
+
+type ExportContentLessonPackage200ResponseHeaders struct {
+	ContentDisposition string
+}
+
+type ExportContentLessonPackage200ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	Headers       ExportContentLessonPackage200ResponseHeaders
+	ContentLength int64
+}
+
+func (response ExportContentLessonPackage200ApplicationoctetStreamResponse) VisitExportContentLessonPackageResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	{
+		v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+		}
+		w.Header().Set("Content-Disposition", v)
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ExportContentLessonPackagedefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response ExportContentLessonPackagedefaultApplicationProblemPlusJSONResponse) VisitExportContentLessonPackageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PublishContentLessonRequestObject struct {
 	Id   ContentId `json:"id"`
 	Body *PublishContentLessonJSONRequestBody
@@ -3065,6 +4383,103 @@ type UploadContentMediadefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response UploadContentMediadefaultApplicationProblemPlusJSONResponse) VisitUploadContentMediaResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckContentPackageRequestObject struct {
+	Body *CheckContentPackageJSONRequestBody
+}
+
+type CheckContentPackageResponseObject interface {
+	VisitCheckContentPackageResponse(w http.ResponseWriter) error
+}
+
+type CheckContentPackage200JSONResponse struct {
+	Data ContentPackageReport `json:"data"`
+}
+
+func (response CheckContentPackage200JSONResponse) VisitCheckContentPackageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckContentPackagedefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response CheckContentPackagedefaultApplicationProblemPlusJSONResponse) VisitCheckContentPackageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContentPackageGuideRequestObject struct {
+}
+
+type GetContentPackageGuideResponseObject interface {
+	VisitGetContentPackageGuideResponse(w http.ResponseWriter) error
+}
+
+type GetContentPackageGuide200ResponseHeaders struct {
+	ContentDisposition string
+}
+
+type GetContentPackageGuide200TextmarkdownResponse struct {
+	Body          io.Reader
+	Headers       GetContentPackageGuide200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetContentPackageGuide200TextmarkdownResponse) VisitGetContentPackageGuideResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/markdown")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	{
+		v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+		}
+		w.Header().Set("Content-Disposition", v)
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetContentPackageGuidedefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response GetContentPackageGuidedefaultApplicationProblemPlusJSONResponse) VisitGetContentPackageGuideResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -3349,6 +4764,64 @@ func (response SaveContentPostDraftdefaultApplicationProblemPlusJSONResponse) Vi
 	return err
 }
 
+type ExportContentPostPackageRequestObject struct {
+	Id     ContentId `json:"id"`
+	Params ExportContentPostPackageParams
+}
+
+type ExportContentPostPackageResponseObject interface {
+	VisitExportContentPostPackageResponse(w http.ResponseWriter) error
+}
+
+type ExportContentPostPackage200ResponseHeaders struct {
+	ContentDisposition string
+}
+
+type ExportContentPostPackage200ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	Headers       ExportContentPostPackage200ResponseHeaders
+	ContentLength int64
+}
+
+func (response ExportContentPostPackage200ApplicationoctetStreamResponse) VisitExportContentPostPackageResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	{
+		v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+		}
+		w.Header().Set("Content-Disposition", v)
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ExportContentPostPackagedefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response ExportContentPostPackagedefaultApplicationProblemPlusJSONResponse) VisitExportContentPostPackageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PublishContentPostRequestObject struct {
 	Id   ContentId `json:"id"`
 	Body *PublishContentPostJSONRequestBody
@@ -3510,6 +4983,411 @@ func (response UnarchiveContentPostdefaultApplicationProblemPlusJSONResponse) Vi
 	return err
 }
 
+type StartContentTransferRequestObject struct {
+	Body *StartContentTransferJSONRequestBody
+}
+
+type StartContentTransferResponseObject interface {
+	VisitStartContentTransferResponse(w http.ResponseWriter) error
+}
+
+type StartContentTransfer201JSONResponse ContentTransferStarted
+
+func (response StartContentTransfer201JSONResponse) VisitStartContentTransferResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartContentTransferdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response StartContentTransferdefaultApplicationProblemPlusJSONResponse) VisitStartContentTransferResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartContentExportRequestObject struct {
+	Body *StartContentExportJSONRequestBody
+}
+
+type StartContentExportResponseObject interface {
+	VisitStartContentExportResponse(w http.ResponseWriter) error
+}
+
+type StartContentExport202JSONResponse ContentTransferEnvelope
+
+func (response StartContentExport202JSONResponse) VisitStartContentExportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartContentExportdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response StartContentExportdefaultApplicationProblemPlusJSONResponse) VisitStartContentExportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteContentTransferRequestObject struct {
+	Id ContentId `json:"id"`
+}
+
+type DeleteContentTransferResponseObject interface {
+	VisitDeleteContentTransferResponse(w http.ResponseWriter) error
+}
+
+type DeleteContentTransfer204Response struct {
+}
+
+func (response DeleteContentTransfer204Response) VisitDeleteContentTransferResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteContentTransferdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response DeleteContentTransferdefaultApplicationProblemPlusJSONResponse) VisitDeleteContentTransferResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContentTransferRequestObject struct {
+	Id ContentId `json:"id"`
+}
+
+type GetContentTransferResponseObject interface {
+	VisitGetContentTransferResponse(w http.ResponseWriter) error
+}
+
+type GetContentTransfer200JSONResponse ContentTransferEnvelope
+
+func (response GetContentTransfer200JSONResponse) VisitGetContentTransferResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContentTransferdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response GetContentTransferdefaultApplicationProblemPlusJSONResponse) VisitGetContentTransferResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyContentTransferRequestObject struct {
+	Id ContentId `json:"id"`
+}
+
+type ApplyContentTransferResponseObject interface {
+	VisitApplyContentTransferResponse(w http.ResponseWriter) error
+}
+
+type ApplyContentTransfer202JSONResponse ContentTransferEnvelope
+
+func (response ApplyContentTransfer202JSONResponse) VisitApplyContentTransferResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyContentTransferdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response ApplyContentTransferdefaultApplicationProblemPlusJSONResponse) VisitApplyContentTransferResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteContentTransferRequestObject struct {
+	Id   ContentId `json:"id"`
+	Body *CompleteContentTransferJSONRequestBody
+}
+
+type CompleteContentTransferResponseObject interface {
+	VisitCompleteContentTransferResponse(w http.ResponseWriter) error
+}
+
+type CompleteContentTransfer200JSONResponse ContentTransferEnvelope
+
+func (response CompleteContentTransfer200JSONResponse) VisitCompleteContentTransferResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteContentTransferdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response CompleteContentTransferdefaultApplicationProblemPlusJSONResponse) VisitCompleteContentTransferResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadContentTransferRequestObject struct {
+	Id ContentId `json:"id"`
+}
+
+type DownloadContentTransferResponseObject interface {
+	VisitDownloadContentTransferResponse(w http.ResponseWriter) error
+}
+
+type DownloadContentTransfer200JSONResponse ContentTransferLinkEnvelope
+
+func (response DownloadContentTransfer200JSONResponse) VisitDownloadContentTransferResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadContentTransferdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response DownloadContentTransferdefaultApplicationProblemPlusJSONResponse) VisitDownloadContentTransferResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContentTransferFileRequestObject struct {
+	Id ContentId `json:"id"`
+}
+
+type GetContentTransferFileResponseObject interface {
+	VisitGetContentTransferFileResponse(w http.ResponseWriter) error
+}
+
+type GetContentTransferFile200ResponseHeaders struct {
+	ContentDisposition string
+}
+
+type GetContentTransferFile200ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	Headers       GetContentTransferFile200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetContentTransferFile200ApplicationoctetStreamResponse) VisitGetContentTransferFileResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	{
+		v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+		}
+		w.Header().Set("Content-Disposition", v)
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetContentTransferFiledefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response GetContentTransferFiledefaultApplicationProblemPlusJSONResponse) VisitGetContentTransferFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutContentTransferPartRequestObject struct {
+	Id   ContentId           `json:"id"`
+	Part ContentTransferPart `json:"part"`
+	Body io.Reader
+}
+
+type PutContentTransferPartResponseObject interface {
+	VisitPutContentTransferPartResponse(w http.ResponseWriter) error
+}
+
+type PutContentTransferPart200JSONResponse ContentTransferPartSent
+
+func (response PutContentTransferPart200JSONResponse) VisitPutContentTransferPartResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutContentTransferPartdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response PutContentTransferPartdefaultApplicationProblemPlusJSONResponse) VisitPutContentTransferPartResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ValidateContentTransferRequestObject struct {
+	Id ContentId `json:"id"`
+}
+
+type ValidateContentTransferResponseObject interface {
+	VisitValidateContentTransferResponse(w http.ResponseWriter) error
+}
+
+type ValidateContentTransfer200JSONResponse ContentTransferEnvelope
+
+func (response ValidateContentTransfer200JSONResponse) VisitValidateContentTransferResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ValidateContentTransferdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response ValidateContentTransferdefaultApplicationProblemPlusJSONResponse) VisitValidateContentTransferResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// ListContentBlockTypes Every block type with its JSON Schema and an example
@@ -3539,6 +5417,15 @@ type StrictServerInterface interface {
 	// RestoreContentCourseGraph Put back an earlier course map
 	// (POST /api/v1/admin/content/courses/{id}/graph/restore/{audit_id})
 	RestoreContentCourseGraph(ctx context.Context, request RestoreContentCourseGraphRequestObject) (RestoreContentCourseGraphResponseObject, error)
+	// GetContentCourseOverview What a chatbot reads before it writes for a course
+	// (GET /api/v1/admin/content/courses/{id}/overview)
+	GetContentCourseOverview(ctx context.Context, request GetContentCourseOverviewRequestObject) (GetContentCourseOverviewResponseObject, error)
+	// GetContentLabGuide The AI authoring guide for labs, as shipped with this release
+	// (GET /api/v1/admin/content/labs/guide)
+	GetContentLabGuide(ctx context.Context, request GetContentLabGuideRequestObject) (GetContentLabGuideResponseObject, error)
+	// ExportContentLabPackage A lab's working copy as a lab package (.ccpkg.json attachment)
+	// (GET /api/v1/admin/content/labs/{id}/package)
+	ExportContentLabPackage(ctx context.Context, request ExportContentLabPackageRequestObject) (ExportContentLabPackageResponseObject, error)
 	// ListContentLessons Lessons for editing, any status
 	// (GET /api/v1/admin/content/lessons)
 	ListContentLessons(ctx context.Context, request ListContentLessonsRequestObject) (ListContentLessonsResponseObject, error)
@@ -3560,6 +5447,9 @@ type StrictServerInterface interface {
 	// SaveContentLessonDraft Save the whole working copy as the draft
 	// (PUT /api/v1/admin/content/lessons/{id}/draft)
 	SaveContentLessonDraft(ctx context.Context, request SaveContentLessonDraftRequestObject) (SaveContentLessonDraftResponseObject, error)
+	// ExportContentLessonPackage A lesson's working copy as a .ccpkg.json attachment
+	// (GET /api/v1/admin/content/lessons/{id}/package)
+	ExportContentLessonPackage(ctx context.Context, request ExportContentLessonPackageRequestObject) (ExportContentLessonPackageResponseObject, error)
 	// PublishContentLesson Publish the working copy
 	// (POST /api/v1/admin/content/lessons/{id}/publish)
 	PublishContentLesson(ctx context.Context, request PublishContentLessonRequestObject) (PublishContentLessonResponseObject, error)
@@ -3575,6 +5465,12 @@ type StrictServerInterface interface {
 	// UploadContentMedia Upload an image
 	// (POST /api/v1/admin/content/media)
 	UploadContentMedia(ctx context.Context, request UploadContentMediaRequestObject) (UploadContentMediaResponseObject, error)
+	// CheckContentPackage Check a pasted content package without storing anything
+	// (POST /api/v1/admin/content/packages/check)
+	CheckContentPackage(ctx context.Context, request CheckContentPackageRequestObject) (CheckContentPackageResponseObject, error)
+	// GetContentPackageGuide The AI authoring guide for lessons and posts, as shipped with this release
+	// (GET /api/v1/admin/content/packages/guide)
+	GetContentPackageGuide(ctx context.Context, request GetContentPackageGuideRequestObject) (GetContentPackageGuideResponseObject, error)
 	// ListContentPosts Posts for editing, any status
 	// (GET /api/v1/admin/content/posts)
 	ListContentPosts(ctx context.Context, request ListContentPostsRequestObject) (ListContentPostsResponseObject, error)
@@ -3596,6 +5492,9 @@ type StrictServerInterface interface {
 	// SaveContentPostDraft Save the whole working copy as the draft
 	// (PUT /api/v1/admin/content/posts/{id}/draft)
 	SaveContentPostDraft(ctx context.Context, request SaveContentPostDraftRequestObject) (SaveContentPostDraftResponseObject, error)
+	// ExportContentPostPackage A post's working copy as a .ccpkg.json attachment
+	// (GET /api/v1/admin/content/posts/{id}/package)
+	ExportContentPostPackage(ctx context.Context, request ExportContentPostPackageRequestObject) (ExportContentPostPackageResponseObject, error)
 	// PublishContentPost Publish the working copy
 	// (POST /api/v1/admin/content/posts/{id}/publish)
 	PublishContentPost(ctx context.Context, request PublishContentPostRequestObject) (PublishContentPostResponseObject, error)
@@ -3608,6 +5507,36 @@ type StrictServerInterface interface {
 	// UnarchiveContentPost Show an archived post again
 	// (POST /api/v1/admin/content/posts/{id}/unarchive)
 	UnarchiveContentPost(ctx context.Context, request UnarchiveContentPostRequestObject) (UnarchiveContentPostResponseObject, error)
+	// StartContentTransfer Start the upload of a package (a .json or a .zip)
+	// (POST /api/v1/admin/content/transfers)
+	StartContentTransfer(ctx context.Context, request StartContentTransferRequestObject) (StartContentTransferResponseObject, error)
+	// StartContentExport Queue a .ccpkg.zip export with its images
+	// (POST /api/v1/admin/content/transfers/exports)
+	StartContentExport(ctx context.Context, request StartContentExportRequestObject) (StartContentExportResponseObject, error)
+	// DeleteContentTransfer Remove a transfer, its file and its row
+	// (DELETE /api/v1/admin/content/transfers/{id})
+	DeleteContentTransfer(ctx context.Context, request DeleteContentTransferRequestObject) (DeleteContentTransferResponseObject, error)
+	// GetContentTransfer Poll a transfer
+	// (GET /api/v1/admin/content/transfers/{id})
+	GetContentTransfer(ctx context.Context, request GetContentTransferRequestObject) (GetContentTransferResponseObject, error)
+	// ApplyContentTransfer Import the previewed package into drafts
+	// (POST /api/v1/admin/content/transfers/{id}/apply)
+	ApplyContentTransfer(ctx context.Context, request ApplyContentTransferRequestObject) (ApplyContentTransferResponseObject, error)
+	// CompleteContentTransfer Finish the upload and queue its validation
+	// (POST /api/v1/admin/content/transfers/{id}/complete)
+	CompleteContentTransfer(ctx context.Context, request CompleteContentTransferRequestObject) (CompleteContentTransferResponseObject, error)
+	// DownloadContentTransfer A short-lived link to a finished export
+	// (GET /api/v1/admin/content/transfers/{id}/download)
+	DownloadContentTransfer(ctx context.Context, request DownloadContentTransferRequestObject) (DownloadContentTransferResponseObject, error)
+	// GetContentTransferFile The export file itself (local transfers disk only)
+	// (GET /api/v1/admin/content/transfers/{id}/file)
+	GetContentTransferFile(ctx context.Context, request GetContentTransferFileRequestObject) (GetContentTransferFileResponseObject, error)
+	// PutContentTransferPart Send one part of an upload (local disk only)
+	// (PUT /api/v1/admin/content/transfers/{id}/parts/{part})
+	PutContentTransferPart(ctx context.Context, request PutContentTransferPartRequestObject) (PutContentTransferPartResponseObject, error)
+	// ValidateContentTransfer Validate the uploaded package again
+	// (POST /api/v1/admin/content/transfers/{id}/validate)
+	ValidateContentTransfer(ctx context.Context, request ValidateContentTransferRequestObject) (ValidateContentTransferResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -3925,6 +5854,83 @@ func (sh *strictHandler) RestoreContentCourseGraph(w http.ResponseWriter, r *htt
 	}
 }
 
+// GetContentCourseOverview operation middleware
+func (sh *strictHandler) GetContentCourseOverview(w http.ResponseWriter, r *http.Request, id ContentId, params GetContentCourseOverviewParams) {
+	var request GetContentCourseOverviewRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetContentCourseOverview(ctx, request.(GetContentCourseOverviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetContentCourseOverview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetContentCourseOverviewResponseObject); ok {
+		if err := validResponse.VisitGetContentCourseOverviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetContentLabGuide operation middleware
+func (sh *strictHandler) GetContentLabGuide(w http.ResponseWriter, r *http.Request) {
+	var request GetContentLabGuideRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetContentLabGuide(ctx, request.(GetContentLabGuideRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetContentLabGuide")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetContentLabGuideResponseObject); ok {
+		if err := validResponse.VisitGetContentLabGuideResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExportContentLabPackage operation middleware
+func (sh *strictHandler) ExportContentLabPackage(w http.ResponseWriter, r *http.Request, id ContentId) {
+	var request ExportContentLabPackageRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ExportContentLabPackage(ctx, request.(ExportContentLabPackageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportContentLabPackage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportContentLabPackageResponseObject); ok {
+		if err := validResponse.VisitExportContentLabPackageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListContentLessons operation middleware
 func (sh *strictHandler) ListContentLessons(w http.ResponseWriter, r *http.Request, params ListContentLessonsParams) {
 	var request ListContentLessonsRequestObject
@@ -4119,6 +6125,33 @@ func (sh *strictHandler) SaveContentLessonDraft(w http.ResponseWriter, r *http.R
 	}
 }
 
+// ExportContentLessonPackage operation middleware
+func (sh *strictHandler) ExportContentLessonPackage(w http.ResponseWriter, r *http.Request, id ContentId, params ExportContentLessonPackageParams) {
+	var request ExportContentLessonPackageRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ExportContentLessonPackage(ctx, request.(ExportContentLessonPackageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportContentLessonPackage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportContentLessonPackageResponseObject); ok {
+		if err := validResponse.VisitExportContentLessonPackageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // PublishContentLesson operation middleware
 func (sh *strictHandler) PublishContentLesson(w http.ResponseWriter, r *http.Request, id ContentId) {
 	var request PublishContentLessonRequestObject
@@ -4262,6 +6295,61 @@ func (sh *strictHandler) UploadContentMedia(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UploadContentMediaResponseObject); ok {
 		if err := validResponse.VisitUploadContentMediaResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckContentPackage operation middleware
+func (sh *strictHandler) CheckContentPackage(w http.ResponseWriter, r *http.Request) {
+	var request CheckContentPackageRequestObject
+
+	var body CheckContentPackageJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckContentPackage(ctx, request.(CheckContentPackageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckContentPackage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckContentPackageResponseObject); ok {
+		if err := validResponse.VisitCheckContentPackageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetContentPackageGuide operation middleware
+func (sh *strictHandler) GetContentPackageGuide(w http.ResponseWriter, r *http.Request) {
+	var request GetContentPackageGuideRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetContentPackageGuide(ctx, request.(GetContentPackageGuideRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetContentPackageGuide")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetContentPackageGuideResponseObject); ok {
+		if err := validResponse.VisitGetContentPackageGuideResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -4463,6 +6551,33 @@ func (sh *strictHandler) SaveContentPostDraft(w http.ResponseWriter, r *http.Req
 	}
 }
 
+// ExportContentPostPackage operation middleware
+func (sh *strictHandler) ExportContentPostPackage(w http.ResponseWriter, r *http.Request, id ContentId, params ExportContentPostPackageParams) {
+	var request ExportContentPostPackageRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ExportContentPostPackage(ctx, request.(ExportContentPostPackageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportContentPostPackage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportContentPostPackageResponseObject); ok {
+		if err := validResponse.VisitExportContentPostPackageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // PublishContentPost operation middleware
 func (sh *strictHandler) PublishContentPost(w http.ResponseWriter, r *http.Request, id ContentId) {
 	var request PublishContentPostRequestObject
@@ -4575,6 +6690,289 @@ func (sh *strictHandler) UnarchiveContentPost(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UnarchiveContentPostResponseObject); ok {
 		if err := validResponse.VisitUnarchiveContentPostResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartContentTransfer operation middleware
+func (sh *strictHandler) StartContentTransfer(w http.ResponseWriter, r *http.Request) {
+	var request StartContentTransferRequestObject
+
+	var body StartContentTransferJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StartContentTransfer(ctx, request.(StartContentTransferRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartContentTransfer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartContentTransferResponseObject); ok {
+		if err := validResponse.VisitStartContentTransferResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartContentExport operation middleware
+func (sh *strictHandler) StartContentExport(w http.ResponseWriter, r *http.Request) {
+	var request StartContentExportRequestObject
+
+	var body StartContentExportJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StartContentExport(ctx, request.(StartContentExportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartContentExport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartContentExportResponseObject); ok {
+		if err := validResponse.VisitStartContentExportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteContentTransfer operation middleware
+func (sh *strictHandler) DeleteContentTransfer(w http.ResponseWriter, r *http.Request, id ContentId) {
+	var request DeleteContentTransferRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteContentTransfer(ctx, request.(DeleteContentTransferRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteContentTransfer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteContentTransferResponseObject); ok {
+		if err := validResponse.VisitDeleteContentTransferResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetContentTransfer operation middleware
+func (sh *strictHandler) GetContentTransfer(w http.ResponseWriter, r *http.Request, id ContentId) {
+	var request GetContentTransferRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetContentTransfer(ctx, request.(GetContentTransferRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetContentTransfer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetContentTransferResponseObject); ok {
+		if err := validResponse.VisitGetContentTransferResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApplyContentTransfer operation middleware
+func (sh *strictHandler) ApplyContentTransfer(w http.ResponseWriter, r *http.Request, id ContentId) {
+	var request ApplyContentTransferRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ApplyContentTransfer(ctx, request.(ApplyContentTransferRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApplyContentTransfer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApplyContentTransferResponseObject); ok {
+		if err := validResponse.VisitApplyContentTransferResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CompleteContentTransfer operation middleware
+func (sh *strictHandler) CompleteContentTransfer(w http.ResponseWriter, r *http.Request, id ContentId) {
+	var request CompleteContentTransferRequestObject
+
+	request.Id = id
+
+	var body CompleteContentTransferJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CompleteContentTransfer(ctx, request.(CompleteContentTransferRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CompleteContentTransfer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CompleteContentTransferResponseObject); ok {
+		if err := validResponse.VisitCompleteContentTransferResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DownloadContentTransfer operation middleware
+func (sh *strictHandler) DownloadContentTransfer(w http.ResponseWriter, r *http.Request, id ContentId) {
+	var request DownloadContentTransferRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DownloadContentTransfer(ctx, request.(DownloadContentTransferRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DownloadContentTransfer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DownloadContentTransferResponseObject); ok {
+		if err := validResponse.VisitDownloadContentTransferResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetContentTransferFile operation middleware
+func (sh *strictHandler) GetContentTransferFile(w http.ResponseWriter, r *http.Request, id ContentId) {
+	var request GetContentTransferFileRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetContentTransferFile(ctx, request.(GetContentTransferFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetContentTransferFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetContentTransferFileResponseObject); ok {
+		if err := validResponse.VisitGetContentTransferFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutContentTransferPart operation middleware
+func (sh *strictHandler) PutContentTransferPart(w http.ResponseWriter, r *http.Request, id ContentId, part ContentTransferPart) {
+	var request PutContentTransferPartRequestObject
+
+	request.Id = id
+	request.Part = part
+
+	request.Body = r.Body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutContentTransferPart(ctx, request.(PutContentTransferPartRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutContentTransferPart")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutContentTransferPartResponseObject); ok {
+		if err := validResponse.VisitPutContentTransferPartResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ValidateContentTransfer operation middleware
+func (sh *strictHandler) ValidateContentTransfer(w http.ResponseWriter, r *http.Request, id ContentId) {
+	var request ValidateContentTransferRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ValidateContentTransfer(ctx, request.(ValidateContentTransferRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ValidateContentTransfer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ValidateContentTransferResponseObject); ok {
+		if err := validResponse.VisitValidateContentTransferResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

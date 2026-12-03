@@ -99,21 +99,17 @@ test("changing the password signs out every device and the new password works", 
 
 test("five wrong passwords lock that email for a minute with a countdown", async ({ page }) => {
   const learner = account("account");
-  // Another worker's beforeAll clears every stored window (clearLimits), which can land between the
-  // five failures and the sixth try; the whole sequence then runs again on a fresh email.
-  await expect(async () => {
-    const email = `lockout-${Date.now()}@example.test`;
-    await page.goto("/login");
-    for (let i = 0; i < 5; i += 1) {
-      await page.getByLabel("Email").fill(email);
-      await page.getByLabel("Password", { exact: true }).fill("not-the-password-1");
-      await page.getByRole("button", { name: "Log in", exact: true }).click();
-      await expect(page.getByRole("alert").filter({ hasText: /credentials/i })).toBeVisible();
-    }
-    // The sixth attempt is locked whatever the password, and says for how long.
+  const email = `lockout-${Date.now()}@example.test`;
+  await page.goto("/login");
+  for (let i = 0; i < 5; i += 1) {
     await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password", { exact: true }).fill(learner.password);
+    await page.getByLabel("Password", { exact: true }).fill("not-the-password-1");
     await page.getByRole("button", { name: "Log in", exact: true }).click();
-    await expect(page.getByRole("alert").filter({ hasText: /Try again in \d+ seconds?/ })).toBeVisible({ timeout: 3000 });
-  }).toPass({ timeout: 60_000 });
+    await expect(page.getByRole("alert").filter({ hasText: /credentials/i })).toBeVisible();
+  }
+  // The sixth attempt is locked whatever the password, and says for how long.
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(learner.password);
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: /Try again in \d+ seconds?/ })).toBeVisible();
 });

@@ -91,11 +91,25 @@ func Path(parts ...any) string {
 	return strings.Join(s, ".")
 }
 
-// Errors collects validation messages by path.
-type Errors map[string][]string
+// Problem is one thing wrong with a scenario: a stable code, an English message an author (or a
+// chatbot the author pastes it to) can act on, and, where it is knowable, what was expected and
+// what was found there.
+type Problem struct{ Code, Message, Expected, Found string }
 
-// Add records a message.
-func (e Errors) Add(path, message string) { e[path] = append(e[path], message) }
+// Errors collects problems by path (inside the scenario, such as `checkpoints.0.path`).
+type Errors map[string][]Problem
+
+// Add records a problem with no expected/found pair.
+func (e Errors) Add(path, code, message string) {
+	e[path] = append(e[path], Problem{Code: code, Message: message})
+}
+
+// Mismatch records a problem of the form "this is what was expected, this is what was found". The
+// message says both, so it reads the same pasted into a chat; subject names what was checked.
+func (e Errors) Mismatch(path, code, subject, expected, found string) {
+	e[path] = append(e[path], Problem{Code: code, Expected: expected, Found: found,
+		Message: fmt.Sprintf("%s Expected %s; found %s.", subject, expected, found)})
+}
 
 // Contains reports whether list holds s.
 func Contains(list []string, s string) bool {

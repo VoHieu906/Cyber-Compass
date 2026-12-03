@@ -10,7 +10,7 @@ const lab = (over: Partial<PackageReport["documents"][number]> = {}): PackageRep
   kind: "lab",
   generator: "Pest",
   valid: true,
-  errors: {},
+  issues: [],
   warnings: [],
   documents: [
     {
@@ -59,7 +59,13 @@ describe("the report of a lab package", () => {
 
   it("shows the errors by place with the text to paste back to the chatbot", () => {
     renderWithProviders(
-      <ReportView report={{ ...lab(), valid: false, errors: { "document.title": ["This field is required."] } }} />,
+      <ReportView
+        report={{
+          ...lab(),
+          valid: false,
+          issues: [{ path: "document.title", code: "required", message: "This field is required." }],
+        }}
+      />,
     );
 
     expect(screen.getByText("document.title")).toBeInTheDocument();

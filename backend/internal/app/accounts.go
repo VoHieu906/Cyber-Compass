@@ -87,13 +87,15 @@ func (a *App) MakeAdmin(ctx context.Context, email string, w io.Writer) error {
 // E2EUsers creates throwaway accounts, or with purge deletes every e2e-*@example.test account (the
 // ones the suite registered through the UI too, and the stored rate limit windows). It prints one JSON line. It refuses to run outside
 // local and testing environments.
-// E2EClearLimits clears the stored rate limit windows between specs of a run (local and testing only).
-// No limit is loosened: a spec that logs in many times simply starts from an empty window.
+// E2EClearLimits clears the address-wide stored windows (register, login per address, password) between
+// specs of a run (local and testing only). The per-email lockout windows (`login:<hash>|<address>`,
+// `login-account:<hash>`) stay: a spec that counts failures must not lose them to another worker's
+// clear, and they belong to one throwaway email each. No limit is loosened.
 func (a *App) E2EClearLimits(ctx context.Context, w io.Writer) error {
 	if a.Config.Env != config.EnvLocal && a.Config.Env != config.EnvTesting {
 		return errors.New("cybercompass:e2e-users runs only in local and testing environments")
 	}
-	res, err := a.DB.ExecContext(ctx, "DELETE FROM rate_limits")
+	res, err := a.DB.ExecContext(ctx, "DELETE FROM rate_limits WHERE `key` LIKE 'register:%' OR `key` LIKE 'password:%' OR (`key` LIKE 'login:%' AND `key` NOT LIKE '%|%')")
 	if err != nil {
 		return err
 	}

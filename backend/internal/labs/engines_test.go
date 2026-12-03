@@ -332,7 +332,7 @@ func TestTwoRoutesWithOneMethodAndPathAreRefusedAtTheLaterOne(t *testing.T) {
 	def.Scenario["routes"] = append(routes, dup)
 	report := NewValidator(Default()).Check(def, false)
 	path := engine.Path("scenario.routes", len(routes), "path")
-	if len(report.Errors[path]) != 1 || !strings.Contains(report.Errors[path][0], "another route already answers") {
+	if len(report.Errors[path]) != 1 || report.Errors[path][0].Code != "duplicate_route" {
 		t.Fatalf("%v", report.Messages())
 	}
 }

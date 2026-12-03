@@ -35,6 +35,11 @@ func (a *App) Scheduler() (*schedule.Scheduler, error) {
 			a.Logger.Info("pruned", "sessions", sessions, "reset_tokens", resets, "rate_limit_windows", windows)
 			return err
 		}},
+		{Name: "content:prune-transfers", Every: time.Hour, Timeout: t.Prune, Run: func(ctx context.Context) error {
+			removed, folders, err := a.PruneTransfers(ctx)
+			a.Logger.Info("transfers pruned", "transfers", removed, "folders", folders)
+			return err
+		}},
 		{Name: "queue-metrics", Every: time.Minute, Timeout: t.Metrics, Run: func(ctx context.Context) error {
 			m, err := queue.Metrics(ctx, a.DB)
 			if err == nil {
@@ -43,4 +48,18 @@ func (a *App) Scheduler() (*schedule.Scheduler, error) {
 			return err
 		}},
 	}}, nil
+}
+
+// PruneTransfers removes expired content transfers (files and rows) and step folders a crash left
+// behind (content:prune-transfers; the scheduler runs it hourly).
+func (a *App) PruneTransfers(ctx context.Context) (transfers, folders int, err error) {
+	svc, err := a.Services()
+	if err != nil {
+		return 0, 0, err
+	}
+	if transfers, folders, err = svc.Transfers.Prune(ctx); err != nil {
+		return transfers, folders, err
+	}
+	folders, err = svc.Transfers.PruneFolders()
+	return transfers, folders, err
 }

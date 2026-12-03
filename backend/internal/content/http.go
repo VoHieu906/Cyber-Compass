@@ -10,13 +10,19 @@ import (
 
 	"cybercompass/internal/content/apigen"
 	"cybercompass/internal/content/authoring"
+	"cybercompass/internal/content/packages"
+	"cybercompass/internal/content/transfers"
 	pauth "cybercompass/internal/platform/auth"
 	"cybercompass/internal/platform/httpx"
 	"cybercompass/internal/platform/httpx/apicommon"
 )
 
 // Handler implements the generated contract (openapi.yaml): the admin authoring routes.
-type Handler struct{ svc *authoring.Service }
+type Handler struct {
+	svc       *authoring.Service
+	pkgs      *packages.Service
+	transfers *transfers.Service
+}
 
 var _ apigen.StrictServerInterface = (*Handler)(nil)
 
@@ -339,8 +345,8 @@ func (h *Handler) RestoreContentCourseGraph(ctx context.Context, req apigen.Rest
 }
 
 // Mount adds the module's admin routes to r.
-func Mount(r chi.Router, svc *authoring.Service) {
-	strict := apigen.NewStrictHandlerWithOptions(&Handler{svc: svc}, nil, apigen.StrictHTTPServerOptions{
+func Mount(r chi.Router, svc *authoring.Service, pkgs *packages.Service, tr *transfers.Service) {
+	strict := apigen.NewStrictHandlerWithOptions(&Handler{svc: svc, pkgs: pkgs, transfers: tr}, nil, apigen.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  httpx.WriteBadRequest,
 		ResponseErrorHandlerFunc: httpx.WriteError,
 	})

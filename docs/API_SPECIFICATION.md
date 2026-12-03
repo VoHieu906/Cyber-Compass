@@ -257,19 +257,19 @@ Actions by engine (each engine validates its own; a refused shell command is out
 | `firewall-rules` | `add_rule {rule, position?}`, `remove_rule {index}`, `move_rule {from, to}`, `set_default {policy}`, `test {packet}` | `{verdict, rule}` for a test |
 | `http-inspector` | `{type: "send", request: {method, path, headers?, cookies?, body?}}` | `{response: {status, headers, body}}` |
 
-**Lab management (F7, D73 to D79).** All under `/admin/content/labs`, behind `auth:sanctum`, `EnsureAdmin` and `throttle:admin`, and they carry answers.
+**Lab management (F7, D73 to D79; rules in ARCHITECTURE §7.2; Go, F8 Phase 11a).** All under `/admin/content/labs`, behind an admin session and the `admin` limit (the preview's actions and reset under `lab-actions`), and they carry answers. A 422 is `issues [{path, code, message, params}]` keyed by body path; `params.expected` and `params.found` say what the validator wanted and saw where that is knowable.
 
 | | Method | Path |
 |---|---|---|
-| 🛡 | GET | `/admin/content/labs`: every lab (archived too) with status, `has_draft`, `owned`, started and completed counts; `meta.engines` [{key, checkpoint_kinds}] |
+| 🛡 | GET | `/admin/content/labs`: every lab (archived too) with status, `has_draft`, `owned`, started and completed counts; `meta.engines` [{key, checkpoint_kinds}] and `meta.domains` |
 | 🛡 | POST | `/admin/content/labs` `{slug, engine, title, domain}`: a draft built from the engine's starter, 201 |
-| 🛡 | GET | `/admin/content/labs/{id}`: the working copy `definition` (title, summary, briefing, domain, lesson, engine, difficulty, estimated_minutes, scenario, solutions), `lock_version` (0 without a draft), `impact` {breaking, in_progress, completed}, `domains` |
+| 🛡 | GET | `/admin/content/labs/{id}`: the working copy `definition` (title, summary, briefing, domain, lesson, engine, difficulty, estimated_minutes, scenario, solutions), `lock_version` (0 without a draft), `scenario_version`, `position`, `impact` {breaking, in_progress, completed}, `domains` |
 | 🛡 | PUT / DELETE | `/admin/content/labs/{id}/draft`: save (`lock_version` + the definition; 409 stale, 422 keyed by path such as `scenario.checkpoints.0.path`) / discard |
-| 🛡 | POST | `/admin/content/labs/{id}/check`: errors and warnings without saving (optional definition in the body), solutions and decoys replayed |
-| 🛡 | POST | `/admin/content/labs/{id}/publish` `{lock_version, note?, confirm_restart?}`: replays every solution; a breaking change with attempts needs `confirm_restart` (422 says how many) |
+| 🛡 | POST | `/admin/content/labs/{id}/check`: `{valid, errors, warnings}` (issues) without saving (optional definition in the body), solutions and decoys replayed; always 200 |
+| 🛡 | POST | `/admin/content/labs/{id}/publish` `{lock_version, note?, confirm_restart?}`: replays every solution; a breaking change with attempts needs `confirm_restart` (422 `confirm_restart`, `params {in_progress, completed}`); no draft is 422 `no_changes` |
 | 🛡 | POST / DELETE | `/admin/content/labs/{id}/archive`: archive / unarchive |
 | 🛡 | PUT | `/admin/content/labs/order` `{ids}`: every lab id once |
-| 🛡 | GET, POST | `/admin/content/labs/{id}/revisions`, `/revisions/{version}/restore` (into the draft) |
+| 🛡 | GET, POST | `/admin/content/labs/{id}/revisions`, `/revisions/{version}/restore` (into the draft; `lock_version` optional) |
 | 🛡 | POST | `/admin/content/labs/{id}/preview`, `/preview/actions` `{version, action}`, `/preview/reset`: play the working copy; the same shapes as the learner API, attempt `id` 0, no database writes or events |
 
 The learner's `GET /labs/{slug}` attempt gains `restarted` (true until the learner acts after a breaking change; completion is kept).
@@ -415,6 +415,10 @@ All under `/admin/content/` (admin only: `auth:sanctum`, `EnsureAdmin`, `throttl
 | 🛡 | DELETE | `/admin/content/transfers/{id}` | Removes the file and the row (409 while a step runs) |
 
 **Report** (`report`): `{kind, generator, valid, errors: {"<package path>": [messages]} (at most 100 messages), more_errors (how many more were found), warnings: [{path, message}], documents: [{type, slug, title, id, is_new, chapter, lock_version, fingerprint, changes: [{change: added \| replaced \| removed \| kept, key, uuid, type, heading}]}]}`. Paths name the place in the package (`operations.2.section.payload.text`, `document.minutes`). Applying writes one audit entry per document (`lesson.package_imported`, `post.package_imported`).
+
+**Go (F8 Phase 11b), rules in ARCHITECTURE §6.9:** the check, the lesson and post exports, the guide and the course overview are served by `internal/content` (the transfers, the lab routes and the lab guide are Phase 11c). Differences from the text above: the report has `issues: [{path, code, message, params}]` (E19) in place of `errors`, `more_issues` in place of `more_errors`, and warnings carry a `code` (`stale_base`, `no_sources`, `http_source`, `key_changes`, `new_lesson`, `has_draft`, `content_file`, ...). Every issue's `message` is a complete sentence with what was expected and what was found (`Expected one of: a, b; found: "c".`), and `params` repeats `expected`, `found` and, where a short valid value helps, `example`; found values over 120 characters are described by length, and lists and objects by size. There is no route that imports a pasted package: an import runs from the command line (`cybercompass content:package validate|import|export|overview`) and, with the transfers, from the admin in Phase 11c. An import writes drafts only (never a live section or status), in one transaction with its audit entry (`lesson.package_imported`, `post.package_imported`: counts and fingerprint, never section text); a package with problems writes nothing. A `?sections=` name that matches no section is 422 `unknown_section` listing the valid keys. Exports and the guide are `application/octet-stream` and `text/markdown` attachments; the overview takes `?format=markdown|json`.
+
+**Go (F8 Phase 11c), rules in ARCHITECTURE §6.10:** the transfers, the lab package export and the lab guide are served by `internal/content` (`internal/content/transfers`). Differences from the table above: the transfer `report` is the same `{kind, generator, valid, issues[], more_issues, warnings[], documents[]}` as the check's. `GET /admin/content/transfers/{id}/file` is new: the owner's download on the local disk (the `download` route answers its path, `/api/v1/admin/content/transfers/{id}/file`, instead of an S3 link). A `.json` upload is at most 10 MB (422 `max_size` at start). Every problem of a start, a part, a complete or a package is an issue `{path, code, message, params{expected, found, example?}}`. `kind: course` packages are zip-only and carry `documents`; `kind: lab` packages carry the fields of the lab definition and `base.lab_fingerprint`. A step failure is a `failed` transfer with `error` (the job is not retried). `GET /admin/content/transfers/{id}` and the other routes answer 404 for another admin's transfer and 410 `gone` after the 7 days.
 
 ### Search
 

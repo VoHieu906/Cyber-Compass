@@ -92,9 +92,9 @@ func (a *App) Router() (http.Handler, error) {
 	roadmap.Mount(r, svc.Roadmap)
 	progress.Mount(r, svc.Progress)
 	notifications.Mount(r, svc.Notifications)
-	labs.Mount(r, svc.Labs)
+	labs.Mount(r, svc.Labs, svc.LabAdmin)
 	admin.Mount(r, svc.Admin)
-	content.Mount(r, svc.Authoring)
+	content.Mount(r, svc.Authoring, svc.Packages, svc.Transfers)
 
 	if !a.Config.IsProduction() {
 		if a.Config.UploadsDisk == "public" {

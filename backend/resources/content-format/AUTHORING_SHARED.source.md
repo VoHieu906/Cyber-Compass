@@ -22,11 +22,12 @@
 <!-- end fragment -->
 
 <!-- fragment: errors -->
-The platform checks every package before anything is saved, and shows the administrator a preview. A package with errors is refused whole; nothing is written. Each error names the **place** in your package where it was found, then says what is wrong, for example:
+The platform checks every package before anything is saved, and shows the administrator a preview. A package with errors is refused whole; nothing is written. Each error is one line: the **place** in your package, a stable **code**, and a sentence that says what was **expected**, what was **found** there and, where it helps, a short valid **example**:
 
 ```
-- document.title: This field is required.
-- document.summary: Use at most 500 characters.
+- document.title [required]: This field is required. Expected a title of 1 to 200 characters; found: no title.
+- document.sections.2.payload.tone [enum]: Expected one of: info, tip, warning, recap, fun-fact; found: "loud". Example: "tip".
+- operations.1.key [unknown_key]: Expected the key of a section of this lesson: devices-by-layer, arp-in-practice; found: "devices".
 ```
 
 The administrator can copy these lines and send them back to you. When they do, **fix only those errors**, keep everything else exactly as it was, and return the **complete** package again as a single JSON document. Paths count lists from 0 (`items.1` is the second item). Warnings are not errors: the package can still be imported, and a person reads them in the preview.

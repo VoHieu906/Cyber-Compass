@@ -13,6 +13,7 @@ import (
 	contentfiles "cybercompass/content"
 	"cybercompass/contracts"
 	"cybercompass/internal/labs/engine"
+	"cybercompass/internal/platform/httpx"
 	"cybercompass/internal/platform/yamlx"
 )
 
@@ -178,3 +179,55 @@ func TestEnginesImportNothingThatTouchesTheOutsideWorld(t *testing.T) {
 }
 
 func mustWd() string { wd, _ := os.Getwd(); return wd }
+
+// ARCHITECTURE §7.2: every problem has a path, a stable code and a message an author can paste back
+// to a chatbot; where it is knowable it says what was expected and what was found.
+func TestEveryProblemHasACodeAndSaysWhatWasFound(t *testing.T) {
+	p := Default()
+	v := NewValidator(p)
+	var problems, withFound int
+	for _, key := range p.Keys() {
+		var starter map[string]any
+		fixture(t, key+"/starter.json", &starter)
+		starter["engine"] = key
+		var cases []invalidCase
+		fixture(t, key+"/invalid.json", &cases)
+		for _, c := range cases {
+			for _, is := range v.Check(definition(t, apply(starter, c.Set)), false).Issues() {
+				problems++
+				if is.Code == "" || is.Path == "" || !strings.HasSuffix(is.Message, ".") {
+					t.Errorf("%s %q: %+v", key, c.Name, is)
+				}
+				if f, ok := is.Params["found"].(string); ok {
+					withFound++
+					if !strings.Contains(is.Message, f) {
+						t.Errorf("%s %q: the message must hold what was found (%s): %q", key, c.Name, f, is.Message)
+					}
+				}
+			}
+		}
+	}
+	if problems < 20 || withFound < problems/2 {
+		t.Errorf("%d problems, %d say what was found", problems, withFound)
+	}
+}
+
+func TestAWrongKindSaysWhatWasExpectedAndFound(t *testing.T) {
+	var starter map[string]any
+	fixture(t, "linux-shell/starter.json", &starter)
+	starter["engine"] = "linux-shell"
+	def := definition(t, apply(starter, map[string]any{"scenario.checkpoints.0.kind": "reed"}))
+	issues := NewValidator(Default()).Check(def, false).Issues()
+	var kind *httpx.Issue
+	for i := range issues {
+		if issues[i].Path == "scenario.checkpoints.0.kind" && issues[i].Code == "enum" {
+			kind = &issues[i]
+		}
+	}
+	if kind == nil || !strings.Contains(kind.Message, `Found: "reed"`) || !strings.Contains(kind.Message, "Choose one of") {
+		t.Fatalf("%+v", issues)
+	}
+	if kind.Params["found"] != `"reed"` || !strings.Contains(kind.Params["expected"].(string), "read") {
+		t.Errorf("%v", kind.Params)
+	}
+}

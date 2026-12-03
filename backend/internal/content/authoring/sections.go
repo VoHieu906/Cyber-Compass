@@ -148,6 +148,9 @@ func checkMedia(ctx context.Context, q *store.Queries, clean []blocks.Clean) ([]
 	for _, r := range rows {
 		have[r.Uuid] = true
 	}
+	for id := range pendingMedia(ctx) {
+		have[id] = true
+	}
 	var issues []httpx.Issue
 	for i := range clean {
 		if id, ok := wanted[i]; ok && !have[id] {

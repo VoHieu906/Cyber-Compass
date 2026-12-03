@@ -20,7 +20,7 @@ const report = (over: Partial<PackageReport> = {}): PackageReport => ({
   kind: "lesson-sections",
   generator: "Claude",
   valid: true,
-  errors: {},
+  issues: [],
   warnings: [],
   documents: [
     {
@@ -73,7 +73,11 @@ describe("ImportDialog", () => {
     const user = userEvent.setup();
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
     api.checkPackage.mockResolvedValue(
-      report({ valid: false, errors: { "operations.0.key": ['No section has the key "x".'] }, documents: [] }),
+      report({
+        valid: false,
+        issues: [{ path: "operations.0.key", code: "unknown_key", message: 'No section has the key "x".' }],
+        documents: [],
+      }),
     );
     renderWithProviders(<ImportDialog open onClose={() => {}} />);
 

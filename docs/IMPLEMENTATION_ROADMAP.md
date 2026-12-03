@@ -980,6 +980,12 @@ Owner request (2026-11-29): rewrite the backend in Go, replacing `backend/` on `
 - **Rules first:** ARCHITECTURE §6.7 and §6.8. **Built:** the `content` HTTP side: lessons, course structure, posts, media, block types and the course map panel on one documents core (`content/authoring`), audited in the same transaction, `LessonPublished` after commit.
 - **Verification:** Go tests for access on every route (guest 401, learner 403), validation keyed by body path, 409 on stale locks, publish preconditions, revisions and restore, archive and unarchive, delete rules, ordering, covers and tags, media refusals and the stored WebP, audit entries once per audited action and never for refusals or draft saves, learners never seeing drafts or archived items, ownership of maps with imports, suggestions and `content:check-graphs`; Playwright `admin.spec`, `blog.spec`, `course-map-suggestions.spec` in the whole `phase-specs.txt` run.
 
+#### Phase 11: Packages, transfers and lab management ✅ (2026-12-03)
+
+- **First, the owner's items after Phase 10:** scoped e2e limit clearing (no more cross-worker lockout loss), the "no labs on this page" message with a Vitest test, the media upload and a transfer run against SeaweedFS (plan J.15).
+- **Rules first:** ARCHITECTURE §7.2, §6.9, §6.10. **Built:** lab admin, content and lab packages with precise issues (path, code, expected, found, example), transfers (local chunked and S3 multipart), `content:package`, `content:format-guide`, `content:prune-transfers`, both AI guides generated and kept in sync by tests.
+- **Verification:** Go tests for access on every route, the lab lifecycle (replay, breaking change with confirm_restart, preview without writes, audit without answers, labels), package checks (every class of mistake with path/code/expected/found, truncation at 100), imports to drafts only, round trips, zip limits and traversal, transfer ownership and lifecycle, prune, guide generation determinism and drift; Playwright `admin-labs`, `content-packages`, `lab-packages`, the admin sweep and `performance` in the whole `phase-specs.txt` run.
+
 ## Deferred until first deployment
 
 The app has not been deployed. Features finish on the development stack and list here what the first deployment must add (D72, an exception to the D54 gate). Do these before or during the first deployment with [DEPLOYMENT_AWS.md](DEPLOYMENT_AWS.md), and tick them off there.

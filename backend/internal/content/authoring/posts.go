@@ -131,31 +131,37 @@ func (s *Service) Post(ctx context.Context, id uint64) (Obj, error) {
 // CreatePost adds a draft post: invisible to readers until it is published.
 func (s *Service) CreatePost(ctx context.Context, actor uint64, title, slug string) (uint64, error) {
 	var id uint64
-	err := InTx(ctx, s.db, func(q *store.Queries, tx *sql.Tx) error {
-		t, issues := text(title, "title", 160, true)
-		sl, found, err := postSlug(ctx, q, slug, 0)
-		if err != nil {
-			return err
-		}
-		if issues = append(issues, found...); len(issues) > 0 {
-			return httpx.Validation(issues...)
-		}
-		by := sql.NullInt64{Int64: int64(actor), Valid: true} //nolint:gosec // an auto-increment id
-		last, err := q.InsertAuthoredPost(ctx, store.InsertAuthoredPostParams{Slug: sl, Title: t, CreatedBy: by, UpdatedBy: by})
-		if err != nil {
-			return err
-		}
-		id = uint64(last) //nolint:gosec // an auto-increment id
-		snap, err := s.posts.Copy.FromLive(ctx, q, Doc{ID: id})
-		if err != nil {
-			return err
-		}
-		if err := s.posts.Repo.SaveDraft(ctx, q, id, false, snap, actor); err != nil {
-			return err
-		}
-		return record(ctx, s.audit, tx, actor, "post.created", "post", id, Obj{"slug": sl})
+	err := InTx(ctx, s.db, func(q *store.Queries, tx *sql.Tx) (err error) {
+		id, err = s.CreatePostIn(ctx, q, tx, actor, title, slug)
+		return err
 	})
 	return id, err
+}
+
+// CreatePostIn is CreatePost inside the caller's transaction (q is bound to tx).
+func (s *Service) CreatePostIn(ctx context.Context, q *store.Queries, tx *sql.Tx, actor uint64, title, slug string) (uint64, error) {
+	t, issues := text(title, "title", 160, true)
+	sl, found, err := postSlug(ctx, q, slug, 0)
+	if err != nil {
+		return 0, err
+	}
+	if issues = append(issues, found...); len(issues) > 0 {
+		return 0, httpx.Validation(issues...)
+	}
+	by := sql.NullInt64{Int64: int64(actor), Valid: true} //nolint:gosec // an auto-increment id
+	last, err := q.InsertAuthoredPost(ctx, store.InsertAuthoredPostParams{Slug: sl, Title: t, CreatedBy: by, UpdatedBy: by})
+	if err != nil {
+		return 0, err
+	}
+	id := uint64(last) //nolint:gosec // an auto-increment id
+	snap, err := s.posts.Copy.FromLive(ctx, q, Doc{ID: id})
+	if err != nil {
+		return 0, err
+	}
+	if err := s.posts.Repo.SaveDraft(ctx, q, id, false, snap, actor); err != nil {
+		return 0, err
+	}
+	return id, record(ctx, s.audit, tx, actor, "post.created", "post", id, Obj{"slug": sl})
 }
 
 // PublishPost makes the post's working copy live and writes the next revision. Posts raise no event.

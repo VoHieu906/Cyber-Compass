@@ -42,7 +42,7 @@ func lineKey(artifact, view string, line int) string {
 }
 
 // ValidateScenario implements engine.Engine.
-func (Engine) ValidateScenario(sc engine.Obj) map[string][]string {
+func (Engine) ValidateScenario(sc engine.Obj) engine.Errors {
 	errs := engine.Errors{}
 	counts := map[string]map[string]int{} // artifact -> view -> number of lines
 	total := 0
@@ -52,18 +52,18 @@ func (Engine) ValidateScenario(sc engine.Obj) map[string][]string {
 		art := engine.AsMap(a)
 		id := engine.Str(art, "id")
 		if seenArtifact[id] {
-			errs.Add(engine.Path("artifacts", i, "id"), "duplicate artifact id")
+			errs.Mismatch(engine.Path("artifacts", i, "id"), "duplicate_id", "Two artifacts share an id.", "a different id for every artifact", fmt.Sprintf("%q used again", id))
 		}
 		seenArtifact[id] = true
 		if engine.Int(art, "max_marks") < evidence[id] {
-			errs.Add(engine.Path("artifacts", i, "max_marks"), fmt.Sprintf("must be at least the number of lines the indicators point to in this artifact (%d)", evidence[id]))
+			errs.Mismatch(engine.Path("artifacts", i, "max_marks"), "max_marks_too_low", "max_marks is the most lines a learner may mark in this artifact, and it must cover the lines the indicators point to.", fmt.Sprintf("at least %d", evidence[id]), fmt.Sprint(engine.Int(art, "max_marks")))
 		}
 		views := map[string]bool{}
 		for j, v := range engine.Items(art, "views") {
 			view := engine.AsMap(v)
 			vid := engine.Str(view, "id")
 			if views[vid] {
-				errs.Add(engine.Path("artifacts", i, "views", j, "id"), "duplicate view id in this artifact")
+				errs.Mismatch(engine.Path("artifacts", i, "views", j, "id"), "duplicate_id", "Two views of one artifact share an id.", "a different id for every view of the artifact", fmt.Sprintf("%q used again", vid))
 			}
 			views[vid] = true
 			if counts[id] == nil {
@@ -75,14 +75,14 @@ func (Engine) ValidateScenario(sc engine.Obj) map[string][]string {
 		}
 	}
 	if total > maxLines {
-		errs.Add("artifacts", fmt.Sprintf("the artifacts may hold at most %d lines in total", maxLines))
+		errs.Mismatch("artifacts", "too_large", "The artifacts hold too many lines in total.", fmt.Sprintf("at most %d lines", maxLines), fmt.Sprintf("%d lines", total))
 	}
 	indicators := map[string]bool{}
 	for i, in := range engine.Items(sc, "indicators") {
 		ind := engine.AsMap(in)
 		id := engine.Str(ind, "id")
 		if indicators[id] {
-			errs.Add(engine.Path("indicators", i, "id"), "duplicate indicator id")
+			errs.Mismatch(engine.Path("indicators", i, "id"), "duplicate_id", "Two indicators share an id.", "a different id for every indicator", fmt.Sprintf("%q used again", id))
 		}
 		indicators[id] = true
 		for j, r := range engine.Items(ind, "lines") {
@@ -90,9 +90,9 @@ func (Engine) ValidateScenario(sc engine.Obj) map[string][]string {
 			count, ok := counts[engine.Str(ref, "artifact")][engine.Str(ref, "view")]
 			switch {
 			case !ok:
-				errs.Add(engine.Path("indicators", i, "lines", j), "artifact and view must be ones of the scenario")
+				errs.Mismatch(engine.Path("indicators", i, "lines", j), "unknown_reference", "An indicator points to a line that does not exist.", "the id of an artifact and of one of its views", fmt.Sprintf("artifact %q, view %q", engine.Str(ref, "artifact"), engine.Str(ref, "view")))
 			case engine.Int(ref, "line") > count:
-				errs.Add(engine.Path("indicators", i, "lines", j, "line"), fmt.Sprintf("that view has only %d lines", count))
+				errs.Mismatch(engine.Path("indicators", i, "lines", j, "line"), "line_out_of_range", "An indicator points past the end of its view.", fmt.Sprintf("a line from 1 to %d", count), fmt.Sprint(engine.Int(ref, "line")))
 			}
 		}
 	}
@@ -103,7 +103,7 @@ func (Engine) ValidateScenario(sc engine.Obj) map[string][]string {
 		}
 		for j, id := range engine.Strings(cp, "indicators") {
 			if !indicators[id] {
-				errs.Add(engine.Path("checkpoints", i, "indicators", j), "indicator must be one of the indicator ids")
+				errs.Mismatch(engine.Path("checkpoints", i, "indicators", j), "unknown_reference", "A findings checkpoint names an indicator that does not exist.", "the id of an indicator of this scenario", fmt.Sprintf("%q", id))
 			}
 		}
 	}

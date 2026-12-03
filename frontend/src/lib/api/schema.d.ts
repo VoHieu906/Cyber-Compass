@@ -179,6 +179,329 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/content/courses/{id}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a chatbot reads before it writes for a course
+         * @description Markdown (an attachment) by default, JSON with `?format=json`. It holds each lesson's working copy with section keys, uuids, gists and the lesson's fingerprint, never an answer key. Audited as `course.overview_exported`.
+         */
+        get: operations["getContentCourseOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/labs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every lab, archived too, in learners' order
+         * @description Every lab with its status, whether it has a draft, whether the database owns it (D73) and how many learners started and finished it. `meta` lists the domains and the engines (with their checkpoint kinds) a new lab can use.
+         */
+        get: operations["listAdminLabs"];
+        put?: never;
+        /**
+         * Create a lab as a draft built from the engine's starter
+         * @description 422 `slug_taken` on `slug`, `unknown_domain` on `domain`. Audited as `lab.created`.
+         */
+        post: operations["createAdminLab"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/labs/guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The AI authoring guide for labs, as shipped with this release */
+        get: operations["getContentLabGuide"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/labs/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the order learners see
+         * @description The list must hold every lab id (archived too) exactly once: 422 `set_mismatch` on `ids`. The same order writes nothing. Audited as `labs.reordered`.
+         */
+        put: operations["orderAdminLabs"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/labs/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a chatbot needs before it writes a lab
+         * @description The labs that exist (slug, title, engine, domain, lesson, difficulty, status, summary), the engines with their checkpoint kinds, the domains and the lesson slugs a lab may link to. Markdown by default, JSON with `?format=json`. Never a scenario, solution, decoy or briefing.
+         */
+        get: operations["getAdminLabsOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/labs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One lab: the working copy, its lock version and what publishing would do to learners
+         * @description `definition` is the draft's snapshot when there is a draft, else the live lab. `lock_version` is 0 without a draft.
+         */
+        get: operations["getAdminLab"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/labs/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide the lab from learners; attempts are kept
+         * @description Already archived is a no-op. Audited as `lab.archived`.
+         */
+        post: operations["archiveAdminLab"];
+        /**
+         * Offer the lab again
+         * @description Not archived is a no-op. Audited as `lab.unarchived`.
+         */
+        delete: operations["unarchiveAdminLab"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/labs/{id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Errors and warnings without saving; every solution and decoy is replayed
+         * @description Body: optional definition fields (otherwise the working copy is checked). Always 200: the problems are in the answer.
+         */
+        post: operations["checkAdminLab"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/labs/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the whole working copy as the draft
+         * @description The definition's fields plus the `lock_version` the editor loaded. 409 `conflict` for a stale lock; 422 keyed by body path (`scenario.checkpoints.0.path`). Sets the lab's owner (D73). Not audited.
+         */
+        put: operations["saveAdminLabDraft"];
+        post?: never;
+        /**
+         * Discard unpublished changes
+         * @description 422 `never_published` on `lab` for a lab that was never published; nothing to discard is a no-op. Audited as `lab.draft_discarded`.
+         */
+        delete: operations["discardAdminLabDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/labs/{id}/package": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A lab's working copy as a lab package (.ccpkg.json attachment)
+         * @description It holds the scenario and the solutions: answers. Audited as `lab.package_exported`.
+         */
+        get: operations["exportContentLabPackage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/labs/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open (or continue) the preview: what GET /labs/{slug} returns, for the working copy
+         * @description The attempt's `id` is 0. Nothing is written and no event is raised (D79).
+         */
+        post: operations["openAdminLabPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/labs/{id}/preview/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run one action in the preview
+         * @description `version` is the preview's version: 409 `lab_changed` when it is stale or the working copy changed. 422 `action_rejected` as for learners.
+         */
+        post: operations["actInAdminLabPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/labs/{id}/preview/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start the preview over */
+        post: operations["resetAdminLabPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/labs/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish the draft
+         * @description Replays every solution first. 409 `conflict` for a stale lock. 422 `no_changes` when there is no draft. A breaking change (the engine or scenario changed, D75) with attempts needs `confirm_restart`: 422 `confirm_restart` with `params.in_progress` and `params.completed`. Audited as `lab.published`.
+         */
+        post: operations["publishAdminLab"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/labs/{id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published versions, newest first */
+        get: operations["listAdminLabRevisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/labs/{id}/revisions/{version}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put an earlier version into the draft
+         * @description Nothing goes live until it is published. `lock_version` is optional and checked when sent. Audited as `lab.revision_restored`.
+         */
+        post: operations["restoreAdminLabRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/content/lessons": {
         parameters: {
             query?: never;
@@ -271,6 +594,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/content/lessons/{id}/package": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A lesson's working copy as a .ccpkg.json attachment
+         * @description `sections` (keys or uuids, comma separated) exports only those sections as `replace` operations; a name that matches nothing is 422 `unknown_section`. Audited as `lesson.package_exported`.
+         */
+        get: operations["exportContentLessonPackage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/content/lessons/{id}/publish": {
         parameters: {
             query?: never;
@@ -346,6 +689,43 @@ export interface paths {
          * @description JPEG, PNG or WebP (no SVG: it can carry script), at most 5 MB, 64 to 6000 px on each side, plus `alt` text of 3 to 250 characters after trimming. Only the pixels survive: it is re-encoded as WebP at most 1600 px wide and stored under a random name. Refusals are issues on `image` (`required`, `max_size`, `image`, `image_dimensions`) and `alt` (`required`, `min_length`, `max_length`). Audited as `media.uploaded`.
          */
         post: operations["uploadContentMedia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/packages/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a pasted content package without storing anything
+         * @description `json` is the text of a `.ccpkg.json`, at most 2 MB (larger is 422 `max_size` on `json`: upload it as a file). The answer is always 200 with the report: every problem of the package is an issue with its package path, a stable code and a message that says what was expected and what was found (ARCHITECTURE §6.9); `params` carries `expected`, `found` and sometimes `example`. At most 100 issues, `more_issues` counts the rest. Nothing is written.
+         */
+        post: operations["checkContentPackage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/packages/guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The AI authoring guide for lessons and posts, as shipped with this release */
+        get: operations["getContentPackageGuide"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -444,6 +824,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/content/posts/{id}/package": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A post's working copy as a .ccpkg.json attachment
+         * @description As for a lesson. Audited as `post.package_exported`.
+         */
+        get: operations["exportContentPostPackage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/content/posts/{id}/publish": {
         parameters: {
             query?: never;
@@ -515,6 +915,181 @@ export interface paths {
          * @description The last published version comes back. 422 `not_archived` on `post` unless it is archived. Audited as `post.unarchived`.
          */
         post: operations["unarchiveContentPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start the upload of a package (a .json or a .zip)
+         * @description An admin starts a transfer for one file; the answer says how to send its parts (ARCHITECTURE §6.10). On S3 the browser PUTs each part to its presigned `url` and keeps the `ETag` response header; locally each part goes to `PUT .../parts/{n}`. `file_name` ends in `.json` or `.zip`; `size` is at most 250 MB (a `.json` file at most 10 MB).
+         */
+        post: operations["startContentTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/transfers/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Queue a .ccpkg.zip export with its images
+         * @description `type` lesson, post or course; `sections` (lesson and post) the only sections to export, as for the JSON export. The bundle is built on the worker; poll the transfer until it is `ready`, then download it. Audited as `<type>.package_exported`.
+         */
+        post: operations["startContentExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/transfers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Poll a transfer */
+        get: operations["getContentTransfer"];
+        put?: never;
+        post?: never;
+        /** Remove a transfer, its file and its row */
+        delete: operations["deleteContentTransfer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/transfers/{id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import the previewed package into drafts
+         * @description Queues the import (never a publish). Idempotent: while `applying` or once `applied` it starts nothing. 422 when the report has issues, 409 when not `ready`, 410 when the file expired. A draft changed since the preview ends `failed` with "changed since this preview".
+         */
+        post: operations["applyContentTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/transfers/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish the upload and queue its validation
+         * @description On S3 `parts` lists every part with the `ETag` its PUT returned. The stored size must equal the announced one (else the transfer fails and the file is removed). Then `status` is `validating`; poll until `ready`.
+         */
+        post: operations["completeContentTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/transfers/{id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A short-lived link to a finished export
+         * @description A 10-minute presigned S3 link, or on a local disk the API's own `file` route. 409 unless an export that is `ready`; 410 when expired.
+         */
+        get: operations["downloadContentTransfer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/transfers/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The export file itself (local transfers disk only) */
+        get: operations["getContentTransferFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/transfers/{id}/parts/{part}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Send one part of an upload (local disk only)
+         * @description The raw body of exactly `part_bytes` (the last part the rest). 404 when the transfers disk is S3 (the browser sends parts to S3). 409 when the transfer is not `uploading` or has no such part; 422 `part_size` when the length is wrong.
+         */
+        put: operations["putContentTransferPart"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/transfers/{id}/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Validate the uploaded package again
+         * @description Only a `ready` or `failed` import whose file still exists (410 when it expired); 409 otherwise.
+         */
+        post: operations["validateContentTransfer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2178,6 +2753,49 @@ export interface components {
             /** Format: binary */
             image: string;
         };
+        ContentPackageDocument: {
+            /** @description A lab package only; publishing the draft would restart attempts in progress (D75). */
+            breaking?: boolean;
+            changes: {
+                /** @enum {string} */
+                change: "added" | "replaced" | "removed" | "kept";
+                heading: string | null;
+                key: string;
+                type: string | null;
+                uuid: string;
+            }[];
+            chapter: {
+                id: number;
+                title: string;
+            } | null;
+            /** @description A lab package only the fields it adds or changes, by name (never their values). */
+            fields?: {
+                /** @enum {string} */
+                change: "added" | "changed";
+                field: string;
+            }[];
+            fingerprint: string | null;
+            id: number | null;
+            is_new: boolean;
+            lock_version: number;
+            slug: string;
+            title: string;
+            /** @enum {string} */
+            type: "lesson" | "post" | "lab";
+        };
+        ContentPackageReport: {
+            documents: components["schemas"]["ContentPackageDocument"][];
+            generator: string | null;
+            issues: components["schemas"]["Issue"][];
+            kind: string | null;
+            more_issues: number;
+            valid: boolean;
+            warnings: {
+                code: string;
+                message: string;
+                path: string;
+            }[];
+        };
         ContentPost: {
             can_delete: boolean;
             /** @description The working copy's cover, resolved. */
@@ -2270,6 +2888,48 @@ export interface components {
         };
         /** @enum {string} */
         ContentStatus: "draft" | "published" | "archived";
+        ContentTransfer: {
+            /** @enum {string} */
+            direction: "import" | "export";
+            error: string | null;
+            /** Format: date-time */
+            expires_at: string;
+            file_name: string;
+            id: number;
+            /** @description An import's package report (ContentPackageReport), or an export's {kind, documents, images}. */
+            report: {
+                [key: string]: unknown;
+            } | null;
+            size_bytes: number | null;
+            /** @enum {string} */
+            status: "uploading" | "validating" | "ready" | "applying" | "applied" | "exporting" | "failed";
+        };
+        ContentTransferEnvelope: {
+            data: components["schemas"]["ContentTransfer"];
+        };
+        ContentTransferLinkEnvelope: {
+            data: {
+                url: string;
+            };
+        };
+        ContentTransferPartSent: {
+            data: {
+                part: number;
+            };
+        };
+        ContentTransferStarted: {
+            data: components["schemas"]["ContentTransfer"] & {
+                upload: {
+                    /** @enum {string} */
+                    mode: "s3" | "chunked";
+                    part_bytes: number;
+                    parts: {
+                        number: number;
+                        url: string | null;
+                    }[];
+                };
+            };
+        };
         CountEnvelope: {
             data: {
                 count: number;
@@ -2447,6 +3107,151 @@ export interface components {
             };
             /** @example email */
             path: string;
+        };
+        LabActionEnvelope: {
+            data: components["schemas"]["ActionResult"];
+        };
+        LabAdmin: {
+            /** @description The working copy: title, summary, briefing, domain (slug), lesson (slug or null), engine, difficulty, estimated_minutes, scenario and solutions ({solutions, decoys}). */
+            definition: {
+                [key: string]: unknown;
+            };
+            domains: components["schemas"]["DomainRef"][];
+            has_draft: boolean;
+            id: number;
+            impact: components["schemas"]["LabAdminImpact"];
+            is_archived: boolean;
+            /** @description The draft's; 0 without a draft. */
+            lock_version: number;
+            owned: boolean;
+            position: number;
+            scenario_version: number;
+            slug: string;
+            /** @enum {string} */
+            status: "draft" | "published";
+        };
+        LabAdminCheck: {
+            errors: components["schemas"]["Issue"][];
+            valid: boolean;
+            warnings: components["schemas"]["Issue"][];
+        };
+        /** @description A definition to check; empty means the working copy. */
+        LabAdminCheckBody: {
+            [key: string]: unknown;
+        };
+        LabAdminCheckEnvelope: {
+            data: components["schemas"]["LabAdminCheck"];
+        };
+        LabAdminCreateBody: {
+            domain: string;
+            /** @enum {string} */
+            engine: "linux-shell" | "firewall-rules" | "http-inspector" | "evidence-review" | "incident-response";
+            slug: string;
+            title: string;
+        };
+        /** @description The definition with the lock version it was loaded at. Every field but `lock_version` is checked by the lab rules (ARCHITECTURE §7.2). */
+        LabAdminDraftBody: {
+            lock_version: number;
+        } & {
+            [key: string]: unknown;
+        };
+        LabAdminEngine: {
+            checkpoint_kinds: string[];
+            key: string;
+        };
+        LabAdminEnvelope: {
+            data: components["schemas"]["LabAdmin"];
+        };
+        LabAdminImpact: {
+            /** @description Publishing the working copy would restart attempts (D75). */
+            breaking: boolean;
+            completed: number;
+            in_progress: number;
+        };
+        LabAdminIndex: {
+            data: components["schemas"]["LabAdminRow"][];
+            meta: {
+                domains: components["schemas"]["DomainRef"][];
+                engines: components["schemas"]["LabAdminEngine"][];
+            };
+        };
+        LabAdminOrderBody: {
+            ids: components["schemas"]["Id"][];
+        };
+        LabAdminOrderEnvelope: {
+            data: {
+                ids: number[];
+            };
+        };
+        LabAdminOverview: {
+            domains: components["schemas"]["DomainRef"][];
+            engines: {
+                checkpoint_kinds: string[];
+                description: string;
+                key: string;
+            }[];
+            labs: {
+                difficulty: number;
+                domain: string;
+                engine: string;
+                lesson: string | null;
+                slug: string;
+                /** @enum {string} */
+                status: "draft" | "published" | "archived";
+                summary: string;
+                title: string;
+            }[];
+            lessons: {
+                course: string;
+                slug: string;
+                title: string;
+            }[];
+        };
+        LabAdminOverviewEnvelope: {
+            data: components["schemas"]["LabAdminOverview"];
+        };
+        LabAdminPreviewActionBody: {
+            action: {
+                [key: string]: unknown;
+            };
+            version: number;
+        };
+        LabAdminPublishBody: {
+            confirm_restart?: boolean;
+            lock_version: number;
+            note?: string | null;
+        };
+        LabAdminRestoreBody: {
+            lock_version?: number;
+        };
+        LabAdminRevision: {
+            /** Format: date-time */
+            created_at: string | null;
+            created_by: number | null;
+            id: number;
+            note: string | null;
+            version: number;
+        };
+        LabAdminRevisionList: {
+            data: components["schemas"]["LabAdminRevision"][];
+        };
+        LabAdminRow: {
+            completed: number;
+            difficulty: number;
+            domain: components["schemas"]["DomainRef"];
+            /** @enum {string} */
+            engine: "linux-shell" | "firewall-rules" | "http-inspector" | "evidence-review" | "incident-response";
+            has_draft: boolean;
+            id: number;
+            is_archived: boolean;
+            /** @description The database owns the lab (D73). */
+            owned: boolean;
+            slug: string;
+            /** @description Learners with at least one action. */
+            started: number;
+            /** @enum {string} */
+            status: "draft" | "published";
+            title: string;
         };
         LabAttempt: {
             /** Format: date-time */
@@ -3115,6 +3920,11 @@ export interface components {
     parameters: {
         AttemptId: number;
         ContentId: components["schemas"]["Id"];
+        /** @description Keys or uuids of the only sections to export, comma separated. */
+        ContentPackageSections: string;
+        ContentTransferPart: number;
+        LabAdminId: components["schemas"]["Id"];
+        LabAdminVersion: number;
         LabAttemptId: number;
         NotificationId: string;
         Page: number;
@@ -3409,6 +4219,476 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    getContentCourseOverview: {
+        parameters: {
+            query?: {
+                format?: "markdown" | "json";
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The overview. */
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                    "text/markdown": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listAdminLabs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The labs. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabAdminIndex"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createAdminLab: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabAdminCreateBody"];
+            };
+        };
+        responses: {
+            /** @description The new lab. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabAdminEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getContentLabGuide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description LAB_AUTHORING_GUIDE.md as an attachment. */
+            200: {
+                headers: {
+                    "Content-Disposition": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/markdown": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    orderAdminLabs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabAdminOrderBody"];
+            };
+        };
+        responses: {
+            /** @description The order now in force. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabAdminOrderEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAdminLabsOverview: {
+        parameters: {
+            query?: {
+                format?: "markdown" | "json";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The overview. */
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabAdminOverviewEnvelope"];
+                    "text/markdown": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAdminLab: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["LabAdminId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lab. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabAdminEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    archiveAdminLab: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["LabAdminId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lab. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabAdminEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    unarchiveAdminLab: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["LabAdminId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lab. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabAdminEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    checkAdminLab: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["LabAdminId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LabAdminCheckBody"];
+            };
+        };
+        responses: {
+            /** @description The report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabAdminCheckEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    saveAdminLabDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["LabAdminId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabAdminDraftBody"];
+            };
+        };
+        responses: {
+            /** @description The lab after the save. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabAdminEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    discardAdminLabDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["LabAdminId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lab after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabAdminEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    exportContentLabPackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The transfer. */
+            200: {
+                headers: {
+                    "Content-Disposition": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    openAdminLabPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["LabAdminId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The working copy as a learner sees it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabDetailEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    actInAdminLabPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["LabAdminId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabAdminPreviewActionBody"];
+            };
+        };
+        responses: {
+            /** @description The action's output and the preview after it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabActionEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    resetAdminLabPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["LabAdminId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The working copy with a fresh state. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabDetailEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    publishAdminLab: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["LabAdminId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabAdminPublishBody"];
+            };
+        };
+        responses: {
+            /** @description The lab after publishing. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabAdminEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listAdminLabRevisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["LabAdminId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The revisions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabAdminRevisionList"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    restoreAdminLabRevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["LabAdminId"];
+                version: components["parameters"]["LabAdminVersion"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LabAdminRestoreBody"];
+            };
+        };
+        responses: {
+            /** @description The lab with the restored draft. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabAdminEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     listContentLessons: {
         parameters: {
             query?: {
@@ -3591,6 +4871,33 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    exportContentLessonPackage: {
+        parameters: {
+            query?: {
+                /** @description Keys or uuids of the only sections to export, comma separated. */
+                sections?: components["parameters"]["ContentPackageSections"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The package. */
+            200: {
+                headers: {
+                    "Content-Disposition": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     publishContentLesson: {
         parameters: {
             query?: never;
@@ -3722,6 +5029,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContentMediaEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    checkContentPackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    json: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentPackageReport"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getContentPackageGuide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description AI_AUTHORING_GUIDE.md as an attachment. */
+            200: {
+                headers: {
+                    "Content-Disposition": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/markdown": string;
                 };
             };
             default: components["responses"]["Problem"];
@@ -3905,6 +5263,33 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    exportContentPostPackage: {
+        parameters: {
+            query?: {
+                /** @description Keys or uuids of the only sections to export, comma separated. */
+                sections?: components["parameters"]["ContentPackageSections"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The package. */
+            200: {
+                headers: {
+                    "Content-Disposition": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     publishContentPost: {
         parameters: {
             query?: never;
@@ -4008,6 +5393,261 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContentPostEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    startContentTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    file_name: string;
+                    size: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The transfer and how to upload it. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentTransferStarted"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    startContentExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: number;
+                    sections?: string[];
+                    /** @enum {string} */
+                    type: "lesson" | "post" | "course";
+                };
+            };
+        };
+        responses: {
+            /** @description The export, queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentTransferEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getContentTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The transfer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentTransferEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteContentTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    applyContentTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The transfer, now applying. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentTransferEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    completeContentTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    parts?: {
+                        etag: string;
+                        number: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description The transfer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentTransferEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    downloadContentTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentTransferLinkEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getContentTransferFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The transfer. */
+            200: {
+                headers: {
+                    "Content-Disposition": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    putContentTransferPart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+                part: components["parameters"]["ContentTransferPart"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description The transfer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentTransferPartSent"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    validateContentTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The transfer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentTransferEnvelope"];
                 };
             };
             default: components["responses"]["Problem"];

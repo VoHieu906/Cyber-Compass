@@ -1688,6 +1688,8 @@
     "previous": "Previous",
     "next": "Next",
     "page": "Page {page} of {total}",
+    "pageEmpty": "There are no labs on this page any more.",
+    "toLastPage": "Go to the last page",
     "loadError": "The labs couldn't be loaded. Try again in a moment.",
     "notFound": "This lab doesn't exist or is no longer offered.",
     "backToLabs": "All labs",

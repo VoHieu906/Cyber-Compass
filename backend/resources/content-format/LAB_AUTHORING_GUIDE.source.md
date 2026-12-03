@@ -42,7 +42,7 @@ The envelope fields:
 The only `kind` for a lab is `lab`: a whole document.
 
 - **`slug`**: lowercase words joined by hyphens. A new slug creates a new lab (as a draft). A slug that exists changes that lab's draft; fields you leave out keep their current values.
-- **`title`** (at most 200 characters), **`summary`** (at most 500, one or two sentences for the lab card), **`briefing`** (Markdown, at most 10 000: the situation and what to find or fix; never an answer).
+- **`title`**, **`summary`** (one or two sentences for the lab card) and **`briefing`** (Markdown: the situation and what to find or fix; never an answer). Their length limits are in section 9.
 - **`domain`**: the slug of an existing domain (`networking`, `operating-systems`, `linux`, `programming`, `web-security`, `cryptography`, `system-administration`, `security-fundamentals`). **`lesson`**: the slug of a lesson the lab belongs to, or `null`.
 - **`engine`**, **`difficulty`** (1 beginner, 2 intermediate, 3 advanced), **`estimated_minutes`** (1 to 600).
 - **`scenario`**: what the engine simulates; its shape is the engine's schema (section 6). It holds answers, so it is never sent to learners whole.

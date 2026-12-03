@@ -64,6 +64,12 @@ type Config struct {
 	UploadsRoot       string // UPLOADS_ROOT: the local directory of the public disk
 	ContentScripted3D bool   // CONTENT_SCRIPTED_3D: false refuses new script-3d blocks
 
+	// Content package transfers (ARCHITECTURE §6.10): "local" (a directory the api, worker and
+	// scheduler share, development) or "s3" (the private transfers bucket, production).
+	TransfersDisk   string // TRANSFERS_DISK
+	TransfersRoot   string // TRANSFERS_ROOT: the directory of the local transfers disk
+	TransfersBucket string // AWS_TRANSFERS_BUCKET: the transfers bucket when TRANSFERS_DISK=s3
+
 	Mail Mail
 	S3   S3
 
@@ -136,6 +142,9 @@ func Load(getenv func(string) string) (Config, error) {
 		UploadsDisk:       r.str("UPLOADS_DISK", "public"),
 		UploadsRoot:       r.str("UPLOADS_ROOT", "storage/public"),
 		ContentScripted3D: r.bool("CONTENT_SCRIPTED_3D", true),
+		TransfersDisk:     r.str("TRANSFERS_DISK", "local"),
+		TransfersRoot:     r.str("TRANSFERS_ROOT", "storage/transfers"),
+		TransfersBucket:   r.str("AWS_TRANSFERS_BUCKET", ""),
 		Mail: Mail{
 			Mailer:      r.str("MAIL_MAILER", "smtp"),
 			Host:        r.nullable("MAIL_HOST", "127.0.0.1"),
@@ -203,6 +212,15 @@ func (c Config) validate() error {
 		}
 	default:
 		errs = append(errs, fmt.Errorf("UPLOADS_DISK must be public or s3, not %q", c.UploadsDisk))
+	}
+	switch c.TransfersDisk {
+	case "local":
+	case "s3":
+		if c.TransfersBucket == "" {
+			errs = append(errs, errors.New("TRANSFERS_DISK=s3 needs AWS_TRANSFERS_BUCKET"))
+		}
+	default:
+		errs = append(errs, fmt.Errorf("TRANSFERS_DISK must be local or s3, not %q", c.TransfersDisk))
 	}
 	switch c.Mail.Mailer {
 	case "smtp", "ses", "log":

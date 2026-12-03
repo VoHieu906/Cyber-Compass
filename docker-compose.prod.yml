@@ -49,6 +49,9 @@ x-api-env: &api-env
   AWS_SECRET_ACCESS_KEY: ${PROD_S3_SECRET:?Set PROD_S3_SECRET (see the top of this file)}
   AWS_DEFAULT_REGION: ap-southeast-1
   AWS_BUCKET: uploads
+  # Package transfers (F8 Phase 11): a private bucket; the browser puts parts to presigned URLs.
+  TRANSFERS_DISK: s3
+  AWS_TRANSFERS_BUCKET: transfers
   AWS_ENDPOINT: http://s3:8333
   AWS_USE_PATH_STYLE_ENDPOINT: "true"
   # The address browsers load uploads from (CloudFront, media.<domain>, on AWS).
@@ -111,9 +114,11 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - >
-        until echo "s3.bucket.list" | weed shell -master=s3:9333 -filer=s3:8888 2>/dev/null | grep -q uploads; do
-          echo "s3.bucket.create -name uploads" | weed shell -master=s3:9333 -filer=s3:8888 >/dev/null 2>&1; sleep 2;
-        done; echo "bucket uploads ready"
+        for b in uploads transfers; do
+          until echo "s3.bucket.list" | weed shell -master=s3:9333 -filer=s3:8888 2>/dev/null | grep -q "$$b"; do
+            echo "s3.bucket.create -name $$b" | weed shell -master=s3:9333 -filer=s3:8888 >/dev/null 2>&1; sleep 2;
+          done; echo "bucket $$b ready";
+        done
 
   mailpit:
     image: axllent/mailpit:v1.27

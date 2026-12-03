@@ -958,6 +958,482 @@ paths:
                 $ref: "#/components/schemas/ContentMediaEnvelope"
         default:
           $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/packages/check:
+    post:
+      operationId: checkContentPackage
+      tags: [content-admin]
+      summary: Check a pasted content package without storing anything
+      description: >
+        `json` is the text of a `.ccpkg.json`, at most 2 MB (larger is 422 `max_size` on `json`: upload it as a file).
+        The answer is always 200 with the report: every problem of the package is an issue with its package path, a
+        stable code and a message that says what was expected and what was found (ARCHITECTURE §6.9); `params` carries
+        `expected`, `found` and sometimes `example`. At most 100 issues, `more_issues` counts the rest. Nothing is written.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [json]
+              properties:
+                json:
+                  type: string
+      responses:
+        "200":
+          description: The report.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ContentPackageReport"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/packages/guide:
+    get:
+      operationId: getContentPackageGuide
+      tags: [content-admin]
+      summary: The AI authoring guide for lessons and posts, as shipped with this release
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      responses:
+        "200":
+          description: AI_AUTHORING_GUIDE.md as an attachment.
+          headers:
+            Content-Disposition:
+              required: true
+              schema:
+                type: string
+          content:
+            text/markdown:
+              schema:
+                type: string
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/transfers:
+    post:
+      operationId: startContentTransfer
+      tags: [content-admin]
+      summary: Start the upload of a package (a .json or a .zip)
+      description: >
+        An admin starts a transfer for one file; the answer says how to send its parts (ARCHITECTURE §6.10). On S3 the browser PUTs
+        each part to its presigned `url` and keeps the `ETag` response header; locally each part goes to `PUT .../parts/{n}`.
+        `file_name` ends in `.json` or `.zip`; `size` is at most 250 MB (a `.json` file at most 10 MB).
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [file_name, size]
+              properties:
+                file_name:
+                  type: string
+                size:
+                  type: integer
+      responses:
+        "201":
+          description: The transfer and how to upload it.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentTransferStarted"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/transfers/exports:
+    post:
+      operationId: startContentExport
+      tags: [content-admin]
+      summary: Queue a .ccpkg.zip export with its images
+      description: >
+        `type` lesson, post or course; `sections` (lesson and post) the only sections to export, as for the JSON export. The bundle is built
+        on the worker; poll the transfer until it is `ready`, then download it. Audited as `<type>.package_exported`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [type, id]
+              properties:
+                type:
+                  type: string
+                  enum: [lesson, post, course]
+                id:
+                  type: integer
+                  minimum: 1
+                sections:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: string
+      responses:
+        "202":
+          description: The export, queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentTransferEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/transfers/{id}:
+    get:
+      operationId: getContentTransfer
+      tags: [content-admin]
+      summary: Poll a transfer
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "200":
+          description: The transfer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentTransferEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+    delete:
+      operationId: deleteContentTransfer
+      tags: [content-admin]
+      summary: Remove a transfer, its file and its row
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "204":
+          description: Removed.
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/transfers/{id}/parts/{part}:
+    put:
+      operationId: putContentTransferPart
+      tags: [content-admin]
+      summary: Send one part of an upload (local disk only)
+      description: >
+        The raw body of exactly `part_bytes` (the last part the rest). 404 when the transfers disk is S3 (the browser sends parts to S3). 409 when the
+        transfer is not `uploading` or has no such part; 422 `part_size` when the length is wrong.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+        - $ref: "#/components/parameters/ContentTransferPart"
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: The transfer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentTransferPartSent"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/transfers/{id}/complete:
+    post:
+      operationId: completeContentTransfer
+      tags: [content-admin]
+      summary: Finish the upload and queue its validation
+      description: >
+        On S3 `parts` lists every part with the `ETag` its PUT returned. The stored size must equal the announced one (else the transfer fails and
+        the file is removed). Then `status` is `validating`; poll until `ready`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                parts:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [number, etag]
+                    properties:
+                      number:
+                        type: integer
+                        minimum: 1
+                      etag:
+                        type: string
+      responses:
+        "200":
+          description: The transfer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentTransferEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/transfers/{id}/validate:
+    post:
+      operationId: validateContentTransfer
+      tags: [content-admin]
+      summary: Validate the uploaded package again
+      description: >
+        Only a `ready` or `failed` import whose file still exists (410 when it expired); 409 otherwise.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "200":
+          description: The transfer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentTransferEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/transfers/{id}/apply:
+    post:
+      operationId: applyContentTransfer
+      tags: [content-admin]
+      summary: Import the previewed package into drafts
+      description: >
+        Queues the import (never a publish). Idempotent: while `applying` or once `applied` it starts nothing. 422 when the report has issues,
+        409 when not `ready`, 410 when the file expired. A draft changed since the preview ends `failed` with "changed since this preview".
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "202":
+          description: The transfer, now applying.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentTransferEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/transfers/{id}/download:
+    get:
+      operationId: downloadContentTransfer
+      tags: [content-admin]
+      summary: A short-lived link to a finished export
+      description: >
+        A 10-minute presigned S3 link, or on a local disk the API's own `file` route. 409 unless an export that is `ready`; 410 when expired.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "200":
+          description: The link.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentTransferLinkEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/transfers/{id}/file:
+    get:
+      operationId: getContentTransferFile
+      tags: [content-admin]
+      summary: The export file itself (local transfers disk only)
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "200":
+          description: The transfer.
+          headers:
+            Content-Disposition:
+              required: true
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/labs/guide:
+    get:
+      operationId: getContentLabGuide
+      tags: [content-admin]
+      summary: The AI authoring guide for labs, as shipped with this release
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      responses:
+        "200":
+          description: LAB_AUTHORING_GUIDE.md as an attachment.
+          headers:
+            Content-Disposition:
+              required: true
+              schema:
+                type: string
+          content:
+            text/markdown:
+              schema:
+                type: string
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/labs/{id}/package:
+    get:
+      operationId: exportContentLabPackage
+      tags: [content-admin]
+      summary: "A lab's working copy as a lab package (.ccpkg.json attachment)"
+      description: >
+        It holds the scenario and the solutions: answers. Audited as `lab.package_exported`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "200":
+          description: The transfer.
+          headers:
+            Content-Disposition:
+              required: true
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/lessons/{id}/package:
+    get:
+      operationId: exportContentLessonPackage
+      tags: [content-admin]
+      summary: A lesson's working copy as a .ccpkg.json attachment
+      description: >
+        `sections` (keys or uuids, comma separated) exports only those sections as `replace` operations; a name that
+        matches nothing is 422 `unknown_section`. Audited as `lesson.package_exported`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+        - $ref: "#/components/parameters/ContentPackageSections"
+      responses:
+        "200":
+          description: The package.
+          headers:
+            Content-Disposition:
+              required: true
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/posts/{id}/package:
+    get:
+      operationId: exportContentPostPackage
+      tags: [content-admin]
+      summary: A post's working copy as a .ccpkg.json attachment
+      description: As for a lesson. Audited as `post.package_exported`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+        - $ref: "#/components/parameters/ContentPackageSections"
+      responses:
+        "200":
+          description: The package.
+          headers:
+            Content-Disposition:
+              required: true
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/courses/{id}/overview:
+    get:
+      operationId: getContentCourseOverview
+      tags: [content-admin]
+      summary: What a chatbot reads before it writes for a course
+      description: >
+        Markdown (an attachment) by default, JSON with `?format=json`. It holds each lesson's working copy with section
+        keys, uuids, gists and the lesson's fingerprint, never an answer key. Audited as `course.overview_exported`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [markdown, json]
+      responses:
+        "200":
+          description: The overview.
+          headers:
+            Content-Disposition:
+              required: false
+              schema:
+                type: string
+          content:
+            text/markdown:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
 components:
   parameters:
     ContentId:
@@ -966,7 +1442,218 @@ components:
       required: true
       schema:
         $ref: "../../api/common.yaml#/components/schemas/Id"
+    ContentTransferPart:
+      name: part
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    ContentPackageSections:
+      name: sections
+      in: query
+      required: false
+      description: Keys or uuids of the only sections to export, comma separated.
+      schema:
+        type: string
   schemas:
+    ContentPackageReport:
+      type: object
+      additionalProperties: false
+      required: [kind, generator, valid, issues, more_issues, warnings, documents]
+      properties:
+        kind:
+          type: string
+          nullable: true
+        generator:
+          type: string
+          nullable: true
+        valid:
+          type: boolean
+        issues:
+          type: array
+          items:
+            $ref: "../../api/common.yaml#/components/schemas/Issue"
+        more_issues:
+          type: integer
+        warnings:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [path, code, message]
+            properties:
+              path:
+                type: string
+              code:
+                type: string
+              message:
+                type: string
+        documents:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentPackageDocument"
+    ContentPackageDocument:
+      type: object
+      additionalProperties: false
+      required: [type, slug, title, id, is_new, chapter, lock_version, fingerprint, changes]
+      properties:
+        type:
+          type: string
+          enum: [lesson, post, lab]
+        slug:
+          type: string
+        title:
+          type: string
+        id:
+          type: integer
+          nullable: true
+        is_new:
+          type: boolean
+        chapter:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [id, title]
+          properties:
+            id:
+              type: integer
+            title:
+              type: string
+        lock_version:
+          type: integer
+        fingerprint:
+          type: string
+          nullable: true
+        changes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [change, key, uuid, type, heading]
+            properties:
+              change:
+                type: string
+                enum: [added, replaced, removed, kept]
+              key:
+                type: string
+              uuid:
+                type: string
+              type:
+                type: string
+                nullable: true
+              heading:
+                type: string
+                nullable: true
+        fields:
+          description: A lab package only the fields it adds or changes, by name (never their values).
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, change]
+            properties:
+              field:
+                type: string
+              change:
+                type: string
+                enum: [added, changed]
+        breaking:
+          description: A lab package only; publishing the draft would restart attempts in progress (D75).
+          type: boolean
+    ContentTransfer:
+      type: object
+      additionalProperties: false
+      required: [id, direction, status, file_name, size_bytes, report, error, expires_at]
+      properties:
+        id:
+          type: integer
+        direction:
+          type: string
+          enum: [import, export]
+        status:
+          type: string
+          enum: [uploading, validating, ready, applying, applied, exporting, failed]
+        file_name:
+          type: string
+        size_bytes:
+          type: integer
+          nullable: true
+        report:
+          description: An import's package report (ContentPackageReport), or an export's {kind, documents, images}.
+          type: object
+          nullable: true
+          additionalProperties: true
+        error:
+          type: string
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+    ContentTransferEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ContentTransfer"
+    ContentTransferStarted:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          allOf:
+            - $ref: "#/components/schemas/ContentTransfer"
+            - type: object
+              required: [upload]
+              properties:
+                upload:
+                  type: object
+                  additionalProperties: false
+                  required: [mode, part_bytes, parts]
+                  properties:
+                    mode:
+                      type: string
+                      enum: [s3, chunked]
+                    part_bytes:
+                      type: integer
+                    parts:
+                      type: array
+                      items:
+                        type: object
+                        additionalProperties: false
+                        required: [number, url]
+                        properties:
+                          number:
+                            type: integer
+                          url:
+                            type: string
+                            nullable: true
+    ContentTransferPartSent:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [part]
+          properties:
+            part:
+              type: integer
+    ContentTransferLinkEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [url]
+          properties:
+            url:
+              type: string
     ContentCourseGraph:
       type: object
       additionalProperties: false

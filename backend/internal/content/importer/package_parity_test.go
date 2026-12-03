@@ -27,47 +27,24 @@ func TestYAMLLessonAndItsPackageFormPassTheSameBlockSchemas(t *testing.T) {
 		for _, ch := range course.Chapters {
 			for _, l := range ch.Lessons {
 				lessons++
-				var fromYAML []blocks.Section
-				for _, s := range l.Sections {
-					fromYAML = append(fromYAML, blocks.Section{Type: s.Type, Heading: s.Heading, Payload: s.Payload, Sources: s.Sources})
-				}
-				// The package form: the same sections as a JSON document, decoded the way a package reader does.
-				doc, err := json.Marshal(map[string]any{"sections": fromYAML2JSON(l.Sections)})
-				if err != nil {
-					t.Fatal(err)
-				}
-				var decoded struct {
-					Sections []struct {
-						Type    string `json:"type"`
-						Heading any    `json:"heading"`
-						Payload any    `json:"payload"`
-						Sources any    `json:"sources"`
-					} `json:"sections"`
-				}
-				if err := json.Unmarshal(doc, &decoded); err != nil {
-					t.Fatal(err)
-				}
-				var fromPackage []blocks.Section
-				for _, s := range decoded.Sections {
-					fromPackage = append(fromPackage, blocks.Section{Type: s.Type, Heading: s.Heading, Payload: s.Payload, Sources: s.Sources})
-				}
-
-				yamlClean, yamlIssues, err := reg.ValidateSections(fromYAML, "lesson")
-				if err != nil || len(yamlIssues) > 0 {
-					t.Fatalf("%s as YAML: %v %v", l.Slug, err, yamlIssues)
-				}
-				pkgClean, pkgIssues, err := reg.ValidateSections(fromPackage, "lesson")
-				if err != nil || len(pkgIssues) > 0 {
-					t.Fatalf("%s as a package: %v %v", l.Slug, err, pkgIssues)
-				}
-				if diff := cmp.Diff(normalize(t, yamlClean), normalize(t, pkgClean)); diff != "" {
-					t.Fatalf("%s: the two forms normalize differently:\n%s", l.Slug, diff)
-				}
+				sameInBothForms(t, reg, l.Slug, l.Sections)
 			}
 		}
 	}
 	if lessons == 0 {
 		t.Fatal("no lessons found")
+	}
+	for _, p := range c.posts {
+		var plain []sectionFile
+		for _, s := range p.Sections {
+			if s.Type != "media" { // a post's image is a file the importer resolves before validation
+				plain = append(plain, s)
+			}
+		}
+		sameInBothForms(t, reg, p.Slug, plain)
+	}
+	if len(c.posts) == 0 {
+		t.Fatal("no posts found")
 	}
 
 	// And a broken block fails identically in both forms: one rule, not two.
@@ -102,4 +79,46 @@ func normalize(t *testing.T, v any) any {
 		t.Fatal(err)
 	}
 	return out
+}
+
+// sameInBothForms sends one document's sections through the YAML form and the JSON package form and
+// compares what the registry makes of them.
+func sameInBothForms(t *testing.T, reg *blocks.Registry, slug string, sections []sectionFile) {
+	t.Helper()
+	var fromYAML []blocks.Section
+	for _, s := range sections {
+		fromYAML = append(fromYAML, blocks.Section{Type: s.Type, Heading: s.Heading, Payload: s.Payload, Sources: s.Sources})
+	}
+	// The package form: the same sections as a JSON document, decoded the way a package reader does.
+	doc, err := json.Marshal(map[string]any{"sections": fromYAML2JSON(sections)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decoded struct {
+		Sections []struct {
+			Type    string `json:"type"`
+			Heading any    `json:"heading"`
+			Payload any    `json:"payload"`
+			Sources any    `json:"sources"`
+		} `json:"sections"`
+	}
+	if err := json.Unmarshal(doc, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	var fromPackage []blocks.Section
+	for _, s := range decoded.Sections {
+		fromPackage = append(fromPackage, blocks.Section{Type: s.Type, Heading: s.Heading, Payload: s.Payload, Sources: s.Sources})
+	}
+
+	yamlClean, yamlIssues, err := reg.ValidateSections(fromYAML, "lesson")
+	if err != nil || len(yamlIssues) > 0 {
+		t.Fatalf("%s as YAML: %v %v", slug, err, yamlIssues)
+	}
+	pkgClean, pkgIssues, err := reg.ValidateSections(fromPackage, "lesson")
+	if err != nil || len(pkgIssues) > 0 {
+		t.Fatalf("%s as a package: %v %v", slug, err, pkgIssues)
+	}
+	if diff := cmp.Diff(normalize(t, yamlClean), normalize(t, pkgClean)); diff != "" {
+		t.Fatalf("%s: the two forms normalize differently:\n%s", slug, diff)
+	}
 }

@@ -86,8 +86,10 @@ func (r *Registry) ValidateSections(sections []Section, prefix string) ([]Clean,
 	for i, s := range sections {
 		t, ok := r.types[s.Type]
 		if !ok {
-			issues = append(issues, httpx.Issue{Path: at(i, "type"), Code: "enum", Params: map[string]any{"values": r.order},
-				Message: "Unknown block type. Allowed: " + strings.Join(r.order, ", ")})
+			is := documents.Mismatch(at(i, "type"), "enum", "Unknown block type.", "one of: "+strings.Join(r.order, ", "), documents.Describe(s.Type),
+				map[string]any{"type": "prose", "heading": "A heading", "payload": map[string]any{"text": "Some text."}})
+			is.Params["values"] = r.order
+			issues = append(issues, is)
 			continue
 		}
 		var heading *string
@@ -95,19 +97,21 @@ func (r *Registry) ValidateSections(sections []Section, prefix string) ([]Clean,
 		case nil:
 		case string:
 			if utf8.RuneCountInString(h) > MaxHeading {
-				issues = append(issues, httpx.Issue{Path: at(i, "heading"), Code: "max_length", Params: map[string]any{"max": MaxHeading},
-					Message: "The heading must be text of at most 160 characters."})
+				is := documents.Mismatch(at(i, "heading"), "max_length", "The heading is too long.", "text of at most 160 characters", fmt.Sprintf("%d characters", utf8.RuneCountInString(h)), nil)
+				is.Params["max"] = MaxHeading
+				issues = append(issues, is)
 			}
 			if trimmed := documents.Trim(h); trimmed != "" {
 				heading = &trimmed
 			}
 		default:
-			issues = append(issues, httpx.Issue{Path: at(i, "heading"), Code: "type", Params: map[string]any{"expected": "string"},
-				Message: "The heading must be text of at most 160 characters."})
+			issues = append(issues, documents.Mismatch(at(i, "heading"), "type", "", "text of at most 160 characters, or null", documents.Describe(s.Heading), nil))
 		}
 		payload, isObject, ok := asPayload(s.Payload)
 		if !ok {
-			issues = append(issues, httpx.Issue{Path: at(i, "payload"), Code: "type", Params: map[string]any{"expected": "object"}, Message: "The payload must be an object."})
+			is := documents.Mismatch(at(i, "payload"), "type", "", "an object", documents.Describe(s.Payload), r.Example(s.Type))
+			is.Params["expected_type"] = "object"
+			issues = append(issues, is)
 			continue
 		}
 		var stored any
@@ -120,10 +124,7 @@ func (r *Registry) ValidateSections(sections []Section, prefix string) ([]Clean,
 			if err != nil {
 				return nil, nil, err
 			}
-			for _, iss := range found {
-				iss.Path = at(i, join("payload", iss.Path))
-				issues = append(issues, iss)
-			}
+			issues = append(issues, r.located(at(i, "payload"), s.Type, payload, found)...)
 		} else {
 			// A non-empty list: PHP validated it as a JSON array, which no block schema accepts.
 			stored = s.Payload
@@ -131,16 +132,13 @@ func (r *Registry) ValidateSections(sections []Section, prefix string) ([]Clean,
 			if err != nil {
 				return nil, nil, err
 			}
-			for _, iss := range found {
-				iss.Path = at(i, join("payload", iss.Path))
-				issues = append(issues, iss)
-			}
+			issues = append(issues, r.located(at(i, "payload"), s.Type, s.Payload, found)...)
 		}
 		sources, found, err := documents.ValidateSources(r.schemas, s.Sources)
 		if err != nil {
 			return nil, nil, err
 		}
-		for _, iss := range found {
+		for _, iss := range documents.Enrich(s.Sources, found, nil) {
 			iss.Path = at(i, join("sources", iss.Path))
 			issues = append(issues, iss)
 		}
@@ -150,6 +148,20 @@ func (r *Registry) ValidateSections(sections []Section, prefix string) ([]Clean,
 		return nil, issues, nil
 	}
 	return clean, nil, nil
+}
+
+// located completes schema issues with what was expected and found, adds the block's example to
+// the ones about the payload's own fields, and moves their paths under prefix.
+func (r *Registry) located(prefix, typ string, payload any, found []httpx.Issue) []httpx.Issue {
+	out := documents.Enrich(payload, found, nil)
+	for i, iss := range out {
+		shallow := !strings.Contains(iss.Path, ".")
+		if shallow && (iss.Code == "required" || iss.Code == "unknown_field" || iss.Code == "type") {
+			out[i] = documents.WithExample(iss, r.Example(typ))
+		}
+		out[i].Path = join(prefix, out[i].Path)
+	}
+	return out
 }
 
 // asPayload reads a payload: an object, or a list (PHP arrays decode either way). An empty list is

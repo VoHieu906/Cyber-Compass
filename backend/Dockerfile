@@ -23,7 +23,8 @@ FROM base AS build
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /out/cybercompass ./cmd/cybercompass
+# nodynamic: gen2brain/webp would otherwise link purego and need a dynamic loader, which distroless/static lacks.
+RUN CGO_ENABLED=0 go build -tags nodynamic -trimpath -ldflags "-s -w" -o /out/cybercompass ./cmd/cybercompass
 
 ############################################
 FROM gcr.io/distroless/static-debian12:nonroot AS production

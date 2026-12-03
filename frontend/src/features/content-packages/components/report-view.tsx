@@ -23,8 +23,7 @@ const CHANGE_STYLE: Record<Exclude<SectionChange["change"], "kept">, string> = {
  */
 export function ReportView({ report, linked = false }: { report: PackageReport; linked?: boolean }) {
   const t = useTranslations("content.packages");
-  const listed = Object.values(report.errors).flat().length;
-  const errorCount = listed + (report.more_errors ?? 0);
+  const errorCount = report.issues.length + (report.more_issues ?? 0);
 
   return (
     <div className="flex flex-col gap-4 text-sm">
@@ -32,16 +31,14 @@ export function ReportView({ report, linked = false }: { report: PackageReport; 
         <div className="flex flex-col gap-2">
           <Alert tone="error">{t("errors", { count: errorCount })}</Alert>
           <ul className="flex max-h-56 flex-col gap-1.5 overflow-y-auto rounded-control border border-rule bg-paper p-3">
-            {Object.entries(report.errors).flatMap(([path, messages]) =>
-              messages.map((message, i) => (
-                <li key={`${path}-${i}`} className="flex flex-col">
-                  <code className="measured text-xs text-muted">{path}</code>
-                  <span className="text-ink">{message}</span>
-                </li>
-              )),
-            )}
+            {report.issues.map((issue, i) => (
+              <li key={`${issue.path}-${i}`} className="flex flex-col">
+                <code className="measured text-xs text-muted">{issue.path}</code>
+                <span className="text-ink">{issue.message}</span>
+              </li>
+            ))}
           </ul>
-          {report.more_errors ? <p className="text-muted">{t("moreErrors", { count: report.more_errors })}</p> : null}
+          {report.more_issues ? <p className="text-muted">{t("moreErrors", { count: report.more_issues })}</p> : null}
           <CopyErrors text={chatbotErrorText(report)} />
         </div>
       ) : null}

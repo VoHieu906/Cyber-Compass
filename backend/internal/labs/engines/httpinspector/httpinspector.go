@@ -42,13 +42,13 @@ func (Engine) Description() string {
 func (Engine) CheckpointKinds() []string { return []string{"request"} }
 
 // ValidateScenario implements engine.Engine.
-func (Engine) ValidateScenario(sc engine.Obj) map[string][]string {
+func (Engine) ValidateScenario(sc engine.Obj) engine.Errors {
 	errs := engine.Errors{}
 	var ids []string
 	for i, r := range engine.Items(sc, "routes") {
 		id := engine.Str(engine.AsMap(r), "id")
 		if slices.Contains(ids, id) {
-			errs.Add(engine.Path("routes", i, "id"), "duplicate route id")
+			errs.Mismatch(engine.Path("routes", i, "id"), "duplicate_id", "Two routes share an id.", "a different id for every route", fmt.Sprintf("%q used again", id))
 		}
 		ids = append(ids, id)
 	}
@@ -59,14 +59,14 @@ func (Engine) ValidateScenario(sc engine.Obj) map[string][]string {
 		route := engine.AsMap(r)
 		key := engine.Str(route, "method") + " " + engine.Str(route, "path")
 		if seen[key] {
-			errs.Add(engine.Path("routes", i, "path"), fmt.Sprintf("another route already answers %s; give each method and path one route", key))
+			errs.Mismatch(engine.Path("routes", i, "path"), "duplicate_route", "Another route already answers this method and path, so this one could never be reached.", "each method and path to have one route", fmt.Sprintf("%s twice", key))
 		}
 		seen[key] = true
 	}
 	for i, c := range engine.Items(sc, "checkpoints") {
 		cp := engine.AsMap(c)
 		if engine.Str(cp, "kind") == "request" && !slices.Contains(ids, engine.Str(cp, "route")) {
-			errs.Add(engine.Path("checkpoints", i, "route"), "route must be one of the route ids")
+			errs.Mismatch(engine.Path("checkpoints", i, "route"), "unknown_reference", "A request checkpoint names a route that does not exist.", "the id of one of the routes: "+strings.Join(ids, ", "), fmt.Sprintf("%q", engine.Str(cp, "route")))
 		}
 	}
 	return errs

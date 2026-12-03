@@ -41,6 +41,14 @@ export function LabsList() {
         <Alert tone="error">{t("loadError")}</Alert>
       ) : !labs.data ? (
         <div role="status" className="min-h-[40vh]" />
+      ) : labs.data.data.length === 0 && labs.data.meta.page > labs.data.meta.last_page ? (
+        // A lab was archived while I sat on the last page.
+        <p className="flex flex-wrap items-center gap-3">
+          {t("pageEmpty")}
+          <button type="button" className={buttonVariants({ variant: "secondary" })} onClick={() => setPage(labs.data.meta.last_page)}>
+            {t("toLastPage")}
+          </button>
+        </p>
       ) : (
         <ol className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {labs.data.data.map((lab) => (

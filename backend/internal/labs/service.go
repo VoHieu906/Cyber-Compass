@@ -520,6 +520,9 @@ func (s *Service) checkpoints(l lab, a *attempt) []apigen.LabCheckpoint {
 	var passed []string
 	if a != nil {
 		passed = a.Passed
+		if a.ActionCount == 0 && len(a.Passed) == 0 { // nothing done yet (new, reset or restarted): the conditions that hold from the start hold
+			passed = holding
+		}
 	}
 	var out []apigen.LabCheckpoint
 	for _, c := range engine.Items(l.scenario, "checkpoints") {

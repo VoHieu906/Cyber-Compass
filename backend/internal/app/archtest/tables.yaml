@@ -28,6 +28,7 @@ owners:
     - post_sections
     - post_drafts
     - post_revisions
+    - content_transfers
   learning:
     - exercises
     - exercise_questions
@@ -180,3 +181,4 @@ reads:
     courses: an audit entry names its course, and a lesson is visible only in a published course
     lesson_media: an audit entry names its media file
     posts: an audit entry names its post
+    labs: an audit entry names its lab

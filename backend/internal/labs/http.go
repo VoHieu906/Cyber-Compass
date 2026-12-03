@@ -13,7 +13,10 @@ import (
 )
 
 // Handler implements the generated contract (openapi.yaml).
-type Handler struct{ svc *Service }
+type Handler struct {
+	svc   *Service
+	admin *Admin
+}
 
 var _ apigen.StrictServerInterface = (*Handler)(nil)
 
@@ -102,8 +105,8 @@ func (h *Handler) ResetLab(ctx context.Context, req apigen.ResetLabRequestObject
 }
 
 // Mount adds the module's routes to r.
-func Mount(r chi.Router, svc *Service) {
-	strict := apigen.NewStrictHandlerWithOptions(&Handler{svc: svc}, nil, apigen.StrictHTTPServerOptions{
+func Mount(r chi.Router, svc *Service, admin *Admin) {
+	strict := apigen.NewStrictHandlerWithOptions(&Handler{svc: svc, admin: admin}, nil, apigen.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  httpx.WriteBadRequest,
 		ResponseErrorHandlerFunc: httpx.WriteError,
 	})

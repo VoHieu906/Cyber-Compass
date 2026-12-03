@@ -2,7 +2,7 @@
 // import graph with `go list` and fails on any import the rules below do not allow:
 //
 //   - a module (internal/<m>) imports only the standard library, third-party packages,
-//     internal/platform/..., internal/shared/..., the embedded data packages (contracts, content)
+//     internal/platform/..., internal/shared/..., the embedded data packages (contracts, content, resources)
 //     and its own subpackages (tests may add testkit; a platform test may use testkit too);
 //   - platform packages import only the standard library, third-party packages and other platform
 //     packages: never a module, internal/shared or the composition root;
@@ -43,7 +43,7 @@ const (
 	kindShared
 	kindApp
 	kindTestkit
-	kindData // contracts, content: embedded files, no code to depend on
+	kindData // contracts, content, resources: embedded files, no code to depend on
 )
 
 func classify(path string) (kind, string) {
@@ -55,7 +55,7 @@ func classify(path string) (kind, string) {
 	switch {
 	case parts[0] == "testkit":
 		return kindTestkit, ""
-	case len(parts) == 1 && (parts[0] == "contracts" || parts[0] == "content"):
+	case len(parts) == 1 && (parts[0] == "contracts" || parts[0] == "content" || parts[0] == "resources"):
 		return kindData, ""
 	case parts[0] != "internal" || len(parts) < 2:
 		return kindOther, ""

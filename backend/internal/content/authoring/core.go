@@ -162,23 +162,29 @@ func lockOf(d *Draft) uint32 {
 // Save validates the whole working copy and stores it as the draft. Not audited.
 func (w *Workflow) Save(ctx context.Context, actor, id uint64, lock uint32, input map[string]any) error {
 	return InTx(ctx, w.DB, func(q *store.Queries, _ *sql.Tx) error {
-		doc, err := w.Repo.Lock(ctx, q, id)
-		if err != nil {
-			return err
-		}
-		draft, err := w.Repo.Draft(ctx, q, id)
-		if err != nil {
-			return err
-		}
-		if lockOf(draft) != lock {
-			return conflict(w.Repo.Name())
-		}
-		snap, issues, err := w.Copy.Validate(ctx, q, doc, input)
-		if err != nil || len(issues) > 0 {
-			return orValidation(err, issues)
-		}
-		return w.Repo.SaveDraft(ctx, q, id, draft != nil, snap, actor)
+		return w.SaveIn(ctx, q, actor, id, lock, input)
 	})
+}
+
+// SaveIn is Save inside the caller's transaction (q is bound to it): packages store a draft in the
+// transaction of their audit entry.
+func (w *Workflow) SaveIn(ctx context.Context, q *store.Queries, actor, id uint64, lock uint32, input map[string]any) error {
+	doc, err := w.Repo.Lock(ctx, q, id)
+	if err != nil {
+		return err
+	}
+	draft, err := w.Repo.Draft(ctx, q, id)
+	if err != nil {
+		return err
+	}
+	if lockOf(draft) != lock {
+		return conflict(w.Repo.Name())
+	}
+	snap, issues, err := w.Copy.Validate(ctx, q, doc, input)
+	if err != nil || len(issues) > 0 {
+		return orValidation(err, issues)
+	}
+	return w.Repo.SaveDraft(ctx, q, id, draft != nil, snap, actor)
 }
 
 // Publish makes the working copy live and writes revision n+1. first reports that the document

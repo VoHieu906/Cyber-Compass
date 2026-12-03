@@ -52,3 +52,10 @@ e2e/admin-users.spec.ts
 e2e/admin.spec.ts
 e2e/blog.spec.ts
 e2e/course-map-suggestions.spec.ts
+# Phase 11: the lab admin, content and lab packages through transfers, the admin routes of the sweep, and the performance budgets
+# (which publish a post through the admin API and open the lab admin).
+e2e/admin-labs.spec.ts
+e2e/content-packages.spec.ts
+e2e/lab-packages.spec.ts
+e2e/sweep.spec.ts:177
+e2e/performance.spec.ts

@@ -33,7 +33,12 @@ func authoringWorld(t *testing.T) *world {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	w := newWorldOn(t, map[string]string{"UPLOADS_ROOT": dir}, db)
+	transfers, err := os.MkdirTemp("", "authoring-transfers")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(transfers) })
+	w := newWorldOn(t, map[string]string{"UPLOADS_ROOT": dir, "TRANSFERS_ROOT": transfers}, db)
 	authoringOnce.Do(func() {
 		authoringErr = w.app.ImportContent(context.Background(), contentfiles.FS, false, io.Discard)
 	})

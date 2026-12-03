@@ -25,15 +25,23 @@ export type ReportDocument = {
   breaking?: boolean;
 };
 
-/** The preview of an import: errors by place in the package, warnings, and what changes per document. */
+/** One thing wrong in a package: its place, a stable code and a sentence that already says what was expected and found (and an example). */
+export type PackageIssue = {
+  path: string;
+  code: string;
+  message: string;
+  params?: { expected?: string; found?: string; example?: string };
+};
+
+/** The preview of an import: issues by place in the package, warnings, and what changes per document. */
 export type PackageReport = {
   kind: string | null;
   generator: string | null;
   valid: boolean;
-  /** At most 100 messages (backend PackagePlan::MAX_REPORTED_ERRORS); the rest are only counted. */
-  errors: Record<string, string[]>;
-  more_errors?: number;
-  warnings: { path: string; message: string }[];
+  /** At most 100 issues; the rest are only counted. */
+  issues: PackageIssue[];
+  more_issues?: number;
+  warnings: { path: string; code?: string; message: string }[];
   documents: ReportDocument[];
 };
 

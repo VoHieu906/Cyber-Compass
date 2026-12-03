@@ -27,7 +27,11 @@ export const checkPackage = (json: string) => api.post<PackageReport>(`${base}/p
 
 export const startExport = (subject: ExportSubject) => api.post<Transfer>(`${base}/transfers/exports`, subject);
 
-export const exportDownloadUrl = (id: number) => api.get<{ url: string }>(`${base}/transfers/${id}/download`);
+/** On S3 the link is a presigned URL; on the local disk it is a path of the API, which the browser reaches at the API origin. */
+export const exportDownloadUrl = async (id: number) => {
+  const { url } = await api.get<{ url: string }>(`${base}/transfers/${id}/download`);
+  return { url: url.startsWith("/") ? `${env.apiUrl}${url}` : url };
+};
 
 /** The course overview a chatbot reads first (D71): Markdown, or the same data as JSON. */
 export const courseOverviewUrl = (courseId: number, format: "md" | "json" = "md") =>
@@ -37,7 +41,8 @@ export const courseOverviewUrl = (courseId: number, format: "md" | "json" = "md"
 export const labGuideUrl = () => `${env.apiUrl}${base}/labs/guide`;
 
 /** The labs overview a chatbot reads first (D81): the labs, engines, domains and lessons, with no answers. Markdown, or the same data as JSON. */
-export const labOverviewUrl = (format: "md" | "json" = "md") => `${env.apiUrl}${base}/labs/overview${format === "json" ? "?format=json" : ""}`;
+export const labOverviewUrl = (format: "md" | "json" = "md") =>
+  `${env.apiUrl}${base}/labs/overview${format === "json" ? "?format=json" : ""}`;
 
 /** A lab's working copy as a .ccpkg.json download (D81). It holds the scenario and the solutions: answers. */
 export const labPackageUrl = (id: number) => `${env.apiUrl}${base}/labs/${id}/package`;
