@@ -259,7 +259,7 @@ Pick the `tool` (`cidr`, `chmod` or `password-entropy`) and an optional starting
 
 #### 3D scene and 3D script
 
-Use 3D when space or movement is the lesson: a packet crossing devices, layers around an asset. Read [SANDBOXED_3D.md](SANDBOXED_3D.md) for how it is isolated.
+Use 3D when space or movement is the lesson: a packet crossing devices, layers around an asset. Read `docs/SANDBOXED_3D.md` in the repository for how it is isolated.
 
 - Start with a **3D scene** (shapes, labels, links with moving packets, animations, click-to-explain, guided steps). Use a **3D script** only when a scene truly can't express it; scripts can be switched off by the operator (`CONTENT_SCRIPTED_3D=false`).
 - The **text description is required** and must stand on its own: it is what screen-reader users get, and what everyone gets on devices that can't run 3D. Describe what is shown and what the steps explain.

@@ -84,7 +84,6 @@ const index: LabsIndex = {
       domain: { slug: "linux", name: "Linux" },
       has_draft: false,
       owned: false,
-      shadowed: true,
       started: 3,
       completed: 1,
     },
@@ -99,7 +98,6 @@ const index: LabsIndex = {
       domain: { slug: "linux", name: "Linux" },
       has_draft: true,
       owned: true,
-      shadowed: false,
       started: 0,
       completed: 0,
     },
@@ -153,14 +151,11 @@ beforeEach(() => {
 });
 
 describe("the labs list", () => {
-  it("shows who owns each lab and says what to do about a shadowed entry", async () => {
+  it("shows who owns each lab and hints at the file for one that is not", async () => {
     renderWithProviders(<LabsAdminView />);
 
     const file = (await screen.findByRole("link", { name: "From a file" })).closest("tr")!;
     expect(within(file).getByText("Content file")).toBeInTheDocument();
-    expect(
-      within(file).getByText(/Delete the "from-file" entry from database\/seeders\/content\/labs\.php/),
-    ).toBeInTheDocument();
     const admin = screen.getByRole("link", { name: "From the admin" }).closest("tr")!;
     expect(within(admin).getByText("Database")).toBeInTheDocument();
     expect(within(admin).getByText("Unpublished changes")).toBeInTheDocument();

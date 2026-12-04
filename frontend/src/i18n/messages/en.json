@@ -2161,7 +2161,6 @@
     "ownerDatabase": "Database",
     "ownerFile": "Content file",
     "ownerFileHint": "Editing it here moves it to the database; the file no longer overwrites it.",
-    "shadowed": "labs/{slug}.php wins over labs.php. Delete the \"{slug}\" entry from database/seeders/content/labs.php to finish the export.",
     "learnersCount": "{started} started, {completed} finished",
     "moveUp": "Move {title} up",
     "moveDown": "Move {title} down",

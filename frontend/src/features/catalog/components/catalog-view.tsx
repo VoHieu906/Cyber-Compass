@@ -3,7 +3,7 @@
 import { Search, SearchX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox, controlClasses } from "@/components/ui/input";
@@ -16,6 +16,8 @@ import { CourseCard } from "./course-card";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
+const subscribeNever = () => () => {};
+
 export function CatalogView() {
   const t = useTranslations("catalog");
   const td = useTranslations("difficulty");
@@ -23,6 +25,9 @@ export function CatalogView() {
   const pathname = usePathname();
   const query = parseCatalogQuery(useSearchParams());
   const { data: user } = useCurrentUser();
+  // The signed-in user arrives from a client-side query, which can finish before this lazily hydrated
+  // boundary does; render the user-only control after hydration so the markup matches the server's.
+  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
   const domains = useDomains();
   const courses = useCourses(query);
   const searchId = useId();
@@ -108,7 +113,7 @@ export function CatalogView() {
               ))}
             </select>
           </label>
-          {user ? (
+          {user && hydrated ? (
             <Checkbox
               label={t("favoritesOnly")}
               checked={query.favorited}

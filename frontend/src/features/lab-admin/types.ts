@@ -38,8 +38,6 @@ export type LabRow = {
   has_draft: boolean;
   /** The database owns the lab (D73): an admin edited it or made it. Otherwise a content file does. */
   owned: boolean;
-  /** Also defined in a second content file: the old entry should be deleted. */
-  shadowed: boolean;
   started: number;
   completed: number;
 };

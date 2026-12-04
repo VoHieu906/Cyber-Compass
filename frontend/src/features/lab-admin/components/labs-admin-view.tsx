@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, FilePlus, TriangleAlert } from "lucide-react";
+import { ArrowDown, ArrowUp, FilePlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -152,12 +152,7 @@ function LabTableRow({
       </td>
       <td className="px-3 py-3 max-md:p-0">
         <p className="text-ink">{lab.owned ? t("ownerDatabase") : t("ownerFile")}</p>
-        {lab.shadowed ? (
-          <p className="mt-1 flex max-w-[22rem] items-start gap-1.5 text-xs text-ink">
-            <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0 text-attn" />
-            {t("shadowed", { slug: lab.slug })}
-          </p>
-        ) : !lab.owned ? (
+        {!lab.owned ? (
           <p className="max-w-[22rem] text-xs text-muted">{t("ownerFileHint")}</p>
         ) : null}
       </td>

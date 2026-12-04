@@ -2161,7 +2161,6 @@
     "ownerDatabase": "Cơ sở dữ liệu",
     "ownerFile": "Tệp nội dung",
     "ownerFileHint": "Sửa ở đây sẽ chuyển bài sang cơ sở dữ liệu; tệp không ghi đè nữa.",
-    "shadowed": "labs/{slug}.php được ưu tiên hơn labs.php. Hãy xóa mục \"{slug}\" trong database/seeders/content/labs.php để hoàn tất việc xuất.",
     "learnersCount": "{started} đã bắt đầu, {completed} đã xong",
     "moveUp": "Chuyển {title} lên",
     "moveDown": "Chuyển {title} xuống",
