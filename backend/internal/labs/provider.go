@@ -210,8 +210,15 @@ func (p *Provider) conclude(l Lab, state, action engine.Obj) (engine.Result, err
 			cited = append(cited, s)
 		}
 	}
-	if !optOK || !slices.Contains(optionIDs, option) || !listOK || len(citedRaw) > MaxCited || !allStrings {
-		return engine.Result{}, engine.Reject("Choose one of the options and cite at most %d items.", MaxCited)
+	maxCited, minCited := MaxCited, 1 // the lab's own max_cited and min_cited (schema: up to 30) replace the defaults
+	if v, ok := cp["max_cited"]; ok {
+		maxCited = engine.AsInt(v)
+	}
+	if v, ok := cp["min_cited"]; ok {
+		minCited = engine.AsInt(v)
+	}
+	if !optOK || !slices.Contains(optionIDs, option) || !listOK || len(citedRaw) > maxCited || !allStrings {
+		return engine.Result{}, engine.Reject("Choose one of the options and cite at most %d items.", maxCited)
 	}
 	id := engine.Str(cp, "id")
 	answers, tries := engine.Map(state, "answers"), engine.Map(state, "tries")
@@ -222,13 +229,6 @@ func (p *Provider) conclude(l Lab, state, action engine.Obj) (engine.Result, err
 	var available []string
 	for _, c := range p.engines[l.Engine].Citable(l.Scenario, engine.Map(state, "engine")) {
 		available = append(available, c.ID)
-	}
-	maxCited, minCited := MaxCited, 1
-	if v, ok := cp["max_cited"]; ok {
-		maxCited = engine.AsInt(v)
-	}
-	if v, ok := cp["min_cited"]; ok {
-		minCited = engine.AsInt(v)
 	}
 	evidence := engine.Strings(cp, "evidence")
 	backed := 0

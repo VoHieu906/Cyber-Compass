@@ -10,13 +10,15 @@ export type CspOptions = {
   nonce: string;
   /** `next dev` needs eval for React's error overlays. */
   dev: boolean;
-  /** Origin of the Laravel API (fetches, avatars on the local disk). */
+  /** Origin of the API (fetches, avatars on the local disk). */
   apiOrigin: string;
   /** Origin that serves uploads in production (CloudFront in front of S3, D41), if separate. */
   mediaOrigin?: string;
+  /** The transfers bucket: the browser PUTs package parts to presigned URLs there (ARCHITECTURE §6.10). */
+  transfersOrigin?: string;
 };
 
-export function contentSecurityPolicy({ nonce, dev, apiOrigin, mediaOrigin }: CspOptions): string {
+export function contentSecurityPolicy({ nonce, dev, apiOrigin, mediaOrigin, transfersOrigin }: CspOptions): string {
   const media = mediaOrigin ? ` ${mediaOrigin}` : "";
   const directives = [
     "default-src 'self'",
@@ -24,7 +26,7 @@ export function contentSecurityPolicy({ nonce, dev, apiOrigin, mediaOrigin }: Cs
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' blob: data: ${apiOrigin}${media}`,
     "font-src 'self'",
-    `connect-src 'self' ${apiOrigin}`,
+    `connect-src 'self' ${apiOrigin}${transfersOrigin ? ` ${transfersOrigin}` : ""}`,
     "frame-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",

@@ -68,6 +68,42 @@ func (q *Queries) ExpiredTransfers(ctx context.Context) ([]ExpiredTransfersRow, 
 	return items, nil
 }
 
+const failRunningTransfer = `-- name: FailRunningTransfer :execrows
+UPDATE content_transfers SET status = 'failed', error = ?, updated_at = NOW() WHERE id = ? AND status IN ('validating', 'applying', 'exporting')
+`
+
+type FailRunningTransferParams struct {
+	Error sql.NullString
+	ID    uint64
+}
+
+// A step that will not finish (its job failed for good, or its worker died): only a running transfer is touched.
+func (q *Queries) FailRunningTransfer(ctx context.Context, arg FailRunningTransferParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, failRunningTransfer, arg.Error, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const finishApplied = `-- name: FinishApplied :execrows
+UPDATE content_transfers SET status = 'applied', report = ?, error = NULL, updated_at = NOW() WHERE id = ? AND status = 'applying'
+`
+
+type FinishAppliedParams struct {
+	Report json.RawMessage
+	ID     uint64
+}
+
+// The end of an apply, written in the transaction of the import itself (only while it is applying).
+func (q *Queries) FinishApplied(ctx context.Context, arg FinishAppliedParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, finishApplied, arg.Report, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const finishExport = `-- name: FinishExport :exec
 UPDATE content_transfers SET status = ?, size_bytes = ?, report = ?, error = ?, updated_at = NOW() WHERE id = ?
 `

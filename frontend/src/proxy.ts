@@ -15,6 +15,7 @@ export function proxy(request: NextRequest) {
     dev: process.env.NODE_ENV === "development",
     apiOrigin: originOf(env.apiUrl) ?? env.apiUrl,
     mediaOrigin: originOf(process.env.CSP_MEDIA_ORIGIN),
+    transfersOrigin: originOf(process.env.CSP_TRANSFERS_ORIGIN),
   });
   const header = process.env.CSP_REPORT_ONLY === "true" ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy";
 

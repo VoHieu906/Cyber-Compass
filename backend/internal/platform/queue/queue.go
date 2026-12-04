@@ -35,13 +35,19 @@ const (
 // Enqueue adds a job that runs as soon as a worker is free. Pass the transaction of the write that
 // causes the job.
 func Enqueue(ctx context.Context, db DBTX, kind string, payload any) error {
+	return EnqueueWith(ctx, db, kind, payload, DefaultMaxAttempts)
+}
+
+// EnqueueWith is Enqueue with its own number of attempts. One attempt suits a job a crash should
+// end (its OnFail hook then tells whoever waits for it) rather than repeat.
+func EnqueueWith(ctx context.Context, db DBTX, kind string, payload any, maxAttempts int) error {
 	raw, err := json.Marshal(payload)
 	if err != nil {
 		return fmt.Errorf("queue: payload of %s: %w", kind, err)
 	}
 	_, err = db.ExecContext(ctx,
 		"INSERT INTO jobs (kind, payload, attempts, max_attempts, run_at, created_at) VALUES (?, ?, 0, ?, NOW(3), NOW(3))",
-		kind, raw, DefaultMaxAttempts)
+		kind, raw, maxAttempts)
 	return err
 }
 
@@ -63,6 +69,10 @@ type Worker struct {
 	// Redact, per kind, strips what must not outlive the job from a payload that is moved to
 	// failed_jobs (a secret that was only good while the job was waiting to be sent).
 	Redact map[string]func(json.RawMessage) json.RawMessage
+	// OnFail, per kind, runs in the transaction that moves a job to failed_jobs (its attempts are
+	// used up, or its worker died during the last one), so that whoever waits for the job learns it
+	// will not finish. An error rolls the move back and it is tried again.
+	OnFail map[string]func(ctx context.Context, tx *sql.Tx, payload json.RawMessage, reason string) error
 
 	beat atomic.Int64 // unix nanoseconds of the claim loop's last turn
 }
@@ -278,10 +288,20 @@ func (w *Worker) fail(ctx context.Context, j job, cause error) error {
 		j.kind, w.failedPayload(j.kind, j.payload), j.attempts, truncate(cause.Error(), 10000)); err != nil {
 		return err
 	}
+	if err := w.onFail(ctx, tx, j, truncate(cause.Error(), 2000)); err != nil {
+		return err
+	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM jobs WHERE id = ?", j.id); err != nil {
 		return err
 	}
 	return tx.Commit()
+}
+
+func (w *Worker) onFail(ctx context.Context, tx *sql.Tx, j job, reason string) error {
+	if h, ok := w.OnFail[j.kind]; ok {
+		return h(ctx, tx, j.payload, reason)
+	}
+	return nil
 }
 
 // truncate cuts s to at most n bytes on a character boundary (a cut character would be refused by
@@ -348,6 +368,9 @@ func (w *Worker) failExhausted(ctx context.Context, tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx,
 			"INSERT INTO failed_jobs (kind, payload, attempts, error, failed_at) VALUES (?, ?, ?, ?, NOW(3))",
 			j.kind, w.failedPayload(j.kind, j.payload), j.attempts, "the worker stopped before the last attempt finished"); err != nil {
+			return err
+		}
+		if err := w.onFail(ctx, tx, j, "the worker stopped before the last attempt finished"); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, "DELETE FROM jobs WHERE id = ?", j.id); err != nil {

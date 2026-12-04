@@ -101,11 +101,15 @@ type Mail struct {
 // S3 locates the uploads bucket when UPLOADS_DISK=s3. Credentials come from the AWS default chain
 // (the task role in production, AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY for a local S3).
 type S3 struct {
-	Bucket    string // AWS_BUCKET
-	Region    string // AWS_DEFAULT_REGION
-	Endpoint  string // AWS_ENDPOINT: a local S3 such as SeaweedFS; empty for AWS
-	PathStyle bool   // AWS_USE_PATH_STYLE_ENDPOINT
-	PublicURL string // AWS_URL: where browsers load files from (CloudFront); empty derives it from the bucket
+	Bucket   string // AWS_BUCKET
+	Region   string // AWS_DEFAULT_REGION
+	Endpoint string // AWS_ENDPOINT: a local S3 such as SeaweedFS; empty for AWS
+	// PublicEndpoint (AWS_PUBLIC_ENDPOINT) is the S3 address browsers can reach, when it differs from
+	// Endpoint (a local S3 reached as http://s3:8333 inside Docker but http://localhost:9000 outside).
+	// Presigned transfer URLs are built on it. Empty on AWS.
+	PublicEndpoint string
+	PathStyle      bool   // AWS_USE_PATH_STYLE_ENDPOINT
+	PublicURL      string // AWS_URL: where browsers load files from (CloudFront); empty derives it from the bucket
 }
 
 // Session is the opaque session cookie (D.1).
@@ -156,11 +160,12 @@ func Load(getenv func(string) string) (Config, error) {
 			Region:      r.str("AWS_DEFAULT_REGION", "ap-southeast-1"),
 		},
 		S3: S3{
-			Bucket:    r.str("AWS_BUCKET", ""),
-			Region:    r.str("AWS_DEFAULT_REGION", "ap-southeast-1"),
-			Endpoint:  strings.TrimRight(r.str("AWS_ENDPOINT", ""), "/"),
-			PathStyle: r.bool("AWS_USE_PATH_STYLE_ENDPOINT", false),
-			PublicURL: strings.TrimRight(r.str("AWS_URL", ""), "/"),
+			Bucket:         r.str("AWS_BUCKET", ""),
+			Region:         r.str("AWS_DEFAULT_REGION", "ap-southeast-1"),
+			Endpoint:       strings.TrimRight(r.str("AWS_ENDPOINT", ""), "/"),
+			PublicEndpoint: strings.TrimRight(r.str("AWS_PUBLIC_ENDPOINT", ""), "/"),
+			PathStyle:      r.bool("AWS_USE_PATH_STYLE_ENDPOINT", false),
+			PublicURL:      strings.TrimRight(r.str("AWS_URL", ""), "/"),
 		},
 		InternalAPIToken:  r.str("INTERNAL_API_TOKEN", ""),
 		DemoUserPassword:  r.str("DEMO_USER_PASSWORD", ""),

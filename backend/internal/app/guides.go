@@ -38,7 +38,7 @@ func (a *App) RenderGuides(src fs.FS) (map[string]string, error) {
 
 func labGuideData(g labs.Guide) packages.LabGuideData {
 	d := packages.LabGuideData{MaxListed: g.MaxListed, MaxActions: g.MaxActions, MaxAnswerLength: g.MaxAnswerLength, MaxStateKB: g.MaxStateKB, PerMin: g.PerMin,
-		MaxCheckpoints: g.MaxCheckpoints, TitleMax: g.TitleMax, SummaryMax: g.SummaryMax, MinutesMin: g.MinutesMin, MinutesMax: g.MinutesMax}
+		MaxCheckpoints: g.MaxCheckpoints, TitleMax: g.TitleMax, SummaryMax: g.SummaryMax, MinutesMin: g.MinutesMin, MinutesMax: g.MinutesMax, Limits: g.Limits}
 	for _, e := range g.Engines {
 		d.Engines = append(d.Engines, packages.EngineDoc{Key: e.Key, Description: e.Description, CheckpointKinds: e.CheckpointKinds, CanConclude: e.CanConclude, Schema: e.Schema, Starter: e.Starter})
 	}

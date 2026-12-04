@@ -1,0 +1,111 @@
+package app
+
+import (
+	"fmt"
+	"io"
+	"log/slog"
+	"net/url"
+	"strings"
+
+	"cybercompass/internal/platform/config"
+)
+
+// Finding is one unsafe setting the preflight found: the variable and what is wrong with it.
+type Finding struct{ Setting, Problem string }
+
+// Preflight checks a production configuration (SECURITY_REVIEW S2). It reads settings only (no
+// database, no network), so the release task can stop before anything changes. Outside production
+// it finds nothing: the development stack runs unsafe settings on purpose. A new production
+// setting that is unsafe when wrong gets a check here and a row in SECURITY_REVIEW S2.
+func Preflight(c config.Config) []Finding {
+	if c.Env != config.EnvProduction {
+		return nil
+	}
+	var out []Finding
+	bad := func(setting, problem string) { out = append(out, Finding{setting, problem}) }
+	https := func(setting, raw string) {
+		u, err := url.Parse(raw)
+		if err != nil || u.Scheme != "https" || u.Host == "" {
+			bad(setting, "must be an https:// address (TLS ends at the load balancer; plain http leaks the session cookie)")
+		}
+	}
+
+	https("APP_URL", c.URL)
+	https("FRONTEND_URL", c.FrontendURL)
+	if len(c.Origins) == 0 {
+		bad("CORS_ALLOWED_ORIGINS", "must list the app's origin")
+	}
+	for _, o := range c.Origins {
+		if o == "*" || !strings.HasPrefix(o, "https://") {
+			bad("CORS_ALLOWED_ORIGINS", fmt.Sprintf("%q must be an https:// origin, never a wildcard", o))
+		}
+	}
+	if c.Version == "" || c.Version == "dev" {
+		bad("APP_VERSION", "must name the release (the image tag), so logs and /api/v1/health say what runs")
+	}
+
+	if !c.Session.Secure {
+		bad("SESSION_SECURE_COOKIE", "must be true: the session cookie must be Secure")
+	}
+	if d := strings.TrimPrefix(c.Session.Domain, "."); d == "" || strings.Contains(d, "/") || strings.Contains(d, ":") {
+		bad("SESSION_DOMAIN", "must be the shared parent domain (example.com) so the app and the API see one session")
+	}
+	if c.Session.RememberDays > 90 {
+		bad("SESSION_REMEMBER_DAYS", "must be at most 90")
+	}
+	if len(c.InternalAPIToken) < 32 {
+		bad("INTERNAL_API_TOKEN", "must be a secret of at least 32 characters, the same on the api and the web service")
+	}
+	if len(c.TrustedProxies) == 0 {
+		bad("TRUSTED_PROXIES", "must list the load balancer's subnets, or every client shares one address and the per-address limits count them as one")
+	}
+
+	if c.Mail.Mailer != "ses" {
+		bad("MAIL_MAILER", `must be "ses" (mail sent to a log or an SMTP catcher never reaches a learner)`)
+	}
+	if c.Mail.FromAddress == "" {
+		bad("MAIL_FROM_ADDRESS", "must be an address SES may send from")
+	}
+
+	if c.UploadsDisk != "s3" || c.S3.Bucket == "" {
+		bad("UPLOADS_DISK", `must be "s3" with AWS_BUCKET set: a container disk is lost with the task`)
+	}
+	https("AWS_URL", c.S3.PublicURL)
+	if c.TransfersDisk != "s3" || c.TransfersBucket == "" {
+		bad("TRANSFERS_DISK", `must be "s3" with AWS_TRANSFERS_BUCKET set: the api, worker and scheduler share no disk`)
+	}
+	if c.TransfersBucket != "" && c.TransfersBucket == c.S3.Bucket {
+		bad("AWS_TRANSFERS_BUCKET", "must not be the uploads bucket: uploads are public, packages are not")
+	}
+
+	if c.DB.Host == "" || c.DB.Password == "" {
+		bad("DB_HOST", "DB_HOST and DB_PASSWORD must be set (the password from Secrets Manager)")
+	}
+	if c.DemoUserPassword != "" || c.DemoAdminPassword != "" {
+		bad("DEMO_USER_PASSWORD", "the demo accounts must never be configured in production (also DEMO_ADMIN_PASSWORD)")
+	}
+	if c.LogFormat != "json" {
+		bad("LOG_FORMAT", `must be "json" (CloudWatch parses it)`)
+	}
+	if c.LogLevel < slog.LevelInfo {
+		bad("LOG_LEVEL", "must be info or higher: debug logs hold request detail")
+	}
+	return out
+}
+
+// RunPreflight prints the findings and fails if there is one.
+func RunPreflight(c config.Config, w io.Writer) error {
+	if c.Env != config.EnvProduction {
+		fmt.Fprintf(w, "APP_ENV is %q: the production preflight has nothing to check.\n", c.Env)
+		return nil
+	}
+	findings := Preflight(c)
+	for _, f := range findings {
+		fmt.Fprintf(w, "  FAIL %-24s %s\n", f.Setting, f.Problem)
+	}
+	if len(findings) > 0 {
+		return fmt.Errorf("the preflight found %d unsafe setting(s); nothing was changed", len(findings))
+	}
+	fmt.Fprintln(w, "Preflight passed.")
+	return nil
+}

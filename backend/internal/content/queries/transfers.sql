@@ -38,3 +38,11 @@ DELETE FROM content_transfers WHERE id = ?;
 
 -- name: ExpiredTransfers :many
 SELECT id, path, upload_id FROM content_transfers WHERE expires_at < NOW() ORDER BY id LIMIT 100;
+
+-- name: FinishApplied :execrows
+-- The end of an apply, written in the transaction of the import itself (only while it is applying).
+UPDATE content_transfers SET status = 'applied', report = ?, error = NULL, updated_at = NOW() WHERE id = ? AND status = 'applying';
+
+-- name: FailRunningTransfer :execrows
+-- A step that will not finish (its job failed for good, or its worker died): only a running transfer is touched.
+UPDATE content_transfers SET status = 'failed', error = ?, updated_at = NOW() WHERE id = ? AND status IN ('validating', 'applying', 'exporting');

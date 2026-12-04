@@ -30,6 +30,8 @@ test("an admin suspends and reactivates an account and the audit log says so", a
   await signIn(page, account("admin"));
   await page.goto("/admin/users");
   await page.getByRole("main").getByRole("searchbox").fill(email);
+  // The search writes its query to the address after a pause; a click before that is overtaken by it.
+  await expect(page).toHaveURL(/[?&]q=/);
   await page.getByRole("main").getByRole("link", { name: "Suspend Me" }).click();
   await expect(page.getByRole("heading", { name: "Suspend Me", level: 1 })).toBeVisible();
 

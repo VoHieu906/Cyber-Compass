@@ -235,3 +235,40 @@ func TestADecoyIsCheckedEvenWithoutSolutionsAndAnActionMustBeAnObject(t *testing
 		t.Error("an action that is not an object is refused at replay")
 	}
 }
+
+// The guide says a lab may set `max_cited` (the schema allows up to 30): citing more than the
+// default of six is then accepted, and one over the lab's own limit is refused.
+func TestAConclusionMayAllowMoreCitationsThanTheDefault(t *testing.T) {
+	var fx map[string]any
+	fixture(t, "evidence-review/code-review.json", &fx)
+	def := FromContent(fx)
+	l := Lab{Engine: "evidence-review", Scenario: def.Scenario}
+	p := Default()
+	var cp engine.Obj
+	for _, c := range engine.Items(l.Scenario, "checkpoints") {
+		if m := engine.AsMap(c); engine.Str(m, "kind") == "conclusion" {
+			cp = m
+		}
+	}
+	if cp == nil {
+		t.Fatal("the fixture has a conclusion")
+	}
+	cite := func(n int) engine.Obj {
+		var ids []string
+		for i := range n {
+			ids = append(ids, fmt.Sprintf("nothing:here:%d", i+1))
+		}
+		return engine.Obj{"type": "conclude", "checkpoint": cp["id"], "option": cp["answer"], "cited": engine.ToList(ids)}
+	}
+	if _, err := p.Step(l, p.Start(l), cite(MaxCited+1)); err == nil {
+		t.Fatal("seven citations are over the default of six")
+	}
+	cp["max_cited"] = float64(10)
+	defer delete(cp, "max_cited")
+	if _, err := p.Step(l, p.Start(l), cite(7)); err != nil {
+		t.Errorf("the lab allows ten: %v", err)
+	}
+	if _, err := p.Step(l, p.Start(l), cite(11)); err == nil {
+		t.Error("eleven is over the lab's own limit")
+	}
+}

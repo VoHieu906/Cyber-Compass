@@ -17,6 +17,7 @@ export CLUSTER=${APP}
 export ECR_API=${APP}-api
 export ECR_WEB=${APP}-web
 export UPLOADS_BUCKET=${APP}-uploads-${AWS_ACCOUNT_ID}    # bucket names are global
+export TRANSFERS_BUCKET=${APP}-transfers-${AWS_ACCOUNT_ID}  # private: content package uploads and exports (step 8)
 export SECRET_NAME=${APP}/production
 export LOG_RETENTION_DAYS=14
 

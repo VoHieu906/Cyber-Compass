@@ -4,8 +4,8 @@ import { expect, signIn, test } from "./support/test";
 import { png, zip } from "./support/zip";
 
 /**
- * Content packages (F6): a real zip larger than one upload part goes through the browser, nginx,
- * PHP-FPM, the transfers disk and the real queue worker; then blocks are imported into the new
+ * Content packages (F6): a real zip larger than one upload part goes through the browser, the API's
+ * body limits, the transfers disk and the real queue worker; then blocks are imported into the new
  * lesson's draft, published, read, and exported again. The lesson is named e2e-* and lives in a
  * course no other spec uses, so the purge removes it and parallel specs never see it.
  */

@@ -1,0 +1,11 @@
+{
+  "Rules": [
+    {
+      "ID": "expire-transfers",
+      "Status": "Enabled",
+      "Filter": {},
+      "Expiration": { "Days": 8 },
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 2 }
+    }
+  ]
+}

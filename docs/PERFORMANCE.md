@@ -4,7 +4,7 @@ Phase 7 Part D: what was measured, the budgets that now guard it, and what was c
 
 ## 1. API: queries per request
 
-**Method.** `tests/Feature/Performance/QueryBudgetTest.php` calls 21 hot endpoints as the demo learner (a career goal, a submitted assessment, a roadmap and progress) against the real seeded content, counting the queries of a second, warm request. Strict mode (`Model::shouldBeStrict()`) already makes a lazily loaded relation throw in every test, so classic N+1 queries cannot pass; the budgets also catch queries issued inside loops.
+**Method.** `backend/internal/app/budget_test.go` calls the hot endpoints as a learner (a career goal, a submitted assessment, a roadmap and progress) against the real seeded content, counting the queries of a second, warm request. A counting database driver (`testkit/counting.go`) counts the queries of each request, and the test compares a learner with 3 lessons to one with 9, so a query per lesson (N+1) fails; the budgets also catch queries issued inside loops.
 
 | Endpoint | Queries (2026-11-21) | Budget |
 |---|---|---|
@@ -32,7 +32,7 @@ Phase 7 Part D: what was measured, the budgets that now guard it, and what was c
 | `GET /posts` (F2; never carries sections) | 5 | 7 |
 | `GET /posts/{slug}`, a 150-block post (F2) | 5 | 7 |
 
-The post budgets live in `tests/Feature/Blog/PostTest.php` (they need five 150-block posts, which the seeded content does not have). The same test caps the size: the list stays under 10 KB, and a 150-block post of about 9 000 words is about 150 KB of JSON, sent gzipped (the API image's nginx compresses JSON; `Content-Encoding: gzip` checked on 2026-11-22).
+The post budgets live in `backend/internal/app/posts_test.go` (they need five 150-block posts, which the seeded content does not have). The same test caps the size: the list stays under 10 KB, and a 150-block post of about 9 000 words is about 150 KB of JSON, sent compressed (compression is applied in front of the API, by CloudFront; the Go API itself is not measured gzipped).
 
 **Growth check.** After the learner completes six more lessons (which also writes activities, course progress, notifications and milestones through the real listeners), every endpoint runs exactly the same number of queries. Relations are loaded in batches (`where ... in (...)`), never per row.
 
@@ -53,7 +53,7 @@ The post budgets live in `tests/Feature/Blog/PostTest.php` (they need five 150-b
 | Queue worker poll (every 3 s) | `jobs_queue_index` | 1 |
 | Session clean-up | `sessions_last_activity_index` | 1 |
 
-No full table scans. The checks were run with a temporary probe that was deleted afterwards; re-run them with `EXPLAIN` in `php artisan tinker` after a schema change.
+No full table scans. The checks were run with a temporary probe that was deleted afterwards; re-run them with `EXPLAIN` in `docker compose exec db mysql` after a schema change.
 
 ## 3. Web: JavaScript per route
 
@@ -108,6 +108,6 @@ Measured on CI after the change in §5, which took zod off the public pages and 
 
 | Check | Command |
 |---|---|
-| Query budgets and growth | `docker compose exec api php artisan test --filter=QueryBudget` |
+| Query budgets and growth | `docker compose exec api go test ./internal/app -run Budget` |
 | Page weight and API budgets | `E2E_PERF=1 npm run e2e -- e2e/performance.spec.ts` against a production build (CI does this) |
 | Bundle composition | `npx next analyze` (interactive) or `npx next analyze --output --snapshot <name>` then `npx next analyze export --snapshot <name>` |

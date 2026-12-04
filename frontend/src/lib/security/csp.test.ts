@@ -26,6 +26,21 @@ describe("content security policy", () => {
     expect(policy["frame-src"]).toBe("frame-src 'self'");
   });
 
+  it("lets the browser upload package parts to the transfers bucket, and nowhere else", () => {
+    const policy = directives(
+      contentSecurityPolicy({
+        nonce: "n",
+        dev: false,
+        apiOrigin: "https://api.example.org",
+        transfersOrigin: "https://t.s3.ap-southeast-1.amazonaws.com",
+      }),
+    );
+    expect(policy["connect-src"]).toBe(
+      "connect-src 'self' https://api.example.org https://t.s3.ap-southeast-1.amazonaws.com",
+    );
+    expect(policy["img-src"]).not.toContain("amazonaws");
+  });
+
   it("upgrades insecure requests only when the API itself is on HTTPS", () => {
     expect(contentSecurityPolicy({ nonce: "n", dev: false, apiOrigin: "https://api.example.org" })).toContain(
       "upgrade-insecure-requests",

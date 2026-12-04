@@ -5,12 +5,14 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"strconv"
 	"strings"
 
 	"cybercompass/contracts"
 	"cybercompass/internal/labs/engine"
+	"cybercompass/internal/labs/engines/incident"
 	"cybercompass/internal/platform/httpx"
 )
 
@@ -164,6 +166,8 @@ type Guide struct {
 	Engines                                                      []GuideEngine
 	MaxListed, MaxActions, MaxAnswerLength, MaxStateKB, PerMin   int
 	MaxCheckpoints, TitleMax, SummaryMax, MinutesMin, MinutesMax int
+	// Limits are the other numbers the guide's prose names, by the placeholder `{{name}}` of its source.
+	Limits map[string]int
 }
 
 // Guide reads every engine's schema (with the core `conclusion`), starter and description, and the
@@ -215,5 +219,80 @@ func (a *Admin) Guide() (Guide, error) {
 		return g, err
 	}
 	g.TitleMax, g.SummaryMax, g.MinutesMin, g.MinutesMax = meta.Properties.Title.MaxLength, meta.Properties.Summary.MaxLength, meta.Properties.Minutes.Minimum, meta.Properties.Minutes.Maximum
-	return g, nil
+	g.Limits, err = guideLimits(g)
+	return g, err
+}
+
+// guideLimits are the numbers the lab guide's prose states, each read from the constant or the
+// schema that enforces it (a changed one changes the guide on the next `content:format-guide`, and
+// the sync test fails until it has).
+func guideLimits(g Guide) (map[string]int, error) {
+	out := map[string]int{
+		"checkpoints_max": g.MaxCheckpoints, "minutes_min": g.MinutesMin, "minutes_max": g.MinutesMax,
+		"solutions_max": MaxListed, "actions_max": MaxActions, "max_cited_default": MaxCited, "states_max": incident.MaxStates,
+	}
+	// Stated once for every engine, so every schema must agree: a difference is an error, never a guess.
+	same := func(name string, files []string, path ...string) error {
+		for i, f := range files {
+			n, err := schemaNumber(f, path...)
+			if err != nil {
+				return err
+			}
+			if i > 0 && n != out[name] {
+				return fmt.Errorf("the schemas disagree on %s (%s says %d, %s says %d): the guide states one number", name, files[0], out[name], f, n)
+			}
+			out[name] = n
+		}
+		return nil
+	}
+	var engines []string
+	for _, e := range g.Engines {
+		engines = append(engines, "labs/"+e.Key+".json")
+	}
+	for name, where := range map[string][]string{
+		"checkpoint_title_max": {"$defs", "title", "maxLength"},
+		"hint_max":             {"$defs", "hint", "maxLength"},
+		"checkpoints_min":      {"properties", "checkpoints", "minItems"},
+	} {
+		if err := same(name, engines, where...); err != nil {
+			return nil, err
+		}
+	}
+	for name, where := range map[string][]string{
+		"variables_max": {"labs/incident-response.json", "properties", "variables", "maxItems"},
+		"values_min":    {"labs/incident-response.json", "properties", "variables", "items", "properties", "values", "minItems"},
+		"values_max":    {"labs/incident-response.json", "properties", "variables", "items", "properties", "values", "maxItems"},
+		"options_min":   {"labs/core/conclusion.json", "properties", "options", "minItems"},
+		"options_max":   {"labs/core/conclusion.json", "properties", "options", "maxItems"},
+	} {
+		n, err := schemaNumber(where[0], where[1:]...)
+		if err != nil {
+			return nil, err
+		}
+		out[name] = n
+	}
+	return out, nil
+}
+
+// schemaNumber reads the number at a path of keys in one of the shipped JSON files.
+func schemaNumber(file string, path ...string) (int, error) {
+	raw, err := fs.ReadFile(contracts.FS, file)
+	if err != nil {
+		return 0, err
+	}
+	var node any
+	if err := json.Unmarshal(raw, &node); err != nil {
+		return 0, err
+	}
+	for _, k := range path {
+		m, _ := node.(map[string]any)
+		if node = m[k]; node == nil {
+			return 0, fmt.Errorf("%s: nothing at %s", file, strings.Join(path, "."))
+		}
+	}
+	v, ok := node.(float64)
+	if !ok {
+		return 0, fmt.Errorf("%s: %s is not a number", file, strings.Join(path, "."))
+	}
+	return int(v), nil
 }

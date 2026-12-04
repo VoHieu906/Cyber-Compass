@@ -1,6 +1,6 @@
 # Architecture
 
-> **F8 in progress: the backend is moving from Laravel to Go** (D82 to D89, [go-migration-plan](migration/go-migration-plan.md)). Sections that describe Laravel (§1, §3, §4, §5 "Types", §7.1 "No ReDoS", §8 images) describe the reference on `main-php` until the phase that ports them updates the section.
+> **The backend is Go** (F8, finished with Phase 12; D82 to D89, [go-migration-plan](migration/go-migration-plan.md)). The decision records D1 to D81 below were written for the Laravel backend and stay as the record of why things are as they are; where one names a Laravel class or command, D82 to D89 and the sections below say what replaced it. The Laravel version is the `main-php` branch, kept as history only.
 
 ## 1. System overview
 
@@ -12,15 +12,16 @@ flowchart LR
   subgraph Web["web service (Next.js, Node)"]
     RSC[Server Components<br/>public pages]
   end
-  subgraph API["api service (Laravel, PHP-FPM + Nginx)"]
-    R[/api/v1 routes/] --> M[Modules<br/>controllers, actions, policies]
+  subgraph API["api service (Go, one static binary)"]
+    R[/api/v1 routes/] --> M[Modules<br/>handler, service, store]
     M --> DB[(MySQL 8.4)]
-    M --> Q[[Queue: database driver]]
-    W[queue worker] --> Q
+    M --> Q[[Queue: jobs table]]
+    W[worker] --> Q
+    SCH[scheduler] --> DB
     M --> S3[(Object storage<br/>S3 / local disk)]
   end
-  UI -- "fetch, credentials: include<br/>session cookie + XSRF" --> R
-  RSC -- "public GETs (no auth)" --> R
+  UI -- "fetch, credentials: include<br/>session cookie" --> R
+  RSC -- "public GETs (internal token)" --> R
   W -- mail --> MAIL[SES / Mailpit]
 ```
 
@@ -29,7 +30,7 @@ There are two independently deployable applications in one monorepo:
 | App | Path | Runtime | Responsibility |
 |---|---|---|---|
 | Frontend | `frontend/` | Next.js (App Router), Node 22 | UI, routing, i18n, client state, rendering visuals and lab simulations |
-| Backend | `backend/` | Laravel 13, PHP 8.5 | Auth, business rules, scoring, roadmap generation, persistence, notifications |
+| Backend | `backend/` | Go 1.27, one binary (`cybercompass`) with subcommands `serve`, `worker`, `scheduler`, `migrate`, `content:*`, `cybercompass:*` | Auth, business rules, scoring, roadmap generation, persistence, notifications, lab engines, content packages |
 
 The frontend contains no business rules such as scoring, unlock logic or progress completion. It renders what the API returns. The only logic duplicated on the client is form validation for UX, and the server validates again as the authority.
 
@@ -38,9 +39,9 @@ The frontend contains no business rules such as scoring, unlock logic or progres
 ```text
 CyberCompass/
 ├── frontend/              Next.js app (independent package.json)
-├── backend/               Laravel app (independent composer.json)
+├── backend/               Go module (cmd/cybercompass, internal/<module>, contracts/, migrations/, content/)
 ├── infrastructure/
-│   ├── docker/            nginx/php config shared by images
+│   ├── docker/            local MySQL initialisation
 │   └── aws/               config, JSON templates and scripts for AWS (D44; no app code)
 ├── docs/
 ├── docker-compose.yml     local dev: mysql, mailpit, api, worker, scheduler, web
@@ -53,68 +54,42 @@ CyberCompass/
 
 ### 3.1 Module layout
 
-The code is organized by business domain. Each module owns its HTTP layer, actions and policies. Eloquent models stay in `app/Models` because many modules share them, and splitting them by module causes circular imports.
-
-```text
-backend/app/
-├── Models/                         Eloquent models + relationships only
-├── Modules/
-│   ├── Auth/         Http/{Controllers,Requests}, Actions/
-│   ├── Profile/      Http/..., Actions/
-│   ├── Catalog/      courses, chapters, favorites, enrollments
-│   ├── Content/      block registry (JSON Schema per block type), importer, serializer, lesson editor: drafts, publish, revisions, media (Phase 3.5); the shared block-document core in Content/Documents (F2, D55)
-│   ├── Blog/         posts on the block-document core: public list and reader, authoring, PostWorkingCopy (F2)
-│   ├── Admin/        EnsureAdmin, user administration, append-only audit log, make-admin command (Phase 3.5)
-│   ├── Learning/     lessons, lesson progress, exercises, attempts
-│   ├── Assessment/   assessments, attempts, ScoringService
-│   ├── Careers/      careers, goal selection
-│   ├── Roadmap/      learning paths, RoadmapGenerator, node status resolver
-│   ├── Labs/         labs, attempts, checkpoint validators
-│   ├── Progress/     dashboard stats, activities, streaks
-│   ├── Notifications/ list/read/delete, preferences, Notification classes
-│   └── Search/       GlobalSearch over courses, lessons, careers and posts
-│       each: Http/Controllers, Http/Requests, Http/Resources, Actions/, Services/, Policies/, routes.php
-├── Support/                        ApiResponse helpers, base exceptions, enums
-└── Providers/
-```
-
-`routes/api.php` mounts each module's `routes.php` under `/api/v1`.
+One Go package per business domain under `backend/internal/`, each owning its HTTP handlers, services, SQL (sqlc) and tables (`internal/app/archtest/tables.yaml`). The authoritative description, with the rules every module follows, is [backend/CLAUDE.md](../backend/CLAUDE.md); the modules are `system`, `auth`, `profile`, `catalog`, `careers`, `blog`, `search`, `learning`, `progress`, `assessment`, `roadmap`, `notifications`, `labs`, `admin` and `content` (blocks, importer, authoring, packages, transfers, course maps), over `internal/platform/*` (config, db, httpx, auth, ratelimit, queue, schedule, mail, storage, imaging, i18n, events) and the data-only `internal/shared`. `internal/app` is the composition root.
 
 ### 3.2 Layer rules
 
 | Layer | Does | Doesn't |
 |---|---|---|
-| Controller | Accepts a Form Request, calls one action or service, returns a Resource | Query building, business rules |
-| Form Request | Validation and `authorize()` through policies | Side effects |
-| Action | One use case (`SubmitAssessmentAttempt`, `CompleteLesson`), wrapped in `DB::transaction` when it writes several rows | HTTP concerns |
-| Service | Reusable domain logic (`AssessmentScorer`, `RoadmapGenerator`, `StreakCalculator`) | Persistence of unrelated aggregates |
-| Resource | Turns models into the public JSON shape | Exposing internal columns (`is_correct` before submission, password hashes) |
-| Policy | Ownership and visibility (`AttemptPolicy::view` checks that the attempt belongs to the user) | |
+| `openapi.yaml` + generated server | The module's contract: paths, request and response schemas, access (`security`) and limits (`x-rate-limit`); every request is validated against it before the handler runs | Business rules |
+| Handler (`http.go`) | Maps the generated request to one service call and the result to the response type | SQL, business rules |
+| Service | One use case, in a transaction when it writes several rows; raises events after the commit; enqueues jobs in the causing transaction | HTTP types |
+| Store (`queries/*.sql`) | The module's own tables | Business rules |
+| `deps.go` | The interfaces the module needs from other modules, implemented in `internal/app` | |
+| Policy | Ownership and visibility (another user's record is a 404) | |
 
-Cross-module side effects use **domain events** (`LessonCompleted`, `AssessmentSubmitted`, `MilestoneReached`). Listeners record activities and send notifications, so modules don't call each other's internals (D33, D34).
+Cross-module side effects use **domain events** (`LessonCompleted`, `AssessmentSubmitted`, `MilestoneReached`) from `platform/events`, payloads in `internal/shared/events`, listeners registered in `app.listen`. Modules never import each other (`archtest` fails the build).
 
 ### 3.3 Error handling
 
-One exception renderer in `bootstrap/app.php` produces the error envelope described in [API_SPECIFICATION.md](API_SPECIFICATION.md#errors). Stack traces never reach clients outside `local`.
+Every error is `application/problem+json` with issue codes (D85, [API_SPECIFICATION.md](API_SPECIFICATION.md#errors)); services return `*httpx.Problem`. Stack traces never reach clients; panics are logged and answered with a 500.
 
 ## 4. Authentication and authorization
 
-**Decision: Laravel Sanctum in SPA mode, with a cookie-based session.**
+**Decision (D84): opaque database sessions in an `HttpOnly` cookie.**
 
-- The browser first calls `GET /sanctum/csrf-cookie`, then `POST /api/v1/auth/login`. Laravel sets an `HttpOnly`, `Secure`, `SameSite=Lax` session cookie. JavaScript never sees a token, which satisfies the rule against storing tokens in unsafe browser storage.
-- Mutating requests send `X-XSRF-TOKEN`, which the API client reads from the `XSRF-TOKEN` cookie. This is Laravel's standard CSRF protection.
-- "Remember me" uses Laravel's remember-token cookie.
-- Password reset uses Laravel's password broker. The reset link points to the frontend route `/reset-password?token=…&email=…`.
-- **Constraint:** the frontend and the API must share a registrable domain (for example `app.example.com` and `api.example.com`, or a single host with the ALB routing `/api/*`). Locally this means `localhost:3000` and `localhost:8000`. `SANCTUM_STATEFUL_DOMAINS` and `CORS_ALLOWED_ORIGINS` list the frontend origin, and CORS uses `supports_credentials`.
-- **Route protection on the frontend:** the `(app)` route group is wrapped in `RequireAuth`, which asks `GET /api/v1/me` and redirects guests to `/login?next=…`. Laravel issues a session cookie to *every* visitor, so a cookie-presence check (the original `proxy.ts` plan) cannot tell guests from learners. The API's `auth:sanctum` middleware is the real gate. `next` only accepts same-site paths, so login cannot become an open redirect.
-- **Brute force:** login locks an email+IP pair for 60 s after 5 failures. Register is limited to 10 per hour per IP, and password endpoints to 5 per minute.
-- **Session hygiene:** the session id is regenerated on login. Logout invalidates the session and rotates the CSRF token. A password change ends all *other* sessions, and a password reset ends *all* of them.
-- **Rate limits:** login locks an email and address pair for 60 s after 5 failures, and the `login` limiter allows 20 attempts a minute per address (password spraying); `password` 5 a minute; `api` 120 a minute per user. The full table is in [SECURITY_REVIEW.md](SECURITY_REVIEW.md#rate-limits).
-- **Client addresses:** the API trusts only its immediate peer (the ALB) and only `X-Forwarded-For`, `-Proto` and `-Port`, so the per-address limits see the real client and a forged header changes nothing (SECURITY_REVIEW S9). The Next.js server identifies its public reads with `INTERNAL_API_TOKEN` so they skip the per-address limit (S8).
-- **Production preflight:** `php artisan cybercompass:preflight` refuses an unsafe production configuration (debug, cookie flags, CORS, mail, uploads, logs, demo passwords); the migration task runs it before every deployment.
-- **Roles:** `learner` and `admin`, as an enum column on `users`. `role` is not fillable; it changes only through `Admin\Actions\ChangeUserRole` or the `cybercompass:make-admin` command (D16).
-- **Admin console (Phase 3.5, D16):** `/api/v1/admin/*` runs `auth:sanctum`, then `EnsureAdmin` (learners get 403), then the `admin` rate limiter (120 per minute per admin). Each action is also checked by `UserAdminPolicy`. An admin can't demote or suspend themselves, and the last active admin can't lose access; those checks lock the admin rows inside the transaction. Every mutating admin action writes an append-only `admin_audit_logs` row in the same transaction, with secrets stripped from `changes`. Admins never see or set passwords; they can only trigger the standard reset email. The frontend `(admin)` route group is wrapped in `RequireAuth` and `RequireAdmin`, which shape the interface only; the API is the gate.
-- **Suspension:** a suspended account is refused at login (told so only after the correct password). Suspending, and changing a role, deletes the user's sessions and rotates their remember token (`Auth\Actions\EndUserSessions`). `RejectSuspendedUsers` on the `api` group signs out any request that still arrives as a suspended user.
+- Login sets the `cc_session` cookie: a random token whose SHA-256 is the `sessions` row; `HttpOnly`, `Secure` (in production), `SameSite=Lax`. JavaScript never sees a token. "Remember me" is a 30-day sliding session.
+- **CSRF:** Go's `http.CrossOriginProtection` with the frontend origins (`CORS_ALLOWED_ORIGINS`) as the trusted origins; there is no XSRF cookie and no 419.
+- Password reset: a single-use token (hashed in `password_reset_tokens`), sent by queued mail, linking to the frontend route `/reset-password?token=…&email=…`.
+- **Constraint:** the frontend and the API must share a registrable domain (for example `app.example.com` and `api.example.com`; `SESSION_DOMAIN` is the parent). Locally this means `localhost:3000` and `localhost:8000`.
+- **Route protection on the frontend:** the `(app)` route group is wrapped in `RequireAuth`, which asks `GET /api/v1/me` and redirects guests to `/login?next=…`; `next` only accepts same-site paths. The API gate (`security: sessionCookie` in each operation, enforced by `platform/auth.Gate`) is the real check.
+- **Brute force:** login locks an email and address pair for 60 s after 5 failures; register is limited to 10 per hour per address; password endpoints to 5 per minute. Account-guarding limits are stored in MySQL (`rate_limits`), throughput limits are in memory per instance (D86).
+- **Session hygiene:** a password change, a password reset (also admin-triggered), a suspension and a role change revoke every session of the user (`auth.Service.RevokeSessions`).
+- **Rate limits:** `login` 20 a minute per address on top of the lockout, `password` 5 a minute, `api` 120 a minute per user, `admin` 120 a minute, `uploads` 10, `search` 60, `lab-actions` 60. The full table is in [SECURITY_REVIEW.md](SECURITY_REVIEW.md#rate-limits).
+- **Client addresses:** the API trusts only `TRUSTED_PROXIES` (the ALB's subnets) and only `X-Forwarded-For`, so the per-address limits see the real client and a forged header changes nothing (SECURITY_REVIEW S9). The Next.js server identifies its public reads with `INTERNAL_API_TOKEN` so they skip the per-address limit (S8).
+- **Production preflight:** `cybercompass cybercompass:preflight` refuses an unsafe production configuration (HTTPS addresses, CORS, Secure cookies, session domain, internal token, trusted proxies, mail, S3 disks, demo passwords, logs); the release task runs it before every deployment (SECURITY_REVIEW S2).
+- **Roles:** `learner` and `admin`, an enum column on `users`; it changes only through `auth.Service.ChangeRole` (admin route) or `cybercompass:make-admin` (D16).
+- **Admin console (D16):** `/api/v1/admin/*` operations declare `security: adminSession` and `x-rate-limit: admin` in the contract. An admin cannot demote or suspend themselves, and the last active admin cannot lose access (the active admin rows are locked inside the transaction). Every mutating admin action writes an append-only `admin_audit_logs` row in the same transaction through `admin.Service.Record`, with secrets stripped from `changes`. Admins never see or set passwords; they can only trigger the standard reset email. The frontend `(admin)` route group is wrapped in `RequireAuth` and `RequireAdmin`, which shape the interface only.
+- **Suspension:** a suspended account is refused at login (told so only after the correct password); suspending revokes its sessions, and a request that still arrives as a suspended user is refused.
 
 ## 5. Frontend architecture
 
@@ -446,13 +421,13 @@ These rules complete §6.9 (the package, the report and the issue are unchanged:
 ```mermaid
 flowchart LR
   L[Lab definition<br/>engine key + scenario JSON] --> A[POST /lab-attempts/id/actions<br/>one action + state version]
-  A --> E[Server engine, PHP, in memory<br/>linux-shell / firewall-rules / http-inspector]
+  A --> E[Server engine, Go, in memory<br/>linux-shell / firewall-rules / http-inspector / evidence-review / incident-response]
   E --> S[lab_attempts.state<br/>optimistic lock]
   E -->|output + checkpoints passed| B[Browser: terminal, rule table,<br/>request view: drawing only]
 ```
 
 - Each lab names an **engine** and a scenario. A scenario holds a virtual filesystem, a rule set or a simulated web app, plus checkpoints. The scenario's checkpoint answers never leave the server.
-- **The server runs the simulation** (D28). The browser sends one action at a time (a command, a rule change, a request), the engine applies it to the attempt's stored state and returns the output and the checkpoints passed. The browser only draws. There is one engine per lab type, so nothing is duplicated between PHP and TypeScript (master prompt rule 4), and completion cannot be faked by editing client state.
+- **The server runs the simulation** (D28). The browser sends one action at a time (a command, a rule change, a request), the engine applies it to the attempt's stored state and returns the output and the checkpoints passed. The browser only draws. There is one engine per lab type, so nothing is duplicated between the Go engines and TypeScript (master prompt rule 4), and completion cannot be faked by editing client state.
 - **Engines are pure in-memory simulations.** They interpret a whitelisted subset (for the shell: `pwd`, `ls`, `cd`, `cat`, `head`, `tail`, `grep`, `wc`, `sort`, `uniq`, `find`, `whoami`, `id`, simple `|` pipes) against a virtual filesystem held in the state JSON. See §7.1 for the security rules.
 - **Future sandboxes:** the `LabProvider` interface (`simulated` today) takes the same "action in, output out" calls, so a `container` provider (an isolated ECS task with no egress) can replace an engine without changing the API, the lab or the attempt schema.
 - **Management (F7):** labs are created, edited, previewed, published and archived in the admin console (D73 to D79); a lab carries admin-only reference solutions that are replayed before it can go live (D78).
@@ -522,10 +497,10 @@ flowchart TB
   CFA -->|"origin-app.domain<br/>+ secret origin header"| ALB[Application Load Balancer<br/>ACM certificate, host rules]
   CFM -->|OAC| S3U[(S3 uploads, private:<br/>avatars, lesson media)]
   ALB -->|"host: origin-app."| WEB[ECS service web<br/>Next.js standalone]
-  ALB -->|"host: api."| API[ECS service api<br/>Laravel nginx + php-fpm]
+  ALB -->|"host: api."| API[ECS service api<br/>Go binary on distroless]
   subgraph WT[ECS service worker: one task, two containers]
-    WRK[queue:work]
-    SCH[schedule:work]
+    WRK[worker]
+    SCH[scheduler]
   end
   API & WRK & SCH --> RDS[(RDS MySQL 8.4<br/>db.t4g.micro, private subnets)]
   API --> S3U
@@ -538,24 +513,27 @@ flowchart TB
 | Piece | How it runs | Why |
 |---|---|---|
 | `web` | ECS service, Next.js standalone image. Reached only through CloudFront: the ALB rule for `origin-app.<domain>` requires a secret header that CloudFront adds, so the ALB address cannot bypass CloudFront | CloudFront caches `/_next/static` (immutable, hashed) from the app itself, so a deployment has no separate S3 sync step (D41) |
-| `api` | ECS service, Laravel production image, `api.<domain>` straight on the ALB (no CloudFront) | The ALB's `X-Forwarded-For` entry is the real client, so per-IP limits (login lockout, register) stay per person (D41) |
-| `worker` | ECS service with one task holding two containers from the api image: `queue:work` and `schedule:work` | Notifications and the lesson fan-out are queued (D37); the hourly reminder runs from `routes/console.php` with no extra AWS service (D38). The scheduler also logs the queue's figures once a minute as JSON (`metrics` channel) for the CloudWatch alarms (D48) |
-| migrations | One-off ECS task from the api image: `php artisan cybercompass:release` (the preflight, `migrate --force`, then the content import; never the demo users) | Never on container start, so two api tasks cannot race; an unsafe configuration stops the release before anything changes |
+| `api` | ECS service, the Go production image (`cybercompass serve`, distroless, health check `/up`), `api.<domain>` straight on the ALB (no CloudFront) | The ALB's `X-Forwarded-For` entry is the real client, so per-IP limits (login lockout, register) stay per person (D41) |
+| `worker` | ECS service with one task holding two containers from the api image: `cybercompass worker` (stop timeout 120 s, so running jobs finish) and `cybercompass scheduler` | Mail, notifications and the content package steps are queued jobs (D37, D86); the hourly reminders and pruning run in the scheduler with no extra AWS service (D38). The scheduler also logs the queue's figures once a minute as JSON for the CloudWatch alarms (D48) |
+| migrations | One-off ECS task from the api image: `cybercompass cybercompass:release` (the preflight, then `migrate`, the content import, the course map health check and the replay of every lab; never the demo users) | Never on container start, so two api tasks cannot race; an unsafe configuration stops the release before anything changes |
 | Database | RDS MySQL 8.4, `db.t4g.micro`, single AZ, private subnets, reachable only from the three services' security group | D43; Multi-AZ is a documented upgrade |
 | Uploads | Private S3 bucket through the `s3` disk, served by CloudFront with origin access control | The bucket is never public (D41) |
-| Mail | SES through Laravel's `ses` mailer with the task role's permission; DKIM on `<domain>` | No mail password to store (D39) |
+| Transfers | A second private S3 bucket (`TRANSFERS_BUCKET`) for content package uploads and exports: the browser PUTs parts to presigned URLs (CORS rule from the app origin, `ExposeHeaders: ETag`), a lifecycle rule expires objects after 8 days | A package is never public and never on a task's disk (D70, §6.10) |
+| Mail | SES v2 through the task role's permission (`MAIL_MAILER=ses`); DKIM on `<domain>` | No mail password to store (D39) |
 | Network | Tasks in public subnets with public IPs; security groups accept traffic only from the ALB; RDS in private subnets; no NAT gateway | Cheapest path to ECR, Secrets Manager, CloudWatch, S3 and SES (D40) |
 
 MVP deliberately leaves out, each documented as a later step:
 
-- ElastiCache. Sessions, cache and queue use the **database** driver, which is enough at this scale. Switching to Redis is a config change.
+- ElastiCache. Sessions, rate limits and the queue use **MySQL** (`sessions`, `rate_limits`, `jobs`), which is enough at this scale (D84, D86).
 - A NAT gateway or VPC endpoints with private task subnets (D40), Multi-AZ RDS (D43) and infrastructure as code (D44).
 - EventBridge: the scheduler is a container (D38).
 - Container Insights (D48) and a permanent WAF (D50, trial first).
 
-Configuration is read from environment variables only. Secrets come from Secrets Manager, injected through ECS task definitions; the task role grants S3 and SES access, so no AWS keys exist in the app's configuration. No AWS resource names appear in application code. Files go through Laravel's `Storage` facade (`s3` disk in production, `public` disk in development).
+Configuration is read from environment variables only. Secrets come from Secrets Manager, injected through ECS task definitions; the task role grants S3 and SES access, so no AWS keys exist in the app's configuration. No AWS resource names appear in application code. Files go through `platform/storage` (the `s3` disk in production, a local directory in development).
 
 ## 9. Key decisions
+
+> **Reading this table after F8.** D1 to D81 are kept as the history of the decisions made while the backend was Laravel; they are not rewritten. Where one names Sanctum, PHP, Pest or Artisan, the Go equivalent is in §1 to §4 and in D82 onwards (opaque `cc_session` cookie, Go tests, `cybercompass <command>`), and the rules in §6 and §7 govern. The reasons (same-site cookies, no tokens in scripts, deterministic labs, additive migrations) still hold.
 
 | # | Decision | Alternatives considered | Why |
 |---|---|---|---|

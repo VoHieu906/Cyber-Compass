@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -12,11 +13,20 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"cybercompass/internal/content/packages"
 	"cybercompass/internal/content/transfers"
+	"cybercompass/internal/labs"
+	"cybercompass/internal/labs/engine"
+	"cybercompass/internal/labs/engines/incident"
+	"cybercompass/internal/platform/httpx"
+	"cybercompass/internal/platform/queue"
 	"cybercompass/resources"
 )
 
@@ -297,7 +307,7 @@ func TestAZipBringsTextFilesAndImagesAndRefusesTheRest(t *testing.T) {
 		"no manifest": {map[string][]byte{"other.json": []byte("{}")}, "no_manifest"},
 		"missing":     {map[string][]byte{"manifest.json": post(newSlug(), nil, obj{"$file": "nope.md"})}, "file_missing"},
 		"escape":      {map[string][]byte{"manifest.json": post(newSlug(), nil, obj{"$file": "../x.md"})}, "file_path"},
-		"gif":         {map[string][]byte{"manifest.json": post(newSlug(), obj{"file": "c.gif", "alt": "A moving cover"}, "x"), "c.gif": []byte("GIF89a")}, ""},
+		"gif":         {map[string][]byte{"manifest.json": post(newSlug(), obj{"file": "c.gif", "alt": "A moving cover"}, "x"), "c.gif": []byte("GIF89a")}, "file_type"},
 		"tiny":        {map[string][]byte{"manifest.json": post(newSlug(), obj{"file": "c.png", "alt": "A tiny cover"}, "x"), "c.png": pngBytes(t, 8)}, "image_dimensions"},
 		"alt":         {map[string][]byte{"manifest.json": post(newSlug(), obj{"file": "c.png", "alt": "ab"}, "x"), "c.png": pngBytes(t, 80)}, "min_length"},
 		"big text":    {map[string][]byte{"manifest.json": post(newSlug(), nil, obj{"$file": "t.md"}), "t.md": noise(1<<20 + 1)}, "file_size"},
@@ -610,25 +620,44 @@ func TestTheLabGuideAgreesWithTheEngines(t *testing.T) {
 		if !strings.Contains(section, strings.TrimSpace(e.Description)) {
 			t.Errorf("%s: the description is not in its section", e.Key)
 		}
-		for _, k := range e.CheckpointKinds {
-			if !strings.Contains(section, "`"+k+"`") && !strings.Contains(section, "\""+k+"\"") {
-				t.Errorf("%s: task kind %s is missing", e.Key, k)
-			}
+		// The starter printed in the section is the engine's starter (read back from the fenced block).
+		marker := strings.Index(section, "Starter (`scenario` and `solutions`):")
+		if marker < 0 {
+			t.Errorf("%s: no starter in its section", e.Key)
+			continue
 		}
-		var starter map[string]any
-		if err := json.Unmarshal(e.Starter, &starter); err != nil {
+		block := section[marker:]
+		from := strings.Index(block, "```json\n") + len("```json\n")
+		var shown, want any
+		if err := json.Unmarshal([]byte(block[from:from+strings.Index(block[from:], "\n```")]), &shown); err != nil {
+			t.Fatalf("%s: the printed starter is not JSON: %v", e.Key, err)
+		}
+		if err := json.Unmarshal(e.Starter, &want); err != nil {
 			t.Fatal(err)
 		}
-		for k := range starter {
-			if !strings.Contains(section, "\""+k+"\"") {
-				t.Errorf("%s: starter field %s is not in the guide", e.Key, k)
+		if !reflect.DeepEqual(shown, want) {
+			t.Errorf("%s: the starter in the guide is not the engine's starter", e.Key)
+		}
+		for _, k := range e.CheckpointKinds {
+			if !strings.Contains(section, "`"+k+"`") {
+				t.Errorf("%s: task kind %s is not named in its section", e.Key, k)
 			}
 		}
 	}
-	for _, limit := range []int{g.MaxListed, g.MaxActions, g.MaxAnswerLength, g.MaxStateKB, g.PerMin, g.MaxCheckpoints} {
-		if !strings.Contains(text, fmt.Sprint(limit)) {
-			t.Errorf("limit %d is not in the guide", limit)
+	// The limits table holds the numbers the code enforces (not merely numbers that appear somewhere).
+	for _, row := range []string{
+		fmt.Sprintf("| Reference solutions, and decoys | %d each |", labs.MaxListed),
+		fmt.Sprintf("| Actions in one solution or decoy | %d |", labs.MaxActions),
+		fmt.Sprintf("| A typed answer | %d characters |", engine.MaxAnswerLength),
+		fmt.Sprintf("| What a learner's attempt may store | %d KB |", engine.MaxStateBytes/1024),
+		fmt.Sprintf("| Actions per learner per minute | %d |", engine.ActionsPerMinute),
+	} {
+		if !strings.Contains(text, row) {
+			t.Errorf("the limits table lacks %q", row)
 		}
+	}
+	if g.Limits["states_max"] != incident.MaxStates || g.Limits["solutions_max"] != labs.MaxListed || g.Limits["max_cited_default"] != labs.MaxCited {
+		t.Errorf("the generated limits are not the code's constants: %v", g.Limits)
 	}
 	// The example package.
 	from := strings.Index(text, "## 13. Example lab package")
@@ -637,5 +666,234 @@ func TestTheLabGuideAgreesWithTheEngines(t *testing.T) {
 	rep := check(t, admin, []byte(text[open:end]))
 	if rep["valid"] != true {
 		t.Errorf("the example package is valid: %v", rep["issues"])
+	}
+}
+
+// An apply records that it happened in the transaction of the import (ARCHITECTURE §6.10): a crash
+// after the commit leaves the transfer applied, and a job that runs again changes nothing.
+func TestARetriedApplyAfterACrashAnswersAlreadyAppliedAndChangesNothing(t *testing.T) {
+	w := authoringWorld(t)
+	admin, _ := adminOf(t, w)
+	chapter, _, courseSlug := firstChapter(t, w)
+	var chapterTitle string
+	if err := w.db.QueryRow(`SELECT title FROM course_chapters WHERE id = ?`, chapter).Scan(&chapterTitle); err != nil {
+		t.Fatal(err)
+	}
+	slug := newSlug()
+	pkg := pkgJSON(t, obj{"format": "cybercompass.content", "format_version": 1, "kind": "lesson", "generator": "test",
+		"target": obj{"course": courseSlug, "chapter": chapterTitle},
+		"document": obj{"slug": slug, "title": "Crash", "summary": "S", "minutes": 5, "objectives": []any{"Do it"}, "takeaways": []any{}, "resources": []any{},
+			"sections": []any{obj{"type": "prose", "heading": "First", "payload": obj{"text": "One."}}}}})
+	id := upload(t, admin, "lesson.ccpkg.json", pkg)
+	w.drain()
+	svc, _ := w.app.Services()
+	svc.Transfers.AfterApply = func() error { return fmt.Errorf("the worker died after the commit") }
+	if rec := admin.do("POST", fmt.Sprintf("%s/%d/apply", trBase, id), obj{}); rec.Code != 202 {
+		t.Fatalf("apply: %d", rec.Code)
+	}
+	w.drain()
+	if tr := transferOf(t, admin, id); tr["status"] != "applied" || tr["error"] != nil {
+		t.Fatalf("a crash after the commit leaves it applied: %v", tr)
+	}
+	var lessonID uint64
+	if err := w.db.QueryRow(`SELECT id FROM lessons WHERE slug = ?`, slug).Scan(&lessonID); err != nil {
+		t.Fatalf("the content landed: %v", err)
+	}
+	svc.Transfers.AfterApply = nil
+	before := [3]int{auditCount(t, w, "lesson.package_imported", lessonID), w.count(`SELECT COUNT(*) FROM lesson_drafts WHERE lesson_id = ?`, lessonID), w.count(`SELECT COUNT(*) FROM lessons WHERE slug = ?`, slug)}
+
+	// The job runs again (a lease that expired and a worker that came back), and the admin asks again.
+	if err := queue.Enqueue(context.Background(), w.db, transfers.JobApply, obj{"id": id}); err != nil {
+		t.Fatal(err)
+	}
+	w.drain()
+	rec := admin.do("POST", fmt.Sprintf("%s/%d/apply", trBase, id), obj{})
+	if rec.Code >= 300 || data(t, rec)["status"] != "applied" {
+		t.Fatalf("already applied is not an error: %d %s", rec.Code, rec.Body.String())
+	}
+	w.drain()
+	after := [3]int{auditCount(t, w, "lesson.package_imported", lessonID), w.count(`SELECT COUNT(*) FROM lesson_drafts WHERE lesson_id = ?`, lessonID), w.count(`SELECT COUNT(*) FROM lessons WHERE slug = ?`, slug)}
+	if before != after || before[0] != 1 {
+		t.Errorf("nothing changes: %v then %v", before, after)
+	}
+	if tr := transferOf(t, admin, id); tr["status"] != "applied" {
+		t.Errorf("still applied: %v", tr)
+	}
+}
+
+// A job that never reports back must not leave its transfer "running" until prune: the worker fails
+// the transfer as it fails the job, and the admin can validate again.
+func TestATransferWhoseJobDiedIsFailedWithAReasonAndCanBeCheckedAgain(t *testing.T) {
+	w := authoringWorld(t)
+	admin, _ := adminOf(t, w)
+	pkg := pkgJSON(t, obj{"format": "cybercompass.content", "format_version": 1, "kind": "post", "target": obj{},
+		"document": obj{"slug": newSlug(), "title": "Stuck", "summary": "S", "tags": []any{}, "sections": []any{obj{"type": "prose", "heading": "H", "payload": obj{"text": "x"}}}}})
+	id := upload(t, admin, "post.ccpkg.json", pkg)
+	if tr := transferOf(t, admin, id); tr["status"] != "validating" {
+		t.Fatalf("queued: %v", tr)
+	}
+	// The worker claimed the job and died: the lease has run out and the attempts are used up.
+	if _, err := w.db.Exec("UPDATE jobs SET attempts = max_attempts, locked_until = NOW(3) - INTERVAL 1 SECOND WHERE kind = ? AND JSON_EXTRACT(payload, '$.id') = ?", transfers.JobValidate, id); err != nil {
+		t.Fatal(err)
+	}
+	w.drain()
+	tr := transferOf(t, admin, id)
+	if tr["status"] != "failed" || !strings.Contains(str(tr["error"]), "Try again") {
+		t.Fatalf("failed with a reason: %v", tr)
+	}
+	if w.count(`SELECT COUNT(*) FROM jobs WHERE kind = ? AND JSON_EXTRACT(payload, '$.id') = ?`, transfers.JobValidate, id) != 0 {
+		t.Error("the job is gone")
+	}
+	if rec := admin.do("POST", fmt.Sprintf("%s/%d/validate", trBase, id), obj{}); rec.Code >= 300 {
+		t.Fatalf("validate again: %d %s", rec.Code, rec.Body.String())
+	}
+	w.drain()
+	if tr := transferOf(t, admin, id); tr["status"] != "ready" {
+		t.Errorf("checked again: %v", tr)
+	}
+}
+
+// Every number the lab guide's prose states comes from the code that enforces it: each `{{name}}`
+// of the source has a value, and changing a value changes the guide (so a changed constant fails
+// TestTheShippedGuidesAreWhatTheGeneratorWrites until the guide is regenerated).
+func TestTheLabGuideNumbersAreGeneratedFromTheLimits(t *testing.T) {
+	w := authoringWorld(t)
+	g, err := w.svc.LabAdmin.Guide()
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, err := os.ReadFile(filepath.Join("..", "..", "resources", "content-format", "LAB_AUTHORING_GUIDE.source.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	used := map[string]bool{}
+	for _, m := range regexp.MustCompile(`\{\{([a-z_]+)\}\}`).FindAllStringSubmatch(string(src), -1) {
+		used[m[1]] = true
+	}
+	if len(used) < 12 {
+		t.Fatalf("the prose names its limits by placeholder: %v", used)
+	}
+	for name := range used {
+		if _, ok := g.Limits[name]; !ok {
+			t.Errorf("{{%s}} has no value in labs.Guide().Limits", name)
+		}
+	}
+	// A description's placeholder that was never filled would ship as literal text.
+	shipped, err := os.ReadFile(filepath.Join("..", "..", "resources", "content-format", "LAB_AUTHORING_GUIDE.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range regexp.MustCompile(`\{[a-z_]+\}`).FindAllString(string(shipped), -1) {
+		t.Errorf("the lab guide still holds the unfilled placeholder %s", bad)
+	}
+	// A limit that nothing in the guide uses would be dead weight, and a changed one must show.
+	for name := range g.Limits {
+		if !used[name] {
+			t.Errorf("the limit %q is not used by the guide's source", name)
+		}
+	}
+	base, err := packages.RenderLabGuide(os.DirFS(filepath.Join("..", "..", "resources", "content-format")), labGuideData(g))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name := range used {
+		bumped := labGuideData(g)
+		bumped.Limits = map[string]int{}
+		for k, v := range g.Limits {
+			bumped.Limits[k] = v
+		}
+		bumped.Limits[name] += 1000
+		text, err := packages.RenderLabGuide(os.DirFS(filepath.Join("..", "..", "resources", "content-format")), bumped)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if text == base {
+			t.Errorf("changing %q does not change the guide", name)
+		}
+	}
+}
+
+// ARCHITECTURE §6.10 for a `lab` package: every rule of the validator reaches the chatbot as a path,
+// a code, what was expected and what was found; warnings come with their own codes; an import
+// creates or changes a draft and nothing else, and says nothing about answers in the audit trail.
+func TestALabPackageIsHeldToTheLabRules(t *testing.T) {
+	w := authoringWorld(t)
+	admin, adminID := adminOf(t, w)
+	id, slug := publishNewLab(t, admin, "linux-shell")
+	rec := admin.do("GET", labURL(id, "/package"), nil)
+	if rec.Code != 200 {
+		t.Fatalf("export: %d %s", rec.Code, rec.Body.String())
+	}
+	fresh := func() obj { return decode[obj](t, rec) }
+	codes := func(p obj) map[string]obj { return reportCodes(check(t, admin, pkgJSON(t, p))) }
+	withDoc := func(edit func(doc obj)) obj {
+		p := fresh()
+		edit(p["document"].(obj))
+		return p
+	}
+
+	// no_solution, a decoy that completes, an unknown field and a bad slug.
+	if is := codes(withDoc(func(d obj) { d["solutions"] = obj{"solutions": []any{}, "decoys": []any{}} }))["no_solution"]; is == nil || !strings.HasPrefix(str(is["path"]), "document.solutions") {
+		t.Errorf("no_solution: %v", is)
+	}
+	if is := codes(withDoc(func(d obj) {
+		s := d["solutions"].(obj)
+		s["decoys"] = s["solutions"]
+	}))["decoy_completes"]; is == nil {
+		t.Errorf("a decoy that completes the lab is refused")
+	}
+	if is := codes(withDoc(func(d obj) { d["not_a_field"] = 1 }))["unknown_field"]; is == nil || str(is["path"]) != "document" && !strings.HasPrefix(str(is["path"]), "document") {
+		t.Errorf("unknown_field: %v", is)
+	}
+	if is := codes(withDoc(func(d obj) { d["slug"] = "Not A Slug" }))["slug"]; is == nil || str(is["path"]) != "document.slug" {
+		t.Errorf("slug: %v", is)
+	}
+
+	// Warnings: a stale base, and the working copy a package replaces.
+	stale := fresh()
+	stale["base"] = obj{"lab_fingerprint": "0000000000000000"}
+	rep := check(t, admin, pkgJSON(t, stale))
+	var warned []string
+	for _, x := range list(rep["warnings"]) {
+		warned = append(warned, str(x.(obj)["code"]))
+	}
+	if !slices.Contains(warned, "stale_base") {
+		t.Errorf("a base that is not the lab's fingerprint warns: %v", warned)
+	}
+
+	// A new lab by package: a draft, created, with an audit entry that holds no scenario.
+	newSlugLab := newSlug()
+	created := fresh()
+	created["document"].(obj)["slug"] = newSlugLab
+	if r, err := importAs(t, w, adminID, pkgJSON(t, created), nil); err != nil || !r.Valid {
+		t.Fatalf("import a new lab: %v %+v", err, r)
+	}
+	var newID uint64
+	var status string
+	if err := w.db.QueryRow(`SELECT id, status FROM labs WHERE slug = ?`, newSlugLab).Scan(&newID, &status); err != nil || status != "draft" {
+		t.Fatalf("a new lab is a draft: %q %v", status, err)
+	}
+	var changes string
+	if err := w.db.QueryRow(`SELECT CAST(changes AS CHAR) FROM admin_audit_logs WHERE action = 'lab.package_imported' AND subject_id = ?`, newID).Scan(&changes); err != nil {
+		t.Fatal(err)
+	}
+	if compact := strings.ReplaceAll(changes, " ", ""); !strings.Contains(compact, `"created":true`) || strings.Contains(compact, "scenario") || strings.Contains(compact, "actions") {
+		t.Errorf("the audit entry says it was created and holds no scenario or solution: %s", changes)
+	}
+
+	// Importing it again unchanged writes no second entry; a stale lock is a 409.
+	before := auditCount(t, w, "lab.package_imported", newID)
+	if _, err := importAs(t, w, adminID, pkgJSON(t, created), nil); err != nil {
+		t.Fatal(err)
+	}
+	if auditCount(t, w, "lab.package_imported", newID) != before {
+		t.Error("an unchanged package writes no audit entry")
+	}
+	changed := fresh()
+	changed["document"].(obj)["summary"] = "A new summary."
+	_, err := importAs(t, w, adminID, pkgJSON(t, changed), map[string]uint32{"lab:" + slug: 999})
+	var p *httpx.Problem
+	if !errors.As(err, &p) || p.Status != 409 {
+		t.Errorf("a lock that changed since the preview is a 409: %v", err)
 	}
 }

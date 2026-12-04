@@ -44,7 +44,7 @@ The only `kind` for a lab is `lab`: a whole document.
 - **`slug`**: lowercase words joined by hyphens. A new slug creates a new lab (as a draft). A slug that exists changes that lab's draft; fields you leave out keep their current values.
 - **`title`**, **`summary`** (one or two sentences for the lab card) and **`briefing`** (Markdown: the situation and what to find or fix; never an answer). Their length limits are in section 9.
 - **`domain`**: the slug of an existing domain (`networking`, `operating-systems`, `linux`, `programming`, `web-security`, `cryptography`, `system-administration`, `security-fundamentals`). **`lesson`**: the slug of a lesson the lab belongs to, or `null`.
-- **`engine`**, **`difficulty`** (1 beginner, 2 intermediate, 3 advanced), **`estimated_minutes`** (1 to 600).
+- **`engine`**, **`difficulty`** (1 beginner, 2 intermediate, 3 advanced), **`estimated_minutes`** ({{minutes_min}} to {{minutes_max}}).
 - **`scenario`**: what the engine simulates; its shape is the engine's schema (section 6). It holds answers, so it is never sent to learners whole.
 - **`solutions`**: the reference solutions and decoys (section 5).
 
@@ -61,17 +61,17 @@ CyberCompass is a **technical** site.
 
 ## 4. Tasks (checkpoints)
 
-`scenario.checkpoints` lists the tasks (1 to 20). Each has a stable `id` (lowercase words joined by hyphens, unique in the lab), a `title` (the task as the learner reads it, at most 300 characters), an optional `hint` (at most 500) and a `kind`:
+`scenario.checkpoints` lists the tasks ({{checkpoints_min}} to {{checkpoints_max}}). Each has a stable `id` (lowercase words joined by hyphens, unique in the lab), a `title` (the task as the learner reads it, at most {{checkpoint_title_max}} characters), an optional `hint` (at most {{hint_max}}) and a `kind`:
 
 - **`answer`**: the learner types text (`answers`: the accepted texts, compared ignoring case and spacing). Works on every engine.
-- **`conclusion`**: the learner picks a verdict and cites the evidence behind it. Fields: `question`, `options` (2 to 6 `{ "id", "text" }`; the order you write them in is never the order shown), `answer` (an option id), `evidence` (the ids that support it), `min_cited` (default 1), `max_cited` (default 6) and an `explanation` shown in the debrief. What can be cited depends on the engine: marked lines in `evidence-review` (`artifact:view:line`), the state facts `variable:value` in `incident-response`, `rule-N` in `firewall-rules`, `exchange-N` in `http-inspector`. The learner can only cite what they can cite now, so the solution marks or acts first and concludes last. The shell engine has nothing to cite.
+- **`conclusion`**: the learner picks a verdict and cites the evidence behind it. Fields: `question`, `options` ({{options_min}} to {{options_max}} `{ "id", "text" }`; the order you write them in is never the order shown), `answer` (an option id), `evidence` (the ids that support it), `min_cited` (default 1), `max_cited` (default {{max_cited_default}}) and an `explanation` shown in the debrief. What can be cited depends on the engine: marked lines in `evidence-review` (`artifact:view:line`), the state facts `variable:value` in `incident-response`, `rule-N` in `firewall-rules`, `exchange-N` in `http-inspector`. The learner can only cite what they can cite now, so the solution marks or acts first and concludes last. The shell engine has nothing to cite.
 - The engine's own kinds (section 6).
 
 Tasks that are already true at the start are shown as conditions to keep, not progress; avoid them unless the lab is about not breaking something.
 
 ## 5. Reference solutions and decoys
 
-`solutions` is `{ "solutions": [ … ], "decoys": [ … ] }`, each entry `{ "name": "…", "actions": [ … ] }` (at most 5 of each, 200 actions each). An **action** is exactly what the learner's browser sends; each engine's actions are listed in section 6.
+`solutions` is `{ "solutions": [ … ], "decoys": [ … ] }`, each entry `{ "name": "…", "actions": [ … ] }` (at most {{solutions_max}} of each, {{actions_max}} actions each). An **action** is exactly what the learner's browser sends; each engine's actions are listed in section 6.
 
 - At least one solution is required, and every solution must complete **every** task from the start.
 - Give two solutions that take different routes when the engine allows several orders.
@@ -85,7 +85,7 @@ Pick one. Each entry gives what it simulates, the actions solutions use, its che
 ### Rules that matter for specific engines
 
 - **`evidence-review`**: every artifact needs a `max_marks`, the most lines a learner may leave marked in it. Set it **well above** the number of lines your indicators point to (about a third of the artifact's lines, or at least 3 more), so it does not tell how many lines to mark. Marking every line must fail: add a decoy that does. An indicator is found when **any** of its `lines` is marked; list alternatives. An indicator that no `findings` checkpoint lists is a bonus find. Lines are plain text only: write a link as its address, never as markup. Use `view`s for different presentations of one thing (the raw message and what a mail client displays; a log).
-- **`incident-response`**: the incident is a state machine. Keep **variables** few (at most 8, each with 2 to 5 values): the platform walks every reachable state and refuses more than 500, a node nothing reaches, a state with no available choice, a loop with no way to an ending, and a task no sequence of choices makes true. A choice has `requires` (a list of alternatives; any one must hold, each a set of variable values), `effects` (variables it sets), `consequence` (what it did to the state), `attacker` (the attacker's next move), a `tradeoff` (what you teach about it, shown in the debrief with where each other choice would have led) and the `next` node. A node that is not an `ending` always needs a choice that is open. Make tasks `outcome` checkpoints on the state, so several orders can pass, and include a decoy that ends in a dead end (a choice that makes a task impossible; the learner is told plainly and can start over).
+- **`incident-response`**: the incident is a state machine. Keep **variables** few (at most {{variables_max}}, each with {{values_min}} to {{values_max}} values): the platform walks every reachable state and refuses more than {{states_max}}, a node nothing reaches, a state with no available choice, a loop with no way to an ending, and a task no sequence of choices makes true. A choice has `requires` (a list of alternatives; any one must hold, each a set of variable values), `effects` (variables it sets), `consequence` (what it did to the state), `attacker` (the attacker's next move), a `tradeoff` (what you teach about it, shown in the debrief with where each other choice would have led) and the `next` node. A node that is not an `ending` always needs a choice that is open. Make tasks `outcome` checkpoints on the state, so several orders can pass, and include a decoy that ends in a dead end (a choice that makes a task impossible; the learner is told plainly and can start over).
 - **`linux-shell`**: put the evidence in files (`files`), keep each file believable, and make tasks `read` a file or `answer` a question about it.
 - **`firewall-rules`**: tasks are `traffic` checkpoints (packets with an expected verdict). Make a solution out of different but equivalent rule sets when you can.
 - **`http-inspector`**: every route the learner can reach is listed in `routes`; the learner sees only `captured` exchanges and their own session.

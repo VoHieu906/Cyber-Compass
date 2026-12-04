@@ -12,7 +12,7 @@ A personalized learning platform for cybersecurity. Take a knowledge assessment,
 |---|---|
 | Design system: tokens, light/dark/system themes, component states | ✅ Built (`/design-system`) |
 | English / Vietnamese interface | ✅ Built (switcher, cookie-persisted) |
-| Typed API client (Sanctum cookie auth, XSRF, error envelope) | ✅ Built, unit-tested |
+| Typed API client (session cookie auth, problem-details errors) | ✅ Built, unit-tested |
 | Versioned REST API: error envelope, CORS, rate limiting, health, OpenAPI docs | ✅ Built, feature-tested |
 | Docker development environment and production images | ✅ Built |
 | Auth: register, login, remember me, logout, password reset by email | ✅ Built, feature- and browser-tested |
@@ -36,7 +36,7 @@ _Screenshots are added as features ship._
 
 ## Technology
 
-> **Backend migration in progress (F8).** The backend is being rewritten in Go, module by module ([docs/migration/go-migration-plan.md](docs/migration/go-migration-plan.md)). Until the last phase, only the migrated features work on `main`; the complete Laravel version is on the `main-php` branch. The Go API currently serves `/up` and `/api/v1/health` (Phase 0).
+> **Backend migrated to Go (F8, done).** The whole API is Go ([docs/migration/go-migration-plan.md](docs/migration/go-migration-plan.md)); the previous PHP version is kept, unchanged, on the `main-php` branch for reference.
 
 | Layer | Stack |
 |---|---|
@@ -119,7 +119,7 @@ To run the frontend in Docker as well, for example to test the container, use `d
 | Frontend tests | `cd frontend && npm test` |
 | Frontend checks | `npm run typecheck` and `npm run lint` |
 | After changing frontend dependencies on Windows | `npm run lock:linux` (keeps `package-lock.json` installable on Linux) |
-| End-to-end tests (Playwright, Edge) | `cd frontend && npm run e2e` with the Docker stack up; during F8 only the specs in `frontend/e2e/phase-specs.txt` are expected to pass |
+| End-to-end tests (Playwright, Edge) | `cd frontend && npm run e2e` with the Docker stack up; the whole suite is expected to pass |
 | Logs | `docker compose logs -f api` |
 
 ### Production images

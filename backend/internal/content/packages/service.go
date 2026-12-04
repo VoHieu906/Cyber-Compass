@@ -131,12 +131,14 @@ func (r *Report) fillFrom(obj map[string]any) {
 // showed; nil skips the check), and otherwise stores every changed document as its draft and writes
 // one audit entry each. It never publishes. The report is returned even when the import is refused.
 func (s *Service) Import(ctx context.Context, actor uint64, data []byte, expected map[string]uint32) (*Report, error) {
-	return s.ImportSource(ctx, actor, Source{Data: data}, expected)
+	return s.ImportSource(ctx, actor, Source{Data: data}, expected, nil)
 }
 
 // ImportSource is Import for a json file or a zip bundle; a bundle's images are stored in the same
-// transaction as the drafts that name them.
-func (s *Service) ImportSource(ctx context.Context, actor uint64, src Source, expected map[string]uint32) (*Report, error) {
+// transaction as the drafts that name them. `commit`, when given, runs last inside that transaction
+// with the finished report: the transfer that applies the package records that it did so there, so
+// the content and the fact that it was applied stand or fall together.
+func (s *Service) ImportSource(ctx context.Context, actor uint64, src Source, expected map[string]uint32, commit func(ctx context.Context, tx *sql.Tx, rep *Report) error) (*Report, error) {
 	var rep *Report
 	var written []string
 	err := authoring.InTx(ctx, s.db, func(q *store.Queries, tx *sql.Tx) error {
@@ -164,6 +166,9 @@ func (s *Service) ImportSource(ctx context.Context, actor uint64, src Source, ex
 				return err
 			}
 			rep.Documents[i].ID = &id
+		}
+		if commit != nil {
+			return commit(ctx, tx, rep)
 		}
 		return nil
 	})

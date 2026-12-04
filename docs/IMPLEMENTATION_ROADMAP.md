@@ -843,7 +843,7 @@ Owner request (2026-11-26): manage labs in the admin console, add lab types that
 
 **Follow-ups (not scheduled):** `access-policy` (IAM and permissions, the firewall pattern in a new domain), `threat-model` (STRIDE on a given architecture), then `log-query`. Code review and packet capture come as `evidence-review` variants, not engines.
 
-### F8: Backend migration to Go (in progress, D82 to D89; Phases 0, 1, 2a and 2b done)
+### F8: Backend migration to Go (done, D82 to D89; Phases 0 to 12)
 
 Owner request (2026-11-29): rewrite the backend in Go, replacing `backend/` on `main`, with the Laravel version kept on `main-php` (worktree `../Cyber-Compass-php`) as the reference and fallback. The plan, its impact check, the API changes and the 13 phases are in [go-migration-plan.md](migration/go-migration-plan.md) (revision 2, approved with the owner's decisions in its §J). Commits: `type(scope): summary (F8 Phase n)`, one per phase, each phase stopped for the owner's review.
 
@@ -986,22 +986,24 @@ Owner request (2026-11-29): rewrite the backend in Go, replacing `backend/` on `
 - **Rules first:** ARCHITECTURE §7.2, §6.9, §6.10. **Built:** lab admin, content and lab packages with precise issues (path, code, expected, found, example), transfers (local chunked and S3 multipart), `content:package`, `content:format-guide`, `content:prune-transfers`, both AI guides generated and kept in sync by tests.
 - **Verification:** Go tests for access on every route, the lab lifecycle (replay, breaking change with confirm_restart, preview without writes, audit without answers, labels), package checks (every class of mistake with path/code/expected/found, truncation at 100), imports to drafts only, round trips, zip limits and traversal, transfer ownership and lifecycle, prune, guide generation determinism and drift; Playwright `admin-labs`, `content-packages`, `lab-packages`, the admin sweep and `performance` in the whole `phase-specs.txt` run.
 
+#### Phase 12: Cutover ✅ (2026-12-04)
+
+- **First, the owner's items after Phase 11:** idempotent apply (status written in the import's transaction), failed transfers with a reason when their job dies (`queue.Worker.OnFail`), the cascading-error test, the lab guide's limits generated from the Go constants with a sync test, and a full review of the guide generator and tests (plan J.16).
+- **Built:** `cybercompass:preflight` and `cybercompass:release`; ECS task templates for the Go image, transfers bucket CORS and lifecycle, IAM, `CSP_TRANSFERS_ORIGIN`; complete `.env.production.example` with a guarding test; query budgets (`internal/app/budget_test.go`); `AWS_PUBLIC_ENDPOINT` and an `s3-cors` service so the browser upload path runs on the production compose; the whole Playwright suite in CI (`phase-specs.txt` deleted); CLAUDE.md §3 and ARCHITECTURE §1 to §4 and §8 rewritten for Go; DEPLOYMENT_AWS, SECURITY_REVIEW, PERFORMANCE, DATABASE_SCHEMA, API_SPECIFICATION, HANDOFF and READMEs corrected; the one-off `tools/content2yaml` removed.
+- **Verification:** `go generate` leaves no change, `gofmt` and `go vet` clean, golangci-lint clean after three fixes, `go test ./...` green (36 packages), `npm run api:types` leaves no change, `tsc` and ESLint clean, 658 Vitest green (`--maxWorkers=2`). **The whole Playwright suite in one run (55 tests, Edge): green on the development stack and on `docker-compose.prod.yml`** (the production images, SeaweedFS S3; the api, worker and scheduler run with `APP_ENV=testing` there only because `cybercompass:e2e-users` refuses production, via an untracked override file). Pre-cutover checks on the production compose: an S3 export end to end, and `content:package validate|import` from the CLI for a lesson and a lab package.
+- **Found and fixed:** the web CSP did not allow the browser to PUT parts to the transfers bucket (`CSP_TRANSFERS_ORIGIN`); presigned URLs carried the Docker-internal host and SeaweedFS had no CORS rule (found only by the production-compose run); `admin-users.spec.ts` raced the search's address update; `deploy.yml` did not write `ALB_SUBNET_CIDRS` (and the docs listed neither it nor `TRANSFERS_BUCKET`), which would have made every CI deploy fail the preflight (independent review); stale PHP claims in HANDOFF, PERFORMANCE and SECURITY_REVIEW.
+- **Deploy notes:** new optional variable `AWS_PUBLIC_ENDPOINT` (local S3 only, never on AWS), new web variable `CSP_TRANSFERS_ORIGIN` (in `task-web.json`), new GitHub environment variables `TRANSFERS_BUCKET` and `ALB_SUBNET_CIDRS`. The deployment itself is the owner's (D54); the real-AWS checks are on the list below.
+
 ## Deferred until first deployment
 
 The app has not been deployed. Features finish on the development stack and list here what the first deployment must add (D72, an exception to the D54 gate). Do these before or during the first deployment with [DEPLOYMENT_AWS.md](DEPLOYMENT_AWS.md), and tick them off there.
 
-**F6 content packages** (code for production exists and is configuration-driven: the S3 multipart path, the `transfers` disk, the preflight check, `.env.production.example`):
-- [ ] **Transfers bucket:** a private bucket `${APP}-transfers` with no CloudFront in front (D70), as a JSON template in `infrastructure/aws/templates/s3/`.
-- [ ] **IAM:** the api and worker task role may `s3:PutObject`, `GetObject`, `DeleteObject`, `AbortMultipartUpload` and `ListMultipartUploadParts` on that bucket (`iam/api-task-policy.json`).
-- [ ] **CORS on the bucket:** `PUT` and `GET` from the app origin, `ExposeHeaders: ["ETag"]` (the browser needs each part's ETag to complete the upload).
-- [ ] **Lifecycle rule:** expire `imports/` and `exports/` after 7 days; abort incomplete multipart uploads after 1 day.
-- [ ] **CSP:** the bucket's regional origin (`https://<bucket>.s3.ap-southeast-1.amazonaws.com`) in `connect-src` (`frontend/src/lib/security/csp.ts`), so the browser may PUT the parts.
-- [ ] **Task definitions:** `TRANSFERS_DISK=transfers`, `AWS_TRANSFERS_BUCKET` and `DB_QUEUE_RETRY_AFTER=960` in the api, worker and release templates (`ecs/task-*.json`); preflight refuses production without the first two.
-- [ ] **SeaweedFS browser CORS:** check that `docker-compose.prod.yml` lets the browser PUT presigned parts (the multipart API itself works: checked in Part C), or document the local chunked path for the parity run.
-- [ ] **413 check on the production image:** a 9 MB request reaches PHP through nginx and a 17 MB one gets 413 (limits from the Dockerfile base stage, 16M and 8M).
-- [ ] **Production-parity run:** import a multi-part zip, apply, export, on `docker-compose.prod.yml` with SeaweedFS.
-- [ ] **DEPLOYMENT_AWS:** a step for the transfers bucket (template, CORS, lifecycle, IAM), the new variables, and the 960-second queue retry: a crashed notification job is retried after up to 16 minutes instead of 90 seconds, and a large package job delays notifications on the single worker while it runs.
-- [ ] **Worker command:** production keeps a long-running `queue:work --tries=3` in `ecs/task-worker.json` (deploys replace the tasks, so stale code is not a concern there); the development stack's one-job `queue:work --max-jobs=1 --max-time=60` stays a development setting.
+**F6 content packages** (done in the repository by F8 Phase 12; what is left needs a real AWS account):
+- [x] **Templates in the repository:** the transfers bucket's CORS (`PUT` and `GET`, `ExposeHeaders: ETag`) and lifecycle (`infrastructure/aws/templates/s3/transfers-*.json`), the task role's statements (`iam/api-task-policy.json`), `TRANSFERS_DISK`, `AWS_TRANSFERS_BUCKET` and the other variables in the api, worker and release templates, the preflight refusing production without them, the web task's `CSP_TRANSFERS_ORIGIN` (the browser's `connect-src`), and DEPLOYMENT_AWS step 8.
+- [x] **Production parity on `docker-compose.prod.yml`:** an S3 export end to end (queued, written to SeaweedFS, downloaded through the presigned URL, a valid zip) and `content:package validate|import` from the CLI (stdin, as an admin) for a lesson and a lab package.
+- [x] **Browser upload on the production compose:** a multi-part package upload from the browser to SeaweedFS (presigned PUTs, CORS, CSP), apply and export pass in `content-packages.spec.ts` and `lab-packages.spec.ts` (`AWS_PUBLIC_ENDPOINT`, the `s3-cors` service).
+- [ ] **On real AWS, after the first deployment:** create the transfers bucket with the CORS and lifecycle templates; repeat that upload from the admin in a browser (real S3 CORS, the `CSP_TRANSFERS_ORIGIN` of the bucket's regional host; leave `AWS_PUBLIC_ENDPOINT` unset); apply it; export a course and download it.
+- [ ] **413 check:** a body past the API's limit is refused with 413 through the ALB and CloudFront (the Go API enforces the limit itself; check that nothing in front of it lowers it).
 - [ ] **WAF:** nothing expected (package bytes go straight to S3; JSON calls sit under the `/api/v1/admin/content/` exclusion); confirm during the Count-mode trial (D50).
 
 **F7 lab management** (nothing AWS-specific yet; the parts below add to this list as they land):
@@ -1017,7 +1019,7 @@ The app has not been deployed. Features finish on the development stack and list
 
 | # | Decision | Outcome (2026-11-19) |
 |---|---|---|
-| O1 | Local toolchain | **Docker Desktop.** PHP, Composer, MySQL and Mailpit run in containers. The host needs only Node and Docker. |
+| O1 | Local toolchain | **Docker Desktop.** Go, MySQL and Mailpit run in containers. The host needs only Node and Docker. |
 | O2 | Learning content language | **English content.** The UI is bilingual (en/vi). Translatable content columns can be added later without changing the API shape. |
 | O3 | Production domain layout | **Closed 2026-11-21 (D41):** a Route 53 domain; `api.<domain>` on the ALB, `app.<domain>` through CloudFront to the same ALB, uploads through CloudFront from a private bucket. |
 

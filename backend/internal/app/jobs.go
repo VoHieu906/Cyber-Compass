@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"time"
 
@@ -37,7 +38,12 @@ func (a *App) Worker(m mail.Mailer) (*queue.Worker, error) {
 	for kind, h := range svc.Transfers.Handlers() { // content package validation, import and zip exports (ARCHITECTURE §6.10)
 		handlers[kind], timeouts[kind] = h, transfers.JobTimeout
 	}
+	onFail := map[string]func(context.Context, *sql.Tx, json.RawMessage, string) error{}
+	for _, kind := range []string{transfers.JobValidate, transfers.JobApply, transfers.JobExport} {
+		onFail[kind] = svc.Transfers.FailJob
+	}
 	return &queue.Worker{
+		OnFail:   onFail,
 		DB:       a.DB,
 		Logger:   a.Logger,
 		Handlers: handlers,

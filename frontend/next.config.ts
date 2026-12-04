@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   // Self-contained server bundle for the Docker image (see frontend/Dockerfile).
   output: "standalone",
   // Cache Components is off on purpose: every route depends on request cookies
-  // (locale, theme, session) and user data is fetched from the Laravel API.
+  // (locale, theme, session) and user data is fetched from the Go API.
   // See docs/ARCHITECTURE.md, decision D9.
   poweredByHeader: false,
   async headers() {

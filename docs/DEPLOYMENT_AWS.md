@@ -28,7 +28,7 @@ Steps 1 to 15 are the deployment by hand. Steps 16 to 18 are the optional operat
 ```text
 Browser ──app.<domain>──▶ CloudFront ──origin-app.<domain> + secret header──▶ ┐
         ──api.<domain>──────────────────────────────────────────────────────▶ ALB (TLS) ─▶ ECS web (Next.js)
-        ──media.<domain>─▶ CloudFront ──OAC──▶ S3 uploads (private)            └─▶ ECS api (Laravel)
+        ──media.<domain>─▶ CloudFront ──OAC──▶ S3 uploads (private)            └─▶ ECS api (Go)
                                                                                     ECS worker (queue + scheduler)
                                                          RDS MySQL (private) ◀──────┘  SES (mail), Secrets Manager, CloudWatch
 ```
@@ -197,7 +197,6 @@ Generate the passwords and keys first, keep them only in your terminal until ste
 
 ```bash
 DB_PASSWORD=$(openssl rand -hex 24)
-APP_KEY="base64:$(openssl rand -base64 32)"
 INTERNAL_API_TOKEN=$(openssl rand -hex 24)
 ```
 
@@ -224,16 +223,16 @@ Save the address as `RDS_ENDPOINT`. **This starts billing** (about $20 a month a
 
 ## Step 7. Secrets (Secrets Manager, one secret, ~$0.40 a month)
 
-One secret holds the three values the containers must never see in plain configuration; the task definitions read each key from it (`valueFrom: <secret ARN>:<KEY>::`).
+One secret holds the two values the containers must never see in plain configuration; the task definitions read each key from it (`valueFrom: <secret ARN>:<KEY>::`).
 
 ```bash
 aws secretsmanager create-secret --name "$SECRET_NAME" --description "CyberCompass production secrets" \
-  --secret-string "{\"APP_KEY\":\"$APP_KEY\",\"DB_PASSWORD\":\"$DB_PASSWORD\",\"INTERNAL_API_TOKEN\":\"$INTERNAL_API_TOKEN\"}" \
+  --secret-string "{\"DB_PASSWORD\":\"$DB_PASSWORD\",\"INTERNAL_API_TOKEN\":\"$INTERNAL_API_TOKEN\"}" \
   --query ARN --output text
-unset DB_PASSWORD APP_KEY INTERNAL_API_TOKEN
+unset DB_PASSWORD INTERNAL_API_TOKEN
 ```
 
-Save the ARN as `SECRET_ARN`. To read a value later: `aws secretsmanager get-secret-value --secret-id "$SECRET_NAME" --query SecretString --output text`. Changing `APP_KEY` signs everyone out; changing `DB_PASSWORD` also needs `aws rds modify-db-instance --master-user-password`.
+Save the ARN as `SECRET_ARN`. To read a value later: `aws secretsmanager get-secret-value --secret-id "$SECRET_NAME" --query SecretString --output text`. Changing `DB_PASSWORD` also needs `aws rds modify-db-instance --master-user-password`.
 
 ## Step 8. The uploads bucket (S3)
 
@@ -246,7 +245,16 @@ aws s3api put-public-access-block --bucket "$UPLOADS_BUCKET" --public-access-blo
 
 The bucket is private: new buckets have ACLs disabled and are encrypted by default, and nothing can make it public. Only the api task role writes to it (step 12) and only the media CloudFront distribution reads from it (step 11). This is why the app never sends a "public" visibility with an upload (Part F).
 
-**The transfers bucket (Go backend, F8 Phase 11c).** Content package uploads and exports (ARCHITECTURE §6.10) use a second private bucket, never the uploads bucket: create it the same way (block all public access; new buckets have ACLs off and are encrypted), add a lifecycle rule that expires objects after 8 days (the app prunes them after 7), and set `TRANSFERS_DISK=s3` and `AWS_TRANSFERS_BUCKET=<bucket>` on the api and worker tasks. The browser uploads parts straight to presigned URLs, so the bucket needs a CORS rule: allowed origin the app's origin, method `PUT` and `GET`, allowed headers `*`, and **`ExposeHeaders: ETag`** (without it the browser cannot read the part's ETag and cannot complete the upload). The api task role needs `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject`, `s3:AbortMultipartUpload` and `s3:ListBucketMultipartUploads` on this bucket (the worker, which reads the file, needs `s3:GetObject` and `s3:PutObject`). Not yet exercised against real AWS.
+**The transfers bucket.** Content package uploads and exports (ARCHITECTURE §6.10) use a second private bucket, never the uploads bucket (`TRANSFERS_BUCKET` in `config.sh`; the api and worker tasks get `TRANSFERS_DISK=s3` and `AWS_TRANSFERS_BUCKET` from the templates, and the preflight refuses production without them):
+
+```bash
+aws s3api create-bucket --bucket "$TRANSFERS_BUCKET" --region "$AWS_REGION"   --create-bucket-configuration LocationConstraint="$AWS_REGION"
+aws s3api put-public-access-block --bucket "$TRANSFERS_BUCKET" --public-access-block-configuration   BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+aws s3api put-bucket-cors --bucket "$TRANSFERS_BUCKET"   --cors-configuration "file://$(infrastructure/aws/scripts/render.sh s3/transfers-cors.json)"
+aws s3api put-bucket-lifecycle-configuration --bucket "$TRANSFERS_BUCKET"   --lifecycle-configuration "file://$(infrastructure/aws/scripts/render.sh s3/transfers-lifecycle.json)"
+```
+
+The browser uploads parts straight to presigned URLs, so the CORS rule (the app's origin, `PUT` and `GET`, **`ExposeHeaders: ETag`**) is what lets it read each part's ETag and complete the upload; the lifecycle rule expires objects after 8 days (the app prunes them after 7) and aborts unfinished multipart uploads. The task role's policy ([`iam/api-task-policy.json`](../infrastructure/aws/templates/iam/api-task-policy.json)) allows object access and multipart handling on this bucket. `AWS_PUBLIC_ENDPOINT` stays unset on AWS (it exists only so a local S3 can be reached under two addresses). This path has been exercised against SeaweedFS in a real browser (the production compose), not yet against real AWS: after the first deployment, upload a package from the admin and check the pre-cutover list in the roadmap.
 
 ## Step 9. Mail (SES, D39)
 
@@ -369,7 +377,7 @@ Distributions take about 5 to 15 minutes to deploy: `aws cloudfront wait distrib
 Two IAM roles, each with only what it needs:
 
 - **Execution role** (used by ECS itself to start a task): pull images, write logs, read the one secret.
-- **Task role** (used by the Laravel code): write and read objects in the uploads bucket, send mail from the domain. This is why the app holds no AWS keys (D39).
+- **Task role** (used by the API and the worker): write and read objects in the uploads and transfers buckets, send mail from the domain. This is why the app holds no AWS keys (D39).
 
 ```bash
 aws iam create-role --role-name ${APP}-ecs-execution \
@@ -403,7 +411,7 @@ infrastructure/aws/scripts/deploy.sh
 1. Logs Docker in to ECR and builds both production images for `linux/amd64`, tagged with the commit (`IMAGE_TAG`). `NEXT_PUBLIC_API_URL=https://api.<domain>` is built into the web image.
 2. Pushes them.
 3. Registers new revisions of the four task definitions ([`templates/ecs/`](../infrastructure/aws/templates/ecs/)): api, web, worker (with the scheduler as its second container, D38) and release.
-4. Runs the **release task**: `php artisan cybercompass:release`, which runs the production preflight, the migrations and the content import. If the preflight finds an unsafe setting, it stops before anything changes, and so does the script.
+4. Runs the **release task**: `cybercompass cybercompass:release`, which runs the production preflight, the migrations, the content import, the course map health check and the lab replay. If the preflight finds an unsafe setting, it stops before anything changes, and so does the script.
 5. Points the three services at the new revisions (creating them on the first run, one task each) and waits until they are stable. A deployment whose tasks never become healthy is rolled back by ECS (the circuit breaker).
 
 **Labs in the release task (F7, D74).** `cybercompass:release` also runs `content:check-labs --warn-only`, which validates every lab and replays all its reference solutions and decoys, so a release that changed an engine tells you which lab stopped being solvable (it warns and does not stop the release). With the five seeded labs it takes about 0.3 seconds of CPU on a development laptop (measured 2026-11-29: 322 ms for all five, inside a command that boots in about 1.3 seconds), and it grows with the number of labs, not with learners. The release task's size and timeout need no change. The check lists the labs it could not replay in the task's log: read it after the first deployment. Lab packages add nothing to deploy beyond the F6 transfers bucket items already on the roadmap's deferred list (D72): an upload goes to the same private bucket by presigned PUT (so the WAF never sees its body), the check and apply run on the same worker, and a lab's export is a direct JSON response with no storage. Their JSON-paste check posts under `admin/content`, which the WAF exclusion in step 17 already covers.
@@ -413,7 +421,7 @@ infrastructure/aws/scripts/deploy.sh
 ```bash
 aws ecs run-task --cluster "$CLUSTER" --task-definition ${APP}-release --launch-type FARGATE \
   --network-configuration "awsvpcConfiguration={subnets=[$PUBLIC_SUBNETS],securityGroups=[$SG_TASKS],assignPublicIp=ENABLED}" \
-  --overrides '{"containerOverrides":[{"name":"release","command":["php","artisan","cybercompass:make-admin","you@example.com"]}]}'
+  --overrides '{"containerOverrides":[{"name":"release","command":["cybercompass:make-admin","you@example.com"]}]}'
 ```
 
 **Rolling back** to the previous version: `aws ecs update-service --cluster "$CLUSTER" --service ${APP}-api --task-definition ${APP}-api:<previous revision>` (and the same for web and worker). Migrations are additive only (HANDOFF conventions), so older code runs on the newer schema.
@@ -463,7 +471,7 @@ aws iam put-role-policy --role-name ${APP}-github-deploy --policy-name deploy \
   --policy-document "file://$(infrastructure/aws/scripts/render.sh iam/github-deploy-policy.json)"
 ```
 
-The role trusts only `repo:<owner>/<repo>:environment:production`, so a fork or another branch's workflow cannot use it. In GitHub (Settings, Environments): create `production`, add yourself as a required reviewer, and add these environment variables (ids, not secrets): `AWS_REGION`, `AWS_ACCOUNT_ID`, `DOMAIN`, `PUBLIC_SUBNETS`, `SG_TASKS`, `RDS_ENDPOINT`, `SECRET_ARN`, `UPLOADS_BUCKET`. Then activate the workflow: `cp infrastructure/aws/templates/github/deploy.yml .github/workflows/deploy.yml`, commit and push. Every later push to `main` that passes CI waits for your approval and then runs `deploy.sh`.
+The role trusts only `repo:<owner>/<repo>:environment:production`, so a fork or another branch's workflow cannot use it. In GitHub (Settings, Environments): create `production`, add yourself as a required reviewer, and add these environment variables (ids, not secrets): `AWS_REGION`, `AWS_ACCOUNT_ID`, `DOMAIN`, `PUBLIC_SUBNETS`, `SG_TASKS`, `RDS_ENDPOINT`, `SECRET_ARN`, `UPLOADS_BUCKET`, `TRANSFERS_BUCKET`, `ALB_SUBNET_CIDRS`. Then activate the workflow: `cp infrastructure/aws/templates/github/deploy.yml .github/workflows/deploy.yml`, commit and push. Every later push to `main` that passes CI waits for your approval and then runs `deploy.sh`.
 
 ## Step 17. The WAF trial (D50)
 
@@ -504,13 +512,13 @@ The login, registration and password limits (5 failures a minute for an email an
 
 Every production variable, its value and whether it is a secret: [`backend/.env.production.example`](../backend/.env.production.example) and [`frontend/.env.production.example`](../frontend/.env.production.example). On AWS:
 
-- **The ECS templates other than `task-api.json` still describe the Laravel image** (`task-worker.json` runs `php artisan queue:work`, `task-release.json` the Laravel release command) until Phase 12 of the Go migration ports them (`cybercompass worker` with `stopTimeout` 120, `cybercompass cybercompass:release`). Do not deploy before then.
+- **The ECS templates run the one Go image:** `task-api.json` (`serve`, health check `/up`), `task-worker.json` (`worker` with `stopTimeout` 120 and its `/healthz`, and `scheduler`) and `task-release.json` (`cybercompass:release`). All three carry the same variables; a new one goes into all three and into `.env.production.example`.
 - `TRUSTED_PROXIES` is the CIDR list above; `MAIL_MAILER=ses` (the worker container sends the queued mail, step 9) and `UPLOADS_DISK=s3` with `AWS_BUCKET` and `AWS_URL` are in the production example.
 - **Plain values** are in the task definitions' `environment` ([`templates/ecs/`](../infrastructure/aws/templates/ecs/)), filled in from `config.sh`.
-- **Secrets** (`APP_KEY`, `DB_PASSWORD`, `INTERNAL_API_TOKEN`) are in Secrets Manager (step 7) and reach the containers through the task definitions' `secrets`.
+- **Secrets** (`DB_PASSWORD`, `INTERNAL_API_TOKEN`) are in Secrets Manager (step 7) and reach the containers through the task definitions' `secrets`.
 - **No AWS keys anywhere:** S3 and SES use the task role (step 12); GitHub uses OIDC (step 16).
 - `NEXT_PUBLIC_API_URL` is built into the web image (`deploy.sh`), not set at runtime.
-- `php artisan cybercompass:preflight` (run by every release) refuses a production configuration that is unsafe: 17 checks, listed in [SECURITY_REVIEW.md](SECURITY_REVIEW.md) (S2).
+- `cybercompass cybercompass:preflight` (run by every release) refuses a production configuration that is unsafe: it reads the configuration only, and its checks are listed in [SECURITY_REVIEW.md](SECURITY_REVIEW.md) (S2).
 
 ## Logs
 
@@ -521,7 +529,7 @@ aws logs tail "/ecs/$APP" --follow --log-stream-name-prefix api       # live
 aws logs tail "/ecs/$APP" --since 1h --filter-pattern ERROR            # recent errors
 ```
 
-Laravel logs at `info` and never includes request bodies; the admin audit log stays in the database (`/admin/audit`).
+The API logs at `info` and never includes request bodies; the admin audit log stays in the database (`/admin/audit`).
 
 ## Tearing down
 

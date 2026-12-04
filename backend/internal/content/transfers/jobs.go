@@ -19,6 +19,8 @@ import (
 
 // The jobs of a transfer run on the queue worker, one try each: a retry would repeat the same
 // failure, so a step records its failure on the transfer (the admin sees `error`) and returns nil.
+// A job that never reports back (its worker died, or it panicked) is failed by `FailJob`, which the
+// worker calls as it moves the job to failed_jobs, so a transfer is never left "running".
 // Every step works in a folder of its own and removes it however it ends.
 
 // Handlers are the job handlers, by kind, for app.Worker.
@@ -28,6 +30,19 @@ func (s *Service) Handlers() map[string]func(context.Context, json.RawMessage) e
 		JobApply:    s.step("apply", Applying, s.apply),
 		JobExport:   s.step("export", Exporting, s.export),
 	}
+}
+
+// FailJob is the worker's OnFail hook for the three kinds: it fails the transfer if it still is
+// running, with a reason the admin screen shows.
+func (s *Service) FailJob(ctx context.Context, tx *sql.Tx, raw json.RawMessage, _ string) error {
+	var p payload
+	if err := json.Unmarshal(raw, &p); err != nil {
+		// A payload that cannot be read names no transfer to fail; the job's own failure is recorded.
+		return nil //nolint:nilerr
+	}
+	_, err := s.dbq().WithTx(tx).FailRunningTransfer(ctx, store.FailRunningTransferParams{
+		Error: sql.NullString{String: "Processing stopped before it finished (the server was restarted or the step crashed). Try again.", Valid: true}, ID: p.ID})
+	return err
 }
 
 type stepFn func(ctx context.Context, q *store.Queries, r row, dir string) error
@@ -66,10 +81,12 @@ func (s *Service) step(name, from string, fn stepFn) func(context.Context, json.
 	}
 }
 
+// fail records a step's failure, but only on a transfer that still is running: an apply whose
+// import committed has already recorded `applied` and stays so.
 func (s *Service) fail(id uint64, msg string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	_ = s.dbq().SetTransferStatus(ctx, store.SetTransferStatusParams{Status: Failed, Error: sql.NullString{String: msg, Valid: true}, ID: id})
+	_, _ = s.dbq().FailRunningTransfer(ctx, store.FailRunningTransferParams{Error: sql.NullString{String: msg, Valid: true}, ID: id})
 }
 
 // fetch copies the stored file into the step's folder.
@@ -175,22 +192,40 @@ func (s *Service) apply(ctx context.Context, q *store.Queries, r row, dir string
 		Locks map[string]uint32 `json:"locks"`
 	}
 	_ = json.Unmarshal(r.Subject, &subject)
-	rep, err := s.pkgs.ImportSource(ctx, r.UserID, src, subject.Locks)
+	// The status moves to applied in the transaction of the import: a crash on either side of the
+	// commit leaves the content and the status agreeing, and a retried job finds the transfer applied.
+	_, err = s.pkgs.ImportSource(ctx, r.UserID, src, subject.Locks, func(ctx context.Context, tx *sql.Tx, rep *packages.Report) error {
+		raw, err := json.Marshal(rep)
+		if err != nil {
+			return err
+		}
+		n, err := s.dbq().WithTx(tx).FinishApplied(ctx, store.FinishAppliedParams{Report: raw, ID: r.ID})
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return errNotApplying // deleted or finished by another run: this import must not happen
+		}
+		return nil
+	})
 	var p *httpx.Problem
 	switch {
 	case errors.As(err, &p) && p.Status == 409:
 		return s.failApply(ctx, q, r, p.Title)
 	case errors.As(err, &p) && len(p.Issues) > 0:
 		return s.failApply(ctx, q, r, "The package is no longer valid against the current content: "+truncate(p.Issues[0].Message, 300)+" Validate it again to see every problem.")
+	case errors.Is(err, errNotApplying):
+		return nil
 	case err != nil:
 		return err
 	}
-	raw, err := json.Marshal(rep)
-	if err != nil {
-		return err
+	if s.AfterApply != nil { // tests: a crash after the commit point
+		return s.AfterApply()
 	}
-	return q.FinishTransfer(ctx, store.FinishTransferParams{Status: Applied, Report: raw, Subject: r.Subject, ID: r.ID})
+	return nil
 }
+
+var errNotApplying = errors.New("transfers: the transfer is no longer applying")
 
 func (s *Service) failApply(ctx context.Context, q *store.Queries, r row, msg string) error {
 	return q.SetTransferStatus(ctx, store.SetTransferStatusParams{Status: Failed, ID: r.ID, Error: sql.NullString{String: msg, Valid: true}})

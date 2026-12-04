@@ -29,7 +29,7 @@ Collections:
 }
 ```
 
-These are Laravel API Resources. Pagination is `?page=` and `?per_page=` (max 50).
+Response shapes are generated from the OpenAPI contract. Pagination is `?page=` and `?per_page=` (max 50).
 
 ### Errors (Go, D85)
 

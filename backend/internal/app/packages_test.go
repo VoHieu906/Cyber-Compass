@@ -446,3 +446,46 @@ func TestTheCourseOverviewHasFingerprintsAndNoAnswers(t *testing.T) {
 		t.Errorf("each export is audited: %d", got)
 	}
 }
+
+// A section that fails its own checks is left out of the plan; the errors that only follow from
+// that (a removed section that exercises teach, missing items) are not reported on top of it.
+func TestAFailedSectionAddsNoCascadingErrors(t *testing.T) {
+	w := authoringWorld(t)
+	c, _ := adminOf(t, w)
+	chapter, _, _ := firstChapter(t, w)
+	slug := newSlug()
+	id := draftLesson(t, c, chapter, slug)
+	if rec := c.do("PUT", lessonURL(id, "/draft"), copyBody(1, chapter, slug, "Two", prose("One"), prose("Two"))); rec.Code != 200 {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	if rec := c.do("POST", lessonURL(id, "/publish"), obj{"lock_version": 2}); rec.Code != 200 {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	sections := list(data(t, c.do("GET", lessonURL(id, ""), nil))["working_copy"].(obj)["sections"])
+	taught := str(sections[1].(obj)["id"])
+	mustExec(t, w, `INSERT INTO exercises (lesson_id, created_at, updated_at) VALUES (?, NOW(), NOW())`, id)
+	mustExec(t, w, `INSERT INTO exercise_questions (exercise_id, `+"`key`"+`, position, type, prompt, payload, answer, explanation, lesson_section_id, is_archived, created_at, updated_at)
+		SELECT e.id, 'q1', 1, 'true-false', 'Is it?', '{}', '{}', '', s.id, 0, NOW(), NOW() FROM exercises e JOIN lesson_sections s ON s.uuid = ? WHERE e.lesson_id = ?`, taught, id)
+
+	rec := c.do("GET", fmt.Sprintf("%s/lessons/%d/package", pkgBase, id), nil)
+	var p obj
+	if err := json.Unmarshal(rec.Body.Bytes(), &p); err != nil {
+		t.Fatal(err)
+	}
+	secs := list(p["document"].(obj)["sections"])
+	secs[1].(obj)["not_a_field"] = 1 // the taught section is the one that is wrong
+	rep := check(t, c, pkgJSON(t, p))
+	if rep["valid"] != false {
+		t.Fatal("a section with an unknown field is invalid")
+	}
+	codes := reportCodes(rep)
+	if codes["unknown_field"] == nil {
+		t.Errorf("the real problem is reported: %v", rep["issues"])
+	}
+	if codes["section_referenced"] != nil {
+		t.Errorf("no bogus 'cannot be removed' for a section that is only misspelled: %v", rep["issues"])
+	}
+	if n := len(list(rep["issues"])); n != 1 {
+		t.Errorf("one cause, one issue; got %d: %v", n, rep["issues"])
+	}
+}

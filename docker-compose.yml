@@ -70,7 +70,7 @@ services:
       MAIL_PORT: 1025
     command: ["air", "-c", ".air.worker.toml"]
     healthcheck:
-      test: ["CMD", "cybercompass", "healthcheck", "http://localhost:8081/healthz"]
+      test: ["CMD", "cybercompass", "healthcheck", "--url=http://127.0.0.1:8081/healthz"]
       interval: 30s
       timeout: 5s
       retries: 3

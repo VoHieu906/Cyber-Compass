@@ -9,8 +9,8 @@ import { Button } from "@/components/ui/button";
 import { useCurrentUser } from "../hooks";
 
 /**
- * Client-side gate for signed-in areas. Laravel issues a session cookie to every
- * visitor, so cookie presence cannot tell guests from learners; the API's /me is
+ * Client-side gate for signed-in areas. The API may issue a session cookie to
+ * visitors who are not signed in, so cookie presence cannot tell guests from learners; the API's /me is
  * the source of truth, and every API route enforces auth again on its own.
  */
 export function RequireAuth({ children }: { children: ReactNode }) {

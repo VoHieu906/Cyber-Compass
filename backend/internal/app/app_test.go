@@ -192,3 +192,40 @@ func TestOperationsDeclareAccessOnPurpose(t *testing.T) {
 		}
 	}
 }
+
+// The route inventory's second half (SECURITY_REVIEW S1, D84): a route that is expensive, writes
+// as an admin, takes a file or guards an account has the limiter that belongs to it.
+func TestExpensiveRoutesHaveTheirLimiters(t *testing.T) {
+	doc, err := apispec.Load(api.OpenAPI)
+	if err != nil {
+		t.Fatal(err)
+	}
+	must := map[string]string{
+		"POST /api/v1/auth/login": "login", "POST /api/v1/auth/register": "register", "GET /api/v1/search": "search",
+		"PUT /api/v1/me/password": "password",
+	}
+	for path, item := range doc.Paths.Map() {
+		for method, op := range item.Operations() {
+			id := method + " " + path
+			got, _ := op.Extensions[ratelimit.Extension].(string)
+			if want, ok := must[id]; ok && got != want {
+				t.Errorf("%s has the limit %q, want %q", id, got, want)
+			}
+			if strings.HasPrefix(path, "/api/v1/admin/") {
+				admin := false
+				for _, req := range *op.Security {
+					_, admin = req["adminSession"]
+				}
+				if op.Security == nil || !admin {
+					t.Errorf("%s is under /admin/ but does not require adminSession", id)
+				}
+				if got != "admin" && got != "uploads" && got != "lab-actions" {
+					t.Errorf("%s is an admin route with the limit %q (want admin; uploads for a file, lab-actions for a preview step)", id, got)
+				}
+			}
+			if op.RequestBody != nil && op.RequestBody.Value != nil && op.RequestBody.Value.Content.Get("multipart/form-data") != nil && got != "uploads" {
+				t.Errorf("%s takes a file but has the limit %q (want uploads)", id, got)
+			}
+		}
+	}
+}

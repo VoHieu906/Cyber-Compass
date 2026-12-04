@@ -45,6 +45,8 @@ var commands = map[string]command{
 	"migrate":                      {"Apply pending database migrations", migrate},
 	"healthcheck":                  {"Exit 0 when the given URL answers 200 (container health checks)", healthcheck},
 	"openapi:bundle":               {"Bundle api/common.yaml and internal/*/openapi.yaml into api/openapi.json", bundle},
+	"cybercompass:preflight":       {"Refuse an unsafe production configuration (no database, no network)", preflight},
+	"cybercompass:release":         {"The release task: preflight, migrate, content import, then the content health checks (never the demo accounts)", release},
 	"content:import":               {"Import the content files (curriculum, posts, exercises, assessment)", contentImport},
 	"content:export":               {"Write a course (or --post) from the database back to its YAML content file", contentExport},
 	"content:package":              {"validate, import, export or overview a content package: content:package <action> [flags] [file]", contentPackage},
@@ -580,5 +582,51 @@ func checkGraphs(ctx context.Context, args []string) error {
 	if len(check.Errors) > 0 && !*warnOnly {
 		return errors.New("course maps have errors")
 	}
+	return nil
+}
+
+func preflight(_ context.Context, args []string) error {
+	if err := flag.NewFlagSet("cybercompass:preflight", flag.ExitOnError).Parse(args); err != nil {
+		return err
+	}
+	a, err := load()
+	if err != nil {
+		return err
+	}
+	return app.RunPreflight(a.Config, os.Stdout)
+}
+
+// release is what every deployment runs once, as its own task and never on container start (two api
+// tasks would race): the preflight first, so an unsafe configuration stops it before anything
+// changes; then the migrations; then the content (idempotent, admin edits kept); then the health of
+// the course maps (warnings only) and the replay of every lab's solutions and decoys.
+func release(ctx context.Context, args []string) error {
+	if err := flag.NewFlagSet("cybercompass:release", flag.ExitOnError).Parse(args); err != nil {
+		return err
+	}
+	a, err := load()
+	if err != nil {
+		return err
+	}
+	if err := app.RunPreflight(a.Config, os.Stdout); err != nil {
+		return err
+	}
+	steps := []struct {
+		name string
+		run  func(context.Context, []string) error
+		args []string
+	}{
+		{"migrate", migrate, nil},
+		{"content:import", contentImport, nil},
+		{"content:check-graphs", checkGraphs, []string{"--warn-only"}},
+		{"content:check-labs", checkLabs, nil},
+	}
+	for _, s := range steps {
+		fmt.Println("== " + s.name)
+		if err := s.run(ctx, s.args); err != nil {
+			return fmt.Errorf("%s: %w", s.name, err)
+		}
+	}
+	fmt.Println("Release complete.")
 	return nil
 }

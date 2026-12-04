@@ -50,7 +50,15 @@ func NewS3Blobs(ctx context.Context, c config.S3) (*S3Blobs, error) {
 		}
 		o.UsePathStyle = c.PathStyle
 	})
-	return &S3Blobs{client: client, presign: s3.NewPresignClient(client), bucket: c.Bucket}, nil
+	// Presigned URLs go to browsers, which may reach a local S3 at another address than the API does.
+	signer := client
+	if c.PublicEndpoint != "" {
+		signer = s3.NewFromConfig(cfg, func(o *s3.Options) {
+			o.BaseEndpoint = aws.String(c.PublicEndpoint)
+			o.UsePathStyle = c.PathStyle
+		})
+	}
+	return &S3Blobs{client: client, presign: s3.NewPresignClient(signer), bucket: c.Bucket}, nil
 }
 
 // Mode implements Blobs.

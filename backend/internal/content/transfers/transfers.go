@@ -63,7 +63,11 @@ type Service struct {
 	audit authoring.Auditor
 	log   *slog.Logger
 	now   func() time.Time
-	work  string
+
+	// AfterApply, when set, runs after an apply committed and may return an error: tests use it to
+	// prove a crash at that point changes nothing. Production leaves it nil.
+	AfterApply func() error
+	work       string
 }
 
 // New builds the service; blobs is the transfers disk.
@@ -305,7 +309,7 @@ func (s *Service) Complete(ctx context.Context, actor, id uint64, etags []ETag) 
 		if err := q.BeginUploadComplete(ctx, store.BeginUploadCompleteParams{Status: Validating, ID: id}); err != nil {
 			return err
 		}
-		if err := queue.Enqueue(ctx, tx, JobValidate, payload{ID: id}); err != nil {
+		if err := queue.EnqueueWith(ctx, tx, JobValidate, payload{ID: id}, 1); err != nil {
 			return err
 		}
 		r.Status = Validating
@@ -370,7 +374,7 @@ func (s *Service) Validate(ctx context.Context, actor, id uint64) (View, error) 
 		}
 		r.Status, r.Error = Validating, sql.NullString{}
 		out = view(r)
-		return queue.Enqueue(ctx, tx, JobValidate, payload{ID: id})
+		return queue.EnqueueWith(ctx, tx, JobValidate, payload{ID: id}, 1)
 	})
 	return out, err
 }
@@ -406,7 +410,7 @@ func (s *Service) Apply(ctx context.Context, actor, id uint64) (View, error) {
 			return err
 		}
 		out.Status = Applying
-		return queue.Enqueue(ctx, tx, JobApply, payload{ID: id})
+		return queue.EnqueueWith(ctx, tx, JobApply, payload{ID: id}, 1)
 	})
 	return out, err
 }
@@ -458,7 +462,7 @@ func (s *Service) StartExport(ctx context.Context, actor uint64, typ string, id 
 		if err := s.audit.Record(ctx, tx, authoring.Entry{Actor: actor, Action: typ + ".package_exported", SubjectType: typ, SubjectID: id, Changes: map[string]any{"format": "zip", "sections": count}}); err != nil {
 			return err
 		}
-		if err := queue.Enqueue(ctx, tx, JobExport, payload{ID: uint64(tid)}); err != nil { //nolint:gosec // an auto-increment id
+		if err := queue.EnqueueWith(ctx, tx, JobExport, payload{ID: uint64(tid)}, 1); err != nil { //nolint:gosec // an auto-increment id
 			return err
 		}
 		r, err := q.TransferByID(ctx, uint64(tid)) //nolint:gosec // an auto-increment id

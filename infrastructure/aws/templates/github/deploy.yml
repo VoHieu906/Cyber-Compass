@@ -53,6 +53,8 @@ jobs:
             echo "export SECRET_ARN=${{ vars.SECRET_ARN }}"
             # Derived from the account id in the example, so it must be set again here.
             echo "export UPLOADS_BUCKET=${{ vars.UPLOADS_BUCKET }}"
+            echo "export TRANSFERS_BUCKET=${{ vars.TRANSFERS_BUCKET }}"
+            echo "export ALB_SUBNET_CIDRS=${{ vars.ALB_SUBNET_CIDRS }}"
           } > infrastructure/aws/config.sh
 
       - name: Deploy

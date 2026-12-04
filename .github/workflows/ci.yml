@@ -84,52 +84,36 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      # During the Go migration each phase lists the specs that must pass (go-migration-plan G.4);
-      # Phase 12 removes the list and runs the whole suite again.
-      - name: Specs for the migrated features
-        id: specs
-        run: |
-          specs="$(grep -v '^\s*#' frontend/e2e/phase-specs.txt | xargs)"
-          echo "list=$specs" >> "$GITHUB_OUTPUT"
-          if [ -z "$specs" ]; then echo "No end-to-end specs are expected to pass in this phase yet."; fi
       - uses: actions/setup-node@v4
-        if: steps.specs.outputs.list != ''
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Prepare the stack
-        if: steps.specs.outputs.list != ''
         run: ./.github/scripts/prepare-stack.sh
       - name: Start MySQL, Mailpit and the API
-        if: steps.specs.outputs.list != ''
         run: ./.github/scripts/start-stack.sh mailpit api worker
       - name: Import the content (courses, careers, posts, exercises, assessment)
-        if: steps.specs.outputs.list != ''
         run: docker compose exec -T api cybercompass content:import
       - name: Install frontend dependencies
-        if: steps.specs.outputs.list != ''
         working-directory: frontend
         run: npm ci
       - name: Cache Playwright's Chromium
-        if: steps.specs.outputs.list != ''
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
       - name: Install Chromium
-        if: steps.specs.outputs.list != ''
         working-directory: frontend
         run: npx playwright install --with-deps chromium
-      - name: Run the specs (builds and starts the app)
-        if: steps.specs.outputs.list != ''
+      - name: Run the whole suite (builds and starts the app)
         working-directory: frontend
         env:
           # Playwright's bundled Chromium instead of Edge (D45).
           E2E_CHANNEL: ""
           # A production build: enforce the page weight and API budgets (performance.spec.ts).
           E2E_PERF: "1"
-        run: npm run e2e -- ${{ steps.specs.outputs.list }}
+        run: npm run e2e
       - name: Upload the report on failure
         if: failure()
         uses: actions/upload-artifact@v4

@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"cybercompass/contracts"
@@ -35,7 +36,7 @@ const (
 var sharedFragment = regexp.MustCompile(`<!-- shared: ([a-z-]+) -->`)
 
 // expand includes the shared fragments, then the generated parts.
-func expand(dir fs.FS, source string, generated map[string]string) (string, error) {
+func expand(dir fs.FS, source string, generated map[string]string, pre func(string) (string, error)) (string, error) {
 	read := func(name string) (string, error) {
 		raw, err := fs.ReadFile(dir, name)
 		// Sources are written on Windows too: line endings must not decide what matches.
@@ -63,11 +64,19 @@ func expand(dir fs.FS, source string, generated map[string]string) (string, erro
 	if len(missing) > 0 {
 		return "", fmt.Errorf("the shared fragment %q is missing from %s", missing[0], sharedSource)
 	}
+	if pre != nil { // the source's own text only: the generated parts below may hold anything
+		if text, err = pre(text); err != nil {
+			return "", fmt.Errorf("%s: %w", source, err)
+		}
+	}
 	for marker, body := range generated {
 		if !strings.Contains(text, marker) {
 			return "", fmt.Errorf("%s has no %s marker", source, marker)
 		}
 		text = strings.ReplaceAll(text, marker, body)
+	}
+	if left := leftoverMarker.FindString(text); left != "" {
+		return "", fmt.Errorf("%s: the marker %s is not one this guide knows", source, left)
 	}
 	return text, nil
 }
@@ -115,7 +124,7 @@ func (s *Service) RenderGuide(dir fs.FS) (string, error) {
 	text, err := expand(dir, guideSource, map[string]string{
 		"<!-- generated: limits -->":          strings.Join(limits, "\n"),
 		"<!-- generated: block-reference -->": block,
-	})
+	}, nil)
 	if err != nil {
 		return "", err
 	}
@@ -267,6 +276,7 @@ type LabGuideData struct {
 	MaxCheckpoints                                             int
 	TitleMax, SummaryMax                                       int
 	MinutesMin, MinutesMax                                     int
+	Limits                                                     map[string]int // the numbers of the source's `{{name}}` placeholders
 }
 
 // EngineDoc is one lab engine as the guide describes it.
@@ -276,6 +286,28 @@ type EngineDoc struct {
 	CanConclude      bool
 	Schema           json.RawMessage // the scenario schema as the validator reads it
 	Starter          json.RawMessage // a valid scenario with its reference solutions
+}
+
+var leftoverMarker = regexp.MustCompile(`<!-- (shared|generated|fragment)[^>]*-->`)
+
+var limitPlaceholder = regexp.MustCompile(`\{\{([a-z_]+)\}\}`)
+
+// fillLimits replaces each `{{name}}` of the guide's source with its number; a name nothing supplies
+// is an error, so a number is never left unresolved in a guide an AI reads.
+func fillLimits(text string, limits map[string]int) (string, error) {
+	var missing string
+	out := limitPlaceholder.ReplaceAllStringFunc(text, func(m string) string {
+		name := limitPlaceholder.FindStringSubmatch(m)[1]
+		n, ok := limits[name]
+		if !ok && missing == "" {
+			missing = name
+		}
+		return strconv.Itoa(n)
+	})
+	if missing != "" {
+		return "", fmt.Errorf("the placeholder {{%s}} has no value", missing)
+	}
+	return out, nil
 }
 
 // RenderLabGuide generates LAB_AUTHORING_GUIDE.md.
@@ -326,7 +358,7 @@ func RenderLabGuide(dir fs.FS, d LabGuideData) (string, error) {
 		"<!-- generated: lab-limits -->":      strings.Join(limits, "\n"),
 		"<!-- generated: engines -->":         strings.Join(engines, "\n"),
 		"<!-- generated: example-package -->": exampleSection,
-	})
+	}, func(text string) (string, error) { return fillLimits(text, d.Limits) })
 	if err != nil {
 		return "", err
 	}

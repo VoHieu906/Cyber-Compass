@@ -122,7 +122,7 @@ Verified in a real browser (headless Edge) before building: from inside the sand
   - A scene burning 40 ms of CPU per frame left the lesson page at a worst frame gap of 7 ms.
   - The host page's storage and URL were untouched, and the sandbox page carries its CSP even when opened directly.
 - `scene3d-editor-check.mjs`, also all passed: live previews of both types in the editor, a dangling link flagged before saving, a syntax error reported, publish, the learner view (`sandbox="allow-scripts"`, titled and described), phone width without overflow, and no console errors.
-- Pest: fixtures, cross-references, budgets, exact code storage, and the kill switch. Vitest: zod and the JSON Schemas agree on all 17 fixtures, plus step logic.
+- Go tests: fixtures, cross-references, budgets, exact code storage, and the kill switch. Vitest: zod and the JSON Schemas agree on all 17 fixtures, plus step logic.
 - Runtime size: 836 KB minified, 241 KB gzip, 180 KB brotli. It is fetched once, only when a 3D block is near the viewport.
 
 ## 10. Plan change for Part C

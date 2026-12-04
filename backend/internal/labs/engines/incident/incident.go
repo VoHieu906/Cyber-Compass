@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"cybercompass/internal/labs/engine"
@@ -37,7 +38,7 @@ func (Engine) Key() string { return "incident-response" }
 
 // Description implements engine.Engine.
 func (Engine) Description() string {
-	return "A technical incident as a state machine. Visible variables (host isolated, evidence preserved, attacker access, services up) change as the learner takes technical actions; each action shows its effect and the attacker's next move. Tasks are `outcome` checkpoints on the state, so several orders can pass, and a choice that makes a task impossible is a dead end the learner is told about. Good for containment, evidence handling and recovery. A run allows at most 60 choices, and the validator refuses an incident whose shortest way to finish is longer.\n\nActions a solution or decoy sends:\n- `{\"type\": \"choose\", \"choice\": \"isolate-port\"}` takes a choice that is open in the current state.\n- `{\"type\": \"answer\", \"checkpoint\": \"id\", \"value\": \"text\"}` answers an `answer` checkpoint.\n- `{\"type\": \"conclude\", \"checkpoint\": \"id\", \"option\": \"option-id\", \"cited\": [\"evidence-id\"]}` answers a `conclusion` checkpoint."
+	return strings.NewReplacer("{choices}", strconv.Itoa(maxHistory)).Replace("A technical incident as a state machine. Visible variables (host isolated, evidence preserved, attacker access, services up) change as the learner takes technical actions; each action shows its effect and the attacker's next move. Tasks are `outcome` checkpoints on the state, so several orders can pass, and a choice that makes a task impossible is a dead end the learner is told about. Good for containment, evidence handling and recovery. A run allows at most {choices} choices, and the validator refuses an incident whose shortest way to finish is longer.\n\nActions a solution or decoy sends:\n- `{\"type\": \"choose\", \"choice\": \"isolate-port\"}` takes a choice that is open in the current state.\n- `{\"type\": \"answer\", \"checkpoint\": \"id\", \"value\": \"text\"}` answers an `answer` checkpoint.\n- `{\"type\": \"conclude\", \"checkpoint\": \"id\", \"option\": \"option-id\", \"cited\": [\"evidence-id\"]}` answers a `conclusion` checkpoint.")
 }
 
 // CheckpointKinds implements engine.Engine.

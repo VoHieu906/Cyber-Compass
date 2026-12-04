@@ -1,6 +1,6 @@
 # CyberCompass API (Go 1.27)
 
-The backend is being migrated from Laravel to Go (F8). The plan, its decisions and the phase list are in [../docs/migration/go-migration-plan.md](../docs/migration/go-migration-plan.md); the Laravel reference is the `main-php` branch (worktree `../Cyber-Compass-php`), which is never changed.
+The backend was migrated from Laravel to Go (F8, finished in Phase 12). The plan, its decisions and the phase list are in [../docs/migration/go-migration-plan.md](../docs/migration/go-migration-plan.md); the Laravel reference is the `main-php` branch (worktree `../Cyber-Compass-php`), which is never changed.
 
 Go, MySQL and every tool run **only in Docker**; nothing is installed on the host.
 

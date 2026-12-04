@@ -4,7 +4,7 @@ MySQL 8, InnoDB, `utf8mb4_unicode_ci`. Every table has `id BIGINT UNSIGNED` as i
 
 ## F8: the Go baseline (2026-11-29)
 
-The Go backend migrates with goose (`backend/migrations`, table `goose_db_version`); `00001_schema.sql` is the Laravel schema at `main-php` with these changes (go-migration-plan D.7). Every other table and column is unchanged.
+The Go backend migrates with goose (`backend/migrations`, table `goose_db_version`); `00001_schema.sql` is the schema inherited from the PHP version (`main-php`) with these changes (go-migration-plan D.7). Every other table and column is unchanged.
 
 | Table | Change | Reason |
 |---|---|---|
@@ -25,7 +25,7 @@ The Go backend migrates with goose (`backend/migrations`, table `goose_db_versio
 | `learning_path_progress` | **Dropped.** Node status is computed from `lesson_progress` and topic prerequisites ([ARCHITECTURE §6.3](ARCHITECTURE.md#63-node-status-computed-on-read-never-stored)). |
 | `lesson_contents` | Becomes **`lesson_sections`**: ordered, typed blocks (`prose`, `callout`, `diagram`, `steps`, `visual_3d`, `code`) with a JSON payload. |
 | `user_favorites` | Becomes **`course_favorites`**, since only courses are favorited. |
-| `notifications` | Uses Laravel's standard **`notifications`** table, plus **`notification_preferences`**. |
+| `notifications` | Uses a **`notifications`** table (one row per message), plus **`notification_preferences`**. |
 | Assessment statistics | Only `score_percent` is kept on a submitted attempt, as an immutable snapshot. Domain breakdowns are computed from `assessment_answers`. |
 | Labs | Added `labs` and `lab_attempts`. |
 
@@ -92,7 +92,7 @@ Built so far: identity tables (Phase 2), plus taxonomy, careers, roadmap content
 ### Identity
 
 **users**: `name`, `email` (unique), `email_verified_at`, `password`, `role` enum(`learner`,`admin`) default learner, `suspended_at` null, `suspension_reason` varchar(300) null, `last_login_at` null, `remember_token`. Index (`role`,`suspended_at`) for the active-admin count. `role`, `suspended_at`, `suspension_reason` and `last_login_at` are not fillable (Phase 3.5).
-Plus the Laravel defaults `password_reset_tokens` and `sessions`.
+Plus `password_reset_tokens` and `sessions` (opaque session ids, F8 Phase 2a).
 
 **admin_audit_logs** (✅ Phase 3.5): `actor_id` FK users null (null on delete; null for the command line), `action` varchar(60) (e.g. `user.role_changed`), `subject_type` varchar(40) (`user`, `lesson`, `chapter`), `subject_id` null, `changes` JSON null (`{field: [from, to]}` plus context such as `reason`; passwords and tokens are stripped at any depth), `ip`, `created_at`. No `updated_at`. Append-only: the model throws on update and delete, and no code path does either. Indexes (`subject_type`,`subject_id`,`id`), (`actor_id`,`id`), `action`.
 
@@ -182,7 +182,7 @@ Twins of the lesson tables, for posts that are never part of a course. All four 
 
 ### Notifications
 
-**notifications** (✅ Phase 6, D34): Laravel standard (uuid `id`, `type`, `notifiable_*`, `data` JSON, `read_at`), with `type` holding the notification type (`recommendation`, …) and `data` `{params, url}`. Index (`notifiable_type`,`notifiable_id`,`read_at`). No foreign key (polymorphic), so `User` deletes its notifications when deleted.
+**notifications** (✅ Phase 6, D34): one row per message (`user_id` with a cascading foreign key, `type` holding the notification type (`recommendation`, …), `params` JSON, `url`, `read_at`, `created_at`); see the column list at the top of this file.
 **notification_preferences**: `user_id`, `type` enum(`recommendation`,`lesson_completed`,`milestone`,`reminder`,`assessment_result`), `in_app` bool, `email` bool. Unique (`user_id`,`type`). A row exists only once a learner changes a type; the defaults live in code (in app on, email off; D34).
 **notification_sends**: `user_id` (cascade), `key` varchar(120), `created_at`. Unique (`user_id`,`key`). The one-off sends already decided (`course:{id}`, `roadmap:{career_id}:{25|50|75|100}`, `streak:{days}:{first day}`, `reminder:{local date}`, `recommendation:lesson:{id}`); claiming a key is atomic, and deleting a notification never brings it back.
 

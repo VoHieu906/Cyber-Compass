@@ -67,7 +67,7 @@ func (a *App) Package(ctx context.Context, o PackageOptions, in io.Reader, w io.
 			return err
 		}
 		defer closer()
-		rep, err := pk.ImportSource(ctx, actor, src, nil)
+		rep, err := pk.ImportSource(ctx, actor, src, nil, nil)
 		var problem *httpx.Problem
 		if errors.As(err, &problem) && rep != nil && !rep.Valid {
 			_ = printReport(w, rep, o.JSON, "")

@@ -13,18 +13,19 @@
 #   export PROD_INTERNAL_API_TOKEN="$(openssl rand -hex 24)" PROD_S3_SECRET="$(openssl rand -hex 16)"
 #   docker compose -f docker-compose.prod.yml up -d --build
 #   docker compose -f docker-compose.prod.yml exec api cybercompass migrate
+#   docker compose -f docker-compose.prod.yml exec api cybercompass content:import
+#   docker compose -f docker-compose.prod.yml exec api cybercompass cybercompass:preflight   (lists the HTTPS checks as FAIL here: expected)
 #   open http://localhost:3100 (API http://localhost:8100, mail http://localhost:8125)
 #   docker compose -f docker-compose.prod.yml down -v      removes it, data included
 #
-# The API image is the Go binary on distroless (go-migration-plan D89). During the Go migration the
-# content seed and the scheduler return with their phases (Phases 1 and 6), and
-# `cybercompass cybercompass:release` replaces the manual migrate in Phase 12.
+# The API image is the Go binary on distroless (go-migration-plan D89). On AWS the release task runs
+# `cybercompass cybercompass:release` (preflight, migrate, content import, course map and lab checks); here the
+# plain HTTP address makes the preflight refuse, so migrate and content:import are run by hand.
 
 name: cybercompass-prod
 
 x-api-env: &api-env
   APP_ENV: production
-  APP_DEBUG: "false"
   APP_URL: http://localhost:8100
   FRONTEND_URL: http://localhost:3100
   LOG_LEVEL: info
@@ -53,6 +54,8 @@ x-api-env: &api-env
   TRANSFERS_DISK: s3
   AWS_TRANSFERS_BUCKET: transfers
   AWS_ENDPOINT: http://s3:8333
+  # Presigned transfer URLs are for the browser, which reaches SeaweedFS on the published port.
+  AWS_PUBLIC_ENDPOINT: http://localhost:9000
   AWS_USE_PATH_STYLE_ENDPOINT: "true"
   # The address browsers load uploads from (CloudFront, media.<domain>, on AWS).
   AWS_URL: http://localhost:9000/uploads
@@ -120,6 +123,24 @@ services:
           done; echo "bucket $$b ready";
         done
 
+  # The browser PUTs package parts straight to the transfers bucket (ARCHITECTURE §6.10), so the
+  # bucket needs the same CORS rule as on AWS (infrastructure/aws/templates/s3/transfers-cors.json).
+  s3-cors:
+    image: amazon/aws-cli:2.27.50
+    depends_on:
+      - s3-bucket
+    environment:
+      AWS_ACCESS_KEY_ID: cybercompass
+      AWS_SECRET_ACCESS_KEY: ${PROD_S3_SECRET:?Set PROD_S3_SECRET (see the top of this file)}
+      AWS_DEFAULT_REGION: ap-southeast-1
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        until aws --endpoint-url http://s3:8333 s3api put-bucket-cors --bucket transfers --cors-configuration
+        '{"CORSRules":[{"AllowedOrigins":["http://localhost:3100"],"AllowedMethods":["PUT","GET"],"AllowedHeaders":["*"],"ExposeHeaders":["ETag"],"MaxAgeSeconds":3600}]}'
+        >/dev/null 2>&1; do sleep 2; done; echo "transfers CORS ready"
+    restart: "no"
+
   mailpit:
     image: axllent/mailpit:v1.27
     ports:
@@ -136,7 +157,7 @@ services:
     <<: *api
     command: ["worker"]
     healthcheck:
-      test: ["CMD", "cybercompass", "healthcheck", "http://localhost:8081/healthz"]
+      test: ["CMD", "cybercompass", "healthcheck", "--url=http://127.0.0.1:8081/healthz"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -159,6 +180,7 @@ services:
       INTERNAL_API_URL: http://api:8080
       INTERNAL_API_TOKEN: ${PROD_INTERNAL_API_TOKEN:?Set PROD_INTERNAL_API_TOKEN (see the top of this file)}
       CSP_MEDIA_ORIGIN: http://localhost:9000
+      CSP_TRANSFERS_ORIGIN: http://localhost:9000
       SITE_URL: http://localhost:3100
     ports:
       - "3100:3000"
