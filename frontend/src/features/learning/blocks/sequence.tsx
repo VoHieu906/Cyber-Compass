@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { Sequence as SequenceData } from "./schemas";
-import { Stepper } from "./stepper";
+import { StepFrame } from "./stepper";
 
 const LANE = 150;
 const MARGIN = 75;
@@ -25,8 +25,27 @@ export function Sequence({ data }: { data: SequenceData }) {
   const height = TOP + data.messages.length * GAP + 24;
   const states = Object.entries(step.states ?? {});
 
+  const explanation = (
+    <div className="flex flex-col gap-3 rounded-control border border-rule bg-paper-2 p-4" aria-live="polite">
+      <p className="text-ink">
+        <span className="measured mr-2 text-accent">{step.label}</span>
+        {step.explanation}
+      </p>
+      {states.length ? (
+        <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+          {states.map(([actor, state]) => (
+            <div key={actor} className="flex gap-2">
+              <dt>{t("stateOf", { actor: nameOf.get(actor) ?? actor })}</dt>
+              <dd className="measured text-ink">{state}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+    </div>
+  );
+
   return (
-    <div className="flex flex-col gap-4">
+    <StepFrame current={current} total={data.messages.length} onChange={setCurrent} below={explanation}>
       {/* Focusable so a keyboard can scroll a five-actor sequence sideways on a phone (WCAG 2.1.1), like code blocks. */}
       <div tabIndex={0} className="overflow-x-auto rounded-control border border-rule bg-paper-3">
         <svg
@@ -108,25 +127,6 @@ export function Sequence({ data }: { data: SequenceData }) {
           })}
         </svg>
       </div>
-
-      <div className="flex flex-col gap-3 rounded-control border border-rule bg-paper-2 p-4" aria-live="polite">
-        <p className="text-ink">
-          <span className="measured mr-2 text-accent">{step.label}</span>
-          {step.explanation}
-        </p>
-        {states.length ? (
-          <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-            {states.map(([actor, state]) => (
-              <div key={actor} className="flex gap-2">
-                <dt>{t("stateOf", { actor: nameOf.get(actor) ?? actor })}</dt>
-                <dd className="measured text-ink">{state}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
-      </div>
-
-      <Stepper current={current} total={data.messages.length} onChange={setCurrent} />
-    </div>
+    </StepFrame>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { FilePlus, Search, SearchX } from "lucide-react";
+import { FilePlus, FileUp, Search, SearchX } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -11,6 +11,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Checkbox, controlClasses } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { useErrorMessage } from "@/features/auth/use-error-message";
+import { ImportDialog } from "@/features/content-packages/components/import-dialog";
 import { ApiError } from "@/lib/api/client";
 import { useAdminCourses, useCreateLesson, useLessons } from "../hooks";
 import { DEFAULT_LESSON_QUERY, lessonQueryToSearch, parseLessonQuery, slugify } from "../query-state";
@@ -30,6 +31,8 @@ export function LessonsView() {
   const searchId = useId();
   const [search, setSearch] = useState(query.q);
   const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const tPackages = useTranslations("content.packages");
 
   function update(patch: Partial<LessonQuery>) {
     const next = { ...query, ...patch, page: patch.page ?? 1 };
@@ -50,10 +53,17 @@ export function LessonsView() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <h1 className="text-[length:var(--text-2xl)]">{t("title")}</h1>
-        <Button onClick={() => setCreating(true)}>
-          <FilePlus aria-hidden />
-          {t("new")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={() => setCreating(true)}>
+            <FilePlus aria-hidden />
+            {t("new")}
+          </Button>
+          <Button variant="secondary" onClick={() => setImporting(true)}>
+            <FileUp aria-hidden />
+            {tPackages("importButton")}
+          </Button>
+        </div>
+        <ImportDialog open={importing} onClose={() => setImporting(false)} onApplied={() => void lessons.refetch()} />
       </div>
 
       <form

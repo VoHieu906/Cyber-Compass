@@ -812,7 +812,7 @@ function PublishDialog({
   );
 }
 
-function ConfirmDialog({
+export function ConfirmDialog({
   open,
   onClose,
   title,

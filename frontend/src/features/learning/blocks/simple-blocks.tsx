@@ -11,7 +11,7 @@ import type {
   Timeline as TimelineData,
   Tone,
 } from "./schemas";
-import { Stepper } from "./stepper";
+import { StepFrame } from "./stepper";
 
 /** Fill and border per tone, shared by bit fields and step-through parts. */
 export const toneClass: Record<Tone, string> = {
@@ -143,8 +143,8 @@ export function StepThrough({ data }: { data: StepThroughData }) {
   const previous = current > 0 ? new Map((data.steps[current - 1].state ?? []).map((s) => [s.label, s.value])) : null;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-4 rounded-control border border-rule bg-paper-3 p-5" aria-live="polite">
+    <StepFrame current={current} total={data.steps.length} onChange={setCurrent}>
+      <div className="flex flex-col gap-4 rounded-control border border-rule bg-paper-3 p-5 @max-xl:px-10" aria-live="polite">
         <h3 className="text-[length:var(--text-lg)]">{step.title}</h3>
         {step.parts?.length ? (
           <ol className="flex flex-wrap gap-1" aria-label={t("parts")}>
@@ -176,7 +176,6 @@ export function StepThrough({ data }: { data: StepThroughData }) {
           </dl>
         ) : null}
       </div>
-      <Stepper current={current} total={data.steps.length} onChange={setCurrent} />
-    </div>
+    </StepFrame>
   );
 }

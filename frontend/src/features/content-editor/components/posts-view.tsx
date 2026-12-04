@@ -1,6 +1,6 @@
 "use client";
 
-import { FilePlus, Search, SearchX } from "lucide-react";
+import { FilePlus, FileUp, Search, SearchX, Trash2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,10 +11,12 @@ import { Dialog } from "@/components/ui/dialog";
 import { controlClasses } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { useErrorMessage } from "@/features/auth/use-error-message";
+import { ImportDialog } from "@/features/content-packages/components/import-dialog";
 import { ApiError } from "@/lib/api/client";
-import { useCreatePost, usePosts } from "../hooks";
+import { useCreatePost, useDocActions, usePosts } from "../hooks";
 import { slugify } from "../query-state";
-import type { PostQuery } from "../types";
+import type { AdminPostListItem, PostQuery } from "../types";
+import { ConfirmDialog } from "./document-editor";
 import { LessonStatusBadge, UnpublishedChip } from "./labels";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -28,6 +30,10 @@ export function PostsView() {
   const [query, setQuery] = useState<PostQuery>({ q: "", status: "", page: 1 });
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const tPackages = useTranslations("content.packages");
+  const tCommon = useTranslations("common");
+  const [result, setResult] = useState<DeleteResult | null>(null);
   const posts = usePosts(query);
 
   useEffect(() => {
@@ -44,10 +50,17 @@ export function PostsView() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <h1 className="text-[length:var(--text-2xl)]">{t("title")}</h1>
-        <Button onClick={() => setCreating(true)}>
-          <FilePlus aria-hidden />
-          {t("new")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={() => setCreating(true)}>
+            <FilePlus aria-hidden />
+            {t("new")}
+          </Button>
+          <Button variant="secondary" onClick={() => setImporting(true)}>
+            <FileUp aria-hidden />
+            {tPackages("importButton")}
+          </Button>
+        </div>
+        <ImportDialog open={importing} onClose={() => setImporting(false)} onApplied={() => void posts.refetch()} />
       </div>
 
       <form role="search" onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-4 sm:flex-row sm:items-end">
@@ -85,6 +98,15 @@ export function PostsView() {
           </select>
         </label>
       </form>
+
+      {result ? (
+        <div className="flex flex-wrap items-start gap-2">
+          <Alert tone={result.tone}>{result.text}</Alert>
+          <Button variant="ghost" size="sm" onClick={() => setResult(null)}>
+            {tCommon("close")}
+          </Button>
+        </div>
+      ) : null}
 
       <p className="min-h-6 text-sm text-ink" aria-live="polite">
         {page ? t("results", { count: page.meta.total }) : null}
@@ -158,6 +180,7 @@ export function PostsView() {
                       </span>
                     ) : null}
                     <span className="block">{p.last_edited_by ?? t("seeded")}</span>
+                    {canDeletePost(p) ? <PostDeleteAction post={p} onResult={setResult} /> : null}
                   </td>
                 </tr>
               ))}
@@ -185,6 +208,60 @@ export function PostsView() {
 
       <NewPostDialog open={creating} onClose={() => setCreating(false)} />
     </div>
+  );
+}
+
+type DeleteResult = { tone: "success" | "error"; text: string };
+
+/**
+ * Only a post that was never published can be deleted; the rest are archived instead.
+ * Mirrors `can_delete` in backend/internal/content/authoring/posts.go (`!row.PublishedAt.Valid`):
+ * keep the two in step. The server still answers 409 if they ever drift.
+ */
+export const canDeletePost = (post: Pick<AdminPostListItem, "published_at">) => post.published_at === null;
+
+/** Delete button for one list row, with the editor's confirmation (same dialog, same words). */
+function PostDeleteAction({ post, onResult }: { post: AdminPostListItem; onResult: (r: DeleteResult) => void }) {
+  const t = useTranslations("blog.editor");
+  const tAdmin = useTranslations("blog.admin");
+  const errorMessage = useErrorMessage();
+  const { remove } = useDocActions("post", post.id);
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <Button
+        variant="danger"
+        size="sm"
+        className="relative z-10 mt-2"
+        onClick={() => setOpen(true)}
+        aria-label={`${t("delete")}: ${post.title}`}
+      >
+        <Trash2 aria-hidden />
+        {t("delete")}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title={t("deleteTitle")}
+        body={t("deleteBody")}
+        action={t("delete")}
+        danger
+        pending={remove.isPending}
+        onConfirm={() =>
+          remove.mutate(undefined, {
+            onSuccess: () => {
+              setOpen(false);
+              onResult({ tone: "success", text: tAdmin("deleted", { title: post.title }) });
+            },
+            onError: (e) => {
+              setOpen(false);
+              onResult({ tone: "error", text: errorMessage(e) });
+            },
+          })
+        }
+      />
+    </>
   );
 }
 

@@ -362,6 +362,7 @@
     "diagramUnavailable": "This diagram isn't available.",
     "diagrams": {
       "step": "Step {current} of {total}",
+      "steps": "Step controls",
       "previousStep": "Previous step",
       "nextStep": "Next step",
       "restart": "Start over",
@@ -1200,6 +1201,7 @@
       "import": "Import",
       "export": "Export",
       "importLessons": "Import lessons",
+      "importButton": "Import package",
       "exportCourse": "Export course package",
       "close": "Close",
       "importTitle": "Import a content package",
@@ -1650,6 +1652,7 @@
     "admin": {
       "title": "Blog posts",
       "new": "New post",
+      "deleted": "Deleted “{title}”.",
       "search": "Search posts",
       "searchPlaceholder": "Search by title or address",
       "status": "Status",
