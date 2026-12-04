@@ -187,6 +187,14 @@ func (m *mediaPlan) store(ctx context.Context, q *store.Queries, disk storage.Di
 					return written, err
 				}
 			}
+			// A row whose file is gone is repaired from the package's image.
+			if present, err := disk.Exists(ctx, row.Path); err != nil {
+				return written, err
+			} else if !present {
+				if err := disk.Put(ctx, row.Path, img.webp.Bytes, "image/webp"); err != nil {
+					return written, err
+				}
+			}
 			continue
 		}
 		name := "lesson-media/" + id + ".webp"

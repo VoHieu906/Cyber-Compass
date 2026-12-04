@@ -40,6 +40,9 @@ func (a *App) ImportContent(ctx context.Context, fsys fs.FS, force bool, w io.Wr
 	}
 	fmt.Fprintf(w, "Content: %d domains, %d courses (%d lessons written), %d topics, %d careers, %d posts (%d written).\n",
 		report.Domains, report.Courses, report.LessonsWritten, report.Topics, report.Careers, report.Posts, report.PostsWritten)
+	if report.MediaRestored > 0 {
+		fmt.Fprintf(w, "Images restored (the row existed but its file was missing): %d.\n", report.MediaRestored)
+	}
 	if len(report.Skipped) > 0 {
 		fmt.Fprintln(w, "Skipped (edited in the admin; use content:import --force to overwrite): "+strings.Join(report.Skipped, ", "))
 	}

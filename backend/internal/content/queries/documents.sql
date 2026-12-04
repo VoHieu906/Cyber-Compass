@@ -143,7 +143,10 @@ DELETE FROM post_sections WHERE post_id = ? AND uuid = ?;
 SELECT s.uuid, p.slug FROM post_sections s JOIN posts p ON p.id = s.post_id WHERE s.uuid IN (sqlc.slice('uuids'));
 
 -- name: MediaByUUIDs :many
-SELECT uuid, alt, source FROM lesson_media WHERE uuid IN (sqlc.slice('uuids'));
+SELECT uuid, path, alt, source, width, height, size_bytes FROM lesson_media WHERE uuid IN (sqlc.slice('uuids'));
+
+-- name: AllMediaPaths :many
+SELECT uuid, path FROM lesson_media ORDER BY id;
 
 -- name: InsertMedia :exec
 INSERT INTO lesson_media (uuid, path, source, alt, width, height, size_bytes, uploaded_by, created_at, updated_at)

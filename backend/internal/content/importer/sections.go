@@ -37,6 +37,8 @@ type fileMedia struct {
 	fsys    fs.FS
 	pending map[string]pendingMedia
 	order   []string
+	// restored counts the images written again because their file was missing.
+	restored int
 }
 
 // resolve checks a `{file, alt}` reference and returns its media UUID, or adds an issue at path.
@@ -99,6 +101,25 @@ func (m *fileMedia) store(ctx context.Context, q *store.Queries, disk storage.Di
 				if err := q.UpdateMediaAlt(ctx, store.UpdateMediaAltParams{Alt: img.alt, Uuid: id}); err != nil {
 					return err
 				}
+			}
+			// A row whose file is gone (a wiped or replaced disk) is repaired from the content file.
+			// The id derives from the path and the bytes, so the source is the one the row was made from.
+			present, err := disk.Exists(ctx, row.Path)
+			if err != nil {
+				return err
+			}
+			if !present {
+				webp, err := imaging.ToWebP(img.data, MaxMediaWidth, WebPQuality)
+				if err != nil {
+					return fmt.Errorf("%s: %w", img.path, err)
+				}
+				if uint32(len(webp.Bytes)) != row.SizeBytes || uint16(webp.Width) != row.Width || uint16(webp.Height) != row.Height { //nolint:gosec // bounded by MaxMediaWidth
+					return fmt.Errorf("%s: the image no longer converts to what %s recorded", img.path, row.Path)
+				}
+				if err := disk.Put(ctx, row.Path, webp.Bytes, "image/webp"); err != nil {
+					return err
+				}
+				m.restored++
 			}
 			continue
 		}

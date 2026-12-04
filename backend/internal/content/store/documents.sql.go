@@ -90,6 +90,38 @@ func (q *Queries) AllCourseGraphs(ctx context.Context) ([]AllCourseGraphsRow, er
 	return items, nil
 }
 
+const allMediaPaths = `-- name: AllMediaPaths :many
+SELECT uuid, path FROM lesson_media ORDER BY id
+`
+
+type AllMediaPathsRow struct {
+	Uuid string
+	Path string
+}
+
+func (q *Queries) AllMediaPaths(ctx context.Context) ([]AllMediaPathsRow, error) {
+	rows, err := q.db.QueryContext(ctx, allMediaPaths)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AllMediaPathsRow
+	for rows.Next() {
+		var i AllMediaPathsRow
+		if err := rows.Scan(&i.Uuid, &i.Path); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const architecturesOfCourse = `-- name: ArchitecturesOfCourse :many
 SELECT l.slug, a.architecture FROM lesson_architectures a
 JOIN lessons l ON l.id = a.lesson_id JOIN course_chapters ch ON ch.id = l.course_chapter_id
@@ -550,13 +582,17 @@ func (q *Queries) MaxLessonPosition(ctx context.Context, courseChapterID uint64)
 }
 
 const mediaByUUIDs = `-- name: MediaByUUIDs :many
-SELECT uuid, alt, source FROM lesson_media WHERE uuid IN (/*SLICE:uuids*/?)
+SELECT uuid, path, alt, source, width, height, size_bytes FROM lesson_media WHERE uuid IN (/*SLICE:uuids*/?)
 `
 
 type MediaByUUIDsRow struct {
-	Uuid   string
-	Alt    string
-	Source sql.NullString
+	Uuid      string
+	Path      string
+	Alt       string
+	Source    sql.NullString
+	Width     uint16
+	Height    uint16
+	SizeBytes uint32
 }
 
 func (q *Queries) MediaByUUIDs(ctx context.Context, uuids []string) ([]MediaByUUIDsRow, error) {
@@ -578,7 +614,15 @@ func (q *Queries) MediaByUUIDs(ctx context.Context, uuids []string) ([]MediaByUU
 	var items []MediaByUUIDsRow
 	for rows.Next() {
 		var i MediaByUUIDsRow
-		if err := rows.Scan(&i.Uuid, &i.Alt, &i.Source); err != nil {
+		if err := rows.Scan(
+			&i.Uuid,
+			&i.Path,
+			&i.Alt,
+			&i.Source,
+			&i.Width,
+			&i.Height,
+			&i.SizeBytes,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

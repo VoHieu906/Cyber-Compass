@@ -10,6 +10,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"sort"
 	"strings"
 )
 
@@ -19,6 +20,10 @@ type Disk interface {
 	Delete(ctx context.Context, name string) error
 	// Get reads a file back (a package export bundles the images it names); ErrNotFound when there is none.
 	Get(ctx context.Context, name string) ([]byte, error)
+	// Exists says whether a file is stored under name.
+	Exists(ctx context.Context, name string) (bool, error)
+	// List returns the names of the files under prefix (a folder name such as "lesson-media"), recursively.
+	List(ctx context.Context, prefix string) ([]string, error)
 	// URL is where browsers load the file from.
 	URL(name string) string
 }
@@ -70,6 +75,44 @@ func (l Local) Get(_ context.Context, name string) ([]byte, error) {
 		return nil, ErrNotFound
 	}
 	return b, err
+}
+
+func (l Local) Exists(_ context.Context, name string) (bool, error) {
+	full, err := l.full(name)
+	if err != nil {
+		return false, err
+	}
+	info, err := os.Stat(full)
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	}
+	return err == nil && !info.IsDir(), err
+}
+
+func (l Local) List(_ context.Context, prefix string) ([]string, error) {
+	root, err := l.full(prefix)
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	err = filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+		if err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				return nil
+			}
+			return err
+		}
+		if !d.IsDir() {
+			rel, err := filepath.Rel(l.Root, p)
+			if err != nil {
+				return err
+			}
+			names = append(names, filepath.ToSlash(rel))
+		}
+		return nil
+	})
+	sort.Strings(names)
+	return names, err
 }
 
 func (l Local) URL(name string) string {

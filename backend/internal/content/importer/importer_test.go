@@ -1,10 +1,15 @@
 package importer
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"errors"
 	"fmt"
+	"image"
+	"image/color"
+	"image/png"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -420,5 +425,76 @@ func TestAForcedImportInvalidatesTheAdminsOpenWorkingCopy(t *testing.T) {
 	}
 	if got := scalar[int](t, db, postLock); got != 8 {
 		t.Fatalf("post draft lock_version %d, want 8", got)
+	}
+}
+
+// withImage adds a media block naming an image file to the first lesson of a tree.
+func withImage(fsys fstest.MapFS, prefix, file string) {
+	name := "courses/" + prefix + ".yaml"
+	course := string(fsys[name].Data)
+	course = strings.Replace(course, "        sections:\n", "        sections:\n          - type: media\n            heading: A picture\n            payload:\n              media: {file: "+file+", alt: A picture}\n", 1)
+	fsys[name] = &fstest.MapFile{Data: []byte(course)}
+	img := image.NewRGBA(image.Rect(0, 0, 40, 30))
+	for x := range 40 {
+		img.Set(x, x%30, color.RGBA{R: uint8(x * 6), A: 255}) //nolint:gosec // small
+	}
+	var buf bytes.Buffer
+	_ = png.Encode(&buf, img)
+	fsys[file] = &fstest.MapFile{Data: buf.Bytes()}
+}
+
+func TestAMissingMediaFileIsRestoredWithTheSameRowAndBytes(t *testing.T) {
+	im, db := importer(t)
+	disk := im.disk
+	ctx := context.Background()
+	fsys := tree("pic", [][2]string{{"pic-a", "Intro"}})
+	withImage(fsys, "pic", "media/pic.png")
+	if _, err := im.Import(ctx, fsys, false); err != nil {
+		t.Fatal(err)
+	}
+	id := scalar[uint64](t, db, `SELECT id FROM lesson_media WHERE source = 'media/pic.png'`)
+	path := scalar[string](t, db, `SELECT path FROM lesson_media WHERE id = ?`, id)
+	before, err := disk.Get(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	check, err := CheckMedia(ctx, db, disk)
+	if err != nil || len(check.Missing) != 0 {
+		t.Fatalf("nothing is missing yet: %+v %v", check, err)
+	}
+	if err := disk.Delete(ctx, path); err != nil {
+		t.Fatal(err)
+	}
+	if err := disk.Put(ctx, "lesson-media/stray.webp", []byte("x"), ""); err != nil {
+		t.Fatal(err)
+	}
+	check, err = CheckMedia(ctx, db, disk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(check.Missing) != 1 || !strings.HasSuffix(check.Missing[0], path) || len(check.Orphans) != 1 || check.Orphans[0] != "lesson-media/stray.webp" {
+		t.Fatalf("the check reports the missing file and the orphan: %+v", check)
+	}
+	if ok, _ := disk.Exists(ctx, "lesson-media/stray.webp"); !ok {
+		t.Fatal("the check deletes nothing")
+	}
+
+	report, err := im.Import(ctx, fsys, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.MediaRestored != 1 {
+		t.Fatalf("restored %d", report.MediaRestored)
+	}
+	after, err := disk.Get(ctx, path)
+	if err != nil || sha256.Sum256(after) != sha256.Sum256(before) {
+		t.Fatalf("the file is back with the same bytes: %v", err)
+	}
+	if got := scalar[uint64](t, db, `SELECT id FROM lesson_media WHERE source = 'media/pic.png'`); got != id {
+		t.Fatalf("row id %d, was %d", got, id)
+	}
+	if report, err = im.Import(ctx, fsys, false); err != nil || report.MediaRestored != 0 {
+		t.Fatalf("a second import restores nothing: %+v %v", report, err)
 	}
 }

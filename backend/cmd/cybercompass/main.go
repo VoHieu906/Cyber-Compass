@@ -54,6 +54,7 @@ var commands = map[string]command{
 	"content:import-labs":          {"Import only the lab files (labs/*.yaml)", importLabs},
 	"content:check-labs":           {"Replay every lab's reference solutions and decoys through the engines", checkLabs},
 	"content:check-graphs":         {"Validate every course map and lesson architecture", checkGraphs},
+	"content:check-media":          {"List media rows whose file is missing and files with no row (changes nothing)", checkMedia},
 	"db:seed":                      {"Seed the database: the content files and the demo accounts", seed},
 	"cybercompass:make-admin":      {"Promote an existing account to admin (also lifts a suspension)", makeAdmin},
 	"cybercompass:e2e-users":       {"Create or --purge throwaway accounts for end-to-end tests (local and testing only)", e2eUsers},
@@ -580,6 +581,36 @@ func checkGraphs(ctx context.Context, args []string) error {
 	fmt.Printf("Course maps: %d error(s), %d warning(s).\n", len(check.Errors), len(check.Warnings))
 	if len(check.Errors) > 0 && !*warnOnly {
 		return errors.New("course maps have errors")
+	}
+	return nil
+}
+
+func checkMedia(ctx context.Context, args []string) error {
+	if err := flag.NewFlagSet("content:check-media", flag.ExitOnError).Parse(args); err != nil {
+		return err
+	}
+	a, done, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	content, err := a.Content(ctx)
+	if err != nil {
+		return err
+	}
+	check, err := content.CheckMedia(ctx)
+	if err != nil {
+		return err
+	}
+	for _, m := range check.Missing {
+		fmt.Println("  missing " + m)
+	}
+	for _, o := range check.Orphans {
+		fmt.Println("  orphan  " + o)
+	}
+	fmt.Printf("Media: %d row(s), %d file(s), %d missing, %d orphan.\n", check.Rows, check.Files, len(check.Missing), len(check.Orphans))
+	if len(check.Missing) > 0 {
+		return errors.New("media rows have no file (content:import restores the ones that come from content files)")
 	}
 	return nil
 }

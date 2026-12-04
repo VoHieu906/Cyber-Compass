@@ -66,6 +66,34 @@ func (f *fakeS3) DeleteObject(_ context.Context, in *s3.DeleteObjectInput, _ ...
 	return &s3.DeleteObjectOutput{}, nil
 }
 
+func (f *fakeS3) HeadObject(context.Context, *s3.HeadObjectInput, ...func(*s3.Options)) (*s3.HeadObjectOutput, error) {
+	return &s3.HeadObjectOutput{}, nil
+}
+
+func (f *fakeS3) ListObjectsV2(context.Context, *s3.ListObjectsV2Input, ...func(*s3.Options)) (*s3.ListObjectsV2Output, error) {
+	return &s3.ListObjectsV2Output{}, nil
+}
+
+func TestLocalExistsAndList(t *testing.T) {
+	l := Local{Root: t.TempDir()}
+	ctx := context.Background()
+	if ok, err := l.Exists(ctx, "m/a.webp"); ok || err != nil {
+		t.Fatalf("missing file: %v %v", ok, err)
+	}
+	_ = l.Put(ctx, "m/a.webp", []byte("1"), "")
+	_ = l.Put(ctx, "m/sub/b.webp", []byte("2"), "")
+	if ok, _ := l.Exists(ctx, "m/a.webp"); !ok {
+		t.Error("stored file exists")
+	}
+	got, err := l.List(ctx, "m")
+	if err != nil || len(got) != 2 || got[0] != "m/a.webp" || got[1] != "m/sub/b.webp" {
+		t.Fatalf("%v %v", got, err)
+	}
+	if got, err := l.List(ctx, "nothing"); err != nil || len(got) != 0 {
+		t.Fatalf("%v %v", got, err)
+	}
+}
+
 func TestS3SendsNoACLAndCachesForGood(t *testing.T) {
 	f := &fakeS3{}
 	d := &S3{client: f, bucket: "uploads", baseURL: "https://cdn.example.test/"}

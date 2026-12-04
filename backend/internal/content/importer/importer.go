@@ -33,6 +33,7 @@ type Report struct {
 	Archived                 []string // lessons and posts that left the files
 	GraphsSkipped            []string // course maps saved in the admin
 	Warnings                 []string // course map issues (nothing refused)
+	MediaRestored            int      // images written again because their file was missing from the disk
 }
 
 // Import reads every curriculum file from fsys, validates all of it and writes it in one
@@ -85,6 +86,7 @@ func (im *Importer) Import(ctx context.Context, fsys fs.FS, force bool) (*Report
 	if err := writePosts(ctx, q, posts, force, report); err != nil {
 		return nil, err
 	}
+	report.MediaRestored = media.restored
 	return report, tx.Commit()
 }
 

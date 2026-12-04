@@ -21,6 +21,8 @@ type s3API interface {
 	GetObject(ctx context.Context, in *s3.GetObjectInput, opts ...func(*s3.Options)) (*s3.GetObjectOutput, error)
 	PutObject(ctx context.Context, in *s3.PutObjectInput, opts ...func(*s3.Options)) (*s3.PutObjectOutput, error)
 	DeleteObject(ctx context.Context, in *s3.DeleteObjectInput, opts ...func(*s3.Options)) (*s3.DeleteObjectOutput, error)
+	HeadObject(ctx context.Context, in *s3.HeadObjectInput, opts ...func(*s3.Options)) (*s3.HeadObjectOutput, error)
+	ListObjectsV2(ctx context.Context, in *s3.ListObjectsV2Input, opts ...func(*s3.Options)) (*s3.ListObjectsV2Output, error)
 }
 
 // CacheControl is sent with every upload: names are random or content-addressed and never reused,
@@ -117,6 +119,42 @@ func (s *S3) Get(ctx context.Context, name string) ([]byte, error) {
 	}
 	defer func() { _ = out.Body.Close() }()
 	return io.ReadAll(out.Body)
+}
+
+// Exists implements Disk.
+func (s *S3) Exists(ctx context.Context, name string) (bool, error) {
+	k, err := key(name)
+	if err != nil {
+		return false, err
+	}
+	_, err = s.client.HeadObject(ctx, &s3.HeadObjectInput{Bucket: aws.String(s.bucket), Key: aws.String(k)})
+	if notFound(err) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+// List implements Disk.
+func (s *S3) List(ctx context.Context, prefix string) ([]string, error) {
+	k, err := key(prefix)
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	in := &s3.ListObjectsV2Input{Bucket: aws.String(s.bucket), Prefix: aws.String(k + "/")}
+	for {
+		out, err := s.client.ListObjectsV2(ctx, in)
+		if err != nil {
+			return nil, err
+		}
+		for _, o := range out.Contents {
+			names = append(names, aws.ToString(o.Key))
+		}
+		if !aws.ToBool(out.IsTruncated) {
+			return names, nil
+		}
+		in.ContinuationToken = out.NextContinuationToken
+	}
 }
 
 // URL implements Disk.

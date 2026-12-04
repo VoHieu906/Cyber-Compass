@@ -53,6 +53,12 @@ type GraphCheck struct {
 	Warnings []string
 }
 
+// CheckMedia lists media rows whose file is missing from the uploads disk and files with no row.
+// It changes nothing.
+func (s *Service) CheckMedia(ctx context.Context) (*importer.MediaCheck, error) {
+	return importer.CheckMedia(ctx, s.db, s.disk)
+}
+
 // CheckGraphs validates every stored lesson architecture and course map and lists the map issues
 // of each course as warnings. (Rewriting stored maps at a newer format version returns with the first format change:
 // version 1 is the only one.)
