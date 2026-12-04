@@ -85,6 +85,8 @@ Where the project stands and what the next phase needs to know. This page only p
 - **Lesson time** counts only when a learner reaches the end of a lesson; reading part of one records nothing (Phase 6 known gap).
 - **Notifications created in the same second** can list in either order (timestamps are per second).
 - **Lab content is English** like lessons (O2); engine messages (shell errors, refusals) are English too, while the UI around them is bilingual.
+- **Step arrows** (`StepFrame`, sequence and step-through blocks) are always sticky at mid-screen. Follow-up: for a visual shorter than the viewport, centre them normally and use sticky only when the visual is taller than the viewport (today a short visual in the upper half of the screen can pin its arrows toward its bottom edge). Not yet checked with the Vietnamese UI or the ARP poisoning sequence in the admin preview.
+- **Lessons list has no Delete** (the posts list has): a lesson's `can_delete` also depends on progress, topics, exercises and labs, so it is not derivable from the list. Follow-up: add `can_delete` to the lessons list endpoint (`openapi.yaml`, Go, `go generate ./...`, `npm run api:types`), then reuse `PostDeleteAction`'s pattern.
 - **Old browser checks** (scratchpad `*-check.mjs`, Phases 3.5 to 6) are replaced by the Playwright suite. Four `e2e-*@example.com` accounts from 2026-11-19 remain in the dev database; they are outside the purge pattern on purpose.
 
 ## Local environment

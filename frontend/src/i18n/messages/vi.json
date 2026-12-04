@@ -362,6 +362,7 @@
     "diagramUnavailable": "Sơ đồ này không khả dụng.",
     "diagrams": {
       "step": "Bước {current} / {total}",
+      "steps": "Điều khiển các bước",
       "previousStep": "Bước trước",
       "nextStep": "Bước tiếp",
       "restart": "Bắt đầu lại",
@@ -1200,6 +1201,7 @@
       "import": "Nhập",
       "export": "Xuất",
       "importLessons": "Nhập bài học",
+      "importButton": "Nhập gói nội dung",
       "exportCourse": "Xuất gói khóa học",
       "close": "Đóng",
       "importTitle": "Nhập gói nội dung",
@@ -1650,6 +1652,7 @@
     "admin": {
       "title": "Bài viết blog",
       "new": "Bài viết mới",
+      "deleted": "Đã xóa “{title}”.",
       "search": "Tìm bài viết",
       "searchPlaceholder": "Tìm theo tiêu đề hoặc địa chỉ",
       "status": "Trạng thái",

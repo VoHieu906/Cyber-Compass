@@ -84,7 +84,8 @@ export function DocumentPreview({
   return (
     <div className="flex flex-col gap-6">
       {dirty ? <Alert tone="info">{t("content.editor.previewStale")}</Alert> : null}
-      <div className="panel overflow-hidden">
+      {/* clip, not hidden: it rounds the corners the same but is no scroll container, so sticky step arrows work inside. */}
+      <div className="panel overflow-clip">
         <p className="border-b border-rule bg-paper-3 px-5 py-2 text-xs text-muted">{frameLabel}</p>
         <article className="mx-auto flex max-w-[44rem] min-w-0 flex-col gap-10 px-5 py-8 text-[1.0625rem] leading-[1.7] text-ink-2 sm:px-8">
           <header className="flex flex-col gap-4">
