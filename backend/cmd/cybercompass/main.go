@@ -1,6 +1,5 @@
 // Command cybercompass is the whole backend in one binary: the API server, the migrations and the
-// maintenance commands. Later phases add worker, scheduler and the content:* and cybercompass:*
-// commands (go-migration-plan section F).
+// maintenance commands (worker, scheduler and the content:* and cybercompass:* commands).
 package main
 
 import (

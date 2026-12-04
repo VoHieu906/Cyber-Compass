@@ -36,7 +36,7 @@ func allTypes() []*Type {
 	}
 }
 
-// --- normalizers (each mirrors the Laravel block class) ---
+// --- normalizers (one per block type: the trimming and defaults applied before validation) ---
 
 func normalizeProse(p map[string]any) map[string]any {
 	if s, ok := p["text"].(string); ok {

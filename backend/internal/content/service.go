@@ -54,8 +54,8 @@ type GraphCheck struct {
 }
 
 // CheckGraphs validates every stored lesson architecture and course map and lists the map issues
-// of each course as warnings. (Rewriting stored maps at a newer format version, Laravel's
-// --upgrade, returns with the first format change: version 1 is the only one.)
+// of each course as warnings. (Rewriting stored maps at a newer format version returns with the first format change:
+// version 1 is the only one.)
 func (s *Service) CheckGraphs(ctx context.Context) (*GraphCheck, error) {
 	q := store.New(s.db)
 	out := &GraphCheck{}

@@ -1,6 +1,6 @@
 // Package importer loads the curriculum from the YAML content files (D87): domains and skills,
 // courses with chapters, lessons, sections, architectures and maps, topics, careers and blog
-// posts. The rules are the Laravel ContentImporter's and ContentSeeder's (D19): everything is
+// posts. The rules are D19: everything is
 // validated before anything is written, sections are upserted by stable UUIDs, lessons and posts
 // edited in the admin are skipped unless forced, and what leaves the files is archived, never
 // deleted. Exercises, the assessment bank and labs are loaded by their own modules.
@@ -178,7 +178,7 @@ func read(fsys fs.FS, schemas *jsonschema.Set) (*content, error) {
 	return c, nil
 }
 
-// yamlNames lists dir/*.yaml in name order (the order PHP's glob gave).
+// yamlNames lists dir/*.yaml in name order (sorted by name).
 func yamlNames(fsys fs.FS, dir string) ([]string, error) {
 	names, err := fs.Glob(fsys, path.Join(dir, "*.yaml"))
 	if err != nil {
@@ -194,7 +194,7 @@ func yamlNames(fsys fs.FS, dir string) ([]string, error) {
 func (c *content) checkReferences() yamlx.Problems {
 	var dp, tp, cp []problemAt
 	var problems yamlx.Problems
-	// The PHP files keyed these by slug, so a slug could not repeat; the lists must say so.
+	// A slug must not repeat within its list, so the lists must say so.
 	seen := map[string]bool{}
 	for i, d := range c.domains.Domains {
 		dp = dupe(dp, seen, "domain "+d.Slug, fmt.Sprintf("domains.%d.slug", i))

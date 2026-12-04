@@ -52,14 +52,14 @@ type KeyInput struct {
 func SectionKeys(sections []KeyInput) []string {
 	keys := make([]string, len(sections))
 	seen := map[string]bool{}
-	// PHP's `?:` treats "" and "0" as empty.
-	phpEmpty := func(s string) bool { return s == "" || s == "0" }
+	// A key or heading of "" or "0" counts as not given (ARCHITECTURE §6.11).
+	notGiven := func(s string) bool { return s == "" || s == "0" }
 	for i, s := range sections {
 		var key string
 		switch {
-		case !phpEmpty(s.Key):
+		case !notGiven(s.Key):
 			key = s.Key
-		case s.Heading != nil && !phpEmpty(*s.Heading):
+		case s.Heading != nil && !notGiven(*s.Heading):
 			key = Slug(*s.Heading)
 		}
 		// Guard (owner decision, Phase 1 review): a heading with no usable characters ("!!!", or a
@@ -83,10 +83,10 @@ var (
 	separators  = regexp.MustCompile(`[-\s]+`)
 )
 
-// Slug is Laravel's Str::slug($title) with its defaults: transliterate to ASCII, "_" becomes "-",
-// "@" becomes "at", lowercase, drop everything but letters, digits, spaces and "-", then collapse
-// runs of spaces and "-" into one "-" and trim it from the ends. Section UUIDs derive from it, so
-// it must keep giving the same keys (the content import oracle compares every section UUID).
+// Slug turns a title into a section key: transliterate to ASCII, "_" becomes "-", "@" becomes
+// "at", lowercase, drop everything but letters, digits, spaces and "-", then collapse runs of
+// spaces and "-" into one "-" and trim it from the ends (ARCHITECTURE §6.11). Section UUIDs derive
+// from it, so it must keep giving the same keys: the golden import test compares every section UUID.
 func Slug(title string) string {
 	s := ascii(title)
 	s = underscores.ReplaceAllString(s, "-")
@@ -96,7 +96,7 @@ func Slug(title string) string {
 	return strings.Trim(s, "-")
 }
 
-// The transliterations that NFKD decomposition does not give (voku/portable-ascii, language en).
+// The transliterations that NFKD decomposition does not give (English text).
 var special = map[rune]string{
 	'‘': "'", '’': "'", '‚': "'", '‛': "'", '′': "'",
 	'“': `"`, '”': `"`, '„': `"`, '″': `"`,
@@ -107,10 +107,10 @@ var special = map[rune]string{
 }
 
 // ascii transliterates to ASCII and drops what has no ASCII form.
-// shortcut: Latin scripts only (NFKD plus the table above); voku/portable-ascii also
-// transliterates Cyrillic, Greek and others ("Привет" is "privet" there, "" here). Every heading
-// so far is Latin and the import oracle checks every section UUID; port the needed voku table
-// before content in another script gets headings.
+// shortcut: Latin scripts only (NFKD plus the table above): "Привет" slugs to "" here, and the
+// section then gets its positional key. Every heading so far is Latin and the golden import test
+// checks every section UUID; add the needed table before content in another script gets headings,
+// knowing that it changes the keys (and so the section UUIDs) of any heading in that script.
 func ascii(s string) string {
 	var b strings.Builder
 	for _, r := range norm.NFKD.String(s) {

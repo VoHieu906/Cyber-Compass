@@ -18,6 +18,8 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	ctext "cybercompass/internal/platform/texts"
 )
 
 const (
@@ -28,9 +30,6 @@ const (
 
 // Types lists the question types.
 var Types = []string{"single_choice", "multi_choice", "true_false", "fill_blank", "matching", "ordering", "scenario"}
-
-// phpTrim is PHP's trim(): content keeps the Laravel importer's rules.
-func phpTrim(s string) string { return strings.Trim(s, " \t\n\r\x00\x0b") }
 
 // Validate lists the problems with one file entry; empty when it is valid.
 func Validate(q map[string]any) []string {
@@ -51,7 +50,7 @@ func Validate(q map[string]any) []string {
 		if n, ok := asInt(q["answer"]); !ok || n < 0 || n >= len(options) {
 			add("answer must be the index of one of the options")
 		}
-		if s, ok := q["scenario"].(string); typ == "scenario" && (!ok || phpTrim(s) == "") {
+		if s, ok := q["scenario"].(string); typ == "scenario" && (!ok || ctext.Blank(s)) {
 			add("scenario is required")
 		}
 	case "multi_choice":
@@ -87,7 +86,7 @@ func Validate(q map[string]any) []string {
 			valid = valid && isList && len(accepted) > 0
 			for _, t := range accepted {
 				s, isStr := t.(string)
-				valid = valid && isStr && phpTrim(s) != "" && utf8.RuneCountInString(s) <= MaxBlankResponse
+				valid = valid && isStr && !ctext.Blank(s) && utf8.RuneCountInString(s) <= MaxBlankResponse
 			}
 		}
 		if !valid {
@@ -132,7 +131,7 @@ func texts(v any, minN, maxN int, name string) string {
 	distinct := true
 	for _, t := range list {
 		s, isStr := t.(string)
-		if !isStr || phpTrim(s) == "" || utf8.RuneCountInString(s) > MaxText {
+		if !isStr || ctext.Blank(s) || utf8.RuneCountInString(s) > MaxText {
 			valid = false
 			continue
 		}

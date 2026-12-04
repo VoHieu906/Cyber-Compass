@@ -18,7 +18,7 @@
 #   open http://localhost:3100 (API http://localhost:8100, mail http://localhost:8125)
 #   docker compose -f docker-compose.prod.yml down -v      removes it, data included
 #
-# The API image is the Go binary on distroless (go-migration-plan D89). On AWS the release task runs
+# The API image is the Go binary on distroless. On AWS the release task runs
 # `cybercompass cybercompass:release` (preflight, migrate, content import, course map and lab checks); here the
 # plain HTTP address makes the preflight refuse, so migrate and content:import are run by hand.
 

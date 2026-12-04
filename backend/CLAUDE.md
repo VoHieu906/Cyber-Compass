@@ -1,6 +1,6 @@
 # CyberCompass API (Go 1.27)
 
-The backend was migrated from Laravel to Go (F8, finished in Phase 12). The plan, its decisions and the phase list are in [../docs/migration/go-migration-plan.md](../docs/migration/go-migration-plan.md); the Laravel reference is the `main-php` branch (worktree `../Cyber-Compass-php`), which is never changed.
+The backend is one Go binary. Its decisions are D82 to D89 in [../docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md); [../docs/HISTORY.md](../docs/HISTORY.md) is a short note on how it got here.
 
 Go, MySQL and every tool run **only in Docker**; nothing is installed on the host.
 
@@ -28,7 +28,7 @@ api/                     common.yaml (shared components), openapi.json (the bund
 internal/app/            composition root: wiring, router, adapters between modules; archtest/
 internal/platform/       infrastructure (config, db, httpx, apispec, logging, …); never imports a module
 internal/shared/         data-only packages every module may import (event payloads, from Phase 4)
-internal/<module>/       one package per Laravel module: system, auth, profile, catalog, …
+internal/<module>/       one package per module: system, auth, profile, catalog, …
 contracts/               shared JSON schemas and fixtures, also read by the frontend's Vitest
 migrations/              goose SQL, embedded; additive only
 testkit/                 test support (database per package)
@@ -57,4 +57,4 @@ Inside a module:
 - **Configuration** is read once in `internal/platform/config` from the environment; nothing else calls `os.Getenv`.
 - **Migrations** are additive goose files in `migrations/`; name indexes explicitly when a generated name would pass MySQL's 64 characters.
 - **Tests:** every endpoint gets tests for the happy path, validation and authorization; new behaviour starts with a failing test. Answer keys are never serialized before submission.
-- **Business rules are correct as written in `docs/`, not as PHP behaves** (plan J.6). Before implementing a rule area, find it in ARCHITECTURE, API_SPECIFICATION or the content and lab guides; if it is missing or ambiguous, write it there first, then derive table tests from the text. The PHP code on `main-php` is reading material only. Labs are proven by every lab's solutions passing and decoys failing, plus engine unit tests. `test/oracle/content` stays as a regression fixture; update it with a documented reason if Go intentionally differs.
+- **Business rules are correct as written in `docs/`.** Before implementing a rule area, find it in ARCHITECTURE, API_SPECIFICATION or the content and lab guides; if it is missing or ambiguous, write it there first, then derive table tests from the text. Labs are proven by every lab's solutions passing and decoys failing, plus engine unit tests. `test/golden` holds the golden import test for the content files and the labs: after an intended change to a content file or the importer run `go test ./test/golden -update` and review the diff of `testdata/content.golden.json`.

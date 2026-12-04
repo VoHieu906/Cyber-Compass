@@ -6,18 +6,14 @@ import (
 
 	"cybercompass/internal/platform/httpx"
 	"cybercompass/internal/platform/jsonschema"
+	"cybercompass/internal/platform/texts"
 )
 
-// phpTrimSet is what PHP's trim() removes: space, tab, newline, carriage return, NUL and vertical
-// tab. Content is stored exactly as the Laravel importer stored it, so Go's TrimSpace (which also
-// removes other Unicode spaces) is never used on content.
-const phpTrimSet = " \t\n\r\x00\x0b"
+// Trim removes the content trim set (platform/texts) from both ends of s; never strings.TrimSpace.
+func Trim(s string) string { return texts.Trim(s) }
 
-// Trim is PHP's trim().
-func Trim(s string) string { return strings.Trim(s, phpTrimSet) }
-
-// TrimRight is PHP's rtrim().
-func TrimRight(s string) string { return strings.TrimRight(s, phpTrimSet) }
+// TrimRight removes the content trim set from the end of s.
+func TrimRight(s string) string { return texts.TrimRight(s) }
 
 // ValidateSources checks a section's `sources` (D68): null or an empty list means none; otherwise a
 // list whose string values are trimmed, checked by documents/schemas/sources.json. It returns the
@@ -115,7 +111,7 @@ func countWords(v any, key string) int {
 	case []any:
 		n := 0
 		for _, val := range x {
-			n += countWords(val, key) // list items inherit their list's key, as in PHP
+			n += countWords(val, key) // list items inherit their list's key
 		}
 		return n
 	}

@@ -36,7 +36,7 @@ _Screenshots are added as features ship._
 
 ## Technology
 
-> **Backend migrated to Go (F8, done).** The whole API is Go ([docs/migration/go-migration-plan.md](docs/migration/go-migration-plan.md)); the previous PHP version is kept, unchanged, on the `main-php` branch for reference.
+> **The backend is Go.** One binary, `cybercompass`; the history is in [docs/HISTORY.md](docs/HISTORY.md).
 
 | Layer | Stack |
 |---|---|

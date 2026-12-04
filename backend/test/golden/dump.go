@@ -1,11 +1,11 @@
-// Package content is the content import oracle (go-migration-plan G.2, owner requirement for
-// Phase 1): the Laravel reference imported the original PHP content files into a fresh database,
-// and Go must produce the same rows from the YAML files. Dump reads every content table with ids
-// replaced by natural keys (slugs, UUIDs, keys and positions), so the two databases compare
-// directly. Timestamps other than publication dates are left out; JSON columns are compared by
-// value (MySQL keeps 2.0 and 2 apart, JSON does not); a stored image's byte size is left out (the
-// WebP encoders differ; its path, size in pixels and alt text are compared).
-package content
+// Package golden holds the golden tests of the content import: the rows the importer writes from
+// the YAML content files (and the labs) are dumped with ids replaced by natural keys (slugs, UUIDs,
+// keys and positions) and compared with testdata/content.golden.json. Run
+// `go test ./test/golden -update` after an intended change to the content files or the importer,
+// and review the diff of the golden file. Timestamps other than publication dates are left out;
+// JSON columns are compared by value (MySQL keeps 2.0 and 2 apart, JSON does not); a stored
+// image's byte size is left out (its path, size in pixels and alt text are compared).
+package golden
 
 import (
 	"context"
@@ -61,6 +61,9 @@ var Tables = []struct {
 	{"assessment_options", `SELECT a.slug AS assessment, q.` + "`key`" + ` AS question, o.position, o.label, o.is_correct
 		FROM assessment_options o JOIN assessment_questions q ON q.id = o.assessment_question_id JOIN assessments a ON a.id = q.assessment_id
 		ORDER BY a.slug, q.` + "`key`" + `, o.position`, nil},
+	{"labs", `SELECT b.slug, d.slug AS domain, l.slug AS lesson, b.title, b.summary, b.briefing, b.engine, b.provider, b.status, b.scenario_version,
+		b.lock_version, b.scenario, b.solutions, b.difficulty, b.estimated_minutes, b.position, b.is_archived, b.updated_by
+		FROM labs b LEFT JOIN domains d ON d.id = b.domain_id LEFT JOIN lessons l ON l.id = b.lesson_id ORDER BY b.slug`, []string{"scenario", "solutions"}},
 	{"exercises", `SELECT l.slug AS lesson, e.pass_percent FROM exercises e JOIN lessons l ON l.id = e.lesson_id ORDER BY l.slug`, nil},
 	{"exercise_questions", `SELECT l.slug AS lesson, q.` + "`key`" + `, q.position, q.type, q.prompt, q.payload, q.answer, q.explanation, s.uuid AS section, q.is_archived
 		FROM exercise_questions q JOIN exercises e ON e.id = q.exercise_id JOIN lessons l ON l.id = e.lesson_id

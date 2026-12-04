@@ -15,7 +15,7 @@ function toValues(params: Issue["params"]): Params {
 }
 
 /**
- * Words API issues in the UI language (go-migration-plan D.4, E3): the app's own text for the
+ * Words API issues in the UI language: the app's own text for the
  * issue code (errors.issues.*), or the server's English message for a code it does not know.
  */
 export function useIssueText() {

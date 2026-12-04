@@ -1,4 +1,4 @@
-# Shared OpenAPI components (go-migration-plan D.3, J7). Every module spec refers to these with
+# Shared OpenAPI components. Every module spec refers to these with
 # $ref: '../../api/common.yaml#/components/...'; `cybercompass openapi:bundle` merges them with the
 # module specs into api/openapi.json, the contract the frontend's types are generated from.
 # A schema or response defined here must never be defined again in a module (the bundle refuses it).

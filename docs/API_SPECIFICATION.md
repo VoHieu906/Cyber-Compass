@@ -2,7 +2,7 @@
 
 The API is versioned under `/api/v1`. Requests and responses are JSON.
 
-> **F8 (backend migration to Go):** the authoritative contract is now [backend/api/openapi.json](../backend/api/openapi.json), bundled from `backend/api/common.yaml` and each module's `backend/internal/<module>/openapi.yaml` (D83) and served at `/docs/api` outside production. The frontend's types are generated from it. The endpoint map below describes the Laravel reference (`main-php`); each F8 phase moves its module's endpoints into the OpenAPI files and lists every change in [go-migration-plan §E](migration/go-migration-plan.md#e-api-changes-and-the-matching-frontend-changes). The conventions marked **(Go)** apply already.
+> **Contract:** the authoritative contract is [backend/api/openapi.json](../backend/api/openapi.json), bundled from `backend/api/common.yaml` and each module's `backend/internal/<module>/openapi.yaml` (D83) and served at `/docs/api` outside production. The frontend's types are generated from it. The endpoint map below is the readable overview; when they differ, the OpenAPI files win.
 
 ## Conventions
 
@@ -314,7 +314,7 @@ Another learner's notification id answers 404. Ids are UUIDs.
 
 ### Admin (✅ Phase 3.5 Part A)
 
-🛡 = `auth:sanctum` + `EnsureAdmin` + the `admin` rate limiter (120 per minute per admin). Guests get 401, learners 403 (`forbidden`). Every mutating call writes an audit log entry. Full design: [PHASE_3_5_CONTENT_AND_ADMIN.md](PHASE_3_5_CONTENT_AND_ADMIN.md) §5.1.
+🛡 = an admin session (`adminSession`) + the `admin` rate limiter (120 per minute per admin). Guests get 401, learners 403 (`forbidden`). Every mutating call writes an audit log entry. Full design: [PHASE_3_5_CONTENT_AND_ADMIN.md](PHASE_3_5_CONTENT_AND_ADMIN.md) §5.1.
 
 | | Method | Path | |
 |---|---|---|---|
@@ -393,7 +393,7 @@ Covers and `media` blocks use the existing `/admin/content/media` upload. The ad
 
 ### Content packages (F6, D67, D70)
 
-All under `/admin/content/` (admin only: `auth:sanctum`, `EnsureAdmin`, `throttle:admin`; the D50 WAF exclusion and the `TrimStrings` exemption apply). A transfer belongs to the admin who started it; another admin's is a 404.
+All under `/admin/content/` (admin only: `adminSession`, `x-rate-limit: admin`; the D50 WAF exclusion applies and admin content is stored as written, never trimmed). A transfer belongs to the admin who started it; another admin's is a 404.
 
 | | Method | Path | Notes |
 |---|---|---|---|

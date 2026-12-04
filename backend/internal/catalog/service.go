@@ -256,7 +256,7 @@ func (s *Service) related(ctx context.Context, c store.PublishedCourseBySlugRow)
 		}
 	}
 	for _, r := range rows {
-		if r.IsDependent && !has(r.ID) { // Eloquent's merge keeps one of each course
+		if r.IsDependent && !has(r.ID) { // keep one of each course
 			picked = append(picked, r)
 		}
 	}

@@ -1,6 +1,6 @@
 // Package config reads the process configuration from the environment once, at start, into a
-// typed struct. A missing or invalid value stops the process (go-migration-plan D.8). Each phase
-// adds the fields its code reads; nothing is read from the environment anywhere else.
+// typed struct. A missing or invalid value stops the process. Nothing
+// is read from the environment anywhere else.
 package config
 
 import (
@@ -334,7 +334,7 @@ func (r *reader) prefixes(key string) []netip.Prefix {
 	return out
 }
 
-// nullable is str, where the literal "null" (a Laravel-era habit in .env files) counts as unset.
+// nullable is str, where the literal "null" (a habit in .env files) counts as unset.
 func (r *reader) nullable(key, def string) string {
 	if v := r.str(key, ""); v != "" && !strings.EqualFold(v, "null") {
 		return v

@@ -7,7 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func TestSlugMatchesLaravel(t *testing.T) {
+func TestSlug(t *testing.T) {
 	for in, want := range map[string]string{
 		"What a network is":                 "what-a-network-is",
 		"TCP vs. UDP: which one?":           "tcp-vs-udp-which-one",
@@ -39,7 +39,7 @@ func TestSectionKeys(t *testing.T) {
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Fatal(diff)
 	}
-	// PHP's `?:`: "0" is empty. A heading that slugs to nothing falls back to the positional key.
+	// A key or heading of "0" counts as not given. A heading that slugs to nothing falls back to the positional key.
 	got = SectionKeys([]KeyInput{
 		{Type: "prose", Heading: h("Only words"), Key: "0"},
 		{Type: "prose", Heading: h("0")},
@@ -89,9 +89,9 @@ func TestReadingMinutes(t *testing.T) {
 	}
 }
 
-func TestTrimIsPHPs(t *testing.T) {
+func TestTrimUsesTheContentSet(t *testing.T) {
 	if got := Trim("  x \t\x0b"); got != "  x" {
-		t.Fatalf("got %q (a no-break space is not trimmed by PHP)", got)
+		t.Fatalf("got %q (a no-break space is not trimmed)", got)
 	}
 }
 

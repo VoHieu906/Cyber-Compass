@@ -1,8 +1,8 @@
--- Baseline: the schema of the Laravel application at main-php (c093bfe) with the changes of
--- docs/migration/go-migration-plan.md D.7: opaque sessions, no remember tokens, hashed reset
--- tokens with an expiry, MySQL rate limits for the security limiters, a typed job queue, and
--- notifications without PHP class or morph names. Laravel's cache, cache_locks, job_batches and
--- migrations tables are gone. Every other table and column is unchanged.
+-- Baseline schema of CyberCompass: opaque sessions (the cookie holds a random token, the table only
+-- its SHA-256), hashed reset tokens with an expiry, MySQL rate limits for the security limiters, a
+-- typed job queue, notifications that store a type, parameters and an app path (never text, D34),
+-- and the content, learning, assessment, lab and admin tables. Names are plain: a notification type
+-- or a subject type is a word such as `lesson`, never a class name.
 
 -- +goose Up
 SET FOREIGN_KEY_CHECKS = 0;
@@ -49,6 +49,8 @@ CREATE TABLE `assessment_attempts` (
   `started_at` timestamp NOT NULL,
   `submitted_at` timestamp NULL DEFAULT NULL,
   `score_percent` tinyint unsigned DEFAULT NULL,
+  `domain_snapshot` json DEFAULT NULL,
+  `review_snapshot` json DEFAULT NULL,
   `open_marker` tinyint(1) GENERATED ALWAYS AS (if((`submitted_at` is null),1,NULL)) STORED,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,

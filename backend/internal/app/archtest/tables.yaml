@@ -1,4 +1,4 @@
-# Table ownership (go-migration-plan D.2). Only the owning module writes a table; another module
+# Table ownership. Only the owning module writes a table; another module
 # may read it only when listed under `reads` with the reason. TestSQLOwnership scans every module's
 # queries/*.sql against this file; a table missing here fails the test, so every new table is
 # given an owner on purpose. Phases add the modules they port.

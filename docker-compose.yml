@@ -38,7 +38,7 @@ services:
       context: ./backend
       target: development
     image: cybercompass-api:dev
-    # The Go server reads its configuration from the environment only (go-migration-plan D.8).
+    # The Go server reads its configuration from the environment only.
     env_file: backend/.env
     environment:
       APP_ENV: local

@@ -3,7 +3,7 @@ import "@/lib/zod-config";
 
 /*
  * zod mirror of the course map contracts (F3, D57): backend/contracts/coursemap/schemas
- * and the reference checks in MapSchemas.php. contract.test.ts holds both sides to the shared
+ * and the reference checks in backend/internal/content/coursemap. contract.test.ts holds both sides to the shared
  * fixtures. The renderer parses with these before drawing, so a malformed map shows nothing
  * rather than breaking the course page, and the admin panels use them for their live previews.
  */

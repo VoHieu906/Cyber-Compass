@@ -5,8 +5,7 @@ import (
 	"testing"
 )
 
-// The baseline migration creates the D.7 schema: 57 tables, the reshaped ones without Laravel's
-// columns, and goose's own version table.
+// The baseline migration creates the D.7 schema: 57 tables, the reshaped ones, and goose's own version table.
 func TestNewDBMigratesTheSchema(t *testing.T) {
 	pool := NewDB(t)
 	ctx := context.Background()

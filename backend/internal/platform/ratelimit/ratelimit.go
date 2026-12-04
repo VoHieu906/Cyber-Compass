@@ -1,4 +1,4 @@
-// Package ratelimit holds the two kinds of limit (go-migration-plan D.6, J4):
+// Package ratelimit holds the two kinds of limit:
 //
 //   - Memory: a token bucket per key inside one process, for throughput protection. It costs no
 //     database write per request, and with N instances a client gets at most N times the limit.

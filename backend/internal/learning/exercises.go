@@ -30,7 +30,7 @@ type exercisesFile struct {
 	} `yaml:"exercises"`
 }
 
-// ExerciseLoader loads the exercises from content/exercises/*.yaml (ExerciseLoader in Laravel):
+// ExerciseLoader loads the exercises from content/exercises/*.yaml:
 // questions are upserted by lesson and key, every question points at the section that teaches it,
 // and questions that leave the files are archived, never deleted (D30).
 type ExerciseLoader struct {

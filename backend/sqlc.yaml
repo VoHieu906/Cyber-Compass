@@ -1,4 +1,4 @@
-# sqlc: typed Go for each module's SQL (go-migration-plan B.1). The schema is the goose migrations;
+# sqlc: typed Go for each module's SQL. The schema is the goose migrations;
 # each module keeps its queries in internal/<module>/queries and gets its own store package.
 # Regenerate with `go generate ./...` (the directive is in migrations/embed.go).
 version: "2"

@@ -25,7 +25,7 @@ func crossOrigin(t *testing.T) http.Handler {
 	return mw(ok)
 }
 
-// Owner requirement (go-migration-plan J): the three cases below, plus safe methods.
+// Owner requirement: the three cases below, plus safe methods.
 func TestCrossOriginAllowsTheFrontendOrigin(t *testing.T) {
 	req := httptest.NewRequest("POST", "http://localhost:8000/api/v1/auth/login", nil)
 	req.Header.Set("Origin", frontend)

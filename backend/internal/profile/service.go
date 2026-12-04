@@ -1,5 +1,5 @@
 // Package profile is the signed-in user's own data: personal information, preferences, the
-// learning goal and the password form (go-migration-plan B.2). It owns user_profiles,
+// learning goal and the password form. It owns user_profiles,
 // learning_goals and learning_goal_domains, and it builds the one user view the API answers with.
 package profile
 
@@ -433,7 +433,7 @@ func nullStr(s sql.NullString) *string {
 	return &s.String
 }
 
-// Avatar limits (Laravel config cybercompass.avatar): the upload, its sides and the stored square.
+// Avatar limits: the upload, its sides and the stored square.
 const (
 	AvatarMaxBytes = 2 << 20
 	avatarMinSide  = 64

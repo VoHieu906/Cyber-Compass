@@ -1,4 +1,4 @@
-// Package archtest enforces the module boundaries (go-migration-plan D.2, D82). It reads the real
+// Package archtest enforces the module boundaries. It reads the real
 // import graph with `go list` and fails on any import the rules below do not allow:
 //
 //   - a module (internal/<m>) imports only the standard library, third-party packages,

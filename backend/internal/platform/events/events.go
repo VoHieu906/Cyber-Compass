@@ -1,5 +1,4 @@
-// Package events is the in-process bus for domain events (ARCHITECTURE D33, go-migration-plan
-// D.2). A module publishes an event after its transaction commits; listeners, registered by the
+// Package events is the in-process bus for domain events (ARCHITECTURE D33). A module publishes an event after its transaction commits; listeners, registered by the
 // composition root, run in the same request, in registration order. A listener's error is logged,
 // never returned to the publisher: the action itself has already happened. Event payloads are
 // plain structs in internal/shared/events.

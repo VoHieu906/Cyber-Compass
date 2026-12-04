@@ -27,7 +27,7 @@ test("signed-in pages fit a phone and the menu holds the navigation", async ({ p
   }
 
   await page.goto("/dashboard");
-  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
   const menu = page.getByRole("navigation", { name: "Main" }).last();
   await menu.getByRole("link", { name: "Roadmap" }).click();
   await expect(page).toHaveURL("/roadmap");

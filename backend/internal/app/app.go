@@ -1,6 +1,6 @@
 // Package app is the composition root: it builds the platform services and the modules, connects
 // modules through the interfaces they declare (deps.go in each module) and assembles the HTTP
-// router. It is the only package that imports more than one module (go-migration-plan D.2).
+// router. It is the only package that imports more than one module.
 package app
 
 import (

@@ -1,5 +1,5 @@
 // Package httpx holds the HTTP conventions every module shares: problem details for errors
-// (RFC 9457, go-migration-plan D.4), request validation against the OpenAPI contract, and the
+// (RFC 9457), request validation against the OpenAPI contract, and the
 // middleware in httpx/middleware. The shapes here are described once, in api/common.yaml.
 package httpx
 

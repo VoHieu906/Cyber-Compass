@@ -60,7 +60,7 @@ func TestBankLoader(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 
-	// A prompt of spaces is blank, as PHP's trim() saw it.
+	// A prompt of spaces is blank.
 	if _, err := l.Load(ctx, bank("second", question("q2", "   ", "a", "b", "c"))); err == nil || !strings.Contains(err.Error(), "blank") {
 		t.Fatalf("got %v", err)
 	}

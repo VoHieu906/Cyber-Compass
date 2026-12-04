@@ -14,7 +14,7 @@ func clone(m map[string]any) map[string]any { return maps.Clone(m) }
 func sortedKeys(m map[string]any) []string { return slices.Sorted(maps.Keys(m)) }
 
 // asInt reads a whole number from decoded YAML or JSON (any integer type, or a float without a
-// fraction, as PHP's is_int saw decoded JSON integers).
+// fraction, which is how decoded JSON holds an integer).
 func asInt(v any) (int, bool) {
 	switch x := v.(type) {
 	case int:

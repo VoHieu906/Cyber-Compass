@@ -1,6 +1,5 @@
-// Package apispec bundles the per-module OpenAPI files and the shared components into one document
-// (go-migration-plan D.3, J7): the frontend's types are generated from it and the request validator
-// reads it. Bundling refuses a schema, parameter or response name defined twice, an operationId
+// Package apispec bundles the per-module OpenAPI files and the shared components into one document.
+// The frontend's types are generated from it and the request validator reads it. Bundling refuses a schema, parameter or response name defined twice, an operationId
 // used twice and a path and method pair claimed by two modules.
 package apispec
 

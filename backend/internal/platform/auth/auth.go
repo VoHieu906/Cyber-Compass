@@ -1,4 +1,4 @@
-// Package auth is the HTTP side of opaque sessions (go-migration-plan D.1): the cookie, the token
+// Package auth is the HTTP side of opaque sessions: the cookie, the token
 // and its stored id, the middleware that turns a cookie into a Principal, and the Gate that
 // enforces the `security` the OpenAPI contract declares for an operation. It holds no SQL: the auth
 // module resolves a session id to a user and implements Resolver; the composition root connects the two.

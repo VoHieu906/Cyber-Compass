@@ -4,7 +4,7 @@ MySQL 8, InnoDB, `utf8mb4_unicode_ci`. Every table has `id BIGINT UNSIGNED` as i
 
 ## F8: the Go baseline (2026-11-29)
 
-The Go backend migrates with goose (`backend/migrations`, table `goose_db_version`); `00001_schema.sql` is the schema inherited from the PHP version (`main-php`) with these changes (go-migration-plan D.7). Every other table and column is unchanged.
+The Go backend migrates with goose (`backend/migrations`, table `goose_db_version`); `00001_schema.sql` is the one baseline; the notes below say where a table differs from what a framework would generate.
 
 | Table | Change | Reason |
 |---|---|---|
@@ -13,7 +13,7 @@ The Go backend migrates with goose (`backend/migrations`, table `goose_db_versio
 | `password_reset_tokens` | `token` CHAR(64) holds a SHA-256; `expires_at` added | A random token needs no slow hash |
 | `rate_limits` | New: `key`, `hits`, `resets_at` | Security limiters in MySQL (D86, owner decision J4) |
 | `jobs`, `failed_jobs` | `kind`, JSON `payload`, `attempts`, `max_attempts`, `run_at`, `locked_until`, `locked_by`, `last_error`; failures keep `kind`, `payload`, `attempts`, `error`, `failed_at` | Typed jobs with leases (D86) |
-| `notifications` | `user_id` (cascade), `type`, `params` JSON, `url`, `read_at`, `created_at` | No PHP class or morph names in data |
+| `notifications` | `user_id` (cascade), `type`, `params` JSON, `url`, `read_at`, `created_at` | Plain type names in data |
 | `cache`, `cache_locks`, `job_batches`, `migrations` | Dropped | Limits in memory or `rate_limits`, locks through `GET_LOCK`, goose's own table |
 
 ## Normalization notes (changes from the initial entity list)
@@ -22,7 +22,7 @@ The Go backend migrates with goose (`backend/migrations`, table `goose_db_versio
 |---|---|
 | `course_categories` + `skills` | Split into **`domains`** (Networking, Linux, … the 8 assessment domains) and **`skills`** (finer-grained, each in one domain). Courses, questions, careers and topics all reference `domains`, so one taxonomy drives the whole personalization flow. |
 | `learning_path_nodes` holding lessons | Paths hold **topics**. Lessons belong to topics through `topic_lessons`, so a lesson can appear in several careers' roadmaps without copying rows. |
-| `learning_path_progress` | **Dropped.** Node status is computed from `lesson_progress` and topic prerequisites ([ARCHITECTURE §6.3](ARCHITECTURE.md#63-node-status-computed-on-read-never-stored)). |
+| `learning_path_progress` | **Dropped.** Node status is computed from `lesson_progress` and topic prerequisites ([ARCHITECTURE §6.3](ARCHITECTURE.md#63-node-status-computed-on-read-never-stored-roadmapstatus-used-by-the-roadmap-progress-and-the-knowledge-map)). |
 | `lesson_contents` | Becomes **`lesson_sections`**: ordered, typed blocks (`prose`, `callout`, `diagram`, `steps`, `visual_3d`, `code`) with a JSON payload. |
 | `user_favorites` | Becomes **`course_favorites`**, since only courses are favorited. |
 | `notifications` | Uses a **`notifications`** table (one row per message), plus **`notification_preferences`**. |
@@ -201,4 +201,4 @@ Notifications are dispatched **after commit** (`afterCommit` listeners).
 
 ## Seed data
 
-`DatabaseSeeder` runs, in order: domains → skills → careers (7 roles) → topics + prerequisites + career_topics → courses → chapters → lessons + sections → exercises → the assessment (about 40 questions, 5 per domain, mixed difficulty) → labs → a demo learner with progress (`demo@cybercompass.test`, password from `.env`, never committed). Content lives in `database/seeders/content/*.php` (or JSON) files so it's reviewable separately from the seeder code. Blog posts are content files too (`content/posts/<slug>.php`, F2), imported after the courses; their images sit beside them under `content/posts/media/` and are uploaded on import (D56).
+`DatabaseSeeder` runs, in order: domains → skills → careers (7 roles) → topics + prerequisites + career_topics → courses → chapters → lessons + sections → exercises → the assessment (about 40 questions, 5 per domain, mixed difficulty) → labs → a demo learner with progress (`demo@cybercompass.test`, password from `.env`, never committed). Content lives in YAML files under `backend/content/` so it is reviewable separately from the code. Blog posts are content files too (`content/posts/<slug>.yaml`, F2), imported after the courses; their images sit beside them under `content/posts/media/` and are uploaded on import (D56).

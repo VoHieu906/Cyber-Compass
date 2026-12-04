@@ -1,5 +1,5 @@
-// Package i18n picks the language of what the server itself words: emails and notification text
-// (go-migration-plan J2). API errors are worded by the frontend, so nothing else here. The email
+// Package i18n picks the language of what the server itself words: emails and notification text.
+// API errors are worded by the frontend, so nothing else here. The email
 // strings arrive with the mail package in F8 Phase 2b.
 package i18n
 

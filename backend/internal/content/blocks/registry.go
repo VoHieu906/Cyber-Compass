@@ -64,7 +64,7 @@ func (r *Registry) Keys() []string { return slices.Clone(r.order) }
 type Section struct {
 	Type    string
 	Heading any // string or nil; anything else is refused
-	Payload any // object; an empty list counts as an empty object, as PHP decoded it
+	Payload any // object; an empty list counts as an empty object
 	Sources any
 }
 
@@ -126,7 +126,7 @@ func (r *Registry) ValidateSections(sections []Section, prefix string) ([]Clean,
 			}
 			issues = append(issues, r.located(at(i, "payload"), s.Type, payload, found)...)
 		} else {
-			// A non-empty list: PHP validated it as a JSON array, which no block schema accepts.
+			// A non-empty list is validated as a JSON array, which no block schema accepts.
 			stored = s.Payload
 			found, err := r.schemas.Validate("blocks/schemas/"+t.Key+".json", s.Payload)
 			if err != nil {
@@ -164,8 +164,8 @@ func (r *Registry) located(prefix, typ string, payload any, found []httpx.Issue)
 	return out
 }
 
-// asPayload reads a payload: an object, or a list (PHP arrays decode either way). An empty list is
-// an empty object for validation and stays an empty list when stored, as in PHP.
+// asPayload reads a payload: an object, or a list (old data holds an empty object as an empty list). An empty
+// list is an empty object for validation and stays an empty list when stored.
 func asPayload(v any) (payload map[string]any, isObject, ok bool) {
 	switch x := v.(type) {
 	case map[string]any:

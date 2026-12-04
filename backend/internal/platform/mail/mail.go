@@ -1,4 +1,4 @@
-// Package mail sends email (go-migration-plan B.1, F8 Phase 2b). A Mailer sends one Message: SMTP
+// Package mail sends email. A Mailer sends one Message: SMTP
 // for Mailpit locally, SES v2 in production, a log line for a deployment without mail. Mail is
 // always sent from a queued job (the mail.send kind, Handler), never inside a request, so a request
 // never waits on a mail server. Renderer builds the messages from embedded templates and the

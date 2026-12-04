@@ -8,11 +8,11 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"strings"
 
 	"cybercompass/internal/assessment/store"
 	"cybercompass/internal/platform/httpx"
 	"cybercompass/internal/platform/jsonschema"
+	"cybercompass/internal/platform/texts"
 	"cybercompass/internal/platform/yamlx"
 )
 
@@ -35,10 +35,7 @@ type bankFile struct {
 	} `yaml:"questions"`
 }
 
-// phpTrimSet is what PHP's trim() removes; the Laravel loader refused values blank after it.
-const phpTrimSet = " \t\n\r\x00\x0b"
-
-// BankLoader loads content/assessment.yaml (AssessmentLoader in Laravel): questions are upserted by
+// BankLoader loads content/assessment.yaml: questions are upserted by
 // key, a question that leaves the file is archived, an answered question keeps its number of
 // options, and the loaded assessment becomes the only active one.
 type BankLoader struct {
@@ -79,7 +76,7 @@ func (l *BankLoader) Load(ctx context.Context, fsys fs.FS) (*BankReport, error) 
 	}
 	var issues []httpx.Issue
 	blank := func(path, value string) {
-		if strings.Trim(value, phpTrimSet) == "" {
+		if texts.Blank(value) {
 			issues = append(issues, httpx.Issue{Path: path, Code: "required", Message: "This can not be blank."})
 		}
 	}

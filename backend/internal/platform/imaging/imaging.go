@@ -32,8 +32,7 @@ type WebP struct {
 	Width, Height int
 }
 
-// ToWebP decodes data, shrinks it to maxWidth when wider (height rounded half away from zero, as
-// PHP's round), and encodes it as lossy WebP at quality with transparency kept.
+// ToWebP decodes data, shrinks it to maxWidth when wider (height rounded half away from zero), and encodes it as lossy WebP at quality with transparency kept.
 func ToWebP(data []byte, maxWidth, quality int) (WebP, error) {
 	// Read the size before decoding, so a small file claiming a huge image is refused cheaply.
 	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))

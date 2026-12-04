@@ -1,5 +1,4 @@
-// Package queue is the job queue on the MySQL tables jobs and failed_jobs (go-migration-plan D.5,
-// D86). A job is typed by a kind with a JSON payload, enqueued in the same transaction as the write
+// Package queue is the job queue on the MySQL tables jobs and failed_jobs. A job is typed by a kind with a JSON payload, enqueued in the same transaction as the write
 // that causes it (so a job exists if and only if that write committed), claimed with
 // FOR UPDATE SKIP LOCKED and a lease, retried with backoff, and moved to failed_jobs when its
 // attempts are used up. The worker stops claiming on shutdown and waits for running jobs.

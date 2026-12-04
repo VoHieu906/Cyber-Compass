@@ -247,25 +247,29 @@ Sub-nodes (2 to 12, fewer for some shapes) have an `id`, a short `label` (up to 
 
 ### In content files
 
-```php
-// on the course
-'graph' => [
-    'version' => 1,
-    'problem' => 'Protect data in storage and in transit.',
-    'layout' => 'auto',
-    'edges' => [['from' => 'hashing-and-passwords', 'to' => 'tls-overview', 'type' => 'feeds-into']],
-],
-// on a lesson
-'architecture' => [
-    'version' => 1,
-    'problem' => 'Store passwords so a stolen database does not reveal them.',
-    'shape' => 'pipeline',
-    'nodes' => [
-        ['id' => 'input', 'label' => 'Password', 'section' => 'what-a-hash-does'],
-        ['id' => 'slow', 'label' => 'Slow hash', 'section' => 'passwords-need-slow-hashes'],
-    ],
-    'edges' => [],
-],
+```yaml
+# on the course (top level of the course file)
+graph:
+  version: 1
+  problem: Protect data in storage and in transit.
+  layout: auto
+  edges:
+    - from: hashing-and-passwords
+      to: tls-overview
+      type: feeds-into
+# on a lesson (inside the lesson's entry)
+architecture:
+  version: 1
+  problem: Store passwords so a stolen database does not reveal them.
+  shape: pipeline
+  nodes:
+    - id: input
+      label: Password
+      section: what-a-hash-does
+    - id: slow
+      label: Slow hash
+      section: passwords-need-slow-hashes
+  edges: []
 ```
 
 `section` names a block by its key (the heading as a slug) or, for admin-made blocks, by UUID; export writes the key back whenever it can. The import refuses the whole run if a map names a lesson outside its course file, a section that does not exist, or breaks a shape's rules, and reports unplaced, unconnected and problem-less lessons as warnings.

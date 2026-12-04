@@ -1,6 +1,6 @@
 // Package coursemap validates course maps and lesson architectures (F3, D57) and finds what an
 // author should look at (unplaced, unconnected, dangling lessons). One validator for both shapes
-// lives here (MapSchemas in the Laravel reference); the schemas are contracts/coursemap.
+// lives here; the schemas are contracts/coursemap.
 package coursemap
 
 import (

@@ -22,7 +22,7 @@ import (
 type Gate func(r *http.Request, op *openapi3.Operation) *Problem
 
 // ValidateRequests checks every request against its operation in doc before routing, so the
-// shape rules of the API live only in the OpenAPI contract (go-migration-plan D.3) and a bad
+// shape rules of the API live only in the OpenAPI contract and a bad
 // parameter is a 422 with issues before the generated code tries to bind it. routes is the router
 // the operations are mounted on: its Find gives the route pattern, which is the spec's path, and
 // the path parameters. Gates run first, in order. Requests whose pattern or method is not in doc pass through untouched (chi

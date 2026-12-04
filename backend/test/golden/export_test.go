@@ -1,8 +1,7 @@
-package content
+package golden
 
 import (
 	"context"
-	"encoding/json"
 	"io"
 	"io/fs"
 	"log/slog"
@@ -23,10 +22,10 @@ import (
 // TestExportRoundTrip: content:export writes files that import back to the same rows. Every course
 // and post is imported and exported, the exported files replace the originals in a copy of the
 // content tree, and that copy is imported into a second, fresh database: it must equal the
-// reference, so nothing the export leaves out can hide behind rows already there.
+// golden rows, so nothing the export leaves out can hide behind rows already there.
 func TestExportRoundTrip(t *testing.T) {
-	if *record {
-		t.Skip("recording")
+	if *update {
+		t.Skip("updating")
 	}
 	cfg, err := config.Load(os.Getenv)
 	if err != nil {
@@ -87,26 +86,11 @@ func TestExportRoundTrip(t *testing.T) {
 	if err := fresh.ImportContent(ctx, tree, false, io.Discard); err != nil {
 		t.Fatalf("the exported files do not import: %v", err)
 	}
-	got, err := Dump(ctx, fresh.DB)
-	if err != nil {
-		t.Fatal(err)
-	}
-	raw, _ := json.Marshal(got)
-	var normalized map[string][]map[string]any
-	if err := json.Unmarshal(raw, &normalized); err != nil {
-		t.Fatal(err)
-	}
-	data, err := os.ReadFile(fixture)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var want map[string][]map[string]any
-	if err := json.Unmarshal(data, &want); err != nil {
-		t.Fatal(err)
-	}
+	got := dump(t, fresh.DB)
+	want := readGolden(t)
 	for _, table := range Tables {
-		if diff := cmp.Diff(want[table.Name], normalized[table.Name]); diff != "" {
-			t.Errorf("after re-importing the exported files, %s differs from the reference:\n%s", table.Name, truncate(diff, 3000))
+		if diff := cmp.Diff(want[table.Name], got[table.Name]); diff != "" {
+			t.Errorf("after re-importing the exported files, %s differs from the golden file:\n%s", table.Name, truncate(diff, 3000))
 		}
 	}
 }

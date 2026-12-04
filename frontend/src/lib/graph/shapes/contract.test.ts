@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { architectureSchema, courseGraphSchema, SHAPES } from "./schemas";
 
-/* The zod mirror agrees with the backend contract (MapSchemas.php) on every shared fixture. */
+/* The zod mirror agrees with the backend contract (backend/internal/content/coursemap) on every shared fixture. */
 
 const ROOT = resolve(__dirname, "../../../../../backend/contracts/coursemap");
 const read = (name: string) => JSON.parse(readFileSync(resolve(ROOT, "fixtures", name), "utf8"));

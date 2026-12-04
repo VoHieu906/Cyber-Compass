@@ -101,7 +101,7 @@ const firewall = z.strictObject({
 });
 
 const method = z.enum(["GET", "POST", "PUT", "DELETE"]);
-// An empty object reaches the server as an empty list in data stored by the PHP version (a PHP array is empty either way); the Go API sends an object.
+// An empty object reaches the server as an empty list in data stored earlier (an empty list and an empty object look the same there); the Go API sends an object.
 const strings = z.union([
   z.record(z.string(), z.string().max(1000)).refine((r) => Object.keys(r).length <= 20, "Use at most 20."),
   z.array(z.never()).max(0),
@@ -191,7 +191,7 @@ const evidence = z.strictObject({
 const conditions = z
   .record(id, id)
   .refine((c) => Object.keys(c).length >= 1 && Object.keys(c).length <= 8, "Use 1 to 8 conditions.");
-// An empty object reaches the server as an empty list once PHP has handled it.
+// An empty object reaches the server as an empty list in data stored earlier.
 const assignments = z.union([
   z.record(id, id).refine((a) => Object.keys(a).length <= 8, "Use at most 8."),
   z.array(z.never()).max(0),

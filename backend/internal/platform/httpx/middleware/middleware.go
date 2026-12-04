@@ -18,7 +18,7 @@ import (
 )
 
 // MaxBodyBytes is the largest request body: an 8 MB content-package part or a 5 MB image fits
-// with room for multipart framing (the same limit nginx and PHP had, Dockerfile F6).
+// with room for multipart framing (the limit the load balancer and the transfers allow).
 const MaxBodyBytes = 16 << 20
 
 // Recover turns a panic into a logged 500 problem, so one bad request never kills the process.
@@ -187,7 +187,7 @@ func CORS(origins []string) func(http.Handler) http.Handler {
 	}
 }
 
-// CrossOrigin is the CSRF defence (go-migration-plan D.1, D84): the standard library refuses a
+// CrossOrigin is the CSRF defence: the standard library refuses a
 // state-changing request whose Sec-Fetch-Site or Origin says it came from another origin, unless
 // that origin is one of the frontend origins. Requests carrying neither header (the Next.js server,
 // curl) are not browser requests and pass. Refusals are 403 problems with code cross_origin.
@@ -205,7 +205,7 @@ func CrossOrigin(trusted []string) (func(http.Handler) http.Handler, error) {
 	return p.Handler, nil
 }
 
-// SecurityHeaders sets the headers nginx and Laravel used to add (D42): the API returns only JSON,
+// SecurityHeaders sets the response headers (D42): the API returns only JSON,
 // so its policy lets nothing load in it or frame it. HSTS only where TLS is guaranteed.
 func SecurityHeaders(hsts bool) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {

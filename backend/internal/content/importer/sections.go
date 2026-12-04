@@ -78,7 +78,7 @@ func orEmpty(v any) any {
 // store creates the media rows that do not exist yet (WebP on the uploads disk) and updates the
 // alt text of the ones that do: the alt text lives with the image.
 // shortcut: files are written inside the import transaction, so an import that fails later
-// leaves its new images on the disk (as Laravel did); their names derive from path and bytes, so
+// leaves its new images on the disk ; their names derive from path and bytes, so
 // a retry reuses them. Clean up orphans if failed imports with new images become common.
 func (m *fileMedia) store(ctx context.Context, q *store.Queries, disk storage.Disk) error {
 	if len(m.order) == 0 {

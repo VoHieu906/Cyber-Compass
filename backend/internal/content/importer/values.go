@@ -23,7 +23,7 @@ func jsonOf(v any) ([]byte, error) {
 
 func nullString(s string) sql.NullString { return sql.NullString{String: s, Valid: s != ""} }
 
-// date reads a content file date (YYYY-MM-DD) as midnight UTC, as Laravel stored it.
+// date reads a content file date (YYYY-MM-DD) as midnight UTC.
 func date(s string) (sql.NullTime, error) {
 	if s == "" {
 		return sql.NullTime{}, nil

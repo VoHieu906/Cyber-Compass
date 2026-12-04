@@ -51,7 +51,7 @@ flowchart LR
 
 ## Principles
 
-1. **Honest personalization.** The roadmap comes from a rule-based engine using assessment scores and career requirements. The product doesn't call this AI, and the rules are documented in [ARCHITECTURE.md](ARCHITECTURE.md#personalization-engine).
+1. **Honest personalization.** The roadmap comes from a rule-based engine using assessment scores and career requirements. The product doesn't call this AI, and the rules are documented in [ARCHITECTURE.md](ARCHITECTURE.md#6-personalization-engine).
 2. **Content is data.** Roadmaps, lessons, exercises and labs live in the database and are seeded. UI components never hardcode them.
 3. **One contract.** The frontend talks to the backend only through the versioned REST API (`/api/v1`) described in [API_SPECIFICATION.md](API_SPECIFICATION.md).
 4. **Safe labs.** Labs are deterministic simulations run on the server (D28): each action goes to a Go engine that works on the attempt's stored state in memory, and the browser only draws. No process is executed, and nothing touches the real filesystem or external systems (ARCHITECTURE §7.1).

@@ -1,6 +1,6 @@
 // Package auth is the account module: registration, login with its lockout, logout, session
-// resolution, password changes and the account rules other modules reach through interfaces
-// (go-migration-plan D.1). It owns users, sessions and password_reset_tokens.
+// resolution, password changes and the account rules other modules reach through interfaces.
+// It owns users, sessions and password_reset_tokens.
 package auth
 
 import (

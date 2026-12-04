@@ -25,7 +25,7 @@ func (a *App) Content(ctx context.Context) (*content.Service, error) {
 	return content.New(a.DB, a.Config.ContentScripted3D, disk), nil
 }
 
-// ImportContent loads every content file in the order the Laravel ContentSeeder did: the
+// ImportContent loads every content file in this order: the
 // curriculum (domains, courses, topics, careers, posts), then the exercises that point at its
 // sections, then the assessment bank. Labs join in F8 Phase 8. Each step is one transaction and
 // writes nothing when its files have a problem. force overwrites what was edited in the admin.

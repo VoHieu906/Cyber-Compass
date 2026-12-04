@@ -1,7 +1,6 @@
 // Package jsonschema validates data against the JSON Schemas (draft 2020-12) in an embedded tree:
 // block payloads, course maps, lab scenarios and content files. Failures come back as httpx.Issue
-// values with dotted paths, the issue codes the API uses and plain English messages (the wording
-// of the Laravel JsonSchemaBlock, so authors and chatbots read the same sentences).
+// values with dotted paths, the issue codes the API uses and plain English messages (the same sentences for authors and chatbots).
 package jsonschema
 
 import (

@@ -29,7 +29,7 @@ func TestShrinksWideImagesKeepingTheRatio(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if out.Width != 1600 || out.Height != 501 { // 1001 * 1600 / 3200 = 500.5, rounded up as PHP does
+	if out.Width != 1600 || out.Height != 501 { // 1001 * 1600 / 3200 = 500.5, rounded half away from zero
 		t.Fatalf("got %dx%d", out.Width, out.Height)
 	}
 	cfg, err := webp.DecodeConfig(bytes.NewReader(out.Bytes))
