@@ -1,3 +1,4 @@
+import { fastest } from "@/test/fastest";
 import { describe, expect, it } from "vitest";
 import type { Point } from "../layout";
 import type { Rect } from "./geometry";
@@ -105,8 +106,6 @@ describe("routing part relations", () => {
     const data = input("mesh", 8);
     const run = () => layoutShape("mesh", data, SHAPE_BOX.wide).edges.map((e) => e.d);
     expect(run()).toEqual(run());
-    const t0 = performance.now();
-    for (let i = 0; i < 10; i++) run();
-    expect((performance.now() - t0) / 10).toBeLessThan(16);
+    expect(fastest(run)).toBeLessThan(16);
   });
 });

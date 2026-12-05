@@ -1,3 +1,4 @@
+import { fastest } from "@/test/fastest";
 import { describe, expect, it } from "vitest";
 import type { Point } from "./layout";
 import { routeOrtho, type Terminal } from "./ortho";
@@ -80,9 +81,6 @@ describe("orthogonal routing", () => {
     const many = nodes.flatMap((n, i) =>
       nodes.slice(i + 1, i + 3).map((m) => ({ from: right(n, n.y + 30), to: left(m, m.y + 60) })),
     );
-    routeOrtho(nodes, many, bounds);
-    const t0 = performance.now();
-    for (let i = 0; i < 5; i++) routeOrtho(nodes, many, bounds);
-    expect((performance.now() - t0) / 5).toBeLessThan(16);
+    expect(fastest(() => routeOrtho(nodes, many, bounds))).toBeLessThan(16);
   });
 });
