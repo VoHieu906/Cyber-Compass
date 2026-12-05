@@ -51,3 +51,8 @@ func (ns NullLessonsStatus) Value() (driver.Value, error) {
 	}
 	return string(ns.LessonsStatus), nil
 }
+
+type CoursePrerequisite struct {
+	CourseID             uint64
+	PrerequisiteCourseID uint64
+}

@@ -159,3 +159,42 @@ func TestACourseIsPublishedOnlyWithAPublishedLesson(t *testing.T) {
 func courseURL(id uint64, rest string) string {
 	return fmt.Sprintf("/api/v1/admin/content/courses/%d%s", id, rest)
 }
+
+func TestPrerequisitesMayNotFormACycleOfAnyLength(t *testing.T) {
+	w := authoringWorld(t)
+	admin, _ := adminOf(t, w)
+	make := func(slug string, prereqs ...string) uint64 {
+		b := courseBody(slug)
+		b["prerequisites"] = prereqs
+		rec := admin.do("POST", "/api/v1/admin/content/courses", b)
+		if rec.Code != 201 {
+			t.Fatalf("%d %s", rec.Code, rec.Body.String())
+		}
+		return uint64(data(t, rec)["id"].(float64))
+	}
+	a, b, c := newSlug(), newSlug(), newSlug()
+	idA := make(a, []string{}...)
+	make(b, a) // b requires a
+	idC := make(c, b)
+	// a requiring c would close a -> c -> b -> a.
+	body := courseBody(a)
+	body["prerequisites"] = []string{c}
+	rec := admin.do("PATCH", courseURL(idA, ""), body)
+	if rec.Code != 422 {
+		t.Fatalf("a cycle of three: %d %s", rec.Code, rec.Body.String())
+	}
+	is := issueFor(t, decode[obj](t, rec), "prerequisites.0")
+	if is["code"] != "prerequisite_cycle" || !strings.Contains(str(is["message"]), a+" requires "+c+" requires "+b+" requires "+a) {
+		t.Errorf("the issue names the cycle: %v", is)
+	}
+	// A chain that does not close is fine, and so is re-saving a course with its own prerequisites.
+	body["prerequisites"] = []string{}
+	if rec := admin.do("PATCH", courseURL(idA, ""), body); rec.Code != 200 {
+		t.Errorf("no prerequisites: %d", rec.Code)
+	}
+	again := courseBody(c)
+	again["prerequisites"] = []string{b}
+	if rec := admin.do("PATCH", courseURL(idC, ""), again); rec.Code != 200 {
+		t.Errorf("the same prerequisites again: %d %s", rec.Code, rec.Body.String())
+	}
+}

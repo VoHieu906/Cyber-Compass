@@ -148,6 +148,7 @@ func (s *Service) validate(ctx context.Context, q *store.Queries, r row, dir str
 		defer func() { _ = closer.Close() }()
 	}
 	var rep *packages.Report
+	src.Options = optionsOf(r.Subject) // what the person chose when they asked to validate (kept in the subject)
 	if len(issues) > 0 {
 		rep = packages.UnreadableReport(issues)
 	} else if rep, err = s.pkgs.CheckSource(ctx, src); err != nil {
@@ -161,7 +162,7 @@ func (s *Service) validate(ctx context.Context, q *store.Queries, r row, dir str
 	for _, d := range rep.Documents {
 		locks[d.Type+":"+d.Slug] = d.LockVersion
 	}
-	subject, _ := json.Marshal(map[string]any{"locks": locks})
+	subject, _ := json.Marshal(subjectOf{Locks: locks, Options: src.Options})
 	return q.FinishTransfer(ctx, store.FinishTransferParams{Status: Ready, Report: raw, Subject: subject, ID: r.ID})
 }
 
@@ -188,10 +189,9 @@ func (s *Service) apply(ctx context.Context, q *store.Queries, r row, dir string
 	if len(issues) > 0 {
 		return s.failApply(ctx, q, r, "The package is no longer valid: "+issues[0].Message)
 	}
-	var subject struct {
-		Locks map[string]uint32 `json:"locks"`
-	}
+	var subject subjectOf
 	_ = json.Unmarshal(r.Subject, &subject)
+	src.Options = subject.Options
 	// The status moves to applied in the transaction of the import: a crash on either side of the
 	// commit leaves the content and the status agreeing, and a retried job finds the transfer applied.
 	_, err = s.pkgs.ImportSource(ctx, r.UserID, src, subject.Locks, func(ctx context.Context, tx *sql.Tx, rep *packages.Report) error {

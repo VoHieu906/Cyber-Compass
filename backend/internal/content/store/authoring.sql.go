@@ -177,6 +177,44 @@ func (q *Queries) AdminCourses(ctx context.Context) ([]AdminCoursesRow, error) {
 	return items, nil
 }
 
+const allCoursePrerequisites = `-- name: AllCoursePrerequisites :many
+SELECT course_id, prerequisite_course_id FROM course_prerequisites
+`
+
+func (q *Queries) AllCoursePrerequisites(ctx context.Context) ([]CoursePrerequisite, error) {
+	rows, err := q.db.QueryContext(ctx, allCoursePrerequisites)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CoursePrerequisite
+	for rows.Next() {
+		var i CoursePrerequisite
+		if err := rows.Scan(&i.CourseID, &i.PrerequisiteCourseID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const anyChapterID = `-- name: AnyChapterID :one
+SELECT id FROM course_chapters ORDER BY id LIMIT 1
+`
+
+func (q *Queries) AnyChapterID(ctx context.Context) (uint64, error) {
+	row := q.db.QueryRowContext(ctx, anyChapterID)
+	var id uint64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const archiveLessonByAdmin = `-- name: ArchiveLessonByAdmin :exec
 UPDATE lessons SET status = 'archived', updated_by = ?, updated_at = NOW() WHERE id = ?
 `

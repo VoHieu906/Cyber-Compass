@@ -47,8 +47,9 @@ func (s *Service) KindNames() []string { return append([]string(nil), s.order...
 
 // Source is a package to read: the bytes of a `.ccpkg.json`, or an opened zip bundle.
 type Source struct {
-	Data   []byte
-	Bundle *Bundle
+	Data    []byte
+	Bundle  *Bundle
+	Options Options
 }
 
 // Check reads and plans a package and answers the report. It reads the database and writes nothing.
@@ -99,7 +100,7 @@ func (s *Service) plan(ctx context.Context, q *store.Queries, lock bool, src Sou
 		rep.finish()
 		return rep, nil, nil
 	}
-	run := &Run{S: s, Q: q, Lock: lock, Env: env, Report: rep, Media: newMediaPlan(src.Bundle)}
+	run := &Run{S: s, Q: q, Lock: lock, Env: env, Report: rep, Media: newMediaPlan(src.Bundle), Opts: src.Options}
 	if err := s.kinds[env.Kind].Plan(run.Media.context(ctx), run); err != nil {
 		return nil, nil, err
 	}
@@ -160,12 +161,18 @@ func (s *Service) ImportSource(ctx context.Context, actor uint64, src Source, ex
 		if written, err = run.Media.store(ctx, q, s.disk, actor); err != nil {
 			return err
 		}
+		if err := s.writeCourseStructure(ctx, q, tx, actor, run); err != nil { // the course and its chapters, before the lessons that go in them
+			return err
+		}
 		for i, d := range run.Docs {
 			id, err := s.write(ctx, q, tx, actor, run.Env, d)
 			if err != nil {
 				return err
 			}
 			rep.Documents[i].ID = &id
+		}
+		if err := s.writeCourseMap(ctx, q, tx, actor, run); err != nil { // the map, once its lessons exist
+			return err
 		}
 		if commit != nil {
 			return commit(ctx, tx, rep)
@@ -231,7 +238,7 @@ func (s *Service) registerDocumentKinds() {
 	s.Register(Kind{Name: "lesson-sections", Target: []string{"lesson", "course", "chapter"}, Base: []string{"lesson_fingerprint"}, Body: "operations", Plan: plan("lesson")})
 	s.Register(Kind{Name: "post", Target: nil, Base: []string{"post_fingerprint"}, Body: "document", Plan: plan("post")})
 	s.Register(Kind{Name: "post-sections", Target: []string{"post"}, Base: []string{"post_fingerprint"}, Body: "operations", Plan: plan("post")})
-	s.Register(Kind{Name: "course", Target: []string{"course"}, Body: "documents", ZipOnly: true, Plan: s.planCourse})
+	s.Register(Kind{Name: "course", Target: []string{"course"}, Body: "documents", Extra: []string{"course", "chapters", "graph"}, ZipOnly: true, Plan: s.planCourse})
 }
 
 // IDBySlug finds a lesson ("lesson"), post ("post") or course ("course") by slug, for the command

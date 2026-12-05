@@ -2119,6 +2119,85 @@
       "ContentPackageReport": {
         "additionalProperties": false,
         "properties": {
+          "course": {
+            "additionalProperties": false,
+            "description": "What a course package does to the course itself; null for every other kind.",
+            "nullable": true,
+            "properties": {
+              "action": {
+                "description": "`create` makes a new unpublished course; `update` changes its metadata; `skipped` leaves a published course's metadata alone (a warning says so); `none` when the package carries no `course` object.\n",
+                "enum": [
+                  "create",
+                  "update",
+                  "unchanged",
+                  "skipped",
+                  "none"
+                ],
+                "type": "string"
+              },
+              "chapters": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "enum": [
+                        "create",
+                        "exists"
+                      ],
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "fields": {
+                "description": "The metadata fields that change.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "map": {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "description": "`skip`: the map was saved in the admin and `replace_map` is off.",
+                    "enum": [
+                      "none",
+                      "create",
+                      "replace",
+                      "unchanged",
+                      "skip"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "action"
+                ],
+                "type": "object"
+              },
+              "slug": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "action",
+              "fields",
+              "chapters",
+              "map"
+            ],
+            "type": "object"
+          },
           "documents": {
             "items": {
               "$ref": "#/components/schemas/ContentPackageDocument"
@@ -2176,7 +2255,8 @@
           "issues",
           "more_issues",
           "warnings",
-          "documents"
+          "documents",
+          "course"
         ],
         "type": "object"
       },
@@ -9904,13 +9984,29 @@
     },
     "/api/v1/admin/content/transfers/{id}/validate": {
       "post": {
-        "description": "Only a `ready` or `failed` import whose file still exists (410 when it expired); 409 otherwise.\n",
+        "description": "Only a `ready` or `failed` import whose file still exists (410 when it expired); 409 otherwise. `replace_map` (default: what the last validation used, else false) lets a course package replace a course map saved in the admin; it is kept with the transfer, so the apply that follows uses it.\n",
         "operationId": "validateContentTransfer",
         "parameters": [
           {
             "$ref": "#/components/parameters/ContentId"
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "replace_map": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
         "responses": {
           "200": {
             "content": {

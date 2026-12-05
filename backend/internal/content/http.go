@@ -353,13 +353,9 @@ func Mount(r chi.Router, svc *authoring.Service, pkgs *packages.Service, tr *tra
 	apigen.HandlerWithOptions(strict, apigen.ChiServerOptions{BaseRouter: r, ErrorHandlerFunc: httpx.WriteBadRequest})
 }
 
-func courseInput(b apigen.ContentCourseBody) authoring.CourseInput {
-	in := authoring.CourseInput{Title: b.Title, Summary: b.Summary, Description: b.Description, Domain: b.Domain, Difficulty: b.Difficulty,
-		Objectives: b.Objectives, Skills: b.Skills, Prerequisites: b.Prerequisites}
-	if b.Slug != nil {
-		in.Slug = *b.Slug
-	}
-	return in
+// courseFields is the body as the map the service checks (its types are the schema's to judge).
+func courseFields(b *apigen.ContentCourseBody) (map[string]any, error) {
+	return conv[map[string]any](b)
 }
 
 func (h *Handler) courseMeta(ctx context.Context, id uint64) (apigen.ContentCourseMetaEnvelope, error) {
@@ -376,7 +372,11 @@ func (h *Handler) CreateContentCourse(ctx context.Context, req apigen.CreateCont
 	if err != nil {
 		return nil, err
 	}
-	id, err := h.svc.CreateCourse(ctx, actor, courseInput(*req.Body))
+	fields, err := courseFields(req.Body)
+	if err != nil {
+		return nil, err
+	}
+	id, err := h.svc.CreateCourse(ctx, actor, fields)
 	if err != nil {
 		return nil, err
 	}
@@ -395,7 +395,11 @@ func (h *Handler) UpdateContentCourse(ctx context.Context, req apigen.UpdateCont
 		return nil, err
 	}
 	id := uint64(req.Id) //nolint:gosec // at least 1 by the spec
-	if err := h.svc.UpdateCourse(ctx, actor, id, courseInput(*req.Body)); err != nil {
+	fields, err := courseFields(req.Body)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.UpdateCourse(ctx, actor, id, fields); err != nil {
 		return nil, err
 	}
 	out, err := h.courseMeta(ctx, id)

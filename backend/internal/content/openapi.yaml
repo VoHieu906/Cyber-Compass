@@ -1336,11 +1336,23 @@ paths:
       summary: Validate the uploaded package again
       description: >
         Only a `ready` or `failed` import whose file still exists (410 when it expired); 409 otherwise.
+        `replace_map` (default: what the last validation used, else false) lets a course package replace a course map saved in
+        the admin; it is kept with the transfer, so the apply that follows uses it.
       x-rate-limit: admin
       security:
         - adminSession: []
       parameters:
         - $ref: "#/components/parameters/ContentId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                replace_map:
+                  type: boolean
       responses:
         "200":
           description: The transfer.
@@ -1591,8 +1603,49 @@ components:
     ContentPackageReport:
       type: object
       additionalProperties: false
-      required: [kind, generator, valid, issues, more_issues, warnings, documents]
+      required: [kind, generator, valid, issues, more_issues, warnings, documents, course]
       properties:
+        course:
+          type: object
+          nullable: true
+          description: What a course package does to the course itself; null for every other kind.
+          additionalProperties: false
+          required: [slug, action, fields, chapters, map]
+          properties:
+            slug:
+              type: string
+            action:
+              type: string
+              enum: [create, update, unchanged, skipped, none]
+              description: >
+                `create` makes a new unpublished course; `update` changes its metadata; `skipped` leaves a published
+                course's metadata alone (a warning says so); `none` when the package carries no `course` object.
+            fields:
+              type: array
+              items:
+                type: string
+              description: The metadata fields that change.
+            chapters:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [title, action]
+                properties:
+                  title:
+                    type: string
+                  action:
+                    type: string
+                    enum: [create, exists]
+            map:
+              type: object
+              additionalProperties: false
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [none, create, replace, unchanged, skip]
+                  description: "`skip`: the map was saved in the admin and `replace_map` is off."
         kind:
           type: string
           nullable: true

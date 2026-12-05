@@ -47,6 +47,7 @@ type Envelope struct {
 	Document   map[string]any // set for kinds whose body is `document`
 	Operations []any          // set for kinds whose body is `operations`
 	Documents  []any          // set for kinds whose body is `documents`
+	Extra      map[string]any // the optional fields the kind adds (Kind.Extra) that the package holds
 	Raw        map[string]any
 }
 
@@ -56,6 +57,8 @@ type Kind struct {
 	Name string
 	// Target and Base are the keys the envelope's `target` and `base` may hold.
 	Target, Base []string
+	// Extra are the optional top-level fields besides the body (a course package's `course`, `chapters`, `graph`).
+	Extra []string
 	// Body is the one field that carries the content: "document", "operations" or "documents".
 	Body string
 	// ZipOnly refuses the kind in a json file (a course holds too much for one).
@@ -72,8 +75,42 @@ type Run struct {
 	Report *Report
 	// Docs are the documents planned, in order; Import writes them.
 	Docs []*DocPlan
+	// Opts are the choices the person importing made; Course is what a `course` package does to the
+	// course itself (nil for the other kinds).
+	Opts   Options
+	Course *coursePlan
 	// Media is the images the package's zip brings (nil source for a json file).
 	Media *mediaPlan
+}
+
+// Options are the choices of a person importing a package, apart from the package itself.
+type Options struct {
+	// ReplaceMap lets a course package replace a course map that was saved in the admin (D58);
+	// without it that map is kept and the package's is skipped with a warning.
+	ReplaceMap bool `json:"replace_map"`
+}
+
+// CourseReport is the preview of what a course package does to the course itself.
+type CourseReport struct {
+	Slug string `json:"slug"`
+	// Action: create (a new, unpublished course), update, unchanged, skipped (a published course
+	// keeps its metadata, D67) or none (the package carries no `course`).
+	Action   string          `json:"action"`
+	Fields   []string        `json:"fields"` // metadata fields that change
+	Chapters []ChapterReport `json:"chapters"`
+	Map      MapReport       `json:"map"`
+}
+
+// ChapterReport is one chapter a package names.
+type ChapterReport struct {
+	Title  string `json:"title"`
+	Action string `json:"action"` // create or exists
+}
+
+// MapReport is what a package does to the course map.
+type MapReport struct {
+	// Action: none (no `graph`), create, replace, unchanged, or skip (saved in the admin and not replaced).
+	Action string `json:"action"`
 }
 
 // Warning is something worth a person's attention that does not stop an import.
@@ -124,6 +161,8 @@ type Report struct {
 	MoreIssues int           `json:"more_issues"`
 	Warnings   []Warning     `json:"warnings"`
 	Documents  []DocReport   `json:"documents"`
+	// Course is what a course package does to the course, its chapters and its map (null for other kinds).
+	Course *CourseReport `json:"course"`
 
 	all []httpx.Issue
 }

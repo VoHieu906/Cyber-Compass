@@ -13,44 +13,6 @@ import (
 	"cybercompass/internal/platform/httpx"
 )
 
-// planCourse plans a `course` package: one lesson per item of `documents`, each `{chapter, document}`
-// under `target.course`. Lessons already in the course are replaced in full; new ones go into the
-// named chapter. A slug may appear once.
-func (s *Service) planCourse(ctx context.Context, run *Run) error {
-	seen := map[string]int{}
-	for i, raw := range run.Env.Documents {
-		at := fmt.Sprintf("documents.%d", i)
-		item, ok := raw.(map[string]any)
-		if !ok {
-			run.Report.add(documents.Mismatch(at, "type", "", `a lesson item {"chapter": ..., "document": {...}}`, documents.Describe(raw), map[string]any{"chapter": 1, "document": map[string]any{"slug": "a-lesson"}}))
-			continue
-		}
-		run.Report.add(closed(item, at, []string{"chapter", "document"}, "a course lesson item")...)
-		doc, ok := item["document"].(map[string]any)
-		if !ok {
-			found := "no document field"
-			if v, has := item["document"]; has {
-				found = documents.Describe(v)
-			}
-			run.Report.add(documents.Mismatch(at+".document", "type", "", "a lesson document {slug, title, sections, ...}", found, nil))
-			continue
-		}
-		if slug, ok := doc["slug"].(string); ok {
-			if first, dup := seen[slug]; dup {
-				run.Report.add(documents.Mismatch(at+".document.slug", "duplicate_document", "A course package holds each lesson once.", "a slug used once in the package", fmt.Sprintf("%q again (first at documents.%d)", slug, first), nil))
-				continue
-			}
-			seen[slug] = i
-		}
-		j := job{typ: "lesson", slug: doc["slug"], slugAt: at + ".document.slug", doc: doc, docAt: at + ".document",
-			course: run.Env.Target["course"], courseAt: "target.course", chapter: item["chapter"], chapterAt: at + ".chapter"}
-		if err := s.planJob(ctx, run, j); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // ---- lab packages (D81) ----
 
 // LabFields are the fields of a lab's definition a lab package may carry besides `slug`.

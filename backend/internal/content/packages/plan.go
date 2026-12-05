@@ -29,6 +29,7 @@ type DocPlan struct {
 	Unchanged  bool
 	After      string // fingerprint of the new working copy
 
+	ChapterTitle             string // a lesson's chapter, by title: the chapter a course package creates has no id until the import
 	Added, Replaced, Removed int
 	Lab                      map[string]any // the planned definition of a lab
 }
@@ -120,9 +121,11 @@ func (s *Service) planJob(ctx context.Context, run *Run, j job) error {
 				return nil
 			}
 			if j.chapter != nil {
-				if found, _, err := s.chapter(ctx, q, courseID, j.chapter); err != nil {
+				refs, err := s.chapterRefs(ctx, run, courseID)
+				if err != nil {
 					return err
-				} else if found != 0 && found != chapterID {
+				}
+				if found, ok, _ := chapterOf(refs, j.chapter); ok && found.Title != chapterTitle {
 					rep.warn(j.chapterAt, "chapter_ignored", fmt.Sprintf("The lesson already exists in the chapter %q; a package does not move lessons, so the chapter is ignored.", chapterTitle))
 				}
 			}
@@ -133,10 +136,17 @@ func (s *Service) planJob(ctx context.Context, run *Run, j job) error {
 			return nil
 		}
 		if j.typ == "lesson" {
-			if chapterID, chapterTitle, courseID, err = s.newLessonHome(ctx, run, j); err != nil || chapterID == 0 {
+			var ok bool
+			if chapterID, chapterTitle, courseID, ok, err = s.newLessonHome(ctx, run, j); err != nil || !ok {
 				return err
 			}
-			cur = authoring.Snapshot{"chapter_id": float64(chapterID), "slug": slug, "title": "", "summary": "", "estimated_minutes": float64(10),
+			validChapter := chapterID
+			if validChapter == 0 { // a chapter this package creates: validate in any chapter, the import writes the real id
+				if validChapter, err = s.standIn(ctx, run); err != nil {
+					return err
+				}
+			}
+			cur = authoring.Snapshot{"chapter_id": float64(validChapter), "slug": slug, "title": "", "summary": "", "estimated_minutes": float64(10),
 				"objectives": []any{}, "key_takeaways": []any{}, "resources": []any{}, "sections": []any{}, "architecture": nil}
 		} else {
 			cur = authoring.Snapshot{"slug": slug, "title": "", "summary": "", "cover": nil, "tags": []any{}, "estimated_minutes": float64(1), "sections": []any{}}
@@ -214,7 +224,7 @@ func (s *Service) planJob(ctx context.Context, run *Run, j job) error {
 			input["cover"] = run.Media.resolveOr(ref, j.docAt+".cover", rep)
 		}
 	}
-	if j.typ == "lesson" {
+	if j.typ == "lesson" && chapterID != 0 {
 		input["chapter_id"] = float64(chapterID)
 	}
 	byKey := map[string]string{}
@@ -268,7 +278,7 @@ func (s *Service) planJob(ctx context.Context, run *Run, j job) error {
 	if j.typ == "lesson" {
 		dr.Chapter = map[string]any{"id": chapterID, "title": chapterTitle}
 	}
-	dp := &DocPlan{Type: j.typ, Slug: slug, ID: doc.ID, IsNew: !exists, ChapterID: chapterID, Title: title, Lock: lock, Input: input}
+	dp := &DocPlan{Type: j.typ, Slug: slug, ID: doc.ID, IsNew: !exists, ChapterID: chapterID, ChapterTitle: chapterTitle, Title: title, Lock: lock, Input: input}
 	if snapshot != nil {
 		dp.After = Fingerprint(snapshot["sections"].([]any))
 		dr.Changes = p.changes(currentSections, snapshot, entries, dp)
@@ -280,10 +290,12 @@ func (s *Service) planJob(ctx context.Context, run *Run, j job) error {
 	}
 	if !exists && j.typ == "lesson" {
 		rep.warn(j.slugAt, "new_lesson", "A new lesson joins no roadmap topic (D62): learners reach it from the course page only, until a topic lists it.")
-		if _, err := q.CourseGraph(ctx, courseID); err == nil {
-			rep.warn(j.slugAt, "new_lesson_map", "The course has a course map; place the new lesson on it and connect it after publishing.")
-		} else if !errors.Is(err, sql.ErrNoRows) {
-			return err
+		if _, hasGraph := run.Env.Extra["graph"]; !hasGraph { // a package that brings the map places its lessons itself
+			if _, err := q.CourseGraph(ctx, courseID); err == nil {
+				rep.warn(j.slugAt, "new_lesson_map", "The course has a course map; place the new lesson on it and connect it after publishing.")
+			} else if !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
 		}
 	}
 	if exists && hasDraft {
@@ -313,33 +325,38 @@ func (s *Service) find(ctx context.Context, q *store.Queries, typ, slug string) 
 	return authoring.Doc{ID: r.ID, Slug: r.Slug, Status: r.Status, Published: r.PublishedAt.Valid}, 0, err == nil, rowMeta{r.CreatedBy, r.UpdatedBy}, err
 }
 
-// chapter finds a chapter of a course by exact title or 1-based position; 0 when none matches. It
-// also returns every chapter title, for messages.
-func (s *Service) chapter(ctx context.Context, q *store.Queries, course uint64, ref any) (uint64, []string, error) {
-	chapters, err := q.ChapterTitlesOfCourse(ctx, course)
-	if err != nil {
-		return 0, nil, err
-	}
-	var titles []string
-	var found uint64
-	for i, c := range chapters {
+// chapterOf finds a chapter among the course's by exact title or 1-based position. It also returns
+// every chapter title, for messages.
+func chapterOf(refs []chapterRef, ref any) (found chapterRef, ok bool, titles []string) {
+	for i, c := range refs {
 		titles = append(titles, fmt.Sprintf("%d = %q", i+1, c.Title))
+		match := false
 		switch v := ref.(type) {
 		case string:
-			if v == c.Title && found == 0 {
-				found = c.ID
-			}
+			match = v == c.Title
 		case float64:
-			if v == float64(i+1) && found == 0 {
-				found = c.ID
-			}
+			match = v == float64(i+1)
+		}
+		if match && !ok {
+			found, ok = c, true
 		}
 	}
-	return found, titles, nil
+	return found, ok, titles
 }
 
-// newLessonHome resolves the course and chapter a new lesson goes into (0 chapter after issues).
-func (s *Service) newLessonHome(ctx context.Context, run *Run, j job) (chapterID uint64, title string, courseID uint64, err error) {
+// standIn is an existing chapter, for the lessons of a chapter the import has yet to create.
+func (s *Service) standIn(ctx context.Context, run *Run) (uint64, error) {
+	if run.Course.StandIn != 0 {
+		return run.Course.StandIn, nil
+	}
+	id, err := run.Q.AnyChapterID(ctx)
+	run.Course.StandIn = id
+	return id, err
+}
+
+// newLessonHome resolves the course and chapter a new lesson goes into: ok is false after issues. A
+// chapter the package creates, or a course it creates, has id 0 until the import.
+func (s *Service) newLessonHome(ctx context.Context, run *Run, j job) (chapterID uint64, title string, courseID uint64, ok bool, err error) {
 	rep, q := run.Report, run.Q
 	course, _ := j.course.(string)
 	if course == "" {
@@ -348,35 +365,34 @@ func (s *Service) newLessonHome(ctx context.Context, run *Run, j job) (chapterID
 			code, lead, found = "required", "A new lesson needs the course it belongs to.", "no course"
 		}
 		rep.add(documents.Mismatch(j.courseAt, code, lead, "the slug of an existing course", found, "networking-fundamentals"))
-		return 0, "", 0, nil
+		return 0, "", 0, false, nil
 	}
 	courseID, err = q.CourseIDBySlug(ctx, course)
 	if errors.Is(err, sql.ErrNoRows) {
-		rep.add(documents.Mismatch(j.courseAt, "unknown_course", "No course has this slug.", "the slug of an existing course", documents.Describe(course), nil))
-		return 0, "", 0, nil
+		if cp := run.Course; cp != nil && cp.Create && cp.Slug == course {
+			err = nil // the course this package creates
+		} else {
+			rep.add(documents.Mismatch(j.courseAt, "unknown_course", "No course has this slug. A course package creates it when it carries a `course` object.", "the slug of an existing course", documents.Describe(course), nil))
+			return 0, "", 0, false, nil
+		}
 	}
 	if err != nil {
-		return 0, "", 0, err
+		return 0, "", 0, false, err
 	}
-	id, titles, err := s.chapter(ctx, q, courseID, j.chapter)
+	refs, err := s.chapterRefs(ctx, run, courseID)
 	if err != nil {
-		return 0, "", 0, err
+		return 0, "", 0, false, err
 	}
-	if id == 0 {
-		code, lead, found := "unknown_chapter", "A new lesson needs one of the course's chapters.", documents.Describe(j.chapter)
+	found, hit, titles := chapterOf(refs, j.chapter)
+	if !hit {
+		code, lead, got := "unknown_chapter", "A new lesson needs one of the course's chapters.", documents.Describe(j.chapter)
 		if j.chapter == nil {
-			code, found = "required", "no chapter"
+			code, got = "required", "no chapter"
 		}
-		rep.add(documents.Mismatch(j.chapterAt, code, lead, "a chapter of "+course+" by exact title or number: "+strings.Join(titles, ", "), found, nil))
-		return 0, "", 0, nil
+		rep.add(documents.Mismatch(j.chapterAt, code, lead, "a chapter of "+course+" by exact title or number: "+strings.Join(titles, ", "), got, nil))
+		return 0, "", 0, false, nil
 	}
-	chapters, _ := q.ChapterTitlesOfCourse(ctx, courseID)
-	for _, c := range chapters {
-		if c.ID == id {
-			title = c.Title
-		}
-	}
-	return id, title, courseID, nil
+	return found.ID, found.Title, courseID, true, nil
 }
 
 // ---- sections ----

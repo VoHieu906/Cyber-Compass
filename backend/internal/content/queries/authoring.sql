@@ -334,3 +334,9 @@ SELECT s.slug, s.name, d.slug AS domain_slug FROM skills s JOIN domains d ON d.i
 
 -- name: DomainOptions :many
 SELECT slug, name FROM domains ORDER BY position, name;
+
+-- name: AllCoursePrerequisites :many
+SELECT course_id, prerequisite_course_id FROM course_prerequisites;
+
+-- name: AnyChapterID :one
+SELECT id FROM course_chapters ORDER BY id LIMIT 1;

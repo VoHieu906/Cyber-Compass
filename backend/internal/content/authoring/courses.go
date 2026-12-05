@@ -20,9 +20,9 @@ import (
 // forms and the packages check each field against its property here, so a limit lives once.
 const courseSchema = "content/course.schema.json"
 
-// CourseInput is a course's metadata as the admin API and a content package carry it.
+// CourseInput is a course's metadata, checked and typed.
 type CourseInput struct {
-	Slug          string // create only: a course keeps its slug
+	Slug          string
 	Title         string
 	Summary       string
 	Description   string
@@ -33,13 +33,18 @@ type CourseInput struct {
 	Prerequisites []string // course slugs
 }
 
-// CoursePlan is a validated CourseInput with its references resolved.
+// CoursePlan is a checked course: its typed metadata with the references resolved, and for an
+// existing course what changes (field -> [before, after]; empty means nothing).
 type CoursePlan struct {
 	In            CourseInput
 	DomainID      uint64
 	SkillIDs      []uint64
 	Prerequisites []uint64
+	Changes       Obj
 }
+
+// CourseFieldNames are the metadata fields a course body or package may hold besides `slug`.
+var CourseFieldNames = []string{"title", "summary", "description", "domain", "difficulty", "objectives", "skills", "prerequisites"}
 
 func joinPath(parts ...string) string {
 	var out []string
@@ -51,22 +56,63 @@ func joinPath(parts ...string) string {
 	return strings.Join(out, ".")
 }
 
-// PlanCourse checks a course's metadata against the content schema and the catalog (domain, skills
-// and prerequisite courses must exist) and returns issues keyed by path under prefix. A prerequisite
-// may not name in.Slug. It writes nothing.
-func (s *Service) PlanCourse(ctx context.Context, q *store.Queries, in CourseInput, requireSlug bool, prefix string) (*CoursePlan, []httpx.Issue, error) {
-	in.Title, in.Summary, in.Description = documents.Trim(in.Title), documents.Trim(in.Summary), documents.Trim(in.Description)
-	for i, o := range in.Objectives {
-		in.Objectives[i] = documents.Trim(o)
+func strOf(v any) string { s, _ := v.(string); return s }
+
+func strsOf(v any) []string {
+	list, _ := v.([]any)
+	out := make([]string, len(list))
+	for i, x := range list {
+		out[i] = strOf(x)
 	}
-	fields := map[string]any{"title": in.Title, "summary": in.Summary, "description": in.Description, "domain": in.Domain, "difficulty": in.Difficulty,
-		"objectives": toAny(in.Objectives), "skills": toAny(in.Skills), "prerequisites": toAny(in.Prerequisites)}
-	if requireSlug {
-		fields["slug"] = in.Slug
-	}
+	return out
+}
+
+// PlanCourse checks a course's metadata and writes nothing. fields is what the caller sent (a map
+// decoded from JSON, so a wrong type is reported by the schema); cur is the course as it is now (nil
+// for a new one) and fields the caller leaves out keep its values. A new course needs `slug`, `title`,
+// `summary`, `description`, `domain` and `difficulty`; its lists default to empty. Limits are
+// the content file schema's, field by field; the domain, skills and prerequisites must exist, and
+// the prerequisites must not form a cycle through selfID (0 for a new course). Issue paths sit under prefix.
+func (s *Service) PlanCourse(ctx context.Context, q *store.Queries, fields map[string]any, cur Obj, selfID uint64, prefix string) (*CoursePlan, []httpx.Issue, error) {
 	var issues []httpx.Issue
-	for _, name := range []string{"slug", "domain", "title", "summary", "description", "difficulty", "objectives", "skills", "prerequisites"} {
-		v, ok := fields[name]
+	merged := map[string]any{}
+	for _, name := range CourseFieldNames {
+		switch v, ok := fields[name]; {
+		case ok:
+			merged[name] = v
+		case cur != nil:
+			merged[name] = normalizeValue(cur[name])
+		case slices.Contains([]string{"objectives", "skills", "prerequisites"}, name):
+			merged[name] = []any{}
+		default:
+			issues = append(issues, issueAt(joinPath(prefix, name), "required", "This field is required.", nil))
+		}
+	}
+	slug := ""
+	if cur != nil {
+		slug = strOf(cur["slug"])
+		if v, ok := fields["slug"]; ok && v != slug {
+			issues = append(issues, issueAt(joinPath(prefix, "slug"), "immutable", "A course keeps its slug.", map[string]any{"expected": slug}))
+		}
+	} else if v, ok := fields["slug"]; ok {
+		merged["slug"] = v
+	} else {
+		issues = append(issues, issueAt(joinPath(prefix, "slug"), "required", "This field is required.", nil))
+	}
+	for _, name := range []string{"title", "summary", "description"} {
+		if v, ok := merged[name].(string); ok {
+			merged[name] = documents.Trim(v)
+		}
+	}
+	if list, ok := merged["objectives"].([]any); ok {
+		for i, o := range list {
+			if v, ok := o.(string); ok {
+				list[i] = documents.Trim(v)
+			}
+		}
+	}
+	for _, name := range append([]string{"slug"}, CourseFieldNames...) {
+		v, ok := merged[name]
 		if !ok {
 			continue
 		}
@@ -82,8 +128,14 @@ func (s *Service) PlanCourse(ctx context.Context, q *store.Queries, in CourseInp
 	if len(issues) > 0 { // references are checked once the shape is right
 		return nil, issues, nil
 	}
+	if cur == nil {
+		slug = strOf(merged["slug"])
+	}
+	diff, _ := merged["difficulty"].(float64)
+	plan := &CoursePlan{In: CourseInput{Slug: slug, Title: strOf(merged["title"]), Summary: strOf(merged["summary"]), Description: strOf(merged["description"]),
+		Domain: strOf(merged["domain"]), Difficulty: int(diff), Objectives: strsOf(merged["objectives"]), Skills: strsOf(merged["skills"]), Prerequisites: strsOf(merged["prerequisites"])}}
+	in := plan.In
 
-	plan := &CoursePlan{In: in}
 	domains, err := q.DomainIDs(ctx)
 	if err != nil {
 		return nil, nil, err
@@ -97,30 +149,87 @@ func (s *Service) PlanCourse(ctx context.Context, q *store.Queries, in CourseInp
 	if err != nil {
 		return nil, nil, err
 	}
-	for i, slug := range in.Skills {
-		if j := slices.IndexFunc(skills, func(r store.SkillIDsRow) bool { return r.Slug == slug }); j >= 0 {
+	for i, name := range in.Skills {
+		if j := slices.IndexFunc(skills, func(r store.SkillIDsRow) bool { return r.Slug == name }); j >= 0 {
 			plan.SkillIDs = appendOnce(plan.SkillIDs, skills[j].ID)
 		} else {
-			issues = append(issues, issueAt(fmt.Sprintf("%s.%d", joinPath(prefix, "skills"), i), "unknown_skill", "Unknown skill "+slug+".", map[string]any{"found": slug}))
+			issues = append(issues, issueAt(fmt.Sprintf("%s.%d", joinPath(prefix, "skills"), i), "unknown_skill", "Unknown skill "+name+".", map[string]any{"found": name}))
 		}
 	}
 	courses, err := q.CourseIDs(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
-	for i, slug := range in.Prerequisites {
+	edges, err := q.AllCoursePrerequisites(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	requires := map[uint64][]uint64{} // course -> its prerequisites, without the edges this plan replaces
+	for _, e := range edges {
+		if e.CourseID != selfID {
+			requires[e.CourseID] = append(requires[e.CourseID], e.PrerequisiteCourseID)
+		}
+	}
+	slugOf := map[uint64]string{selfID: slug}
+	for _, c := range courses {
+		slugOf[c.ID] = c.Slug
+	}
+	for i, name := range in.Prerequisites {
 		at := fmt.Sprintf("%s.%d", joinPath(prefix, "prerequisites"), i)
-		j := slices.IndexFunc(courses, func(r store.CourseIDsRow) bool { return r.Slug == slug })
+		j := slices.IndexFunc(courses, func(r store.CourseIDsRow) bool { return r.Slug == name })
 		switch {
-		case slug == in.Slug && in.Slug != "":
+		case name == slug:
 			issues = append(issues, issueAt(at, "self_prerequisite", "A course cannot require itself.", nil))
 		case j < 0:
-			issues = append(issues, issueAt(at, "unknown_course", "Unknown course "+slug+".", map[string]any{"found": slug}))
+			issues = append(issues, issueAt(at, "unknown_course", "Unknown course "+name+".", map[string]any{"found": name}))
 		default:
+			if selfID != 0 {
+				if path := requirementPath(requires, courses[j].ID, selfID); path != nil {
+					names := []string{slug}
+					for _, id := range path {
+						names = append(names, slugOf[id])
+					}
+					issues = append(issues, issueAt(at, "prerequisite_cycle", "Requiring "+name+" makes a cycle: "+strings.Join(names, " requires ")+".", map[string]any{"cycle": names}))
+					continue
+				}
+			}
 			plan.Prerequisites = appendOnce(plan.Prerequisites, courses[j].ID)
 		}
 	}
+	if cur != nil && len(issues) == 0 {
+		after := Obj{"title": in.Title, "summary": in.Summary, "description": in.Description, "domain": in.Domain, "difficulty": in.Difficulty,
+			"objectives": nonNil(in.Objectives), "skills": sortedUnique(in.Skills), "prerequisites": sortedUnique(in.Prerequisites)}
+		plan.Changes = Obj{}
+		for k, v := range after {
+			if !reflect.DeepEqual(normalizeValue(cur[k]), normalizeValue(v)) {
+				plan.Changes[k] = []any{cur[k], v}
+			}
+		}
+	}
 	return plan, issues, nil
+}
+
+// requirementPath is the chain of courses from `from` down to `target` through the prerequisite
+// edges (each course's own prerequisites), or nil when `from` does not lead to it.
+func requirementPath(requires map[uint64][]uint64, from, target uint64) []uint64 {
+	seen := map[uint64]bool{}
+	var walk func(id uint64) []uint64
+	walk = func(id uint64) []uint64 {
+		if id == target {
+			return []uint64{id}
+		}
+		if seen[id] {
+			return nil
+		}
+		seen[id] = true
+		for _, next := range requires[id] {
+			if rest := walk(next); rest != nil {
+				return append([]uint64{id}, rest...)
+			}
+		}
+		return nil
+	}
+	return walk(from)
 }
 
 func appendOnce(list []uint64, id uint64) []uint64 {
@@ -130,20 +239,13 @@ func appendOnce(list []uint64, id uint64) []uint64 {
 	return append(list, id)
 }
 
-func toAny(in []string) []any {
-	out := make([]any, len(in))
-	for i, v := range in {
-		out[i] = v
-	}
-	return out
-}
-
 // CourseView is one course's metadata, as the admin edits it.
 func (s *Service) CourseView(ctx context.Context, id uint64) (Obj, error) {
-	return s.courseView(ctx, store.New(s.db), id)
+	return s.CourseViewIn(ctx, store.New(s.db), id)
 }
 
-func (s *Service) courseView(ctx context.Context, q *store.Queries, id uint64) (Obj, error) {
+// CourseViewIn is CourseView over the caller's queries (a package plans against it).
+func (s *Service) CourseViewIn(ctx context.Context, q *store.Queries, id uint64) (Obj, error) {
 	c, err := q.AdminCourse(ctx, id)
 	if err != nil {
 		return nil, notFoundOr(err)
@@ -179,10 +281,10 @@ func nonNil(in []string) []string {
 }
 
 // CreateCourse adds an unpublished course, owned by the database from its first moment.
-func (s *Service) CreateCourse(ctx context.Context, actor uint64, in CourseInput) (uint64, error) {
+func (s *Service) CreateCourse(ctx context.Context, actor uint64, fields map[string]any) (uint64, error) {
 	var id uint64
 	err := InTx(ctx, s.db, func(q *store.Queries, tx *sql.Tx) (err error) {
-		id, err = s.CreateCourseIn(ctx, q, tx, actor, in, "")
+		id, err = s.CreateCourseIn(ctx, q, tx, actor, fields, "")
 		return err
 	})
 	return id, err
@@ -190,26 +292,29 @@ func (s *Service) CreateCourse(ctx context.Context, actor uint64, in CourseInput
 
 // CreateCourseIn is CreateCourse inside the caller's transaction (a content package creates the
 // course it carries). prefix is where the metadata sits in the caller's input, for issue paths.
-func (s *Service) CreateCourseIn(ctx context.Context, q *store.Queries, tx *sql.Tx, actor uint64, in CourseInput, prefix string) (uint64, error) {
-	plan, issues, err := s.PlanCourse(ctx, q, in, true, prefix)
+func (s *Service) CreateCourseIn(ctx context.Context, q *store.Queries, tx *sql.Tx, actor uint64, fields map[string]any, prefix string) (uint64, error) {
+	plan, issues, err := s.PlanCourse(ctx, q, fields, nil, 0, prefix)
 	if err != nil {
 		return 0, err
 	}
-	if _, err := q.CourseIDBySlug(ctx, in.Slug); err == nil {
-		issues = append(issues, issueAt(joinPath(prefix, "slug"), "taken", "Another course uses this slug.", nil))
-	} else if !errors.Is(err, sql.ErrNoRows) {
-		return 0, err
+	if plan != nil {
+		if _, err := q.CourseIDBySlug(ctx, plan.In.Slug); err == nil {
+			issues = append(issues, issueAt(joinPath(prefix, "slug"), "taken", "Another course uses this slug.", nil))
+		} else if !errors.Is(err, sql.ErrNoRows) {
+			return 0, err
+		}
 	}
 	if len(issues) > 0 {
 		return 0, httpx.Validation(issues...)
 	}
-	objectives, err := json.Marshal(plan.In.Objectives)
+	in := plan.In
+	objectives, err := json.Marshal(nonNil(in.Objectives))
 	if err != nil {
 		return 0, err
 	}
 	by := sql.NullInt64{Int64: int64(actor), Valid: true} //nolint:gosec // an auto-increment id
-	last, err := q.InsertAdminCourse(ctx, store.InsertAdminCourseParams{DomainID: plan.DomainID, Slug: in.Slug, Title: plan.In.Title, Summary: plan.In.Summary,
-		Description: plan.In.Description, Difficulty: uint8(in.Difficulty), Objectives: objectives, UpdatedBy: by}) //nolint:gosec // 1 to 3 (schema)
+	last, err := q.InsertAdminCourse(ctx, store.InsertAdminCourseParams{DomainID: plan.DomainID, Slug: in.Slug, Title: in.Title, Summary: in.Summary,
+		Description: in.Description, Difficulty: uint8(in.Difficulty), Objectives: objectives, UpdatedBy: by}) //nolint:gosec // 1 to 3 (schema)
 	if err != nil {
 		return 0, err
 	}
@@ -217,7 +322,7 @@ func (s *Service) CreateCourseIn(ctx context.Context, q *store.Queries, tx *sql.
 	if err := s.writeCourseLinks(ctx, q, id, plan); err != nil {
 		return 0, err
 	}
-	return id, record(ctx, s.audit, tx, actor, "course.created", "course", id, Obj{"slug": in.Slug, "title": plan.In.Title, "domain": in.Domain})
+	return id, record(ctx, s.audit, tx, actor, "course.created", "course", id, Obj{"slug": in.Slug, "title": in.Title, "domain": in.Domain})
 }
 
 func (s *Service) writeCourseLinks(ctx context.Context, q *store.Queries, id uint64, plan *CoursePlan) error {
@@ -242,57 +347,45 @@ func (s *Service) writeCourseLinks(ctx context.Context, q *store.Queries, id uin
 
 // UpdateCourse changes a course's metadata (never its slug). Nothing changes, and nothing is audited,
 // when the metadata is the same. The course is owned by the database from then on.
-func (s *Service) UpdateCourse(ctx context.Context, actor, id uint64, in CourseInput) error {
+func (s *Service) UpdateCourse(ctx context.Context, actor, id uint64, fields map[string]any) error {
 	return InTx(ctx, s.db, func(q *store.Queries, tx *sql.Tx) error {
-		return s.UpdateCourseIn(ctx, q, tx, actor, id, in, "")
+		return s.UpdateCourseIn(ctx, q, tx, actor, id, fields, "")
 	})
 }
 
 // UpdateCourseIn is UpdateCourse inside the caller's transaction.
-func (s *Service) UpdateCourseIn(ctx context.Context, q *store.Queries, tx *sql.Tx, actor, id uint64, in CourseInput, prefix string) error {
+func (s *Service) UpdateCourseIn(ctx context.Context, q *store.Queries, tx *sql.Tx, actor, id uint64, fields map[string]any, prefix string) error {
 	if _, err := q.LockCourseRow(ctx, id); err != nil {
 		return notFoundOr(err)
 	}
-	before, err := s.courseView(ctx, q, id)
+	cur, err := s.CourseViewIn(ctx, q, id)
 	if err != nil {
 		return err
 	}
-	current := before["slug"].(string) //nolint:forcetypeassert // courseView builds it
-	if in.Slug != "" && in.Slug != current {
-		return httpx.Validation(issueAt(joinPath(prefix, "slug"), "immutable", "A course keeps its slug.", map[string]any{"expected": current}))
-	}
-	in.Slug = current
-	plan, issues, err := s.PlanCourse(ctx, q, in, false, prefix)
+	plan, issues, err := s.PlanCourse(ctx, q, fields, cur, id, prefix)
 	if err != nil {
 		return err
 	}
 	if len(issues) > 0 {
 		return httpx.Validation(issues...)
 	}
-	after := Obj{"title": plan.In.Title, "summary": plan.In.Summary, "description": plan.In.Description, "domain": in.Domain, "difficulty": in.Difficulty,
-		"objectives": nonNil(in.Objectives), "skills": sortedUnique(in.Skills), "prerequisites": sortedUnique(in.Prerequisites)}
-	changes := Obj{}
-	for k, v := range after {
-		if !reflect.DeepEqual(normalizeValue(before[k]), normalizeValue(v)) {
-			changes[k] = []any{before[k], v}
-		}
-	}
-	if len(changes) == 0 {
+	if len(plan.Changes) == 0 {
 		return nil
 	}
+	in := plan.In
 	objectives, err := json.Marshal(nonNil(in.Objectives))
 	if err != nil {
 		return err
 	}
 	by := sql.NullInt64{Int64: int64(actor), Valid: true} //nolint:gosec // an auto-increment id
-	if err := q.UpdateAdminCourse(ctx, store.UpdateAdminCourseParams{DomainID: plan.DomainID, Title: plan.In.Title, Summary: plan.In.Summary,
-		Description: plan.In.Description, Difficulty: uint8(in.Difficulty), Objectives: objectives, UpdatedBy: by, ID: id}); err != nil { //nolint:gosec // 1 to 3 (schema)
+	if err := q.UpdateAdminCourse(ctx, store.UpdateAdminCourseParams{DomainID: plan.DomainID, Title: in.Title, Summary: in.Summary,
+		Description: in.Description, Difficulty: uint8(in.Difficulty), Objectives: objectives, UpdatedBy: by, ID: id}); err != nil { //nolint:gosec // 1 to 3 (schema)
 		return err
 	}
 	if err := s.writeCourseLinks(ctx, q, id, plan); err != nil {
 		return err
 	}
-	return record(ctx, s.audit, tx, actor, "course.updated", "course", id, changes)
+	return record(ctx, s.audit, tx, actor, "course.updated", "course", id, plan.Changes)
 }
 
 func sortedUnique(in []string) []string {

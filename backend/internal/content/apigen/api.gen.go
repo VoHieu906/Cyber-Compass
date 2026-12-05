@@ -154,6 +154,78 @@ func (e ContentPackageDocumentType) Valid() bool {
 	}
 }
 
+// Defines values for ContentPackageReportCourseAction.
+const (
+	ContentPackageReportCourseActionCreate    ContentPackageReportCourseAction = "create"
+	ContentPackageReportCourseActionNone      ContentPackageReportCourseAction = "none"
+	ContentPackageReportCourseActionSkipped   ContentPackageReportCourseAction = "skipped"
+	ContentPackageReportCourseActionUnchanged ContentPackageReportCourseAction = "unchanged"
+	ContentPackageReportCourseActionUpdate    ContentPackageReportCourseAction = "update"
+)
+
+// Valid indicates whether the value is a known member of the ContentPackageReportCourseAction enum.
+func (e ContentPackageReportCourseAction) Valid() bool {
+	switch e {
+	case ContentPackageReportCourseActionCreate:
+		return true
+	case ContentPackageReportCourseActionNone:
+		return true
+	case ContentPackageReportCourseActionSkipped:
+		return true
+	case ContentPackageReportCourseActionUnchanged:
+		return true
+	case ContentPackageReportCourseActionUpdate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ContentPackageReportCourseChaptersAction.
+const (
+	ContentPackageReportCourseChaptersActionCreate ContentPackageReportCourseChaptersAction = "create"
+	ContentPackageReportCourseChaptersActionExists ContentPackageReportCourseChaptersAction = "exists"
+)
+
+// Valid indicates whether the value is a known member of the ContentPackageReportCourseChaptersAction enum.
+func (e ContentPackageReportCourseChaptersAction) Valid() bool {
+	switch e {
+	case ContentPackageReportCourseChaptersActionCreate:
+		return true
+	case ContentPackageReportCourseChaptersActionExists:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ContentPackageReportCourseMapAction.
+const (
+	ContentPackageReportCourseMapActionCreate    ContentPackageReportCourseMapAction = "create"
+	ContentPackageReportCourseMapActionNone      ContentPackageReportCourseMapAction = "none"
+	ContentPackageReportCourseMapActionReplace   ContentPackageReportCourseMapAction = "replace"
+	ContentPackageReportCourseMapActionSkip      ContentPackageReportCourseMapAction = "skip"
+	ContentPackageReportCourseMapActionUnchanged ContentPackageReportCourseMapAction = "unchanged"
+)
+
+// Valid indicates whether the value is a known member of the ContentPackageReportCourseMapAction enum.
+func (e ContentPackageReportCourseMapAction) Valid() bool {
+	switch e {
+	case ContentPackageReportCourseMapActionCreate:
+		return true
+	case ContentPackageReportCourseMapActionNone:
+		return true
+	case ContentPackageReportCourseMapActionReplace:
+		return true
+	case ContentPackageReportCourseMapActionSkip:
+		return true
+	case ContentPackageReportCourseMapActionUnchanged:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ContentStatus.
 const (
 	ContentStatusArchived  ContentStatus = "archived"
@@ -741,6 +813,23 @@ type ContentPackageDocumentType string
 
 // ContentPackageReport defines model for ContentPackageReport.
 type ContentPackageReport struct {
+	// Course What a course package does to the course itself; null for every other kind.
+	Course nullable.Nullable[struct {
+		// Action `create` makes a new unpublished course; `update` changes its metadata; `skipped` leaves a published course's metadata alone (a warning says so); `none` when the package carries no `course` object.
+		Action   ContentPackageReportCourseAction `json:"action"`
+		Chapters []struct {
+			Action ContentPackageReportCourseChaptersAction `json:"action"`
+			Title  string                                   `json:"title"`
+		} `json:"chapters"`
+
+		// Fields The metadata fields that change.
+		Fields []string `json:"fields"`
+		Map    struct {
+			// Action `skip`: the map was saved in the admin and `replace_map` is off.
+			Action ContentPackageReportCourseMapAction `json:"action"`
+		} `json:"map"`
+		Slug string `json:"slug"`
+	}] `json:"course"`
 	Documents  []ContentPackageDocument  `json:"documents"`
 	Generator  nullable.Nullable[string] `json:"generator"`
 	Issues     []externalRef0.Issue      `json:"issues"`
@@ -753,6 +842,15 @@ type ContentPackageReport struct {
 		Path    string `json:"path"`
 	} `json:"warnings"`
 }
+
+// ContentPackageReportCourseAction `create` makes a new unpublished course; `update` changes its metadata; `skipped` leaves a published course's metadata alone (a warning says so); `none` when the package carries no `course` object.
+type ContentPackageReportCourseAction string
+
+// ContentPackageReportCourseChaptersAction defines model for ContentPackageReport.Course.Chapters.Action.
+type ContentPackageReportCourseChaptersAction string
+
+// ContentPackageReportCourseMapAction `skip`: the map was saved in the admin and `replace_map` is off.
+type ContentPackageReportCourseMapAction string
 
 // ContentPost defines model for ContentPost.
 type ContentPost struct {
@@ -1081,6 +1179,11 @@ type CompleteContentTransferJSONBody struct {
 	} `json:"parts,omitempty"`
 }
 
+// ValidateContentTransferJSONBody defines body for ValidateContentTransfer for application/json ContentType.
+type ValidateContentTransferJSONBody struct {
+	ReplaceMap *bool `json:"replace_map,omitempty"`
+}
+
 // RenameContentChapterJSONRequestBody defines body for RenameContentChapter for application/json ContentType.
 type RenameContentChapterJSONRequestBody = ContentChapterBody
 
@@ -1146,6 +1249,9 @@ type StartContentExportJSONRequestBody StartContentExportJSONBody
 
 // CompleteContentTransferJSONRequestBody defines body for CompleteContentTransfer for application/json ContentType.
 type CompleteContentTransferJSONRequestBody CompleteContentTransferJSONBody
+
+// ValidateContentTransferJSONRequestBody defines body for ValidateContentTransfer for application/json ContentType.
+type ValidateContentTransferJSONRequestBody ValidateContentTransferJSONBody
 
 // Getter for additional properties for ContentCourseGraph_Suggestions_Item. Returns the specified
 // element and whether it was found
@@ -5781,7 +5887,8 @@ func (response PutContentTransferPartdefaultApplicationProblemPlusJSONResponse) 
 }
 
 type ValidateContentTransferRequestObject struct {
-	Id ContentId `json:"id"`
+	Id   ContentId `json:"id"`
+	Body *ValidateContentTransferJSONRequestBody
 }
 
 type ValidateContentTransferResponseObject interface {
@@ -7552,6 +7659,16 @@ func (sh *strictHandler) ValidateContentTransfer(w http.ResponseWriter, r *http.
 	var request ValidateContentTransferRequestObject
 
 	request.Id = id
+
+	var body ValidateContentTransferJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.ValidateContentTransfer(ctx, request.(ValidateContentTransferRequestObject))

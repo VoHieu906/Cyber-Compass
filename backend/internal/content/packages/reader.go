@@ -115,10 +115,18 @@ func (s *Service) readRoot(obj map[string]any, bundled bool) (*Envelope, []httpx
 	}
 
 	// Body: exactly the field the kind uses; the other body fields are unknown here.
-	allowed := []string{"format", "format_version", "kind", "generator", "target", "base", kind.Body}
+	allowed := append([]string{"format", "format_version", "kind", "generator", "target", "base", kind.Body}, kind.Extra...)
 	for _, k := range sortedKeys(obj) {
 		if !contains(allowed, k) {
 			fail(documents.Mismatch(k, "unknown_field", fmt.Sprintf("Unknown field: %s.", k), "only these fields in a "+kind.Name+" package: "+strings.Join(allowed, ", "), "unknown field: "+k, nil))
+		}
+	}
+	for _, k := range kind.Extra {
+		if v, ok := obj[k]; ok && v != nil {
+			if env.Extra == nil {
+				env.Extra = map[string]any{}
+			}
+			env.Extra[k] = v
 		}
 	}
 	switch v, present := obj[kind.Body]; kind.Body {

@@ -77,6 +77,19 @@ func New(db *sql.DB, blobs storage.Blobs, pkgs *packages.Service, audit authorin
 
 type row = store.TransferByIDRow
 
+// subjectOf is the transfer's `subject` of an import: the lock versions the preview saw, and the
+// options the person chose (no column of its own: the subject already is JSON that the steps rewrite).
+type subjectOf struct {
+	Locks   map[string]uint32 `json:"locks"`
+	Options packages.Options  `json:"options"`
+}
+
+func optionsOf(raw json.RawMessage) packages.Options {
+	var s subjectOf
+	_ = json.Unmarshal(raw, &s)
+	return s.Options
+}
+
 // View is a transfer as the admin sees it.
 type View struct {
 	ID        uint64          `json:"id"`
@@ -356,7 +369,7 @@ type payload struct {
 }
 
 // Validate queues the validation again (after content changed, or a failed apply).
-func (s *Service) Validate(ctx context.Context, actor, id uint64) (View, error) {
+func (s *Service) Validate(ctx context.Context, actor, id uint64, opts *packages.Options) (View, error) {
 	var out View
 	err := s.tx(ctx, func(q *store.Queries, tx *sql.Tx) error {
 		r, err := s.load(ctx, q, actor, id, true)
@@ -368,6 +381,15 @@ func (s *Service) Validate(ctx context.Context, actor, id uint64) (View, error) 
 		}
 		if err := s.fileThere(ctx, r); err != nil {
 			return err
+		}
+		if opts != nil {
+			var sub subjectOf
+			_ = json.Unmarshal(r.Subject, &sub)
+			sub.Options = *opts
+			raw, _ := json.Marshal(sub)
+			if err := q.SetTransferSubject(ctx, store.SetTransferSubjectParams{Subject: raw, ID: id}); err != nil {
+				return err
+			}
 		}
 		if err := q.SetTransferStatus(ctx, store.SetTransferStatusParams{Status: Validating, ID: id}); err != nil {
 			return err

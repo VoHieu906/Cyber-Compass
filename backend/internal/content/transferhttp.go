@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"cybercompass/internal/content/apigen"
+	"cybercompass/internal/content/packages"
 	"cybercompass/internal/content/transfers"
 	"cybercompass/resources"
 )
@@ -82,7 +83,11 @@ func (h *Handler) ValidateContentTransfer(ctx context.Context, req apigen.Valida
 	if err != nil {
 		return nil, err
 	}
-	v, err := h.transfers.Validate(ctx, actor, uint64(req.Id)) //nolint:gosec // at least 1 by the spec
+	var opts *packages.Options
+	if req.Body != nil && req.Body.ReplaceMap != nil {
+		opts = &packages.Options{ReplaceMap: *req.Body.ReplaceMap}
+	}
+	v, err := h.transfers.Validate(ctx, actor, uint64(req.Id), opts) //nolint:gosec // at least 1 by the spec
 	if err != nil {
 		return nil, err
 	}

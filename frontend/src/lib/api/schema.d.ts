@@ -1149,7 +1149,7 @@ export interface paths {
         put?: never;
         /**
          * Validate the uploaded package again
-         * @description Only a `ready` or `failed` import whose file still exists (410 when it expired); 409 otherwise.
+         * @description Only a `ready` or `failed` import whose file still exists (410 when it expired); 409 otherwise. `replace_map` (default: what the last validation used, else false) lets a course package replace a course map saved in the admin; it is kept with the transfer, so the apply that follows uses it.
          */
         post: operations["validateContentTransfer"];
         delete?: never;
@@ -2889,6 +2889,29 @@ export interface components {
             type: "lesson" | "post" | "lab";
         };
         ContentPackageReport: {
+            /** @description What a course package does to the course itself; null for every other kind. */
+            course: {
+                /**
+                 * @description `create` makes a new unpublished course; `update` changes its metadata; `skipped` leaves a published course's metadata alone (a warning says so); `none` when the package carries no `course` object.
+                 * @enum {string}
+                 */
+                action: "create" | "update" | "unchanged" | "skipped" | "none";
+                chapters: {
+                    /** @enum {string} */
+                    action: "create" | "exists";
+                    title: string;
+                }[];
+                /** @description The metadata fields that change. */
+                fields: string[];
+                map: {
+                    /**
+                     * @description `skip`: the map was saved in the admin and `replace_map` is off.
+                     * @enum {string}
+                     */
+                    action: "none" | "create" | "replace" | "unchanged" | "skip";
+                };
+                slug: string;
+            } | null;
             documents: components["schemas"]["ContentPackageDocument"][];
             generator: string | null;
             issues: components["schemas"]["Issue"][];
@@ -5871,7 +5894,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    replace_map?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description The transfer. */
             200: {
