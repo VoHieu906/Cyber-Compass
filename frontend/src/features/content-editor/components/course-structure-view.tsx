@@ -4,6 +4,7 @@ import { BookOpen, Check, Eye, EyeOff, FileDown, FileText, FileUp, Pencil, Plus,
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -42,6 +43,9 @@ export function CourseStructureView() {
   const courses = useAdminCourses();
   const selectId = useId();
 
+  const queryClient = useQueryClient();
+  // An applied package changes the structure, the details and the map: refetch all of them.
+  const refreshAll = () => void queryClient.invalidateQueries({ queryKey: ["admin"] });
   const [dialog, setDialog] = useState<"new" | "import" | null>(null);
 
   if (courses.isError) return <Alert tone="error">{t("loadError")}</Alert>;
@@ -71,7 +75,7 @@ export function CourseStructureView() {
           onSaved={(saved) => router.replace(`${pathname}?course=${saved.id}`, { scroll: false })}
         />
       ) : null}
-      <ImportDialog open={dialog === "import"} onClose={() => setDialog(null)} onApplied={() => void courses.refetch()} />
+      <ImportDialog open={dialog === "import"} onClose={() => setDialog(null)} onApplied={refreshAll} />
       {courses.data.length === 0 ? <p className="text-sm">{t("none")}</p> : null}
       {courses.data.length > 0 ? <div className="flex flex-col gap-1.5">
         <label htmlFor={selectId} className="text-sm font-medium text-ink">
@@ -92,7 +96,7 @@ export function CourseStructureView() {
       </div> : null}
       {course ? <CourseDetails key={`details-${course.id}`} course={course} /> : null}
       {course ? (
-        <CoursePackages key={`packages-${course.id}`} course={course} onApplied={() => void courses.refetch()} />
+        <CoursePackages key={`packages-${course.id}`} course={course} onApplied={refreshAll} />
       ) : null}
       {course ? <CourseOutline key={course.id} course={course} /> : null}
     </div>

@@ -35,11 +35,11 @@ export type Account = { email: string; password: string };
 /**
  * "admin" is shared by the admin, blog, security, performance and sweep specs; "mapAdmin" is a
  * second admin for the course map suggestions spec and "packagesAdmin" a third for the content
- * packages spec and "labsAdmin" a fourth for the lab management spec and "labPackagesAdmin" a fifth for the lab packages spec, because the admin rate limit (120 a minute)
+ * packages spec and "labsAdmin" a fourth for the lab management spec and "labPackagesAdmin" a fifth for the lab packages spec and "courseAdmin" a sixth for the course admin spec, because the admin rate limit (120 a minute)
  * is per user and the specs run in parallel. Never raise the limit for tests.
  */
 export function account(
-  role: keyof typeof LEARNER | "admin" | "mapAdmin" | "packagesAdmin" | "labsAdmin" | "labPackagesAdmin",
+  role: keyof typeof LEARNER | "admin" | "mapAdmin" | "packagesAdmin" | "labsAdmin" | "labPackagesAdmin" | "courseAdmin",
 ): Account {
   const accounts = JSON.parse(fs.readFileSync(ACCOUNTS_FILE, "utf8")) as Accounts;
   const email =
@@ -53,6 +53,8 @@ export function account(
             ? accounts.admins[3]
             : role === "labPackagesAdmin"
               ? accounts.admins[4]
-              : accounts.learners[LEARNER[role]];
+              : role === "courseAdmin"
+                ? accounts.admins[5]
+                : accounts.learners[LEARNER[role]];
   return { email, password: accounts.password };
 }
