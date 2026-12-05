@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
+import { AlertTriangle, Check, Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
@@ -45,7 +45,8 @@ export function ReportView({ report, linked = false }: { report: PackageReport; 
 
       {report.warnings.length > 0 ? (
         <details open={errorCount === 0} className="rounded-control border border-rule px-3 py-2">
-          <summary className="cursor-pointer rounded-chip font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+          <summary className="cursor-pointer rounded-chip inline-flex items-center gap-1.5 font-medium text-[color-mix(in_oklab,var(--color-attn)_80%,var(--color-ink))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+            <AlertTriangle aria-hidden className="size-4 shrink-0 text-attn" />
             {t("warnings", { count: report.warnings.length })}
           </summary>
           <ul className="mt-2 flex max-h-48 flex-col gap-1.5 overflow-y-auto">
