@@ -41,7 +41,7 @@ Use its skills for how work is done; this file and the docs decide what is built
 | requesting-code-review | Before reporting a Part: an independent review against the diff, ARCHITECTURE decisions, the §3 table ("extend, never duplicate"), §7.1 lab safety, secrets and leak rules, i18n (en and vi) and accessibility. Critical findings block the report. |
 | systematic-debugging | Use it for any failing test or browser problem; record what was found and fixed in the Part report ("Found and fixed"). |
 | verification-before-completion | Is the gate at the top of the roadmap plus the deploy-ready gate (D54/D72). Never claim done without its output. |
-| finishing-a-development-branch | Replaced by §6: update HANDOFF, the roadmap report and the §3 table, commit as `type(scope): summary (F<n> Part X)` on the current branch. Push only when the owner asks. No merge, PR, discard or branch deletion unless asked. |
+| finishing-a-development-branch | Replaced by §6: update HANDOFF, the roadmap report and the §3 table, commit as `type(scope): summary (F<n> Part X)` on the current branch. Push a feature branch only when the owner asks. Merge into main only as the §6 "Merging approved work" rule says; no PR, discard or branch deletion unless asked. |
 
 Always: stop after each Part and wait for the owner.
 
@@ -133,6 +133,10 @@ Before reporting a phase or feature as done, update:
 - the table in §3 of this file
 
 The gate itself (tests, typecheck, real-browser check, docs, report) and the deploy-ready gate every feature must pass (D54) are defined at the top of the roadmap.
+
+### Merging approved work
+
+When the owner explicitly approves the final result of a feature branch (e.g. "approved", "merge it", "đồng ý", "ok merge"), merge it into main yourself, without being asked again: update main from origin, merge with `--no-ff`, run the full checks on the merged result, and push main only if they are all green. Approval of a plan or of one Part is NOT approval to merge; only the final result is. Never merge with failing checks or unresolved conflicts: stop and report instead. Never force-push main. Keep feature branches on origin. After merging, say in the report which commit main is now at.
 
 ## 7. History
 
