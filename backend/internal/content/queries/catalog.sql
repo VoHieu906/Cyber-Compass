@@ -25,7 +25,11 @@ INSERT INTO courses (domain_id, slug, title, summary, description, difficulty, o
 VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, NOW(), NOW())
 ON DUPLICATE KEY UPDATE domain_id = VALUES(domain_id), title = VALUES(title), summary = VALUES(summary),
   description = VALUES(description), difficulty = VALUES(difficulty), objectives = VALUES(objectives),
-  is_published = 1, published_at = VALUES(published_at), updated_at = NOW();
+  is_published = 1, published_at = VALUES(published_at), updated_by = NULL, updated_at = NOW();
+
+-- name: CourseOwner :one
+-- The admin who owns a course written outside the content files; NULL when the files own it.
+SELECT updated_by FROM courses WHERE slug = ?;
 
 -- name: CourseIDBySlug :one
 SELECT id FROM courses WHERE slug = ?;

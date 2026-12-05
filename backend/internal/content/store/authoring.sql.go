@@ -52,6 +52,45 @@ func (q *Queries) AdminChapters(ctx context.Context) ([]AdminChaptersRow, error)
 	return items, nil
 }
 
+const adminCourse = `-- name: AdminCourse :one
+SELECT c.id, c.slug, c.title, c.summary, c.description, c.difficulty, c.objectives, c.is_published, c.published_at,
+  c.updated_by, d.slug AS domain_slug
+FROM courses c JOIN domains d ON d.id = c.domain_id WHERE c.id = ?
+`
+
+type AdminCourseRow struct {
+	ID          uint64
+	Slug        string
+	Title       string
+	Summary     string
+	Description string
+	Difficulty  uint8
+	Objectives  json.RawMessage
+	IsPublished bool
+	PublishedAt sql.NullTime
+	UpdatedBy   sql.NullInt64
+	DomainSlug  string
+}
+
+func (q *Queries) AdminCourse(ctx context.Context, id uint64) (AdminCourseRow, error) {
+	row := q.db.QueryRowContext(ctx, adminCourse, id)
+	var i AdminCourseRow
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Title,
+		&i.Summary,
+		&i.Description,
+		&i.Difficulty,
+		&i.Objectives,
+		&i.IsPublished,
+		&i.PublishedAt,
+		&i.UpdatedBy,
+		&i.DomainSlug,
+	)
+	return i, err
+}
+
 const adminCourseLessons = `-- name: AdminCourseLessons :many
 SELECT l.id, l.slug, l.title, l.status, l.position, l.course_chapter_id,
   EXISTS (SELECT 1 FROM lesson_drafts d WHERE d.lesson_id = l.id) AS has_draft
@@ -125,6 +164,33 @@ func (q *Queries) AdminCourses(ctx context.Context) ([]AdminCoursesRow, error) {
 			&i.Title,
 			&i.IsPublished,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const allCoursePrerequisites = `-- name: AllCoursePrerequisites :many
+SELECT course_id, prerequisite_course_id FROM course_prerequisites
+`
+
+func (q *Queries) AllCoursePrerequisites(ctx context.Context) ([]CoursePrerequisite, error) {
+	rows, err := q.db.QueryContext(ctx, allCoursePrerequisites)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CoursePrerequisite
+	for rows.Next() {
+		var i CoursePrerequisite
+		if err := rows.Scan(&i.CourseID, &i.PrerequisiteCourseID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -498,6 +564,18 @@ func (q *Queries) CourseLiveSections(ctx context.Context, courseID uint64) ([]Co
 	return items, nil
 }
 
+const coursePublishedLessons = `-- name: CoursePublishedLessons :one
+SELECT COUNT(*) FROM lessons l JOIN course_chapters ch ON ch.id = l.course_chapter_id
+WHERE ch.course_id = ? AND l.status = 'published'
+`
+
+func (q *Queries) CoursePublishedLessons(ctx context.Context, courseID uint64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, coursePublishedLessons, courseID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deleteLesson = `-- name: DeleteLesson :exec
 DELETE FROM lessons WHERE id = ?
 `
@@ -532,6 +610,38 @@ DELETE FROM post_drafts WHERE post_id = ?
 func (q *Queries) DeletePostDraft(ctx context.Context, postID uint64) error {
 	_, err := q.db.ExecContext(ctx, deletePostDraft, postID)
 	return err
+}
+
+const domainOptions = `-- name: DomainOptions :many
+SELECT slug, name FROM domains ORDER BY position, name
+`
+
+type DomainOptionsRow struct {
+	Slug string
+	Name string
+}
+
+func (q *Queries) DomainOptions(ctx context.Context) ([]DomainOptionsRow, error) {
+	rows, err := q.db.QueryContext(ctx, domainOptions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []DomainOptionsRow
+	for rows.Next() {
+		var i DomainOptionsRow
+		if err := rows.Scan(&i.Slug, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const foreignLessonSectionUUIDs = `-- name: ForeignLessonSectionUUIDs :many
@@ -618,6 +728,39 @@ func (q *Queries) ForeignPostSectionUUIDs(ctx context.Context, arg ForeignPostSe
 		return nil, err
 	}
 	return items, nil
+}
+
+const insertAdminCourse = `-- name: InsertAdminCourse :execlastid
+INSERT INTO courses (domain_id, slug, title, summary, description, difficulty, objectives, is_published, published_at, updated_by, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, 0, NULL, ?, NOW(), NOW())
+`
+
+type InsertAdminCourseParams struct {
+	DomainID    uint64
+	Slug        string
+	Title       string
+	Summary     string
+	Description string
+	Difficulty  uint8
+	Objectives  json.RawMessage
+	UpdatedBy   sql.NullInt64
+}
+
+func (q *Queries) InsertAdminCourse(ctx context.Context, arg InsertAdminCourseParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, insertAdminCourse,
+		arg.DomainID,
+		arg.Slug,
+		arg.Title,
+		arg.Summary,
+		arg.Description,
+		arg.Difficulty,
+		arg.Objectives,
+		arg.UpdatedBy,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.LastInsertId()
 }
 
 const insertAuthoredLesson = `-- name: InsertAuthoredLesson :execlastid
@@ -1401,6 +1544,31 @@ func (q *Queries) LockCourse(ctx context.Context, id uint64) (uint64, error) {
 	return id, err
 }
 
+const lockCourseRow = `-- name: LockCourseRow :one
+SELECT id, domain_id, is_published, published_at, updated_by FROM courses WHERE id = ? FOR UPDATE
+`
+
+type LockCourseRowRow struct {
+	ID          uint64
+	DomainID    uint64
+	IsPublished bool
+	PublishedAt sql.NullTime
+	UpdatedBy   sql.NullInt64
+}
+
+func (q *Queries) LockCourseRow(ctx context.Context, id uint64) (LockCourseRowRow, error) {
+	row := q.db.QueryRowContext(ctx, lockCourseRow, id)
+	var i LockCourseRowRow
+	err := row.Scan(
+		&i.ID,
+		&i.DomainID,
+		&i.IsPublished,
+		&i.PublishedAt,
+		&i.UpdatedBy,
+	)
+	return i, err
+}
+
 const lockLesson = `-- name: LockLesson :one
 
 SELECT id, slug, course_chapter_id, title, summary, estimated_minutes, objectives, key_takeaways, resources, status, published_at, position, created_by, updated_by
@@ -1800,6 +1968,27 @@ func (q *Queries) SetChapterPosition(ctx context.Context, arg SetChapterPosition
 	return err
 }
 
+const setCoursePublished = `-- name: SetCoursePublished :exec
+UPDATE courses SET is_published = ?, published_at = ?, updated_by = ?, updated_at = NOW() WHERE id = ?
+`
+
+type SetCoursePublishedParams struct {
+	IsPublished bool
+	PublishedAt sql.NullTime
+	UpdatedBy   sql.NullInt64
+	ID          uint64
+}
+
+func (q *Queries) SetCoursePublished(ctx context.Context, arg SetCoursePublishedParams) error {
+	_, err := q.db.ExecContext(ctx, setCoursePublished,
+		arg.IsPublished,
+		arg.PublishedAt,
+		arg.UpdatedBy,
+		arg.ID,
+	)
+	return err
+}
+
 const setLessonPosition = `-- name: SetLessonPosition :exec
 UPDATE lessons SET position = ? WHERE id = ?
 `
@@ -1854,6 +2043,39 @@ func (q *Queries) SetPostStatus(ctx context.Context, arg SetPostStatusParams) er
 	return err
 }
 
+const skillOptions = `-- name: SkillOptions :many
+SELECT s.slug, s.name, d.slug AS domain_slug FROM skills s JOIN domains d ON d.id = s.domain_id ORDER BY d.position, d.slug, s.name
+`
+
+type SkillOptionsRow struct {
+	Slug       string
+	Name       string
+	DomainSlug string
+}
+
+func (q *Queries) SkillOptions(ctx context.Context) ([]SkillOptionsRow, error) {
+	rows, err := q.db.QueryContext(ctx, skillOptions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SkillOptionsRow
+	for rows.Next() {
+		var i SkillOptionsRow
+		if err := rows.Scan(&i.Slug, &i.Name, &i.DomainSlug); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const slugsInOtherCourses = `-- name: SlugsInOtherCourses :many
 SELECT l.slug FROM lessons l JOIN course_chapters ch ON ch.id = l.course_chapter_id
 WHERE l.slug IN (/*SLICE:slugs*/?) AND ch.course_id <> ?
@@ -1896,6 +2118,36 @@ func (q *Queries) SlugsInOtherCourses(ctx context.Context, arg SlugsInOtherCours
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateAdminCourse = `-- name: UpdateAdminCourse :exec
+UPDATE courses SET domain_id = ?, title = ?, summary = ?, description = ?, difficulty = ?, objectives = ?, updated_by = ?, updated_at = NOW()
+WHERE id = ?
+`
+
+type UpdateAdminCourseParams struct {
+	DomainID    uint64
+	Title       string
+	Summary     string
+	Description string
+	Difficulty  uint8
+	Objectives  json.RawMessage
+	UpdatedBy   sql.NullInt64
+	ID          uint64
+}
+
+func (q *Queries) UpdateAdminCourse(ctx context.Context, arg UpdateAdminCourseParams) error {
+	_, err := q.db.ExecContext(ctx, updateAdminCourse,
+		arg.DomainID,
+		arg.Title,
+		arg.Summary,
+		arg.Description,
+		arg.Difficulty,
+		arg.Objectives,
+		arg.UpdatedBy,
+		arg.ID,
+	)
+	return err
 }
 
 const updateCourseGraphByAdmin = `-- name: UpdateCourseGraphByAdmin :exec

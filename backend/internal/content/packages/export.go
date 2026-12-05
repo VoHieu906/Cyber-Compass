@@ -25,7 +25,26 @@ type exportEnvelope struct {
 	Base          map[string]any `json:"base"`
 	Document      any            `json:"document,omitempty"`
 	Operations    []exportOp     `json:"operations,omitempty"`
+	Course        *courseDetails `json:"course,omitempty"`
+	Chapters      []chapterItem  `json:"chapters,omitempty"`
+	Graph         any            `json:"graph,omitempty"`
 	Documents     []courseItem   `json:"documents,omitempty"`
+}
+
+// courseDetails and chapterItem are the `course` and `chapters` fields of a course package.
+type courseDetails struct {
+	Title         string   `json:"title"`
+	Summary       string   `json:"summary"`
+	Description   string   `json:"description"`
+	Domain        string   `json:"domain"`
+	Difficulty    int      `json:"difficulty"`
+	Objectives    []string `json:"objectives"`
+	Skills        []string `json:"skills"`
+	Prerequisites []string `json:"prerequisites"`
+}
+
+type chapterItem struct {
+	Title string `json:"title"`
 }
 
 type courseItem struct {
@@ -212,6 +231,24 @@ func (s *Service) buildCourse(ctx context.Context, q *store.Queries, id uint64) 
 	}
 	exp := exportEnvelope{Format: Format, FormatVersion: FormatVersion, Kind: "course", Generator: "CyberCompass export, " + time.Now().UTC().Format("2006-01-02"),
 		Target: map[string]any{"course": slug}, Base: map[string]any{}}
+	meta, err := s.auth.CourseViewIn(ctx, q, id)
+	if err != nil {
+		return nil, "", err
+	}
+	exp.Course = &courseDetails{Title: stringOf(meta["title"]), Summary: stringOf(meta["summary"]), Description: stringOf(meta["description"]), Domain: stringOf(meta["domain"]),
+		Difficulty: meta["difficulty"].(int), Objectives: meta["objectives"].([]string), Skills: meta["skills"].([]string), Prerequisites: meta["prerequisites"].([]string)} //nolint:forcetypeassert // CourseViewIn builds them
+	for _, ch := range chapters {
+		exp.Chapters = append(exp.Chapters, chapterItem{Title: ch.Title})
+	}
+	if g, err := q.CourseGraph(ctx, id); err == nil {
+		var graph any
+		if err := json.Unmarshal(g.Graph, &graph); err != nil {
+			return nil, "", err
+		}
+		exp.Graph = graph
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return nil, "", err
+	}
 	for _, ch := range chapters {
 		for _, l := range lessons {
 			if l.CourseChapterID != ch.ID {

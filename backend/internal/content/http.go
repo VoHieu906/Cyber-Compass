@@ -352,3 +352,78 @@ func Mount(r chi.Router, svc *authoring.Service, pkgs *packages.Service, tr *tra
 	})
 	apigen.HandlerWithOptions(strict, apigen.ChiServerOptions{BaseRouter: r, ErrorHandlerFunc: httpx.WriteBadRequest})
 }
+
+// courseFields is the body as the map the service checks (its types are the schema's to judge).
+func courseFields(b *apigen.ContentCourseBody) (map[string]any, error) {
+	return conv[map[string]any](b)
+}
+
+func (h *Handler) courseMeta(ctx context.Context, id uint64) (apigen.ContentCourseMetaEnvelope, error) {
+	view, err := h.svc.CourseView(ctx, id)
+	if err != nil {
+		return apigen.ContentCourseMetaEnvelope{}, err
+	}
+	data, err := conv[apigen.ContentCourseMeta](view)
+	return apigen.ContentCourseMetaEnvelope{Data: data}, err
+}
+
+func (h *Handler) CreateContentCourse(ctx context.Context, req apigen.CreateContentCourseRequestObject) (apigen.CreateContentCourseResponseObject, error) {
+	actor, err := me(ctx)
+	if err != nil {
+		return nil, err
+	}
+	fields, err := courseFields(req.Body)
+	if err != nil {
+		return nil, err
+	}
+	id, err := h.svc.CreateCourse(ctx, actor, fields)
+	if err != nil {
+		return nil, err
+	}
+	out, err := h.courseMeta(ctx, id)
+	return apigen.CreateContentCourse201JSONResponse(out), err
+}
+
+func (h *Handler) GetContentCourse(ctx context.Context, req apigen.GetContentCourseRequestObject) (apigen.GetContentCourseResponseObject, error) {
+	out, err := h.courseMeta(ctx, uint64(req.Id)) //nolint:gosec // at least 1 by the spec
+	return apigen.GetContentCourse200JSONResponse(out), err
+}
+
+func (h *Handler) UpdateContentCourse(ctx context.Context, req apigen.UpdateContentCourseRequestObject) (apigen.UpdateContentCourseResponseObject, error) {
+	actor, err := me(ctx)
+	if err != nil {
+		return nil, err
+	}
+	id := uint64(req.Id) //nolint:gosec // at least 1 by the spec
+	fields, err := courseFields(req.Body)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.UpdateCourse(ctx, actor, id, fields); err != nil {
+		return nil, err
+	}
+	out, err := h.courseMeta(ctx, id)
+	return apigen.UpdateContentCourse200JSONResponse(out), err
+}
+
+func (h *Handler) SetContentCoursePublished(ctx context.Context, req apigen.SetContentCoursePublishedRequestObject) (apigen.SetContentCoursePublishedResponseObject, error) {
+	actor, err := me(ctx)
+	if err != nil {
+		return nil, err
+	}
+	id := uint64(req.Id) //nolint:gosec // at least 1 by the spec
+	if err := h.svc.SetCoursePublished(ctx, actor, id, req.Body.Published); err != nil {
+		return nil, err
+	}
+	out, err := h.courseMeta(ctx, id)
+	return apigen.SetContentCoursePublished200JSONResponse(out), err
+}
+
+func (h *Handler) GetContentCourseOptions(ctx context.Context, _ apigen.GetContentCourseOptionsRequestObject) (apigen.GetContentCourseOptionsResponseObject, error) {
+	view, err := h.svc.CourseOptions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	data, err := conv[apigen.ContentCourseOptions](view)
+	return apigen.GetContentCourseOptions200JSONResponse{Data: data}, err
+}

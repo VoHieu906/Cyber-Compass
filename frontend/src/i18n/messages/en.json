@@ -799,6 +799,43 @@
       "title": "Courses",
       "intro": "Chapter order, chapter names and lesson order apply to learners straight away. Lesson content is edited and published from each lesson.",
       "course": "Course",
+      "new": "New course",
+      "none": "There are no courses yet. Create one, or import a course package.",
+      "edit": "Edit course",
+      "publish": {
+        "title": "Publish this course?",
+        "body": "Learners will see the course and its published lessons.",
+        "action": "Publish course"
+      },
+      "unpublish": {
+        "title": "Unpublish this course?",
+        "body": "Learners no longer see the course. Their enrolments, favourites, progress and roadmaps are kept, and come back when you publish it again.",
+        "action": "Unpublish course"
+      },
+      "form": {
+        "createTitle": "New course",
+        "createBody": "The course starts unpublished and empty. Add chapters and lessons, then publish it.",
+        "editTitle": "Edit course",
+        "editBody": "Changes apply at once. A course edited here is no longer overwritten by content file imports.",
+        "title": "Title",
+        "slug": "Slug",
+        "slugHint": "The course address: /courses/{slug}. It cannot be changed later.",
+        "slugFixed": "The slug cannot be changed.",
+        "summary": "Summary",
+        "summaryHint": "One or two sentences for the course card (up to 300 characters).",
+        "description": "Description",
+        "domain": "Domain",
+        "domainPlaceholder": "Choose a domain",
+        "difficulty": "Difficulty",
+        "difficulties": { "1": "Beginner", "2": "Intermediate", "3": "Advanced" },
+        "objectives": "Objectives",
+        "objectivesHint": "One per line.",
+        "skills": "Skills",
+        "prerequisites": "Prerequisite courses",
+        "noOtherCourses": "There are no other courses.",
+        "create": "Create course",
+        "save": "Save changes"
+      },
       "loadError": "The courses could not be loaded.",
       "courseHidden": "This course is not published, so learners can't see any of it yet.",
       "emptyChapter": "No lessons yet. Learners don't see an empty chapter.",
@@ -1223,6 +1260,26 @@
       "failed": "The package could not be processed.",
       "apply": "Apply to drafts",
       "validateAgain": "Check again",
+      "course": {
+        "title": "Course",
+        "action": {
+          "create": "New course (unpublished)",
+          "update": "Course details change",
+          "unchanged": "Course details unchanged",
+          "skipped": "Course is published: its details are left as they are",
+          "none": ""
+        },
+        "fields": "Changed details:",
+        "newChapters": "{count, plural, one {New chapter:} other {# new chapters:}}",
+        "map": {
+          "none": "",
+          "create": "The course map will be created.",
+          "replace": "The course map will be replaced (the old one stays in its history).",
+          "unchanged": "The course map is unchanged.",
+          "skip": "The course map was saved in the admin, so the package's map is not applied."
+        },
+        "replaceMap": "Replace the course map saved in the admin"
+      },
       "another": "Import another package",
       "back": "Back",
       "checkedValid": "The package is valid. Nothing was saved; upload it as a file to apply it.",
@@ -2400,6 +2457,13 @@
   },
   "errors": {
     "issues": {
+      "unknown_domain": "There is no domain with this slug.",
+      "unknown_skill": "There is no skill with this slug.",
+      "unknown_course": "There is no course with this slug.",
+      "self_prerequisite": "A course cannot require itself.",
+      "prerequisite_cycle": "These prerequisites loop back to this course.",
+      "immutable": "This cannot be changed after the course is created.",
+      "no_published_lessons": "Publish at least one lesson in this course first: a course without published lessons stays hidden.",
       "required": "This field is required.",
       "type": "This value has the wrong type.",
       "min_length": "{min, plural, =1 {This can not be empty.} other {Use at least # characters.}}",

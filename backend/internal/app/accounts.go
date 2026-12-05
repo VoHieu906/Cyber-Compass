@@ -136,6 +136,7 @@ func (a *App) E2EUsers(ctx context.Context, learners, admins int, purge bool, w 
 		for _, q := range []string{
 			"DELETE FROM posts WHERE slug LIKE '" + E2EPrefix + "%'",
 			"DELETE FROM lessons WHERE slug LIKE '" + E2EPrefix + "%'",
+			"DELETE FROM courses WHERE slug LIKE '" + E2EPrefix + "%'",
 			"DELETE FROM labs WHERE slug LIKE '" + E2EPrefix + "%'",
 		} {
 			if _, err := a.DB.ExecContext(ctx, q); err != nil {

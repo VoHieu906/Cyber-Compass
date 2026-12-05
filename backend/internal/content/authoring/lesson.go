@@ -272,8 +272,13 @@ func (c *lessonCopy) Validate(ctx context.Context, q *store.Queries, doc Doc, in
 	var issues []httpx.Issue
 	add := func(found ...httpx.Issue) { issues = append(issues, found...) }
 
-	chapter, courseID := 0, uint64(0)
+	chapter, courseID, courseKnown := 0, uint64(0), false
+	newIn, inNew := ctx.Value(newChapterKey{}).(uint64)
 	switch id, ok := whole(in["chapter_id"]); {
+	case inNew && ok && id == 0:
+		// A chapter a package has yet to create: the lesson is checked against the course the chapter
+		// goes into (0 when that course is new too), never against another course's chapter.
+		courseID, courseKnown = newIn, true
 	case in["chapter_id"] == nil:
 		add(requiredIssue("chapter_id"))
 	case !ok || id < 1:
@@ -286,7 +291,7 @@ func (c *lessonCopy) Validate(ctx context.Context, q *store.Queries, doc Doc, in
 		case err != nil:
 			return nil, nil, err
 		default:
-			chapter, courseID = id, course
+			chapter, courseID, courseKnown = id, course, true
 		}
 	}
 
@@ -350,7 +355,7 @@ func (c *lessonCopy) Validate(ctx context.Context, q *store.Queries, doc Doc, in
 		return nil, nil, err
 	}
 	add(found...)
-	if arch != nil && courseID != 0 {
+	if arch != nil && courseKnown {
 		if err := dropLinksLeaving(ctx, q, arch, courseID); err != nil {
 			return nil, nil, err
 		}

@@ -25,6 +25,8 @@ type PackageOptions struct {
 	Course   string   // overview: a course slug
 	JSON     bool     // overview: JSON instead of Markdown; validate and import: the report as JSON
 	Out      string   // where an export or overview is written; empty is standard output
+	// ReplaceMap: a course package may replace a course map that was saved in the admin.
+	ReplaceMap bool
 }
 
 // Package runs the package commands of the content authoring flow (ARCHITECTURE §6.9): the same
@@ -44,6 +46,7 @@ func (a *App) Package(ctx context.Context, o PackageOptions, in io.Reader, w io.
 			return err
 		}
 		defer closer()
+		src.Options.ReplaceMap = o.ReplaceMap
 		rep, err := pk.CheckSource(ctx, src)
 		if err != nil {
 			return err
@@ -67,6 +70,7 @@ func (a *App) Package(ctx context.Context, o PackageOptions, in io.Reader, w io.
 			return err
 		}
 		defer closer()
+		src.Options.ReplaceMap = o.ReplaceMap
 		rep, err := pk.ImportSource(ctx, actor, src, nil, nil)
 		var problem *httpx.Problem
 		if errors.As(err, &problem) && rep != nil && !rep.Valid {
@@ -91,6 +95,9 @@ func (a *App) Package(ctx context.Context, o PackageOptions, in io.Reader, w io.
 				return describe(err)
 			}
 			return writeOut(o.Out, out.JSON, w)
+		}
+		if o.Course != "" && o.Lesson == "" && o.Post == "" {
+			return exportCourse(ctx, pk, actor, o, w)
 		}
 		typ, slug := "lesson", o.Lesson
 		if o.Post != "" {
@@ -217,4 +224,30 @@ func printReport(w io.Writer, rep *packages.Report, asJSON bool, okText string) 
 		return errors.New("the package has problems")
 	}
 	return nil
+}
+
+// exportCourse writes a course as a .ccpkg.zip (its details, chapters, lessons, images and map), the
+// same bundle the admin's Export makes; a zip is binary, so it needs --out.
+func exportCourse(ctx context.Context, pk *packages.Service, actor uint64, o PackageOptions, w io.Writer) error {
+	if o.Out == "" {
+		return errors.New("a course export is a .ccpkg.zip: name the file with --out <file>.ccpkg.zip")
+	}
+	id, err := pk.IDBySlug(ctx, "course", o.Course)
+	if err != nil {
+		return fmt.Errorf("no course has the slug %q", o.Course)
+	}
+	f, err := os.Create(o.Out) //nolint:gosec // the administrator names their own file
+	if err != nil {
+		return err
+	}
+	sum, _, err := pk.ExportCourseZip(ctx, actor, f, id)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		_ = os.Remove(o.Out)
+		return describe(err)
+	}
+	_, err = fmt.Fprintf(w, "Wrote %s: %d lessons, %d images.\n", o.Out, sum.Documents, sum.Images)
+	return err
 }

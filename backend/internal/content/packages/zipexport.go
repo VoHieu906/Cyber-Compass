@@ -203,3 +203,15 @@ func UnreadableReport(issues []httpx.Issue) *Report {
 	r.finish()
 	return r
 }
+
+// ExportCourseZip is ExportZip of a course for the command line (the admin's export audits in the
+// request that queues it): it audits `course.package_exported` itself.
+func (s *Service) ExportCourseZip(ctx context.Context, actor uint64, w io.Writer, id uint64) (ZipSummary, string, error) {
+	sum, name, err := s.ExportZip(ctx, w, "course", id, nil)
+	if err != nil {
+		return sum, name, err
+	}
+	return sum, name, authoring.InTx(ctx, s.db, func(_ *store.Queries, tx *sql.Tx) error {
+		return s.audit.Record(ctx, tx, authoring.Entry{Actor: actor, Action: "course.package_exported", SubjectType: "course", SubjectID: id, Changes: map[string]any{"format": "zip", "lessons": sum.Documents}})
+	})
+}

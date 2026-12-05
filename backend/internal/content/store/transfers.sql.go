@@ -258,6 +258,20 @@ func (q *Queries) SetTransferStatus(ctx context.Context, arg SetTransferStatusPa
 	return err
 }
 
+const setTransferSubject = `-- name: SetTransferSubject :exec
+UPDATE content_transfers SET subject = ?, updated_at = NOW() WHERE id = ?
+`
+
+type SetTransferSubjectParams struct {
+	Subject json.RawMessage
+	ID      uint64
+}
+
+func (q *Queries) SetTransferSubject(ctx context.Context, arg SetTransferSubjectParams) error {
+	_, err := q.db.ExecContext(ctx, setTransferSubject, arg.Subject, arg.ID)
+	return err
+}
+
 const setTransferUpload = `-- name: SetTransferUpload :exec
 UPDATE content_transfers SET upload_id = ?, parts = ?, updated_at = NOW() WHERE id = ?
 `

@@ -305,3 +305,35 @@ ORDER BY e.id DESC LIMIT 20;
 
 -- name: CourseGraphEntry :one
 SELECT action, subject_type, subject_id, changes FROM admin_audit_logs WHERE id = ?;
+
+-- name: AdminCourse :one
+SELECT c.id, c.slug, c.title, c.summary, c.description, c.difficulty, c.objectives, c.is_published, c.published_at,
+  c.updated_by, d.slug AS domain_slug
+FROM courses c JOIN domains d ON d.id = c.domain_id WHERE c.id = ?;
+
+-- name: LockCourseRow :one
+SELECT id, domain_id, is_published, published_at, updated_by FROM courses WHERE id = ? FOR UPDATE;
+
+-- name: InsertAdminCourse :execlastid
+INSERT INTO courses (domain_id, slug, title, summary, description, difficulty, objectives, is_published, published_at, updated_by, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, 0, NULL, ?, NOW(), NOW());
+
+-- name: UpdateAdminCourse :exec
+UPDATE courses SET domain_id = ?, title = ?, summary = ?, description = ?, difficulty = ?, objectives = ?, updated_by = ?, updated_at = NOW()
+WHERE id = ?;
+
+-- name: SetCoursePublished :exec
+UPDATE courses SET is_published = ?, published_at = ?, updated_by = ?, updated_at = NOW() WHERE id = ?;
+
+-- name: CoursePublishedLessons :one
+SELECT COUNT(*) FROM lessons l JOIN course_chapters ch ON ch.id = l.course_chapter_id
+WHERE ch.course_id = ? AND l.status = 'published';
+
+-- name: SkillOptions :many
+SELECT s.slug, s.name, d.slug AS domain_slug FROM skills s JOIN domains d ON d.id = s.domain_id ORDER BY d.position, d.slug, s.name;
+
+-- name: DomainOptions :many
+SELECT slug, name FROM domains ORDER BY position, name;
+
+-- name: AllCoursePrerequisites :many
+SELECT course_id, prerequisite_course_id FROM course_prerequisites;

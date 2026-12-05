@@ -14,7 +14,7 @@ Go, MySQL and every tool run **only in Docker**; nothing is installed on the hos
 | Queue worker | `docker compose exec api cybercompass worker` runs in the compose `worker` service; mail goes to Mailpit, http://localhost:8025 |
 | Accounts | `cybercompass cybercompass:make-admin <email>`, `cybercompass cybercompass:e2e-users --learners=2 --admins=1` (or `--purge`; local and testing only), `db:seed` (content and the demo accounts from `DEMO_USER_PASSWORD` and `DEMO_ADMIN_PASSWORD`) |
 | Tests | `docker compose exec api go test ./...` (each package gets its own MySQL database, `cybercompass_test_<package>`, so packages run in parallel) |
-| Generated code | `docker compose exec api go generate ./...` (oapi-codegen per module, the common models, the OpenAPI bundle) |
+| Generated code | **`scripts/generate.sh`** from the repository root: sqlc first (`cd migrations && go generate`), then `go generate ./...` (oapi-codegen per module, the common models, the OpenAPI bundle), then `npm run api:types` in `frontend/`. The order matters: a stale `store/` stops the rest from compiling |
 | Vet | `docker compose exec api go vet ./...` |
 | Lint | `docker run --rm -v "$PWD/backend:/src" -w /src golangci/golangci-lint:v2.15.0 golangci-lint run ./...` |
 | Add a dependency | `docker compose exec api go get <module>@<version>` then `go mod tidy` |

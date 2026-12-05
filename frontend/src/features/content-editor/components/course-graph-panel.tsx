@@ -44,6 +44,14 @@ function GraphForm({ data }: { data: AdminCourseGraph }) {
   const errorMessage = useErrorMessage();
   const courseId = data.course.id;
   const [graph, setGraph] = useState<CourseGraph | null>(data.graph);
+  // A map changed elsewhere (a package import, another admin) replaces the form's copy; a save of
+  // this form returns the map it holds, so nothing changes then.
+  const serverMap = JSON.stringify(data.graph);
+  const [seenMap, setSeenMap] = useState(serverMap);
+  if (seenMap !== serverMap) {
+    setSeenMap(serverMap);
+    setGraph(data.graph);
+  }
   const save = useCourseGraphMutation(courseId, (g: CourseGraph) => saveCourseGraph(courseId, g, data.lock_version));
   const restore = useCourseGraphMutation(courseId, ({ id, side }: { id: number; side: "before" | "after" }) =>
     restoreCourseGraph(courseId, id, side, data.lock_version),

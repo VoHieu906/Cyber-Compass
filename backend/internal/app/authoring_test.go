@@ -120,7 +120,8 @@ func TestAuthoringRoutesAreForAdminsOnly(t *testing.T) {
 	admin, _ := adminOf(t, w)
 	body := obj{"lock_version": 0, "title": "x", "chapter_ids": []int{1}, "lesson_ids": []int{1}, "chapter_id": 1, "slug": "x"}
 	for _, r := range [][2]string{
-		{"GET", "/block-types"}, {"GET", "/courses"}, {"POST", "/courses/1/chapters"}, {"PATCH", "/chapters/1"},
+		{"GET", "/block-types"}, {"GET", "/courses"}, {"POST", "/courses"}, {"GET", "/courses/1"}, {"PATCH", "/courses/1"},
+		{"PUT", "/courses/1/published"}, {"GET", "/course-options"}, {"POST", "/courses/1/chapters"}, {"PATCH", "/chapters/1"},
 		{"PUT", "/courses/1/chapters/order"}, {"PUT", "/chapters/1/lessons/order"}, {"GET", "/lessons"}, {"POST", "/lessons"},
 		{"GET", "/lessons/1"}, {"PUT", "/lessons/1/draft"}, {"DELETE", "/lessons/1/draft"}, {"POST", "/lessons/1/publish"},
 		{"POST", "/lessons/1/archive"}, {"DELETE", "/lessons/1"}, {"GET", "/lessons/1/revisions"}, {"POST", "/lessons/1/revisions/1/restore"},

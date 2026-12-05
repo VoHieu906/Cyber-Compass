@@ -19,7 +19,9 @@ export const fetchTransfer = (id: number, signal?: AbortSignal) =>
 
 export const applyTransfer = (id: number) => api.post<Transfer>(`${base}/transfers/${id}/apply`);
 
-export const validateAgain = (id: number) => api.post<Transfer>(`${base}/transfers/${id}/validate`);
+/** `replaceMap` lets a course package replace a course map saved in the admin; the apply then uses it. */
+export const validateAgain = (id: number, replaceMap?: boolean) =>
+  api.post<Transfer>(`${base}/transfers/${id}/validate`, replaceMap === undefined ? undefined : { replace_map: replaceMap });
 
 export const deleteTransfer = (id: number) => api.delete<void>(`${base}/transfers/${id}`);
 

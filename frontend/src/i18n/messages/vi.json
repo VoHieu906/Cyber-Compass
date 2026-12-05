@@ -799,6 +799,43 @@
       "title": "Khóa học",
       "intro": "Thứ tự chương, tên chương và thứ tự bài học có hiệu lực ngay với học viên. Nội dung bài học được sửa và xuất bản trong từng bài.",
       "course": "Khóa học",
+      "new": "Khóa học mới",
+      "none": "Chưa có khóa học nào. Hãy tạo một khóa học hoặc nhập một gói khóa học.",
+      "edit": "Sửa khóa học",
+      "publish": {
+        "title": "Xuất bản khóa học này?",
+        "body": "Học viên sẽ thấy khóa học và các bài học đã xuất bản.",
+        "action": "Xuất bản khóa học"
+      },
+      "unpublish": {
+        "title": "Ẩn khóa học này?",
+        "body": "Học viên sẽ không còn thấy khóa học. Việc ghi danh, mục yêu thích, tiến độ và lộ trình của họ được giữ lại và trở lại khi bạn xuất bản lại.",
+        "action": "Ẩn khóa học"
+      },
+      "form": {
+        "createTitle": "Khóa học mới",
+        "createBody": "Khóa học bắt đầu ở trạng thái chưa xuất bản và trống. Hãy thêm chương và bài học rồi xuất bản.",
+        "editTitle": "Sửa khóa học",
+        "editBody": "Thay đổi có hiệu lực ngay. Khóa học đã sửa ở đây sẽ không bị các lần nhập tệp nội dung ghi đè.",
+        "title": "Tiêu đề",
+        "slug": "Slug",
+        "slugHint": "Địa chỉ khóa học: /courses/{slug}. Không thể đổi sau này.",
+        "slugFixed": "Không thể đổi slug.",
+        "summary": "Tóm tắt",
+        "summaryHint": "Một hoặc hai câu cho thẻ khóa học (tối đa 300 ký tự).",
+        "description": "Mô tả",
+        "domain": "Lĩnh vực",
+        "domainPlaceholder": "Chọn một lĩnh vực",
+        "difficulty": "Độ khó",
+        "difficulties": { "1": "Cơ bản", "2": "Trung cấp", "3": "Nâng cao" },
+        "objectives": "Mục tiêu",
+        "objectivesHint": "Mỗi dòng một mục tiêu.",
+        "skills": "Kỹ năng",
+        "prerequisites": "Khóa học tiên quyết",
+        "noOtherCourses": "Chưa có khóa học nào khác.",
+        "create": "Tạo khóa học",
+        "save": "Lưu thay đổi"
+      },
       "loadError": "Không tải được danh sách khóa học.",
       "courseHidden": "Khóa học này chưa xuất bản nên học viên chưa thấy nội dung nào.",
       "emptyChapter": "Chưa có bài học. Học viên không thấy chương trống.",
@@ -1223,6 +1260,26 @@
       "failed": "Không xử lý được gói.",
       "apply": "Áp dụng vào bản nháp",
       "validateAgain": "Kiểm tra lại",
+      "course": {
+        "title": "Khóa học",
+        "action": {
+          "create": "Khóa học mới (chưa xuất bản)",
+          "update": "Thông tin khóa học thay đổi",
+          "unchanged": "Thông tin khóa học không đổi",
+          "skipped": "Khóa học đã xuất bản: giữ nguyên thông tin của nó",
+          "none": ""
+        },
+        "fields": "Thông tin thay đổi:",
+        "newChapters": "{count, plural, other {# chương mới:}}",
+        "map": {
+          "none": "",
+          "create": "Bản đồ khóa học sẽ được tạo.",
+          "replace": "Bản đồ khóa học sẽ được thay thế (bản cũ vẫn nằm trong lịch sử).",
+          "unchanged": "Bản đồ khóa học không đổi.",
+          "skip": "Bản đồ khóa học đã được lưu trong trang quản trị nên bản đồ của gói không được áp dụng."
+        },
+        "replaceMap": "Thay thế bản đồ khóa học đã lưu trong trang quản trị"
+      },
       "another": "Nhập gói khác",
       "back": "Quay lại",
       "checkedValid": "Gói hợp lệ. Chưa có gì được lưu; hãy tải lên dưới dạng tệp để áp dụng.",
@@ -2400,6 +2457,13 @@
   },
   "errors": {
     "issues": {
+      "unknown_domain": "Không có lĩnh vực nào có slug này.",
+      "unknown_skill": "Không có kỹ năng nào có slug này.",
+      "unknown_course": "Không có khóa học nào có slug này.",
+      "self_prerequisite": "Một khóa học không thể tiên quyết cho chính nó.",
+      "prerequisite_cycle": "Các khóa tiên quyết này vòng lại chính khóa học.",
+      "immutable": "Không thể đổi mục này sau khi khóa học đã được tạo.",
+      "no_published_lessons": "Hãy xuất bản ít nhất một bài học của khóa học này trước: khóa học không có bài đã xuất bản sẽ vẫn bị ẩn.",
       "required": "Trường này là bắt buộc.",
       "type": "Giá trị này sai kiểu dữ liệu.",
       "min_length": "{min, plural, =1 {Trường này không được để trống.} other {Hãy nhập ít nhất # ký tự.}}",
