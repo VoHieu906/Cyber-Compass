@@ -56,6 +56,18 @@ const meta: CourseMeta = {
 };
 const listed = { id: 7, slug: "web-basics", title: "Web basics", is_published: false, chapters: [] };
 
+/** Fills a field in one step (a paste), so a test does not depend on how fast characters are typed. */
+async function fill(user: ReturnType<typeof userEvent.setup>, label: string, text: string) {
+  await user.click(screen.getByLabelText(label));
+  await user.paste(text);
+}
+
+/** Chooses a domain once the options have loaded: the select exists before its options do. */
+async function chooseDomain(user: ReturnType<typeof userEvent.setup>, name: string, slug: string) {
+  await screen.findByRole("option", { name });
+  await user.selectOptions(screen.getByLabelText("Domain"), slug);
+}
+
 beforeAll(() => {
   // jsdom has no <dialog> behaviour; open and close it the way the browser would.
   HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
@@ -110,12 +122,12 @@ describe("New course form", () => {
     mocks.createCourse.mockResolvedValue({ ...meta, id: 9, slug: "new-course" });
     renderWithProviders(<CourseFormDialog open onClose={vi.fn()} onSaved={onSaved} />);
 
-    await user.type(screen.getByLabelText("Title"), "New course");
+    await fill(user, "Title", "New course");
     expect(screen.getByLabelText("Slug")).toHaveValue("new-course");
-    await user.type(screen.getByLabelText("Summary"), "Short.");
-    await user.type(screen.getByLabelText("Description"), "Long.");
-    await user.selectOptions(await screen.findByLabelText("Domain"), "networking");
-    await user.type(screen.getByLabelText("Objectives"), "Explain TCP");
+    await fill(user, "Summary", "Short.");
+    await fill(user, "Description", "Long.");
+    await chooseDomain(user, "Networking", "networking");
+    await fill(user, "Objectives", "Explain TCP");
     await user.click(await screen.findByLabelText("TCP"));
     await user.click(screen.getByRole("button", { name: "Create course" }));
 
@@ -139,10 +151,10 @@ describe("New course form", () => {
       new ApiError(422, { title: "Invalid", issues: [{ path: "slug", code: "taken", message: "taken", params: {} }] }),
     );
     renderWithProviders(<CourseFormDialog open onClose={vi.fn()} />);
-    await user.type(screen.getByLabelText("Title"), "Dup");
-    await user.type(screen.getByLabelText("Summary"), "S");
-    await user.type(screen.getByLabelText("Description"), "D");
-    await user.selectOptions(await screen.findByLabelText("Domain"), "networking");
+    await fill(user, "Title", "Dup");
+    await fill(user, "Summary", "S");
+    await fill(user, "Description", "D");
+    await chooseDomain(user, "Networking", "networking");
     await user.click(screen.getByRole("button", { name: "Create course" }));
     expect(await screen.findByText("This email is already registered.")).toBeInTheDocument();
   });
@@ -157,7 +169,7 @@ describe("Edit course form", () => {
     expect(screen.getByLabelText("Title")).toHaveValue("Web basics");
     expect(screen.getByLabelText("Slug")).toHaveAttribute("readonly");
     await user.clear(screen.getByLabelText("Title"));
-    await user.type(screen.getByLabelText("Title"), "Web basics 2");
+    await fill(user, "Title", "Web basics 2");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(mocks.updateCourse).toHaveBeenCalled());
