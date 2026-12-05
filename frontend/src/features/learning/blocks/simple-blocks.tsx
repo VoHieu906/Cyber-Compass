@@ -74,11 +74,13 @@ export function Comparison({ data }: { data: ComparisonData }) {
 
 export function Timeline({ data }: { data: TimelineData }) {
   return (
-    <ol className="flex flex-col">
+    // One grid on the list so every "when" shares a column (capped at 9rem, longer text wraps); rows use
+    // display:contents and the rail's bottom padding sits on the detail cell so the line stays unbroken.
+    <ol data-testid="timeline" className="grid grid-cols-1 @md:grid-cols-[fit-content(9rem)_1fr] @md:gap-x-4">
       {data.events.map((e, i) => (
-        <li key={i} className="relative grid grid-cols-[minmax(4.5rem,auto)_1fr] gap-x-4 pb-5 last:pb-0">
-          <span className="measured pt-0.5 text-right text-sm text-muted">{e.when}</span>
-          <div className="relative flex flex-col gap-1 border-l border-rule-2 pl-5">
+        <li key={i} className="contents">
+          <span className="measured pt-0.5 text-sm text-muted @md:text-right">{e.when}</span>
+          <div className="relative flex flex-col gap-1 border-l border-rule-2 pb-5 pl-5 in-[li:last-child]:pb-0">
             <span
               aria-hidden
               className="absolute top-1.5 -left-[5px] size-[9px] rounded-full border border-accent bg-paper"

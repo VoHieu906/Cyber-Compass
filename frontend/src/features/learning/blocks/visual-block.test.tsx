@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import { Diagram } from "../diagrams/registry";
+import { Timeline } from "./simple-blocks";
 import { VISUAL_BLOCK_TYPES, VisualBlock } from "./visual-block";
 
 const FIXTURES = resolve(__dirname, "../../../../../backend/contracts/blocks/fixtures");
@@ -126,5 +127,24 @@ describe("legacy diagrams", () => {
       />,
     );
     expect(screen.getByRole("img", { name: "Server to Client: SYN-ACK ack=1" })).toBeInTheDocument();
+  });
+});
+
+describe("Timeline columns", () => {
+  it("puts every 'when' in the one grid on the list, so the rail cannot shift per row", () => {
+    renderWithProviders(
+      <Timeline
+        data={{
+          events: [
+            { when: "1944", title: "Plan" },
+            { when: "14 February 1946", title: "Unveiled" },
+          ],
+        }}
+      />,
+    );
+    const list = screen.getByTestId("timeline");
+    const whens = [screen.getByText("1944"), screen.getByText("14 February 1946")];
+    for (const w of whens) expect(w.parentElement?.parentElement).toBe(list);
+    expect(list.className).toContain("fit-content(9rem)");
   });
 });
