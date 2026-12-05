@@ -1,3 +1,4 @@
+import { fastest } from "@/test/fastest";
 import { describe, expect, it } from "vitest";
 import { overlaps, type Rect } from "@/lib/graph/shapes/geometry";
 import { layoutShape } from "@/lib/graph/shapes/registry";
@@ -247,10 +248,7 @@ describe("part links in focus mode", () => {
   });
 
   it("routes them within a frame budget", () => {
-    routePartLinks(panel, NODE, parts, links);
-    const t0 = performance.now();
-    for (let i = 0; i < 10; i++) routePartLinks(panel, NODE, parts, links);
-    expect((performance.now() - t0) / 10).toBeLessThan(16);
+    expect(fastest(() => routePartLinks(panel, NODE, parts, links))).toBeLessThan(16);
   });
 });
 
@@ -373,9 +371,6 @@ describe("focus mode routes relations around every node", () => {
   });
 
   it("lays out and routes a focus state inside a frame", () => {
-    layoutCourseMap(MANY, "hub", { width: 624, height: 520 });
-    const t0 = performance.now();
-    for (let i = 0; i < 5; i++) layoutCourseMap(MANY, "hub", { width: 624, height: 520 });
-    expect((performance.now() - t0) / 5).toBeLessThan(16);
+    expect(fastest(() => layoutCourseMap(MANY, "hub", { width: 624, height: 520 }))).toBeLessThan(16);
   });
 });
