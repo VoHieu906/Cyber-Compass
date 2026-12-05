@@ -32,6 +32,7 @@ type Report struct {
 	Skipped                  []string // lessons and posts edited in the admin
 	Archived                 []string // lessons and posts that left the files
 	GraphsSkipped            []string // course maps saved in the admin
+	CoursesSkipped           []string // courses written in the admin: their metadata, skills and prerequisites
 	Warnings                 []string // course map issues (nothing refused)
 	MediaRestored            int      // images written again because their file was missing from the disk
 }

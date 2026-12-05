@@ -78,6 +78,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/content/course-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The domains and skills a course form offers */
+        get: operations["getContentCourseOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/content/courses": {
         parameters: {
             query?: never;
@@ -88,11 +105,36 @@ export interface paths {
         /** Every course with its chapters and lessons in order, any status */
         get: operations["listContentCourses"];
         put?: never;
-        post?: never;
+        /**
+         * Create an unpublished course
+         * @description `slug` is required here. Limits (lengths, slug pattern, difficulty 1 to 3) are the content file schema's (`contracts/content/course.schema.json`); `domain`, `skills` and `prerequisites` name existing rows (422 `unknown_domain`, `unknown_skill`, `unknown_course`, `self_prerequisite`; `taken` on `slug`). The course starts unpublished and the database owns it (`content:import` skips its metadata). Audited as `course.created`.
+         */
+        post: operations["createContentCourse"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/courses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A course's metadata */
+        get: operations["getContentCourse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit a course's metadata
+         * @description The same fields as the create body; the slug cannot change (422 `immutable`). Limits are the content file schema's (`contracts/content/course.schema.json`). The same metadata does nothing and writes no audit entry. The database owns the course from then on: `content:import` skips its metadata unless forced. Audited as `course.updated`.
+         */
+        patch: operations["updateContentCourse"];
         trace?: never;
     };
     "/api/v1/admin/content/courses/{id}/chapters": {
@@ -192,6 +234,26 @@ export interface paths {
          */
         get: operations["getContentCourseOverview"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/courses/{id}/published": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Publish or unpublish a course
+         * @description A course is published only with at least one published lesson, else 422 `no_published_lessons` on `published`. The same state does nothing. Audited as `course.published` or `course.unpublished`.
+         */
+        put: operations["setContentCoursePublished"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2575,6 +2637,18 @@ export interface components {
             slug: string;
             title: string;
         };
+        ContentCourseBody: {
+            description: string;
+            difficulty: number;
+            /** @description A domain slug. */
+            domain: string;
+            objectives: string[];
+            prerequisites: string[];
+            skills: string[];
+            slug?: string;
+            summary: string;
+            title: string;
+        };
         ContentCourseEnvelope: {
             data: components["schemas"]["ContentCourse"];
         };
@@ -2635,6 +2709,37 @@ export interface components {
             slug: string;
             status: components["schemas"]["ContentStatus"];
             title: string;
+        };
+        ContentCourseMeta: {
+            description: string;
+            difficulty: number;
+            domain: string;
+            id: number;
+            is_published: boolean;
+            objectives: string[];
+            /** @description True once the course was written in the admin; `content:import` then skips its metadata. */
+            owned_by_admin: boolean;
+            prerequisites: string[];
+            published_at: string | null;
+            published_lessons: number;
+            skills: string[];
+            slug: string;
+            summary: string;
+            title: string;
+        };
+        ContentCourseMetaEnvelope: {
+            data: components["schemas"]["ContentCourseMeta"];
+        };
+        ContentCourseOptions: {
+            domains: {
+                name: string;
+                slug: string;
+            }[];
+            skills: {
+                domain: string;
+                name: string;
+                slug: string;
+            }[];
         };
         /** @description The working copy with its lock version. Every field but `lock_version` is checked by the authoring rules (ARCHITECTURE §6.7). */
         ContentDraftBody: {
@@ -4053,6 +4158,29 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    getContentCourseOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Domains and skills by position. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentCourseOptions"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     listContentCourses: {
         parameters: {
             query?: never;
@@ -4071,6 +4199,81 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["ContentCourse"][];
                     };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createContentCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContentCourseBody"];
+            };
+        };
+        responses: {
+            /** @description The new course. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentCourseMetaEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getContentCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The course. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentCourseMetaEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateContentCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContentCourseBody"];
+            };
+        };
+        responses: {
+            /** @description The course after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentCourseMetaEnvelope"];
                 };
             };
             default: components["responses"]["Problem"];
@@ -4245,6 +4448,35 @@ export interface operations {
                         };
                     };
                     "text/markdown": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    setContentCoursePublished: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    published: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The course after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentCourseMetaEnvelope"];
                 };
             };
             default: components["responses"]["Problem"];

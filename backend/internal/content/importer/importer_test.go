@@ -498,3 +498,53 @@ func TestAMissingMediaFileIsRestoredWithTheSameRowAndBytes(t *testing.T) {
 		t.Fatalf("a second import restores nothing: %+v %v", report, err)
 	}
 }
+
+func TestACourseWrittenInTheAdminKeepsItsMetadataUnlessForced(t *testing.T) {
+	im, db := importer(t)
+	ctx := context.Background()
+	lessons := [][2]string{{"own-a", "Intro"}}
+	if _, err := im.Import(ctx, tree("own", lessons), false); err != nil {
+		t.Fatal(err)
+	}
+	adminUser(t, db, "own-admin@example.test")
+	if _, err := db.Exec(`UPDATE courses SET title = 'Edited', is_published = 0, updated_by = (SELECT id FROM users WHERE email = 'own-admin@example.test') WHERE slug = 'own-course'`); err != nil {
+		t.Fatal(err)
+	}
+	report, err := im.Import(ctx, tree("own", lessons), false)
+	if err != nil || fmt.Sprint(report.CoursesSkipped) != "[own-course]" {
+		t.Fatalf("%v %+v", err, report)
+	}
+	if got := scalar[string](t, db, `SELECT title FROM courses WHERE slug = 'own-course'`); got != "Edited" {
+		t.Fatalf("title %q: the import overwrote the admin's course", got)
+	}
+	if scalar[int](t, db, `SELECT is_published FROM courses WHERE slug = 'own-course'`) != 0 {
+		t.Fatal("the import published a course the admin unpublished")
+	}
+	if _, err := im.Import(ctx, tree("own", lessons), true); err != nil {
+		t.Fatal(err)
+	}
+	if got := scalar[string](t, db, `SELECT title FROM courses WHERE slug = 'own-course'`); got == "Edited" {
+		t.Fatal("--force did not restore the file's course")
+	}
+	if n := scalar[int](t, db, `SELECT COUNT(*) FROM courses WHERE slug = 'own-course' AND updated_by IS NULL`); n != 1 {
+		t.Fatal("--force hands the course back to the files")
+	}
+}
+
+func TestADatabaseOnlyCourseIsLeftAloneByAnImport(t *testing.T) {
+	im, db := importer(t)
+	ctx := context.Background()
+	if _, err := im.Import(ctx, tree("only", [][2]string{{"only-a", "Intro"}}), false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO courses (domain_id, slug, title, summary, description, difficulty, objectives, is_published, created_at, updated_at)
+		SELECT domain_id, 'db-only', 'Only here', 's', 'd', 1, '[]', 0, NOW(), NOW() FROM courses WHERE slug = 'only-course'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := im.Import(ctx, tree("only", [][2]string{{"only-a", "Intro"}}), true); err != nil {
+		t.Fatal(err)
+	}
+	if n := scalar[int](t, db, `SELECT COUNT(*) FROM courses WHERE slug = 'db-only' AND is_published = 0 AND title = 'Only here'`); n != 1 {
+		t.Fatal("a course that is in no file was changed")
+	}
+}

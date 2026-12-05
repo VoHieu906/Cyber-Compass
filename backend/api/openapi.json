@@ -1119,6 +1119,59 @@
         ],
         "type": "object"
       },
+      "ContentCourseBody": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "difficulty": {
+            "type": "integer"
+          },
+          "domain": {
+            "description": "A domain slug.",
+            "type": "string"
+          },
+          "objectives": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "prerequisites": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "summary",
+          "description",
+          "domain",
+          "difficulty",
+          "objectives",
+          "skills",
+          "prerequisites"
+        ],
+        "type": "object"
+      },
       "ContentCourseEnvelope": {
         "additionalProperties": false,
         "properties": {
@@ -1350,6 +1403,145 @@
           "status",
           "has_unpublished_changes",
           "position"
+        ],
+        "type": "object"
+      },
+      "ContentCourseMeta": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "difficulty": {
+            "type": "integer"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "is_published": {
+            "type": "boolean"
+          },
+          "objectives": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "owned_by_admin": {
+            "description": "True once the course was written in the admin; `content:import` then skips its metadata.",
+            "type": "boolean"
+          },
+          "prerequisites": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "published_at": {
+            "nullable": true,
+            "type": "string"
+          },
+          "published_lessons": {
+            "type": "integer"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "summary",
+          "description",
+          "domain",
+          "difficulty",
+          "objectives",
+          "skills",
+          "prerequisites",
+          "is_published",
+          "published_at",
+          "owned_by_admin",
+          "published_lessons"
+        ],
+        "type": "object"
+      },
+      "ContentCourseMetaEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ContentCourseMeta"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContentCourseOptions": {
+        "additionalProperties": false,
+        "properties": {
+          "domains": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slug",
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "skills": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "domain": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slug",
+                "name",
+                "domain"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "domains",
+          "skills"
         ],
         "type": "object"
       },
@@ -6638,6 +6830,45 @@
         "x-rate-limit": "admin"
       }
     },
+    "/api/v1/admin/content/course-options": {
+      "get": {
+        "operationId": "getContentCourseOptions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ContentCourseOptions"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Domains and skills by position."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "The domains and skills a course form offers",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
     "/api/v1/admin/content/courses": {
       "get": {
         "operationId": "listContentCourses",
@@ -6674,6 +6905,124 @@
           }
         ],
         "summary": "Every course with its chapters and lessons in order, any status",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      },
+      "post": {
+        "description": "`slug` is required here. Limits (lengths, slug pattern, difficulty 1 to 3) are the content file schema's (`contracts/content/course.schema.json`); `domain`, `skills` and `prerequisites` name existing rows (422 `unknown_domain`, `unknown_skill`, `unknown_course`, `self_prerequisite`; `taken` on `slug`). The course starts unpublished and the database owns it (`content:import` skips its metadata). Audited as `course.created`.\n",
+        "operationId": "createContentCourse",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentCourseBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCourseMetaEnvelope"
+                }
+              }
+            },
+            "description": "The new course."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Create an unpublished course",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/courses/{id}": {
+      "get": {
+        "operationId": "getContentCourse",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCourseMetaEnvelope"
+                }
+              }
+            },
+            "description": "The course."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "A course's metadata",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      },
+      "patch": {
+        "description": "The same fields as the create body; the slug cannot change (422 `immutable`). Limits are the content file schema's (`contracts/content/course.schema.json`). The same metadata does nothing and writes no audit entry. The database owns the course from then on: `content:import` skips its metadata unless forced. Audited as `course.updated`.\n",
+        "operationId": "updateContentCourse",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentCourseBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCourseMetaEnvelope"
+                }
+              }
+            },
+            "description": "The course after the change."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Edit a course's metadata",
         "tags": [
           "content-admin"
         ],
@@ -7014,6 +7363,61 @@
           }
         ],
         "summary": "What a chatbot reads before it writes for a course",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/courses/{id}/published": {
+      "put": {
+        "description": "A course is published only with at least one published lesson, else 422 `no_published_lessons` on `published`. The same state does nothing. Audited as `course.published` or `course.unpublished`.\n",
+        "operationId": "setContentCoursePublished",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "published": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "published"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCourseMetaEnvelope"
+                }
+              }
+            },
+            "description": "The course after the change."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Publish or unpublish a course",
         "tags": [
           "content-admin"
         ],

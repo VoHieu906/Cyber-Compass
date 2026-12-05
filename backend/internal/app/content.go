@@ -49,6 +49,9 @@ func (a *App) ImportContent(ctx context.Context, fsys fs.FS, force bool, w io.Wr
 	if len(report.Archived) > 0 {
 		fmt.Fprintln(w, "Archived (no longer in the content files): "+strings.Join(report.Archived, ", "))
 	}
+	if len(report.CoursesSkipped) > 0 {
+		fmt.Fprintln(w, "Course metadata skipped (written in the admin; use content:import --force to overwrite): "+strings.Join(report.CoursesSkipped, ", "))
+	}
 	if len(report.GraphsSkipped) > 0 {
 		fmt.Fprintln(w, "Course maps skipped (saved in the admin; use content:import --force to overwrite): "+strings.Join(report.GraphsSkipped, ", "))
 	}

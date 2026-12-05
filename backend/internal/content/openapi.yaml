@@ -58,6 +58,137 @@ paths:
                       $ref: "#/components/schemas/ContentCourse"
         default:
           $ref: "../../api/common.yaml#/components/responses/Problem"
+    post:
+      operationId: createContentCourse
+      tags: [content-admin]
+      summary: Create an unpublished course
+      description: >
+        `slug` is required here. Limits (lengths, slug pattern, difficulty 1 to 3) are the content file
+        schema's (`contracts/content/course.schema.json`); `domain`, `skills` and `prerequisites` name
+        existing rows (422 `unknown_domain`, `unknown_skill`, `unknown_course`, `self_prerequisite`;
+        `taken` on `slug`). The course starts unpublished and the database owns it (`content:import`
+        skips its metadata). Audited as `course.created`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentCourseBody"
+      responses:
+        "201":
+          description: The new course.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentCourseMetaEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/course-options:
+    get:
+      operationId: getContentCourseOptions
+      tags: [content-admin]
+      summary: The domains and skills a course form offers
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      responses:
+        "200":
+          description: Domains and skills by position.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ContentCourseOptions"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/courses/{id}:
+    get:
+      operationId: getContentCourse
+      tags: [content-admin]
+      summary: A course's metadata
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "200":
+          description: The course.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentCourseMetaEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+    patch:
+      operationId: updateContentCourse
+      tags: [content-admin]
+      summary: Edit a course's metadata
+      description: >
+        The same fields as the create body; the slug cannot change (422 `immutable`). Limits are the
+        content file schema's (`contracts/content/course.schema.json`). The same metadata does nothing
+        and writes no audit entry. The database owns the course from then on: `content:import` skips
+        its metadata unless forced. Audited as `course.updated`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentCourseBody"
+      responses:
+        "200":
+          description: The course after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentCourseMetaEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/courses/{id}/published:
+    put:
+      operationId: setContentCoursePublished
+      tags: [content-admin]
+      summary: Publish or unpublish a course
+      description: >
+        A course is published only with at least one published lesson, else 422 `no_published_lessons`
+        on `published`. The same state does nothing. Audited as `course.published` or `course.unpublished`.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [published]
+              properties:
+                published:
+                  type: boolean
+      responses:
+        "200":
+          description: The course after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentCourseMetaEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
   /api/v1/admin/content/courses/{id}/chapters:
     post:
       operationId: createContentChapter
@@ -1858,6 +1989,113 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ContentChapter"
+    ContentCourseBody:
+      type: object
+      additionalProperties: false
+      required: [title, summary, description, domain, difficulty, objectives, skills, prerequisites]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        description:
+          type: string
+        domain:
+          type: string
+          description: A domain slug.
+        difficulty:
+          type: integer
+        objectives:
+          type: array
+          items:
+            type: string
+        skills:
+          type: array
+          items:
+            type: string
+        prerequisites:
+          type: array
+          items:
+            type: string
+    ContentCourseMeta:
+      type: object
+      additionalProperties: false
+      required: [id, slug, title, summary, description, domain, difficulty, objectives, skills, prerequisites, is_published, published_at, owned_by_admin, published_lessons]
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        description:
+          type: string
+        domain:
+          type: string
+        difficulty:
+          type: integer
+        objectives:
+          type: array
+          items:
+            type: string
+        skills:
+          type: array
+          items:
+            type: string
+        prerequisites:
+          type: array
+          items:
+            type: string
+        is_published:
+          type: boolean
+        published_at:
+          type: string
+          nullable: true
+        owned_by_admin:
+          type: boolean
+          description: True once the course was written in the admin; `content:import` then skips its metadata.
+        published_lessons:
+          type: integer
+    ContentCourseMetaEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ContentCourseMeta"
+    ContentCourseOptions:
+      type: object
+      additionalProperties: false
+      required: [domains, skills]
+      properties:
+        domains:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [slug, name]
+            properties:
+              slug:
+                type: string
+              name:
+                type: string
+        skills:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [slug, name, domain]
+            properties:
+              slug:
+                type: string
+              name:
+                type: string
+              domain:
+                type: string
     ContentCourseEnvelope:
       type: object
       additionalProperties: false

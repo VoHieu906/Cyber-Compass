@@ -451,6 +451,21 @@ type ContentCourse struct {
 	Title       string           `json:"title"`
 }
 
+// ContentCourseBody defines model for ContentCourseBody.
+type ContentCourseBody struct {
+	Description string `json:"description"`
+	Difficulty  int    `json:"difficulty"`
+
+	// Domain A domain slug.
+	Domain        string   `json:"domain"`
+	Objectives    []string `json:"objectives"`
+	Prerequisites []string `json:"prerequisites"`
+	Skills        []string `json:"skills"`
+	Slug          *string  `json:"slug,omitempty"`
+	Summary       string   `json:"summary"`
+	Title         string   `json:"title"`
+}
+
 // ContentCourseEnvelope defines model for ContentCourseEnvelope.
 type ContentCourseEnvelope struct {
 	Data ContentCourse `json:"data"`
@@ -522,6 +537,44 @@ type ContentCourseLesson struct {
 	Slug                  string        `json:"slug"`
 	Status                ContentStatus `json:"status"`
 	Title                 string        `json:"title"`
+}
+
+// ContentCourseMeta defines model for ContentCourseMeta.
+type ContentCourseMeta struct {
+	Description string   `json:"description"`
+	Difficulty  int      `json:"difficulty"`
+	Domain      string   `json:"domain"`
+	Id          int      `json:"id"`
+	IsPublished bool     `json:"is_published"`
+	Objectives  []string `json:"objectives"`
+
+	// OwnedByAdmin True once the course was written in the admin; `content:import` then skips its metadata.
+	OwnedByAdmin     bool                      `json:"owned_by_admin"`
+	Prerequisites    []string                  `json:"prerequisites"`
+	PublishedAt      nullable.Nullable[string] `json:"published_at"`
+	PublishedLessons int                       `json:"published_lessons"`
+	Skills           []string                  `json:"skills"`
+	Slug             string                    `json:"slug"`
+	Summary          string                    `json:"summary"`
+	Title            string                    `json:"title"`
+}
+
+// ContentCourseMetaEnvelope defines model for ContentCourseMetaEnvelope.
+type ContentCourseMetaEnvelope struct {
+	Data ContentCourseMeta `json:"data"`
+}
+
+// ContentCourseOptions defines model for ContentCourseOptions.
+type ContentCourseOptions struct {
+	Domains []struct {
+		Name string `json:"name"`
+		Slug string `json:"slug"`
+	} `json:"domains"`
+	Skills []struct {
+		Domain string `json:"domain"`
+		Name   string `json:"name"`
+		Slug   string `json:"slug"`
+	} `json:"skills"`
 }
 
 // ContentDraftBody The working copy with its lock version. Every field but `lock_version` is checked by the authoring rules (ARCHITECTURE §6.7).
@@ -908,6 +961,11 @@ type GetContentCourseOverviewParams struct {
 // GetContentCourseOverviewParamsFormat defines parameters for GetContentCourseOverview.
 type GetContentCourseOverviewParamsFormat string
 
+// SetContentCoursePublishedJSONBody defines body for SetContentCoursePublished for application/json ContentType.
+type SetContentCoursePublishedJSONBody struct {
+	Published bool `json:"published"`
+}
+
 // ListContentLessonsParams defines parameters for ListContentLessons.
 type ListContentLessonsParams struct {
 	Q      *string `form:"q,omitempty" json:"q,omitempty"`
@@ -1029,6 +1087,12 @@ type RenameContentChapterJSONRequestBody = ContentChapterBody
 // ReorderContentLessonsJSONRequestBody defines body for ReorderContentLessons for application/json ContentType.
 type ReorderContentLessonsJSONRequestBody ReorderContentLessonsJSONBody
 
+// CreateContentCourseJSONRequestBody defines body for CreateContentCourse for application/json ContentType.
+type CreateContentCourseJSONRequestBody = ContentCourseBody
+
+// UpdateContentCourseJSONRequestBody defines body for UpdateContentCourse for application/json ContentType.
+type UpdateContentCourseJSONRequestBody = ContentCourseBody
+
 // CreateContentChapterJSONRequestBody defines body for CreateContentChapter for application/json ContentType.
 type CreateContentChapterJSONRequestBody = ContentChapterBody
 
@@ -1040,6 +1104,9 @@ type SaveContentCourseGraphJSONRequestBody SaveContentCourseGraphJSONBody
 
 // RestoreContentCourseGraphJSONRequestBody defines body for RestoreContentCourseGraph for application/json ContentType.
 type RestoreContentCourseGraphJSONRequestBody RestoreContentCourseGraphJSONBody
+
+// SetContentCoursePublishedJSONRequestBody defines body for SetContentCoursePublished for application/json ContentType.
+type SetContentCoursePublishedJSONRequestBody SetContentCoursePublishedJSONBody
 
 // CreateContentLessonJSONRequestBody defines body for CreateContentLesson for application/json ContentType.
 type CreateContentLessonJSONRequestBody CreateContentLessonJSONBody
@@ -1236,9 +1303,21 @@ type ServerInterface interface {
 	// ReorderContentLessons Put a chapter's lessons (any status) in order
 	// (PUT /api/v1/admin/content/chapters/{id}/lessons/order)
 	ReorderContentLessons(w http.ResponseWriter, r *http.Request, id ContentId)
+	// GetContentCourseOptions The domains and skills a course form offers
+	// (GET /api/v1/admin/content/course-options)
+	GetContentCourseOptions(w http.ResponseWriter, r *http.Request)
 	// ListContentCourses Every course with its chapters and lessons in order, any status
 	// (GET /api/v1/admin/content/courses)
 	ListContentCourses(w http.ResponseWriter, r *http.Request)
+	// CreateContentCourse Create an unpublished course
+	// (POST /api/v1/admin/content/courses)
+	CreateContentCourse(w http.ResponseWriter, r *http.Request)
+	// GetContentCourse A course's metadata
+	// (GET /api/v1/admin/content/courses/{id})
+	GetContentCourse(w http.ResponseWriter, r *http.Request, id ContentId)
+	// UpdateContentCourse Edit a course's metadata
+	// (PATCH /api/v1/admin/content/courses/{id})
+	UpdateContentCourse(w http.ResponseWriter, r *http.Request, id ContentId)
 	// CreateContentChapter Add a chapter at the end of a course
 	// (POST /api/v1/admin/content/courses/{id}/chapters)
 	CreateContentChapter(w http.ResponseWriter, r *http.Request, id ContentId)
@@ -1257,6 +1336,9 @@ type ServerInterface interface {
 	// GetContentCourseOverview What a chatbot reads before it writes for a course
 	// (GET /api/v1/admin/content/courses/{id}/overview)
 	GetContentCourseOverview(w http.ResponseWriter, r *http.Request, id ContentId, params GetContentCourseOverviewParams)
+	// SetContentCoursePublished Publish or unpublish a course
+	// (PUT /api/v1/admin/content/courses/{id}/published)
+	SetContentCoursePublished(w http.ResponseWriter, r *http.Request, id ContentId)
 	// GetContentLabGuide The AI authoring guide for labs, as shipped with this release
 	// (GET /api/v1/admin/content/labs/guide)
 	GetContentLabGuide(w http.ResponseWriter, r *http.Request)
@@ -1397,9 +1479,33 @@ func (_ Unimplemented) ReorderContentLessons(w http.ResponseWriter, r *http.Requ
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetContentCourseOptions The domains and skills a course form offers
+// (GET /api/v1/admin/content/course-options)
+func (_ Unimplemented) GetContentCourseOptions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListContentCourses Every course with its chapters and lessons in order, any status
 // (GET /api/v1/admin/content/courses)
 func (_ Unimplemented) ListContentCourses(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateContentCourse Create an unpublished course
+// (POST /api/v1/admin/content/courses)
+func (_ Unimplemented) CreateContentCourse(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetContentCourse A course's metadata
+// (GET /api/v1/admin/content/courses/{id})
+func (_ Unimplemented) GetContentCourse(w http.ResponseWriter, r *http.Request, id ContentId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateContentCourse Edit a course's metadata
+// (PATCH /api/v1/admin/content/courses/{id})
+func (_ Unimplemented) UpdateContentCourse(w http.ResponseWriter, r *http.Request, id ContentId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1436,6 +1542,12 @@ func (_ Unimplemented) RestoreContentCourseGraph(w http.ResponseWriter, r *http.
 // GetContentCourseOverview What a chatbot reads before it writes for a course
 // (GET /api/v1/admin/content/courses/{id}/overview)
 func (_ Unimplemented) GetContentCourseOverview(w http.ResponseWriter, r *http.Request, id ContentId, params GetContentCourseOverviewParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetContentCoursePublished Publish or unpublish a course
+// (PUT /api/v1/admin/content/courses/{id}/published)
+func (_ Unimplemented) SetContentCoursePublished(w http.ResponseWriter, r *http.Request, id ContentId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1748,11 +1860,91 @@ func (siw *ServerInterfaceWrapper) ReorderContentLessons(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// GetContentCourseOptions operation middleware
+func (siw *ServerInterfaceWrapper) GetContentCourseOptions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetContentCourseOptions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListContentCourses operation middleware
 func (siw *ServerInterfaceWrapper) ListContentCourses(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListContentCourses(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateContentCourse operation middleware
+func (siw *ServerInterfaceWrapper) CreateContentCourse(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateContentCourse(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetContentCourse operation middleware
+func (siw *ServerInterfaceWrapper) GetContentCourse(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ContentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetContentCourse(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateContentCourse operation middleware
+func (siw *ServerInterfaceWrapper) UpdateContentCourse(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ContentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateContentCourse(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1934,6 +2126,32 @@ func (siw *ServerInterfaceWrapper) GetContentCourseOverview(w http.ResponseWrite
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetContentCourseOverview(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetContentCoursePublished operation middleware
+func (siw *ServerInterfaceWrapper) SetContentCoursePublished(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ContentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetContentCoursePublished(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3153,6 +3371,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/api/v1/admin/content/courses", wrapper.ListContentCourses)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/admin/content/courses", wrapper.CreateContentCourse)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/admin/content/course-options", wrapper.GetContentCourseOptions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/admin/content/courses/{id}", wrapper.GetContentCourse)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/api/v1/admin/content/courses/{id}", wrapper.UpdateContentCourse)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/api/v1/admin/content/courses/{id}/published", wrapper.SetContentCoursePublished)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/api/v1/admin/content/courses/{id}/chapters", wrapper.CreateContentChapter)
 	})
 	r.Group(func(r chi.Router) {
@@ -3417,6 +3650,46 @@ func (response ReorderContentLessonsdefaultApplicationProblemPlusJSONResponse) V
 	return err
 }
 
+type GetContentCourseOptionsRequestObject struct {
+}
+
+type GetContentCourseOptionsResponseObject interface {
+	VisitGetContentCourseOptionsResponse(w http.ResponseWriter) error
+}
+
+type GetContentCourseOptions200JSONResponse struct {
+	Data ContentCourseOptions `json:"data"`
+}
+
+func (response GetContentCourseOptions200JSONResponse) VisitGetContentCourseOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContentCourseOptionsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response GetContentCourseOptionsdefaultApplicationProblemPlusJSONResponse) VisitGetContentCourseOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListContentCoursesRequestObject struct {
 }
 
@@ -3446,6 +3719,124 @@ type ListContentCoursesdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ListContentCoursesdefaultApplicationProblemPlusJSONResponse) VisitListContentCoursesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateContentCourseRequestObject struct {
+	Body *CreateContentCourseJSONRequestBody
+}
+
+type CreateContentCourseResponseObject interface {
+	VisitCreateContentCourseResponse(w http.ResponseWriter) error
+}
+
+type CreateContentCourse201JSONResponse ContentCourseMetaEnvelope
+
+func (response CreateContentCourse201JSONResponse) VisitCreateContentCourseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateContentCoursedefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response CreateContentCoursedefaultApplicationProblemPlusJSONResponse) VisitCreateContentCourseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContentCourseRequestObject struct {
+	Id ContentId `json:"id"`
+}
+
+type GetContentCourseResponseObject interface {
+	VisitGetContentCourseResponse(w http.ResponseWriter) error
+}
+
+type GetContentCourse200JSONResponse ContentCourseMetaEnvelope
+
+func (response GetContentCourse200JSONResponse) VisitGetContentCourseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContentCoursedefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response GetContentCoursedefaultApplicationProblemPlusJSONResponse) VisitGetContentCourseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateContentCourseRequestObject struct {
+	Id   ContentId `json:"id"`
+	Body *UpdateContentCourseJSONRequestBody
+}
+
+type UpdateContentCourseResponseObject interface {
+	VisitUpdateContentCourseResponse(w http.ResponseWriter) error
+}
+
+type UpdateContentCourse200JSONResponse ContentCourseMetaEnvelope
+
+func (response UpdateContentCourse200JSONResponse) VisitUpdateContentCourseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateContentCoursedefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response UpdateContentCoursedefaultApplicationProblemPlusJSONResponse) VisitUpdateContentCourseResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -3734,6 +4125,46 @@ type GetContentCourseOverviewdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetContentCourseOverviewdefaultApplicationProblemPlusJSONResponse) VisitGetContentCourseOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetContentCoursePublishedRequestObject struct {
+	Id   ContentId `json:"id"`
+	Body *SetContentCoursePublishedJSONRequestBody
+}
+
+type SetContentCoursePublishedResponseObject interface {
+	VisitSetContentCoursePublishedResponse(w http.ResponseWriter) error
+}
+
+type SetContentCoursePublished200JSONResponse ContentCourseMetaEnvelope
+
+func (response SetContentCoursePublished200JSONResponse) VisitSetContentCoursePublishedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetContentCoursePublisheddefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response SetContentCoursePublisheddefaultApplicationProblemPlusJSONResponse) VisitSetContentCoursePublishedResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -5399,9 +5830,21 @@ type StrictServerInterface interface {
 	// ReorderContentLessons Put a chapter's lessons (any status) in order
 	// (PUT /api/v1/admin/content/chapters/{id}/lessons/order)
 	ReorderContentLessons(ctx context.Context, request ReorderContentLessonsRequestObject) (ReorderContentLessonsResponseObject, error)
+	// GetContentCourseOptions The domains and skills a course form offers
+	// (GET /api/v1/admin/content/course-options)
+	GetContentCourseOptions(ctx context.Context, request GetContentCourseOptionsRequestObject) (GetContentCourseOptionsResponseObject, error)
 	// ListContentCourses Every course with its chapters and lessons in order, any status
 	// (GET /api/v1/admin/content/courses)
 	ListContentCourses(ctx context.Context, request ListContentCoursesRequestObject) (ListContentCoursesResponseObject, error)
+	// CreateContentCourse Create an unpublished course
+	// (POST /api/v1/admin/content/courses)
+	CreateContentCourse(ctx context.Context, request CreateContentCourseRequestObject) (CreateContentCourseResponseObject, error)
+	// GetContentCourse A course's metadata
+	// (GET /api/v1/admin/content/courses/{id})
+	GetContentCourse(ctx context.Context, request GetContentCourseRequestObject) (GetContentCourseResponseObject, error)
+	// UpdateContentCourse Edit a course's metadata
+	// (PATCH /api/v1/admin/content/courses/{id})
+	UpdateContentCourse(ctx context.Context, request UpdateContentCourseRequestObject) (UpdateContentCourseResponseObject, error)
 	// CreateContentChapter Add a chapter at the end of a course
 	// (POST /api/v1/admin/content/courses/{id}/chapters)
 	CreateContentChapter(ctx context.Context, request CreateContentChapterRequestObject) (CreateContentChapterResponseObject, error)
@@ -5420,6 +5863,9 @@ type StrictServerInterface interface {
 	// GetContentCourseOverview What a chatbot reads before it writes for a course
 	// (GET /api/v1/admin/content/courses/{id}/overview)
 	GetContentCourseOverview(ctx context.Context, request GetContentCourseOverviewRequestObject) (GetContentCourseOverviewResponseObject, error)
+	// SetContentCoursePublished Publish or unpublish a course
+	// (PUT /api/v1/admin/content/courses/{id}/published)
+	SetContentCoursePublished(ctx context.Context, request SetContentCoursePublishedRequestObject) (SetContentCoursePublishedResponseObject, error)
 	// GetContentLabGuide The AI authoring guide for labs, as shipped with this release
 	// (GET /api/v1/admin/content/labs/guide)
 	GetContentLabGuide(ctx context.Context, request GetContentLabGuideRequestObject) (GetContentLabGuideResponseObject, error)
@@ -5671,6 +6117,30 @@ func (sh *strictHandler) ReorderContentLessons(w http.ResponseWriter, r *http.Re
 	}
 }
 
+// GetContentCourseOptions operation middleware
+func (sh *strictHandler) GetContentCourseOptions(w http.ResponseWriter, r *http.Request) {
+	var request GetContentCourseOptionsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetContentCourseOptions(ctx, request.(GetContentCourseOptionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetContentCourseOptions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetContentCourseOptionsResponseObject); ok {
+		if err := validResponse.VisitGetContentCourseOptionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListContentCourses operation middleware
 func (sh *strictHandler) ListContentCourses(w http.ResponseWriter, r *http.Request) {
 	var request ListContentCoursesRequestObject
@@ -5688,6 +6158,96 @@ func (sh *strictHandler) ListContentCourses(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListContentCoursesResponseObject); ok {
 		if err := validResponse.VisitListContentCoursesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateContentCourse operation middleware
+func (sh *strictHandler) CreateContentCourse(w http.ResponseWriter, r *http.Request) {
+	var request CreateContentCourseRequestObject
+
+	var body CreateContentCourseJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateContentCourse(ctx, request.(CreateContentCourseRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateContentCourse")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateContentCourseResponseObject); ok {
+		if err := validResponse.VisitCreateContentCourseResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetContentCourse operation middleware
+func (sh *strictHandler) GetContentCourse(w http.ResponseWriter, r *http.Request, id ContentId) {
+	var request GetContentCourseRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetContentCourse(ctx, request.(GetContentCourseRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetContentCourse")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetContentCourseResponseObject); ok {
+		if err := validResponse.VisitGetContentCourseResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateContentCourse operation middleware
+func (sh *strictHandler) UpdateContentCourse(w http.ResponseWriter, r *http.Request, id ContentId) {
+	var request UpdateContentCourseRequestObject
+
+	request.Id = id
+
+	var body UpdateContentCourseJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateContentCourse(ctx, request.(UpdateContentCourseRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateContentCourse")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateContentCourseResponseObject); ok {
+		if err := validResponse.VisitUpdateContentCourseResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -5874,6 +6434,39 @@ func (sh *strictHandler) GetContentCourseOverview(w http.ResponseWriter, r *http
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetContentCourseOverviewResponseObject); ok {
 		if err := validResponse.VisitGetContentCourseOverviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetContentCoursePublished operation middleware
+func (sh *strictHandler) SetContentCoursePublished(w http.ResponseWriter, r *http.Request, id ContentId) {
+	var request SetContentCoursePublishedRequestObject
+
+	request.Id = id
+
+	var body SetContentCoursePublishedJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetContentCoursePublished(ctx, request.(SetContentCoursePublishedRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetContentCoursePublished")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetContentCoursePublishedResponseObject); ok {
+		if err := validResponse.VisitSetContentCoursePublishedResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

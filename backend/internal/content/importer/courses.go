@@ -72,6 +72,9 @@ func (im *Importer) prepareCourses(ctx context.Context, q *store.Queries, c *con
 			}
 		}
 		courseLessons := lessonSlugsOf(course)
+		if len(courseLessons) == 0 { // an import publishes its courses (D54: never an empty one)
+			issues = append(issues, httpx.Issue{Path: "chapters", Code: "no_published_lessons", Message: "A published course needs at least one lesson."})
+		}
 		prepared := preparedCourse{file: course}
 		if course.Graph != nil {
 			graph, found, err := im.maps.CourseGraph(course.Graph, courseLessons, "graph")
@@ -195,6 +198,9 @@ func (im *Importer) writeCourses(ctx context.Context, q *store.Queries, courses 
 		return err
 	}
 	for _, c := range courses {
+		if slices.Contains(report.CoursesSkipped, c.file.Slug) {
+			continue
+		}
 		id := ids[c.file.Slug]
 		if err := q.DeleteCoursePrerequisites(ctx, id); err != nil {
 			return err
@@ -208,20 +214,8 @@ func (im *Importer) writeCourses(ctx context.Context, q *store.Queries, courses 
 	return nil
 }
 
-func (im *Importer) writeCourse(ctx context.Context, q *store.Queries, c preparedCourse, force bool, report *Report) error {
-	f := c.file
-	domains, err := idsBySlug(q.DomainIDs(ctx))
-	if err != nil {
-		return err
-	}
-	objectives, err := jsonOf(f.Objectives)
-	if err != nil {
-		return err
-	}
-	published, err := date(f.PublishedAt)
-	if err != nil {
-		return err
-	}
+// upsertCourse writes a course's row and its skills from the file.
+func (im *Importer) upsertCourse(ctx context.Context, q *store.Queries, f courseFile, domains map[string]uint64, objectives []byte, published sql.NullTime) error {
 	if err := q.UpsertCourse(ctx, store.UpsertCourseParams{
 		DomainID: domains[f.Domain], Slug: f.Slug, Title: f.Title, Summary: f.Summary, Description: f.Description,
 		Difficulty: uint8(f.Difficulty), Objectives: objectives, PublishedAt: published, //nolint:gosec // 1 to 3 (schema)
@@ -243,6 +237,37 @@ func (im *Importer) writeCourse(ctx context.Context, q *store.Queries, c prepare
 		if err := q.InsertCourseSkill(ctx, store.InsertCourseSkillParams{CourseID: courseID, SkillID: skills[s]}); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+func (im *Importer) writeCourse(ctx context.Context, q *store.Queries, c preparedCourse, force bool, report *Report) error {
+	f := c.file
+	domains, err := idsBySlug(q.DomainIDs(ctx))
+	if err != nil {
+		return err
+	}
+	objectives, err := jsonOf(f.Objectives)
+	if err != nil {
+		return err
+	}
+	published, err := date(f.PublishedAt)
+	if err != nil {
+		return err
+	}
+	// A course written in the admin is the database's (D19): its metadata, skills and prerequisites stay.
+	owner, err := q.CourseOwner(ctx, f.Slug)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if owned := err == nil && owner.Valid && !force; owned {
+		report.CoursesSkipped = append(report.CoursesSkipped, f.Slug)
+	} else if err := im.upsertCourse(ctx, q, f, domains, objectives, published); err != nil {
+		return err
+	}
+	courseID, err := q.CourseIDBySlug(ctx, f.Slug)
+	if err != nil {
+		return err
 	}
 	for i, ch := range f.Chapters {
 		if err := q.UpsertChapter(ctx, store.UpsertChapterParams{CourseID: courseID, Title: ch.Title, Position: uint16(i + 1)}); err != nil { //nolint:gosec // few chapters

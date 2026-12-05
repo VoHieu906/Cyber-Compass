@@ -97,6 +97,18 @@ func (q *Queries) CourseIDs(ctx context.Context) ([]CourseIDsRow, error) {
 	return items, nil
 }
 
+const courseOwner = `-- name: CourseOwner :one
+SELECT updated_by FROM courses WHERE slug = ?
+`
+
+// The admin who owns a course written outside the content files; NULL when the files own it.
+func (q *Queries) CourseOwner(ctx context.Context, slug string) (sql.NullInt64, error) {
+	row := q.db.QueryRowContext(ctx, courseOwner, slug)
+	var updated_by sql.NullInt64
+	err := row.Scan(&updated_by)
+	return updated_by, err
+}
+
 const deleteCareerDomains = `-- name: DeleteCareerDomains :exec
 DELETE FROM career_domains WHERE career_id = ?
 `
@@ -469,7 +481,7 @@ INSERT INTO courses (domain_id, slug, title, summary, description, difficulty, o
 VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, NOW(), NOW())
 ON DUPLICATE KEY UPDATE domain_id = VALUES(domain_id), title = VALUES(title), summary = VALUES(summary),
   description = VALUES(description), difficulty = VALUES(difficulty), objectives = VALUES(objectives),
-  is_published = 1, published_at = VALUES(published_at), updated_at = NOW()
+  is_published = 1, published_at = VALUES(published_at), updated_by = NULL, updated_at = NOW()
 `
 
 type UpsertCourseParams struct {
