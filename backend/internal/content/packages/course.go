@@ -34,7 +34,6 @@ type coursePlan struct {
 	Fields      map[string]any // the metadata to write (create or update)
 	NewChapters []string       // titles to add at the end, in order
 	Graph       map[string]any // the cleaned map to write; nil writes none
-	StandIn     uint64         // an existing chapter, to validate lessons of a chapter that does not exist yet
 }
 
 // chapterRef is a chapter a lesson may name: one of the course's, or one the package creates (ID 0).
@@ -71,6 +70,8 @@ func (s *Service) planCourse(ctx context.Context, run *Run) error {
 	}
 
 	seen := map[string]int{}
+	docAt := map[string]string{}
+	links := map[string][]string{} // each lesson's architecture links as written, before validation drops those leaving the course
 	for i, raw := range run.Env.Documents {
 		at := fmt.Sprintf("documents.%d", i)
 		item, ok := raw.(map[string]any)
@@ -94,6 +95,8 @@ func (s *Service) planCourse(ctx context.Context, run *Run) error {
 				continue
 			}
 			seen[s] = i
+			docAt[s] = fmt.Sprintf("documents.%d.document", i)
+			links[s] = architectureLinks(doc["architecture"])
 		}
 		j := job{typ: "lesson", slug: doc["slug"], slugAt: at + ".document.slug", doc: doc, docAt: at + ".document",
 			course: slug, courseAt: "target.course", chapter: item["chapter"], chapterAt: at + ".chapter"}
@@ -101,7 +104,41 @@ func (s *Service) planCourse(ctx context.Context, run *Run) error {
 			return err
 		}
 	}
+	if err := s.checkLessonLinks(ctx, run, cp, docAt, links); err != nil {
+		return err
+	}
 	return s.planGraph(ctx, run, cp, out)
+}
+
+// checkLessonLinks holds the architecture links of the package's lessons to the course's own lessons
+// (the package's and the course's existing ones), like the content files do (`link_outside`): never
+// to another course's. docAt maps a planned lesson's slug to its place in the package.
+func (s *Service) checkLessonLinks(ctx context.Context, run *Run, cp *coursePlan, docAt map[string]string, links map[string][]string) error {
+	course := map[string]bool{}
+	if cp.ID != 0 {
+		rows, err := run.Q.CourseLessonsForMap(ctx, cp.ID)
+		if err != nil {
+			return err
+		}
+		for _, r := range rows {
+			course[r.Slug] = true
+		}
+	}
+	for _, d := range run.Docs {
+		course[d.Slug] = true
+	}
+	for _, d := range run.Docs {
+		for i, link := range links[d.Slug] {
+			if link == "" {
+				continue
+			}
+			if link == d.Slug || !course[link] {
+				run.Report.add(documents.Mismatch(fmt.Sprintf("%s.architecture.nodes.%d.lesson", docAt[d.Slug], i), "link_outside",
+					"A node links to another lesson of this course.", "the slug of another lesson of "+cp.Slug, documents.Describe(link), nil))
+			}
+		}
+	}
+	return nil
 }
 
 // planCourseMeta plans the package's `course` object: a missing course is created from it; an existing
@@ -399,4 +436,16 @@ func (s *Service) writeCourseMap(ctx context.Context, q *store.Queries, tx *sql.
 		extra["generator"] = documents.Trim(g)
 	}
 	return s.auth.SaveCourseGraphIn(ctx, q, tx, actor, cp.ID, cp.Graph, extra)
+}
+
+// architectureLinks is the `lesson` of each node of an architecture, in order ("" for none).
+func architectureLinks(a any) []string {
+	m, _ := a.(map[string]any)
+	nodes, _ := m["nodes"].([]any)
+	out := make([]string, len(nodes))
+	for i, n := range nodes {
+		node, _ := n.(map[string]any)
+		out[i], _ = node["lesson"].(string)
+	}
+	return out
 }

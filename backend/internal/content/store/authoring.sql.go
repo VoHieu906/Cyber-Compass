@@ -204,17 +204,6 @@ func (q *Queries) AllCoursePrerequisites(ctx context.Context) ([]CoursePrerequis
 	return items, nil
 }
 
-const anyChapterID = `-- name: AnyChapterID :one
-SELECT id FROM course_chapters ORDER BY id LIMIT 1
-`
-
-func (q *Queries) AnyChapterID(ctx context.Context) (uint64, error) {
-	row := q.db.QueryRowContext(ctx, anyChapterID)
-	var id uint64
-	err := row.Scan(&id)
-	return id, err
-}
-
 const archiveLessonByAdmin = `-- name: ArchiveLessonByAdmin :exec
 UPDATE lessons SET status = 'archived', updated_by = ?, updated_at = NOW() WHERE id = ?
 `

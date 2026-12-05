@@ -140,13 +140,7 @@ func (s *Service) planJob(ctx context.Context, run *Run, j job) error {
 			if chapterID, chapterTitle, courseID, ok, err = s.newLessonHome(ctx, run, j); err != nil || !ok {
 				return err
 			}
-			validChapter := chapterID
-			if validChapter == 0 { // a chapter this package creates: validate in any chapter, the import writes the real id
-				if validChapter, err = s.standIn(ctx, run); err != nil {
-					return err
-				}
-			}
-			cur = authoring.Snapshot{"chapter_id": float64(validChapter), "slug": slug, "title": "", "summary": "", "estimated_minutes": float64(10),
+			cur = authoring.Snapshot{"chapter_id": float64(chapterID), "slug": slug, "title": "", "summary": "", "estimated_minutes": float64(10),
 				"objectives": []any{}, "key_takeaways": []any{}, "resources": []any{}, "sections": []any{}, "architecture": nil}
 		} else {
 			cur = authoring.Snapshot{"slug": slug, "title": "", "summary": "", "cover": nil, "tags": []any{}, "estimated_minutes": float64(1), "sections": []any{}}
@@ -224,8 +218,8 @@ func (s *Service) planJob(ctx context.Context, run *Run, j job) error {
 			input["cover"] = run.Media.resolveOr(ref, j.docAt+".cover", rep)
 		}
 	}
-	if j.typ == "lesson" && chapterID != 0 {
-		input["chapter_id"] = float64(chapterID)
+	if j.typ == "lesson" {
+		input["chapter_id"] = float64(chapterID) // 0: a chapter this package creates (the import writes its id)
 	}
 	byKey := map[string]string{}
 	for _, e := range entries {
@@ -253,7 +247,11 @@ func (s *Service) planJob(ctx context.Context, run *Run, j job) error {
 	var found []httpx.Issue
 	if !sectionsFailed {
 		var err error
-		snapshot, found, err = wf.Copy.Validate(run.Media.context(ctx), q, vdoc, input)
+		vctx := run.Media.context(ctx)
+		if j.typ == "lesson" && chapterID == 0 {
+			vctx = authoring.WithNewChapter(vctx, courseID)
+		}
+		snapshot, found, err = wf.Copy.Validate(vctx, q, vdoc, input)
 		if err != nil {
 			return err
 		}
@@ -342,16 +340,6 @@ func chapterOf(refs []chapterRef, ref any) (found chapterRef, ok bool, titles []
 		}
 	}
 	return found, ok, titles
-}
-
-// standIn is an existing chapter, for the lessons of a chapter the import has yet to create.
-func (s *Service) standIn(ctx context.Context, run *Run) (uint64, error) {
-	if run.Course.StandIn != 0 {
-		return run.Course.StandIn, nil
-	}
-	id, err := run.Q.AnyChapterID(ctx)
-	run.Course.StandIn = id
-	return id, err
 }
 
 // newLessonHome resolves the course and chapter a new lesson goes into: ok is false after issues. A

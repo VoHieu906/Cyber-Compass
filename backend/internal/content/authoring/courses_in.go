@@ -69,3 +69,12 @@ func (s *Service) SaveCourseGraphIn(ctx context.Context, q *store.Queries, tx *s
 	}
 	return record(ctx, s.audit, tx, actor, graphSaved, "course", course, changes)
 }
+
+type newChapterKey struct{}
+
+// WithNewChapter marks a context in which a lesson may name chapter 0: a chapter a package creates
+// in the course with this id (0 for a course the package creates too). The lesson is validated
+// against that course, so no other course's chapter stands in for it.
+func WithNewChapter(ctx context.Context, courseID uint64) context.Context {
+	return context.WithValue(ctx, newChapterKey{}, courseID)
+}

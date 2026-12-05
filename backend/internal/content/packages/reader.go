@@ -133,13 +133,16 @@ func (s *Service) readRoot(obj map[string]any, bundled bool) (*Envelope, []httpx
 	case "documents":
 		list, ok := v.([]any)
 		item := map[string]any{"chapter": "Chapter title or number", "document": map[string]any{"slug": "a-lesson", "title": "A lesson", "sections": []any{}}}
+		// A course skeleton (its details and chapters) needs no lessons yet.
+		skeleton := env.Extra["course"] != nil || env.Extra["chapters"] != nil
 		switch {
+		case !present && skeleton, ok && len(list) == 0 && skeleton:
 		case !present:
-			fail(documents.Mismatch("documents", "required", "This field is required.", fmt.Sprintf("a list of 1 to %d lessons, each {chapter, document}", MaxDocuments), "no documents field", []any{item}))
+			fail(documents.Mismatch("documents", "required", "This field is required.", fmt.Sprintf("a list of 1 to %d lessons, each {chapter, document}, or none when the package carries `course` or `chapters`", MaxDocuments), "no documents field", []any{item}))
 		case !ok:
 			fail(documents.Mismatch("documents", "type", "", "a list of lessons, each {chapter, document}", documents.Describe(v), []any{item}))
 		case len(list) == 0:
-			fail(documents.Mismatch("documents", "min_items", "", fmt.Sprintf("1 to %d lessons", MaxDocuments), "an empty list", []any{item}))
+			fail(documents.Mismatch("documents", "min_items", "", fmt.Sprintf("1 to %d lessons, or none when the package carries `course` or `chapters`", MaxDocuments), "an empty list", []any{item}))
 		case len(list) > MaxDocuments:
 			fail(documents.Mismatch("documents", "max_items", "", fmt.Sprintf("at most %d lessons", MaxDocuments), documents.Describe(list), nil))
 		default:
