@@ -63,6 +63,16 @@ The app has not been deployed. Features finish on the development stack and list
 - [ ] **WAF Count-mode trial:** confirm that lab authoring bodies under `/api/v1/admin/content/labs` (shell commands, firewall rules, HTTP responses, and from Part D phishing-style text) are not blocked; they sit under the `/api/v1/admin/content/` exclusion.
 - [ ] **Release task:** `cybercompass:release` now replays every lab's solutions through `content:check-labs --warn-only`; watch its duration on the first deployment.
 
+## Feature report: F9 Create courses in the admin and from a package (2026-12-05)
+
+Delivered in four Parts on `feat/admin-course-create`: **A** the course API and ownership (`ad219ee`), **B** the `course` package with `course`, `chapters` and `graph` (`8caff0f`, `e76517f`), **C** the admin screens (`2dc0edd`), **D** the guides and docs. Decision D90. Impact check (§5): no Duplicate and no Conflict; Shift: course creation was a YAML-only job (D87) and is now also an admin and package job, with the YAML importer unchanged except that it skips admin-owned courses.
+
+- Backend: `internal/content/authoring/courses*.go` (`PlanCourse`, create, update, publish), `internal/content/packages/course.go`, `replace_map` through `content_transfers.subject` (no new column), `--replace-map` and `export --course` on the CLI. Migration `00002_course_ownership.sql` is the only schema change.
+- Frontend: `CourseFormDialog`, New course, Import package, edit and publish with confirm on the Courses page; the course block and the replace-the-map choice in the import preview; en and vi.
+- Tests: course admin and package tests (`internal/app/course_admin_test.go`, `course_package_test.go`: a new course with three chapters and lessons whose architectures link to each other, checked and applied in one package; unpublish keeps enrolments, favourites, progress and the roadmap and republishing brings them back; rollback; skeleton and empty-course round trip), importer tests, Vitest for the form, page and preview.
+- Found and fixed: a stand-in chapter from another course was used to validate lessons of a new course (now `WithNewChapter`); the architecture-link check read links already dropped by validation (now captured first); a nil prerequisites slice serialised to `null`.
+- Left for later: prerequisite-cycle detection in the YAML importer (the admin and packages have it).
+
 ## Follow-ups (not scheduled in a phase)
 
 - **Larger assessment question pool with random selection per attempt** (content task). The Phase 4 bank is fixed at 40 questions, so a retake asks the same questions; D26 limits answer reveals to wrong answers until the pool grows. Scoring and the attempt schema already support it: an attempt would record which questions it drew.

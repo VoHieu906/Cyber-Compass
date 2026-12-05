@@ -40,7 +40,7 @@ Every package is a JSON object with this envelope:
 | `lesson` | A whole lesson: a new one, or every section and field of an existing one | `target.course`, `target.chapter` (for a new lesson: the chapter's exact title or its number), `document` |
 | `post-sections` | Like `lesson-sections`, for a blog post | `target.post` (slug), `operations` |
 | `post` | A whole blog post | `document` |
-| `course` | Several lessons at once, only in a zip bundle | `target.course`, `documents: [{ "chapter", "document" }]` |
+| `course` | A whole course, or several lessons of one, only in a zip bundle | `target.course`, `documents: [{ "chapter", "document" }]`; optionally `course`, `chapters` and `graph` (see "A whole course") |
 
 The envelope fields:
 
@@ -101,6 +101,54 @@ A section added earlier in the same package can be named by its new `key` in a l
 ```
 
 A new lesson is created as a draft in that chapter. It joins no roadmap topic and is not placed on the course map: the administrator does that. For an existing lesson (same slug), sections are matched by `uuid` or `key` and keep their identity; existing sections you leave out are removed.
+
+### A whole course
+
+A `course` package (a `.ccpkg.zip`) can create a new course, or add lessons to an existing one. Besides `target.course` (the course slug) and `documents` it may carry three optional top-level fields:
+
+- `course`: the course's own details: `title` (up to 160 characters), `summary` (up to 300), `description`, `domain` (the slug of an existing domain), `difficulty` (1, 2 or 3), `objectives` (a list of sentences), `skills` (slugs of existing skills) and `prerequisites` (slugs of other courses; a course cannot require itself, and prerequisites must not loop). A new course needs all of these except the three lists, which may be empty. `course.slug`, if given, must equal `target.course`.
+- `chapters`: `[{ "title": "…" }]`, in learner order. A title the course already has is kept; a new title is added at the end. Each lesson's `chapter` names one of these titles (or its number).
+- `graph`: the course map (the same object as the course's map in the overview): `version`, `problem`, `layout`, optional `lanes` and `placement`, and `edges` between the slugs of the package's lessons or the course's lessons.
+
+With `course` or `chapters`, `documents` may be empty, which creates a course skeleton to fill with lessons later.
+
+What the platform does with it:
+
+- A new course is created **unpublished**, and stays hidden from learners until an administrator has published at least one lesson and then the course.
+- The details of a course that is already **published** are left as they are (a warning says so); its chapters, lessons and map are still applied. The details of an unpublished course are updated.
+- A map the administrator saved in the admin is not replaced unless the administrator asks for it when importing.
+- A lesson's `architecture` links may name only the lessons of this course (the package's and the existing ones), never another course's.
+
+```json
+{
+  "format": "cybercompass.content",
+  "format_version": 1,
+  "kind": "course",
+  "generator": "…",
+  "target": { "course": "computer-architecture-101" },
+  "course": {
+    "title": "Computer Architecture 101",
+    "summary": "How a computer is built, from gates to caches.",
+    "description": "A first tour of the parts of a computer and how they work together.",
+    "domain": "operating-systems",
+    "difficulty": 1,
+    "objectives": ["Name the parts of a CPU"],
+    "skills": [],
+    "prerequisites": []
+  },
+  "chapters": [{ "title": "Basics" }, { "title": "Memory" }],
+  "documents": [
+    { "chapter": "Basics", "document": { "$file": "lessons/gates.json" } },
+    { "chapter": 2, "document": { "$file": "lessons/caches.json" } }
+  ],
+  "graph": {
+    "version": 1,
+    "problem": "How does a computer turn electricity into computation?",
+    "layout": "auto",
+    "edges": [{ "from": "gates", "to": "caches", "type": "builds-on" }]
+  }
+}
+```
 
 A whole post (`post`) has `slug`, `title`, `summary`, `tags` (up to 8, lowercase with hyphens), `cover` (an image, or null) and `sections`.
 
