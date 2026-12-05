@@ -8,7 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { chatbotErrorText } from "../chatbot-text";
-import type { PackageReport, ReportDocument, SectionChange } from "../types";
+import type { CourseReport, PackageReport, ReportDocument, SectionChange } from "../types";
 
 const CHANGE_STYLE: Record<Exclude<SectionChange["change"], "kept">, string> = {
   added: "border-[color-mix(in_oklab,var(--color-ok)_45%,var(--color-rule))] text-ok",
@@ -59,10 +59,38 @@ export function ReportView({ report, linked = false }: { report: PackageReport; 
         </details>
       ) : null}
 
+      {report.course && report.course.action !== "none" ? <CourseChanges course={report.course} /> : null}
+
       {report.documents.map((doc) => (
         <DocumentChanges key={`${doc.type}:${doc.slug}`} doc={doc} linked={linked} />
       ))}
     </div>
+  );
+}
+
+/** What a course package does to the course itself: its details, chapters and map (never published). */
+function CourseChanges({ course }: { course: CourseReport }) {
+  const t = useTranslations("content.packages");
+  const created = course.chapters.filter((c) => c.action === "create");
+  return (
+    <section className="flex flex-col gap-2 rounded-control border border-rule p-3" aria-label={t("course.title")}>
+      <p className="flex flex-wrap items-baseline gap-x-2">
+        <span className="font-medium text-ink">{course.slug}</span>
+        <span className="text-muted">{t(`course.action.${course.action}`)}</span>
+      </p>
+      {course.fields.length > 0 ? (
+        <p>
+          {t("course.fields")} <span className="text-ink">{course.fields.join(", ")}</span>
+        </p>
+      ) : null}
+      {created.length > 0 ? (
+        <p>
+          {t("course.newChapters", { count: created.length })}{" "}
+          <span className="text-ink">{created.map((c) => c.title).join(", ")}</span>
+        </p>
+      ) : null}
+      {course.map.action !== "none" ? <p>{t(`course.map.${course.map.action}`)}</p> : null}
+    </section>
   );
 }
 

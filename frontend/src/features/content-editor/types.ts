@@ -3,6 +3,33 @@
 import type { LessonSection, SectionSource } from "@/features/learning/types";
 import type { Architecture, CourseGraph, ShapeId } from "@/lib/graph/shapes/schemas";
 
+/** A course's own details (ContentCourseMeta): what the course form edits. */
+export type CourseMeta = {
+  id: number;
+  slug: string;
+  title: string;
+  summary: string;
+  description: string;
+  domain: string;
+  difficulty: number;
+  objectives: string[];
+  skills: string[];
+  prerequisites: string[];
+  is_published: boolean;
+  owned_by_admin: boolean;
+  published_lessons: number;
+};
+
+/** What the course form is sent: the slug only when creating. */
+export type CourseInput = Omit<CourseMeta, "id" | "slug" | "is_published" | "owned_by_admin" | "published_lessons"> & {
+  slug?: string;
+};
+
+export type CourseOptions = {
+  domains: { slug: string; name: string }[];
+  skills: { slug: string; name: string; domain: string }[];
+};
+
 export type LessonStatus = "draft" | "published" | "archived";
 
 /** A section as the editor holds it. `id` is absent for a section the server has not named yet. */

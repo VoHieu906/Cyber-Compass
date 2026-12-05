@@ -43,6 +43,16 @@ export type PackageReport = {
   more_issues?: number;
   warnings: { path: string; code?: string; message: string }[];
   documents: ReportDocument[];
+  /** What a course package does to the course itself; null for other kinds. */
+  course?: CourseReport | null;
+};
+
+export type CourseReport = {
+  slug: string;
+  action: "create" | "update" | "unchanged" | "skipped" | "none";
+  fields: string[];
+  chapters: { title: string; action: "create" | "exists" }[];
+  map: { action: "none" | "create" | "replace" | "unchanged" | "skip" };
 };
 
 /** What a zip export holds. */

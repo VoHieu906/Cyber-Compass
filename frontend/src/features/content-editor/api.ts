@@ -10,6 +10,9 @@ import type {
   AdminPost,
   AdminPostListItem,
   BlockTypeInfo,
+  CourseInput,
+  CourseMeta,
+  CourseOptions,
   EditorDoc,
   LessonQuery,
   Media,
@@ -48,6 +51,13 @@ export type DocumentApi<D extends EditorDoc> = ReturnType<typeof documentApi<D>>
 
 export const lessonApi = documentApi<AdminLesson>("lessons");
 export const postApi = documentApi<AdminPost>("posts");
+
+export const fetchCourseMeta = (id: number, signal?: AbortSignal) => api.get<CourseMeta>(`${base}/courses/${id}`, { signal });
+export const fetchCourseOptions = (signal?: AbortSignal) => api.get<CourseOptions>(`${base}/course-options`, { signal });
+export const createCourse = (input: CourseInput) => api.post<CourseMeta>(`${base}/courses`, input);
+export const updateCourse = (id: number, input: CourseInput) => api.patch<CourseMeta>(`${base}/courses/${id}`, input);
+export const setCoursePublished = (id: number, published: boolean) =>
+  api.put<CourseMeta>(`${base}/courses/${id}/published`, { published });
 
 export const createLesson = (input: { chapter_id: number; title: string; slug: string }) =>
   api.post<AdminLesson>(`${base}/lessons`, input);

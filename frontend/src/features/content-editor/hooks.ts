@@ -3,10 +3,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createChapter,
+  createCourse,
   createLesson,
   createPost,
   fetchBlockTypes,
   fetchCourseGraph,
+  fetchCourseMeta,
+  fetchCourseOptions,
   fetchCourses,
   fetchLessons,
   fetchMedia,
@@ -16,10 +19,20 @@ import {
   renameChapter,
   reorderChapters,
   reorderLessons,
+  setCoursePublished,
+  updateCourse,
   uploadMedia,
   type DocumentApi,
 } from "./api";
-import type { AdminCourse, AdminCourseGraph, AdminLesson, AdminPost, LessonQuery, PostQuery } from "./types";
+import type {
+  AdminCourse,
+  AdminCourseGraph,
+  AdminLesson,
+  AdminPost,
+  CourseInput,
+  LessonQuery,
+  PostQuery,
+} from "./types";
 
 /** The block-document types the editor serves (D55). */
 const APIS = { lesson: lessonApi, post: postApi };
@@ -35,6 +48,8 @@ export const contentKeys = {
   revisions: (kind: DocKind, id: number) => ["admin", "content", "revisions", kind, id] as const,
   blockTypes: ["admin", "content", "block-types"] as const,
   courses: ["admin", "content", "courses"] as const,
+  courseMeta: (id: number) => ["admin", "content", "course-meta", id] as const,
+  courseOptions: ["admin", "content", "course-options"] as const,
   courseGraph: (courseId: number) => ["admin", "content", "course-graph", courseId] as const,
   media: ["admin", "content", "media"] as const,
 };
@@ -79,6 +94,28 @@ export function useBlockTypes() {
 export function useAdminCourses() {
   return useQuery({ queryKey: contentKeys.courses, queryFn: ({ signal }) => fetchCourses(signal) });
 }
+
+export function useCourseMeta(id: number) {
+  return useQuery({ queryKey: contentKeys.courseMeta(id), queryFn: ({ signal }) => fetchCourseMeta(id, signal), enabled: id > 0 });
+}
+
+export function useCourseOptions(enabled: boolean) {
+  return useQuery({ queryKey: contentKeys.courseOptions, queryFn: ({ signal }) => fetchCourseOptions(signal), enabled });
+}
+
+/** A course changed in the admin: the list, the structure and the details refetch. */
+function useCourseDetailsMutation<V>(fn: (variables: V) => Promise<unknown>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}
+
+export const useCreateCourse = () => useCourseDetailsMutation((input: CourseInput) => createCourse(input));
+export const useUpdateCourse = (id: number) => useCourseDetailsMutation((input: CourseInput) => updateCourse(id, input));
+export const useSetCoursePublished = (id: number) =>
+  useCourseDetailsMutation((published: boolean) => setCoursePublished(id, published));
 
 export function useMediaLibrary(enabled: boolean) {
   return useQuery({ queryKey: contentKeys.media, queryFn: ({ signal }) => fetchMedia(signal), enabled });

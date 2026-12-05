@@ -93,6 +93,35 @@ describe("ImportDialog", () => {
     expect(liveRegion()).toHaveTextContent("The package has errors. Nothing was saved.");
   });
 
+  it("previews a course package and re-checks it with the map replaced when asked", async () => {
+    const user = userEvent.setup();
+    const course = {
+      slug: "web-basics",
+      action: "create" as const,
+      fields: ["title", "summary"],
+      chapters: [{ title: "Basics", action: "create" as const }],
+      map: { action: "skip" as const },
+    };
+    upload.uploadPackage.mockResolvedValue(transfer("validating", null));
+    api.fetchTransfer.mockResolvedValue(transfer("ready", report({ course, documents: [] })));
+    api.validateAgain.mockResolvedValue(
+      transfer("ready", report({ course: { ...course, map: { action: "replace" } }, documents: [] })),
+    );
+    renderWithProviders(<ImportDialog open onClose={() => {}} />);
+
+    await user.upload(screen.getByLabelText("Package file"), new File(["{}"], "p.ccpkg.zip"));
+    await user.click(screen.getByRole("button", { name: "Upload and check" }));
+
+    expect(await screen.findByText("New course (unpublished)")).toBeInTheDocument();
+    expect(screen.getByText("title, summary")).toBeInTheDocument();
+    expect(screen.getByText("Basics")).toBeInTheDocument();
+    await user.click(screen.getByLabelText("Replace the course map saved in the admin"));
+
+    await waitFor(() => expect(api.validateAgain).toHaveBeenCalledWith(3, true));
+    expect(await screen.findByText(/The course map will be replaced/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Replace the course map saved in the admin")).toBeChecked();
+  });
+
   it("uploads, shows the preview, applies and reports back once", async () => {
     const user = userEvent.setup();
     const onApplied = vi.fn();

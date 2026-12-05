@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Check, FileDown, FileText, FileUp, Pencil, Plus, X } from "lucide-react";
+import { BookOpen, Check, Eye, EyeOff, FileDown, FileText, FileUp, Pencil, Plus, SquarePen, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -13,9 +13,19 @@ import { aiGuideUrl, courseOverviewUrl } from "@/features/content-packages/api";
 import { ExportDialog } from "@/features/content-packages/components/export-dialog";
 import { ImportDialog } from "@/features/content-packages/components/import-dialog";
 import { moveItem } from "../editor-state";
-import { useAdminCourses, useCreateChapter, useRenameChapter, useReorderChapters, useReorderLessons } from "../hooks";
+import {
+  useAdminCourses,
+  useCourseMeta,
+  useCreateChapter,
+  useRenameChapter,
+  useReorderChapters,
+  useReorderLessons,
+  useSetCoursePublished,
+} from "../hooks";
 import type { AdminCourse } from "../types";
+import { CourseFormDialog } from "./course-form";
 import { CourseGraphPanel } from "./course-graph-panel";
+import { ConfirmDialog } from "./document-editor";
 import { LessonStatusBadge, UnpublishedChip } from "./labels";
 import { RowControls } from "./list-editors";
 
@@ -25,11 +35,14 @@ import { RowControls } from "./list-editors";
  */
 export function CourseStructureView() {
   const t = useTranslations("content.courses");
+  const tPackages = useTranslations("content.packages");
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const courses = useAdminCourses();
   const selectId = useId();
+
+  const [dialog, setDialog] = useState<"new" | "import" | null>(null);
 
   if (courses.isError) return <Alert tone="error">{t("loadError")}</Alert>;
   if (!courses.data) return <div aria-hidden className="h-96 rounded-card bg-paper-3" />;
@@ -41,7 +54,26 @@ export function CourseStructureView() {
     <div className="flex flex-col gap-6">
       <h1 className="text-[length:var(--text-2xl)]">{t("title")}</h1>
       <p className="max-w-[44rem] text-sm">{t("intro")}</p>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" onClick={() => setDialog("new")}>
+          <Plus aria-hidden />
+          {t("new")}
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => setDialog("import")}>
+          <FileUp aria-hidden />
+          {tPackages("importButton")}
+        </Button>
+      </div>
+      {dialog === "new" ? (
+        <CourseFormDialog
+          open
+          onClose={() => setDialog(null)}
+          onSaved={(saved) => router.replace(`${pathname}?course=${saved.id}`, { scroll: false })}
+        />
+      ) : null}
+      <ImportDialog open={dialog === "import"} onClose={() => setDialog(null)} onApplied={() => void courses.refetch()} />
+      {courses.data.length === 0 ? <p className="text-sm">{t("none")}</p> : null}
+      {courses.data.length > 0 ? <div className="flex flex-col gap-1.5">
         <label htmlFor={selectId} className="text-sm font-medium text-ink">
           {t("course")}
         </label>
@@ -57,11 +89,56 @@ export function CourseStructureView() {
             </option>
           ))}
         </select>
-      </div>
+      </div> : null}
+      {course ? <CourseDetails key={`details-${course.id}`} course={course} /> : null}
       {course ? (
         <CoursePackages key={`packages-${course.id}`} course={course} onApplied={() => void courses.refetch()} />
       ) : null}
       {course ? <CourseOutline key={course.id} course={course} /> : null}
+    </div>
+  );
+}
+
+/** The course's own details: edit them, and publish or unpublish it (unpublishing keeps learners' data). */
+function CourseDetails({ course }: { course: AdminCourse }) {
+  const t = useTranslations("content.courses");
+  const errorMessage = useErrorMessage();
+  const meta = useCourseMeta(course.id);
+  const publish = useSetCoursePublished(course.id);
+  const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const next = !course.is_published;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="secondary" size="sm" disabled={!meta.data} onClick={() => setEditing(true)}>
+          <SquarePen aria-hidden />
+          {t("edit")}
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => setConfirming(true)}>
+          {next ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
+          {next ? t("publish.action") : t("unpublish.action")}
+        </Button>
+      </div>
+      {publish.isError && !confirming ? <Alert tone="error">{errorMessage(publish.error)}</Alert> : null}
+      {editing && meta.data ? (
+        <CourseFormDialog open onClose={() => setEditing(false)} course={meta.data} />
+      ) : null}
+      <ConfirmDialog
+        open={confirming}
+        onClose={() => {
+          setConfirming(false);
+          publish.reset();
+        }}
+        title={next ? t("publish.title") : t("unpublish.title")}
+        body={next ? t("publish.body") : t("unpublish.body")}
+        action={next ? t("publish.action") : t("unpublish.action")}
+        danger={!next}
+        pending={publish.isPending}
+        onConfirm={() => publish.mutate(next, { onSuccess: () => setConfirming(false) })}
+      />
+      {confirming && publish.isError ? <Alert tone="error">{errorMessage(publish.error)}</Alert> : null}
     </div>
   );
 }

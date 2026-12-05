@@ -238,7 +238,8 @@ function TransferSteps({
   const key = ["admin", "content", "transfer", initial.id];
   const adopt = (next: Transfer) => queryClient.setQueryData(key, next);
   const apply = useMutation({ mutationFn: () => applyTransfer(initial.id), onSuccess: adopt });
-  const again = useMutation({ mutationFn: () => validateAgain(initial.id), onSuccess: adopt });
+  const again = useMutation({ mutationFn: (replaceMap?: boolean) => validateAgain(initial.id, replaceMap), onSuccess: adopt });
+  const [replaceMap, setReplaceMap] = useState(false);
 
   const reported = useRef(false);
   useEffect(() => {
@@ -279,6 +280,21 @@ function TransferSteps({
         <ReportView report={report} linked={transfer.status === "applied"} />
       ) : null}
 
+      {transfer.status === "ready" && (report?.course?.map.action === "skip" || replaceMap) ? (
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={replaceMap}
+            disabled={again.isPending}
+            onChange={(e) => {
+              setReplaceMap(e.target.checked);
+              again.mutate(e.target.checked);
+            }}
+          />
+          {t("course.replaceMap")}
+        </label>
+      ) : null}
+
       <div className="flex flex-wrap gap-2">
         {transfer.status === "ready" && report?.valid ? (
           <Button size="sm" onClick={() => apply.mutate()} loading={apply.isPending}>
@@ -286,7 +302,7 @@ function TransferSteps({
           </Button>
         ) : null}
         {transfer.status === "failed" ? (
-          <Button variant="secondary" size="sm" onClick={() => again.mutate()} loading={again.isPending}>
+          <Button variant="secondary" size="sm" onClick={() => again.mutate(undefined)} loading={again.isPending}>
             <RotateCcw aria-hidden />
             {t("validateAgain")}
           </Button>
