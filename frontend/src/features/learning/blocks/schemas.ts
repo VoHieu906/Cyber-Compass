@@ -319,6 +319,58 @@ export const timelineSchema = z.strictObject({
     .max(20),
 });
 
+export const zoomSchema = z
+  .strictObject({
+    levels: z
+      .array(
+        z.strictObject({
+          title: text(80),
+          caption: text(300).optional(),
+          same_as_above: text(200).optional(),
+          items: z
+            .array(
+              z.strictObject({
+                id,
+                label: text(40),
+                note: text(80).optional(),
+                detail: text(400).optional(),
+                tone: tone.optional(),
+              }),
+            )
+            .min(2)
+            .max(8),
+          focus: id.optional(),
+        }),
+      )
+      .min(2)
+      .max(5),
+  })
+  .superRefine((p, ctx) => {
+    // The same rules as the server's checkZoom: a target on every level but the last, none on the last.
+    p.levels.forEach((level, i) => {
+      const ids = collectIds(level.items, ["levels", i, "items"], ctx);
+      const last = i === p.levels.length - 1;
+      if (last && level.focus !== undefined) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["levels", i, "focus"],
+          message: "The last level has nothing to zoom into.",
+        });
+      } else if (!last && level.focus === undefined) {
+        ctx.addIssue({ code: "custom", path: ["levels", i, "focus"], message: "Name the item this level zooms into." });
+      } else if (level.focus !== undefined) {
+        mustExist(level.focus, ids, ["levels", i, "focus"], ctx);
+      }
+      if (i === 0 && level.same_as_above !== undefined) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["levels", i, "same_as_above"],
+          message: "The first level has no outer level to repeat.",
+        });
+      }
+    });
+  });
+
 export const MAX_ROW_BITS = 64;
 export const bitfieldSchema = z
   .strictObject({
@@ -454,6 +506,7 @@ export const blockSchemas = {
   bitfield: bitfieldSchema,
   calculator: calculatorSchema,
   "step-through": stepThroughSchema,
+  zoom: zoomSchema,
   "knowledge-check": knowledgeCheckSchema,
   "scene-3d": sceneSchema,
   "script-3d": scriptSchema,
@@ -469,5 +522,6 @@ export type Timeline = z.infer<typeof timelineSchema>;
 export type Bitfield = z.infer<typeof bitfieldSchema>;
 export type Calculator = z.infer<typeof calculatorSchema>;
 export type StepThrough = z.infer<typeof stepThroughSchema>;
+export type Zoom = z.infer<typeof zoomSchema>;
 export type KnowledgeCheck = z.infer<typeof knowledgeCheckSchema>;
 export type Tone = z.infer<typeof tone>;

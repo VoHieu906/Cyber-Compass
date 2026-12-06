@@ -46,6 +46,7 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 | F6 Content packages (2026-11-24) | Import and export of lessons, posts, labs and courses as JSON or zip, transfers, AI guides (D67 to D72) |
 | F7 Lab management and new lab types (2026-11-29) | Lab admin, evidence-review and incident-response engines, lab packages (D73 to D81) |
 | F8 Backend in Go (2026-11-29 to 2026-12-04) | The whole API rewritten as one Go binary: Phases 0 to 12, rules written into ARCHITECTURE §6 and §7, release and preflight commands, ECS templates, production-compose parity (D82 to D89) |
+| F10 Zoom block (2026-12-06) | A lesson and post block for knowledge that repeats at smaller scales: schema, Go and zod checks, renderer with shared-layout zoom, editor, AI guide (D91) |
 
 ## Deferred until first deployment
 
@@ -72,6 +73,16 @@ Delivered in four Parts on `feat/admin-course-create`: **A** the course API and 
 - Tests: course admin and package tests (`internal/app/course_admin_test.go`, `course_package_test.go`: a new course with three chapters and lessons whose architectures link to each other, checked and applied in one package; unpublish keeps enrolments, favourites, progress and the roadmap and republishing brings them back; rollback; skeleton and empty-course round trip), importer tests, Vitest for the form, page and preview.
 - Found and fixed: a stand-in chapter from another course was used to validate lessons of a new course (now `WithNewChapter`); the architecture-link check read links already dropped by validation (now captured first); a nil prerequisites slice serialised to `null`.
 - Left for later: prerequisite-cycle detection in the YAML importer (the admin and packages have it).
+
+## Feature report: F10 The zoom block (2026-12-06)
+
+Delivered in one Part on `feat/zoom-block`. Decision D91. Impact check (§5): no Duplicate (`tree` and `layer-stack` cannot say "the same pattern again"); no Conflict (D23, D27 and D59 forbid a scaled canvas, and this block never scales text); no Shift. Owner choices: layout A (the zoomed box takes the full width, siblings become chips), the box visibly grows from the item's own box (Motion shared layout, none with reduced motion), no course-map suggestion, and a test that the content schemas list every block type.
+
+- Backend: `contracts/blocks/schemas/zoom.json`, `zoom.valid.json` and `zoom.invalid.json` (13 cases, also run by Vitest), `blocks.checkZoom`, `metas`, `documents` (interactive), the block enums of `course.schema.json` and `post.schema.json`, the generated `AI_AUTHORING_GUIDE.md` (source rows in `CONTENT_AUTHORING_GUIDE.md`, the memory hierarchy as the example).
+- Frontend: `zoomSchema` (same rules), `blocks/zoom.tsx` (on demand), `StepFrame` `unit="level"`, a shared `text-version.tsx`, `ZoomEditor` with live preview, en and vi.
+- Tests: Go (`zoom_test.go` for each issue code, `contentschemas_test.go`, a zoom block suggests no shape, the guide-is-current tests), Vitest (renderer: zoom in and out, breadcrumb, chips, arrows, keyboard, detail, text version, print, reduced motion; editor; the contract fixtures), Playwright `zoom-block.spec.ts` at 1280 and 360 px against a published e2e post (keyboard zoom, first-frame growth, no sideways scroll, print).
+- Found and fixed: the frame-budget tests in `course-map`, `lib/graph` and `shapes` failed under load (they asserted on a mean); they now assert on the fastest run (`test/fastest.ts`, merged separately); Next's hot reload left the old API binary running (`address already in use`), so a restart is needed after contract changes in the dev stack; on-demand blocks swap their placeholder once after load, so the spec retries until the node is stable.
+- Left for later: no lesson uses the block yet (a content task; the memory hierarchy is the example in the guide); a course-level view of nested structure would be a new decision.
 
 ## Follow-ups (not scheduled in a phase)
 

@@ -34,6 +34,7 @@ Learning content is written in English. The interface around it is translated (E
 | Bits and the fields they make | **Bit field** | An IPv4 address in binary; a /26 |
 | Something the learner calculates themselves | **Calculator** | CIDR in "Subnetting" |
 | A walkthrough where values change step by step | **Step-through** | Encapsulation; a risk score |
+| The same pattern again at a smaller scale | **Zoom** | The memory hierarchy; page tables |
 | Practice questions | **Knowledge check** | Every pilot lesson |
 | Spatial structure or movement | **3D scene** | Follow a packet; layers around the data |
 | Anything a 3D scene can't express | **3D script** | — |
@@ -89,6 +90,10 @@ Pick the `tool` (`cidr`, `chmod` or `password-entropy`) and an optional starting
 ### Step-through
 
 2 to 20 steps, each with a `title`, `text`, optional `parts` (a row of labelled boxes, such as headers wrapping data) and optional `state` (label and value pairs). Use **the same state labels in every step**: values that change from the previous step are highlighted, which is the point of the block.
+
+### Zoom
+
+2 to 5 `levels`, each a small diagram of 2 to 8 `items` (a short `label`, an optional `note` of a few words, an optional `detail` and a `tone`). Every level but the last names in `focus` the item the next level zooms into; the last level has no `focus`. From the second level on, `same_as_above` says what repeats from the outer level ("each level is a small, fast store in front of a bigger, slower one"): that line is the point of the block, so write it. Use it only when the structure really repeats; for a hierarchy that does not (a DNS tree), use a tree, and for one level of layers, a layer stack. Item ids are unique within a level, not across levels.
 
 ### Knowledge check
 

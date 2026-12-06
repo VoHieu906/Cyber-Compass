@@ -30,6 +30,7 @@ func allTypes() []*Type {
 		{Key: "bitfield", Check: checkBitfield},
 		{Key: "calculator", Normalize: normalizeCalculator, Check: checkCalculator},
 		{Key: "step-through"},
+		{Key: "zoom", Check: checkZoom},
 		{Key: "knowledge-check", Check: checkKnowledgeCheck},
 		{Key: "scene-3d", Normalize: normalizeScene, Check: checkScene},
 		{Key: "script-3d", Normalize: normalizeScript},
@@ -183,6 +184,31 @@ func mustExist(ref any, ids map[string]int, path string, out *[]httpx.Issue) boo
 	}
 	*out = append(*out, issue(path, "unknown_id", fmt.Sprintf("Unknown id %q.", str(ref))))
 	return false
+}
+
+// checkZoom: ids are unique per level, every level but the last names an item to zoom into, the last
+// names none, and "same as above" has no outer level to refer to on the first.
+func checkZoom(_ *Registry, p map[string]any) []httpx.Issue {
+	var out []httpx.Issue
+	levels := list(p, "levels")
+	for li, l := range levels {
+		level := obj(l)
+		path := fmt.Sprintf("levels.%d", li)
+		ids := collectIDs(list(level, "items"), path+".items", &out)
+		focus, has := level["focus"]
+		switch {
+		case li == len(levels)-1 && has:
+			out = append(out, issue(path+".focus", "focus_on_last", "The last level has nothing to zoom into: remove its focus."))
+		case li < len(levels)-1 && !has:
+			out = append(out, issue(path+".focus", "focus_required", "Name the item this level zooms into."))
+		case has:
+			mustExist(focus, ids, path+".focus", &out)
+		}
+		if _, ok := level["same_as_above"]; ok && li == 0 {
+			out = append(out, issue(path+".same_as_above", "same_as_above_first", "The first level has no outer level to repeat: remove same_as_above."))
+		}
+	}
+	return out
 }
 
 var proseLink = regexp.MustCompile(`\[([^\]\n]+)\]\(([^)\s]*)\)`)

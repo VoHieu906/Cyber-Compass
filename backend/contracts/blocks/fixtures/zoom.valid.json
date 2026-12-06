@@ -1,0 +1,93 @@
+[
+  {
+    "levels": [
+      {
+        "title": "From the CPU core to the disk",
+        "caption": "Four places data can live, from fastest to slowest.",
+        "items": [
+          {
+            "id": "core",
+            "label": "CPU core",
+            "note": "under 1 ns",
+            "tone": "accent",
+            "detail": "Registers sit inside the core; it can only compute on data that has reached them."
+          },
+          {
+            "id": "caches",
+            "label": "L1 to L3 caches",
+            "note": "1 to 40 ns",
+            "detail": "Small memories on the processor chip that keep copies of recently used data."
+          },
+          {
+            "id": "ram",
+            "label": "RAM",
+            "note": "about 80 ns"
+          },
+          {
+            "id": "disk",
+            "label": "SSD or disk",
+            "note": "about 100 µs",
+            "tone": "muted"
+          }
+        ],
+        "focus": "caches"
+      },
+      {
+        "title": "Inside the caches",
+        "caption": "Three caches, each in front of the next one.",
+        "same_as_above": "Each level is a small, fast store in front of a bigger, slower one.",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "note": "tens of KB per core",
+            "tone": "accent"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "note": "hundreds of KB to a few MB"
+          },
+          {
+            "id": "l3",
+            "label": "L3",
+            "note": "shared by all cores",
+            "detail": "The last cache before RAM. A miss here costs a trip to main memory."
+          },
+          {
+            "id": "ram",
+            "label": "RAM",
+            "tone": "muted"
+          }
+        ],
+        "focus": "l3"
+      },
+      {
+        "title": "Inside one cache",
+        "caption": "A cache holds copies of lines of memory, and decides what to keep.",
+        "same_as_above": "A small, fast store in front of a bigger, slower one: a miss is passed one level down.",
+        "items": [
+          {
+            "id": "hit",
+            "label": "Hit",
+            "note": "served from here",
+            "tone": "accent"
+          },
+          {
+            "id": "miss",
+            "label": "Miss",
+            "note": "ask the next level",
+            "tone": "attn",
+            "detail": "The line is fetched from the level below and a copy is kept here for next time."
+          },
+          {
+            "id": "evict",
+            "label": "Evict",
+            "note": "make room",
+            "tone": "muted"
+          }
+        ]
+      }
+    ]
+  }
+]

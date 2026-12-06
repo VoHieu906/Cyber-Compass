@@ -60,6 +60,7 @@ export type VisualBlockType =
   | "bitfield"
   | "calculator"
   | "step-through"
+  | "zoom"
   | "knowledge-check";
 
 export type LessonLink = { slug: string; title: string };
