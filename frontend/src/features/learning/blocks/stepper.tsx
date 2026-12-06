@@ -60,15 +60,22 @@ export function StepFrame({
   total,
   onChange,
   below,
+  unit = "step",
   children,
 }: {
   current: number;
   total: number;
   onChange: (step: number) => void;
   below?: ReactNode;
+  /** What the arrows move through: steps (the default) or the zoom block's levels. */
+  unit?: "step" | "level";
   children: ReactNode;
 }) {
   const t = useTranslations("learn.diagrams");
+  const k =
+    unit === "level"
+      ? { status: "level", group: "levels", previous: "previousLevel", next: "nextLevel", restart: "restartLevels" }
+      : { status: "step", group: "steps", previous: "previousStep", next: "nextStep", restart: "restart" };
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -84,20 +91,20 @@ export function StepFrame({
   }
 
   return (
-    <div role="group" aria-label={t("steps")} onKeyDown={onKeyDown} className="@container flex flex-col gap-3">
+    <div role="group" aria-label={t(k.group)} onKeyDown={onKeyDown} className="@container flex flex-col gap-3">
       <div className="flex h-9 items-center justify-between gap-2">
-        <span className="measured text-sm text-muted">{t("step", { current: current + 1, total })}</span>
+        <span className="measured text-sm text-muted">{t(k.status, { current: current + 1, total })}</span>
         <Button variant="secondary" size="sm" disabled={current === 0} onClick={() => onChange(0)}>
           <RotateCcw aria-hidden />
-          {t("restart")}
+          {t(k.restart)}
         </Button>
       </div>
       <div className="relative grid grid-cols-1 gap-3 @xl:grid-cols-[auto_minmax(0,1fr)_auto]">
-        <Arrow side="left" label={t("previousStep")} disabled={current === 0} onClick={() => onChange(current - 1)} />
+        <Arrow side="left" label={t(k.previous)} disabled={current === 0} onClick={() => onChange(current - 1)} />
         <div className="min-w-0">{children}</div>
         <Arrow
           side="right"
-          label={t("nextStep")}
+          label={t(k.next)}
           disabled={current >= total - 1}
           onClick={() => onChange(current + 1)}
         />

@@ -1,0 +1,475 @@
+[
+  {
+    "levels": [
+      {
+        "title": "One",
+        "items": [
+          {
+            "id": "a",
+            "label": "A"
+          },
+          {
+            "id": "b",
+            "label": "B"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "levels": [
+      {
+        "title": "L0",
+        "items": [
+          {
+            "id": "a",
+            "label": "A"
+          },
+          {
+            "id": "b",
+            "label": "B"
+          }
+        ],
+        "focus": "a"
+      },
+      {
+        "title": "L1",
+        "items": [
+          {
+            "id": "a",
+            "label": "A"
+          },
+          {
+            "id": "b",
+            "label": "B"
+          }
+        ],
+        "focus": "a"
+      },
+      {
+        "title": "L2",
+        "items": [
+          {
+            "id": "a",
+            "label": "A"
+          },
+          {
+            "id": "b",
+            "label": "B"
+          }
+        ],
+        "focus": "a"
+      },
+      {
+        "title": "L3",
+        "items": [
+          {
+            "id": "a",
+            "label": "A"
+          },
+          {
+            "id": "b",
+            "label": "B"
+          }
+        ],
+        "focus": "a"
+      },
+      {
+        "title": "L4",
+        "items": [
+          {
+            "id": "a",
+            "label": "A"
+          },
+          {
+            "id": "b",
+            "label": "B"
+          }
+        ],
+        "focus": "a"
+      },
+      {
+        "title": "L5",
+        "items": [
+          {
+            "id": "a",
+            "label": "A"
+          },
+          {
+            "id": "b",
+            "label": "B"
+          }
+        ],
+        "focus": "a"
+      }
+    ]
+  },
+  {
+    "levels": [
+      {
+        "title": "A",
+        "items": [
+          {
+            "id": "a",
+            "label": "A"
+          }
+        ],
+        "focus": "a"
+      },
+      {
+        "title": "B",
+        "items": [
+          {
+            "id": "c",
+            "label": "C"
+          },
+          {
+            "id": "d",
+            "label": "D"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "levels": [
+      {
+        "title": "A",
+        "items": [
+          {
+            "id": "a",
+            "label": "A"
+          },
+          {
+            "id": "b",
+            "label": "B"
+          },
+          {
+            "id": "c",
+            "label": "C"
+          },
+          {
+            "id": "d",
+            "label": "D"
+          },
+          {
+            "id": "e",
+            "label": "E"
+          },
+          {
+            "id": "f",
+            "label": "F"
+          },
+          {
+            "id": "g",
+            "label": "G"
+          },
+          {
+            "id": "h",
+            "label": "H"
+          },
+          {
+            "id": "i",
+            "label": "I"
+          }
+        ],
+        "focus": "a"
+      },
+      {
+        "title": "B",
+        "items": [
+          {
+            "id": "c",
+            "label": "C"
+          },
+          {
+            "id": "d",
+            "label": "D"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "levels": [
+      {
+        "title": "A",
+        "items": [
+          {
+            "id": "a",
+            "label": "A"
+          },
+          {
+            "id": "b",
+            "label": "B"
+          }
+        ]
+      },
+      {
+        "title": "B",
+        "items": [
+          {
+            "id": "c",
+            "label": "C"
+          },
+          {
+            "id": "d",
+            "label": "D"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "levels": [
+      {
+        "title": "A",
+        "items": [
+          {
+            "id": "a",
+            "label": "A"
+          },
+          {
+            "id": "b",
+            "label": "B"
+          }
+        ],
+        "focus": "zzz"
+      },
+      {
+        "title": "B",
+        "items": [
+          {
+            "id": "c",
+            "label": "C"
+          },
+          {
+            "id": "d",
+            "label": "D"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "levels": [
+      {
+        "title": "A",
+        "items": [
+          {
+            "id": "a",
+            "label": "A"
+          },
+          {
+            "id": "b",
+            "label": "B"
+          }
+        ],
+        "focus": "a"
+      },
+      {
+        "title": "B",
+        "items": [
+          {
+            "id": "c",
+            "label": "C"
+          },
+          {
+            "id": "d",
+            "label": "D"
+          }
+        ],
+        "focus": "c"
+      }
+    ]
+  },
+  {
+    "levels": [
+      {
+        "title": "A",
+        "items": [
+          {
+            "id": "a",
+            "label": "A"
+          },
+          {
+            "id": "a",
+            "label": "A"
+          }
+        ],
+        "focus": "a"
+      },
+      {
+        "title": "B",
+        "items": [
+          {
+            "id": "c",
+            "label": "C"
+          },
+          {
+            "id": "d",
+            "label": "D"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "levels": [
+      {
+        "title": "A",
+        "items": [
+          {
+            "id": "a",
+            "label": "A"
+          },
+          {
+            "id": "b",
+            "label": "B"
+          }
+        ],
+        "same_as_above": "Not on the first level.",
+        "focus": "a"
+      },
+      {
+        "title": "B",
+        "items": [
+          {
+            "id": "c",
+            "label": "C"
+          },
+          {
+            "id": "d",
+            "label": "D"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "levels": [
+      {
+        "title": "A",
+        "items": [
+          {
+            "id": "a",
+            "label": "A"
+          },
+          {
+            "id": "b",
+            "label": "B"
+          }
+        ],
+        "focus": "a"
+      },
+      {
+        "title": "B",
+        "items": [
+          {
+            "id": "c",
+            "label": "C",
+            "tone": "loud"
+          },
+          {
+            "id": "d",
+            "label": "D"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "levels": [
+      {
+        "title": "A",
+        "items": [
+          {
+            "id": "a",
+            "label": "A"
+          },
+          {
+            "id": "b",
+            "label": "B"
+          }
+        ],
+        "focus": "a"
+      },
+      {
+        "title": "B",
+        "extra": 1,
+        "items": [
+          {
+            "id": "c",
+            "label": "C"
+          },
+          {
+            "id": "d",
+            "label": "D"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "levels": [
+      {
+        "title": "A",
+        "items": [
+          {
+            "id": "a",
+            "label": "A"
+          },
+          {
+            "id": "b",
+            "label": "B"
+          }
+        ],
+        "focus": "a"
+      },
+      {
+        "title": "B",
+        "items": [
+          {
+            "id": "C d",
+            "label": "C"
+          },
+          {
+            "id": "d",
+            "label": "D"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "levels": [
+      {
+        "title": "A",
+        "items": [
+          {
+            "id": "a",
+            "label": "A"
+          },
+          {
+            "id": "b",
+            "label": "B"
+          }
+        ],
+        "focus": "a"
+      },
+      {
+        "title": "B",
+        "items": [
+          {
+            "id": "c",
+            "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "id": "d",
+            "label": "D"
+          }
+        ]
+      }
+    ]
+  }
+]

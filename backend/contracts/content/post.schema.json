@@ -97,7 +97,8 @@
             "steps",
             "timeline",
             "topology",
-            "tree"
+            "tree",
+            "zoom"
           ]
         },
         "heading": {
@@ -484,6 +485,25 @@
             "properties": {
               "payload": {
                 "$ref": "../blocks/schemas/tree.json"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "zoom"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "../blocks/schemas/zoom.json"
               }
             }
           }

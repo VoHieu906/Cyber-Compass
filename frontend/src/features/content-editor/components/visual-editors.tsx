@@ -377,6 +377,221 @@ export function TimelineEditor({ type, at, payload, errors, replacePayload }: Ed
   );
 }
 
+type ZoomItem = { id: string; label: string; note?: string; detail?: string; tone?: string };
+type ZoomLevel = {
+  title: string;
+  caption?: string;
+  same_as_above?: string;
+  items: ZoomItem[];
+  focus?: string;
+};
+
+const ZOOM_TONES = ["plain", "accent", "attn", "muted"] as const;
+
+function freeItemId(items: ZoomItem[]): string {
+  let n = items.length + 1;
+  while (items.some((i) => i.id === `item-${n}`)) n++;
+  return `item-${n}`;
+}
+
+/** Keeps the levels consistent as they change: a target on every level but the last, none on it, and no "same as above" on the first. */
+function fixZoomLevels(levels: ZoomLevel[]): ZoomLevel[] {
+  return levels.map((l, i) => {
+    const next = { ...l };
+    if (i === levels.length - 1) delete next.focus;
+    else if (!l.items.some((it) => it.id === l.focus)) next.focus = l.items[0]?.id;
+    if (i === 0) delete next.same_as_above;
+    return next;
+  });
+}
+
+export function ZoomEditor({ type, at, payload, errors, replacePayload }: EditorProps) {
+  const t = useTranslations("content.visual");
+  const { valid, issues } = useClientIssues(type, payload);
+  const levels = Array.isArray(payload.levels) ? (payload.levels as ZoomLevel[]) : [];
+  const p = `${at}.payload.levels`;
+  const set = (next: ZoomLevel[]) => replacePayload({ ...payload, levels: fixZoomLevels(next) });
+  const patchLevel = (i: number, patch: Partial<ZoomLevel>) => {
+    set(
+      levels.map((l, j) => {
+        if (j !== i) return l;
+        const next = { ...l, ...patch };
+        for (const k of ["caption", "same_as_above"] as const) if (next[k] === "") delete next[k];
+        return next;
+      }),
+    );
+  };
+  const patchItems = (i: number, items: ZoomItem[]) => patchLevel(i, { items });
+  const patchItem = (i: number, j: number, patch: Partial<ZoomItem>) =>
+    patchItems(
+      i,
+      levels[i].items.map((it, k) => {
+        if (k !== j) return it;
+        const next = { ...it, ...patch };
+        for (const key of ["note", "detail"] as const) if (next[key] === "") delete next[key];
+        if (next.tone === "plain") delete next.tone;
+        return next;
+      }),
+    );
+
+  return (
+    <Layout type={type} payload={payload} valid={valid}>
+      <div className="flex min-w-0 flex-col gap-4">
+        <p className="text-sm font-medium text-ink">{t("zoomLevels")}</p>
+        {levels.map((level, i) => {
+          const last = i === levels.length - 1;
+          const lp = `${p}.${i}`;
+          return (
+            <fieldset
+              key={i}
+              aria-label={t("levelN", { n: i + 1 })}
+              className="flex min-w-0 flex-col gap-3 rounded-control border border-rule p-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-medium text-ink">{t("levelN", { n: i + 1 })}</p>
+                <RowControls
+                  index={i}
+                  count={levels.length}
+                  label={t("levelN", { n: i + 1 })}
+                  onMove={(to) => set(moveItem(levels, i, to))}
+                  onRemove={levels.length > 2 ? () => set(levels.filter((_, j) => j !== i)) : undefined}
+                />
+              </div>
+              <InputRow
+                label={t("levelTitle")}
+                value={level.title ?? ""}
+                error={errorAt(errors, `${lp}.title`)}
+                onChange={(v) => patchLevel(i, { title: v })}
+              />
+              <TextArea
+                label={t("levelCaption")}
+                value={level.caption ?? ""}
+                rows={2}
+                error={errorAt(errors, `${lp}.caption`)}
+                onChange={(v) => patchLevel(i, { caption: v })}
+              />
+              {i > 0 ? (
+                <TextArea
+                  label={t("sameAsAbove")}
+                  value={level.same_as_above ?? ""}
+                  rows={2}
+                  hint={t("sameAsAboveHint")}
+                  error={errorAt(errors, `${lp}.same_as_above`)}
+                  onChange={(v) => patchLevel(i, { same_as_above: v })}
+                />
+              ) : null}
+              {!last ? (
+                <SelectRow
+                  label={t("zoomTarget")}
+                  value={level.focus ?? ""}
+                  options={level.items.map((it, j) => ({ value: it.id, label: it.label || t("itemN", { n: j + 1 }) }))}
+                  error={errorAt(errors, `${lp}.focus`)}
+                  onChange={(v) => patchLevel(i, { focus: v })}
+                />
+              ) : null}
+              <div className="flex min-w-0 flex-col gap-2">
+                <p className="text-sm font-medium text-ink">{t("zoomItems")}</p>
+                {level.items.map((it, j) => (
+                  <div key={j} className="flex flex-col gap-2 rounded-control border border-rule p-3">
+                    <div className="flex items-start gap-2">
+                      <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
+                        <input
+                          value={it.label}
+                          onChange={(ev) => patchItem(i, j, { label: ev.target.value })}
+                          placeholder={t("itemLabel")}
+                          aria-label={`${t("itemLabel")} ${j + 1}`}
+                          aria-invalid={Boolean(errorAt(errors, `${lp}.items.${j}.label`))}
+                          className={controlClasses(Boolean(errorAt(errors, `${lp}.items.${j}.label`)))}
+                        />
+                        <input
+                          value={it.note ?? ""}
+                          onChange={(ev) => patchItem(i, j, { note: ev.target.value })}
+                          placeholder={t("itemNote")}
+                          aria-label={`${t("itemNote")} ${j + 1}`}
+                          aria-invalid={Boolean(errorAt(errors, `${lp}.items.${j}.note`))}
+                          className={controlClasses(
+                            Boolean(errorAt(errors, `${lp}.items.${j}.note`)),
+                            "measured text-sm",
+                          )}
+                        />
+                      </div>
+                      <RowControls
+                        index={j}
+                        count={level.items.length}
+                        label={t("itemN", { n: j + 1 })}
+                        onMove={(to) => patchItems(i, moveItem(level.items, j, to))}
+                        onRemove={
+                          level.items.length > 2
+                            ? () =>
+                                patchItems(
+                                  i,
+                                  level.items.filter((_, k) => k !== j),
+                                )
+                            : undefined
+                        }
+                      />
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={it.detail ?? ""}
+                      onChange={(ev) => patchItem(i, j, { detail: ev.target.value })}
+                      placeholder={t("detailOptional")}
+                      aria-label={`${t("itemDetail")} ${j + 1}`}
+                      className={controlClasses(Boolean(errorAt(errors, `${lp}.items.${j}.detail`)), "h-auto py-2")}
+                    />
+                    <select
+                      value={it.tone ?? "plain"}
+                      onChange={(ev) => patchItem(i, j, { tone: ev.target.value })}
+                      aria-label={`${t("itemTone")} ${j + 1}`}
+                      className={controlClasses(false)}
+                    >
+                      {ZOOM_TONES.map((tone) => (
+                        <option key={tone} value={tone}>
+                          {t(`zoomTones.${tone}`)}
+                        </option>
+                      ))}
+                    </select>
+                    <ListError errors={errors} path={`${lp}.items.${j}.id`} />
+                    <ListError errors={errors} path={`${lp}.items.${j}.label`} />
+                    <ListError errors={errors} path={`${lp}.items.${j}.note`} />
+                    <ListError errors={errors} path={`${lp}.items.${j}.detail`} />
+                  </div>
+                ))}
+                <ListError errors={errors} path={`${lp}.items`} />
+                {level.items.length < 8 ? (
+                  <AddButton
+                    label={t("addItem")}
+                    onClick={() => patchItems(i, [...level.items, { id: freeItemId(level.items), label: "" }])}
+                  />
+                ) : null}
+              </div>
+            </fieldset>
+          );
+        })}
+        <ListError errors={errors} path={p} />
+        {levels.length < 5 ? (
+          <AddButton
+            label={t("addLevel")}
+            onClick={() =>
+              set([
+                ...levels,
+                {
+                  title: "",
+                  items: [
+                    { id: "item-1", label: "" },
+                    { id: "item-2", label: "" },
+                  ],
+                },
+              ])
+            }
+          />
+        ) : null}
+      </div>
+      <ClientIssues issues={issues} />
+    </Layout>
+  );
+}
+
 export function CalculatorEditor({ type, at, payload, errors, replacePayload }: EditorProps) {
   const t = useTranslations("content.visual");
   const { valid } = useClientIssues(type, payload);
@@ -563,6 +778,7 @@ function QuestionEditor({
 export const FORM_VISUAL_EDITORS = {
   comparison: ComparisonEditor,
   timeline: TimelineEditor,
+  zoom: ZoomEditor,
   calculator: CalculatorEditor,
   "knowledge-check": KnowledgeCheckEditor,
 } as const;

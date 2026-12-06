@@ -1,0 +1,163 @@
+import { act, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderWithProviders } from "@/test/render";
+import type { Zoom as ZoomData } from "./schemas";
+import { Zoom } from "./zoom";
+
+const FIXTURES = resolve(__dirname, "../../../../../backend/contracts/blocks/fixtures");
+const data = (JSON.parse(readFileSync(`${FIXTURES}/zoom.valid.json`, "utf8")) as ZoomData[])[0];
+
+function reduceMotion(reduce: boolean) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: reduce && query.includes("prefers-reduced-motion"),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+afterEach(() => vi.unstubAllGlobals());
+
+const live = () => within(screen.getByTestId("zoom-live"));
+const zoomIn = (label: string) => screen.getByRole("button", { name: `Zoom into ${label}` });
+
+describe("zoom block", () => {
+  it("starts on level 1 with exactly one zoom target, and shows nothing of the levels inside", () => {
+    renderWithProviders(<Zoom data={data} />);
+    expect(live().getByRole("heading", { name: "From the CPU core to the disk" })).toBeInTheDocument();
+    expect(live().getAllByRole("listitem")).toHaveLength(4);
+    expect(live().getAllByRole("button", { name: /^Zoom into / })).toHaveLength(1);
+    expect(zoomIn("L1 to L3 caches")).toBeInTheDocument();
+    expect(live().queryByText("Inside the caches")).toBeNull();
+    expect(screen.getByText("Level 1 of 3")).toBeInTheDocument();
+  });
+
+  it("zooms into the target: the next level and its 'same as above' line appear, the siblings become a strip", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Zoom data={data} />);
+    await user.click(zoomIn("L1 to L3 caches"));
+
+    expect(live().getByRole("heading", { name: "Inside the caches" })).toBeInTheDocument();
+    expect(live().getByText("Same as above")).toBeInTheDocument();
+    expect(live().getByText(/a small, fast store in front of a bigger, slower one/i)).toBeInTheDocument();
+    // The siblings of the zoomed item stay as chips that zoom back out.
+    const strip = live().getByRole("group", { name: "Outer level" });
+    expect(within(strip).getByRole("button", { name: /^CPU core:/ })).toBeInTheDocument();
+    expect(within(strip).getByRole("button", { name: /^RAM:/ })).toBeInTheDocument();
+    expect(screen.getByText("Level 2 of 3")).toBeInTheDocument();
+    // Focus moves to the new level's heading so a keyboard or screen reader user lands inside.
+    expect(live().getByRole("heading", { name: "Inside the caches" })).toHaveFocus();
+  });
+
+  it("zooms with Enter and Space from the keyboard alone", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Zoom data={data} />);
+    zoomIn("L1 to L3 caches").focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByText("Level 2 of 3")).toBeInTheDocument();
+    zoomIn("L3").focus();
+    await user.keyboard(" ");
+    expect(screen.getByText("Level 3 of 3")).toBeInTheDocument();
+    // The last level has nothing to zoom into.
+    expect(screen.queryByRole("button", { name: /^Zoom into / })).toBeNull();
+  });
+
+  it("zooms out through the breadcrumb to any level, and through a chip to the level before", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Zoom data={data} />);
+    await user.click(zoomIn("L1 to L3 caches"));
+    await user.click(zoomIn("L3"));
+
+    const crumbs = screen.getByRole("navigation", { name: "Zoom level" });
+    expect(within(crumbs).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(crumbs).getByText("Inside one cache")).toHaveAttribute("aria-current", "step");
+
+    await user.click(within(crumbs).getByRole("button", { name: "Inside the caches" }));
+    expect(screen.getByText("Level 2 of 3")).toBeInTheDocument();
+    await user.click(
+      within(live().getByRole("group", { name: "Outer level" })).getByRole("button", { name: /^CPU core:/ }),
+    );
+    expect(screen.getByText("Level 1 of 3")).toBeInTheDocument();
+  });
+
+  it("steps with the Previous and Next level arrows and the arrow keys, like the other step-by-step blocks", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Zoom data={data} />);
+    const prev = screen.getByRole("button", { name: "Zoom out one level" });
+    const next = screen.getByRole("button", { name: "Zoom in one level" });
+    expect(prev).toBeDisabled();
+    await user.click(next);
+    expect(screen.getByText("Level 2 of 3")).toBeInTheDocument();
+    await user.click(prev);
+    expect(screen.getByText("Level 1 of 3")).toBeInTheDocument();
+    next.focus();
+    await user.keyboard("{ArrowRight}{ArrowRight}");
+    expect(screen.getByText("Level 3 of 3")).toBeInTheDocument();
+    expect(next).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Back to level 1" }));
+    expect(screen.getByText("Level 1 of 3")).toBeInTheDocument();
+  });
+
+  it("shows an item's detail when it is selected, and only that item's", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Zoom data={data} />);
+    expect(live().queryByText(/Registers sit inside the core/)).toBeNull();
+    const core = live().getByRole("button", { name: /CPU core/ });
+    await user.click(core);
+    expect(core).toHaveAttribute("aria-expanded", "true");
+    expect(live().getByText(/Registers sit inside the core/)).toBeInTheDocument();
+    // An item with no detail is not a button.
+    expect(live().queryByRole("button", { name: /^RAM/ })).toBeNull();
+    // Zooming clears the selection.
+    await user.click(zoomIn("L1 to L3 caches"));
+    expect(live().queryByText(/Registers sit inside the core/)).toBeNull();
+  });
+
+  it("shows the zoomed item's own detail on the level it opens", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Zoom data={data} />);
+    await user.click(zoomIn("L1 to L3 caches"));
+    expect(live().getByText(/Small memories on the processor chip/)).toBeInTheDocument();
+  });
+
+  it("has a text version listing every level and item as a nested list", () => {
+    renderWithProviders(<Zoom data={data} />);
+    const text = within(screen.getByTestId("zoom-text"));
+    expect(screen.getByText("Text version")).toBeInTheDocument();
+    const levels = text.getAllByRole("listitem").filter((li) => li.querySelector("ul"));
+    expect(levels).toHaveLength(3);
+    expect(within(levels[1]).getByText("Inside the caches")).toBeInTheDocument();
+    expect(within(levels[1]).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(levels[1]).getByText(/zoom into: L3/i)).toBeInTheDocument();
+    expect(within(levels[2]).getByText(/Same as above/)).toBeInTheDocument();
+  });
+
+  it("prints every level, one after another", () => {
+    renderWithProviders(<Zoom data={data} />);
+    const print = within(screen.getByTestId("zoom-print"));
+    for (const title of ["From the CPU core to the disk", "Inside the caches", "Inside one cache"]) {
+      expect(print.getByRole("heading", { name: title })).toBeInTheDocument();
+    }
+    expect(screen.getByTestId("zoom-print")).toHaveClass("hidden", "print:flex");
+    expect(screen.getByTestId("zoom-live")).toHaveClass("print:hidden");
+  });
+
+  it("animates the zoom from the item's own box, unless the learner prefers reduced motion", async () => {
+    const user = userEvent.setup();
+    reduceMotion(false);
+    const { unmount } = renderWithProviders(<Zoom data={data} />);
+    expect(screen.getByTestId("zoom")).toHaveAttribute("data-motion", "on");
+    unmount();
+
+    reduceMotion(true);
+    renderWithProviders(<Zoom data={data} />);
+    expect(screen.getByTestId("zoom")).toHaveAttribute("data-motion", "off");
+    await user.click(zoomIn("L1 to L3 caches"));
+    // The same end state, with no motion styles left on the page.
+    expect(screen.getByText("Level 2 of 3")).toBeInTheDocument();
+    expect(live().getByRole("heading", { name: "Inside the caches" })).toBeInTheDocument();
+    expect(screen.getByTestId("zoom").querySelectorAll("[style*='transform'], [style*='opacity']")).toHaveLength(0);
+    await act(async () => {});
+  });
+});

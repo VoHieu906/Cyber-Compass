@@ -38,6 +38,7 @@ var metas = map[string]meta{
 	"bitfield":        {"Bit field", "Bits split into labelled fields, such as an IPv4 address and its mask.", "json"},
 	"calculator":      {"Calculator", "A tool learners try themselves: subnet (CIDR), chmod permissions or password strength.", "form"},
 	"step-through":    {"Step-through", "An annotated walkthrough with parts and values that change from step to step.", "json"},
+	"zoom":            {"Zoom", "The same pattern at smaller and smaller scales (memory hierarchy, page tables, nested directories); learners zoom in level by level.", "form"},
 	"knowledge-check": {"Knowledge check", "One to three practice questions with explanations. Ungraded; never affects progress.", "form"},
 	"scene-3d":        {"3D scene", "An interactive 3D scene built from shapes, labels, links with moving packets, animations and guided steps.", "scene"},
 	"script-3d":       {"3D script", "Three.js code for 3D content a scene cannot express, run in an isolated sandbox.", "script"},

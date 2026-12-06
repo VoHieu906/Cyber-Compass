@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { GraphView, type GraphViewEdge, type GraphViewNode } from "@/lib/graph/graph-view";
 import type { Flow as FlowData, Tree as TreeData } from "./schemas";
+import { TextVersion } from "./text-version";
 
 /*
  * flow and tree: auto-laid-out SVG (lib/graph) plus a detail panel for nodes that carry a
@@ -23,18 +24,6 @@ function DetailPanel({ title, detail }: { title: string | null; detail: string |
         <p>{t("selectNode")}</p>
       )}
     </div>
-  );
-}
-
-function TextVersion({ children }: { children: React.ReactNode }) {
-  const t = useTranslations("learn.blocks");
-  return (
-    <details suppressHydrationWarning className="group text-sm">
-      <summary className="cursor-pointer rounded-control text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
-        {t("textVersion")}
-      </summary>
-      <div className="mt-2 rounded-control border border-rule bg-paper-2 p-4">{children}</div>
-    </details>
   );
 }
 

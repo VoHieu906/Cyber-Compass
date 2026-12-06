@@ -20,6 +20,7 @@ import {
   timelineSchema,
   topologySchema,
   treeSchema,
+  zoomSchema,
 } from "./schemas";
 import { Sequence } from "./sequence";
 import { Bitfield, Comparison, StepThrough, Timeline } from "./simple-blocks";
@@ -32,6 +33,8 @@ function GraphLoading() {
 // The graph blocks carry the layout engine (dagre); load it only for lessons that use them.
 const Flow = dynamic(() => import("./graph-blocks").then((m) => m.Flow), { loading: GraphLoading });
 const Tree = dynamic(() => import("./graph-blocks").then((m) => m.Tree), { loading: GraphLoading });
+// Zoom carries Motion; load it only for lessons that use it.
+const Zoom = dynamic(() => import("./zoom").then((m) => m.Zoom), { loading: GraphLoading });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each entry pairs a schema with the component for its output
 type Entry = { schema: ZodType; Component: ComponentType<{ data: any }> };
@@ -47,6 +50,7 @@ const visualBlocks: Record<string, Entry> = {
   bitfield: { schema: bitfieldSchema, Component: Bitfield },
   calculator: { schema: calculatorSchema, Component: Calculator },
   "step-through": { schema: stepThroughSchema, Component: StepThrough },
+  zoom: { schema: zoomSchema, Component: Zoom },
   "knowledge-check": { schema: knowledgeCheckSchema, Component: KnowledgeCheck },
 };
 

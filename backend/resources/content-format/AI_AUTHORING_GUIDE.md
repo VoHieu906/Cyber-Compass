@@ -239,6 +239,7 @@ Learning content is written in English. The interface around it is translated (E
 | Bits and the fields they make | **Bit field** | An IPv4 address in binary; a /26 |
 | Something the learner calculates themselves | **Calculator** | CIDR in "Subnetting" |
 | A walkthrough where values change step by step | **Step-through** | Encapsulation; a risk score |
+| The same pattern again at a smaller scale | **Zoom** | The memory hierarchy; page tables |
 | Practice questions | **Knowledge check** | Every pilot lesson |
 | Spatial structure or movement | **3D scene** | Follow a packet; layers around the data |
 | Anything a 3D scene can't express | **3D script** | — |
@@ -295,6 +296,10 @@ Pick the `tool` (`cidr`, `chmod` or `password-entropy`) and an optional starting
 #### Step-through
 
 2 to 20 steps, each with a `title`, `text`, optional `parts` (a row of labelled boxes, such as headers wrapping data) and optional `state` (label and value pairs). Use **the same state labels in every step**: values that change from the previous step are highlighted, which is the point of the block.
+
+#### Zoom
+
+2 to 5 `levels`, each a small diagram of 2 to 8 `items` (a short `label`, an optional `note` of a few words, an optional `detail` and a `tone`). Every level but the last names in `focus` the item the next level zooms into; the last level has no `focus`. From the second level on, `same_as_above` says what repeats from the outer level ("each level is a small, fast store in front of a bigger, slower one"): that line is the point of the block, so write it. Use it only when the structure really repeats; for a hierarchy that does not (a DNS tree), use a tree, and for one level of layers, a layer stack. Item ids are unique within a level, not across levels.
 
 #### Knowledge check
 
@@ -416,6 +421,7 @@ Every block type the platform accepts, generated from its registry. A payload mu
 | `bitfield` | Bit field | yes: cite sources | Bits split into labelled fields, such as an IPv4 address and its mask. |
 | `calculator` | Calculator | no | A tool learners try themselves: subnet (CIDR), chmod permissions or password strength. |
 | `step-through` | Step-through | yes: cite sources | An annotated walkthrough with parts and values that change from step to step. |
+| `zoom` | Zoom | yes: cite sources | The same pattern at smaller and smaller scales (memory hierarchy, page tables, nested directories); learners zoom in level by level. |
 | `knowledge-check` | Knowledge check | no | One to three practice questions with explanations. Ungraded; never affects progress. |
 | `scene-3d` | 3D scene | no | An interactive 3D scene built from shapes, labels, links with moving packets, animations and guided steps. |
 | `script-3d` | 3D script | no | Three.js code for 3D content a scene cannot express, run in an isolated sandbox. |
@@ -1825,6 +1831,209 @@ Example section:
       {
         "title": "Two",
         "text": "Second."
+      }
+    ]
+  }
+}
+```
+
+### `zoom`: Zoom
+
+The same pattern at smaller and smaller scales (memory hierarchy, page tables, nested directories); learners zoom in level by level. **States facts:** yes: cite sources.
+
+Schema:
+
+```json
+{
+  "title": "zoom",
+  "description": "Knowledge that repeats the same shape at smaller scales (memory hierarchy, page tables, nested directories). Two to five levels of two to eight items; every level but the last names the item the next level zooms into (`focus`). From level 2 on, `same_as_above` says what repeats. Mirrors frontend/src/features/learning/blocks/schemas.ts.",
+  "type": "object",
+  "required": [
+    "levels"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    }
+  },
+  "properties": {
+    "levels": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": [
+          "title",
+          "items"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "caption": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "same_as_above": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "What repeats from the outer level. Not allowed on the first level."
+          },
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "label"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/id"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "detail": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 400
+                },
+                "tone": {
+                  "enum": [
+                    "accent",
+                    "attn",
+                    "muted",
+                    "plain"
+                  ]
+                }
+              }
+            }
+          },
+          "focus": {
+            "$ref": "#/$defs/id",
+            "description": "The item this level zooms into. Required on every level except the last, which must not have one."
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example section:
+
+```json
+{
+  "key": "example-zoom",
+  "type": "zoom",
+  "heading": "Zoom",
+  "payload": {
+    "levels": [
+      {
+        "title": "From the CPU core to the disk",
+        "caption": "Four places data can live, from fastest to slowest.",
+        "items": [
+          {
+            "id": "core",
+            "label": "CPU core",
+            "note": "under 1 ns",
+            "tone": "accent",
+            "detail": "Registers sit inside the core; it can only compute on data that has reached them."
+          },
+          {
+            "id": "caches",
+            "label": "L1 to L3 caches",
+            "note": "1 to 40 ns",
+            "detail": "Small memories on the processor chip that keep copies of recently used data."
+          },
+          {
+            "id": "ram",
+            "label": "RAM",
+            "note": "about 80 ns"
+          },
+          {
+            "id": "disk",
+            "label": "SSD or disk",
+            "note": "about 100 µs",
+            "tone": "muted"
+          }
+        ],
+        "focus": "caches"
+      },
+      {
+        "title": "Inside the caches",
+        "caption": "Three caches, each in front of the next one.",
+        "same_as_above": "Each level is a small, fast store in front of a bigger, slower one.",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "note": "tens of KB per core",
+            "tone": "accent"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "note": "hundreds of KB to a few MB"
+          },
+          {
+            "id": "l3",
+            "label": "L3",
+            "note": "shared by all cores",
+            "detail": "The last cache before RAM. A miss here costs a trip to main memory."
+          },
+          {
+            "id": "ram",
+            "label": "RAM",
+            "tone": "muted"
+          }
+        ],
+        "focus": "l3"
+      },
+      {
+        "title": "Inside one cache",
+        "caption": "A cache holds copies of lines of memory, and decides what to keep.",
+        "same_as_above": "A small, fast store in front of a bigger, slower one: a miss is passed one level down.",
+        "items": [
+          {
+            "id": "hit",
+            "label": "Hit",
+            "note": "served from here",
+            "tone": "accent"
+          },
+          {
+            "id": "miss",
+            "label": "Miss",
+            "note": "ask the next level",
+            "tone": "attn",
+            "detail": "The line is fetched from the level below and a copy is kept here for next time."
+          },
+          {
+            "id": "evict",
+            "label": "Evict",
+            "note": "make room",
+            "tone": "muted"
+          }
+        ]
       }
     ]
   }

@@ -267,6 +267,7 @@ function Body({
       );
     case "comparison":
     case "timeline":
+    case "zoom":
     case "calculator":
     case "knowledge-check": {
       const Editor = FORM_VISUAL_EDITORS[section.type];
