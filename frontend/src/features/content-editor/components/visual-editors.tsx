@@ -592,6 +592,442 @@ export function ZoomEditor({ type, at, payload, errors, replacePayload }: Editor
   );
 }
 
+type SpectrumMarker = { id: string; label: string; value?: number; note?: string; detail?: string; tone?: string };
+type SpectrumBand = { from?: number; to?: number; label: string; tone?: string };
+const SPECTRUM_SCALES = ["linear", "log", "ordinal"] as const;
+
+/** A number field that keeps what you type ("1e", "0.") while the payload holds the number, or nothing when it is not one. */
+function NumberRow({
+  label,
+  value,
+  error,
+  onChange,
+}: {
+  label: string;
+  value: number | undefined;
+  error?: string;
+  onChange: (value: number | undefined) => void;
+}) {
+  const [typed, setTyped] = useState(value === undefined ? "" : String(value));
+  // What you typed stays on screen while it still means the payload's value (a partial "1e" means none);
+  // when the payload changes from outside (another scale, a reset) the field follows it.
+  const parsed = typed.trim() === "" ? undefined : Number(typed);
+  const text = (Number.isFinite(parsed) ? parsed === value : value === undefined)
+    ? typed
+    : value === undefined
+      ? ""
+      : String(value);
+  return (
+    <InputRow
+      label={label}
+      measured
+      value={text}
+      error={error}
+      onChange={(v) => {
+        setTyped(v);
+        const n = v.trim() === "" ? undefined : Number(v);
+        onChange(n !== undefined && Number.isFinite(n) ? n : undefined);
+      }}
+    />
+  );
+}
+
+export function SpectrumEditor({ type, at, payload, errors, replacePayload }: EditorProps) {
+  const t = useTranslations("content.visual");
+  const { valid, issues } = useClientIssues(type, payload);
+  const scale = String(payload.scale ?? "linear");
+  const numeric = scale !== "ordinal";
+  const ends = (payload.ends ?? {}) as { low?: string; high?: string };
+  const markers = Array.isArray(payload.markers) ? (payload.markers as SpectrumMarker[]) : [];
+  const bands = Array.isArray(payload.bands) ? (payload.bands as SpectrumBand[]) : [];
+  const p = `${at}.payload`;
+  const put = (patch: Payload) => {
+    const next = { ...payload, ...patch };
+    for (const k of Object.keys(next)) if (next[k] === undefined) delete next[k];
+    replacePayload(next);
+  };
+  const setMarkers = (next: SpectrumMarker[]) => put({ markers: next });
+  const setBands = (next: SpectrumBand[]) => put({ bands: next.length ? next : undefined });
+  const patchMarker = (i: number, patch: Partial<SpectrumMarker>) =>
+    setMarkers(
+      markers.map((m, j) => {
+        if (j !== i) return m;
+        const next = { ...m, ...patch };
+        for (const key of ["note", "detail", "value"] as const) {
+          if (next[key] === undefined || next[key] === "") delete next[key];
+        }
+        if (next.tone === "plain") delete next.tone;
+        return next;
+      }),
+    );
+  const patchBand = (i: number, patch: Partial<SpectrumBand>) =>
+    setBands(
+      bands.map((b, j) => {
+        if (j !== i) return b;
+        const next = { ...b, ...patch };
+        if (next.tone === "plain") delete next.tone;
+        return next;
+      }),
+    );
+  const freeId = () => {
+    let n = markers.length + 1;
+    while (markers.some((m) => m.id === `marker-${n}`)) n++;
+    return `marker-${n}`;
+  };
+  function changeScale(next: string) {
+    if (next !== "ordinal") return put({ scale: next });
+    // An ordinal scale has no numbers: drop the unit, the bands and every value.
+    put({
+      scale: next,
+      unit: undefined,
+      bands: undefined,
+      markers: markers.map(({ value: _v, ...m }) => (void _v, m)),
+    });
+  }
+
+  return (
+    <Layout type={type} payload={payload} valid={valid}>
+      <div className="flex min-w-0 flex-col gap-4">
+        <SelectRow
+          label={t("spectrumScale")}
+          value={scale}
+          options={SPECTRUM_SCALES.map((v) => ({ value: v, label: t(`spectrumScales.${v}`) }))}
+          error={errorAt(errors, `${p}.scale`)}
+          onChange={changeScale}
+        />
+        {numeric ? (
+          <InputRow
+            label={t("spectrumUnit")}
+            optional
+            value={String(payload.unit ?? "")}
+            hint={t("spectrumUnitHint")}
+            error={errorAt(errors, `${p}.unit`)}
+            onChange={(v) => put({ unit: v === "" ? undefined : v })}
+          />
+        ) : null}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <InputRow
+            label={t("spectrumLow")}
+            value={ends.low ?? ""}
+            error={errorAt(errors, `${p}.ends.low`)}
+            onChange={(v) => put({ ends: { ...ends, low: v } })}
+          />
+          <InputRow
+            label={t("spectrumHigh")}
+            value={ends.high ?? ""}
+            error={errorAt(errors, `${p}.ends.high`)}
+            onChange={(v) => put({ ends: { ...ends, high: v } })}
+          />
+        </div>
+
+        {numeric ? (
+          <div className="flex min-w-0 flex-col gap-2">
+            <p className="text-sm font-medium text-ink">{t("spectrumBands")}</p>
+            {bands.map((b, i) => (
+              <fieldset
+                key={i}
+                aria-label={t("bandN", { n: i + 1 })}
+                className="flex min-w-0 flex-col gap-2 rounded-control border border-rule p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-ink">{t("bandN", { n: i + 1 })}</p>
+                  <RowControls
+                    index={i}
+                    count={bands.length}
+                    label={t("bandN", { n: i + 1 })}
+                    onMove={(to) => setBands(moveItem(bands, i, to))}
+                    onRemove={() => setBands(bands.filter((_, j) => j !== i))}
+                  />
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <NumberRow
+                    label={t("bandFrom")}
+                    value={b.from}
+                    error={errorAt(errors, `${p}.bands.${i}.from`)}
+                    onChange={(v) => patchBand(i, { from: v })}
+                  />
+                  <NumberRow
+                    label={t("bandTo")}
+                    value={b.to}
+                    error={errorAt(errors, `${p}.bands.${i}.to`)}
+                    onChange={(v) => patchBand(i, { to: v })}
+                  />
+                </div>
+                <InputRow
+                  label={t("bandLabel")}
+                  value={b.label ?? ""}
+                  error={errorAt(errors, `${p}.bands.${i}.label`)}
+                  onChange={(v) => patchBand(i, { label: v })}
+                />
+                <SelectRow
+                  label={t("itemTone")}
+                  value={b.tone ?? "plain"}
+                  options={ZOOM_TONES.map((tone) => ({ value: tone, label: t(`zoomTones.${tone}`) }))}
+                  onChange={(v) => patchBand(i, { tone: v })}
+                />
+                <ListError errors={errors} path={`${p}.bands.${i}`} />
+              </fieldset>
+            ))}
+            <ListError errors={errors} path={`${p}.bands`} />
+            {bands.length < 4 ? (
+              <AddButton label={t("addBand")} onClick={() => setBands([...bands, { label: "" }])} />
+            ) : null}
+          </div>
+        ) : null}
+
+        <div className="flex min-w-0 flex-col gap-2">
+          <p className="text-sm font-medium text-ink">{t("spectrumMarkers")}</p>
+          {markers.map((m, i) => {
+            const mp = `${p}.markers.${i}`;
+            return (
+              <fieldset
+                key={i}
+                aria-label={t("markerN", { n: i + 1 })}
+                className="flex min-w-0 flex-col gap-2 rounded-control border border-rule p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-ink">{t("markerN", { n: i + 1 })}</p>
+                  <RowControls
+                    index={i}
+                    count={markers.length}
+                    label={t("markerN", { n: i + 1 })}
+                    onMove={(to) => setMarkers(moveItem(markers, i, to))}
+                    onRemove={markers.length > 2 ? () => setMarkers(markers.filter((_, j) => j !== i)) : undefined}
+                  />
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <InputRow
+                    label={t("itemLabel")}
+                    value={m.label ?? ""}
+                    error={errorAt(errors, `${mp}.label`)}
+                    onChange={(v) => patchMarker(i, { label: v })}
+                  />
+                  {numeric ? (
+                    <NumberRow
+                      label={t("markerValue")}
+                      value={m.value}
+                      error={errorAt(errors, `${mp}.value`)}
+                      onChange={(v) => patchMarker(i, { value: v })}
+                    />
+                  ) : null}
+                </div>
+                <InputRow
+                  label={t("itemNote")}
+                  optional
+                  value={m.note ?? ""}
+                  error={errorAt(errors, `${mp}.note`)}
+                  onChange={(v) => patchMarker(i, { note: v })}
+                />
+                <TextArea
+                  label={t("itemDetail")}
+                  value={m.detail ?? ""}
+                  rows={2}
+                  error={errorAt(errors, `${mp}.detail`)}
+                  onChange={(v) => patchMarker(i, { detail: v })}
+                />
+                <SelectRow
+                  label={t("itemTone")}
+                  value={m.tone ?? "plain"}
+                  options={ZOOM_TONES.map((tone) => ({ value: tone, label: t(`zoomTones.${tone}`) }))}
+                  onChange={(v) => patchMarker(i, { tone: v })}
+                />
+                <ListError errors={errors} path={`${mp}.id`} />
+              </fieldset>
+            );
+          })}
+          <ListError errors={errors} path={`${p}.markers`} />
+          {markers.length < 12 ? (
+            <AddButton label={t("addMarker")} onClick={() => setMarkers([...markers, { id: freeId(), label: "" }])} />
+          ) : null}
+        </div>
+      </div>
+      <ClientIssues issues={issues} />
+    </Layout>
+  );
+}
+
+type TensionSetting = {
+  id: string;
+  label: string;
+  position?: number;
+  text: string;
+  left_effect?: string;
+  right_effect?: string;
+};
+type TensionSide = { label?: string; description?: string };
+
+export function TensionEditor({ type, at, payload, errors, replacePayload }: EditorProps) {
+  const t = useTranslations("content.visual");
+  const { valid, issues } = useClientIssues(type, payload);
+  const left = (payload.left ?? {}) as TensionSide;
+  const right = (payload.right ?? {}) as TensionSide;
+  const settings = Array.isArray(payload.settings) ? (payload.settings as TensionSetting[]) : [];
+  const recommended = payload.recommended as { setting?: string; note?: string } | undefined;
+  const p = `${at}.payload`;
+  const put = (patch: Payload) => {
+    const next = { ...payload, ...patch };
+    for (const k of Object.keys(next)) if (next[k] === undefined) delete next[k];
+    replacePayload(next);
+  };
+  const putSide = (key: "left" | "right", patch: Partial<TensionSide>) => {
+    const next = { ...(key === "left" ? left : right), ...patch };
+    if (next.description === "") delete next.description;
+    put({ [key]: next });
+  };
+  const setSettings = (next: TensionSetting[]) => {
+    const has = (id?: string) => next.some((s) => s.id === id);
+    put({
+      settings: next,
+      // A reference to a setting that is gone goes with it.
+      initial: has(payload.initial as string) ? payload.initial : undefined,
+      recommended: recommended && has(recommended.setting) ? recommended : undefined,
+    });
+  };
+  const patchSetting = (i: number, patch: Partial<TensionSetting>) =>
+    setSettings(
+      settings.map((s, j) => {
+        if (j !== i) return s;
+        const next = { ...s, ...patch };
+        for (const key of ["left_effect", "right_effect"] as const) if (!next[key]) delete next[key];
+        if (next.position === undefined) delete next.position;
+        return next;
+      }),
+    );
+  const freeId = () => {
+    let n = settings.length + 1;
+    while (settings.some((s) => s.id === `setting-${n}`)) n++;
+    return `setting-${n}`;
+  };
+  const addSetting = () => {
+    const last = settings.at(-1)?.position ?? 0;
+    const position = last < 100 ? Math.round((last + (100 - last) / 2) * 100) / 100 : 100;
+    setSettings([...settings, { id: freeId(), label: "", position, text: "" }]);
+  };
+  const settingOptions = [
+    { value: "", label: t("tensionNoSetting") },
+    ...settings.map((s, i) => ({ value: s.id, label: s.label || t("settingN", { n: i + 1 }) })),
+  ];
+
+  return (
+    <Layout type={type} payload={payload} valid={valid}>
+      <div className="flex min-w-0 flex-col gap-4">
+        {(["left", "right"] as const).map((key) => {
+          const side = key === "left" ? left : right;
+          return (
+            <div key={key} className="grid gap-3 sm:grid-cols-2">
+              <InputRow
+                label={t(key === "left" ? "tensionLeft" : "tensionRight")}
+                value={side.label ?? ""}
+                error={errorAt(errors, `${p}.${key}.label`)}
+                onChange={(v) => putSide(key, { label: v })}
+              />
+              <InputRow
+                label={t("sideDescription")}
+                optional
+                value={side.description ?? ""}
+                error={errorAt(errors, `${p}.${key}.description`)}
+                onChange={(v) => putSide(key, { description: v })}
+              />
+            </div>
+          );
+        })}
+
+        <div className="flex min-w-0 flex-col gap-2">
+          <p className="text-sm font-medium text-ink">{t("tensionSettings")}</p>
+          {settings.map((s, i) => {
+            const sp = `${p}.settings.${i}`;
+            return (
+              <fieldset
+                key={s.id}
+                aria-label={t("settingN", { n: i + 1 })}
+                className="flex min-w-0 flex-col gap-2 rounded-control border border-rule p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-ink">{t("settingN", { n: i + 1 })}</p>
+                  <RowControls
+                    index={i}
+                    count={settings.length}
+                    label={t("settingN", { n: i + 1 })}
+                    onMove={(to) => setSettings(moveItem(settings, i, to))}
+                    onRemove={settings.length > 2 ? () => setSettings(settings.filter((_, j) => j !== i)) : undefined}
+                  />
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <InputRow
+                    label={t("itemLabel")}
+                    value={s.label ?? ""}
+                    error={errorAt(errors, `${sp}.label`)}
+                    onChange={(v) => patchSetting(i, { label: v })}
+                  />
+                  <NumberRow
+                    label={t("settingPosition")}
+                    value={s.position}
+                    error={errorAt(errors, `${sp}.position`)}
+                    onChange={(v) => patchSetting(i, { position: v })}
+                  />
+                </div>
+                <TextArea
+                  label={t("settingText")}
+                  value={s.text ?? ""}
+                  rows={3}
+                  error={errorAt(errors, `${sp}.text`)}
+                  onChange={(v) => patchSetting(i, { text: v })}
+                />
+                <InputRow
+                  label={t("settingLeftEffect")}
+                  optional
+                  value={s.left_effect ?? ""}
+                  error={errorAt(errors, `${sp}.left_effect`)}
+                  onChange={(v) => patchSetting(i, { left_effect: v })}
+                />
+                <InputRow
+                  label={t("settingRightEffect")}
+                  optional
+                  value={s.right_effect ?? ""}
+                  error={errorAt(errors, `${sp}.right_effect`)}
+                  onChange={(v) => patchSetting(i, { right_effect: v })}
+                />
+                <ListError errors={errors} path={`${sp}.id`} />
+              </fieldset>
+            );
+          })}
+          <ListError errors={errors} path={`${p}.settings`} />
+          {settings.length < 7 ? <AddButton label={t("addSetting")} onClick={addSetting} /> : null}
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <SelectRow
+            label={t("tensionInitial")}
+            value={String(payload.initial ?? "")}
+            options={settingOptions}
+            error={errorAt(errors, `${p}.initial`)}
+            onChange={(v) => put({ initial: v === "" ? undefined : v })}
+          />
+          <SelectRow
+            label={t("tensionRecommended")}
+            value={recommended?.setting ?? ""}
+            options={settingOptions}
+            error={errorAt(errors, `${p}.recommended.setting`)}
+            onChange={(v) => put({ recommended: v === "" ? undefined : { ...recommended, setting: v } })}
+          />
+        </div>
+        {recommended ? (
+          <InputRow
+            label={t("tensionRecommendedNote")}
+            optional
+            value={recommended.note ?? ""}
+            error={errorAt(errors, `${p}.recommended.note`)}
+            onChange={(v) =>
+              put({ recommended: v === "" ? { setting: recommended.setting } : { ...recommended, note: v } })
+            }
+          />
+        ) : null}
+      </div>
+      <ClientIssues issues={issues} />
+    </Layout>
+  );
+}
+
 export function CalculatorEditor({ type, at, payload, errors, replacePayload }: EditorProps) {
   const t = useTranslations("content.visual");
   const { valid } = useClientIssues(type, payload);
@@ -779,6 +1215,8 @@ export const FORM_VISUAL_EDITORS = {
   comparison: ComparisonEditor,
   timeline: TimelineEditor,
   zoom: ZoomEditor,
+  spectrum: SpectrumEditor,
+  tension: TensionEditor,
   calculator: CalculatorEditor,
   "knowledge-check": KnowledgeCheckEditor,
 } as const;

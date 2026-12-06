@@ -240,6 +240,8 @@ Learning content is written in English. The interface around it is translated (E
 | Something the learner calculates themselves | **Calculator** | CIDR in "Subnetting" |
 | A walkthrough where values change step by step | **Step-through** | Encapsulation; a risk score |
 | The same pattern again at a smaller scale | **Zoom** | The memory hierarchy; page tables |
+| Things placed along one scale, such as memory latency | **Spectrum** | Latency from the L1 cache to a disk seek; privilege rings |
+| A trade-off: gaining one thing costs another, with settings in between | **Tension** | A short or long CPU time slice; isolation against overhead |
 | Practice questions | **Knowledge check** | Every pilot lesson |
 | Spatial structure or movement | **3D scene** | Follow a packet; layers around the data |
 | Anything a 3D scene can't express | **3D script** | — |
@@ -300,6 +302,22 @@ Pick the `tool` (`cidr`, `chmod` or `password-entropy`) and an optional starting
 #### Zoom
 
 2 to 5 `levels`, each a small diagram of 2 to 8 `items` (a short `label`, an optional `note` of a few words, an optional `detail` and a `tone`). Every level but the last names in `focus` the item the next level zooms into; the last level has no `focus`. From the second level on, `same_as_above` says what repeats from the outer level ("each level is a small, fast store in front of a bigger, slower one"): that line is the point of the block, so write it. Use it only when the structure really repeats; for a hierarchy that does not (a DNS tree), use a tree, and for one level of layers, a layer stack. Item ids are unique within a level, not across levels.
+
+#### Spectrum
+
+One axis with labelled `ends` (`low` and `high`, such as "Faster" and "Slower") and 2 to 12 `markers`. Pick the `scale`: `linear`, `log` for values that span orders of magnitude (ticks at powers of ten), or `ordinal` for things with an order but no numbers (privilege rings: markers are spaced evenly in the order you write them, with no `value`). On linear and log every marker needs a `value` (greater than 0 on log); markers may be written in any order. `bands` (up to 4) shade a range with a label, such as "Memory"; they lie inside the markers' range and never overlap.
+
+`unit`: write `ns` when the values are nanoseconds (axis labels read ns, µs, ms and s) or `B` when they are bytes (B, kB, MB, GB, TB). `B` is **decimal**: 1 kB is 1000 B, with a lowercase k. For binary sizes (KiB, MiB) use any other unit as free text and write the values in that unit; it is shown as written. An ordinal scale has no unit.
+
+Learners select two markers to see how many times bigger one value is (and, on a log scale, the orders of magnitude between them), so make the values honest. **Every figure is a claim: list `sources` on the section, say in the `note` when a value is approximate ("about 60 ns"), and never invent a figure to fill the scale.** Keep labels short; put the explanation in `detail`.
+
+#### Tension
+
+A trade-off between two opposed sides, `left` and `right` (each a `label` and an optional `description`), and 2 to 7 named `settings` between them, such as the length of a CPU time slice. Learners move a slider through the settings and a balance tilts toward the side that setting favours. Each setting has a `label` (short, it is read out as the slider's value), a `position`, a `text` explaining it, and optionally `left_effect` and `right_effect`: one plain sentence each saying what that side gains or loses at this setting.
+
+`position` runs from 0 (fully favours the left side) to 100 (fully favours the right side) and **must rise strictly from one setting to the next**; it sets how far the balance tilts, so it does not need to be evenly spaced. `initial` names the setting shown first (otherwise the first). `recommended` (`setting` and an optional `note`) marks one setting as the sweet spot; use it only when the source says there is one, not as your own opinion.
+
+Both sides should be real: a tension where one side always wins is a recommendation, not a trade-off. **Every figure is a claim: list `sources` on the section, take numbers exactly from what you read, and say when they are an example rather than a measurement.**
 
 #### Knowledge check
 
@@ -422,6 +440,8 @@ Every block type the platform accepts, generated from its registry. A payload mu
 | `calculator` | Calculator | no | A tool learners try themselves: subnet (CIDR), chmod permissions or password strength. |
 | `step-through` | Step-through | yes: cite sources | An annotated walkthrough with parts and values that change from step to step. |
 | `zoom` | Zoom | yes: cite sources | The same pattern at smaller and smaller scales (memory hierarchy, page tables, nested directories); learners zoom in level by level. |
+| `spectrum` | Spectrum | yes: cite sources | Things placed along one scale (linear, log across orders of magnitude, or ordinal), with bands; learners select two markers to compare them. |
+| `tension` | Tension | yes: cite sources | A trade-off between two sides: learners move a slider through named settings and watch a balance tilt, with what each side gains and loses. |
 | `knowledge-check` | Knowledge check | no | One to three practice questions with explanations. Ungraded; never affects progress. |
 | `scene-3d` | 3D scene | no | An interactive 3D scene built from shapes, labels, links with moving packets, animations and guided steps. |
 | `script-3d` | 3D script | no | Three.js code for 3D content a scene cannot express, run in an isolated sandbox. |
@@ -2037,6 +2057,384 @@ Example section:
       }
     ]
   }
+}
+```
+
+### `spectrum`: Spectrum
+
+Things placed along one scale (linear, log across orders of magnitude, or ordinal), with bands; learners select two markers to compare them. **States facts:** yes: cite sources.
+
+Schema:
+
+```json
+{
+  "title": "spectrum",
+  "description": "Things placed along one scale: `linear`, `log` (values spanning orders of magnitude; ticks at powers of ten) or `ordinal` (no numbers: evenly spaced in array order). `unit` `ns` (values in nanoseconds, shown as ns, µs, ms, s) and `B` (values in bytes, shown as B, kB, MB, GB, TB, decimal) are scaled for reading; any other unit is shown as written (use a free-text unit for binary sizes: KiB, MiB). Bands shade ranges on numeric scales and must lie inside the markers' range without overlapping. Mirrors frontend/src/features/learning/blocks/schemas.ts.",
+  "type": "object",
+  "required": [
+    "scale",
+    "ends",
+    "markers"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "tone": {
+      "enum": [
+        "accent",
+        "attn",
+        "muted",
+        "plain"
+      ]
+    }
+  },
+  "properties": {
+    "scale": {
+      "enum": [
+        "linear",
+        "log",
+        "ordinal"
+      ]
+    },
+    "unit": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 12,
+      "description": "Not allowed on an ordinal scale."
+    },
+    "ends": {
+      "type": "object",
+      "required": [
+        "low",
+        "high"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "low": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "high": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        }
+      }
+    },
+    "bands": {
+      "type": "array",
+      "maxItems": 4,
+      "description": "Not allowed on an ordinal scale. Each lies inside the markers' range; bands never overlap.",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "number",
+            "minimum": -1000000000000.0,
+            "maximum": 1000000000000.0
+          },
+          "to": {
+            "type": "number",
+            "minimum": -1000000000000.0,
+            "maximum": 1000000000000.0
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "tone": {
+            "$ref": "#/$defs/tone"
+          }
+        }
+      }
+    },
+    "markers": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "value": {
+            "type": "number",
+            "minimum": -1000000000000.0,
+            "maximum": 1000000000000.0,
+            "description": "Required on linear and log (greater than 0 on log), not allowed on ordinal."
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "tone": {
+            "$ref": "#/$defs/tone"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example section:
+
+```json
+{
+  "key": "example-spectrum",
+  "type": "spectrum",
+  "heading": "Spectrum",
+  "payload": {
+    "scale": "log",
+    "unit": "ns",
+    "ends": {
+      "low": "Faster",
+      "high": "Slower"
+    },
+    "bands": [
+      {
+        "from": 0.5,
+        "to": 100,
+        "label": "Cache and main memory",
+        "tone": "accent"
+      }
+    ],
+    "markers": [
+      {
+        "id": "l1",
+        "label": "L1 cache",
+        "value": 0.5,
+        "note": "0.5 ns",
+        "detail": "Fetching from L1 cache memory takes 0.5 nanoseconds in Norvig's timings for a typical PC.",
+        "tone": "accent"
+      },
+      {
+        "id": "l2",
+        "label": "L2 cache",
+        "value": 7,
+        "note": "7 ns",
+        "detail": "Fetching from L2 cache memory takes 7 nanoseconds."
+      },
+      {
+        "id": "ram",
+        "label": "Main memory",
+        "value": 100,
+        "note": "100 ns",
+        "detail": "Fetching from main memory takes 100 nanoseconds, 200 times the L1 figure."
+      },
+      {
+        "id": "disk",
+        "label": "Disk seek",
+        "value": 8000000,
+        "note": "8 ms",
+        "detail": "Fetching from a new disk location (a seek) takes 8,000,000 nanoseconds.",
+        "tone": "muted"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "label": "Peter Norvig, \"Teach Yourself Programming in Ten Years\", the Answers section: approximate timing for various operations on a typical PC",
+      "url": "https://norvig.com/21-days.html",
+      "kind": "article",
+      "note": "The figures are Norvig's approximate timings for a typical PC (the page does not date them). A lesson using other figures must cite where it read them."
+    }
+  ]
+}
+```
+
+### `tension`: Tension
+
+A trade-off between two sides: learners move a slider through named settings and watch a balance tilt, with what each side gains and loses. **States facts:** yes: cite sources.
+
+Schema:
+
+```json
+{
+  "title": "tension",
+  "description": "A trade-off between two sides: a balance tilts as a slider moves between 2 to 7 named settings. `position` runs from 0 (fully favours the left side) to 100 (fully favours the right) and must rise strictly from one setting to the next; `initial` and `recommended.setting` name a setting. Effects are plain sentences about what each side gains or loses at that setting. Mirrors frontend/src/features/learning/blocks/schemas.ts.",
+  "type": "object",
+  "required": [
+    "left",
+    "right",
+    "settings"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "side": {
+      "type": "object",
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    }
+  },
+  "properties": {
+    "left": {
+      "$ref": "#/$defs/side"
+    },
+    "right": {
+      "$ref": "#/$defs/side"
+    },
+    "settings": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "position",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "position": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "0 favours the left side fully, 100 the right side fully; strictly ascending."
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "left_effect": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "right_effect": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          }
+        }
+      }
+    },
+    "initial": {
+      "$ref": "#/$defs/id",
+      "description": "The setting shown first; the first setting when omitted."
+    },
+    "recommended": {
+      "type": "object",
+      "required": [
+        "setting"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "setting": {
+          "$ref": "#/$defs/id"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    }
+  }
+}
+```
+
+Example section:
+
+```json
+{
+  "key": "example-tension",
+  "type": "tension",
+  "heading": "Tension",
+  "payload": {
+    "left": {
+      "label": "Response time",
+      "description": "The time from when a job arrives to the first time it is scheduled."
+    },
+    "right": {
+      "label": "Less switching waste",
+      "description": "The share of time spent running jobs rather than context switching."
+    },
+    "settings": [
+      {
+        "id": "10-ms",
+        "label": "10 ms",
+        "position": 20,
+        "text": "Round robin runs each job for one time slice, then switches to the next. With a 10 ms time slice and a context switch that costs 1 ms, roughly 10% of the time is spent context switching and is wasted.",
+        "left_effect": "The shorter the time slice, the better round robin does on response time.",
+        "right_effect": "Roughly 10% of the time is lost to context switching, at 1 ms per switch."
+      },
+      {
+        "id": "100-ms",
+        "label": "100 ms",
+        "position": 80,
+        "text": "Raising the time slice to 100 ms amortizes the cost: less than 1% of the time is spent context switching. A time slice must be a multiple of the timer-interrupt period.",
+        "left_effect": "Made too long, the time slice leaves the system no longer responsive.",
+        "right_effect": "Less than 1% of the time is spent context switching."
+      }
+    ],
+    "initial": "10-ms"
+  },
+  "sources": [
+    {
+      "label": "Remzi H. Arpaci-Dusseau and Andrea C. Arpaci-Dusseau, Operating Systems: Three Easy Pieces, chapter 7 \"Scheduling: Introduction\" (section 7.7, Round Robin)",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf",
+      "kind": "book",
+      "note": "Free online. The 10 ms and 100 ms slices and the 1 ms context-switch cost are the chapter's own example numbers, not measurements of a real system."
+    }
+  ]
 }
 ```
 

@@ -200,7 +200,8 @@ func (s *Service) blockReference() (string, error) {
 			Type    string          `json:"type"`
 			Heading string          `json:"heading"`
 			Payload json.RawMessage `json:"payload"`
-		}{"example-" + in.Key, in.Key, in.Label, in.Example})
+			Sources json.RawMessage `json:"sources,omitempty"`
+		}{"example-" + in.Key, in.Key, in.Label, in.Example, in.ExampleSources})
 		if err != nil {
 			return "", err
 		}

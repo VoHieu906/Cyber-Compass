@@ -16,6 +16,8 @@ import {
   knowledgeCheckSchema,
   layerStackSchema,
   sequenceSchema,
+  spectrumSchema,
+  tensionSchema,
   stepThroughSchema,
   timelineSchema,
   topologySchema,
@@ -34,6 +36,10 @@ function GraphLoading() {
 const Flow = dynamic(() => import("./graph-blocks").then((m) => m.Flow), { loading: GraphLoading });
 const Tree = dynamic(() => import("./graph-blocks").then((m) => m.Tree), { loading: GraphLoading });
 // Zoom carries Motion; load it only for lessons that use it.
+// Spectrum is on demand too: it carries the axis and label layout.
+const Spectrum = dynamic(() => import("./spectrum").then((m) => m.Spectrum), { loading: GraphLoading });
+// Tension is on demand too: it carries Motion for the balance.
+const Tension = dynamic(() => import("./tension").then((m) => m.Tension), { loading: GraphLoading });
 const Zoom = dynamic(() => import("./zoom").then((m) => m.Zoom), { loading: GraphLoading });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each entry pairs a schema with the component for its output
@@ -51,6 +57,8 @@ const visualBlocks: Record<string, Entry> = {
   calculator: { schema: calculatorSchema, Component: Calculator },
   "step-through": { schema: stepThroughSchema, Component: StepThrough },
   zoom: { schema: zoomSchema, Component: Zoom },
+  spectrum: { schema: spectrumSchema, Component: Spectrum },
+  tension: { schema: tensionSchema, Component: Tension },
   "knowledge-check": { schema: knowledgeCheckSchema, Component: KnowledgeCheck },
 };
 

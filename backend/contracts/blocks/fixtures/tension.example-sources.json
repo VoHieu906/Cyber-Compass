@@ -1,0 +1,8 @@
+[
+  {
+    "label": "Remzi H. Arpaci-Dusseau and Andrea C. Arpaci-Dusseau, Operating Systems: Three Easy Pieces, chapter 7 \"Scheduling: Introduction\" (section 7.7, Round Robin)",
+    "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf",
+    "kind": "book",
+    "note": "Free online. The 10 ms and 100 ms slices and the 1 ms context-switch cost are the chapter's own example numbers, not measurements of a real system."
+  }
+]

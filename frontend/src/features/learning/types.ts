@@ -61,6 +61,8 @@ export type VisualBlockType =
   | "calculator"
   | "step-through"
   | "zoom"
+  | "spectrum"
+  | "tension"
   | "knowledge-check";
 
 export type LessonLink = { slug: string; title: string };

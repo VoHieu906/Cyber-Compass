@@ -13,7 +13,11 @@ const load = (name: string): unknown[] => JSON.parse(readFileSync(`${FIXTURES}/$
 const types = Object.keys(blockSchemas) as (keyof typeof blockSchemas)[];
 
 it("has a zod schema for every backend fixture set, and fixtures for every schema", () => {
-  const fixtureTypes = new Set(readdirSync(FIXTURES).map((f) => f.replace(/\.(in)?valid\.json$/, "")));
+  const fixtureTypes = new Set(
+    readdirSync(FIXTURES)
+      .filter((f) => /\.(in)?valid\.json$/.test(f)) // not the guide examples' sources
+      .map((f) => f.replace(/\.(in)?valid\.json$/, "")),
+  );
   expect([...fixtureTypes].sort()).toEqual([...types].sort());
 });
 

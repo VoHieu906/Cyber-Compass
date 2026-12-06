@@ -1,6 +1,7 @@
 package blocks
 
 import (
+	"encoding/json"
 	"testing"
 )
 
@@ -61,5 +62,35 @@ func TestZoomChecks(t *testing.T) {
 	// The same id on two different levels is fine: ids are unique per level.
 	if got := zoomIssues(t, zoomLevel("A", []string{"a", "b"}, "a", nil), zoomLevel("B", []string{"a", "b"}, "", nil)); len(got) != 0 {
 		t.Errorf("ids repeat across levels: %v", got)
+	}
+}
+
+// Chatbots copy the guide's examples, so a type that ships figures ships them with their sources, and the
+// complete example section (payload and sources) passes the same validation a saved section does.
+func TestSourcedExamplesAreComplete(t *testing.T) {
+	r := New(true)
+	infos, err := r.Infos()
+	if err != nil {
+		t.Fatal(err)
+	}
+	needs := map[string]bool{"spectrum": true, "tension": true}
+	for _, in := range infos {
+		if len(in.ExampleSources) == 0 {
+			if needs[in.Key] {
+				t.Errorf("%s: its example states figures but has no example-sources fixture", in.Key)
+			}
+			continue
+		}
+		var example, sources any
+		if err := json.Unmarshal(in.Example, &example); err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(in.ExampleSources, &sources); err != nil {
+			t.Fatalf("%s example sources: %v", in.Key, err)
+		}
+		_, issues, err := r.ValidateSections([]Section{{Type: in.Key, Heading: "H", Payload: example, Sources: sources}}, "s")
+		if err != nil || len(issues) > 0 {
+			t.Errorf("%s: the example section with its sources is refused: %v %v", in.Key, issues, err)
+		}
 	}
 }

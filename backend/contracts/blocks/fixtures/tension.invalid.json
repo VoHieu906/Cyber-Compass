@@ -1,0 +1,368 @@
+[
+  {
+    "right": {
+      "label": "B"
+    },
+    "settings": [
+      {
+        "id": "a",
+        "label": "A",
+        "position": 0,
+        "text": "Text for A."
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "position": 100,
+        "text": "Text for B."
+      }
+    ]
+  },
+  {
+    "left": {
+      "label": "A"
+    },
+    "right": {
+      "label": "B"
+    },
+    "settings": [
+      {
+        "id": "a",
+        "label": "A",
+        "position": 0,
+        "text": "Text for A."
+      }
+    ]
+  },
+  {
+    "left": {
+      "label": "A"
+    },
+    "right": {
+      "label": "B"
+    },
+    "settings": [
+      {
+        "id": "s0",
+        "label": "S",
+        "position": 0,
+        "text": "Text for S."
+      },
+      {
+        "id": "s1",
+        "label": "S",
+        "position": 10,
+        "text": "Text for S."
+      },
+      {
+        "id": "s2",
+        "label": "S",
+        "position": 20,
+        "text": "Text for S."
+      },
+      {
+        "id": "s3",
+        "label": "S",
+        "position": 30,
+        "text": "Text for S."
+      },
+      {
+        "id": "s4",
+        "label": "S",
+        "position": 40,
+        "text": "Text for S."
+      },
+      {
+        "id": "s5",
+        "label": "S",
+        "position": 50,
+        "text": "Text for S."
+      },
+      {
+        "id": "s6",
+        "label": "S",
+        "position": 60,
+        "text": "Text for S."
+      },
+      {
+        "id": "s7",
+        "label": "S",
+        "position": 70,
+        "text": "Text for S."
+      }
+    ]
+  },
+  {
+    "left": {
+      "label": "A"
+    },
+    "right": {
+      "label": "B"
+    },
+    "settings": [
+      {
+        "id": "a",
+        "label": "A",
+        "position": 0,
+        "text": "Text for A."
+      },
+      {
+        "id": "a",
+        "label": "B",
+        "position": 100,
+        "text": "Text for B."
+      }
+    ]
+  },
+  {
+    "left": {
+      "label": "A"
+    },
+    "right": {
+      "label": "B"
+    },
+    "settings": [
+      {
+        "id": "a",
+        "label": "A",
+        "position": 50,
+        "text": "Text for A."
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "position": 50,
+        "text": "Text for B."
+      }
+    ]
+  },
+  {
+    "left": {
+      "label": "A"
+    },
+    "right": {
+      "label": "B"
+    },
+    "settings": [
+      {
+        "id": "a",
+        "label": "A",
+        "position": 60,
+        "text": "Text for A."
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "position": 20,
+        "text": "Text for B."
+      }
+    ]
+  },
+  {
+    "left": {
+      "label": "A"
+    },
+    "right": {
+      "label": "B"
+    },
+    "settings": [
+      {
+        "id": "a",
+        "label": "A",
+        "position": -1,
+        "text": "Text for A."
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "position": 100,
+        "text": "Text for B."
+      }
+    ]
+  },
+  {
+    "left": {
+      "label": "A"
+    },
+    "right": {
+      "label": "B"
+    },
+    "settings": [
+      {
+        "id": "a",
+        "label": "A",
+        "position": 0,
+        "text": "Text for A."
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "position": 101,
+        "text": "Text for B."
+      }
+    ]
+  },
+  {
+    "left": {
+      "label": "A"
+    },
+    "right": {
+      "label": "B"
+    },
+    "settings": [
+      {
+        "id": "a",
+        "label": "A",
+        "position": 0,
+        "text": "Text for A."
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "position": 100,
+        "text": "Text for B."
+      }
+    ],
+    "initial": "zzz"
+  },
+  {
+    "left": {
+      "label": "A"
+    },
+    "right": {
+      "label": "B"
+    },
+    "settings": [
+      {
+        "id": "a",
+        "label": "A",
+        "position": 0,
+        "text": "Text for A."
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "position": 100,
+        "text": "Text for B."
+      }
+    ],
+    "recommended": {
+      "setting": "zzz"
+    }
+  },
+  {
+    "left": {
+      "label": "A"
+    },
+    "right": {
+      "label": "B"
+    },
+    "settings": [
+      {
+        "id": "a",
+        "label": "A",
+        "position": 0,
+        "text": "Text for A."
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "position": 100,
+        "text": "Text for B."
+      }
+    ],
+    "recommended": {
+      "note": "no setting"
+    }
+  },
+  {
+    "left": {
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "right": {
+      "label": "B"
+    },
+    "settings": [
+      {
+        "id": "a",
+        "label": "A",
+        "position": 0,
+        "text": "Text for A."
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "position": 100,
+        "text": "Text for B."
+      }
+    ]
+  },
+  {
+    "left": {
+      "label": "A"
+    },
+    "right": {
+      "label": "B"
+    },
+    "settings": [
+      {
+        "id": "a",
+        "label": "A",
+        "position": 0,
+        "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "position": 100,
+        "text": "Text for B."
+      }
+    ]
+  },
+  {
+    "left": {
+      "label": "A"
+    },
+    "right": {
+      "label": "B"
+    },
+    "settings": [
+      {
+        "id": "a",
+        "label": "A",
+        "position": 0,
+        "text": "Text for A.",
+        "left_effect": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "position": 100,
+        "text": "Text for B."
+      }
+    ]
+  },
+  {
+    "left": {
+      "label": "A"
+    },
+    "right": {
+      "label": "B"
+    },
+    "settings": [
+      {
+        "id": "a",
+        "label": "A",
+        "position": 0,
+        "text": "Text for A."
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "position": 100,
+        "text": "Text for B."
+      }
+    ],
+    "extra": 1
+  }
+]

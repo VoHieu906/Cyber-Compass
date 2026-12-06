@@ -697,6 +697,8 @@ const BLOCK_GROUPS = [
       "bitfield",
       "step-through",
       "zoom",
+      "spectrum",
+      "tension",
       "diagram",
     ],
   },
