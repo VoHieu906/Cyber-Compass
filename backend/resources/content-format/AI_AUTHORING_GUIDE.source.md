@@ -314,7 +314,7 @@ A trade-off between two opposed sides, `left` and `right` (each a `label` and an
 
 Both sides should be real: a tension where one side always wins is a recommendation, not a trade-off. **Every figure is a claim: list `sources` on the section, take numbers exactly from what you read, and say when they are an example rather than a measurement.**
 
-### Knowledge check
+#### Knowledge check
 
 1 to 3 questions per block, ideally at the end of each lesson. They are **practice**: never graded, never saved, and they don't affect lesson completion. Answers are sent with the lesson, so never reuse these questions in graded assessments.
 
