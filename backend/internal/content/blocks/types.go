@@ -32,6 +32,7 @@ func allTypes() []*Type {
 		{Key: "step-through"},
 		{Key: "zoom", Check: checkZoom},
 		{Key: "spectrum", Check: checkSpectrum},
+		{Key: "tension", Check: checkTension},
 		{Key: "knowledge-check", Check: checkKnowledgeCheck},
 		{Key: "scene-3d", Normalize: normalizeScene, Check: checkScene},
 		{Key: "script-3d", Normalize: normalizeScript},
@@ -287,6 +288,26 @@ func checkSpectrum(_ *Registry, p map[string]any) []httpx.Issue {
 		if spans[k].from < spans[k-1].to {
 			out = append(out, issue(fmt.Sprintf("bands.%d", spans[k].index), "band_overlap", "Bands never overlap."))
 		}
+	}
+	return out
+}
+
+// checkTension: setting ids are unique, positions rise strictly (the range 0 to 100 is the schema's), and
+// `initial` and `recommended.setting` name a setting.
+func checkTension(_ *Registry, p map[string]any) []httpx.Issue {
+	var out []httpx.Issue
+	settings := list(p, "settings")
+	ids := collectIDs(settings, "settings", &out)
+	for i := 1; i < len(settings); i++ {
+		if num(obj(settings[i])["position"]) <= num(obj(settings[i-1])["position"]) {
+			out = append(out, issue(fmt.Sprintf("settings.%d.position", i), "position_order", "Positions rise from one setting to the next."))
+		}
+	}
+	if ref, ok := p["initial"]; ok {
+		mustExist(ref, ids, "initial", &out)
+	}
+	if rec, ok := p["recommended"]; ok {
+		mustExist(obj(rec)["setting"], ids, "recommended.setting", &out)
 	}
 	return out
 }

@@ -269,6 +269,7 @@ function Body({
     case "timeline":
     case "zoom":
     case "spectrum":
+    case "tension":
     case "calculator":
     case "knowledge-check": {
       const Editor = FORM_VISUAL_EDITORS[section.type];

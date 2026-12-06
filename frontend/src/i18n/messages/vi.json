@@ -384,6 +384,13 @@
       "target": "Phóng to vào: {label}",
       "details": "Chi tiết"
     },
+    "tension": {
+      "label": "Đánh đổi giữa {left} và {right}",
+      "slider": "Mức thiết lập",
+      "recommended": "Nên chọn: {label}",
+      "recommendedHere": "Nên chọn.",
+      "sides": "Sự đánh đổi giữa {left} và {right}. Mỗi mức bên dưới nghiêng về một bên nhiều hơn bên kia."
+    },
     "spectrum": {
       "label": "Thang đo có {count} mốc",
       "hint": "Chọn một mốc để đọc thêm, hoặc chọn hai mốc để so sánh.",
@@ -1282,6 +1289,21 @@
       "markerN": "Mốc {n}",
       "markerValue": "Giá trị",
       "addMarker": "Thêm mốc",
+      "tensionLeft": "Bên trái",
+      "tensionRight": "Bên phải",
+      "sideLabel": "Nhãn",
+      "sideDescription": "Mô tả",
+      "tensionSettings": "Các mức thiết lập",
+      "settingN": "Mức {n}",
+      "settingPosition": "Vị trí, từ 0 (nghiêng về bên trái) đến 100 (nghiêng về bên phải)",
+      "settingText": "Giải thích",
+      "settingLeftEffect": "Bên trái được hoặc mất gì",
+      "settingRightEffect": "Bên phải được hoặc mất gì",
+      "addSetting": "Thêm mức thiết lập",
+      "tensionInitial": "Bắt đầu ở",
+      "tensionRecommended": "Mức nên chọn",
+      "tensionRecommendedNote": "Vì sao nên chọn",
+      "tensionNoSetting": "Không có",
       "tool": "Công cụ",
       "tools": {
         "cidr": "Tính mạng con (CIDR)",

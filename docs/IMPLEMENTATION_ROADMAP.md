@@ -99,6 +99,15 @@ Impact check (§5): no Duplicate (`bar-chart` compares categories, not positions
 - Sources: the example's numbers (L1 0.5 ns, L2 7 ns, main memory 100 ns, disk seek 8 ms) are copied exactly from Norvig's "Teach Yourself Programming in Ten Years", Answers section (a page that was opened and read). An earlier draft cited Patterson and Hennessy for a table that could not be opened; the owner asked for that to be replaced (amended in this commit).
 
 
+### Part B: `tension` (D93)
+
+Impact check (§5): no Duplicate (`comparison` lists pros and cons, it cannot show "push one side and the other drops"); no Conflict (only the beam rotates, labels stay full-size HTML); no Shift. Owner choices: effects are plain strings; examples cite only what was opened and read.
+
+- Backend: `schemas/tension.json`, fixtures (`valid`, `invalid`, `example-sources`), `blocks.checkTension`, `metas`, the two content-schema enums, reading time, guide rows and section, regenerated guide, a test that neither new block suggests a course-map shape.
+- Frontend: `tensionSchema`, `blocks/tension.tsx` (on demand), `TensionEditor` with live preview (a setting that `initial` or `recommended` names takes the reference with it when removed), en and vi.
+- Tests: Go (every issue code, schema lists, guide current), Vitest (renderer: both sides, ARIA slider, tilt direction, keys, pointer, recommended, reduced motion, text version, print, compact; editor), Playwright `tension-block.spec.ts` at 1280 and 360 px in both themes (the beam's rendered angle from its computed transform, keyboard, drag, `initial` and recommended, seven settings, no sideways scroll, print) and one reduced-motion test.
+- Sources: the example is taken from OSTEP chapter 7 (`cpu-sched.pdf`, section 7.7 Round Robin), read by decoding the PDF text. It has two settings only, because those are the only two time slices the chapter gives numbers for; there is no `recommended` because the chapter names none.
+
 ## Follow-ups (not scheduled in a phase)
 
 - **Larger assessment question pool with random selection per attempt** (content task). The Phase 4 bank is fixed at 40 questions, so a retake asks the same questions; D26 limits answer reveals to wrong answers until the pool grows. Scoring and the attempt schema already support it: an attempt would record which questions it drew.

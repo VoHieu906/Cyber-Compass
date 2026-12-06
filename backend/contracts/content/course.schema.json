@@ -217,6 +217,7 @@
             "spectrum",
             "step-through",
             "steps",
+            "tension",
             "timeline",
             "topology",
             "tree",
@@ -645,6 +646,25 @@
             "properties": {
               "payload": {
                 "$ref": "../blocks/schemas/spectrum.json"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "tension"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "../blocks/schemas/tension.json"
               }
             }
           }

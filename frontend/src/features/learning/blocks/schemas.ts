@@ -443,6 +443,52 @@ export const spectrumSchema = z
     }
   });
 
+const tensionSide = z.strictObject({ label: text(40), description: text(200).optional() });
+
+export const tensionSchema = z
+  .strictObject({
+    left: tensionSide,
+    right: tensionSide,
+    settings: z
+      .array(
+        z.strictObject({
+          id,
+          label: text(40),
+          position: z.number().min(0).max(100),
+          text: text(400),
+          left_effect: text(160).optional(),
+          right_effect: text(160).optional(),
+        }),
+      )
+      .min(2)
+      .max(7),
+    initial: id.optional(),
+    recommended: z.strictObject({ setting: id, note: text(200).optional() }).optional(),
+  })
+  .superRefine((p, ctx) => {
+    // The same rules as the server's checkTension.
+    const ids = collectIds(p.settings, ["settings"], ctx);
+    p.settings.forEach((s, i) => {
+      if (i > 0 && s.position <= p.settings[i - 1].position) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["settings", i, "position"],
+          message: "Positions rise from one setting to the next.",
+        });
+      }
+    });
+    if (p.initial !== undefined && !ids.has(p.initial)) {
+      ctx.addIssue({ code: "custom", path: ["initial"], message: `Unknown id "${p.initial}".` });
+    }
+    if (p.recommended && !ids.has(p.recommended.setting)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["recommended", "setting"],
+        message: `Unknown id "${p.recommended.setting}".`,
+      });
+    }
+  });
+
 export const MAX_ROW_BITS = 64;
 export const bitfieldSchema = z
   .strictObject({
@@ -580,6 +626,7 @@ export const blockSchemas = {
   "step-through": stepThroughSchema,
   zoom: zoomSchema,
   spectrum: spectrumSchema,
+  tension: tensionSchema,
   "knowledge-check": knowledgeCheckSchema,
   "scene-3d": sceneSchema,
   "script-3d": scriptSchema,
@@ -597,5 +644,6 @@ export type Calculator = z.infer<typeof calculatorSchema>;
 export type StepThrough = z.infer<typeof stepThroughSchema>;
 export type Zoom = z.infer<typeof zoomSchema>;
 export type Spectrum = z.infer<typeof spectrumSchema>;
+export type Tension = z.infer<typeof tensionSchema>;
 export type KnowledgeCheck = z.infer<typeof knowledgeCheckSchema>;
 export type Tone = z.infer<typeof tone>;

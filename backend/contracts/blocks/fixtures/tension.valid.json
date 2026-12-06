@@ -1,0 +1,147 @@
+[
+  {
+    "left": {
+      "label": "Response time",
+      "description": "The time from when a job arrives to the first time it is scheduled."
+    },
+    "right": {
+      "label": "Less switching waste",
+      "description": "The share of time spent running jobs rather than context switching."
+    },
+    "settings": [
+      {
+        "id": "10-ms",
+        "label": "10 ms",
+        "position": 20,
+        "text": "Round robin runs each job for one time slice, then switches to the next. With a 10 ms time slice and a context switch that costs 1 ms, roughly 10% of the time is spent context switching and is wasted.",
+        "left_effect": "The shorter the time slice, the better round robin does on response time.",
+        "right_effect": "Roughly 10% of the time is lost to context switching, at 1 ms per switch."
+      },
+      {
+        "id": "100-ms",
+        "label": "100 ms",
+        "position": 80,
+        "text": "Raising the time slice to 100 ms amortizes the cost: less than 1% of the time is spent context switching. A time slice must be a multiple of the timer-interrupt period.",
+        "left_effect": "Made too long, the time slice leaves the system no longer responsive.",
+        "right_effect": "Less than 1% of the time is spent context switching."
+      }
+    ],
+    "initial": "10-ms"
+  },
+  {
+    "left": {
+      "label": "Isolation"
+    },
+    "right": {
+      "label": "Speed"
+    },
+    "settings": [
+      {
+        "id": "a",
+        "label": "Process",
+        "position": 0,
+        "text": "Text for Process.",
+        "left_effect": "Strongest",
+        "right_effect": "Slowest"
+      },
+      {
+        "id": "b",
+        "label": "Container",
+        "position": 33.5,
+        "text": "Text for Container."
+      },
+      {
+        "id": "c",
+        "label": "Thread",
+        "position": 66,
+        "text": "Text for Thread."
+      },
+      {
+        "id": "d",
+        "label": "Shared",
+        "position": 100,
+        "text": "Text for Shared."
+      }
+    ],
+    "initial": "c",
+    "recommended": {
+      "setting": "b",
+      "note": "Often the best balance."
+    }
+  },
+  {
+    "left": {
+      "label": "A",
+      "description": "Left side."
+    },
+    "right": {
+      "label": "B"
+    },
+    "settings": [
+      {
+        "id": "s0",
+        "label": "Step 0",
+        "position": 0.0,
+        "text": "Text for Step 0."
+      },
+      {
+        "id": "s1",
+        "label": "Step 1",
+        "position": 16.666666666666668,
+        "text": "Text for Step 1."
+      },
+      {
+        "id": "s2",
+        "label": "Step 2",
+        "position": 33.333333333333336,
+        "text": "Text for Step 2."
+      },
+      {
+        "id": "s3",
+        "label": "Step 3",
+        "position": 50.0,
+        "text": "Text for Step 3."
+      },
+      {
+        "id": "s4",
+        "label": "Step 4",
+        "position": 66.66666666666667,
+        "text": "Text for Step 4."
+      },
+      {
+        "id": "s5",
+        "label": "Step 5",
+        "position": 83.33333333333333,
+        "text": "Text for Step 5."
+      },
+      {
+        "id": "s6",
+        "label": "Step 6",
+        "position": 100.0,
+        "text": "Text for Step 6."
+      }
+    ]
+  },
+  {
+    "left": {
+      "label": "A"
+    },
+    "right": {
+      "label": "B"
+    },
+    "settings": [
+      {
+        "id": "lo",
+        "label": "Low",
+        "position": 0,
+        "text": "Text for Low."
+      },
+      {
+        "id": "hi",
+        "label": "High",
+        "position": 100,
+        "text": "Text for High."
+      }
+    ]
+  }
+]

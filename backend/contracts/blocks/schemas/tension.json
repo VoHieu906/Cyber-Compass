@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "tension",
+  "x-factual": true,
+  "description": "A trade-off between two sides: a balance tilts as a slider moves between 2 to 7 named settings. `position` runs from 0 (fully favours the left side) to 100 (fully favours the right) and must rise strictly from one setting to the next; `initial` and `recommended.setting` name a setting. Effects are plain sentences about what each side gains or loses at that setting. Mirrors frontend/src/features/learning/blocks/schemas.ts.",
+  "type": "object",
+  "required": [
+    "left",
+    "right",
+    "settings"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "side": {
+      "type": "object",
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    }
+  },
+  "properties": {
+    "left": {
+      "$ref": "#/$defs/side"
+    },
+    "right": {
+      "$ref": "#/$defs/side"
+    },
+    "settings": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "position",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "position": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "0 favours the left side fully, 100 the right side fully; strictly ascending."
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "left_effect": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "right_effect": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          }
+        }
+      }
+    },
+    "initial": {
+      "$ref": "#/$defs/id",
+      "description": "The setting shown first; the first setting when omitted."
+    },
+    "recommended": {
+      "type": "object",
+      "required": [
+        "setting"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "setting": {
+          "$ref": "#/$defs/id"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "left": {
+        "label": "Response time",
+        "description": "The time from when a job arrives to the first time it is scheduled."
+      },
+      "right": {
+        "label": "Less switching waste",
+        "description": "The share of time spent running jobs rather than context switching."
+      },
+      "settings": [
+        {
+          "id": "10-ms",
+          "label": "10 ms",
+          "position": 20,
+          "text": "Round robin runs each job for one time slice, then switches to the next. With a 10 ms time slice and a context switch that costs 1 ms, roughly 10% of the time is spent context switching and is wasted.",
+          "left_effect": "The shorter the time slice, the better round robin does on response time.",
+          "right_effect": "Roughly 10% of the time is lost to context switching, at 1 ms per switch."
+        },
+        {
+          "id": "100-ms",
+          "label": "100 ms",
+          "position": 80,
+          "text": "Raising the time slice to 100 ms amortizes the cost: less than 1% of the time is spent context switching. A time slice must be a multiple of the timer-interrupt period.",
+          "left_effect": "Made too long, the time slice leaves the system no longer responsive.",
+          "right_effect": "Less than 1% of the time is spent context switching."
+        }
+      ],
+      "initial": "10-ms"
+    }
+  ]
+}

@@ -54,7 +54,7 @@ func ValidateSources(schemas *jsonschema.Set, sources any) (any, []httpx.Issue, 
 
 var (
 	words       = regexp.MustCompile(`[\pL\pN][\pL\pN'’-]*`)
-	interactive = map[string]bool{"scene-3d": true, "script-3d": true, "step-through": true, "zoom": true, "spectrum": true, "calculator": true, "knowledge-check": true, "bitfield": true}
+	interactive = map[string]bool{"scene-3d": true, "script-3d": true, "step-through": true, "zoom": true, "spectrum": true, "tension": true, "calculator": true, "knowledge-check": true, "bitfield": true}
 	skipKeys    = map[string]bool{"id": true, "key": true, "from": true, "to": true, "parent": true, "tone": true, "scale": true, "unit": true, "language": true, "color": true, "media": true, "url": true, "code": true, "kind": true, "shape": true, "icon": true, "target": true}
 )
 

@@ -384,6 +384,13 @@
       "target": "Zoom into: {label}",
       "details": "Details"
     },
+    "tension": {
+      "label": "Trade-off between {left} and {right}",
+      "slider": "Setting",
+      "recommended": "Recommended: {label}",
+      "recommendedHere": "Recommended.",
+      "sides": "A trade-off between {left} and {right}. Each setting below favours one side more than the other."
+    },
     "spectrum": {
       "label": "Scale with {count} markers",
       "hint": "Select a marker to read more, or two to compare them.",
@@ -1282,6 +1289,21 @@
       "markerN": "Marker {n}",
       "markerValue": "Value",
       "addMarker": "Add marker",
+      "tensionLeft": "Left side",
+      "tensionRight": "Right side",
+      "sideLabel": "Label",
+      "sideDescription": "Description",
+      "tensionSettings": "Settings",
+      "settingN": "Setting {n}",
+      "settingPosition": "Position, 0 (favours the left side) to 100 (favours the right side)",
+      "settingText": "Explanation",
+      "settingLeftEffect": "Left side gains or loses",
+      "settingRightEffect": "Right side gains or loses",
+      "addSetting": "Add setting",
+      "tensionInitial": "Starts at",
+      "tensionRecommended": "Recommended setting",
+      "tensionRecommendedNote": "Why it is recommended",
+      "tensionNoSetting": "None",
       "tool": "Tool",
       "tools": {
         "cidr": "Subnet calculator (CIDR)",

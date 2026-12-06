@@ -698,6 +698,7 @@ const BLOCK_GROUPS = [
       "step-through",
       "zoom",
       "spectrum",
+      "tension",
       "diagram",
     ],
   },

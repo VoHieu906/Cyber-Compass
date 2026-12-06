@@ -144,7 +144,7 @@ func TestBlockTypesAndCourses(t *testing.T) {
 	c, _ := adminOf(t, w)
 	_, body := get(t, c, "/api/v1/admin/content/block-types")
 	types := list(body["data"])
-	if len(types) != 21 {
+	if len(types) != 22 {
 		t.Fatalf("%d block types", len(types))
 	}
 	for _, it := range types {

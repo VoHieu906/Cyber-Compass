@@ -241,6 +241,7 @@ Learning content is written in English. The interface around it is translated (E
 | A walkthrough where values change step by step | **Step-through** | Encapsulation; a risk score |
 | The same pattern again at a smaller scale | **Zoom** | The memory hierarchy; page tables |
 | Things placed along one scale, such as memory latency | **Spectrum** | Latency from the L1 cache to a disk seek; privilege rings |
+| A trade-off: gaining one thing costs another, with settings in between | **Tension** | A short or long CPU time slice; isolation against overhead |
 | Practice questions | **Knowledge check** | Every pilot lesson |
 | Spatial structure or movement | **3D scene** | Follow a packet; layers around the data |
 | Anything a 3D scene can't express | **3D script** | — |
@@ -310,7 +311,15 @@ One axis with labelled `ends` (`low` and `high`, such as "Faster" and "Slower") 
 
 Learners select two markers to see how many times bigger one value is (and, on a log scale, the orders of magnitude between them), so make the values honest. **Every figure is a claim: list `sources` on the section, say in the `note` when a value is approximate ("about 60 ns"), and never invent a figure to fill the scale.** Keep labels short; put the explanation in `detail`.
 
-#### Knowledge check
+#### Tension
+
+A trade-off between two opposed sides, `left` and `right` (each a `label` and an optional `description`), and 2 to 7 named `settings` between them, such as the length of a CPU time slice. Learners move a slider through the settings and a balance tilts toward the side that setting favours. Each setting has a `label` (short, it is read out as the slider's value), a `position`, a `text` explaining it, and optionally `left_effect` and `right_effect`: one plain sentence each saying what that side gains or loses at this setting.
+
+`position` runs from 0 (fully favours the left side) to 100 (fully favours the right side) and **must rise strictly from one setting to the next**; it sets how far the balance tilts, so it does not need to be evenly spaced. `initial` names the setting shown first (otherwise the first). `recommended` (`setting` and an optional `note`) marks one setting as the sweet spot; use it only when the source says there is one, not as your own opinion.
+
+Both sides should be real: a tension where one side always wins is a recommendation, not a trade-off. **Every figure is a claim: list `sources` on the section, take numbers exactly from what you read, and say when they are an example rather than a measurement.**
+
+### Knowledge check
 
 1 to 3 questions per block, ideally at the end of each lesson. They are **practice**: never graded, never saved, and they don't affect lesson completion. Answers are sent with the lesson, so never reuse these questions in graded assessments.
 
@@ -432,6 +441,7 @@ Every block type the platform accepts, generated from its registry. A payload mu
 | `step-through` | Step-through | yes: cite sources | An annotated walkthrough with parts and values that change from step to step. |
 | `zoom` | Zoom | yes: cite sources | The same pattern at smaller and smaller scales (memory hierarchy, page tables, nested directories); learners zoom in level by level. |
 | `spectrum` | Spectrum | yes: cite sources | Things placed along one scale (linear, log across orders of magnitude, or ordinal), with bands; learners select two markers to compare them. |
+| `tension` | Tension | yes: cite sources | A trade-off between two sides: learners move a slider through named settings and watch a balance tilt, with what each side gains and loses. |
 | `knowledge-check` | Knowledge check | no | One to three practice questions with explanations. Ungraded; never affects progress. |
 | `scene-3d` | 3D scene | no | An interactive 3D scene built from shapes, labels, links with moving packets, animations and guided steps. |
 | `script-3d` | 3D script | no | Three.js code for 3D content a scene cannot express, run in an isolated sandbox. |
@@ -2256,6 +2266,173 @@ Example section:
       "url": "https://norvig.com/21-days.html",
       "kind": "article",
       "note": "The figures are Norvig's approximate timings for a typical PC (the page does not date them). A lesson using other figures must cite where it read them."
+    }
+  ]
+}
+```
+
+### `tension`: Tension
+
+A trade-off between two sides: learners move a slider through named settings and watch a balance tilt, with what each side gains and loses. **States facts:** yes: cite sources.
+
+Schema:
+
+```json
+{
+  "title": "tension",
+  "description": "A trade-off between two sides: a balance tilts as a slider moves between 2 to 7 named settings. `position` runs from 0 (fully favours the left side) to 100 (fully favours the right) and must rise strictly from one setting to the next; `initial` and `recommended.setting` name a setting. Effects are plain sentences about what each side gains or loses at that setting. Mirrors frontend/src/features/learning/blocks/schemas.ts.",
+  "type": "object",
+  "required": [
+    "left",
+    "right",
+    "settings"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "side": {
+      "type": "object",
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    }
+  },
+  "properties": {
+    "left": {
+      "$ref": "#/$defs/side"
+    },
+    "right": {
+      "$ref": "#/$defs/side"
+    },
+    "settings": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "position",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "position": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "0 favours the left side fully, 100 the right side fully; strictly ascending."
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "left_effect": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "right_effect": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          }
+        }
+      }
+    },
+    "initial": {
+      "$ref": "#/$defs/id",
+      "description": "The setting shown first; the first setting when omitted."
+    },
+    "recommended": {
+      "type": "object",
+      "required": [
+        "setting"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "setting": {
+          "$ref": "#/$defs/id"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    }
+  }
+}
+```
+
+Example section:
+
+```json
+{
+  "key": "example-tension",
+  "type": "tension",
+  "heading": "Tension",
+  "payload": {
+    "left": {
+      "label": "Response time",
+      "description": "The time from when a job arrives to the first time it is scheduled."
+    },
+    "right": {
+      "label": "Less switching waste",
+      "description": "The share of time spent running jobs rather than context switching."
+    },
+    "settings": [
+      {
+        "id": "10-ms",
+        "label": "10 ms",
+        "position": 20,
+        "text": "Round robin runs each job for one time slice, then switches to the next. With a 10 ms time slice and a context switch that costs 1 ms, roughly 10% of the time is spent context switching and is wasted.",
+        "left_effect": "The shorter the time slice, the better round robin does on response time.",
+        "right_effect": "Roughly 10% of the time is lost to context switching, at 1 ms per switch."
+      },
+      {
+        "id": "100-ms",
+        "label": "100 ms",
+        "position": 80,
+        "text": "Raising the time slice to 100 ms amortizes the cost: less than 1% of the time is spent context switching. A time slice must be a multiple of the timer-interrupt period.",
+        "left_effect": "Made too long, the time slice leaves the system no longer responsive.",
+        "right_effect": "Less than 1% of the time is spent context switching."
+      }
+    ],
+    "initial": "10-ms"
+  },
+  "sources": [
+    {
+      "label": "Remzi H. Arpaci-Dusseau and Andrea C. Arpaci-Dusseau, Operating Systems: Three Easy Pieces, chapter 7 \"Scheduling: Introduction\" (section 7.7, Round Robin)",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf",
+      "kind": "book",
+      "note": "Free online. The 10 ms and 100 ms slices and the 1 ms context-switch cost are the chapter's own example numbers, not measurements of a real system."
     }
   ]
 }
