@@ -371,6 +371,78 @@ export const zoomSchema = z
     });
   });
 
+const spectrumNumber = z.number().min(-1e12).max(1e12);
+
+export const spectrumSchema = z
+  .strictObject({
+    scale: z.enum(["linear", "log", "ordinal"]),
+    unit: text(12).optional(),
+    ends: z.strictObject({ low: text(30), high: text(30) }),
+    bands: z
+      .array(z.strictObject({ from: spectrumNumber, to: spectrumNumber, label: text(40), tone: tone.optional() }))
+      .max(4)
+      .optional(),
+    markers: z
+      .array(
+        z.strictObject({
+          id,
+          label: text(40),
+          value: spectrumNumber.optional(),
+          note: text(80).optional(),
+          detail: text(400).optional(),
+          tone: tone.optional(),
+        }),
+      )
+      .min(2)
+      .max(12),
+  })
+  .superRefine((p, ctx) => {
+    // The same rules as the server's checkSpectrum.
+    collectIds(p.markers, ["markers"], ctx);
+    if (p.unit !== undefined && p.scale === "ordinal") {
+      ctx.addIssue({ code: "custom", path: ["unit"], message: "An ordinal scale has no numbers, so no unit." });
+    }
+    let low = Infinity;
+    let high = -Infinity;
+    p.markers.forEach((m, i) => {
+      const path = ["markers", i, "value"];
+      if (p.scale === "ordinal") {
+        if (m.value !== undefined) ctx.addIssue({ code: "custom", path, message: "An ordinal scale has no values." });
+      } else if (m.value === undefined) {
+        ctx.addIssue({ code: "custom", path, message: "Give this marker a value." });
+      } else if (p.scale === "log" && m.value <= 0) {
+        ctx.addIssue({ code: "custom", path, message: "A log scale needs values greater than 0." });
+      } else {
+        low = Math.min(low, m.value);
+        high = Math.max(high, m.value);
+      }
+    });
+    const bands = p.bands ?? [];
+    if (p.scale === "ordinal") {
+      if (bands.length > 0) ctx.addIssue({ code: "custom", path: ["bands"], message: "Bands need numbers." });
+      return;
+    }
+    const spans: { from: number; to: number; index: number }[] = [];
+    bands.forEach((b, i) => {
+      const path = ["bands", i];
+      if (p.scale === "log" && b.from <= 0) {
+        ctx.addIssue({ code: "custom", path: [...path, "from"], message: "A log scale needs values greater than 0." });
+      } else if (b.from >= b.to) {
+        ctx.addIssue({ code: "custom", path, message: "A band runs from a lower to a higher value." });
+      } else if (low <= high && (b.from < low || b.to > high)) {
+        ctx.addIssue({ code: "custom", path, message: `A band lies inside the markers' range (${low} to ${high}).` });
+      } else {
+        spans.push({ ...b, index: i });
+      }
+    });
+    spans.sort((a, b) => a.from - b.from);
+    for (let k = 1; k < spans.length; k++) {
+      if (spans[k].from < spans[k - 1].to) {
+        ctx.addIssue({ code: "custom", path: ["bands", spans[k].index], message: "Bands never overlap." });
+      }
+    }
+  });
+
 export const MAX_ROW_BITS = 64;
 export const bitfieldSchema = z
   .strictObject({
@@ -507,6 +579,7 @@ export const blockSchemas = {
   calculator: calculatorSchema,
   "step-through": stepThroughSchema,
   zoom: zoomSchema,
+  spectrum: spectrumSchema,
   "knowledge-check": knowledgeCheckSchema,
   "scene-3d": sceneSchema,
   "script-3d": scriptSchema,
@@ -523,5 +596,6 @@ export type Bitfield = z.infer<typeof bitfieldSchema>;
 export type Calculator = z.infer<typeof calculatorSchema>;
 export type StepThrough = z.infer<typeof stepThroughSchema>;
 export type Zoom = z.infer<typeof zoomSchema>;
+export type Spectrum = z.infer<typeof spectrumSchema>;
 export type KnowledgeCheck = z.infer<typeof knowledgeCheckSchema>;
 export type Tone = z.infer<typeof tone>;

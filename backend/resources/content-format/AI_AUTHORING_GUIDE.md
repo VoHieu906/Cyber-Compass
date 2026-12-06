@@ -240,6 +240,7 @@ Learning content is written in English. The interface around it is translated (E
 | Something the learner calculates themselves | **Calculator** | CIDR in "Subnetting" |
 | A walkthrough where values change step by step | **Step-through** | Encapsulation; a risk score |
 | The same pattern again at a smaller scale | **Zoom** | The memory hierarchy; page tables |
+| Things placed along one scale, such as memory latency | **Spectrum** | Latency from the L1 cache to a disk seek; privilege rings |
 | Practice questions | **Knowledge check** | Every pilot lesson |
 | Spatial structure or movement | **3D scene** | Follow a packet; layers around the data |
 | Anything a 3D scene can't express | **3D script** | — |
@@ -300,6 +301,14 @@ Pick the `tool` (`cidr`, `chmod` or `password-entropy`) and an optional starting
 #### Zoom
 
 2 to 5 `levels`, each a small diagram of 2 to 8 `items` (a short `label`, an optional `note` of a few words, an optional `detail` and a `tone`). Every level but the last names in `focus` the item the next level zooms into; the last level has no `focus`. From the second level on, `same_as_above` says what repeats from the outer level ("each level is a small, fast store in front of a bigger, slower one"): that line is the point of the block, so write it. Use it only when the structure really repeats; for a hierarchy that does not (a DNS tree), use a tree, and for one level of layers, a layer stack. Item ids are unique within a level, not across levels.
+
+#### Spectrum
+
+One axis with labelled `ends` (`low` and `high`, such as "Faster" and "Slower") and 2 to 12 `markers`. Pick the `scale`: `linear`, `log` for values that span orders of magnitude (ticks at powers of ten), or `ordinal` for things with an order but no numbers (privilege rings: markers are spaced evenly in the order you write them, with no `value`). On linear and log every marker needs a `value` (greater than 0 on log); markers may be written in any order. `bands` (up to 4) shade a range with a label, such as "Memory"; they lie inside the markers' range and never overlap.
+
+`unit`: write `ns` when the values are nanoseconds (axis labels read ns, µs, ms and s) or `B` when they are bytes (B, kB, MB, GB, TB). `B` is **decimal**: 1 kB is 1000 B, with a lowercase k. For binary sizes (KiB, MiB) use any other unit as free text and write the values in that unit; it is shown as written. An ordinal scale has no unit.
+
+Learners select two markers to see how many times bigger one value is (and, on a log scale, the orders of magnitude between them), so make the values honest. **Every figure is a claim: list `sources` on the section, say in the `note` when a value is approximate ("about 60 ns"), and never invent a figure to fill the scale.** Keep labels short; put the explanation in `detail`.
 
 #### Knowledge check
 
@@ -422,6 +431,7 @@ Every block type the platform accepts, generated from its registry. A payload mu
 | `calculator` | Calculator | no | A tool learners try themselves: subnet (CIDR), chmod permissions or password strength. |
 | `step-through` | Step-through | yes: cite sources | An annotated walkthrough with parts and values that change from step to step. |
 | `zoom` | Zoom | yes: cite sources | The same pattern at smaller and smaller scales (memory hierarchy, page tables, nested directories); learners zoom in level by level. |
+| `spectrum` | Spectrum | yes: cite sources | Things placed along one scale (linear, log across orders of magnitude, or ordinal), with bands; learners select two markers to compare them. |
 | `knowledge-check` | Knowledge check | no | One to three practice questions with explanations. Ungraded; never affects progress. |
 | `scene-3d` | 3D scene | no | An interactive 3D scene built from shapes, labels, links with moving packets, animations and guided steps. |
 | `script-3d` | 3D script | no | Three.js code for 3D content a scene cannot express, run in an isolated sandbox. |
@@ -2037,6 +2047,217 @@ Example section:
       }
     ]
   }
+}
+```
+
+### `spectrum`: Spectrum
+
+Things placed along one scale (linear, log across orders of magnitude, or ordinal), with bands; learners select two markers to compare them. **States facts:** yes: cite sources.
+
+Schema:
+
+```json
+{
+  "title": "spectrum",
+  "description": "Things placed along one scale: `linear`, `log` (values spanning orders of magnitude; ticks at powers of ten) or `ordinal` (no numbers: evenly spaced in array order). `unit` `ns` (values in nanoseconds, shown as ns, µs, ms, s) and `B` (values in bytes, shown as B, kB, MB, GB, TB, decimal) are scaled for reading; any other unit is shown as written (use a free-text unit for binary sizes: KiB, MiB). Bands shade ranges on numeric scales and must lie inside the markers' range without overlapping. Mirrors frontend/src/features/learning/blocks/schemas.ts.",
+  "type": "object",
+  "required": [
+    "scale",
+    "ends",
+    "markers"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "tone": {
+      "enum": [
+        "accent",
+        "attn",
+        "muted",
+        "plain"
+      ]
+    }
+  },
+  "properties": {
+    "scale": {
+      "enum": [
+        "linear",
+        "log",
+        "ordinal"
+      ]
+    },
+    "unit": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 12,
+      "description": "Not allowed on an ordinal scale."
+    },
+    "ends": {
+      "type": "object",
+      "required": [
+        "low",
+        "high"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "low": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "high": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        }
+      }
+    },
+    "bands": {
+      "type": "array",
+      "maxItems": 4,
+      "description": "Not allowed on an ordinal scale. Each lies inside the markers' range; bands never overlap.",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "number",
+            "minimum": -1000000000000.0,
+            "maximum": 1000000000000.0
+          },
+          "to": {
+            "type": "number",
+            "minimum": -1000000000000.0,
+            "maximum": 1000000000000.0
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "tone": {
+            "$ref": "#/$defs/tone"
+          }
+        }
+      }
+    },
+    "markers": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "value": {
+            "type": "number",
+            "minimum": -1000000000000.0,
+            "maximum": 1000000000000.0,
+            "description": "Required on linear and log (greater than 0 on log), not allowed on ordinal."
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "tone": {
+            "$ref": "#/$defs/tone"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example section:
+
+```json
+{
+  "key": "example-spectrum",
+  "type": "spectrum",
+  "heading": "Spectrum",
+  "payload": {
+    "scale": "log",
+    "unit": "ns",
+    "ends": {
+      "low": "Faster",
+      "high": "Slower"
+    },
+    "bands": [
+      {
+        "from": 0.5,
+        "to": 100,
+        "label": "Cache and main memory",
+        "tone": "accent"
+      }
+    ],
+    "markers": [
+      {
+        "id": "l1",
+        "label": "L1 cache",
+        "value": 0.5,
+        "note": "0.5 ns",
+        "detail": "Fetching from L1 cache memory takes 0.5 nanoseconds in Norvig's timings for a typical PC.",
+        "tone": "accent"
+      },
+      {
+        "id": "l2",
+        "label": "L2 cache",
+        "value": 7,
+        "note": "7 ns",
+        "detail": "Fetching from L2 cache memory takes 7 nanoseconds."
+      },
+      {
+        "id": "ram",
+        "label": "Main memory",
+        "value": 100,
+        "note": "100 ns",
+        "detail": "Fetching from main memory takes 100 nanoseconds, 200 times the L1 figure."
+      },
+      {
+        "id": "disk",
+        "label": "Disk seek",
+        "value": 8000000,
+        "note": "8 ms",
+        "detail": "Fetching from a new disk location (a seek) takes 8,000,000 nanoseconds.",
+        "tone": "muted"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "label": "Peter Norvig, \"Teach Yourself Programming in Ten Years\", the Answers section: approximate timing for various operations on a typical PC",
+      "url": "https://norvig.com/21-days.html",
+      "kind": "article",
+      "note": "The figures are Norvig's approximate timings for a typical PC (the page does not date them). A lesson using other figures must cite where it read them."
+    }
+  ]
 }
 ```
 

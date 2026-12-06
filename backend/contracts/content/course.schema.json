@@ -214,6 +214,7 @@
             "scene-3d",
             "script-3d",
             "sequence",
+            "spectrum",
             "step-through",
             "steps",
             "timeline",
@@ -625,6 +626,25 @@
             "properties": {
               "payload": {
                 "$ref": "../blocks/schemas/zoom.json"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "spectrum"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "../blocks/schemas/spectrum.json"
               }
             }
           }

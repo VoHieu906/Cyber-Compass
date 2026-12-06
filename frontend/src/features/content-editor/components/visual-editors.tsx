@@ -592,6 +592,260 @@ export function ZoomEditor({ type, at, payload, errors, replacePayload }: Editor
   );
 }
 
+type SpectrumMarker = { id: string; label: string; value?: number; note?: string; detail?: string; tone?: string };
+type SpectrumBand = { from?: number; to?: number; label: string; tone?: string };
+const SPECTRUM_SCALES = ["linear", "log", "ordinal"] as const;
+
+/** A number field that keeps what you type ("1e", "0.") while the payload holds the number, or nothing when it is not one. */
+function NumberRow({
+  label,
+  value,
+  error,
+  onChange,
+}: {
+  label: string;
+  value: number | undefined;
+  error?: string;
+  onChange: (value: number | undefined) => void;
+}) {
+  const [typed, setTyped] = useState(value === undefined ? "" : String(value));
+  // What you typed stays on screen while it still means the payload's value (a partial "1e" means none);
+  // when the payload changes from outside (another scale, a reset) the field follows it.
+  const parsed = typed.trim() === "" ? undefined : Number(typed);
+  const text = (Number.isFinite(parsed) ? parsed === value : value === undefined)
+    ? typed
+    : value === undefined
+      ? ""
+      : String(value);
+  return (
+    <InputRow
+      label={label}
+      measured
+      value={text}
+      error={error}
+      onChange={(v) => {
+        setTyped(v);
+        const n = v.trim() === "" ? undefined : Number(v);
+        onChange(n !== undefined && Number.isFinite(n) ? n : undefined);
+      }}
+    />
+  );
+}
+
+export function SpectrumEditor({ type, at, payload, errors, replacePayload }: EditorProps) {
+  const t = useTranslations("content.visual");
+  const { valid, issues } = useClientIssues(type, payload);
+  const scale = String(payload.scale ?? "linear");
+  const numeric = scale !== "ordinal";
+  const ends = (payload.ends ?? {}) as { low?: string; high?: string };
+  const markers = Array.isArray(payload.markers) ? (payload.markers as SpectrumMarker[]) : [];
+  const bands = Array.isArray(payload.bands) ? (payload.bands as SpectrumBand[]) : [];
+  const p = `${at}.payload`;
+  const put = (patch: Payload) => {
+    const next = { ...payload, ...patch };
+    for (const k of Object.keys(next)) if (next[k] === undefined) delete next[k];
+    replacePayload(next);
+  };
+  const setMarkers = (next: SpectrumMarker[]) => put({ markers: next });
+  const setBands = (next: SpectrumBand[]) => put({ bands: next.length ? next : undefined });
+  const patchMarker = (i: number, patch: Partial<SpectrumMarker>) =>
+    setMarkers(
+      markers.map((m, j) => {
+        if (j !== i) return m;
+        const next = { ...m, ...patch };
+        for (const key of ["note", "detail", "value"] as const) {
+          if (next[key] === undefined || next[key] === "") delete next[key];
+        }
+        if (next.tone === "plain") delete next.tone;
+        return next;
+      }),
+    );
+  const patchBand = (i: number, patch: Partial<SpectrumBand>) =>
+    setBands(
+      bands.map((b, j) => {
+        if (j !== i) return b;
+        const next = { ...b, ...patch };
+        if (next.tone === "plain") delete next.tone;
+        return next;
+      }),
+    );
+  const freeId = () => {
+    let n = markers.length + 1;
+    while (markers.some((m) => m.id === `marker-${n}`)) n++;
+    return `marker-${n}`;
+  };
+  function changeScale(next: string) {
+    if (next !== "ordinal") return put({ scale: next });
+    // An ordinal scale has no numbers: drop the unit, the bands and every value.
+    put({
+      scale: next,
+      unit: undefined,
+      bands: undefined,
+      markers: markers.map(({ value: _v, ...m }) => (void _v, m)),
+    });
+  }
+
+  return (
+    <Layout type={type} payload={payload} valid={valid}>
+      <div className="flex min-w-0 flex-col gap-4">
+        <SelectRow
+          label={t("spectrumScale")}
+          value={scale}
+          options={SPECTRUM_SCALES.map((v) => ({ value: v, label: t(`spectrumScales.${v}`) }))}
+          error={errorAt(errors, `${p}.scale`)}
+          onChange={changeScale}
+        />
+        {numeric ? (
+          <InputRow
+            label={t("spectrumUnit")}
+            optional
+            value={String(payload.unit ?? "")}
+            hint={t("spectrumUnitHint")}
+            error={errorAt(errors, `${p}.unit`)}
+            onChange={(v) => put({ unit: v === "" ? undefined : v })}
+          />
+        ) : null}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <InputRow
+            label={t("spectrumLow")}
+            value={ends.low ?? ""}
+            error={errorAt(errors, `${p}.ends.low`)}
+            onChange={(v) => put({ ends: { ...ends, low: v } })}
+          />
+          <InputRow
+            label={t("spectrumHigh")}
+            value={ends.high ?? ""}
+            error={errorAt(errors, `${p}.ends.high`)}
+            onChange={(v) => put({ ends: { ...ends, high: v } })}
+          />
+        </div>
+
+        {numeric ? (
+          <div className="flex min-w-0 flex-col gap-2">
+            <p className="text-sm font-medium text-ink">{t("spectrumBands")}</p>
+            {bands.map((b, i) => (
+              <fieldset
+                key={i}
+                aria-label={t("bandN", { n: i + 1 })}
+                className="flex min-w-0 flex-col gap-2 rounded-control border border-rule p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-ink">{t("bandN", { n: i + 1 })}</p>
+                  <RowControls
+                    index={i}
+                    count={bands.length}
+                    label={t("bandN", { n: i + 1 })}
+                    onMove={(to) => setBands(moveItem(bands, i, to))}
+                    onRemove={() => setBands(bands.filter((_, j) => j !== i))}
+                  />
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <NumberRow
+                    label={t("bandFrom")}
+                    value={b.from}
+                    error={errorAt(errors, `${p}.bands.${i}.from`)}
+                    onChange={(v) => patchBand(i, { from: v })}
+                  />
+                  <NumberRow
+                    label={t("bandTo")}
+                    value={b.to}
+                    error={errorAt(errors, `${p}.bands.${i}.to`)}
+                    onChange={(v) => patchBand(i, { to: v })}
+                  />
+                </div>
+                <InputRow
+                  label={t("bandLabel")}
+                  value={b.label ?? ""}
+                  error={errorAt(errors, `${p}.bands.${i}.label`)}
+                  onChange={(v) => patchBand(i, { label: v })}
+                />
+                <SelectRow
+                  label={t("itemTone")}
+                  value={b.tone ?? "plain"}
+                  options={ZOOM_TONES.map((tone) => ({ value: tone, label: t(`zoomTones.${tone}`) }))}
+                  onChange={(v) => patchBand(i, { tone: v })}
+                />
+                <ListError errors={errors} path={`${p}.bands.${i}`} />
+              </fieldset>
+            ))}
+            <ListError errors={errors} path={`${p}.bands`} />
+            {bands.length < 4 ? (
+              <AddButton label={t("addBand")} onClick={() => setBands([...bands, { label: "" }])} />
+            ) : null}
+          </div>
+        ) : null}
+
+        <div className="flex min-w-0 flex-col gap-2">
+          <p className="text-sm font-medium text-ink">{t("spectrumMarkers")}</p>
+          {markers.map((m, i) => {
+            const mp = `${p}.markers.${i}`;
+            return (
+              <fieldset
+                key={i}
+                aria-label={t("markerN", { n: i + 1 })}
+                className="flex min-w-0 flex-col gap-2 rounded-control border border-rule p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-ink">{t("markerN", { n: i + 1 })}</p>
+                  <RowControls
+                    index={i}
+                    count={markers.length}
+                    label={t("markerN", { n: i + 1 })}
+                    onMove={(to) => setMarkers(moveItem(markers, i, to))}
+                    onRemove={markers.length > 2 ? () => setMarkers(markers.filter((_, j) => j !== i)) : undefined}
+                  />
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <InputRow
+                    label={t("itemLabel")}
+                    value={m.label ?? ""}
+                    error={errorAt(errors, `${mp}.label`)}
+                    onChange={(v) => patchMarker(i, { label: v })}
+                  />
+                  {numeric ? (
+                    <NumberRow
+                      label={t("markerValue")}
+                      value={m.value}
+                      error={errorAt(errors, `${mp}.value`)}
+                      onChange={(v) => patchMarker(i, { value: v })}
+                    />
+                  ) : null}
+                </div>
+                <InputRow
+                  label={t("itemNote")}
+                  optional
+                  value={m.note ?? ""}
+                  error={errorAt(errors, `${mp}.note`)}
+                  onChange={(v) => patchMarker(i, { note: v })}
+                />
+                <TextArea
+                  label={t("itemDetail")}
+                  value={m.detail ?? ""}
+                  rows={2}
+                  error={errorAt(errors, `${mp}.detail`)}
+                  onChange={(v) => patchMarker(i, { detail: v })}
+                />
+                <SelectRow
+                  label={t("itemTone")}
+                  value={m.tone ?? "plain"}
+                  options={ZOOM_TONES.map((tone) => ({ value: tone, label: t(`zoomTones.${tone}`) }))}
+                  onChange={(v) => patchMarker(i, { tone: v })}
+                />
+                <ListError errors={errors} path={`${mp}.id`} />
+              </fieldset>
+            );
+          })}
+          <ListError errors={errors} path={`${p}.markers`} />
+          {markers.length < 12 ? (
+            <AddButton label={t("addMarker")} onClick={() => setMarkers([...markers, { id: freeId(), label: "" }])} />
+          ) : null}
+        </div>
+      </div>
+      <ClientIssues issues={issues} />
+    </Layout>
+  );
+}
+
 export function CalculatorEditor({ type, at, payload, errors, replacePayload }: EditorProps) {
   const t = useTranslations("content.visual");
   const { valid } = useClientIssues(type, payload);
@@ -779,6 +1033,7 @@ export const FORM_VISUAL_EDITORS = {
   comparison: ComparisonEditor,
   timeline: TimelineEditor,
   zoom: ZoomEditor,
+  spectrum: SpectrumEditor,
   calculator: CalculatorEditor,
   "knowledge-check": KnowledgeCheckEditor,
 } as const;

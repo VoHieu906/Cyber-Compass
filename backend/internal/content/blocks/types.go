@@ -31,6 +31,7 @@ func allTypes() []*Type {
 		{Key: "calculator", Normalize: normalizeCalculator, Check: checkCalculator},
 		{Key: "step-through"},
 		{Key: "zoom", Check: checkZoom},
+		{Key: "spectrum", Check: checkSpectrum},
 		{Key: "knowledge-check", Check: checkKnowledgeCheck},
 		{Key: "scene-3d", Normalize: normalizeScene, Check: checkScene},
 		{Key: "script-3d", Normalize: normalizeScript},
@@ -206,6 +207,85 @@ func checkZoom(_ *Registry, p map[string]any) []httpx.Issue {
 		}
 		if _, ok := level["same_as_above"]; ok && li == 0 {
 			out = append(out, issue(path+".same_as_above", "same_as_above_first", "The first level has no outer level to repeat: remove same_as_above."))
+		}
+	}
+	return out
+}
+
+// checkSpectrum: a marker's value is required on linear and log (greater than 0 on log) and refused on
+// ordinal; bands exist only on numeric scales, run from a lower to a higher value, lie inside the
+// markers' range and never overlap (touching at an edge is fine).
+func checkSpectrum(_ *Registry, p map[string]any) []httpx.Issue {
+	var out []httpx.Issue
+	scale := str(p["scale"])
+	markers := list(p, "markers")
+	collectIDs(markers, "markers", &out)
+	if _, ok := p["unit"]; ok && scale == "ordinal" {
+		out = append(out, issue("unit", "unit_on_ordinal", "An ordinal scale has no numbers, so no unit: remove it."))
+	}
+
+	low, high, any := 0.0, 0.0, false
+	for i, m := range markers {
+		v, has := obj(m)["value"]
+		path := fmt.Sprintf("markers.%d.value", i)
+		switch {
+		case scale == "ordinal" && has:
+			out = append(out, issue(path, "value_forbidden", "An ordinal scale spaces markers in array order: remove the value."))
+		case scale != "ordinal" && !has:
+			out = append(out, issue(path, "value_required", "Give this marker a value on a linear or log scale."))
+		case scale == "log" && num(v) <= 0:
+			out = append(out, issue(path, "value_not_positive", "A log scale needs values greater than 0."))
+		case has:
+			f := num(v)
+			if !any || f < low {
+				low = f
+			}
+			if !any || f > high {
+				high = f
+			}
+			any = true
+		}
+	}
+
+	bands := list(p, "bands")
+	if scale == "ordinal" {
+		if len(bands) > 0 {
+			out = append(out, issue("bands", "bands_on_ordinal", "Bands need numbers: remove them or use a linear or log scale."))
+		}
+		return out
+	}
+	type span struct {
+		from, to float64
+		index    int
+	}
+	var spans []span
+	for i, b := range bands {
+		band := obj(b)
+		from, to := num(band["from"]), num(band["to"])
+		path := fmt.Sprintf("bands.%d", i)
+		switch {
+		case scale == "log" && from <= 0:
+			out = append(out, issue(path+".from", "value_not_positive", "A log scale needs values greater than 0."))
+		case from >= to:
+			out = append(out, issue(path, "band_order", "A band runs from a lower to a higher value."))
+		case any && (from < low || to > high):
+			out = append(out, issue(path, "band_outside", fmt.Sprintf("A band lies inside the markers' range (%g to %g).", low, high)))
+		default:
+			spans = append(spans, span{from, to, i})
+		}
+	}
+	slices.SortFunc(spans, func(a, b span) int {
+		switch {
+		case a.from < b.from:
+			return -1
+		case a.from > b.from:
+			return 1
+		}
+		return 0
+	})
+	for k := 1; k < len(spans); k++ {
+		if spans[k].from < spans[k-1].to {
+			out = append(out, issue(fmt.Sprintf("bands.%d", spans[k].index), "band_overlap", "Bands never overlap."))
 		}
 	}
 	return out

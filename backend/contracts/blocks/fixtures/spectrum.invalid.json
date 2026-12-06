@@ -1,0 +1,561 @@
+[
+  {
+    "scale": "exponential",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "A",
+        "value": 1
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "value": 2
+      }
+    ]
+  },
+  {
+    "scale": "linear",
+    "markers": [
+      {
+        "id": "a",
+        "label": "A",
+        "value": 1
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "value": 2
+      }
+    ]
+  },
+  {
+    "scale": "linear",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "A",
+        "value": 1
+      }
+    ]
+  },
+  {
+    "scale": "linear",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "m0",
+        "label": "M0",
+        "value": 0
+      },
+      {
+        "id": "m1",
+        "label": "M1",
+        "value": 1
+      },
+      {
+        "id": "m2",
+        "label": "M2",
+        "value": 2
+      },
+      {
+        "id": "m3",
+        "label": "M3",
+        "value": 3
+      },
+      {
+        "id": "m4",
+        "label": "M4",
+        "value": 4
+      },
+      {
+        "id": "m5",
+        "label": "M5",
+        "value": 5
+      },
+      {
+        "id": "m6",
+        "label": "M6",
+        "value": 6
+      },
+      {
+        "id": "m7",
+        "label": "M7",
+        "value": 7
+      },
+      {
+        "id": "m8",
+        "label": "M8",
+        "value": 8
+      },
+      {
+        "id": "m9",
+        "label": "M9",
+        "value": 9
+      },
+      {
+        "id": "m10",
+        "label": "M10",
+        "value": 10
+      },
+      {
+        "id": "m11",
+        "label": "M11",
+        "value": 11
+      },
+      {
+        "id": "m12",
+        "label": "M12",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "scale": "linear",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "A"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "value": 2
+      }
+    ]
+  },
+  {
+    "scale": "log",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "A",
+        "value": 0
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "value": 2
+      }
+    ]
+  },
+  {
+    "scale": "log",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "A",
+        "value": -5
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "value": 2
+      }
+    ]
+  },
+  {
+    "scale": "ordinal",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "A",
+        "value": 1
+      },
+      {
+        "id": "b",
+        "label": "B"
+      }
+    ]
+  },
+  {
+    "scale": "linear",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "A",
+        "value": 1
+      },
+      {
+        "id": "a",
+        "label": "B",
+        "value": 2
+      }
+    ]
+  },
+  {
+    "scale": "ordinal",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "A"
+      },
+      {
+        "id": "b",
+        "label": "B"
+      }
+    ],
+    "bands": [
+      {
+        "from": 1,
+        "to": 2,
+        "label": "x"
+      }
+    ]
+  },
+  {
+    "scale": "linear",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "A",
+        "value": 1
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "value": 2
+      }
+    ],
+    "bands": [
+      {
+        "from": 2,
+        "to": 1,
+        "label": "x"
+      }
+    ]
+  },
+  {
+    "scale": "linear",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "A",
+        "value": 1
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "value": 2
+      }
+    ],
+    "bands": [
+      {
+        "from": 1,
+        "to": 1,
+        "label": "x"
+      }
+    ]
+  },
+  {
+    "scale": "linear",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "A",
+        "value": 1
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "value": 2
+      }
+    ],
+    "bands": [
+      {
+        "from": 0,
+        "to": 2,
+        "label": "x"
+      }
+    ]
+  },
+  {
+    "scale": "linear",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "A",
+        "value": 1
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "value": 2
+      }
+    ],
+    "bands": [
+      {
+        "from": 1,
+        "to": 3,
+        "label": "x"
+      }
+    ]
+  },
+  {
+    "scale": "linear",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "A",
+        "value": 1
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "value": 2
+      }
+    ],
+    "bands": [
+      {
+        "from": 1,
+        "to": 1.6,
+        "label": "x"
+      },
+      {
+        "from": 1.5,
+        "to": 2,
+        "label": "y"
+      }
+    ]
+  },
+  {
+    "scale": "log",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "A",
+        "value": 1
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "value": 2
+      }
+    ],
+    "bands": [
+      {
+        "from": -1,
+        "to": 2,
+        "label": "x"
+      }
+    ]
+  },
+  {
+    "scale": "ordinal",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "A"
+      },
+      {
+        "id": "b",
+        "label": "B"
+      }
+    ],
+    "unit": "ns"
+  },
+  {
+    "scale": "linear",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "A",
+        "value": 1
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "value": 2
+      }
+    ],
+    "unit": "xxxxxxxxxxxxx"
+  },
+  {
+    "scale": "linear",
+    "ends": {
+      "low": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "A",
+        "value": 1
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "value": 2
+      }
+    ]
+  },
+  {
+    "scale": "linear",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "A",
+        "value": 1
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "value": 2
+      }
+    ],
+    "bands": [
+      {
+        "from": 1,
+        "to": 2
+      }
+    ]
+  },
+  {
+    "scale": "linear",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "A",
+        "value": 1
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "value": 2
+      }
+    ],
+    "extra": 1
+  },
+  {
+    "scale": "linear",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "A b",
+        "label": "A",
+        "value": 1
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "value": 2
+      }
+    ]
+  },
+  {
+    "scale": "linear",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "value": 1
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "value": 2
+      }
+    ]
+  },
+  {
+    "scale": "linear",
+    "ends": {
+      "low": "a",
+      "high": "b"
+    },
+    "markers": [
+      {
+        "id": "a",
+        "label": "A",
+        "value": "1"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "value": 2
+      }
+    ]
+  }
+]

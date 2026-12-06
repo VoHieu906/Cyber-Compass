@@ -13,10 +13,13 @@ type Info struct {
 	Label       string
 	Description string
 	// Editor is form (generated fields), json (a validated JSON editor), scene or script (the 3D editors).
-	Editor      string
-	Schema      json.RawMessage
-	Example     json.RawMessage // the first valid fixture of the type
-	DiagramKeys []string        // diagram only: the keys offered for new blocks
+	Editor  string
+	Schema  json.RawMessage
+	Example json.RawMessage // the first valid fixture of the type
+	// ExampleSources are the sources of the example section, when the type has a sourced example
+	// (fixtures/<type>.example-sources.json): chatbots copy examples, so a figure never goes without one.
+	ExampleSources json.RawMessage
+	DiagramKeys    []string // diagram only: the keys offered for new blocks
 }
 
 type meta struct{ label, description, editor string }
@@ -39,6 +42,7 @@ var metas = map[string]meta{
 	"calculator":      {"Calculator", "A tool learners try themselves: subnet (CIDR), chmod permissions or password strength.", "form"},
 	"step-through":    {"Step-through", "An annotated walkthrough with parts and values that change from step to step.", "json"},
 	"zoom":            {"Zoom", "The same pattern at smaller and smaller scales (memory hierarchy, page tables, nested directories); learners zoom in level by level.", "form"},
+	"spectrum":        {"Spectrum", "Things placed along one scale (linear, log across orders of magnitude, or ordinal), with bands; learners select two markers to compare them.", "form"},
 	"knowledge-check": {"Knowledge check", "One to three practice questions with explanations. Ungraded; never affects progress.", "form"},
 	"scene-3d":        {"3D scene", "An interactive 3D scene built from shapes, labels, links with moving packets, animations and guided steps.", "scene"},
 	"script-3d":       {"3D script", "Three.js code for 3D content a scene cannot express, run in an isolated sandbox.", "script"},
@@ -63,6 +67,9 @@ func (r *Registry) Infos() ([]Info, error) {
 			examples = []json.RawMessage{json.RawMessage(`{}`)}
 		}
 		info := Info{Key: key, Label: m.label, Description: m.description, Editor: m.editor, Schema: schema, Example: examples[0]}
+		if sources, err := contracts.FS.ReadFile("blocks/fixtures/" + key + ".example-sources.json"); err == nil {
+			info.ExampleSources = sources
+		}
 		if key == "diagram" {
 			info.DiagramKeys = slices.DeleteFunc(DiagramKeys(), func(k string) bool { return k == "osi-model" || k == "tcp-handshake" })
 		}

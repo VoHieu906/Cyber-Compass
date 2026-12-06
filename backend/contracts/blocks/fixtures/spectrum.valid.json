@@ -1,0 +1,179 @@
+[
+  {
+    "scale": "log",
+    "unit": "ns",
+    "ends": {
+      "low": "Faster",
+      "high": "Slower"
+    },
+    "bands": [
+      {
+        "from": 0.5,
+        "to": 100,
+        "label": "Cache and main memory",
+        "tone": "accent"
+      }
+    ],
+    "markers": [
+      {
+        "id": "l1",
+        "label": "L1 cache",
+        "value": 0.5,
+        "note": "0.5 ns",
+        "detail": "Fetching from L1 cache memory takes 0.5 nanoseconds in Norvig's timings for a typical PC.",
+        "tone": "accent"
+      },
+      {
+        "id": "l2",
+        "label": "L2 cache",
+        "value": 7,
+        "note": "7 ns",
+        "detail": "Fetching from L2 cache memory takes 7 nanoseconds."
+      },
+      {
+        "id": "ram",
+        "label": "Main memory",
+        "value": 100,
+        "note": "100 ns",
+        "detail": "Fetching from main memory takes 100 nanoseconds, 200 times the L1 figure."
+      },
+      {
+        "id": "disk",
+        "label": "Disk seek",
+        "value": 8000000,
+        "note": "8 ms",
+        "detail": "Fetching from a new disk location (a seek) takes 8,000,000 nanoseconds.",
+        "tone": "muted"
+      }
+    ]
+  },
+  {
+    "scale": "linear",
+    "unit": "B",
+    "ends": {
+      "low": "Smaller",
+      "high": "Larger"
+    },
+    "markers": [
+      {
+        "id": "header",
+        "label": "IPv4 header, minimum",
+        "value": 20
+      },
+      {
+        "id": "tcp",
+        "label": "TCP header, minimum",
+        "value": 20,
+        "tone": "accent"
+      },
+      {
+        "id": "mtu",
+        "label": "Ethernet payload, usual limit",
+        "value": 1500,
+        "note": "the usual MTU"
+      },
+      {
+        "id": "jumbo",
+        "label": "Jumbo frame, common size",
+        "value": 9000
+      }
+    ]
+  },
+  {
+    "scale": "ordinal",
+    "ends": {
+      "low": "Most privileged",
+      "high": "Least privileged"
+    },
+    "markers": [
+      {
+        "id": "ring0",
+        "label": "Ring 0",
+        "note": "kernel"
+      },
+      {
+        "id": "ring1",
+        "label": "Ring 1"
+      },
+      {
+        "id": "ring2",
+        "label": "Ring 2"
+      },
+      {
+        "id": "ring3",
+        "label": "Ring 3",
+        "note": "user programs",
+        "tone": "accent"
+      }
+    ]
+  },
+  {
+    "scale": "log",
+    "ends": {
+      "low": "Few",
+      "high": "Many"
+    },
+    "markers": [
+      {
+        "id": "m0",
+        "label": "Marker 0",
+        "value": 1
+      },
+      {
+        "id": "m1",
+        "label": "Marker 1",
+        "value": 1.2
+      },
+      {
+        "id": "m2",
+        "label": "Marker 2",
+        "value": 1.5
+      },
+      {
+        "id": "m3",
+        "label": "Marker 3",
+        "value": 2
+      },
+      {
+        "id": "m4",
+        "label": "Marker 4",
+        "value": 3
+      },
+      {
+        "id": "m5",
+        "label": "Marker 5",
+        "value": 5
+      },
+      {
+        "id": "m6",
+        "label": "Marker 6",
+        "value": 8
+      },
+      {
+        "id": "m7",
+        "label": "Marker 7",
+        "value": 13
+      },
+      {
+        "id": "m8",
+        "label": "Marker 8",
+        "value": 21
+      },
+      {
+        "id": "m9",
+        "label": "Marker 9",
+        "value": 34
+      },
+      {
+        "id": "m10",
+        "label": "Marker 10",
+        "value": 55
+      },
+      {
+        "id": "m11",
+        "label": "Marker 11",
+        "value": 89
+      }
+    ]
+  }
+]

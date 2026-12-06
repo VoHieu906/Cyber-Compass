@@ -47,6 +47,7 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 | F7 Lab management and new lab types (2026-11-29) | Lab admin, evidence-review and incident-response engines, lab packages (D73 to D81) |
 | F8 Backend in Go (2026-11-29 to 2026-12-04) | The whole API rewritten as one Go binary: Phases 0 to 12, rules written into ARCHITECTURE §6 and §7, release and preflight commands, ECS templates, production-compose parity (D82 to D89) |
 | F10 Zoom block (2026-12-06) | A lesson and post block for knowledge that repeats at smaller scales: schema, Go and zod checks, renderer with shared-layout zoom, editor, AI guide (D91) |
+| F11 Spectrum and tension blocks (2026-12-06) | Two lesson and post blocks built like `zoom`: `spectrum` (markers on a scale, Part A, D92) and `tension` (Part B, D93) |
 
 ## Deferred until first deployment
 
@@ -83,6 +84,20 @@ Delivered in one Part on `feat/zoom-block`. Decision D91. Impact check (§5): no
 - Tests: Go (`zoom_test.go` for each issue code, `contentschemas_test.go`, a zoom block suggests no shape, the guide-is-current tests), Vitest (renderer: zoom in and out, breadcrumb, chips, arrows, keyboard, detail, text version, print, reduced motion; editor; the contract fixtures), Playwright `zoom-block.spec.ts` at 1280 and 360 px against a published e2e post (keyboard zoom, first-frame growth, no sideways scroll, print).
 - Found and fixed: the frame-budget tests in `course-map`, `lib/graph` and `shapes` failed under load (they asserted on a mean); they now assert on the fastest run (`test/fastest.ts`, merged separately); Next's hot reload left the old API binary running (`address already in use`), so a restart is needed after contract changes in the dev stack; on-demand blocks swap their placeholder once after load, so the spec retries until the node is stable.
 - Left for later: no lesson uses the block yet (a content task; the memory hierarchy is the example in the guide); a course-level view of nested structure would be a new decision.
+
+## Feature report: F11 The spectrum and tension blocks (2026-12-06)
+
+Branch `feat/spectrum-tension`, two Parts, committed per Part, merged only on the owner's approval of the final result.
+
+### Part A: `spectrum` (D92)
+
+Impact check (§5): no Duplicate (`bar-chart` compares categories, not positions on one scale; `timeline` is dates); no Conflict (D32 and D23 hold: own SVG and HTML, text never scaled); no Shift. Owner choices: units `ns` and `B` with decimal prefixes and the SI symbols (kB, never KB), the guide says `B` is decimal and binary sizes take a free-text unit; honest compare line per scale type; examples must carry sources.
+
+- Backend: `schemas/spectrum.json`, fixtures (`valid`, `invalid`, `example-sources`), `blocks.checkSpectrum`, `metas` with `ExampleSources`, the two content-schema enums, reading time, the guide (a `sources` frame for examples, `TestSourcedExamplesAreComplete`), regenerated `AI_AUTHORING_GUIDE.md`.
+- Frontend: `spectrumSchema`, `spectrum-scale.ts` (scale, ticks, label placement, unit formatting), `spectrum.tsx` (on demand), `SpectrumEditor` with a number field that keeps what is being typed, en and vi.
+- Tests: Go (every issue code, the schema lists, guide current), Vitest (scale module, renderer, editor, the shared fixtures), Playwright `spectrum-block.spec.ts` at 1280 and 360 px in both themes (axis switch, compare line, arrow keys, twelve crowded markers never overlap, no sideways scroll, print).
+- Sources: the example's numbers (L1 0.5 ns, L2 7 ns, main memory 100 ns, disk seek 8 ms) are copied exactly from Norvig's "Teach Yourself Programming in Ten Years", Answers section (a page that was opened and read). An earlier draft cited Patterson and Hennessy for a table that could not be opened; the owner asked for that to be replaced (amended in this commit).
+
 
 ## Follow-ups (not scheduled in a phase)
 

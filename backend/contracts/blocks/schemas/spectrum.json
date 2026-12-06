@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "spectrum",
+  "x-factual": true,
+  "description": "Things placed along one scale: `linear`, `log` (values spanning orders of magnitude; ticks at powers of ten) or `ordinal` (no numbers: evenly spaced in array order). `unit` `ns` (values in nanoseconds, shown as ns, µs, ms, s) and `B` (values in bytes, shown as B, kB, MB, GB, TB, decimal) are scaled for reading; any other unit is shown as written (use a free-text unit for binary sizes: KiB, MiB). Bands shade ranges on numeric scales and must lie inside the markers' range without overlapping. Mirrors frontend/src/features/learning/blocks/schemas.ts.",
+  "type": "object",
+  "required": [
+    "scale",
+    "ends",
+    "markers"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "tone": {
+      "enum": [
+        "accent",
+        "attn",
+        "muted",
+        "plain"
+      ]
+    }
+  },
+  "properties": {
+    "scale": {
+      "enum": [
+        "linear",
+        "log",
+        "ordinal"
+      ]
+    },
+    "unit": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 12,
+      "description": "Not allowed on an ordinal scale."
+    },
+    "ends": {
+      "type": "object",
+      "required": [
+        "low",
+        "high"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "low": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "high": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        }
+      }
+    },
+    "bands": {
+      "type": "array",
+      "maxItems": 4,
+      "description": "Not allowed on an ordinal scale. Each lies inside the markers' range; bands never overlap.",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "number",
+            "minimum": -1000000000000.0,
+            "maximum": 1000000000000.0
+          },
+          "to": {
+            "type": "number",
+            "minimum": -1000000000000.0,
+            "maximum": 1000000000000.0
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "tone": {
+            "$ref": "#/$defs/tone"
+          }
+        }
+      }
+    },
+    "markers": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "value": {
+            "type": "number",
+            "minimum": -1000000000000.0,
+            "maximum": 1000000000000.0,
+            "description": "Required on linear and log (greater than 0 on log), not allowed on ordinal."
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "tone": {
+            "$ref": "#/$defs/tone"
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "scale": "log",
+      "unit": "ns",
+      "ends": {
+        "low": "Faster",
+        "high": "Slower"
+      },
+      "bands": [
+        {
+          "from": 0.5,
+          "to": 100,
+          "label": "Cache and main memory",
+          "tone": "accent"
+        }
+      ],
+      "markers": [
+        {
+          "id": "l1",
+          "label": "L1 cache",
+          "value": 0.5,
+          "note": "0.5 ns",
+          "detail": "Fetching from L1 cache memory takes 0.5 nanoseconds in Norvig's timings for a typical PC.",
+          "tone": "accent"
+        },
+        {
+          "id": "l2",
+          "label": "L2 cache",
+          "value": 7,
+          "note": "7 ns",
+          "detail": "Fetching from L2 cache memory takes 7 nanoseconds."
+        },
+        {
+          "id": "ram",
+          "label": "Main memory",
+          "value": 100,
+          "note": "100 ns",
+          "detail": "Fetching from main memory takes 100 nanoseconds, 200 times the L1 figure."
+        },
+        {
+          "id": "disk",
+          "label": "Disk seek",
+          "value": 8000000,
+          "note": "8 ms",
+          "detail": "Fetching from a new disk location (a seek) takes 8,000,000 nanoseconds.",
+          "tone": "muted"
+        }
+      ]
+    }
+  ]
+}
