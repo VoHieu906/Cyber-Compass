@@ -144,7 +144,7 @@ export const flowSchema = z
   .strictObject({
     direction: z.enum(["down", "right"]).optional(),
     layout: z.enum(["graph", "loop"]).optional(),
-    loop: z.array(id).min(3).max(12).optional(),
+    loop: z.array(id).min(3).max(10).optional(),
     loop_kind: z.enum(["reinforcing", "balancing"]).optional(),
     loop_label: text(40).optional(),
     nodes: z

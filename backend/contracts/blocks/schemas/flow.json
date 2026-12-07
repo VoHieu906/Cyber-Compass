@@ -12,7 +12,7 @@
   "properties": {
     "direction": { "enum": ["down", "right"] },
     "layout": { "enum": ["graph", "loop"] },
-    "loop": { "type": "array", "minItems": 3, "maxItems": 12, "items": { "$ref": "#/$defs/id" } },
+    "loop": { "type": "array", "minItems": 3, "maxItems": 10, "items": { "$ref": "#/$defs/id" } },
     "loop_kind": { "enum": ["reinforcing", "balancing"] },
     "loop_label": { "type": "string", "minLength": 1, "maxLength": 40 },
     "nodes": {
