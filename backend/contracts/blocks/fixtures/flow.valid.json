@@ -62,5 +62,103 @@
         "label": "Loop back"
       }
     ]
+  },
+  {
+    "layout": "loop",
+    "loop_kind": "balancing",
+    "loop_label": "Balancing",
+    "loop": [
+      "load",
+      "queue",
+      "delay",
+      "action"
+    ],
+    "nodes": [
+      {
+        "id": "load",
+        "label": "Load"
+      },
+      {
+        "id": "queue",
+        "label": "Queue"
+      },
+      {
+        "id": "delay",
+        "label": "Wait"
+      },
+      {
+        "id": "action",
+        "label": "Shed load",
+        "kind": "lever"
+      },
+      {
+        "id": "surge",
+        "label": "Traffic surge",
+        "kind": "start"
+      }
+    ],
+    "edges": [
+      {
+        "from": "load",
+        "to": "queue",
+        "effect": "same"
+      },
+      {
+        "from": "queue",
+        "to": "delay",
+        "effect": "same",
+        "delay": true
+      },
+      {
+        "from": "delay",
+        "to": "action",
+        "effect": "same"
+      },
+      {
+        "from": "action",
+        "to": "load",
+        "effect": "opposite"
+      },
+      {
+        "from": "surge",
+        "to": "load"
+      }
+    ]
+  },
+  {
+    "layout": "loop",
+    "loop": [
+      "a",
+      "b",
+      "c"
+    ],
+    "nodes": [
+      {
+        "id": "a",
+        "label": "A"
+      },
+      {
+        "id": "b",
+        "label": "B"
+      },
+      {
+        "id": "c",
+        "label": "C"
+      }
+    ],
+    "edges": [
+      {
+        "from": "a",
+        "to": "b"
+      },
+      {
+        "from": "b",
+        "to": "c"
+      },
+      {
+        "from": "c",
+        "to": "a"
+      }
+    ]
   }
 ]

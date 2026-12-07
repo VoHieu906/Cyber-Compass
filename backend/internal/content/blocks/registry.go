@@ -27,6 +27,8 @@ type Type struct {
 	Normalize func(p map[string]any) map[string]any
 	// Check runs after the schema accepted the payload, for rules a schema cannot express.
 	Check func(r *Registry, p map[string]any) []httpx.Issue
+	// Hint suggests an improvement to a payload that is valid; a hint never refuses anything.
+	Hint func(p map[string]any) []httpx.Issue
 }
 
 // Registry knows every block type.
@@ -56,6 +58,14 @@ func (r *Registry) Schemas() *jsonschema.Set { return r.schemas }
 
 // Has reports a known block type.
 func (r *Registry) Has(key string) bool { _, ok := r.types[key]; return ok }
+
+// Hints lists the non-blocking suggestions for a valid payload of a block type (none for an unknown type).
+func (r *Registry) Hints(key string, p map[string]any) []httpx.Issue {
+	if t, ok := r.types[key]; ok && t.Hint != nil {
+		return t.Hint(p)
+	}
+	return nil
+}
 
 // Keys lists the block types in registry order.
 func (r *Registry) Keys() []string { return slices.Clone(r.order) }

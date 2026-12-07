@@ -489,3 +489,31 @@ func TestAFailedSectionAddsNoCascadingErrors(t *testing.T) {
 		t.Errorf("one cause, one issue; got %d: %v", n, rep["issues"])
 	}
 }
+
+// A loop whose edges all have effects but no loop_kind imports; the suggestion is a warning, never a refusal (D94).
+func TestALoopWithoutItsKindImportsWithAHint(t *testing.T) {
+	w := authoringWorld(t)
+	admin, _ := adminOf(t, w)
+	chapter, _, _ := firstChapter(t, w)
+	slug := newSlug()
+	id := publishNew(t, admin, chapter, slug)
+	n := func(i string) obj { return obj{"id": i, "label": i} }
+	e := func(a, b, effect string) obj { return obj{"from": a, "to": b, "effect": effect} }
+	section := obj{"type": "flow", "heading": "A loop", "payload": obj{
+		"layout": "loop", "loop": []any{"a", "b", "c"}, "nodes": []any{n("a"), n("b"), n("c")},
+		"edges": []any{e("a", "b", "same"), e("b", "c", "same"), e("c", "a", "opposite")},
+	}, "sources": []any{obj{"label": "A source", "url": "https://example.com/", "kind": "other"}}}
+	rep := check(t, admin, pkgJSON(t, sectionsPackage(slug, lessonFingerprint(t, admin, id), obj{"op": "append", "section": section})))
+	if rep["valid"] != true {
+		t.Fatalf("a missing loop_kind does not refuse the package: %v", rep)
+	}
+	for _, x := range list(rep["warnings"]) {
+		if str(x.(obj)["code"]) == "loop_kind_missing" {
+			if !strings.Contains(str(x.(obj)["message"]), "loop_kind: balancing") {
+				t.Errorf("the hint names the derived value: %v", x)
+			}
+			return
+		}
+	}
+	t.Errorf("no loop_kind_missing warning: %v", rep["warnings"])
+}

@@ -232,6 +232,7 @@ Learning content is written in English. The interface around it is translated (E
 | Ordered layers, each with details | **Layer stack** | The seven OSI layers; TCP/IP's four |
 | Messages between parties over time | **Sequence** | TCP handshake, DNS resolution, DHCP |
 | A process or decision | **Flow** | Choosing a risk response |
+| A feedback loop: each step moves the next, and the last feeds the first | **Flow** with `layout: "loop"` | TCP slowing down when the network congests |
 | A hierarchy | **Tree** | The DNS tree, how ATT&CK is organised |
 | Devices and links in a network, with zones | **Network topology** | Segmentation in practice |
 | Two to four things side by side | **Comparison** | TCP and UDP; vulnerability, threat, risk |
@@ -272,6 +273,7 @@ Layers top to bottom in display order (OSI: 7 first). Give each a `tag` (the num
 #### Flow and tree
 
 - **Flow:** `nodes` with `kind` start, step, decision or end, and `edges` with optional short labels ("Yes", "No"). Loops are allowed: an edge can go back. Layout is automatic; set `direction` to `right` for short wide flows.
+- **Feedback loop (a flow with `layout: "loop"`):** list the ring's node ids in order in `loop` (3 to 12); every step needs an edge, including the one from the last node back to the first. An edge may say `effect: "same"` or `"opposite"` (the next step moves the same way, or the other way) and `delay: true`. If every edge of the ring has an effect, an odd number of `opposite` edges makes the loop balancing and an even number reinforcing; write that as `loop_kind` (`balancing` or `reinforcing`), which the platform checks against the effects and suggests when you leave it out. Never write `loop_kind` without effects that show it. `loop_label` (up to 40 characters) names the loop. A node outside the ring (an outside input, a `lever` you can change) needs an edge to or from a ring node and is drawn beside the ring. An edge between two ring nodes that is not the next step (a shortcut) is refused with `loop_chord`: model it as a node outside the ring, or as a second flow. On a narrow screen the ring becomes a list that returns to its first step.
 - **Tree:** each node names its `parent`; exactly one node has none. `note` is a small second line (an ID, a type). Children appear in the order you list them.
 - Any node with a `detail` can be selected by the learner. Use details for the "why", and keep labels to a few words.
 - Both get an automatic text version for screen readers.
@@ -1029,7 +1031,7 @@ Schema:
 ```json
 {
   "title": "flow",
-  "description": "A process or decision flow, laid out automatically. Node and edge references are checked in FlowBlock.",
+  "description": "A process or decision flow, laid out automatically; layout \"loop\" draws a feedback loop as a ring. Node and edge references are checked in FlowBlock.",
   "type": "object",
   "required": [
     "nodes",
@@ -1048,6 +1050,31 @@ Schema:
         "down",
         "right"
       ]
+    },
+    "layout": {
+      "enum": [
+        "graph",
+        "loop"
+      ]
+    },
+    "loop": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 12,
+      "items": {
+        "$ref": "#/$defs/id"
+      }
+    },
+    "loop_kind": {
+      "enum": [
+        "reinforcing",
+        "balancing"
+      ]
+    },
+    "loop_label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
     },
     "nodes": {
       "type": "array",
@@ -1074,7 +1101,8 @@ Schema:
               "start",
               "step",
               "decision",
-              "end"
+              "end",
+              "lever"
             ]
           },
           "detail": {
@@ -1107,6 +1135,15 @@ Schema:
             "type": "string",
             "minLength": 1,
             "maxLength": 30
+          },
+          "effect": {
+            "enum": [
+              "same",
+              "opposite"
+            ]
+          },
+          "delay": {
+            "type": "boolean"
           }
         }
       }
@@ -1142,6 +1179,145 @@ Example section:
       }
     ]
   }
+}
+```
+
+Another example section. A feedback loop from RFC 5681 section 3.1: more window sends more data, more data risks congestion, and congestion cuts the window. One opposite effect makes it balancing. Every claim below is in the RFC text; it gives no numbers for these links, so none are shown.
+
+```json
+{
+  "key": "example-flow-2",
+  "type": "flow",
+  "heading": "TCP congestion control as a balancing loop",
+  "payload": {
+    "layout": "loop",
+    "loop_kind": "balancing",
+    "loop_label": "TCP congestion control",
+    "loop": [
+      "window",
+      "sent",
+      "congestion"
+    ],
+    "nodes": [
+      {
+        "id": "window",
+        "label": "Congestion window (cwnd)",
+        "detail": "A sender-side limit on the amount of data the sender can transmit into the network before receiving an acknowledgment."
+      },
+      {
+        "id": "sent",
+        "label": "Data sent into the network",
+        "detail": "RFC 5681: the slow start and congestion avoidance algorithms control the amount of outstanding data being injected into the network."
+      },
+      {
+        "id": "congestion",
+        "label": "Congestion detected",
+        "detail": "The sender detects segment loss, for example with the retransmission timer. Slow start and congestion avoidance continue until congestion is detected."
+      },
+      {
+        "id": "rwnd",
+        "label": "Receiver's advertised window (rwnd)",
+        "detail": "A receiver-side limit on the amount of outstanding data. The minimum of cwnd and rwnd governs data transmission."
+      }
+    ],
+    "edges": [
+      {
+        "from": "window",
+        "to": "sent",
+        "effect": "same"
+      },
+      {
+        "from": "sent",
+        "to": "congestion",
+        "effect": "same",
+        "delay": true
+      },
+      {
+        "from": "congestion",
+        "to": "window",
+        "effect": "opposite",
+        "label": "ssthresh is reduced"
+      },
+      {
+        "from": "rwnd",
+        "to": "sent"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "label": "RFC 5681, TCP Congestion Control, section 3.1 \"Slow Start and Congestion Avoidance\"",
+      "url": "https://www.rfc-editor.org/rfc/rfc5681",
+      "kind": "rfc",
+      "note": "Qualitative only: the effects and the delay are read from the text of section 3.1, which states no timings for them."
+    }
+  ]
+}
+```
+
+Another example section. This is the circular life cycle of NIST SP 800-61 Rev. 2, shown only as an example of a loop. NIST SP 800-61 Rev. 3 supersedes it and no longer treats incident response as a separate circle: current incident response content should follow Rev. 3's CSF 2.0-based model, not this one. The phase names are those Rev. 3 gives in its Table 1; the closing edge follows its description of the old model.
+
+```json
+{
+  "key": "example-flow-3",
+  "type": "flow",
+  "heading": "Incident response life cycle (a superseded model)",
+  "payload": {
+    "layout": "loop",
+    "loop_label": "Superseded: SP 800-61 Rev. 2",
+    "loop": [
+      "prep",
+      "detect",
+      "contain",
+      "post"
+    ],
+    "nodes": [
+      {
+        "id": "prep",
+        "label": "Preparation"
+      },
+      {
+        "id": "detect",
+        "label": "Detection & Analysis"
+      },
+      {
+        "id": "contain",
+        "label": "Containment, Eradication & Recovery"
+      },
+      {
+        "id": "post",
+        "label": "Post-Incident Activity",
+        "detail": "In the old model, formal post-incident activities identified needed improvements and fed them into the preparation stage, starting the cycle again."
+      }
+    ],
+    "edges": [
+      {
+        "from": "prep",
+        "to": "detect"
+      },
+      {
+        "from": "detect",
+        "to": "contain"
+      },
+      {
+        "from": "contain",
+        "to": "post"
+      },
+      {
+        "from": "post",
+        "to": "prep",
+        "label": "improvements"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "label": "NIST SP 800-61 Rev. 3, Incident Response Recommendations and Considerations for Cybersecurity Risk Management, section 2.1 and Table 1",
+      "url": "https://doi.org/10.6028/NIST.SP.800-61r3",
+      "kind": "docs",
+      "note": "Rev. 3 (April 2025) supersedes Rev. 2. Phase names are from its Table 1; the circle is its description of the previous model."
+    }
+  ]
 }
 ```
 

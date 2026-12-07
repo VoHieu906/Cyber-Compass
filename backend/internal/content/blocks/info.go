@@ -27,6 +27,10 @@ type Info struct {
 
 // ExtraExample is a complete further example section of a block type.
 type ExtraExample struct {
+	// Heading names the example's section (default: the block's label); Note says in one line what it
+	// teaches or what to watch for, shown above it in the AI guide.
+	Heading string          `json:"heading,omitempty"`
+	Note    string          `json:"note,omitempty"`
 	Payload json.RawMessage `json:"payload"`
 	Sources json.RawMessage `json:"sources"`
 }

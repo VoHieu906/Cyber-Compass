@@ -227,6 +227,7 @@ Learning content is written in English. The interface around it is translated (E
 | Ordered layers, each with details | **Layer stack** | The seven OSI layers; TCP/IP's four |
 | Messages between parties over time | **Sequence** | TCP handshake, DNS resolution, DHCP |
 | A process or decision | **Flow** | Choosing a risk response |
+| A feedback loop: each step moves the next, and the last feeds the first | **Flow** with `layout: "loop"` | TCP slowing down when the network congests |
 | A hierarchy | **Tree** | The DNS tree, how ATT&CK is organised |
 | Devices and links in a network, with zones | **Network topology** | Segmentation in practice |
 | Two to four things side by side | **Comparison** | TCP and UDP; vulnerability, threat, risk |
@@ -267,6 +268,7 @@ Layers top to bottom in display order (OSI: 7 first). Give each a `tag` (the num
 #### Flow and tree
 
 - **Flow:** `nodes` with `kind` start, step, decision or end, and `edges` with optional short labels ("Yes", "No"). Loops are allowed: an edge can go back. Layout is automatic; set `direction` to `right` for short wide flows.
+- **Feedback loop (a flow with `layout: "loop"`):** list the ring's node ids in order in `loop` (3 to 12); every step needs an edge, including the one from the last node back to the first. An edge may say `effect: "same"` or `"opposite"` (the next step moves the same way, or the other way) and `delay: true`. If every edge of the ring has an effect, an odd number of `opposite` edges makes the loop balancing and an even number reinforcing; write that as `loop_kind` (`balancing` or `reinforcing`), which the platform checks against the effects and suggests when you leave it out. Never write `loop_kind` without effects that show it. `loop_label` (up to 40 characters) names the loop. A node outside the ring (an outside input, a `lever` you can change) needs an edge to or from a ring node and is drawn beside the ring. An edge between two ring nodes that is not the next step (a shortcut) is refused with `loop_chord`: model it as a node outside the ring, or as a second flow. On a narrow screen the ring becomes a list that returns to its first step.
 - **Tree:** each node names its `parent`; exactly one node has none. `note` is a small second line (an ID, a type). Children appear in the order you list them.
 - Any node with a `detail` can be selected by the learner. Use details for the "why", and keep labels to a few words.
 - Both get an automatic text version for screen readers.

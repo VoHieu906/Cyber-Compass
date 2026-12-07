@@ -865,6 +865,11 @@ func (s *Service) warnSections(rep *Report, entries []entry, snapshot authoring.
 			}
 			rep.warn(e.origin, "no_sources", msg)
 		}
+		if pl, ok := m["payload"].(map[string]any); ok {
+			for _, h := range s.reg.Hints(typ, pl) {
+				rep.warn(e.origin+".payload."+h.Path, h.Code, h.Message)
+			}
+		}
 		for j, x := range src {
 			if sm, _ := x.(map[string]any); strings.HasPrefix(stringOf(sm["url"]), "http://") {
 				rep.warn(fmt.Sprintf("%s.sources.%d.url", e.origin, j), "http_source", "This link is plain http; use https if the site supports it.")

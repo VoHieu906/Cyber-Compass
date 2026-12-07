@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { GraphView, type GraphViewEdge, type GraphViewNode } from "@/lib/graph/graph-view";
 import type { Flow as FlowData, Tree as TreeData } from "./schemas";
+import { FlowLoop } from "./flow-loop";
 import { TextVersion } from "./text-version";
 
 /*
@@ -28,6 +29,10 @@ function DetailPanel({ title, detail }: { title: string | null; detail: string |
 }
 
 export function Flow({ data }: { data: FlowData }) {
+  return data.layout === "loop" ? <FlowLoop data={data} /> : <FlowGraph data={data} />;
+}
+
+function FlowGraph({ data }: { data: FlowData }) {
   const t = useTranslations("learn.blocks");
   const [selected, setSelected] = useState<string | null>(null);
   const byId = useMemo(() => new Map(data.nodes.map((n) => [n.id, n])), [data.nodes]);

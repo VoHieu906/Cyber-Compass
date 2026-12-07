@@ -143,19 +143,31 @@ export const sequenceSchema = z
 export const flowSchema = z
   .strictObject({
     direction: z.enum(["down", "right"]).optional(),
+    layout: z.enum(["graph", "loop"]).optional(),
+    loop: z.array(id).min(3).max(12).optional(),
+    loop_kind: z.enum(["reinforcing", "balancing"]).optional(),
+    loop_label: text(40).optional(),
     nodes: z
       .array(
         z.strictObject({
           id,
           label: text(60),
-          kind: z.enum(["start", "step", "decision", "end"]).optional(),
+          kind: z.enum(["start", "step", "decision", "end", "lever"]).optional(),
           detail: text(400).optional(),
         }),
       )
       .min(2)
       .max(30),
     edges: z
-      .array(z.strictObject({ from: id, to: id, label: text(30).optional() }))
+      .array(
+        z.strictObject({
+          from: id,
+          to: id,
+          label: text(30).optional(),
+          effect: z.enum(["same", "opposite"]).optional(),
+          delay: z.boolean().optional(),
+        }),
+      )
       .min(1)
       .max(60),
   })
@@ -174,7 +186,82 @@ export const flowSchema = z
       }
       seen.add(key);
     });
+    checkFlowLoop(p, nodes, ctx);
   });
+
+type FlowPayload = {
+  layout?: "graph" | "loop";
+  loop?: string[];
+  loop_kind?: "reinforcing" | "balancing";
+  nodes: { id: string }[];
+  edges: { from: string; to: string; effect?: "same" | "opposite" }[];
+};
+
+/** The kind the effects give: an odd number of "opposite" edges balances. Needs an effect on every ring edge. */
+export function derivedLoopKind(p: FlowPayload, ring: string[]): "reinforcing" | "balancing" | null {
+  if (ring.length < 2) return null;
+  let opposite = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const to = ring[(i + 1) % ring.length];
+    const effect = p.edges.find((e) => e.from === ring[i] && e.to === to)?.effect;
+    if (!effect) return null;
+    if (effect === "opposite") opposite++;
+  }
+  return opposite % 2 === 1 ? "balancing" : "reinforcing";
+}
+
+/** The rules of the feedback-loop layout, mirroring blocks/flow_loop.go. */
+function checkFlowLoop(p: FlowPayload, nodes: Set<string>, ctx: Ctx) {
+  const issue = (path: Path, message: string) => ctx.addIssue({ code: "custom", path, message });
+  const extra = p as FlowPayload & { loop_label?: string };
+  if (p.layout !== "loop") {
+    for (const k of ["loop", "loop_kind", "loop_label"] as const) {
+      if (extra[k] !== undefined) issue([k], 'This field only applies with layout "loop".');
+    }
+    return;
+  }
+  if (!p.loop) return issue(["loop"], 'layout "loop" needs "loop": the node ids of the ring, in order.');
+  const ring: string[] = [];
+  const seen = new Set<string>();
+  let clean = true;
+  p.loop.forEach((id, i) => {
+    if (!mustExist(id, nodes, ["loop", i], ctx)) clean = false;
+    else if (seen.has(id)) {
+      issue(["loop", i], `Duplicate id "${id}".`);
+      clean = false;
+    } else {
+      seen.add(id);
+      ring.push(id);
+    }
+  });
+  if (!clean) return;
+  const pos = new Map(ring.map((id, i) => [id, i]));
+  const has = new Set(p.edges.map((e) => `${e.from}>${e.to}`));
+  const linked = new Set<string>();
+  p.edges.forEach((e, i) => {
+    const a = pos.get(e.from);
+    const b = pos.get(e.to);
+    if (a !== undefined && b !== undefined) {
+      if ((a + 1) % ring.length !== b)
+        issue(
+          ["edges", i],
+          "This edge joins two nodes of the loop without being a step of it. Draw it as an outside node or a second flow.",
+        );
+    } else if (a !== undefined) linked.add(e.to);
+    else if (b !== undefined) linked.add(e.from);
+  });
+  ring.forEach((id, i) => {
+    const next = ring[(i + 1) % ring.length];
+    if (!has.has(`${id}>${next}`)) issue(["loop", i], `The loop needs an edge from "${id}" to "${next}".`);
+  });
+  p.nodes.forEach((n, i) => {
+    if (!pos.has(n.id) && !linked.has(n.id))
+      issue(["nodes", i], `Node "${n.id}" is not in the loop and no edge joins it to the loop.`);
+  });
+  const kind = derivedLoopKind(p, ring);
+  if (kind && p.loop_kind && p.loop_kind !== kind)
+    issue(["loop_kind"], `The effects on the loop's edges make it ${kind}.`);
+}
 
 export const treeSchema = z
   .strictObject({

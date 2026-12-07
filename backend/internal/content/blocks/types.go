@@ -22,7 +22,7 @@ func allTypes() []*Type {
 		{Key: "media", Normalize: normalizeMedia},
 		{Key: "layer-stack"},
 		{Key: "sequence", Check: checkSequence},
-		{Key: "flow", Check: checkFlow},
+		{Key: "flow", Check: checkFlow, Hint: hintFlow},
 		{Key: "tree", Check: checkTree},
 		{Key: "topology", Check: checkTopology},
 		{Key: "comparison", Check: checkComparison},
@@ -349,7 +349,7 @@ func checkFlow(_ *Registry, p map[string]any) []httpx.Issue {
 		}
 		seen[key] = true
 	}
-	return out
+	return append(out, checkFlowLoop(p, nodes)...)
 }
 
 func checkSequence(_ *Registry, p map[string]any) []httpx.Issue {

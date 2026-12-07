@@ -2,6 +2,7 @@ package packages
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -219,7 +220,7 @@ func (s *Service) blockReference() (string, error) {
 				Heading string          `json:"heading"`
 				Payload json.RawMessage `json:"payload"`
 				Sources json.RawMessage `json:"sources"`
-			}{fmt.Sprintf("example-%s-%d", in.Key, n+2), in.Key, in.Label, more.Payload, more.Sources})
+			}{fmt.Sprintf("example-%s-%d", in.Key, n+2), in.Key, cmp.Or(more.Heading, in.Label), more.Payload, more.Sources})
 			if err != nil {
 				return "", err
 			}
@@ -227,7 +228,11 @@ func (s *Service) blockReference() (string, error) {
 			if err != nil {
 				return "", err
 			}
-			out = append(out, "", "Another example section:", "", "```json", shown, "```")
+			intro := "Another example section:"
+			if more.Note != "" {
+				intro = "Another example section. " + more.Note
+			}
+			out = append(out, "", intro, "", "```json", shown, "```")
 		}
 	}
 	src, err := pretty(contractJSON("documents/schemas/sources.json"), "$schema")
