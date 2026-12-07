@@ -1,0 +1,7 @@
+[
+  { "ref": "T1557", "url": "https://attack.mitre.org/techniques/T1557/" },
+  { "ref": "T1557.002", "url": "https://attack.mitre.org/techniques/T1557/002/" },
+  { "ref": "CWE-79", "url": "https://cwe.mitre.org/data/definitions/79.html" },
+  { "ref": "CVE-2021-44228", "url": "https://www.cve.org/CVERecord?id=CVE-2021-44228" },
+  { "ref": "CAPEC-94", "url": "https://capec.mitre.org/data/definitions/94.html" }
+]

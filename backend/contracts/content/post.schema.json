@@ -82,6 +82,7 @@
             "bitfield",
             "calculator",
             "callout",
+            "cluster",
             "code",
             "comparison",
             "diagram",
@@ -544,6 +545,25 @@
             "properties": {
               "payload": {
                 "$ref": "../blocks/schemas/tension.json"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "cluster"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "../blocks/schemas/cluster.json"
               }
             }
           }

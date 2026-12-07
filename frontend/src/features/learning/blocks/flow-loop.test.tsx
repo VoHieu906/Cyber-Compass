@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
-import { Flow } from "./graph-blocks";
+import { FlowLoop as Flow } from "./flow-loop";
 import { derivedLoopKind, type Flow as FlowData } from "./schemas";
 
 const FIXTURES = resolve(__dirname, "../../../../../backend/contracts/blocks/fixtures");

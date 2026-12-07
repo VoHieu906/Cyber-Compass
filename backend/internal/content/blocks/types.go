@@ -33,6 +33,7 @@ func allTypes() []*Type {
 		{Key: "zoom", Check: checkZoom},
 		{Key: "spectrum", Check: checkSpectrum},
 		{Key: "tension", Check: checkTension},
+		{Key: "cluster", Check: checkCluster},
 		{Key: "knowledge-check", Check: checkKnowledgeCheck},
 		{Key: "scene-3d", Normalize: normalizeScene, Check: checkScene},
 		{Key: "script-3d", Normalize: normalizeScript},

@@ -576,6 +576,70 @@ export const tensionSchema = z
     }
   });
 
+export const MAX_VENN_REGION = 6;
+export const CLUSTER_TONES = ["trusted", "untrusted", "dmz", "neutral", "accent", "muted"] as const;
+/** The security identifiers an item's ref may hold; the same pattern as the schema. */
+export const REF_PATTERN = /^(?:T[0-9]{4}(?:\.[0-9]{3})?|CWE-[0-9]{1,5}|CVE-[0-9]{4}-[0-9]{4,7}|CAPEC-[0-9]{1,4})$/;
+
+export const clusterSchema = z
+  .strictObject({
+    groups: z
+      .array(
+        z.strictObject({
+          id,
+          label: text(40),
+          tone: z.enum(CLUSTER_TONES).optional(),
+          common: text(200),
+        }),
+      )
+      .min(2)
+      .max(6),
+    items: z
+      .array(
+        z.strictObject({
+          id,
+          label: text(40),
+          groups: z.array(id).min(1).max(2),
+          kind: z.enum(["concept", ...DEVICE_KINDS]).optional(),
+          ref: z.string().regex(REF_PATTERN).optional(),
+          detail: text(400).optional(),
+        }),
+      )
+      .min(2)
+      .max(24),
+  })
+  .superRefine((p, ctx) => {
+    // The same rules as the server's checkCluster.
+    const groups = collectIds(p.groups, ["groups"], ctx);
+    collectIds(p.items, ["items"], ctx);
+    const used = new Set<string>();
+    const regions = new Map<string, number>();
+    p.items.forEach((item, i) => {
+      const seen = new Set<string>();
+      item.groups.forEach((g, j) => {
+        if (!mustExist(g, groups, ["items", i, "groups", j], ctx)) return;
+        if (seen.has(g))
+          return ctx.addIssue({ code: "custom", path: ["items", i, "groups", j], message: `Duplicate id "${g}".` });
+        seen.add(g);
+        used.add(g);
+      });
+      const key = [...seen].sort().join("+");
+      const n = (regions.get(key) ?? 0) + 1;
+      regions.set(key, n);
+      if (n === MAX_VENN_REGION + 1 && groups.size <= 3) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["items", i],
+          message: `A drawing of two or three groups holds up to ${MAX_VENN_REGION} items in one region.`,
+        });
+      }
+    });
+    p.groups.forEach((g, i) => {
+      if (!used.has(g.id))
+        ctx.addIssue({ code: "custom", path: ["groups", i], message: `No item belongs to group "${g.id}".` });
+    });
+  });
+
 export const MAX_ROW_BITS = 64;
 export const bitfieldSchema = z
   .strictObject({
@@ -714,6 +778,7 @@ export const blockSchemas = {
   zoom: zoomSchema,
   spectrum: spectrumSchema,
   tension: tensionSchema,
+  cluster: clusterSchema,
   "knowledge-check": knowledgeCheckSchema,
   "scene-3d": sceneSchema,
   "script-3d": scriptSchema,
@@ -732,5 +797,6 @@ export type StepThrough = z.infer<typeof stepThroughSchema>;
 export type Zoom = z.infer<typeof zoomSchema>;
 export type Spectrum = z.infer<typeof spectrumSchema>;
 export type Tension = z.infer<typeof tensionSchema>;
+export type Cluster = z.infer<typeof clusterSchema>;
 export type KnowledgeCheck = z.infer<typeof knowledgeCheckSchema>;
 export type Tone = z.infer<typeof tone>;

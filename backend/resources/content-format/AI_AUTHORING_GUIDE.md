@@ -243,6 +243,7 @@ Learning content is written in English. The interface around it is translated (E
 | The same pattern again at a smaller scale | **Zoom** | The memory hierarchy; page tables |
 | Things placed along one scale, such as memory latency | **Spectrum** | Latency from the L1 cache to a disk seek; privilege rings |
 | A trade-off: gaining one thing costs another, with settings in between | **Tension** | A short or long CPU time slice; isolation against overhead |
+| Things grouped by what they have in common, some in two groups | **Cluster** | ATT&CK techniques by tactic; assets by trust level |
 | Practice questions | **Knowledge check** | Every pilot lesson |
 | Spatial structure or movement | **3D scene** | Follow a packet; layers around the data |
 | Anything a 3D scene can't express | **3D script** | — |
@@ -320,6 +321,14 @@ A trade-off between two opposed sides, `left` and `right` (each a `label` and an
 `position` runs from 0 (fully favours the left side) to 100 (fully favours the right side) and **must rise strictly from one setting to the next**; it sets how far the balance tilts, so it does not need to be evenly spaced. `initial` names the setting shown first (otherwise the first). `recommended` (`setting` and an optional `note`) marks one setting as the sweet spot; use it only when the source says there is one, not as your own opinion.
 
 Both sides should be real: a tension where one side always wins is a recommendation, not a trade-off. **Every figure is a claim: list `sources` on the section, take numbers exactly from what you read, and say when they are an example rather than a measurement.**
+
+#### Cluster
+
+A set of items sorted into 2 to 6 `groups`. Each group has a `label`, a `common` line (up to 200 characters: **what every member shares**, the point of the block, shown first when a learner selects the group), and optionally a `tone` (`trusted`, `untrusted`, `dmz`, `neutral`, `accent` or `muted`; the same colours as a network topology's zones). An item has a short `label`, the `groups` it belongs to (one or two ids), and optionally a `kind` (a device kind such as `server`, `firewall` or `attacker`, or `concept`), a `detail`, and a `ref`.
+
+An item in two groups is real information: it sits in the overlap of two circles (with two or three groups) or appears in both cards (with four to six). Do not put an item in a second group to be safe; use it only when the source says it belongs to both. A region of a two or three group drawing holds at most 6 items (more is refused with `region_full`), and the circles are drawn only when every chip fits inside them and the drawing fits the reading column: about 3 short-labelled items per region with two groups, fewer with three. Otherwise the same groups are shown as cards, which is also what four to six groups and a phone get, so never rely on the circles; keep labels short and say what matters in `common` and `detail`. Every group needs at least one item.
+
+`ref` is a security identifier: an ATT&CK technique (`T1557`, `T1557.002`), `CWE-79`, `CVE-2021-44228` or `CAPEC-94`. Write only the identifier; the platform turns it into a link to attack.mitre.org, cwe.mitre.org, cve.org or capec.mitre.org, and refuses anything else. **Every grouping is a claim: list `sources` on the section, copy tactic and class names exactly from the page you read, and say in an item's `detail` which source puts it in two groups.**
 
 #### Knowledge check
 
@@ -444,6 +453,7 @@ Every block type the platform accepts, generated from its registry. A payload mu
 | `zoom` | Zoom | yes: cite sources | The same pattern at smaller and smaller scales (memory hierarchy, page tables, nested directories); learners zoom in level by level. |
 | `spectrum` | Spectrum | yes: cite sources | Things placed along one scale (linear, log across orders of magnitude, or ordinal), with bands; learners select two markers to compare them. |
 | `tension` | Tension | yes: cite sources | A trade-off between two sides: learners move a slider through named settings and watch a balance tilt, with what each side gains and loses. |
+| `cluster` | Cluster | yes: cite sources | Things grouped by what they have in common (ATT&CK techniques by tactic, assets by trust level, weaknesses by class); an item can sit in two groups, and security identifiers link to their official page. |
 | `knowledge-check` | Knowledge check | no | One to three practice questions with explanations. Ungraded; never affects progress. |
 | `scene-3d` | 3D scene | no | An interactive 3D scene built from shapes, labels, links with moving packets, animations and guided steps. |
 | `script-3d` | 3D script | no | Three.js code for 3D content a scene cannot express, run in an isolated sandbox. |
@@ -2662,6 +2672,204 @@ Another example section:
       "url": "https://docs.kernel.org/admin-guide/mm/hugetlbpage.html",
       "kind": "docs",
       "note": "Qualitative only: the page gives no timings or percentages for these sizes. It writes the sizes as 4K, 2M and 1G; this block labels them 4 KiB, 2 MiB and 1 GiB."
+    }
+  ]
+}
+```
+
+### `cluster`: Cluster
+
+Things grouped by what they have in common (ATT&CK techniques by tactic, assets by trust level, weaknesses by class); an item can sit in two groups, and security identifiers link to their official page. **States facts:** yes: cite sources.
+
+Schema:
+
+```json
+{
+  "title": "cluster",
+  "description": "Things grouped by what they have in common: 2 to 6 groups, 2 to 24 items, each item in one or two groups. A group's `common` line says what every member shares; it is shown first when a learner selects the group. Two or three groups are drawn as overlapping circles (an item in two groups sits in the overlap), four to six as cards that repeat the shared items. An item's optional `ref` is a security identifier (ATT&CK T1557 or T1557.002, CWE-79, CVE-2021-44228, CAPEC-94) shown as a link to its official page; the URL is built by the platform, never written. Group and item references are checked in ClusterBlock. Mirrors frontend/src/features/learning/blocks/schemas.ts.",
+  "type": "object",
+  "required": [
+    "groups",
+    "items"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    }
+  },
+  "properties": {
+    "groups": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "common"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "tone": {
+            "enum": [
+              "trusted",
+              "untrusted",
+              "dmz",
+              "neutral",
+              "accent",
+              "muted"
+            ]
+          },
+          "common": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "groups"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "groups": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "kind": {
+            "enum": [
+              "concept",
+              "router",
+              "switch",
+              "firewall",
+              "server",
+              "database",
+              "workstation",
+              "laptop",
+              "phone",
+              "access-point",
+              "cloud",
+              "internet",
+              "attacker"
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "pattern": "^(T[0-9]{4}(\\.[0-9]{3})?|CWE-[0-9]{1,5}|CVE-[0-9]{4}-[0-9]{4,7}|CAPEC-[0-9]{1,4})$"
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example section:
+
+```json
+{
+  "key": "example-cluster",
+  "type": "cluster",
+  "heading": "Cluster",
+  "payload": {
+    "groups": [
+      {
+        "id": "credential-access",
+        "label": "Credential Access",
+        "tone": "accent",
+        "common": "The adversary is trying to steal account names and passwords."
+      },
+      {
+        "id": "collection",
+        "label": "Collection",
+        "tone": "dmz",
+        "common": "The adversary is trying to gather data of interest to their goal."
+      },
+      {
+        "id": "discovery",
+        "label": "Discovery",
+        "tone": "muted",
+        "common": "The adversary is trying to figure out your environment."
+      }
+    ],
+    "items": [
+      {
+        "id": "brute-force",
+        "label": "Brute Force",
+        "groups": [
+          "credential-access"
+        ],
+        "kind": "concept",
+        "ref": "T1110",
+        "detail": "MITRE lists this technique under Credential Access only. It describes adversaries using brute force techniques to gain access to accounts when passwords are unknown."
+      },
+      {
+        "id": "aitm",
+        "label": "Adversary-in-the-Middle",
+        "groups": [
+          "credential-access",
+          "collection"
+        ],
+        "kind": "attacker",
+        "ref": "T1557",
+        "detail": "MITRE lists this technique under two tactics, Credential Access and Collection, so it sits in the overlap. It describes adversaries positioning themselves between two or more networked devices."
+      },
+      {
+        "id": "sniffing",
+        "label": "Network Sniffing",
+        "groups": [
+          "credential-access",
+          "discovery"
+        ],
+        "kind": "concept",
+        "ref": "T1040",
+        "detail": "MITRE lists this technique under two tactics, Credential Access and Discovery. It describes adversaries passively sniffing network traffic to capture information about an environment."
+      }
+    ]
+  },
+  "sources": [
+    {
+      "label": "MITRE ATT&CK, Enterprise matrix: techniques T1110, T1557 and T1040, and tactics TA0006 (Credential Access), TA0009 (Collection) and TA0007 (Discovery)",
+      "url": "https://attack.mitre.org/techniques/T1557/",
+      "kind": "docs",
+      "note": "Tactic lines and technique placement read from attack.mitre.org (ATT&CK content v20.1). The tactic wording is MITRE's. Check the live page: ATT&CK changes between versions."
     }
   ]
 }

@@ -38,6 +38,7 @@ Learning content is written in English. The interface around it is translated (E
 | The same pattern again at a smaller scale | **Zoom** | The memory hierarchy; page tables |
 | Things placed along one scale, such as memory latency | **Spectrum** | Latency from the L1 cache to a disk seek; privilege rings |
 | A trade-off: gaining one thing costs another, with settings in between | **Tension** | A short or long CPU time slice; isolation against overhead |
+| Things grouped by what they have in common, some in two groups | **Cluster** | ATT&CK techniques by tactic; assets by trust level |
 | Practice questions | **Knowledge check** | Every pilot lesson |
 | Spatial structure or movement | **3D scene** | Follow a packet; layers around the data |
 | Anything a 3D scene can't express | **3D script** | — |
@@ -114,6 +115,14 @@ A trade-off between two opposed sides, `left` and `right` (each a `label` and an
 `position` runs from 0 (fully favours the left side) to 100 (fully favours the right side) and **must rise strictly from one setting to the next**; it sets how far the balance tilts, so it does not need to be evenly spaced. `initial` names the setting shown first (otherwise the first). `recommended` (`setting` and an optional `note`) marks one setting as the sweet spot; use it only when the source says there is one, not as your own opinion.
 
 Both sides should be real: a tension where one side always wins is a recommendation, not a trade-off. **Every figure is a claim: list `sources` on the section, take numbers exactly from what you read, and say when they are an example rather than a measurement.**
+
+### Cluster
+
+A set of items sorted into 2 to 6 `groups`. Each group has a `label`, a `common` line (up to 200 characters: **what every member shares**, the point of the block, shown first when a learner selects the group), and optionally a `tone` (`trusted`, `untrusted`, `dmz`, `neutral`, `accent` or `muted`; the same colours as a network topology's zones). An item has a short `label`, the `groups` it belongs to (one or two ids), and optionally a `kind` (a device kind such as `server`, `firewall` or `attacker`, or `concept`), a `detail`, and a `ref`.
+
+An item in two groups is real information: it sits in the overlap of two circles (with two or three groups) or appears in both cards (with four to six). Do not put an item in a second group to be safe; use it only when the source says it belongs to both. A region of a two or three group drawing holds at most 6 items (more is refused with `region_full`), and the circles are drawn only when every chip fits inside them and the drawing fits the reading column: about 3 short-labelled items per region with two groups, fewer with three. Otherwise the same groups are shown as cards, which is also what four to six groups and a phone get, so never rely on the circles; keep labels short and say what matters in `common` and `detail`. Every group needs at least one item.
+
+`ref` is a security identifier: an ATT&CK technique (`T1557`, `T1557.002`), `CWE-79`, `CVE-2021-44228` or `CAPEC-94`. Write only the identifier; the platform turns it into a link to attack.mitre.org, cwe.mitre.org, cve.org or capec.mitre.org, and refuses anything else. **Every grouping is a claim: list `sources` on the section, copy tactic and class names exactly from the page you read, and say in an item's `detail` which source puts it in two groups.**
 
 ### Knowledge check
 

@@ -270,6 +270,7 @@ function Body({
     case "zoom":
     case "spectrum":
     case "tension":
+    case "cluster":
     case "calculator":
     case "knowledge-check": {
       const Editor = FORM_VISUAL_EDITORS[section.type];

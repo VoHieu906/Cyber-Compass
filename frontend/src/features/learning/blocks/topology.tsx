@@ -19,6 +19,7 @@ import { useTranslations } from "next-intl";
 import { useState, type KeyboardEvent } from "react";
 import { wrapLabel } from "@/lib/graph/layout";
 import type { DEVICE_KINDS, Topology as TopologyData } from "./schemas";
+import { ZONE_TONE } from "./zone-tones";
 
 type Kind = (typeof DEVICE_KINDS)[number];
 
@@ -36,13 +37,6 @@ export const DEVICE_ICONS: Record<Kind, LucideIcon> = {
   internet: Globe,
   attacker: Skull,
 };
-
-const ZONE_TONE = {
-  trusted: "var(--color-ok)",
-  untrusted: "var(--color-bad)",
-  dmz: "var(--color-attn)",
-  neutral: "var(--color-rule-2)",
-} as const;
 
 const WIDTH = 1000;
 const HEIGHT = { "16:9": 562, "4:3": 750, "2:1": 500 } as const;
