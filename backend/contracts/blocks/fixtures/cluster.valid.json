@@ -1,0 +1,251 @@
+[
+  {
+    "groups": [
+      {
+        "id": "credential-access",
+        "label": "Credential Access",
+        "tone": "accent",
+        "common": "The adversary is trying to steal account names and passwords."
+      },
+      {
+        "id": "collection",
+        "label": "Collection",
+        "tone": "dmz",
+        "common": "The adversary is trying to gather data of interest to their goal."
+      },
+      {
+        "id": "discovery",
+        "label": "Discovery",
+        "tone": "muted",
+        "common": "The adversary is trying to figure out your environment."
+      }
+    ],
+    "items": [
+      {
+        "id": "brute-force",
+        "label": "Brute Force",
+        "groups": [
+          "credential-access"
+        ],
+        "kind": "concept",
+        "ref": "T1110",
+        "detail": "MITRE lists this technique under Credential Access only. It describes adversaries using brute force techniques to gain access to accounts when passwords are unknown."
+      },
+      {
+        "id": "aitm",
+        "label": "Adversary-in-the-Middle",
+        "groups": [
+          "credential-access",
+          "collection"
+        ],
+        "kind": "attacker",
+        "ref": "T1557",
+        "detail": "MITRE lists this technique under two tactics, Credential Access and Collection, so it sits in the overlap. It describes adversaries positioning themselves between two or more networked devices."
+      },
+      {
+        "id": "sniffing",
+        "label": "Network Sniffing",
+        "groups": [
+          "credential-access",
+          "discovery"
+        ],
+        "kind": "concept",
+        "ref": "T1040",
+        "detail": "MITRE lists this technique under two tactics, Credential Access and Discovery. It describes adversaries passively sniffing network traffic to capture information about an environment."
+      }
+    ]
+  },
+  {
+    "groups": [
+      {
+        "id": "trusted",
+        "label": "Trusted",
+        "tone": "trusted",
+        "common": "Managed by us and reachable only from inside."
+      },
+      {
+        "id": "dmz",
+        "label": "DMZ",
+        "tone": "dmz",
+        "common": "Reachable from outside, but cut off from the trusted network."
+      },
+      {
+        "id": "untrusted",
+        "label": "Untrusted",
+        "tone": "untrusted",
+        "common": "Not managed by us; assume it may be hostile."
+      },
+      {
+        "id": "guest",
+        "label": "Guest",
+        "tone": "neutral",
+        "common": "Visitors' devices, kept apart from everything else."
+      }
+    ],
+    "items": [
+      {
+        "id": "db",
+        "label": "Customer database",
+        "groups": [
+          "trusted"
+        ],
+        "kind": "database"
+      },
+      {
+        "id": "ws",
+        "label": "Staff workstation",
+        "groups": [
+          "trusted"
+        ],
+        "kind": "workstation"
+      },
+      {
+        "id": "proxy",
+        "label": "Reverse proxy",
+        "groups": [
+          "dmz",
+          "trusted"
+        ],
+        "kind": "server",
+        "detail": "Sits between the DMZ and the trusted network, so it belongs to both."
+      },
+      {
+        "id": "web",
+        "label": "Web server",
+        "groups": [
+          "dmz"
+        ],
+        "kind": "server"
+      },
+      {
+        "id": "fw",
+        "label": "Edge firewall",
+        "groups": [
+          "dmz",
+          "untrusted"
+        ],
+        "kind": "firewall"
+      },
+      {
+        "id": "net",
+        "label": "The internet",
+        "groups": [
+          "untrusted"
+        ],
+        "kind": "internet"
+      },
+      {
+        "id": "phone",
+        "label": "Visitor phone",
+        "groups": [
+          "guest"
+        ],
+        "kind": "phone"
+      },
+      {
+        "id": "ap",
+        "label": "Guest access point",
+        "groups": [
+          "guest",
+          "untrusted"
+        ],
+        "kind": "access-point"
+      }
+    ]
+  },
+  {
+    "groups": [
+      {
+        "id": "injection",
+        "label": "Injection",
+        "tone": "untrusted",
+        "common": "Untrusted input is read as code or commands."
+      },
+      {
+        "id": "web",
+        "label": "Web",
+        "tone": "accent",
+        "common": "Reached through a browser."
+      },
+      {
+        "id": "logging",
+        "label": "Logging",
+        "tone": "dmz",
+        "common": "Involves log handling."
+      },
+      {
+        "id": "transport",
+        "label": "Transport",
+        "tone": "neutral",
+        "common": "Moves data between hosts."
+      },
+      {
+        "id": "identity",
+        "label": "Identity",
+        "tone": "trusted",
+        "common": "Concerns who is acting."
+      },
+      {
+        "id": "misc",
+        "label": "Other",
+        "tone": "muted",
+        "common": "Everything left over."
+      }
+    ],
+    "items": [
+      {
+        "id": "xss",
+        "label": "Sample weakness",
+        "groups": [
+          "injection",
+          "web"
+        ],
+        "kind": "concept",
+        "ref": "CWE-79"
+      },
+      {
+        "id": "log",
+        "label": "Sample vulnerability",
+        "groups": [
+          "logging",
+          "injection"
+        ],
+        "kind": "server",
+        "ref": "CVE-2021-44228"
+      },
+      {
+        "id": "aitm",
+        "label": "Sample technique",
+        "groups": [
+          "transport",
+          "identity"
+        ],
+        "kind": "attacker",
+        "ref": "T1557.002"
+      },
+      {
+        "id": "pattern",
+        "label": "Sample pattern",
+        "groups": [
+          "misc"
+        ],
+        "kind": "concept",
+        "ref": "CAPEC-94"
+      },
+      {
+        "id": "plain",
+        "label": "An item without a reference",
+        "groups": [
+          "web"
+        ]
+      },
+      {
+        "id": "x",
+        "label": "Another item",
+        "groups": [
+          "logging"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,60 @@
+{
+  "heading": "Incident response life cycle (a superseded model)",
+  "note": "This is the circular life cycle of NIST SP 800-61 Rev. 2, shown only as an example of a loop. NIST SP 800-61 Rev. 3 supersedes it and no longer treats incident response as a separate circle: current incident response content should follow Rev. 3's CSF 2.0-based model, not this one. The phase names are those Rev. 3 gives in its Table 1; the closing edge follows its description of the old model.",
+  "payload": {
+    "layout": "loop",
+    "loop_label": "Superseded: SP 800-61 Rev. 2",
+    "loop": [
+      "prep",
+      "detect",
+      "contain",
+      "post"
+    ],
+    "nodes": [
+      {
+        "id": "prep",
+        "label": "Preparation"
+      },
+      {
+        "id": "detect",
+        "label": "Detection & Analysis"
+      },
+      {
+        "id": "contain",
+        "label": "Containment, Eradication & Recovery"
+      },
+      {
+        "id": "post",
+        "label": "Post-Incident Activity",
+        "detail": "In the old model, formal post-incident activities identified needed improvements and fed them into the preparation stage, starting the cycle again."
+      }
+    ],
+    "edges": [
+      {
+        "from": "prep",
+        "to": "detect"
+      },
+      {
+        "from": "detect",
+        "to": "contain"
+      },
+      {
+        "from": "contain",
+        "to": "post"
+      },
+      {
+        "from": "post",
+        "to": "prep",
+        "label": "improvements"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "label": "NIST SP 800-61 Rev. 3, Incident Response Recommendations and Considerations for Cybersecurity Risk Management, section 2.1 and Table 1",
+      "url": "https://doi.org/10.6028/NIST.SP.800-61r3",
+      "kind": "docs",
+      "note": "Rev. 3 (April 2025) supersedes Rev. 2. Phase names are from its Table 1; the circle is its description of the previous model."
+    }
+  ]
+}

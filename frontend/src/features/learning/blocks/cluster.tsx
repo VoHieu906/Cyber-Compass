@@ -1,0 +1,332 @@
+"use client";
+
+import { Shapes } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
+import { useWidth } from "@/lib/charts/use-width";
+import { wrapLabel } from "@/lib/graph/text";
+import { layoutVenn } from "@/lib/graph/venn";
+import { cn } from "@/lib/utils";
+import { refUrl } from "./cluster-refs";
+import type { Cluster as ClusterData } from "./schemas";
+import { TextVersion } from "./text-version";
+import { DEVICE_ICONS } from "./topology";
+import { ZONE_TONE } from "./zone-tones";
+
+/*
+ * things grouped by what they have in common (ARCHITECTURE D95). Two or three groups are drawn as
+ * overlapping circles, an item of two groups in the overlap; four to six, or any drawing that does not fit
+ * its column, as cards that repeat a shared item in both. Every label is HTML at full size (D23, D27).
+ * Selecting a group dims everything outside it and shows what its members share; selecting an item shows
+ * its detail, its groups and its reference as a link. A text version and a print list carry everything.
+ */
+
+type Item = ClusterData["items"][number];
+type Selection = { kind: "group" | "item"; id: string } | null;
+const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+// A chip in a drawing of two groups is 168 px wide with an icon; in three groups it is 124 px with no icon,
+// the size that fits the overlaps (measured; see lib/graph/venn.ts). Cards use the wide chip.
+const CHIP_W = 168;
+const CHIP_W3 = 124;
+
+const labelLines = (item: Item, compact: boolean) => wrapLabel(item.label, compact ? 15 : 18, 2);
+function chipHeight(item: Item, compact = false) {
+  return labelLines(item, compact).length * 16 + (item.ref ? 14 : 0) + 14;
+}
+
+function RefLink({ item }: { item: Item }) {
+  const t = useTranslations("learn.blocks");
+  const url = item.ref ? refUrl(item.ref) : null;
+  if (!item.ref || !url) return null;
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={t("clusterRefOpen", { ref: item.ref, host: new URL(url).hostname })}
+      className={cn(
+        "measured inline-flex items-center rounded-full border border-rule-2 px-2 py-0.5 text-xs text-ink hover:border-accent",
+        FOCUS_RING,
+      )}
+    >
+      {item.ref}
+    </a>
+  );
+}
+
+export function Cluster({ data }: { data: ClusterData }) {
+  const t = useTranslations("learn.blocks");
+  const [ref, available] = useWidth<HTMLDivElement>();
+  const [selected, setSelected] = useState<Selection>(null);
+  const toggle = (kind: "group" | "item", id: string) =>
+    setSelected((s) => (s && s.kind === kind && s.id === id ? null : { kind, id }));
+  const groups = useMemo(() => new Map(data.groups.map((g) => [g.id, g])), [data.groups]);
+  const itemById = useMemo(() => new Map(data.items.map((i) => [i.id, i])), [data.items]);
+  const compact = data.groups.length === 3;
+  const venn = useMemo(
+    () =>
+      layoutVenn(
+        data.groups.map((g) => g.id),
+        data.items.map((i) => ({
+          id: i.id,
+          width: compact ? CHIP_W3 : CHIP_W,
+          height: chipHeight(i, compact),
+          groups: i.groups,
+        })),
+      ),
+    [data, compact],
+  );
+  const useVenn = venn !== null && (available === 0 || available >= venn.width);
+
+  const member = (item: Item, groupId: string) => item.groups.includes(groupId);
+  const dimmed = (item: Item) => {
+    if (!selected) return false;
+    if (selected.kind === "group") return !member(item, selected.id);
+    return item.id !== selected.id;
+  };
+  const toneOf = (id: string) => ZONE_TONE[groups.get(id)?.tone ?? "neutral"];
+
+  const Chip = ({ item, context, small }: { item: Item; context?: string; small?: boolean }) => {
+    const Icon = item.kind && item.kind !== "concept" ? DEVICE_ICONS[item.kind] : Shapes;
+    const active = selected?.kind === "item" && selected.id === item.id;
+    const lines = labelLines(item, small === true);
+    const others = item.groups.filter((g) => g !== context);
+    return (
+      <button
+        type="button"
+        aria-pressed={active}
+        onClick={() => toggle("item", item.id)}
+        data-testid="cluster-item"
+        data-item={item.id}
+        className={cn(
+          "flex items-center gap-2 rounded-control border px-2 py-1.5 text-left text-[13px] leading-4 text-ink transition-opacity",
+          active ? "border-accent bg-accent-soft" : "border-rule-2 bg-paper-2",
+          dimmed(item) && "opacity-35",
+          FOCUS_RING,
+        )}
+        style={{
+          width: context === undefined ? (small ? CHIP_W3 : CHIP_W) : undefined,
+          minHeight: chipHeight(item, small === true),
+        }}
+      >
+        {small ? null : <Icon aria-hidden className="size-4 shrink-0 text-muted" />}
+        <span className="flex min-w-0 flex-col">
+          <span>{lines.join(" ")}</span>
+          {item.ref ? <span className="measured text-[11px] text-muted">{item.ref}</span> : null}
+          {context !== undefined && others.length ? (
+            <span className="text-[11px] text-muted">
+              {t("clusterAlsoIn", { groups: others.map((g) => groups.get(g)?.label ?? g).join(", ") })}
+            </span>
+          ) : null}
+        </span>
+      </button>
+    );
+  };
+
+  const GroupButton = ({ id, className }: { id: string; className?: string }) => {
+    const g = groups.get(id)!;
+    const active = selected?.kind === "group" && selected.id === id;
+    return (
+      <button
+        type="button"
+        aria-pressed={active}
+        onClick={() => toggle("group", id)}
+        data-testid="cluster-group"
+        data-group={id}
+        className={cn(
+          "rounded-full border px-3 py-1 text-sm font-medium text-ink",
+          active ? "bg-accent-soft" : "bg-paper-3",
+          FOCUS_RING,
+          className,
+        )}
+        style={{ borderColor: toneOf(id), borderWidth: active ? 2 : 1 }}
+      >
+        {g.label}
+      </button>
+    );
+  };
+
+  const group = selected?.kind === "group" ? groups.get(selected.id) : undefined;
+  const picked = selected?.kind === "item" ? itemById.get(selected.id) : undefined;
+  const members = group ? data.items.filter((i) => member(i, group.id)) : [];
+
+  return (
+    <div
+      className="@container flex flex-col gap-3"
+      ref={ref}
+      data-testid="cluster"
+      data-layout={useVenn ? "venn" : "cards"}
+    >
+      {useVenn && venn ? (
+        <div className="overflow-x-auto rounded-control border border-rule bg-paper-3 p-2">
+          <div className="relative mx-auto" style={{ width: venn.width, height: venn.height }}>
+            <svg width={venn.width} height={venn.height} className="absolute inset-0" aria-hidden>
+              {venn.circles.map((c) => {
+                const active = selected?.kind === "group" && selected.id === c.id;
+                const inItem = picked?.groups.includes(c.id);
+                return (
+                  <circle
+                    key={c.id}
+                    cx={c.cx}
+                    cy={c.cy}
+                    r={c.r}
+                    fill={toneOf(c.id)}
+                    fillOpacity={active ? 0.18 : 0.07}
+                    stroke={toneOf(c.id)}
+                    strokeWidth={active || inItem ? 3 : 1.5}
+                    opacity={selected?.kind === "group" && !active ? 0.5 : 1}
+                  />
+                );
+              })}
+            </svg>
+            {venn.circles.map((c) => {
+              const at = venn.labels.get(c.id)!;
+              return (
+                <div
+                  key={c.id}
+                  className="absolute -translate-x-1/2 -translate-y-1/2"
+                  style={{ left: at.x, top: at.y }}
+                >
+                  <GroupButton id={c.id} />
+                </div>
+              );
+            })}
+            {data.items.map((item) => {
+              const at = venn.items.get(item.id)!;
+              return (
+                <div
+                  key={item.id}
+                  className="absolute -translate-x-1/2 -translate-y-1/2"
+                  style={{ left: at.x, top: at.y }}
+                >
+                  <Chip item={item} small={compact} />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3" data-testid="cluster-cards">
+          {data.groups.map((g) => (
+            <section
+              key={g.id}
+              aria-label={g.label}
+              className={cn(
+                "flex flex-col gap-2 rounded-control border border-rule bg-paper-2 p-3 transition-opacity",
+                selected?.kind === "group" && selected.id !== g.id && "opacity-60",
+              )}
+              style={{ borderLeftWidth: 4, borderLeftColor: toneOf(g.id) }}
+            >
+              <GroupButton id={g.id} className="self-start" />
+              <p className="text-sm text-muted">{g.common}</p>
+              <div className="flex flex-col gap-2">
+                {data.items
+                  .filter((i) => member(i, g.id))
+                  .map((i) => (
+                    <Chip key={i.id} item={i} context={g.id} />
+                  ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+
+      <div
+        className="min-h-16 rounded-control border border-rule bg-paper-2 p-4 text-sm print:hidden"
+        aria-live="polite"
+        data-testid="cluster-panel"
+      >
+        {group ? (
+          <div className="flex flex-col gap-2">
+            <p className="text-base text-ink" data-testid="cluster-common">
+              <span className="mr-2 font-semibold">{group.label}</span>
+              {group.common}
+            </p>
+            <p className="text-muted">
+              {t("clusterMembers", { count: members.length, names: members.map((m) => m.label).join(", ") })}
+            </p>
+          </div>
+        ) : picked ? (
+          <div className="flex flex-col gap-2">
+            <p className="text-ink">
+              <span className="mr-2 font-medium">{picked.label}</span>
+              {picked.detail}
+            </p>
+            <p className="text-muted">
+              {t("clusterIn", { groups: picked.groups.map((g) => groups.get(g)?.label ?? g).join(", ") })}
+            </p>
+            <p>
+              <RefLink item={picked} />
+            </p>
+          </div>
+        ) : (
+          <p>{t("clusterHint")}</p>
+        )}
+      </div>
+
+      <TextVersion>
+        <ul className="flex flex-col gap-3">
+          {data.groups.map((g) => (
+            <li key={g.id}>
+              <span className="text-ink">{g.label}</span>
+              <span className="block">{g.common}</span>
+              <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5">
+                {data.items
+                  .filter((i) => member(i, g.id))
+                  .map((i) => (
+                    <li key={i.id}>
+                      <span className="text-ink">{i.label}</span>
+                      {i.ref ? (
+                        <>
+                          {" "}
+                          <RefLink item={i} />
+                        </>
+                      ) : null}
+                      {i.groups.length > 1 ? (
+                        <span className="text-muted">
+                          {" "}
+                          (
+                          {t("clusterAlsoIn", {
+                            groups: i.groups
+                              .filter((x) => x !== g.id)
+                              .map((x) => groups.get(x)?.label ?? x)
+                              .join(", "),
+                          })}
+                          )
+                        </span>
+                      ) : null}
+                      {i.detail ? <span className="block">{i.detail}</span> : null}
+                    </li>
+                  ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      </TextVersion>
+
+      <ul className="hidden flex-col gap-2 print:flex" data-testid="cluster-print">
+        {data.groups.map((g) => (
+          <li key={g.id}>
+            <strong>{g.label}</strong>: {g.common}{" "}
+            {data.items
+              .filter((i) => member(i, g.id))
+              .map(
+                (i) =>
+                  `${i.label}${i.ref ? ` (${i.ref})` : ""}${
+                    i.groups.length > 1
+                      ? ` [${t("clusterAlsoIn", {
+                          groups: i.groups
+                            .filter((x) => x !== g.id)
+                            .map((x) => groups.get(x)?.label ?? x)
+                            .join(", "),
+                        })}]`
+                      : ""
+                  }`,
+              )
+              .join("; ")}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

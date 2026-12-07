@@ -1,0 +1,67 @@
+{
+  "heading": "TCP congestion control as a balancing loop",
+  "note": "A feedback loop from RFC 5681 section 3.1: more window sends more data, more data risks congestion, and congestion cuts the window. One opposite effect makes it balancing. Every claim below is in the RFC text; it gives no numbers for these links, so none are shown.",
+  "payload": {
+    "layout": "loop",
+    "loop_kind": "balancing",
+    "loop_label": "TCP congestion control",
+    "loop": [
+      "window",
+      "sent",
+      "congestion"
+    ],
+    "nodes": [
+      {
+        "id": "window",
+        "label": "Congestion window (cwnd)",
+        "detail": "A sender-side limit on the amount of data the sender can transmit into the network before receiving an acknowledgment."
+      },
+      {
+        "id": "sent",
+        "label": "Data sent into the network",
+        "detail": "RFC 5681: the slow start and congestion avoidance algorithms control the amount of outstanding data being injected into the network."
+      },
+      {
+        "id": "congestion",
+        "label": "Congestion detected",
+        "detail": "The sender detects segment loss, for example with the retransmission timer. Slow start and congestion avoidance continue until congestion is detected."
+      },
+      {
+        "id": "rwnd",
+        "label": "Receiver's advertised window (rwnd)",
+        "detail": "A receiver-side limit on the amount of outstanding data. The minimum of cwnd and rwnd governs data transmission."
+      }
+    ],
+    "edges": [
+      {
+        "from": "window",
+        "to": "sent",
+        "effect": "same"
+      },
+      {
+        "from": "sent",
+        "to": "congestion",
+        "effect": "same",
+        "delay": true
+      },
+      {
+        "from": "congestion",
+        "to": "window",
+        "effect": "opposite",
+        "label": "ssthresh is reduced"
+      },
+      {
+        "from": "rwnd",
+        "to": "sent"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "label": "RFC 5681, TCP Congestion Control, section 3.1 \"Slow Start and Congestion Avoidance\"",
+      "url": "https://www.rfc-editor.org/rfc/rfc5681",
+      "kind": "rfc",
+      "note": "Qualitative only: the effects and the delay are read from the text of section 3.1, which states no timings for them."
+    }
+  ]
+}

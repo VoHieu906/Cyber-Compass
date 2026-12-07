@@ -188,7 +188,7 @@ func TestZoomBlockSuggestsNoShape(t *testing.T) {
 
 // D92 and D93: a scale and a trade-off are not architecture shapes either.
 func TestSpectrumAndTensionBlocksSuggestNoShape(t *testing.T) {
-	for _, kind := range []string{"spectrum", "tension"} {
+	for _, kind := range []string{"spectrum", "tension", "cluster"} {
 		got := ForLesson("A summary.", []SuggestSection{{UUID: "z", Type: kind, Heading: "Heading"}}, nil)
 		if len(got) != 1 || got[0]["type"] != "problem" {
 			t.Errorf("only the problem is suggested for a %s block: %v", kind, got)

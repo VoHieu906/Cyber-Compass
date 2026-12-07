@@ -1,0 +1,467 @@
+[
+  {
+    "groups": [
+      {
+        "id": "a",
+        "label": "A",
+        "tone": "neutral",
+        "common": "c"
+      }
+    ],
+    "items": [
+      {
+        "id": "x",
+        "label": "X",
+        "groups": [
+          "a"
+        ]
+      },
+      {
+        "id": "y",
+        "label": "Y",
+        "groups": [
+          "b"
+        ]
+      }
+    ]
+  },
+  {
+    "groups": [
+      {
+        "id": "a",
+        "label": "A",
+        "tone": "neutral",
+        "common": "c"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "tone": "neutral",
+        "common": "c"
+      }
+    ],
+    "items": [
+      {
+        "id": "x",
+        "label": "X",
+        "groups": [
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "groups": [
+      {
+        "id": "a",
+        "label": "A",
+        "tone": "neutral",
+        "common": "c"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "tone": "neutral",
+        "common": "c"
+      }
+    ],
+    "items": [
+      {
+        "id": "x",
+        "label": "X",
+        "groups": [
+          "a"
+        ]
+      },
+      {
+        "id": "y",
+        "label": "Y",
+        "groups": [
+          "zzz"
+        ]
+      }
+    ]
+  },
+  {
+    "groups": [
+      {
+        "id": "a",
+        "label": "A",
+        "tone": "neutral",
+        "common": "c"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "tone": "neutral",
+        "common": "c"
+      }
+    ],
+    "items": [
+      {
+        "id": "x",
+        "label": "X",
+        "groups": [
+          "a",
+          "b"
+        ]
+      },
+      {
+        "id": "x",
+        "label": "Y",
+        "groups": [
+          "b"
+        ]
+      }
+    ]
+  },
+  {
+    "groups": [
+      {
+        "id": "a",
+        "label": "A",
+        "tone": "neutral",
+        "common": "c"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "tone": "neutral",
+        "common": "c"
+      }
+    ],
+    "items": [
+      {
+        "id": "x",
+        "label": "X",
+        "groups": [
+          "a",
+          "a"
+        ]
+      },
+      {
+        "id": "y",
+        "label": "Y",
+        "groups": [
+          "b"
+        ]
+      }
+    ]
+  },
+  {
+    "groups": [
+      {
+        "id": "a",
+        "label": "A",
+        "tone": "neutral",
+        "common": "c"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "tone": "neutral",
+        "common": "c"
+      },
+      {
+        "id": "c",
+        "label": "C",
+        "tone": "neutral",
+        "common": "c"
+      }
+    ],
+    "items": [
+      {
+        "id": "x",
+        "label": "X",
+        "groups": [
+          "a",
+          "b",
+          "c"
+        ]
+      },
+      {
+        "id": "y",
+        "label": "Y",
+        "groups": [
+          "b"
+        ]
+      }
+    ]
+  },
+  {
+    "groups": [
+      {
+        "id": "a",
+        "label": "A",
+        "tone": "neutral",
+        "common": "c"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "tone": "neutral",
+        "common": "c"
+      }
+    ],
+    "items": [
+      {
+        "id": "x",
+        "label": "X",
+        "groups": [
+          "a"
+        ]
+      },
+      {
+        "id": "y",
+        "label": "Y",
+        "groups": [
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "groups": [
+      {
+        "id": "a",
+        "label": "A",
+        "tone": "neutral",
+        "common": "c"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "tone": "neutral",
+        "common": "c"
+      }
+    ],
+    "items": [
+      {
+        "id": "x",
+        "label": "X",
+        "groups": [
+          "a"
+        ],
+        "ref": "T12"
+      },
+      {
+        "id": "y",
+        "label": "Y",
+        "groups": [
+          "b"
+        ]
+      }
+    ]
+  },
+  {
+    "groups": [
+      {
+        "id": "a",
+        "label": "A",
+        "tone": "neutral",
+        "common": "c"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "tone": "neutral",
+        "common": "c"
+      }
+    ],
+    "items": [
+      {
+        "id": "x",
+        "label": "X",
+        "groups": [
+          "a"
+        ],
+        "ref": "https://evil.test/"
+      },
+      {
+        "id": "y",
+        "label": "Y",
+        "groups": [
+          "b"
+        ]
+      }
+    ]
+  },
+  {
+    "groups": [
+      {
+        "id": "a",
+        "label": "A",
+        "tone": "neutral",
+        "common": "c"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "tone": "neutral",
+        "common": "c"
+      }
+    ],
+    "items": [
+      {
+        "id": "x",
+        "label": "X",
+        "groups": [
+          "a"
+        ],
+        "kind": "spaceship"
+      },
+      {
+        "id": "y",
+        "label": "Y",
+        "groups": [
+          "b"
+        ]
+      }
+    ]
+  },
+  {
+    "groups": [
+      {
+        "id": "a",
+        "label": "A",
+        "common": ""
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "tone": "neutral",
+        "common": "c"
+      }
+    ],
+    "items": [
+      {
+        "id": "x",
+        "label": "X",
+        "groups": [
+          "a"
+        ]
+      },
+      {
+        "id": "y",
+        "label": "Y",
+        "groups": [
+          "b"
+        ]
+      }
+    ]
+  },
+  {
+    "groups": [
+      {
+        "id": "a",
+        "label": "A",
+        "tone": "rainbow",
+        "common": "c"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "tone": "neutral",
+        "common": "c"
+      }
+    ],
+    "items": [
+      {
+        "id": "x",
+        "label": "X",
+        "groups": [
+          "a"
+        ]
+      },
+      {
+        "id": "y",
+        "label": "Y",
+        "groups": [
+          "b"
+        ]
+      }
+    ]
+  },
+  {
+    "groups": [
+      {
+        "id": "a",
+        "label": "A",
+        "tone": "neutral",
+        "common": "c"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "tone": "neutral",
+        "common": "c"
+      }
+    ],
+    "items": [
+      {
+        "id": "shared",
+        "label": "S",
+        "groups": [
+          "a",
+          "b"
+        ]
+      },
+      {
+        "id": "a0",
+        "label": "A",
+        "groups": [
+          "a"
+        ]
+      },
+      {
+        "id": "a1",
+        "label": "A",
+        "groups": [
+          "a"
+        ]
+      },
+      {
+        "id": "a2",
+        "label": "A",
+        "groups": [
+          "a"
+        ]
+      },
+      {
+        "id": "a3",
+        "label": "A",
+        "groups": [
+          "a"
+        ]
+      },
+      {
+        "id": "a4",
+        "label": "A",
+        "groups": [
+          "a"
+        ]
+      },
+      {
+        "id": "a5",
+        "label": "A",
+        "groups": [
+          "a"
+        ]
+      },
+      {
+        "id": "a6",
+        "label": "A",
+        "groups": [
+          "a"
+        ]
+      },
+      {
+        "id": "only-b",
+        "label": "B",
+        "groups": [
+          "b"
+        ]
+      }
+    ]
+  }
+]

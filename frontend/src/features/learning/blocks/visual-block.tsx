@@ -18,11 +18,13 @@ import {
   sequenceSchema,
   spectrumSchema,
   tensionSchema,
+  clusterSchema,
   stepThroughSchema,
   timelineSchema,
   topologySchema,
   treeSchema,
   zoomSchema,
+  type Flow as FlowData,
 } from "./schemas";
 import { Sequence } from "./sequence";
 import { Bitfield, Comparison, StepThrough, Timeline } from "./simple-blocks";
@@ -33,13 +35,19 @@ function GraphLoading() {
 }
 
 // The graph blocks carry the layout engine (dagre); load it only for lessons that use them.
-const Flow = dynamic(() => import("./graph-blocks").then((m) => m.Flow), { loading: GraphLoading });
+const FlowGraph = dynamic(() => import("./graph-blocks").then((m) => m.Flow), { loading: GraphLoading });
+// A feedback loop needs no layout engine, so it has its own chunk and never loads dagre.
+const FlowLoop = dynamic(() => import("./flow-loop").then((m) => m.FlowLoop), { loading: GraphLoading });
+function Flow({ data }: { data: FlowData }) {
+  return data.layout === "loop" ? <FlowLoop data={data} /> : <FlowGraph data={data} />;
+}
 const Tree = dynamic(() => import("./graph-blocks").then((m) => m.Tree), { loading: GraphLoading });
 // Zoom carries Motion; load it only for lessons that use it.
 // Spectrum is on demand too: it carries the axis and label layout.
 const Spectrum = dynamic(() => import("./spectrum").then((m) => m.Spectrum), { loading: GraphLoading });
 // Tension is on demand too: it carries Motion for the balance.
 const Tension = dynamic(() => import("./tension").then((m) => m.Tension), { loading: GraphLoading });
+const Cluster = dynamic(() => import("./cluster").then((m) => m.Cluster), { loading: GraphLoading });
 const Zoom = dynamic(() => import("./zoom").then((m) => m.Zoom), { loading: GraphLoading });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each entry pairs a schema with the component for its output
@@ -59,6 +67,7 @@ const visualBlocks: Record<string, Entry> = {
   zoom: { schema: zoomSchema, Component: Zoom },
   spectrum: { schema: spectrumSchema, Component: Spectrum },
   tension: { schema: tensionSchema, Component: Tension },
+  cluster: { schema: clusterSchema, Component: Cluster },
   "knowledge-check": { schema: knowledgeCheckSchema, Component: KnowledgeCheck },
 };
 

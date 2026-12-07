@@ -112,5 +112,403 @@
         "to": "b"
       }
     ]
+  },
+  {
+    "loop": [
+      "a",
+      "b"
+    ],
+    "nodes": [
+      {
+        "id": "a",
+        "label": "A"
+      },
+      {
+        "id": "b",
+        "label": "B"
+      },
+      {
+        "id": "c",
+        "label": "C"
+      }
+    ],
+    "edges": [
+      {
+        "from": "a",
+        "to": "b"
+      },
+      {
+        "from": "b",
+        "to": "c"
+      },
+      {
+        "from": "c",
+        "to": "a"
+      }
+    ],
+    "layout": "loop"
+  },
+  {
+    "layout": "loop",
+    "loop": [
+      "a",
+      "b",
+      "zzz"
+    ],
+    "nodes": [
+      {
+        "id": "a",
+        "label": "A"
+      },
+      {
+        "id": "b",
+        "label": "B"
+      },
+      {
+        "id": "c",
+        "label": "C"
+      }
+    ],
+    "edges": [
+      {
+        "from": "a",
+        "to": "b"
+      },
+      {
+        "from": "b",
+        "to": "c"
+      },
+      {
+        "from": "c",
+        "to": "a"
+      }
+    ]
+  },
+  {
+    "layout": "loop",
+    "loop": [
+      "a",
+      "b",
+      "c"
+    ],
+    "nodes": [
+      {
+        "id": "a",
+        "label": "A"
+      },
+      {
+        "id": "b",
+        "label": "B"
+      },
+      {
+        "id": "c",
+        "label": "C"
+      }
+    ],
+    "edges": [
+      {
+        "from": "a",
+        "to": "b"
+      },
+      {
+        "from": "b",
+        "to": "c"
+      }
+    ]
+  },
+  {
+    "layout": "loop",
+    "loop": [
+      "a",
+      "b",
+      "c"
+    ],
+    "nodes": [
+      {
+        "id": "a",
+        "label": "A"
+      },
+      {
+        "id": "b",
+        "label": "B"
+      },
+      {
+        "id": "c",
+        "label": "C"
+      }
+    ],
+    "edges": [
+      {
+        "from": "a",
+        "to": "b"
+      },
+      {
+        "from": "b",
+        "to": "c"
+      },
+      {
+        "from": "c",
+        "to": "a"
+      },
+      {
+        "from": "a",
+        "to": "c"
+      }
+    ]
+  },
+  {
+    "layout": "graph",
+    "loop": [
+      "a",
+      "b",
+      "c"
+    ],
+    "nodes": [
+      {
+        "id": "a",
+        "label": "A"
+      },
+      {
+        "id": "b",
+        "label": "B"
+      },
+      {
+        "id": "c",
+        "label": "C"
+      }
+    ],
+    "edges": [
+      {
+        "from": "a",
+        "to": "b"
+      },
+      {
+        "from": "b",
+        "to": "c"
+      },
+      {
+        "from": "c",
+        "to": "a"
+      }
+    ]
+  },
+  {
+    "layout": "loop",
+    "loop": [
+      "a",
+      "b",
+      "c"
+    ],
+    "nodes": [
+      {
+        "id": "a",
+        "label": "A"
+      },
+      {
+        "id": "b",
+        "label": "B"
+      },
+      {
+        "id": "c",
+        "label": "C"
+      },
+      {
+        "id": "x",
+        "label": "X"
+      }
+    ],
+    "edges": [
+      {
+        "from": "a",
+        "to": "b"
+      },
+      {
+        "from": "b",
+        "to": "c"
+      },
+      {
+        "from": "c",
+        "to": "a"
+      }
+    ]
+  },
+  {
+    "layout": "loop",
+    "loop": [
+      "a",
+      "b",
+      "c"
+    ],
+    "nodes": [
+      {
+        "id": "a",
+        "label": "A"
+      },
+      {
+        "id": "b",
+        "label": "B"
+      },
+      {
+        "id": "c",
+        "label": "C"
+      }
+    ],
+    "edges": [
+      {
+        "from": "a",
+        "to": "b",
+        "effect": "same"
+      },
+      {
+        "from": "b",
+        "to": "c",
+        "effect": "opposite"
+      },
+      {
+        "from": "c",
+        "to": "a",
+        "effect": "same"
+      }
+    ],
+    "loop_kind": "reinforcing"
+  },
+  {
+    "layout": "loop",
+    "nodes": [
+      {
+        "id": "a",
+        "label": "A"
+      },
+      {
+        "id": "b",
+        "label": "B"
+      },
+      {
+        "id": "c",
+        "label": "C"
+      }
+    ],
+    "edges": [
+      {
+        "from": "a",
+        "to": "b"
+      },
+      {
+        "from": "b",
+        "to": "c"
+      },
+      {
+        "from": "c",
+        "to": "a"
+      }
+    ]
+  },
+  {
+    "layout": "loop",
+    "loop": [
+      "n0",
+      "n1",
+      "n2",
+      "n3",
+      "n4",
+      "n5",
+      "n6",
+      "n7",
+      "n8",
+      "n9",
+      "n10"
+    ],
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "n0"
+      },
+      {
+        "id": "n1",
+        "label": "n1"
+      },
+      {
+        "id": "n2",
+        "label": "n2"
+      },
+      {
+        "id": "n3",
+        "label": "n3"
+      },
+      {
+        "id": "n4",
+        "label": "n4"
+      },
+      {
+        "id": "n5",
+        "label": "n5"
+      },
+      {
+        "id": "n6",
+        "label": "n6"
+      },
+      {
+        "id": "n7",
+        "label": "n7"
+      },
+      {
+        "id": "n8",
+        "label": "n8"
+      },
+      {
+        "id": "n9",
+        "label": "n9"
+      },
+      {
+        "id": "n10",
+        "label": "n10"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      },
+      {
+        "from": "n5",
+        "to": "n6"
+      },
+      {
+        "from": "n6",
+        "to": "n7"
+      },
+      {
+        "from": "n7",
+        "to": "n8"
+      },
+      {
+        "from": "n8",
+        "to": "n9"
+      },
+      {
+        "from": "n9",
+        "to": "n10"
+      },
+      {
+        "from": "n10",
+        "to": "n0"
+      }
+    ]
   }
 ]

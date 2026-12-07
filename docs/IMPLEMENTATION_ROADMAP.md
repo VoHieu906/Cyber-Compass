@@ -48,6 +48,7 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 | F8 Backend in Go (2026-11-29 to 2026-12-04) | The whole API rewritten as one Go binary: Phases 0 to 12, rules written into ARCHITECTURE §6 and §7, release and preflight commands, ECS templates, production-compose parity (D82 to D89) |
 | F10 Zoom block (2026-12-06) | A lesson and post block for knowledge that repeats at smaller scales: schema, Go and zod checks, renderer with shared-layout zoom, editor, AI guide (D91) |
 | F11 Spectrum and tension blocks (2026-12-06) | Two lesson and post blocks built like `zoom`: `spectrum` (markers on a scale, Part A, D92) and `tension` (Part B, D93) |
+| F12 Flow loop and cluster (2026-12-07) | Two visual tools: a feedback-loop layout for `flow` (Part A, D94, no new block) and a `cluster` block that groups items under headings and shares topology's vocabulary (Part B, D95) |
 
 ## Deferred until first deployment
 
@@ -84,6 +85,31 @@ Delivered in one Part on `feat/zoom-block`. Decision D91. Impact check (§5): no
 - Tests: Go (`zoom_test.go` for each issue code, `contentschemas_test.go`, a zoom block suggests no shape, the guide-is-current tests), Vitest (renderer: zoom in and out, breadcrumb, chips, arrows, keyboard, detail, text version, print, reduced motion; editor; the contract fixtures), Playwright `zoom-block.spec.ts` at 1280 and 360 px against a published e2e post (keyboard zoom, first-frame growth, no sideways scroll, print).
 - Found and fixed: the frame-budget tests in `course-map`, `lib/graph` and `shapes` failed under load (they asserted on a mean); they now assert on the fastest run (`test/fastest.ts`, merged separately); Next's hot reload left the old API binary running (`address already in use`), so a restart is needed after contract changes in the dev stack; on-demand blocks swap their placeholder once after load, so the spec retries until the node is stable.
 - Left for later: no lesson uses the block yet (a content task; the memory hierarchy is the example in the guide); a course-level view of nested structure would be a new decision.
+
+## Feature report: F12 Flow loop and cluster (2026-12-07)
+
+Branch `feat/flow-loop-cluster`, two Parts, committed per Part, merged only on the owner's approval of the final result. **Part A is approved (committed `9df2ff9`, `48add2e`); Part B (`cluster`, D95) is done and awaits review.**
+
+### Part A: the loop layout of `flow` (D94)
+
+Impact check (§5): no Duplicate (`flow` already allows a back edge but draws it as a long line, and `coursemap` shapes are a different feature); no Conflict (static SVG, text at full size, D23/D27/D59 hold; `Suggest` already maps a cyclic flow to `cycle`); no Shift. Owner choices: NIST wording only from Rev. 3 with a superseded note, `loop_kind` shown only when authored plus a non-blocking hint, shortcut edges refused with guidance.
+
+- Backend: `schemas/flow.json` (layout, loop, loop_kind, loop_label, edge effect and delay, node kind lever), `blocks/flow_loop.go` (`checkFlowLoop`, `derivedLoopKind`, `hintFlow`), `Type.Hint` and `Registry.Hints`, the hint reported as a package-import warning, reading-time skip keys, fixtures (valid and invalid, `example-2`, `example-3`), `ExtraExample.Heading` and `Note`, guide text (table row, "Feedback loop" bullet including what to do with a refused shortcut), regenerated `AI_AUTHORING_GUIDE.md`.
+- Frontend: zod mirror with the same codes (`derivedLoopKind` shared with the renderer), `lib/graph/loop.ts`, `blocks/flow-loop.tsx` (ring, vertical list fallback, legend, walk, text version), en and vi.
+- Tests: Go (every code, the hint, both examples valid with sources and the superseded note), Vitest (layout: order, no overlaps, growth, outside nodes, label bounds; renderer; shared fixtures), Playwright `flow-loop-block.spec.ts` at 1280 and 360 px in both themes.
+- Sources: RFC 5681 section 3.1 (read in full for what is quoted) and NIST SP 800-61 Rev. 3 Table 1 and section 2.1 (read from the PDF text).
+- Follow-up after review: the ring maximum went back to 10 (it had moved to 12 without a reason) and the guide says the ring is drawn only for about six or fewer short-labelled nodes.
+- Not done in Part A: the admin editor shows no `loop_kind_missing` hint (the JSON editor reports errors only); the hint appears on package import.
+
+### Part B: `cluster` (D95)
+
+Impact check (§5): no Duplicate (`tree` is parent and child, `comparison` a table, topology's zones spatial; none holds an item in two groups); no Conflict (HTML chips over SVG circles, text never scaled, D23/D27/D59 hold); no Shift. Owner choices: CVE links to cve.org; T1557's tactics verified on attack.mitre.org first (Credential Access TA0006 and Collection TA0009); no course-map shape.
+
+- Backend: `schemas/cluster.json`, fixtures (`valid`, `invalid`, `example-sources`, `refs`), `blocks/cluster.go` (`checkCluster`, `RefURL`), `metas`, the two content-schema enums, reading time, guide row and section, regenerated guide, a test that no map shape is suggested.
+- Frontend: `clusterSchema`, `cluster-refs.ts`, `zone-tones.ts` (shared with topology), `lib/graph/venn.ts`, `blocks/cluster.tsx` (on demand), `ClusterEditor` with live preview, en and vi.
+- Tests: Go (every issue code, ref URLs), Vitest (layout, ref pairs shared with Go, renderer, editor, contract fixtures), Playwright `cluster-block.spec.ts` at 1280 and 360 px in both themes (circles then cards, group selection and dimming, reference link, no sideways scroll, print).
+- Sources: the example's techniques, tactics and tactic wording were read on attack.mitre.org (ATT&CK content v20.1), not recalled.
+- Honest limits: the circles need the chips to fit wholly inside them, so at reading width a drawing shows about 3 short-labelled items per region (fewer with three groups); everything else falls back to cards, and the guide says so. `region_full` (6 per region) is the hard limit; `region_cards` (more than 3 in a region) is a non-blocking import warning that circles will not be drawn.
 
 ## Feature report: F11 The spectrum and tension blocks (2026-12-06)
 

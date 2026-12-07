@@ -73,7 +73,7 @@ func TestSourcedExamplesAreComplete(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	needs := map[string]bool{"spectrum": true, "tension": true}
+	needs := map[string]bool{"spectrum": true, "tension": true, "cluster": true}
 	for _, in := range infos {
 		if len(in.ExampleSources) == 0 {
 			if needs[in.Key] {

@@ -1,0 +1,8 @@
+[
+  {
+    "label": "MITRE ATT&CK, Enterprise matrix: techniques T1110, T1557 and T1040, and tactics TA0006 (Credential Access), TA0009 (Collection) and TA0007 (Discovery)",
+    "url": "https://attack.mitre.org/techniques/T1557/",
+    "kind": "docs",
+    "note": "Tactic lines and technique placement read from attack.mitre.org (ATT&CK content v20.1). The tactic wording is MITRE's. Check the live page: ATT&CK changes between versions."
+  }
+]

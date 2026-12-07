@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { controlClasses } from "@/components/ui/input";
-import { blockSchemas, CALCULATOR_TOOLS } from "@/features/learning/blocks/schemas";
+import { blockSchemas, CALCULATOR_TOOLS, CLUSTER_TONES, DEVICE_KINDS } from "@/features/learning/blocks/schemas";
 import { VisualBlock } from "@/features/learning/blocks/visual-block";
 import { describeIssues } from "@/sandbox/scene3d/schema";
 import { errorAt, errorsUnder, moveItem, type FieldErrors } from "../editor-state";
@@ -1028,6 +1028,195 @@ export function TensionEditor({ type, at, payload, errors, replacePayload }: Edi
   );
 }
 
+type ClusterGroup = { id: string; label?: string; tone?: string; common?: string };
+type ClusterItem = { id: string; label?: string; groups?: string[]; kind?: string; ref?: string; detail?: string };
+
+export function ClusterEditor({ type, at, payload, errors, replacePayload }: EditorProps) {
+  const t = useTranslations("content.visual");
+  const { valid, issues } = useClientIssues(type, payload);
+  const groups = Array.isArray(payload.groups) ? (payload.groups as ClusterGroup[]) : [];
+  const items = Array.isArray(payload.items) ? (payload.items as ClusterItem[]) : [];
+  const p = `${at}.payload`;
+  const set = (next: { groups?: ClusterGroup[]; items?: ClusterItem[] }) => replacePayload({ ...payload, ...next });
+  const clean = <T extends object>(o: T, keys: (keyof T)[]) => {
+    for (const k of keys) if (!o[k]) delete o[k];
+    return o;
+  };
+  const patchGroup = (i: number, patch: Partial<ClusterGroup>) =>
+    set({ groups: groups.map((g, j) => (j === i ? clean({ ...g, ...patch }, ["tone"]) : g)) });
+  // Removing a group takes it out of every item that named it.
+  const removeGroup = (i: number) =>
+    set({
+      groups: groups.filter((_, j) => j !== i),
+      items: items.map((it) => ({ ...it, groups: (it.groups ?? []).filter((g) => g !== groups[i].id) })),
+    });
+  const patchItem = (i: number, patch: Partial<ClusterItem>) =>
+    set({ items: items.map((it, j) => (j === i ? clean({ ...it, ...patch }, ["kind", "ref", "detail"]) : it)) });
+  const freeId = (list: { id: string }[], stem: string) => {
+    let n = list.length + 1;
+    while (list.some((x) => x.id === `${stem}-${n}`)) n++;
+    return `${stem}-${n}`;
+  };
+  const toggleGroup = (i: number, groupId: string) => {
+    const has = items[i].groups ?? [];
+    patchItem(i, { groups: has.includes(groupId) ? has.filter((g) => g !== groupId) : [...has, groupId] });
+  };
+
+  return (
+    <Layout type={type} payload={payload} valid={valid}>
+      <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-2">
+          <p className="text-sm font-medium text-ink">{t("clusterGroups")}</p>
+          {groups.map((g, i) => {
+            const gp = `${p}.groups.${i}`;
+            return (
+              <fieldset
+                key={g.id}
+                aria-label={t("groupN", { n: i + 1 })}
+                className="flex min-w-0 flex-col gap-2 rounded-control border border-rule p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-ink">{t("groupN", { n: i + 1 })}</p>
+                  <RowControls
+                    index={i}
+                    count={groups.length}
+                    label={t("groupN", { n: i + 1 })}
+                    onMove={(to) => set({ groups: moveItem(groups, i, to) })}
+                    onRemove={groups.length > 2 ? () => removeGroup(i) : undefined}
+                  />
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <InputRow
+                    label={t("itemLabel")}
+                    value={g.label ?? ""}
+                    error={errorAt(errors, `${gp}.label`)}
+                    onChange={(v) => patchGroup(i, { label: v })}
+                  />
+                  <SelectRow
+                    label={t("itemTone")}
+                    value={g.tone ?? ""}
+                    options={[
+                      { value: "", label: t("clusterTones.default") },
+                      ...CLUSTER_TONES.map((tone) => ({ value: tone, label: t(`clusterTones.${tone}`) })),
+                    ]}
+                    onChange={(v) => patchGroup(i, { tone: v })}
+                  />
+                </div>
+                <TextArea
+                  label={t("groupCommon")}
+                  value={g.common ?? ""}
+                  rows={2}
+                  error={errorAt(errors, `${gp}.common`)}
+                  onChange={(v) => patchGroup(i, { common: v })}
+                />
+                <ListError errors={errors} path={`${gp}.id`} />
+                <ListError errors={errors} path={gp} />
+              </fieldset>
+            );
+          })}
+          <ListError errors={errors} path={`${p}.groups`} />
+          {groups.length < 6 ? (
+            <AddButton
+              label={t("addGroup")}
+              onClick={() => set({ groups: [...groups, { id: freeId(groups, "group"), label: "", common: "" }] })}
+            />
+          ) : null}
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-2">
+          <p className="text-sm font-medium text-ink">{t("clusterItems")}</p>
+          {items.map((it, i) => {
+            const ip = `${p}.items.${i}`;
+            const chosen = it.groups ?? [];
+            return (
+              <fieldset
+                key={it.id}
+                aria-label={t("clusterItemN", { n: i + 1 })}
+                className="flex min-w-0 flex-col gap-2 rounded-control border border-rule p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-ink">{t("clusterItemN", { n: i + 1 })}</p>
+                  <RowControls
+                    index={i}
+                    count={items.length}
+                    label={t("clusterItemN", { n: i + 1 })}
+                    onMove={(to) => set({ items: moveItem(items, i, to) })}
+                    onRemove={items.length > 2 ? () => set({ items: items.filter((_, j) => j !== i) }) : undefined}
+                  />
+                </div>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <InputRow
+                    label={t("itemLabel")}
+                    value={it.label ?? ""}
+                    error={errorAt(errors, `${ip}.label`)}
+                    onChange={(v) => patchItem(i, { label: v })}
+                  />
+                  <SelectRow
+                    label={t("clusterKind")}
+                    value={it.kind ?? ""}
+                    options={[
+                      { value: "", label: t("clusterTones.default") },
+                      ...["concept", ...DEVICE_KINDS].map((k) => ({ value: k, label: k })),
+                    ]}
+                    onChange={(v) => patchItem(i, { kind: v })}
+                  />
+                  <InputRow
+                    label={t("clusterRef")}
+                    optional
+                    measured
+                    value={it.ref ?? ""}
+                    hint={t("clusterRefHint")}
+                    error={errorAt(errors, `${ip}.ref`)}
+                    onChange={(v) => patchItem(i, { ref: v })}
+                  />
+                </div>
+                <TextArea
+                  label={t("itemDetail")}
+                  value={it.detail ?? ""}
+                  rows={2}
+                  error={errorAt(errors, `${ip}.detail`)}
+                  onChange={(v) => patchItem(i, { detail: v })}
+                />
+                <div role="group" aria-label={t("clusterItemGroups")} className="flex flex-wrap gap-x-4 gap-y-1">
+                  {groups.map((g, gi) => {
+                    const on = chosen.includes(g.id);
+                    return (
+                      <label key={g.id} className="flex items-center gap-1.5 text-sm text-ink">
+                        <input
+                          type="checkbox"
+                          checked={on}
+                          disabled={!on && chosen.length >= 2}
+                          onChange={() => toggleGroup(i, g.id)}
+                        />
+                        {g.label || t("groupN", { n: gi + 1 })}
+                      </label>
+                    );
+                  })}
+                </div>
+                <ListError errors={errors} path={`${ip}.groups`} />
+                <ListError errors={errors} path={`${ip}.id`} />
+                <ListError errors={errors} path={ip} />
+              </fieldset>
+            );
+          })}
+          <ListError errors={errors} path={`${p}.items`} />
+          {items.length < 24 ? (
+            <AddButton
+              label={t("addClusterItem")}
+              onClick={() =>
+                set({
+                  items: [...items, { id: freeId(items, "item"), label: "", groups: groups[0] ? [groups[0].id] : [] }],
+                })
+              }
+            />
+          ) : null}
+        </div>
+      </div>
+      <ClientIssues issues={issues} />
+    </Layout>
+  );
+}
+
 export function CalculatorEditor({ type, at, payload, errors, replacePayload }: EditorProps) {
   const t = useTranslations("content.visual");
   const { valid } = useClientIssues(type, payload);
@@ -1217,6 +1406,7 @@ export const FORM_VISUAL_EDITORS = {
   zoom: ZoomEditor,
   spectrum: SpectrumEditor,
   tension: TensionEditor,
+  cluster: ClusterEditor,
   calculator: CalculatorEditor,
   "knowledge-check": KnowledgeCheckEditor,
 } as const;

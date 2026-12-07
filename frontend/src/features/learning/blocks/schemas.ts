@@ -143,19 +143,31 @@ export const sequenceSchema = z
 export const flowSchema = z
   .strictObject({
     direction: z.enum(["down", "right"]).optional(),
+    layout: z.enum(["graph", "loop"]).optional(),
+    loop: z.array(id).min(3).max(10).optional(),
+    loop_kind: z.enum(["reinforcing", "balancing"]).optional(),
+    loop_label: text(40).optional(),
     nodes: z
       .array(
         z.strictObject({
           id,
           label: text(60),
-          kind: z.enum(["start", "step", "decision", "end"]).optional(),
+          kind: z.enum(["start", "step", "decision", "end", "lever"]).optional(),
           detail: text(400).optional(),
         }),
       )
       .min(2)
       .max(30),
     edges: z
-      .array(z.strictObject({ from: id, to: id, label: text(30).optional() }))
+      .array(
+        z.strictObject({
+          from: id,
+          to: id,
+          label: text(30).optional(),
+          effect: z.enum(["same", "opposite"]).optional(),
+          delay: z.boolean().optional(),
+        }),
+      )
       .min(1)
       .max(60),
   })
@@ -174,7 +186,82 @@ export const flowSchema = z
       }
       seen.add(key);
     });
+    checkFlowLoop(p, nodes, ctx);
   });
+
+type FlowPayload = {
+  layout?: "graph" | "loop";
+  loop?: string[];
+  loop_kind?: "reinforcing" | "balancing";
+  nodes: { id: string }[];
+  edges: { from: string; to: string; effect?: "same" | "opposite" }[];
+};
+
+/** The kind the effects give: an odd number of "opposite" edges balances. Needs an effect on every ring edge. */
+export function derivedLoopKind(p: FlowPayload, ring: string[]): "reinforcing" | "balancing" | null {
+  if (ring.length < 2) return null;
+  let opposite = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const to = ring[(i + 1) % ring.length];
+    const effect = p.edges.find((e) => e.from === ring[i] && e.to === to)?.effect;
+    if (!effect) return null;
+    if (effect === "opposite") opposite++;
+  }
+  return opposite % 2 === 1 ? "balancing" : "reinforcing";
+}
+
+/** The rules of the feedback-loop layout, mirroring blocks/flow_loop.go. */
+function checkFlowLoop(p: FlowPayload, nodes: Set<string>, ctx: Ctx) {
+  const issue = (path: Path, message: string) => ctx.addIssue({ code: "custom", path, message });
+  const extra = p as FlowPayload & { loop_label?: string };
+  if (p.layout !== "loop") {
+    for (const k of ["loop", "loop_kind", "loop_label"] as const) {
+      if (extra[k] !== undefined) issue([k], 'This field only applies with layout "loop".');
+    }
+    return;
+  }
+  if (!p.loop) return issue(["loop"], 'layout "loop" needs "loop": the node ids of the ring, in order.');
+  const ring: string[] = [];
+  const seen = new Set<string>();
+  let clean = true;
+  p.loop.forEach((id, i) => {
+    if (!mustExist(id, nodes, ["loop", i], ctx)) clean = false;
+    else if (seen.has(id)) {
+      issue(["loop", i], `Duplicate id "${id}".`);
+      clean = false;
+    } else {
+      seen.add(id);
+      ring.push(id);
+    }
+  });
+  if (!clean) return;
+  const pos = new Map(ring.map((id, i) => [id, i]));
+  const has = new Set(p.edges.map((e) => `${e.from}>${e.to}`));
+  const linked = new Set<string>();
+  p.edges.forEach((e, i) => {
+    const a = pos.get(e.from);
+    const b = pos.get(e.to);
+    if (a !== undefined && b !== undefined) {
+      if ((a + 1) % ring.length !== b)
+        issue(
+          ["edges", i],
+          "This edge joins two nodes of the loop without being a step of it. Draw it as an outside node or a second flow.",
+        );
+    } else if (a !== undefined) linked.add(e.to);
+    else if (b !== undefined) linked.add(e.from);
+  });
+  ring.forEach((id, i) => {
+    const next = ring[(i + 1) % ring.length];
+    if (!has.has(`${id}>${next}`)) issue(["loop", i], `The loop needs an edge from "${id}" to "${next}".`);
+  });
+  p.nodes.forEach((n, i) => {
+    if (!pos.has(n.id) && !linked.has(n.id))
+      issue(["nodes", i], `Node "${n.id}" is not in the loop and no edge joins it to the loop.`);
+  });
+  const kind = derivedLoopKind(p, ring);
+  if (kind && p.loop_kind && p.loop_kind !== kind)
+    issue(["loop_kind"], `The effects on the loop's edges make it ${kind}.`);
+}
 
 export const treeSchema = z
   .strictObject({
@@ -489,6 +576,70 @@ export const tensionSchema = z
     }
   });
 
+export const MAX_VENN_REGION = 6;
+export const CLUSTER_TONES = ["trusted", "untrusted", "dmz", "neutral", "accent", "muted"] as const;
+/** The security identifiers an item's ref may hold; the same pattern as the schema. */
+export const REF_PATTERN = /^(?:T[0-9]{4}(?:\.[0-9]{3})?|CWE-[0-9]{1,5}|CVE-[0-9]{4}-[0-9]{4,7}|CAPEC-[0-9]{1,4})$/;
+
+export const clusterSchema = z
+  .strictObject({
+    groups: z
+      .array(
+        z.strictObject({
+          id,
+          label: text(40),
+          tone: z.enum(CLUSTER_TONES).optional(),
+          common: text(200),
+        }),
+      )
+      .min(2)
+      .max(6),
+    items: z
+      .array(
+        z.strictObject({
+          id,
+          label: text(40),
+          groups: z.array(id).min(1).max(2),
+          kind: z.enum(["concept", ...DEVICE_KINDS]).optional(),
+          ref: z.string().regex(REF_PATTERN).optional(),
+          detail: text(400).optional(),
+        }),
+      )
+      .min(2)
+      .max(24),
+  })
+  .superRefine((p, ctx) => {
+    // The same rules as the server's checkCluster.
+    const groups = collectIds(p.groups, ["groups"], ctx);
+    collectIds(p.items, ["items"], ctx);
+    const used = new Set<string>();
+    const regions = new Map<string, number>();
+    p.items.forEach((item, i) => {
+      const seen = new Set<string>();
+      item.groups.forEach((g, j) => {
+        if (!mustExist(g, groups, ["items", i, "groups", j], ctx)) return;
+        if (seen.has(g))
+          return ctx.addIssue({ code: "custom", path: ["items", i, "groups", j], message: `Duplicate id "${g}".` });
+        seen.add(g);
+        used.add(g);
+      });
+      const key = [...seen].sort().join("+");
+      const n = (regions.get(key) ?? 0) + 1;
+      regions.set(key, n);
+      if (n === MAX_VENN_REGION + 1 && groups.size <= 3) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["items", i],
+          message: `A drawing of two or three groups holds up to ${MAX_VENN_REGION} items in one region.`,
+        });
+      }
+    });
+    p.groups.forEach((g, i) => {
+      if (!used.has(g.id))
+        ctx.addIssue({ code: "custom", path: ["groups", i], message: `No item belongs to group "${g.id}".` });
+    });
+  });
+
 export const MAX_ROW_BITS = 64;
 export const bitfieldSchema = z
   .strictObject({
@@ -627,6 +778,7 @@ export const blockSchemas = {
   zoom: zoomSchema,
   spectrum: spectrumSchema,
   tension: tensionSchema,
+  cluster: clusterSchema,
   "knowledge-check": knowledgeCheckSchema,
   "scene-3d": sceneSchema,
   "script-3d": scriptSchema,
@@ -645,5 +797,6 @@ export type StepThrough = z.infer<typeof stepThroughSchema>;
 export type Zoom = z.infer<typeof zoomSchema>;
 export type Spectrum = z.infer<typeof spectrumSchema>;
 export type Tension = z.infer<typeof tensionSchema>;
+export type Cluster = z.infer<typeof clusterSchema>;
 export type KnowledgeCheck = z.infer<typeof knowledgeCheckSchema>;
 export type Tone = z.infer<typeof tone>;

@@ -63,6 +63,7 @@ export type VisualBlockType =
   | "zoom"
   | "spectrum"
   | "tension"
+  | "cluster"
   | "knowledge-check";
 
 export type LessonLink = { slug: string; title: string };

@@ -27,6 +27,10 @@ type Info struct {
 
 // ExtraExample is a complete further example section of a block type.
 type ExtraExample struct {
+	// Heading names the example's section (default: the block's label); Note says in one line what it
+	// teaches or what to watch for, shown above it in the AI guide.
+	Heading string          `json:"heading,omitempty"`
+	Note    string          `json:"note,omitempty"`
 	Payload json.RawMessage `json:"payload"`
 	Sources json.RawMessage `json:"sources"`
 }
@@ -53,6 +57,7 @@ var metas = map[string]meta{
 	"zoom":            {"Zoom", "The same pattern at smaller and smaller scales (memory hierarchy, page tables, nested directories); learners zoom in level by level.", "form"},
 	"spectrum":        {"Spectrum", "Things placed along one scale (linear, log across orders of magnitude, or ordinal), with bands; learners select two markers to compare them.", "form"},
 	"tension":         {"Tension", "A trade-off between two sides: learners move a slider through named settings and watch a balance tilt, with what each side gains and loses.", "form"},
+	"cluster":         {"Cluster", "Things grouped by what they have in common (ATT&CK techniques by tactic, assets by trust level, weaknesses by class); an item can sit in two groups, and security identifiers link to their official page.", "form"},
 	"knowledge-check": {"Knowledge check", "One to three practice questions with explanations. Ungraded; never affects progress.", "form"},
 	"scene-3d":        {"3D scene", "An interactive 3D scene built from shapes, labels, links with moving packets, animations and guided steps.", "scene"},
 	"script-3d":       {"3D script", "Three.js code for 3D content a scene cannot express, run in an isolated sandbox.", "script"},
