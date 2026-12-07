@@ -3,10 +3,15 @@ package blocks
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"cybercompass/internal/platform/httpx"
 )
+
+// VennComfort is how many items a region holds before the circles stop fitting the reading column: past it
+// the groups are shown as cards, which is valid but not what an author drawing a Venn expects.
+const VennComfort = 3
 
 // MaxVennRegion is how many items one region of a two or three group drawing holds (the renderer
 // draws more groups as cards, which have no limit).
@@ -31,6 +36,34 @@ func RefURL(ref string) (string, bool) {
 	default:
 		return "https://capec.mitre.org/data/definitions/" + strings.TrimPrefix(ref, "CAPEC-") + ".html", true
 	}
+}
+
+// hintCluster warns, without refusing, that a two or three group cluster will be shown as cards.
+func hintCluster(p map[string]any) []httpx.Issue {
+	groups := map[string]bool{}
+	for _, g := range list(p, "groups") {
+		groups[str(obj(g)["id"])] = true
+	}
+	if len(groups) > 3 {
+		return nil
+	}
+	regions := map[string]int{}
+	var out []httpx.Issue
+	for i, it := range list(p, "items") {
+		var members []string
+		for _, g := range list(obj(it), "groups") {
+			if groups[str(g)] && !slices.Contains(members, str(g)) {
+				members = append(members, str(g))
+			}
+		}
+		slices.Sort(members)
+		key := strings.Join(members, "+")
+		regions[key]++
+		if regions[key] == VennComfort+1 {
+			out = append(out, issue(fmt.Sprintf("items.%d", i), "region_cards", fmt.Sprintf("More than %d items in one region (%s): circles won't be drawn; this will show as cards. Move some items to another group if you want the circles.", VennComfort, strings.ReplaceAll(key, "+", " and "))))
+		}
+	}
+	return out
 }
 
 // checkCluster: ids are unique, an item names existing groups (never one twice), every group has a

@@ -82,6 +82,34 @@ func TestClusterChecks(t *testing.T) {
 	}
 }
 
+func TestClusterHintWarnsWhenCirclesWontBeDrawn(t *testing.T) {
+	r := New(true)
+	two := []any{grp("a"), grp("b")}
+	four := func(n int) map[string]any {
+		items := []any{itm("only-b", "b")}
+		for i := 0; i < n; i++ {
+			items = append(items, itm("a"+string(rune('a'+i)), "a"))
+		}
+		return clusterOf(two, items...)
+	}
+	if h := r.Hints("cluster", four(3)); len(h) != 0 {
+		t.Fatalf("three items in a region still draw circles: %v", h)
+	}
+	h := r.Hints("cluster", four(4))
+	if len(h) != 1 || h[0].Code != "region_cards" || h[0].Path != "items.4" {
+		t.Fatalf("want one region_cards hint at the fourth item of the region, got %v", h)
+	}
+	// Four groups are always cards, so there is nothing to warn about.
+	g4 := clusterOf([]any{grp("a"), grp("b"), grp("c"), grp("d")}, itm("1", "a"), itm("2", "a"), itm("3", "a"), itm("4", "a"), itm("5", "b"), itm("6", "c"), itm("7", "d"))
+	if h := r.Hints("cluster", g4); len(h) != 0 {
+		t.Fatalf("cards by design need no hint: %v", h)
+	}
+	// The hint never refuses: four items validate.
+	if got := clusterIssues(t, four(4)); len(got) != 0 {
+		t.Fatalf("a region of four is valid: %v", got)
+	}
+}
+
 // Both languages build a reference's URL from one table of pairs, never from free text.
 func TestRefURLs(t *testing.T) {
 	var pairs []struct{ Ref, URL string }

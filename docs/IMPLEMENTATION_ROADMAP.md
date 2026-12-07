@@ -109,7 +109,7 @@ Impact check (§5): no Duplicate (`tree` is parent and child, `comparison` a tab
 - Frontend: `clusterSchema`, `cluster-refs.ts`, `zone-tones.ts` (shared with topology), `lib/graph/venn.ts`, `blocks/cluster.tsx` (on demand), `ClusterEditor` with live preview, en and vi.
 - Tests: Go (every issue code, ref URLs), Vitest (layout, ref pairs shared with Go, renderer, editor, contract fixtures), Playwright `cluster-block.spec.ts` at 1280 and 360 px in both themes (circles then cards, group selection and dimming, reference link, no sideways scroll, print).
 - Sources: the example's techniques, tactics and tactic wording were read on attack.mitre.org (ATT&CK content v20.1), not recalled.
-- Honest limits: the circles need the chips to fit wholly inside them, so at reading width a drawing shows about 3 short-labelled items per region (fewer with three groups); everything else falls back to cards, and the guide says so. `region_full` (6 per region) is a ceiling for authors, not a promise that circles are drawn.
+- Honest limits: the circles need the chips to fit wholly inside them, so at reading width a drawing shows about 3 short-labelled items per region (fewer with three groups); everything else falls back to cards, and the guide says so. `region_full` (6 per region) is the hard limit; `region_cards` (more than 3 in a region) is a non-blocking import warning that circles will not be drawn.
 
 ## Feature report: F11 The spectrum and tension blocks (2026-12-06)
 
