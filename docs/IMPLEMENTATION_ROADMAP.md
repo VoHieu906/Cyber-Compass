@@ -108,6 +108,12 @@ Impact check (§5): no Duplicate (`comparison` lists pros and cons, it cannot sh
 - Tests: Go (every issue code, schema lists, guide current), Vitest (renderer: both sides, ARIA slider, tilt direction, keys, pointer, recommended, reduced motion, text version, print, compact; editor), Playwright `tension-block.spec.ts` at 1280 and 360 px in both themes (the beam's rendered angle from its computed transform, keyboard, drag, `initial` and recommended, seven settings, no sideways scroll, print) and one reduced-motion test.
 - Sources: the example is taken from OSTEP chapter 7 (`cpu-sched.pdf`, section 7.7 Round Robin), read by decoding the PDF text. It has two settings only, because those are the only two time slices the chapter gives numbers for; there is no `recommended` because the chapter names none.
 
+### Follow-up: stable tests and the second tension example (branch `fix/f11-followups`)
+
+- The zoom spec's first-frame check no longer races the machine: it takes over the page clock (Playwright `page.clock`, which fakes `requestAnimationFrame` and `performance.now`, so Motion's animation too), advances exactly 16 ms after Enter and measures the box, then runs the animation out. Measured on a quiet machine: 119 to 131 px against a final 364 px, with the assertion at 60% (218 px).
+- `admin-labs` has its own 180 s timeout (one long flow, 78 to 84 s on a quiet machine).
+- The guide's tension block has a second example, the memory page sizes, sourced only from the kernel's HugeTLB documentation.
+
 ## Follow-ups (not scheduled in a phase)
 
 - **Larger assessment question pool with random selection per attempt** (content task). The Phase 4 bank is fixed at 40 questions, so a retake asks the same questions; D26 limits answer reveals to wrong answers until the pool grows. Scoring and the attempt schema already support it: an attempt would record which questions it drew.

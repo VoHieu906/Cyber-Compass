@@ -92,5 +92,21 @@ func TestSourcedExamplesAreComplete(t *testing.T) {
 		if err != nil || len(issues) > 0 {
 			t.Errorf("%s: the example section with its sources is refused: %v %v", in.Key, issues, err)
 		}
+		for i, more := range in.MoreExamples {
+			var payload, src any
+			if err := json.Unmarshal(more.Payload, &payload); err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal(more.Sources, &src); err != nil || src == nil {
+				t.Fatalf("%s example %d has no sources: %v", in.Key, i+2, err)
+			}
+			_, issues, err := r.ValidateSections([]Section{{Type: in.Key, Heading: "H", Payload: payload, Sources: src}}, "s")
+			if err != nil || len(issues) > 0 {
+				t.Errorf("%s example %d is refused: %v %v", in.Key, i+2, issues, err)
+			}
+		}
+		if in.Key == "tension" && len(in.MoreExamples) == 0 {
+			t.Errorf("tension ships a second example (the memory page sizes)")
+		}
 	}
 }
