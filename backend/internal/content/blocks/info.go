@@ -2,6 +2,7 @@ package blocks
 
 import (
 	"encoding/json"
+	"fmt"
 	"slices"
 
 	"cybercompass/contracts"
@@ -19,7 +20,15 @@ type Info struct {
 	// ExampleSources are the sources of the example section, when the type has a sourced example
 	// (fixtures/<type>.example-sources.json): chatbots copy examples, so a figure never goes without one.
 	ExampleSources json.RawMessage
-	DiagramKeys    []string // diagram only: the keys offered for new blocks
+	// MoreExamples are further sourced examples (fixtures/<type>.example-2.json, -3, ...), each {payload, sources}.
+	MoreExamples []ExtraExample
+	DiagramKeys  []string // diagram only: the keys offered for new blocks
+}
+
+// ExtraExample is a complete further example section of a block type.
+type ExtraExample struct {
+	Payload json.RawMessage `json:"payload"`
+	Sources json.RawMessage `json:"sources"`
 }
 
 type meta struct{ label, description, editor string }
@@ -70,6 +79,17 @@ func (r *Registry) Infos() ([]Info, error) {
 		info := Info{Key: key, Label: m.label, Description: m.description, Editor: m.editor, Schema: schema, Example: examples[0]}
 		if sources, err := contracts.FS.ReadFile("blocks/fixtures/" + key + ".example-sources.json"); err == nil {
 			info.ExampleSources = sources
+		}
+		for n := 2; ; n++ {
+			raw, err := contracts.FS.ReadFile(fmt.Sprintf("blocks/fixtures/%s.example-%d.json", key, n))
+			if err != nil {
+				break
+			}
+			var more ExtraExample
+			if err := json.Unmarshal(raw, &more); err != nil {
+				return nil, fmt.Errorf("%s example %d: %w", key, n, err)
+			}
+			info.MoreExamples = append(info.MoreExamples, more)
 		}
 		if key == "diagram" {
 			info.DiagramKeys = slices.DeleteFunc(DiagramKeys(), func(k string) bool { return k == "osi-model" || k == "tcp-handshake" })

@@ -212,6 +212,23 @@ func (s *Service) blockReference() (string, error) {
 		out = append(out, "", fmt.Sprintf("### `%s`: %s", in.Key, in.Label), "",
 			in.Description+" **States facts:** "+factualText(in.Schema)+"."+factualNotes(in.Schema), "",
 			"Schema:", "", "```json", schema, "```", "", "Example section:", "", "```json", example, "```")
+		for n, more := range in.MoreExamples {
+			frame, err := encodeJSON(struct {
+				Key     string          `json:"key"`
+				Type    string          `json:"type"`
+				Heading string          `json:"heading"`
+				Payload json.RawMessage `json:"payload"`
+				Sources json.RawMessage `json:"sources"`
+			}{fmt.Sprintf("example-%s-%d", in.Key, n+2), in.Key, in.Label, more.Payload, more.Sources})
+			if err != nil {
+				return "", err
+			}
+			shown, err := pretty(frame)
+			if err != nil {
+				return "", err
+			}
+			out = append(out, "", "Another example section:", "", "```json", shown, "```")
+		}
 	}
 	src, err := pretty(contractJSON("documents/schemas/sources.json"), "$schema")
 	if err != nil {

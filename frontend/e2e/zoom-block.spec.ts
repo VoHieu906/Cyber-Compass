@@ -62,6 +62,7 @@ test.describe("zoom block", () => {
       test(`zooms in and out at ${size} px, ${theme} theme`, async ({ page }, testInfo) => {
         await page.setViewportSize({ width, height });
         await page.emulateMedia({ colorScheme: theme }); // the theme follows the system by default
+        await page.clock.install(); // runs in real time until the zoom step takes it over
         await page.goto(`/blog/${slug}`);
         await expect(page.locator("html")).toHaveClass(theme === "dark" ? /dark/ : /^(?!.*dark)/);
 
@@ -76,32 +77,24 @@ test.describe("zoom block", () => {
         await expect(zoom.getByText("Level 1 of 3")).toBeVisible();
         await shot(zoom, testInfo, `level-1-${name}`);
 
-        // Keyboard only: focus the one zoom target and press Enter. The zoomed box grows out of the item:
-        // on its first frame it is still a fraction of its final size.
+        // Keyboard only: focus the one zoom target and press Enter. The zoomed box grows out of the item. The
+        // test owns the page's clock for this step (Motion runs on requestAnimationFrame and performance.now,
+        // which Playwright's clock fakes), so the first frame is exactly 16 ms into the animation whatever the
+        // machine is doing.
         const item = live.getByRole("button", { name: "Zoom into L1 to L3 caches" });
-        await page.evaluate(() => {
-          const w = window as unknown as { __zoomStart?: { top: number; height: number } };
-          w.__zoomStart = undefined;
-          new MutationObserver(() => {
-            const el = document.querySelector("[data-testid=zoom-frame]");
-            if (!el || w.__zoomStart) return;
-            w.__zoomStart = { top: -1, height: -1 }; // claimed; Motion applies the first transform a frame later
-            requestAnimationFrame(() =>
-              requestAnimationFrame(() => (w.__zoomStart = el.getBoundingClientRect().toJSON())),
-            );
-          }).observe(document.body, { childList: true, subtree: true });
-        });
+        const now = await page.evaluate(() => Date.now());
+        await page.clock.pauseAt(now + 1_000);
         await item.focus();
         await page.keyboard.press("Enter");
+        await page.clock.runFor(16);
+        const start = (await zoom.getByTestId("zoom-frame").boundingBox())!;
+        await page.clock.runFor(2_000);
+        const end = (await zoom.getByTestId("zoom-frame").boundingBox())!;
+        await page.clock.resume();
         await expect(zoom.getByText("Level 2 of 3")).toBeVisible();
         await expect(live.getByRole("heading", { name: "Inside the caches" })).toBeFocused();
         await expect(live.getByText("Same as above")).toBeVisible();
         await expect(live.getByRole("group", { name: "Outer level" })).toBeVisible();
-        await page.waitForTimeout(700);
-        const start = await page.evaluate(
-          () => (window as unknown as { __zoomStart: { top: number; height: number } }).__zoomStart,
-        );
-        const end = (await zoom.getByTestId("zoom-frame").boundingBox())!;
         // On its first frame the box is still a fraction of its final size (it grows out of the item), not already full.
         expect(start.height, "the zoom grows from a smaller box").toBeLessThan(end.height * 0.6);
         expect(start.height).toBeGreaterThan(0);

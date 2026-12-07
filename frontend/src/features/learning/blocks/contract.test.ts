@@ -33,6 +33,18 @@ describe.each(types)("%s contract", (type) => {
   });
 });
 
+// The guide's further examples ({payload, sources}) are accepted by the same mirrors.
+describe("further guide examples", () => {
+  const extras = readdirSync(FIXTURES).filter((f) => /\.example-\d+\.json$/.test(f));
+  it("exist for tension", () => expect(extras).toContain("tension.example-2.json"));
+  it.each(extras)("%s is accepted by the zod schemas", (file) => {
+    const type = file.split(".")[0] as keyof typeof blockSchemas;
+    const { payload, sources } = JSON.parse(readFileSync(`${FIXTURES}/${file}`, "utf8"));
+    expect(blockSchemas[type].safeParse(payload).error?.issues ?? []).toEqual([]);
+    expect(sectionSourcesSchema.safeParse(sources).error?.issues ?? []).toEqual([]);
+  });
+});
+
 // Section sources (D68) share one schema across block types; Pest runs the same fixtures.
 describe("section sources contract", () => {
   const dir = resolve(__dirname, "../../../../../backend/contracts/documents/fixtures");

@@ -1,0 +1,45 @@
+{
+  "payload": {
+    "left": {
+      "label": "Memory kept flexible",
+      "description": "Pages used as huge pages are reserved inside the kernel and cannot be used for other purposes."
+    },
+    "right": {
+      "label": "Use of the TLB",
+      "description": "A cache of virtual-to-physical translations, typically a very scarce resource on the processor."
+    },
+    "settings": [
+      {
+        "id": "4-kib",
+        "label": "4 KiB",
+        "position": 10,
+        "text": "x86 CPUs normally support 4K and 2M page sizes, and 1G if architecturally supported. Huge pages are the larger sizes, built on top of that multiple page size support."
+      },
+      {
+        "id": "2-mib",
+        "label": "2 MiB",
+        "position": 55,
+        "text": "2M is the huge page size x86 CPUs normally support. The kernel keeps huge pages in a pool, and a user with appropriate privilege can use them through mmap or the shared memory calls.",
+        "left_effect": "Reserved inside the kernel: it cannot be used for other purposes, and huge pages cannot be swapped out under memory pressure.",
+        "right_effect": "Aimed at the TLB, which is typically a very scarce resource on the processor."
+      },
+      {
+        "id": "1-gib",
+        "label": "1 GiB",
+        "position": 90,
+        "text": "1G pages exist on x86 only if architecturally supported. Whether a huge page can be allocated depends on how much physically contiguous memory is free at that moment.",
+        "left_effect": "Reserved like any huge page. The most reliable way to get them is the hugepages=N boot parameter, before memory has become fragmented.",
+        "right_effect": "The same aim as 2M, at the largest of the three x86 sizes."
+      }
+    ],
+    "initial": "2-mib"
+  },
+  "sources": [
+    {
+      "label": "The Linux kernel documentation, \"HugeTLB Pages\" (admin guide, memory management)",
+      "url": "https://docs.kernel.org/admin-guide/mm/hugetlbpage.html",
+      "kind": "docs",
+      "note": "Qualitative only: the page gives no timings or percentages for these sizes. It writes the sizes as 4K, 2M and 1G; this block labels them 4 KiB, 2 MiB and 1 GiB."
+    }
+  ]
+}

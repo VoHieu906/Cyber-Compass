@@ -25,6 +25,7 @@ test.describe("lab management", () => {
     page,
     browser,
   }) => {
+    test.setTimeout(180_000); // one long flow: 78 to 84 s on a quiet machine, so the 90 s default fails under load
     await signIn(page, account("labsAdmin"));
     await page.goto("/admin/labs");
     await expect(page.getByRole("heading", { name: "Labs", level: 1 })).toBeVisible();
