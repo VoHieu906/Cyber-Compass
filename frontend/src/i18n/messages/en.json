@@ -379,7 +379,7 @@
       "zoomOutTo": "{label}: zoom out to {title}",
       "outer": "Outer level",
       "breadcrumb": "Zoom level",
-      "sameAsAbove": "Same as above",
+      "sameAsAbove": "Same pattern",
       "level": "Level {n}",
       "target": "Zoom into: {label}",
       "detailHint": "Pick a box marked <icon></icon> to read more.",

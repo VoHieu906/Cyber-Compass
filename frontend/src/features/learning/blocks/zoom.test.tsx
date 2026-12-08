@@ -39,7 +39,7 @@ describe("zoom block", () => {
     await user.click(zoomIn("L1 to L3 caches"));
 
     expect(live().getByRole("heading", { name: "Inside the caches" })).toBeInTheDocument();
-    expect(live().getByText("Same as above")).toBeInTheDocument();
+    expect(live().getByText("Same pattern")).toBeInTheDocument();
     expect(live().getByText(/a small, fast store in front of a bigger, slower one/i)).toBeInTheDocument();
     // The siblings of the zoomed item stay as chips that zoom back out.
     const strip = live().getByRole("group", { name: "Outer level" });
@@ -144,6 +144,20 @@ describe("zoom block", () => {
     expect(note).not.toHaveClass("measured");
   });
 
+  it("draws 'same pattern' as a hairline, a repeat icon and the sentence: no fill, no side bar", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Zoom data={data} />);
+    await user.click(zoomIn("L1 to L3 caches"));
+    const box = live().getByTestId("same-as-above");
+    expect(box).toHaveClass("border-t");
+    expect(box.className).not.toMatch(/bg-|border-l/);
+    expect(box.querySelector('[data-slot="icon"] svg, [data-slot="icon"] span')).not.toBeNull();
+    const header = box.firstElementChild as HTMLElement;
+    expect(header).toHaveTextContent("Same pattern");
+    expect(header).toHaveClass("font-medium", "text-ink-2");
+    expect(header.className).not.toMatch(/uppercase|tracking/);
+  });
+
   it("shows the hint about marked boxes only on a level that has a detail item", () => {
     renderWithProviders(<Zoom data={data} />);
     expect(live().getByText(/Pick a box marked/)).toBeInTheDocument();
@@ -177,7 +191,7 @@ describe("zoom block", () => {
     expect(within(levels[1]).getByText("Inside the caches")).toBeInTheDocument();
     expect(within(levels[1]).getAllByRole("listitem")).toHaveLength(4);
     expect(within(levels[1]).getByText(/zoom into: L3/i)).toBeInTheDocument();
-    expect(within(levels[2]).getByText(/Same as above/)).toBeInTheDocument();
+    expect(within(levels[2]).getByText(/Same pattern/)).toBeInTheDocument();
   });
 
   it("prints every level, one after another", () => {

@@ -93,7 +93,7 @@ test.describe("zoom block", () => {
         await page.clock.resume();
         await expect(zoom.getByText("Level 2 of 3")).toBeVisible();
         await expect(live.getByRole("heading", { name: "Inside the caches" })).toBeFocused();
-        await expect(live.getByText("Same as above")).toBeVisible();
+        await expect(live.getByText("Same pattern")).toBeVisible();
         await expect(live.getByRole("group", { name: "Outer level" })).toBeVisible();
         // On its first frame the box is still a fraction of its final size (it grows out of the item), not already full.
         expect(start.height, "the zoom grows from a smaller box").toBeLessThan(end.height * 0.6);

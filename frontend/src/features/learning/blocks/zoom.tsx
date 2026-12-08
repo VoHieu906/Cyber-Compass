@@ -89,10 +89,16 @@ function Grid({ children }: { children: ReactNode }) {
 function SameAsAbove({ text }: { text: string }) {
   const t = useTranslations("learn.zoom");
   return (
-    <p className="flex flex-col gap-0.5 rounded-control border-l-4 border-accent bg-accent-soft px-3 py-2">
-      <span className="text-xs font-medium tracking-wide text-ink-2 uppercase">{t("sameAsAbove")}</span>
-      <span className="text-ink">{renderInline(text)}</span>
-    </p>
+    // No fill and no side bar, so it reads on every parent tone: a hairline, the label in ink-2, the sentence in ink.
+    <div data-testid="same-as-above" className="flex flex-col gap-0.5 border-t border-ink-2/30 pt-2">
+      <ItemHeader
+        className="text-sm font-medium text-ink-2"
+        icon={<BlockIcon id="repeat" className="size-3.5 text-accent" />}
+      >
+        {t("sameAsAbove")}
+      </ItemHeader>
+      <p className="text-ink">{renderInline(text)}</p>
+    </div>
   );
 }
 

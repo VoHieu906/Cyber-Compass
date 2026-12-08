@@ -379,7 +379,7 @@
       "zoomOutTo": "{label}: thu nhỏ về {title}",
       "outer": "Cấp bên ngoài",
       "breadcrumb": "Cấp thu phóng",
-      "sameAsAbove": "Giống cấp trên",
+      "sameAsAbove": "Cùng khuôn mẫu",
       "level": "Cấp {n}",
       "target": "Phóng to vào: {label}",
       "detailHint": "Chọn ô có dấu <icon></icon> để xem thêm.",
