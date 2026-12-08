@@ -59,5 +59,31 @@
       }
     ],
     "extra": 1
+  },
+  {
+    "layers": [
+      {
+        "name": "Top",
+        "description": "First.",
+        "icon": "nope"
+      },
+      {
+        "name": "Bottom",
+        "description": "Second."
+      }
+    ]
+  },
+  {
+    "layers": [
+      {
+        "name": "Top",
+        "description": "First.",
+        "icon": "Hard Drive"
+      },
+      {
+        "name": "Bottom",
+        "description": "Second."
+      }
+    ]
   }
 ]

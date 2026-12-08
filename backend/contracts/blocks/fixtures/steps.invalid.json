@@ -8,5 +8,23 @@
       5
     ]
   },
-  {}
+  {},
+  {
+    "items": [
+      {
+        "text": "First",
+        "icon": "nope"
+      },
+      "Second"
+    ]
+  },
+  {
+    "items": [
+      {
+        "text": "First",
+        "icon": "Hard Drive"
+      },
+      "Second"
+    ]
+  }
 ]

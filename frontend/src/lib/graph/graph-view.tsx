@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo, type KeyboardEvent } from "react";
+import { BlockIcon } from "@/lib/icons/block-icon";
 import { cn } from "@/lib/utils";
 import { EDGE_LABEL, edgePath, layoutGraph, textWidth, wrapLabel } from "./layout";
 
@@ -9,6 +10,8 @@ export type GraphViewNode = {
   id: string;
   label: string;
   note?: string;
+  /** A registry icon id, drawn at the node's left; not on a diamond, whose text box has no room. */
+  icon?: string;
   shape?: GraphShape;
   emphasis?: boolean;
   selectable?: boolean;
@@ -18,11 +21,12 @@ export type GraphViewEdge = { from: string; to: string; label?: string };
 const LINE = 17;
 const PAD_X = 14;
 const PAD_Y = 10;
+const ICON_SLOT = 24;
 
 function nodeSize(n: GraphViewNode) {
   const lines = wrapLabel(n.label);
   const textW = Math.max(...lines.map((l) => textWidth(l)), n.note ? textWidth(n.note, 11) : 0);
-  let width = Math.max(88, textW + PAD_X * 2);
+  let width = Math.max(88, textW + PAD_X * 2 + (n.icon && n.shape !== "diamond" ? ICON_SLOT : 0));
   let height = lines.length * LINE + (n.note ? 15 : 0) + PAD_Y * 2;
   if (n.shape === "diamond") {
     // The text box sits inside the diamond, so the diamond is about twice as big.
@@ -142,6 +146,8 @@ export function GraphView({
           const stroke = active ? "var(--color-accent)" : n.emphasis ? "var(--color-ink-2)" : "var(--color-rule-2)";
           const textTop = at.y - ((lines.length - 1) * LINE) / 2 - (n.note ? 7 : 0);
           const interactive = n.selectable && onSelect;
+          const iconed = Boolean(n.icon) && n.shape !== "diamond";
+          const textX = at.x + (iconed ? ICON_SLOT / 2 : 0);
           return (
             <g
               key={n.id}
@@ -177,15 +183,27 @@ export function GraphView({
                   strokeWidth={active ? 2 : 1.25}
                 />
               )}
+              {iconed ? (
+                <BlockIcon
+                  id={n.icon!}
+                  fallback={null}
+                  x={x + PAD_X - 2}
+                  y={at.y - 8}
+                  width={16}
+                  height={16}
+                  strokeWidth={1.75}
+                  style={{ color: "var(--color-muted)" }}
+                />
+              ) : null}
               <text textAnchor="middle" fontSize={13} style={{ fill: "var(--color-ink)" }} aria-hidden>
                 {lines.map((line, i) => (
-                  <tspan key={i} x={at.x} y={textTop + i * LINE} dominantBaseline="central">
+                  <tspan key={i} x={textX} y={textTop + i * LINE} dominantBaseline="central">
                     {line}
                   </tspan>
                 ))}
                 {n.note ? (
                   <tspan
-                    x={at.x}
+                    x={textX}
                     y={textTop + lines.length * LINE + 1}
                     dominantBaseline="central"
                     fontSize={11}

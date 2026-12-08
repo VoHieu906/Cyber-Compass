@@ -36,6 +36,7 @@ export function Flow({ data }: { data: FlowData }) {
       data.nodes.map((n) => ({
         id: n.id,
         label: n.label,
+        icon: n.icon,
         shape: n.kind === "decision" ? "diamond" : n.kind === "start" || n.kind === "end" ? "pill" : "box",
         emphasis: n.kind === "start" || n.kind === "end",
         selectable: Boolean(n.detail),
@@ -119,6 +120,7 @@ export function Tree({ data }: { data: TreeData }) {
       data.nodes.map((n) => ({
         id: n.id,
         label: n.label,
+        icon: n.icon,
         note: n.note,
         emphasis: !n.parent,
         selectable: Boolean(n.detail),

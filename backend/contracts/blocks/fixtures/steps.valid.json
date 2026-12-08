@@ -4,5 +4,14 @@
       "First",
       "Second"
     ]
+  },
+  {
+    "items": [
+      {
+        "text": "First",
+        "icon": "terminal"
+      },
+      "Second"
+    ]
   }
 ]

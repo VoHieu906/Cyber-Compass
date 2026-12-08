@@ -9,8 +9,11 @@ import { blockSchemas, CALCULATOR_TOOLS, CLUSTER_TONES, DEVICE_KINDS } from "@/f
 import { VisualBlock } from "@/features/learning/blocks/visual-block";
 import { describeIssues } from "@/sandbox/scene3d/schema";
 import { errorAt, errorsUnder, moveItem, type FieldErrors } from "../editor-state";
+import { iconedIcon, iconedText, withIcon, withText, type Iconed } from "../icon-items";
 import type { BlockTypeInfo } from "../types";
 import { InputRow, JsonField, SelectRow, TextArea } from "./fields";
+import { IconIdBrowser } from "./icon-gallery";
+import { IconField, IconPicker } from "./icon-picker";
 import { RowControls } from "./list-editors";
 import { ClientIssues } from "./scene-editors";
 
@@ -172,6 +175,7 @@ export function JsonVisualEditor({
         onValidity={onJsonValidity}
       />
       <ClientIssues issues={issues} />
+      <IconIdBrowser />
       {blockType ? <SchemaReference schema={blockType.schema} /> : null}
     </Layout>
   );
@@ -195,19 +199,21 @@ function ListError({ errors, path }: { errors: FieldErrors; path: string }) {
   return message ? <p className="text-sm text-bad">{message}</p> : null;
 }
 
-type Comparison = { columns: string[]; rows: { label: string; values: string[] }[] };
+type Comparison = { columns: Iconed<"label">[]; rows: { label: string; values: string[] }[] };
 
 export function ComparisonEditor({ type, at, payload, errors, replacePayload }: EditorProps) {
   const t = useTranslations("content.visual");
   const { valid, issues } = useClientIssues(type, payload);
   const data: Comparison = {
-    columns: Array.isArray(payload.columns) ? (payload.columns as string[]) : [],
+    columns: Array.isArray(payload.columns) ? (payload.columns as Iconed<"label">[]) : [],
     rows: Array.isArray(payload.rows) ? (payload.rows as Comparison["rows"]) : [],
   };
   const p = `${at}.payload`;
   const set = (next: Comparison) => replacePayload({ ...payload, ...next });
   const setColumn = (c: number, value: string) =>
-    set({ ...data, columns: data.columns.map((x, i) => (i === c ? value : x)) });
+    set({ ...data, columns: data.columns.map((x, i) => (i === c ? withText<"label">(x, "label", value) : x)) });
+  const setColumnIcon = (c: number, icon: string | undefined) =>
+    set({ ...data, columns: data.columns.map((x, i) => (i === c ? withIcon<"label">(x, "label", icon) : x)) });
   const addColumn = () =>
     set({ columns: [...data.columns, ""], rows: data.rows.map((r) => ({ ...r, values: [...r.values, ""] })) });
   const removeColumn = (c: number) =>
@@ -230,8 +236,14 @@ export function ComparisonEditor({ type, at, payload, errors, replacePayload }: 
         <div className="grid gap-2 sm:grid-cols-2">
           {data.columns.map((c, i) => (
             <div key={i} className="flex items-start gap-1">
+              <IconPicker
+                what={t("columnN", { n: i + 1 })}
+                value={iconedIcon(c)}
+                onChange={(icon) => setColumnIcon(i, icon)}
+                error={errorAt(errors, `${p}.columns.${i}.icon`)}
+              />
               <input
-                value={c}
+                value={iconedText(c, "label")}
                 onChange={(e) => setColumn(i, e.target.value)}
                 aria-label={t("columnN", { n: i + 1 })}
                 aria-invalid={Boolean(errorAt(errors, `${p}.columns.${i}`))}
@@ -282,8 +294,8 @@ export function ComparisonEditor({ type, at, payload, errors, replacePayload }: 
                     const values = data.columns.map((_, i) => (i === ci ? e.target.value : (row.values[i] ?? "")));
                     setRow(r, { values });
                   }}
-                  aria-label={`${row.label || t("rowN", { n: r + 1 })}: ${c || t("columnN", { n: ci + 1 })}`}
-                  placeholder={c}
+                  aria-label={`${row.label || t("rowN", { n: r + 1 })}: ${iconedText(c, "label") || t("columnN", { n: ci + 1 })}`}
+                  placeholder={iconedText(c, "label")}
                   className={controlClasses(Boolean(errorAt(errors, `${p}.rows.${r}.values.${ci}`)), "h-auto py-2")}
                 />
               ))}
@@ -304,7 +316,7 @@ export function ComparisonEditor({ type, at, payload, errors, replacePayload }: 
   );
 }
 
-type TimelineEvent = { when: string; title: string; detail?: string };
+type TimelineEvent = { when: string; title: string; detail?: string; icon?: string };
 
 export function TimelineEditor({ type, at, payload, errors, replacePayload }: EditorProps) {
   const t = useTranslations("content.visual");
@@ -318,6 +330,7 @@ export function TimelineEditor({ type, at, payload, errors, replacePayload }: Ed
         if (j !== i) return e;
         const next = { ...e, ...patch };
         if (!next.detail) delete next.detail;
+        if (!next.icon) delete next.icon;
         return next;
       }),
     );
@@ -363,6 +376,12 @@ export function TimelineEditor({ type, at, payload, errors, replacePayload }: Ed
               aria-label={`${t("detail")} ${i + 1}`}
               className={controlClasses(Boolean(errorAt(errors, `${p}.${i}.detail`)), "h-auto py-2")}
             />
+            <IconField
+              what={t("eventN", { n: i + 1 })}
+              value={e.icon}
+              onChange={(icon) => update(i, { icon })}
+              error={errorAt(errors, `${p}.${i}.icon`)}
+            />
             <ListError errors={errors} path={`${p}.${i}.when`} />
             <ListError errors={errors} path={`${p}.${i}.title`} />
           </div>
@@ -377,7 +396,7 @@ export function TimelineEditor({ type, at, payload, errors, replacePayload }: Ed
   );
 }
 
-type ZoomItem = { id: string; label: string; note?: string; detail?: string; tone?: string };
+type ZoomItem = { id: string; label: string; note?: string; detail?: string; tone?: string; icon?: string };
 type ZoomLevel = {
   title: string;
   caption?: string;
@@ -428,7 +447,7 @@ export function ZoomEditor({ type, at, payload, errors, replacePayload }: Editor
       levels[i].items.map((it, k) => {
         if (k !== j) return it;
         const next = { ...it, ...patch };
-        for (const key of ["note", "detail"] as const) if (next[key] === "") delete next[key];
+        for (const key of ["note", "detail", "icon"] as const) if (!next[key]) delete next[key];
         if (next.tone === "plain") delete next.tone;
         return next;
       }),
@@ -551,6 +570,12 @@ export function ZoomEditor({ type, at, payload, errors, replacePayload }: Editor
                         </option>
                       ))}
                     </select>
+                    <IconField
+                      what={t("itemN", { n: j + 1 })}
+                      value={it.icon}
+                      onChange={(icon) => patchItem(i, j, { icon })}
+                      error={errorAt(errors, `${lp}.items.${j}.icon`)}
+                    />
                     <ListError errors={errors} path={`${lp}.items.${j}.id`} />
                     <ListError errors={errors} path={`${lp}.items.${j}.label`} />
                     <ListError errors={errors} path={`${lp}.items.${j}.note`} />
@@ -592,7 +617,15 @@ export function ZoomEditor({ type, at, payload, errors, replacePayload }: Editor
   );
 }
 
-type SpectrumMarker = { id: string; label: string; value?: number; note?: string; detail?: string; tone?: string };
+type SpectrumMarker = {
+  id: string;
+  label: string;
+  value?: number;
+  note?: string;
+  detail?: string;
+  tone?: string;
+  icon?: string;
+};
 type SpectrumBand = { from?: number; to?: number; label: string; tone?: string };
 const SPECTRUM_SCALES = ["linear", "log", "ordinal"] as const;
 
@@ -653,7 +686,7 @@ export function SpectrumEditor({ type, at, payload, errors, replacePayload }: Ed
       markers.map((m, j) => {
         if (j !== i) return m;
         const next = { ...m, ...patch };
-        for (const key of ["note", "detail", "value"] as const) {
+        for (const key of ["note", "detail", "value", "icon"] as const) {
           if (next[key] === undefined || next[key] === "") delete next[key];
         }
         if (next.tone === "plain") delete next.tone;
@@ -830,6 +863,12 @@ export function SpectrumEditor({ type, at, payload, errors, replacePayload }: Ed
                   value={m.tone ?? "plain"}
                   options={ZOOM_TONES.map((tone) => ({ value: tone, label: t(`zoomTones.${tone}`) }))}
                   onChange={(v) => patchMarker(i, { tone: v })}
+                />
+                <IconField
+                  what={t("markerN", { n: i + 1 })}
+                  value={m.icon}
+                  onChange={(icon) => patchMarker(i, { icon })}
+                  error={errorAt(errors, `${mp}.icon`)}
                 />
                 <ListError errors={errors} path={`${mp}.id`} />
               </fieldset>
@@ -1029,7 +1068,15 @@ export function TensionEditor({ type, at, payload, errors, replacePayload }: Edi
 }
 
 type ClusterGroup = { id: string; label?: string; tone?: string; common?: string };
-type ClusterItem = { id: string; label?: string; groups?: string[]; kind?: string; ref?: string; detail?: string };
+type ClusterItem = {
+  id: string;
+  label?: string;
+  groups?: string[];
+  kind?: string;
+  ref?: string;
+  detail?: string;
+  icon?: string;
+};
 
 export function ClusterEditor({ type, at, payload, errors, replacePayload }: EditorProps) {
   const t = useTranslations("content.visual");
@@ -1051,7 +1098,9 @@ export function ClusterEditor({ type, at, payload, errors, replacePayload }: Edi
       items: items.map((it) => ({ ...it, groups: (it.groups ?? []).filter((g) => g !== groups[i].id) })),
     });
   const patchItem = (i: number, patch: Partial<ClusterItem>) =>
-    set({ items: items.map((it, j) => (j === i ? clean({ ...it, ...patch }, ["kind", "ref", "detail"]) : it)) });
+    set({
+      items: items.map((it, j) => (j === i ? clean({ ...it, ...patch }, ["kind", "ref", "detail", "icon"]) : it)),
+    });
   const freeId = (list: { id: string }[], stem: string) => {
     let n = list.length + 1;
     while (list.some((x) => x.id === `${stem}-${n}`)) n++;
@@ -1193,6 +1242,12 @@ export function ClusterEditor({ type, at, payload, errors, replacePayload }: Edi
                     );
                   })}
                 </div>
+                <IconField
+                  what={t("clusterItemN", { n: i + 1 })}
+                  value={it.icon}
+                  onChange={(icon) => patchItem(i, { icon })}
+                  error={errorAt(errors, `${ip}.icon`)}
+                />
                 <ListError errors={errors} path={`${ip}.groups`} />
                 <ListError errors={errors} path={`${ip}.id`} />
                 <ListError errors={errors} path={ip} />

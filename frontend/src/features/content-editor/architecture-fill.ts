@@ -1,3 +1,4 @@
+import { columnLabel } from "@/features/learning/blocks/item-text";
 import type { Architecture, ShapeId, SubNode } from "@/lib/graph/shapes/schemas";
 import { SHAPE_LIMITS } from "@/lib/graph/shapes/schemas";
 import type { EditorSection } from "./types";
@@ -92,7 +93,7 @@ export function fillFromBlock(section: EditorSection, problem: string): Architec
           .map((d, i) => part(d.label ?? "", i, d.detail, { x: d.x ?? 50, y: d.y ?? 50 })),
       };
     case "comparison": {
-      const cols = ((p.columns as string[]) ?? []).slice(0, 3);
+      const cols = ((p.columns as (string | { label: string })[]) ?? []).map(columnLabel).slice(0, 3);
       const rows = ((p.rows as { label: string; values: string[] }[]) ?? []).slice(0, 4);
       const nodes = rows.flatMap((row, r) =>
         row.values.slice(0, cols.length).map((value, c) => part(value, r * 3 + c, undefined, { cell: [r, c] })),

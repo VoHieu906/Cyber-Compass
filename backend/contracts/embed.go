@@ -5,5 +5,5 @@ package contracts
 
 import "embed"
 
-//go:embed blocks coursemap documents labs content
+//go:embed blocks coursemap documents labs content icons
 var FS embed.FS

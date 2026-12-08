@@ -14,5 +14,10 @@
   {
     "text": "The often-told story is that the layered model was sketched on a napkin.",
     "tone": "fun-fact"
+  },
+  {
+    "text": "Keep a session open.",
+    "tone": "tip",
+    "icon": "lock"
   }
 ]

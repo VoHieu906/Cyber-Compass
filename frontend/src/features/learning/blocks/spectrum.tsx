@@ -1,5 +1,6 @@
 "use client";
 
+import { BlockIcon } from "@/lib/icons/block-icon";
 import { useTranslations } from "next-intl";
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -104,7 +105,9 @@ export function Spectrum({ data }: { data: SpectrumData }) {
     const second = m.note ?? show(m);
     const w = Math.min(
       150,
-      Math.max(textWidth(m.label.slice(0, 18), 13), second ? textWidth(second.slice(0, 22), 12) : 0) + 22,
+      Math.max(textWidth(m.label.slice(0, 18), 13), second ? textWidth(second.slice(0, 22), 12) : 0) +
+        22 +
+        (m.icon ? 28 : 0),
     );
     return { m, i, x: at(m, i), width: w, second };
   });
@@ -322,7 +325,10 @@ export function Spectrum({ data }: { data: SpectrumData }) {
                   )}
                   style={{ left: pl.left, top: pl.top, width: pl.width, height: PILL_H }}
                 >
-                  <span className="line-clamp-2 text-sm font-medium">{p.m.label}</span>
+                  <span className="flex items-center gap-1.5">
+                    {p.m.icon ? <BlockIcon id={p.m.icon} className="size-3.5 text-muted" /> : null}
+                    <span className="line-clamp-2 text-sm font-medium">{p.m.label}</span>
+                  </span>
                   {p.second ? <span className="measured truncate text-xs text-muted">{p.second}</span> : null}
                 </button>
               );
@@ -345,7 +351,12 @@ export function Spectrum({ data }: { data: SpectrumData }) {
           <>
             {chosen.map((m) => (
               <p key={m.id} className="text-ink-2">
-                <span className="mr-2 font-medium text-ink">{m.label}</span>
+                <span className="mr-2 font-medium text-ink">
+                  {m.icon ? (
+                    <BlockIcon id={m.icon} className="mr-1.5 inline size-4 align-text-bottom text-muted" />
+                  ) : null}
+                  {m.label}
+                </span>
                 {show(m) ? <span className="measured mr-2">{show(m)}</span> : null}
                 {m.detail ? renderInline(m.detail) : null}
               </p>

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type KeyboardEvent } from "react";
+import { BlockIcon } from "@/lib/icons/block-icon";
 import { wrapLabel } from "@/lib/graph/layout";
 import type { DEVICE_KINDS, Topology as TopologyData } from "./schemas";
 import { ZONE_TONE } from "./zone-tones";
@@ -181,15 +182,29 @@ export function Topology({ data }: { data: TopologyData }) {
                         : "var(--color-rule-2)",
                   }}
                 />
-                <Icon
-                  x={x - ICON / 2 + 4}
-                  y={y - ICON / 2 + 4}
-                  width={ICON - 8}
-                  height={ICON - 8}
-                  strokeWidth={1.75}
-                  aria-hidden
-                  style={{ color: d.kind === "attacker" ? "var(--color-bad)" : "var(--color-ink)" }}
-                />
+                {/* An author icon replaces the kind's picture (D96); the kinds' own icons stay in this bundle. */}
+                {d.icon ? (
+                  <BlockIcon
+                    id={d.icon}
+                    fallback={null}
+                    x={x - ICON / 2 + 4}
+                    y={y - ICON / 2 + 4}
+                    width={ICON - 8}
+                    height={ICON - 8}
+                    strokeWidth={1.75}
+                    style={{ color: d.kind === "attacker" ? "var(--color-bad)" : "var(--color-ink)" }}
+                  />
+                ) : (
+                  <Icon
+                    x={x - ICON / 2 + 4}
+                    y={y - ICON / 2 + 4}
+                    width={ICON - 8}
+                    height={ICON - 8}
+                    strokeWidth={1.75}
+                    aria-hidden
+                    style={{ color: d.kind === "attacker" ? "var(--color-bad)" : "var(--color-ink)" }}
+                  />
+                )}
                 <text textAnchor="middle" fontSize={20} aria-hidden style={{ fill: "var(--color-ink)" }}>
                   {lines.map((line, i) => (
                     <tspan key={i} x={x} y={y + ICON / 2 + 32 + i * 22}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { BlockIcon } from "@/lib/icons/block-icon";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -11,6 +12,7 @@ import type {
   Timeline as TimelineData,
   Tone,
 } from "./schemas";
+import { columnLabel } from "./item-text";
 import { StepFrame } from "./stepper";
 
 /** Fill and border per tone, shared by bit fields and step-through parts. */
@@ -20,6 +22,17 @@ export const toneClass: Record<Tone, string> = {
   muted: "border-rule bg-paper-3 text-muted",
   plain: "border-rule-2 bg-paper text-ink",
 };
+
+function ColumnTitle({ column }: { column: string | { label: string; icon?: string } }) {
+  return (
+    <>
+      {typeof column !== "string" && column.icon ? (
+        <BlockIcon id={column.icon} className="mr-1.5 inline size-4 align-text-bottom text-muted" />
+      ) : null}
+      {columnLabel(column)}
+    </>
+  );
+}
 
 /** A real table on wide screens; one card per compared thing on narrow ones. */
 export function Comparison({ data }: { data: ComparisonData }) {
@@ -32,7 +45,7 @@ export function Comparison({ data }: { data: ComparisonData }) {
               <td className="w-[22%] border-b border-rule p-3" />
               {data.columns.map((c, i) => (
                 <th key={i} scope="col" className="border-b border-l border-rule p-3 font-medium text-ink">
-                  {c}
+                  <ColumnTitle column={c} />
                 </th>
               ))}
             </tr>
@@ -56,7 +69,9 @@ export function Comparison({ data }: { data: ComparisonData }) {
       <ul className="flex flex-col gap-3 @xl:hidden">
         {data.columns.map((c, ci) => (
           <li key={ci} className="rounded-control border border-rule bg-paper-2 p-4">
-            <p className="font-medium text-ink">{c}</p>
+            <p className="font-medium text-ink">
+              <ColumnTitle column={c} />
+            </p>
             <dl className="mt-2 flex flex-col gap-2 text-sm">
               {data.rows.map((row, r) => (
                 <div key={r} className="flex flex-col gap-0.5">
@@ -85,7 +100,10 @@ export function Timeline({ data }: { data: TimelineData }) {
               aria-hidden
               className="absolute top-1.5 -left-[5px] size-[9px] rounded-full border border-accent bg-paper"
             />
-            <span className="font-medium text-ink">{e.title}</span>
+            <span className="font-medium text-ink">
+              {e.icon ? <BlockIcon id={e.icon} className="mr-1.5 inline size-4 align-text-bottom text-muted" /> : null}
+              {e.title}
+            </span>
             {e.detail ? <span className="text-sm text-ink-2">{renderInline(e.detail)}</span> : null}
           </div>
         </li>
@@ -146,7 +164,10 @@ export function StepThrough({ data }: { data: StepThroughData }) {
 
   return (
     <StepFrame current={current} total={data.steps.length} onChange={setCurrent}>
-      <div className="flex flex-col gap-4 rounded-control border border-rule bg-paper-3 p-5 @max-xl:px-10" aria-live="polite">
+      <div
+        className="flex flex-col gap-4 rounded-control border border-rule bg-paper-3 p-5 @max-xl:px-10"
+        aria-live="polite"
+      >
         <h3 className="text-[length:var(--text-lg)]">{step.title}</h3>
         {step.parts?.length ? (
           <ol className="flex flex-wrap gap-1" aria-label={t("parts")}>

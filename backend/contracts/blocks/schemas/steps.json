@@ -10,7 +10,17 @@
       "type": "array",
       "minItems": 1,
       "maxItems": 30,
-      "items": { "type": "string", "minLength": 1, "maxLength": 600 }
+      "items": {
+        "oneOf": [
+          { "type": "string", "minLength": 1, "maxLength": 600 },
+          {
+            "type": "object",
+            "required": ["text"],
+            "additionalProperties": false,
+            "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 600 }, "icon": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 32, "description": "Icon id from the icon registry." } }
+          }
+        ]
+      }
     }
   },
   "examples": [{ "items": ["Keep your current SSH session open.", "Check the configuration with sudo sshd -t.", "Reload the service."] }]

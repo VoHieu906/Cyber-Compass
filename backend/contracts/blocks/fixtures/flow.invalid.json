@@ -510,5 +510,47 @@
         "to": "n0"
       }
     ]
+  },
+  {
+    "nodes": [
+      {
+        "id": "a",
+        "label": "Start",
+        "kind": "start",
+        "icon": "nope"
+      },
+      {
+        "id": "b",
+        "label": "End",
+        "kind": "end"
+      }
+    ],
+    "edges": [
+      {
+        "from": "a",
+        "to": "b"
+      }
+    ]
+  },
+  {
+    "nodes": [
+      {
+        "id": "a",
+        "label": "Start",
+        "kind": "start",
+        "icon": "Hard Drive"
+      },
+      {
+        "id": "b",
+        "label": "End",
+        "kind": "end"
+      }
+    ],
+    "edges": [
+      {
+        "from": "a",
+        "to": "b"
+      }
+    ]
   }
 ]

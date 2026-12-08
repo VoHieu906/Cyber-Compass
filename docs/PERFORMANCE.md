@@ -71,6 +71,8 @@ No full table scans. The checks were run with a temporary probe that was deleted
 
 About 205 KB of every route is Next.js and React. The rest: TanStack Query 13 KB, lucide icons 8 to 11 KB, tailwind-merge 8 KB, the message formatter 6 KB; lesson pages add zod (34 KB, block validation), dagre (15 KB, only with a flow or tree block, D23) and the block renderers (23 KB). Three.js is not in any route: it loads inside the 3D sandbox only when a 3D block scrolls near (D22).
 
+**Icons on blocks (F13, D96), measured on the production build.** The 117 registered icons are one lazy chunk (`import()` of `lucide.generated`, loaded the first time a block draws an icon): 36 KB raw, 11.4 KB gzip, and in no route's initial chunks. Block validation imports only the id list (`ids.generated.ts`, 1.3 KB); the labels, keywords and Vietnamese text of the registry (19 to 47 KB raw, three admin chunks) are in `/admin/icons`, `/admin/lessons/[id]`, `/admin/posts` and the other editor routes only, not in any learner route. The whole client build defines 183 of Lucide's 2,404 icons (the 117 registered plus the ones the interface itself uses), so no import pulls in the library. A first version had zod import the metadata (38 KB raw in the lesson route); the bundle check found it and the id list was split out. Re-check after a registry change: build, then count `name:"<icon>",size:24,node:` definitions in `.next/static/chunks` and look up which `page_client-reference-manifest.js` names the metadata chunk.
+
 **Page weight and API traffic** (`e2e/performance.spec.ts`, cold cache, CI's production build, JavaScript as transferred with gzip by `next start`):
 
 | Route | JS (KB) | API requests on load | Budget (JS, API) | LCP (CI) |

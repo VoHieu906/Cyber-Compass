@@ -1,5 +1,6 @@
 "use client";
 
+import { BlockIcon } from "@/lib/icons/block-icon";
 import { ChevronRight, ZoomIn } from "lucide-react";
 import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
@@ -58,7 +59,12 @@ function ItemFace({ item, zoomable }: { item: Item; zoomable?: boolean }) {
   return (
     <>
       <span className="flex items-start justify-between gap-2">
-        <span className="font-medium">{item.label}</span>
+        <span className="font-medium">
+          {item.icon ? (
+            <BlockIcon id={item.icon} className="mr-1.5 inline size-4 align-text-bottom text-muted" />
+          ) : null}
+          {item.label}
+        </span>
         {zoomable ? <ZoomIn aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" /> : null}
       </span>
       {item.note ? <span className="measured block text-sm text-muted">{item.note}</span> : null}
@@ -226,7 +232,15 @@ export function Zoom({ data }: { data: ZoomData }) {
                     <div className="flex flex-col gap-3">
                       <div className="flex flex-col gap-1">
                         <p className="flex flex-wrap items-baseline gap-x-2">
-                          <span className="font-medium text-ink">{zoomed.label}</span>
+                          <span className="font-medium text-ink">
+                            {zoomed.icon ? (
+                              <BlockIcon
+                                id={zoomed.icon}
+                                className="mr-1.5 inline size-4 align-text-bottom text-muted"
+                              />
+                            ) : null}
+                            {zoomed.label}
+                          </span>
                           {zoomed.note ? <span className="measured text-sm text-muted">{zoomed.note}</span> : null}
                         </p>
                         {zoomed.detail ? <p className="text-sm text-ink-2">{renderInline(zoomed.detail)}</p> : null}

@@ -28,7 +28,10 @@ export function useTabs(count: number, { vertical = false, initial = 0 } = {}) {
   return {
     selected,
     setSelected,
-    listProps: { role: "tablist" as const, "aria-orientation": vertical ? ("vertical" as const) : ("horizontal" as const) },
+    listProps: {
+      role: "tablist" as const,
+      "aria-orientation": vertical ? ("vertical" as const) : ("horizontal" as const),
+    },
     tabProps: (index: number) => ({
       ref: (el: HTMLButtonElement | null) => {
         refs.current[index] = el;
@@ -41,6 +44,11 @@ export function useTabs(count: number, { vertical = false, initial = 0 } = {}) {
       onClick: () => setSelected(index),
       onKeyDown,
     }),
-    panelProps: { role: "tabpanel" as const, id: `${id}-panel`, "aria-labelledby": `${id}-tab-${selected}`, tabIndex: 0 },
+    panelProps: {
+      role: "tabpanel" as const,
+      id: `${id}-panel`,
+      "aria-labelledby": `${id}-tab-${selected}`,
+      tabIndex: 0,
+    },
   };
 }

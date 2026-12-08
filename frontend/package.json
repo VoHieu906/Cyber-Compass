@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "format": "prettier --write .",
     "sandbox:build": "node scripts/build-sandbox.mjs",
+    "icons:gen": "node scripts/gen-icons.mjs",
     "predev": "node scripts/build-sandbox.mjs",
     "prebuild": "node scripts/build-sandbox.mjs",
     "e2e": "playwright test",

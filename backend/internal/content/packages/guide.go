@@ -13,6 +13,7 @@ import (
 
 	"cybercompass/contracts"
 	"cybercompass/internal/content/authoring"
+	"cybercompass/internal/content/blocks"
 )
 
 // The two AI authoring guides are generated (ARCHITECTURE §6.10) from hand-written sources, the
@@ -239,8 +240,31 @@ func (s *Service) blockReference() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	out = append(out, "", "### `sources` (on any section)", "", "Schema:", "", "```json", src, "```")
+	out = append(out, "", "### `sources` (on any section)", "", "Schema:", "", "```json", src, "```", "", iconReference())
 	return strings.Join(out, "\n"), nil
+}
+
+// iconReference lists the icon registry (ARCHITECTURE D96) by group: the only ids an `icon` field accepts.
+func iconReference() string {
+	reg := blocks.Icons()
+	out := []string{"### Icons (the optional `icon` field)", "",
+		"Some blocks take an optional `icon`: `callout`, `steps` items, `comparison` columns, `tree` nodes, `layer-stack` layers, `timeline` events, `zoom` items, `spectrum` markers, `cluster` items, `flow` nodes and `topology` devices. " +
+			"The value is one id from the list below; any other id is refused with `unknown_icon` and the closest ids. " +
+			"An icon only helps a reader scan: the text beside it must say the same thing, and a section must still make sense without it. " +
+			"Use one only where it adds a recognisable concept, and use the same id for the same concept everywhere. " +
+			"In `steps`, an item is either a string or `{\"text\": \"...\", \"icon\": \"terminal\"}`; in `comparison`, a column is either a string or `{\"label\": \"TCP\", \"icon\": \"link\"}`. " +
+			"In `topology` and `cluster`, `icon` replaces the picture that `kind` would give. There are no brand logos. " +
+			"Two icons are accepted but not drawn, and an import warns (`icon_not_drawn`, never an error): on a `flow` node of kind `decision` (a diamond has no room), and on a `cluster` item when there are exactly three groups drawn as circles (their chips carry no picture; two groups and cards show it).", ""}
+	for _, g := range reg.Groups {
+		var items []string
+		for _, i := range reg.Icons {
+			if i.Group == g.ID {
+				items = append(items, fmt.Sprintf("`%s` (%s)", i.ID, i.Label["en"]))
+			}
+		}
+		out = append(out, fmt.Sprintf("- **%s:** %s", g.Label["en"], strings.Join(items, ", ")))
+	}
+	return strings.Join(out, "\n")
 }
 
 // factual reads the schema's x-factual: true, false, or {property, in, notes}.

@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { gridEdgePath, itemHeight, layoutGrid, type GridMetrics } from "./grid";
 
-const m: GridMetrics = { left: 10, top: 20, colWidth: 100, colGap: 40, rowGap: 30, itemGap: 8, nodeHeight: 50, childHeight: 20, childGap: 6 };
+const m: GridMetrics = {
+  left: 10,
+  top: 20,
+  colWidth: 100,
+  colGap: 40,
+  rowGap: 30,
+  itemGap: 8,
+  nodeHeight: 50,
+  childHeight: 20,
+  childGap: 6,
+};
 
 describe("layoutGrid", () => {
   it("places columns side by side and stacks items in a cell in order", () => {
@@ -119,7 +129,12 @@ describe("layoutGrid with an expanded item (F3)", () => {
       { id: "c", row: 0, col: 1, children: 0 },
     ];
     const before = layoutGrid(items, 2, 2, m);
-    const after = layoutGrid(items.map((i) => (i.id === "a" ? { ...i, width: 300, height: 200 } : i)), 2, 2, m);
+    const after = layoutGrid(
+      items.map((i) => (i.id === "a" ? { ...i, width: 300, height: 200 } : i)),
+      2,
+      2,
+      m,
+    );
     expect(after.items.get("a")).toMatchObject({ x: 10, y: 20, width: 300, height: 200, nodeHeight: 50 });
     expect(after.items.get("c")!.x).toBe(before.items.get("c")!.x + 200);
     expect(after.items.get("b")!.y).toBe(before.items.get("b")!.y + 150);

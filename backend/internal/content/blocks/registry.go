@@ -202,10 +202,14 @@ func (r *Registry) validatePayload(t *Type, p map[string]any) ([]httpx.Issue, er
 		// The diagram key decides the data schema, so its checks run even when the schema failed.
 		return append(issues, r.checkDiagram(p)...), nil
 	}
-	if len(issues) > 0 || t.Check == nil {
+	if len(issues) > 0 {
 		return issues, nil
 	}
-	return t.Check(r, p), nil
+	issues = checkIcons(p)
+	if t.Check == nil {
+		return issues, nil
+	}
+	return append(issues, t.Check(r, p)...), nil
 }
 
 // DiagramKeys lists every diagram data schema, legacy ones included (osi-model, tcp-handshake).

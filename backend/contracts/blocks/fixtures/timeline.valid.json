@@ -11,5 +11,19 @@
         "detail": "Flag day."
       }
     ]
+  },
+  {
+    "events": [
+      {
+        "when": "1969",
+        "title": "ARPANET",
+        "icon": "lock"
+      },
+      {
+        "when": "1983",
+        "title": "TCP/IP",
+        "detail": "Flag day."
+      }
+    ]
   }
 ]

@@ -40,7 +40,8 @@
           "groups": { "type": "array", "minItems": 1, "maxItems": 2, "items": { "$ref": "#/$defs/id" } },
           "kind": { "enum": ["concept", "router", "switch", "firewall", "server", "database", "workstation", "laptop", "phone", "access-point", "cloud", "internet", "attacker"] },
           "ref": { "type": "string", "pattern": "^(T[0-9]{4}(\\.[0-9]{3})?|CWE-[0-9]{1,5}|CVE-[0-9]{4}-[0-9]{4,7}|CAPEC-[0-9]{1,4})$" },
-          "detail": { "type": "string", "minLength": 1, "maxLength": 400 }
+          "detail": { "type": "string", "minLength": 1, "maxLength": 400 },
+          "icon": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 32, "description": "Icon id from the icon registry." }
         }
       }
     }

@@ -463,5 +463,119 @@
         ]
       }
     ]
+  },
+  {
+    "groups": [
+      {
+        "id": "credential-access",
+        "label": "Credential Access",
+        "tone": "accent",
+        "common": "The adversary is trying to steal account names and passwords."
+      },
+      {
+        "id": "collection",
+        "label": "Collection",
+        "tone": "dmz",
+        "common": "The adversary is trying to gather data of interest to their goal."
+      },
+      {
+        "id": "discovery",
+        "label": "Discovery",
+        "tone": "muted",
+        "common": "The adversary is trying to figure out your environment."
+      }
+    ],
+    "items": [
+      {
+        "id": "brute-force",
+        "label": "Brute Force",
+        "groups": [
+          "credential-access"
+        ],
+        "kind": "concept",
+        "ref": "T1110",
+        "detail": "MITRE lists this technique under Credential Access only. It describes adversaries using brute force techniques to gain access to accounts when passwords are unknown.",
+        "icon": "nope"
+      },
+      {
+        "id": "aitm",
+        "label": "Adversary-in-the-Middle",
+        "groups": [
+          "credential-access",
+          "collection"
+        ],
+        "kind": "attacker",
+        "ref": "T1557",
+        "detail": "MITRE lists this technique under two tactics, Credential Access and Collection, so it sits in the overlap. It describes adversaries positioning themselves between two or more networked devices."
+      },
+      {
+        "id": "sniffing",
+        "label": "Network Sniffing",
+        "groups": [
+          "credential-access",
+          "discovery"
+        ],
+        "kind": "concept",
+        "ref": "T1040",
+        "detail": "MITRE lists this technique under two tactics, Credential Access and Discovery. It describes adversaries passively sniffing network traffic to capture information about an environment."
+      }
+    ]
+  },
+  {
+    "groups": [
+      {
+        "id": "credential-access",
+        "label": "Credential Access",
+        "tone": "accent",
+        "common": "The adversary is trying to steal account names and passwords."
+      },
+      {
+        "id": "collection",
+        "label": "Collection",
+        "tone": "dmz",
+        "common": "The adversary is trying to gather data of interest to their goal."
+      },
+      {
+        "id": "discovery",
+        "label": "Discovery",
+        "tone": "muted",
+        "common": "The adversary is trying to figure out your environment."
+      }
+    ],
+    "items": [
+      {
+        "id": "brute-force",
+        "label": "Brute Force",
+        "groups": [
+          "credential-access"
+        ],
+        "kind": "concept",
+        "ref": "T1110",
+        "detail": "MITRE lists this technique under Credential Access only. It describes adversaries using brute force techniques to gain access to accounts when passwords are unknown.",
+        "icon": "Hard Drive"
+      },
+      {
+        "id": "aitm",
+        "label": "Adversary-in-the-Middle",
+        "groups": [
+          "credential-access",
+          "collection"
+        ],
+        "kind": "attacker",
+        "ref": "T1557",
+        "detail": "MITRE lists this technique under two tactics, Credential Access and Collection, so it sits in the overlap. It describes adversaries positioning themselves between two or more networked devices."
+      },
+      {
+        "id": "sniffing",
+        "label": "Network Sniffing",
+        "groups": [
+          "credential-access",
+          "discovery"
+        ],
+        "kind": "concept",
+        "ref": "T1040",
+        "detail": "MITRE lists this technique under two tactics, Credential Access and Discovery. It describes adversaries passively sniffing network traffic to capture information about an environment."
+      }
+    ]
   }
 ]

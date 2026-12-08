@@ -160,5 +160,26 @@
         "to": "a"
       }
     ]
+  },
+  {
+    "nodes": [
+      {
+        "id": "a",
+        "label": "Start",
+        "kind": "start",
+        "icon": "lock"
+      },
+      {
+        "id": "b",
+        "label": "End",
+        "kind": "end"
+      }
+    ],
+    "edges": [
+      {
+        "from": "a",
+        "to": "b"
+      }
+    ]
   }
 ]

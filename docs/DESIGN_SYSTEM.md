@@ -219,6 +219,7 @@ After submission, each question shows **Correct** or **Incorrect** with an icon 
 ## 7. Iconography and imagery
 
 - **Lucide** at 16px or 20px with 1.5px stroke, in `currentColor`. Never emoji as icons.
+- **Icons in content (F13, D96).** A block item names an icon by registry id (`backend/contracts/icons/registry.json`, one id per concept, labelled in en and vi); the UI never imports a Lucide icon for content by name. An icon is decoration: `aria-hidden`, beside text that says the same thing, never the only carrier of meaning. It has a fixed size (16px beside text, 20px in a heading, 24px in a topology node), never `em`, so it does not scale with text (D59); it takes the colour of the text or `muted`, the same in light and dark. Space for it is reserved before it loads. No brand logos. An icon a layout has no room for (a flow decision, a cluster item in three circles) is not drawn and an import warns.
 - **Course thumbnails:** generated from data, not stock art. Each domain has a typographic thumbnail: the domain glyph, the course title in the display face, and a mono "domain / level" line, on `paper-3` with a hairline. They stay consistent and honest until real artwork exists.
 - **Diagrams** (OSI, handshake, topology) are React components drawn in SVG with tokens, so they follow the theme and are labeled for screen readers.
 - **3D** only where spatial structure is the point (network topology, packet traversal), lazy-loaded with a static SVG fallback.

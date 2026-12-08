@@ -42,5 +42,18 @@
         "description": "Signals on the wire."
       }
     ]
+  },
+  {
+    "layers": [
+      {
+        "name": "Top",
+        "description": "First.",
+        "icon": "lock"
+      },
+      {
+        "name": "Bottom",
+        "description": "Second."
+      }
+    ]
   }
 ]

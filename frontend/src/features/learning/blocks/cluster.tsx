@@ -1,5 +1,6 @@
 "use client";
 
+import { BlockIcon } from "@/lib/icons/block-icon";
 import { Shapes } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
@@ -109,7 +110,15 @@ export function Cluster({ data }: { data: ClusterData }) {
           minHeight: chipHeight(item, small === true),
         }}
       >
-        {small ? null : <Icon aria-hidden className="size-4 shrink-0 text-muted" />}
+        {small ? null : item.icon ? (
+          <BlockIcon
+            id={item.icon}
+            fallback={<Icon aria-hidden className="size-4 shrink-0 text-muted" />}
+            className="size-4 text-muted"
+          />
+        ) : (
+          <Icon aria-hidden className="size-4 shrink-0 text-muted" />
+        )}
         <span className="flex min-w-0 flex-col">
           <span>{lines.join(" ")}</span>
           {item.ref ? <span className="measured text-[11px] text-muted">{item.ref}</span> : null}
