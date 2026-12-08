@@ -1,7 +1,7 @@
 import { z } from "zod";
 import "@/lib/zod-config";
 import { sceneSchema, scriptSchema } from "@/sandbox/scene3d/schema";
-import { ICONS } from "@/lib/icons/registry.generated";
+import { ICON_IDS } from "@/lib/icons/ids.generated";
 import { diagramDataSchemas, type DiagramKey } from "../diagrams/data";
 
 /*
@@ -14,13 +14,13 @@ import { diagramDataSchemas, type DiagramKey } from "../diagrams/data";
 const text = (max: number) => z.string().min(1).max(max);
 const id = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/);
 const tone = z.enum(["accent", "attn", "muted", "plain"]);
-const ICON_IDS: ReadonlySet<string> = new Set(ICONS.map((i) => i.id));
+const KNOWN_ICONS: ReadonlySet<string> = new Set(ICON_IDS);
 /** An id of the icon registry (backend/contracts/icons, D96); the server answers `unknown_icon` for anything else. */
 export const icon = z
   .string()
   .regex(/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/)
   .max(32)
-  .refine((v) => ICON_IDS.has(v), { message: "Unknown icon." });
+  .refine((v) => KNOWN_ICONS.has(v), { message: "Unknown icon." });
 
 type Ctx = z.RefinementCtx;
 type Path = (string | number)[];

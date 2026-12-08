@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import * as lucideReact from "lucide-react";
 import { expect, it } from "vitest";
+import { ICON_IDS } from "./ids.generated";
 import { LUCIDE } from "./lucide.generated";
 import { ICONS, KIND_ICONS } from "./registry.generated";
 
@@ -16,6 +17,7 @@ it("generated files are up to date with the contract (npm run icons:gen)", () =>
 
 it("lists exactly the contract's ids", () => {
   expect(ICONS.map((i) => i.id)).toEqual(contract.icons.map((i: { id: string }) => i.id));
+  expect([...ICON_IDS]).toEqual(contract.icons.map((i: { id: string }) => i.id));
   expect(Object.keys(LUCIDE).sort()).toEqual(ICONS.map((i) => i.id).sort());
 });
 
