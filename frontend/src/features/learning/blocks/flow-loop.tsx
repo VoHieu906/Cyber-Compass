@@ -1,5 +1,6 @@
 "use client";
 
+import { BlockIcon } from "@/lib/icons/block-icon";
 import { useTranslations } from "next-intl";
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
 import { useWidth } from "@/lib/charts/use-width";
@@ -19,11 +20,13 @@ import { TextVersion } from "./text-version";
 type Edge = FlowData["edges"][number];
 const LINE = 16;
 
-function boxOf(label: string) {
+const ICON_SLOT = 22;
+
+function boxOf(label: string, iconed: boolean) {
   const lines = wrapLabel(label, 18, 3);
   return {
     lines,
-    width: Math.max(84, Math.max(...lines.map((l) => textWidth(l))) + 24),
+    width: Math.max(84, Math.max(...lines.map((l) => textWidth(l))) + 24 + (iconed ? ICON_SLOT : 0)),
     height: lines.length * LINE + 18,
   };
 }
@@ -36,7 +39,7 @@ export function FlowLoop({ data }: { data: FlowData }) {
   const ring = data.loop ?? [];
   const byId = useMemo(() => new Map(data.nodes.map((n) => [n.id, n])), [data.nodes]);
   const edgeOf = (a: string, b: string): Edge | undefined => data.edges.find((e) => e.from === a && e.to === b);
-  const boxes = useMemo(() => new Map(data.nodes.map((n) => [n.id, boxOf(n.label)])), [data.nodes]);
+  const boxes = useMemo(() => new Map(data.nodes.map((n) => [n.id, boxOf(n.label, Boolean(n.icon))])), [data.nodes]);
   const outside = data.nodes.filter((n) => !ring.includes(n.id));
 
   const layout = useMemo(
@@ -124,6 +127,9 @@ export function FlowLoop({ data }: { data: FlowData }) {
                     n.kind === "lever" && "border-l-4 border-l-accent",
                   )}
                 >
+                  {n.icon ? (
+                    <BlockIcon id={n.icon} className="mr-1.5 inline size-4 align-text-bottom text-muted" />
+                  ) : null}
                   {n.label}
                 </button>
                 <span className="measured py-1 pl-4 text-xs text-muted">
@@ -142,6 +148,7 @@ export function FlowLoop({ data }: { data: FlowData }) {
               key={n.id}
               className="mt-2 rounded-control border border-dashed border-rule-2 px-3 py-2 text-sm text-ink"
             >
+              {n.icon ? <BlockIcon id={n.icon} className="mr-1.5 inline size-4 align-text-bottom text-muted" /> : null}
               {n.label}
               <span className="block text-xs text-muted">{t("loopOutside")}</span>
             </li>
@@ -297,9 +304,26 @@ export function FlowLoop({ data }: { data: FlowData }) {
                       stroke: active || lever ? "var(--color-accent)" : "var(--color-rule-2)",
                     }}
                   />
+                  {n.icon ? (
+                    <BlockIcon
+                      id={n.icon}
+                      fallback={null}
+                      x={at.x - at.width / 2 + 10}
+                      y={at.y - 8}
+                      width={16}
+                      height={16}
+                      strokeWidth={1.75}
+                      style={{ color: "var(--color-muted)" }}
+                    />
+                  ) : null}
                   <text textAnchor="middle" fontSize={13} aria-hidden style={{ fill: "var(--color-ink)" }}>
                     {lines.map((line, i) => (
-                      <tspan key={i} x={at.x} y={top + i * LINE} dominantBaseline="central">
+                      <tspan
+                        key={i}
+                        x={at.x + (n.icon ? ICON_SLOT / 2 : 0)}
+                        y={top + i * LINE}
+                        dominantBaseline="central"
+                      >
                         {line}
                       </tspan>
                     ))}

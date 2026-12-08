@@ -6,7 +6,9 @@ import { expect, it } from "vitest";
 import { LUCIDE } from "./lucide.generated";
 import { ICONS, KIND_ICONS } from "./registry.generated";
 
-const contract = JSON.parse(readFileSync(resolve(__dirname, "../../../../backend/contracts/icons/registry.json"), "utf8"));
+const contract = JSON.parse(
+  readFileSync(resolve(__dirname, "../../../../backend/contracts/icons/registry.json"), "utf8"),
+);
 
 it("generated files are up to date with the contract (npm run icons:gen)", () => {
   expect(() => execFileSync(process.execPath, ["scripts/gen-icons.mjs", "--check"], { stdio: "pipe" })).not.toThrow();
@@ -20,7 +22,10 @@ it("lists exactly the contract's ids", () => {
 it("maps every id to a Lucide icon that exists in the installed version", () => {
   const exported = lucideReact as unknown as Record<string, unknown>;
   for (const icon of contract.icons) {
-    const name = icon.lucide.split("-").map((p: string) => p[0].toUpperCase() + p.slice(1)).join("");
+    const name = icon.lucide
+      .split("-")
+      .map((p: string) => p[0].toUpperCase() + p.slice(1))
+      .join("");
     expect(exported[name], `${icon.id} -> ${name}`).toBeDefined();
     expect(LUCIDE[icon.id as keyof typeof LUCIDE], icon.id).toBe(exported[name]);
   }
@@ -29,4 +34,11 @@ it("maps every id to a Lucide icon that exists in the installed version", () => 
 it("gives every topology and cluster device kind an icon", () => {
   for (const id of Object.values(KIND_ICONS)) expect(LUCIDE[id]).toBeDefined();
   expect(Object.keys(KIND_ICONS)).toHaveLength(13);
+});
+
+it("keeps the topology picture of every kind the same as its registry icon", async () => {
+  const { DEVICE_ICONS } = await import("@/features/learning/blocks/topology");
+  for (const [kind, id] of Object.entries(KIND_ICONS)) {
+    if (kind !== "concept") expect(DEVICE_ICONS[kind as keyof typeof DEVICE_ICONS], kind).toBe(LUCIDE[id]);
+  }
 });

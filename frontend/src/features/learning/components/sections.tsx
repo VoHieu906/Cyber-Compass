@@ -1,5 +1,6 @@
 "use client";
 
+import { BlockIcon } from "@/lib/icons/block-icon";
 import { AlertTriangle, Check, Copy, ExternalLink, Info, Lightbulb, Link2, Puzzle, Repeat2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -35,13 +36,31 @@ const calloutStyle: Record<CalloutTone, { box: string; icon: typeof Info; iconCl
 /** Tones whose name is part of what the reader sees ("In other words", "Fun fact"), not only announced. */
 const NAMED_TONES: CalloutTone[] = ["recap", "fun-fact"];
 
-function Callout({ heading, text, tone }: { heading: string | null; text: string; tone: CalloutTone }) {
+function Callout({
+  heading,
+  text,
+  tone,
+  icon,
+}: {
+  heading: string | null;
+  text: string;
+  tone: CalloutTone;
+  icon?: string;
+}) {
   const t = useTranslations("learn.callout");
   const style = calloutStyle[tone] ?? calloutStyle.info;
   const Icon = style.icon;
   return (
     <aside className={cn("flex gap-3 rounded-control border p-4", style.box)}>
-      <Icon aria-hidden className={cn("mt-1 size-4 shrink-0", style.iconClass)} />
+      {icon ? (
+        <BlockIcon
+          id={icon}
+          fallback={<Icon aria-hidden className={cn("mt-1 size-4 shrink-0", style.iconClass)} />}
+          className={cn("mt-1 size-4", style.iconClass)}
+        />
+      ) : (
+        <Icon aria-hidden className={cn("mt-1 size-4 shrink-0", style.iconClass)} />
+      )}
       <div className="flex flex-col gap-1">
         {NAMED_TONES.includes(tone) ? (
           <p className="font-medium text-ink">
@@ -96,7 +115,7 @@ function Sources({ sources }: { sources: SectionSource[] }) {
   );
 }
 
-function Steps({ items }: { items: (string | { text: string })[] }) {
+function Steps({ items }: { items: (string | { text: string; icon?: string })[] }) {
   return (
     <ol className="flex flex-col">
       {items.map((item, i) => (
@@ -104,7 +123,12 @@ function Steps({ items }: { items: (string | { text: string })[] }) {
           <span className="measured -ml-[1.6rem] flex size-5 shrink-0 items-center justify-center rounded-full border border-rule-2 bg-paper text-xs text-ink">
             {i + 1}
           </span>
-          <span className="-mt-0.5">{renderInline(stepText(item))}</span>
+          <span className="-mt-0.5">
+            {typeof item !== "string" && item.icon ? (
+              <BlockIcon id={item.icon} className="mr-1.5 inline size-4 align-text-bottom text-muted" />
+            ) : null}
+            {renderInline(stepText(item))}
+          </span>
         </li>
       ))}
     </ol>
@@ -240,7 +264,14 @@ export function Section({ section, enhanced = false }: { section: LessonSection;
       body = <Prose text={section.payload.text} />;
       break;
     case "callout":
-      body = <Callout heading={section.heading} text={section.payload.text} tone={section.payload.tone} />;
+      body = (
+        <Callout
+          heading={section.heading}
+          text={section.payload.text}
+          tone={section.payload.tone}
+          icon={section.payload.icon}
+        />
+      );
       break;
     case "steps":
       body = <Steps items={section.payload.items} />;
