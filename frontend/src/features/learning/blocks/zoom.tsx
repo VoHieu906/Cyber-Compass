@@ -77,7 +77,7 @@ function ItemFace({ item, marker, open }: { item: Item; marker?: "zoom" | "detai
       >
         {item.label}
       </ItemHeader>
-      {item.note ? <span className="measured block text-sm text-muted">{item.note}</span> : null}
+      {item.note ? <span className="block text-sm text-muted tabular-nums">{item.note}</span> : null}
     </>
   );
 }
@@ -261,7 +261,7 @@ export function Zoom({ data }: { data: ZoomData }) {
                           >
                             {zoomed.label}
                           </ItemHeader>
-                          {zoomed.note ? <span className="measured text-sm text-muted">{zoomed.note}</span> : null}
+                          {zoomed.note ? <span className="text-sm text-muted tabular-nums">{zoomed.note}</span> : null}
                         </p>
                         {zoomed.detail ? <p className="text-sm text-ink-2">{renderInline(zoomed.detail)}</p> : null}
                       </div>

@@ -137,6 +137,13 @@ describe("zoom block", () => {
     expect(ram.innerHTML).not.toContain("hover:");
   });
 
+  it("sets a note in the body font with tabular figures, never the monospace face", () => {
+    renderWithProviders(<Zoom data={data} />);
+    const note = live().getByText(/^under 1 ns$/i);
+    expect(note).toHaveClass("tabular-nums");
+    expect(note).not.toHaveClass("measured");
+  });
+
   it("shows the hint about marked boxes only on a level that has a detail item", () => {
     renderWithProviders(<Zoom data={data} />);
     expect(live().getByText(/Pick a box marked/)).toBeInTheDocument();

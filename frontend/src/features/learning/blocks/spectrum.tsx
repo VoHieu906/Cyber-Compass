@@ -330,7 +330,12 @@ export function Spectrum({ data }: { data: SpectrumData }) {
                     {p.m.icon ? <BlockIcon id={p.m.icon} className="size-3.5 text-muted" /> : null}
                     <span className="line-clamp-2 text-sm font-medium">{p.m.label}</span>
                   </span>
-                  {p.second ? <span className="measured truncate text-xs text-muted">{p.second}</span> : null}
+                  {p.second ? (
+                    // A note is a sentence (body font); a formatted value is a measurement (the measured face).
+                    <span className={cn("truncate text-xs text-muted", p.m.note ? "tabular-nums" : "measured")}>
+                      {p.second}
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
