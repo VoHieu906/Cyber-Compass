@@ -102,12 +102,7 @@ export function StepFrame({
       <div className="relative grid grid-cols-1 gap-3 @xl:grid-cols-[auto_minmax(0,1fr)_auto]">
         <Arrow side="left" label={t(k.previous)} disabled={current === 0} onClick={() => onChange(current - 1)} />
         <div className="min-w-0">{children}</div>
-        <Arrow
-          side="right"
-          label={t(k.next)}
-          disabled={current >= total - 1}
-          onClick={() => onChange(current + 1)}
-        />
+        <Arrow side="right" label={t(k.next)} disabled={current >= total - 1} onClick={() => onChange(current + 1)} />
       </div>
       {below}
     </div>
