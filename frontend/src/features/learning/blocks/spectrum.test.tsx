@@ -31,6 +31,18 @@ const marker = (name: RegExp | string) => screen.getByRole("button", { name });
 const panel = () => within(screen.getByTestId("spectrum-panel"));
 
 describe("spectrum block", () => {
+  it("sets a marker's note in the body font and a formatted value in the measured face", () => {
+    widthOf(800);
+    renderWithProviders(<Spectrum data={bytes} />);
+    const axis = screen.getByTestId("spectrum-axis");
+    const note = within(axis).getByText("the usual MTU");
+    expect(note).toHaveClass("tabular-nums");
+    expect(note).not.toHaveClass("measured");
+    const seconds = [...axis.querySelectorAll("span.truncate.text-xs")].filter((e) => e !== note);
+    expect(seconds.length).toBeGreaterThan(0);
+    for (const value of seconds) expect(value).toHaveClass("measured");
+  });
+
   it("draws the axis with its ends, bands and a button per marker, horizontal when there is room", () => {
     widthOf(800);
     renderWithProviders(<Spectrum data={memory} />);
