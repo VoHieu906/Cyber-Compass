@@ -171,7 +171,7 @@ export function Tension({ data }: { data: TensionData }) {
                 data-testid={`tension-stop-${s.id}`}
                 aria-hidden
                 onClick={() => select(i)}
-                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
+                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-pointer"
                 style={{ left: `${(i / last) * 100}%` }}
               >
                 <span className={cn("block size-2.5 rounded-full", i === index ? "bg-accent" : "bg-ink-2")} />
