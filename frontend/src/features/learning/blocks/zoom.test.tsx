@@ -140,6 +140,12 @@ describe("zoom block", () => {
   it("shows the hint about marked boxes only on a level that has a detail item", () => {
     renderWithProviders(<Zoom data={data} />);
     expect(live().getByText(/Pick a box marked/)).toBeInTheDocument();
+    // The marker in the hint is the same picture as on the boxes.
+    expect(
+      live()
+        .getByText(/Pick a box marked/)
+        .querySelector("svg.lucide-chevron-down"),
+    ).not.toBeNull();
     const without = {
       ...data,
       levels: data.levels.map((l) => ({ ...l, items: l.items.map((i) => ({ ...i, detail: undefined })) })),
