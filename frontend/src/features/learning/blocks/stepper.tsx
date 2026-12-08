@@ -25,12 +25,15 @@ function Arrow({
 }) {
   const Icon = side === "left" ? ChevronLeft : ChevronRight;
   return (
-    // The column is full height and outside every scroll container, so a sticky button can follow the viewport.
+    // The column is full height and outside every scroll container. The button sits at a fixed offset from the top
+    // of the stage (level with its first row), not in the middle of a column whose height changes with the step, so
+    // it stays where it is while one clicks through the steps (D97). It follows the viewport only once the top of
+    // the stage has scrolled under the site header, and then stays inside the column.
     <div
       className={cn(
         // Below @xl the column overlays the block's edges at full height: only the button takes clicks, so a
         // grid column under the column's empty strip (4px past the body padding) is not swallowed.
-        "pointer-events-none flex flex-col justify-center",
+        "pointer-events-none flex flex-col justify-start",
         "@max-xl:absolute @max-xl:inset-y-0 @max-xl:z-10 @max-xl:px-1",
         side === "left" ? "@max-xl:left-0" : "@max-xl:right-0",
       )}
@@ -40,8 +43,7 @@ function Arrow({
         aria-label={label}
         disabled={disabled}
         onClick={onClick}
-        // Follows the screen's middle while the visual is in view: top = 50vh - half the button (18px).
-        className={cn(ARROW, "pointer-events-auto sticky top-[calc(50vh-1.125rem)] bottom-4")}
+        className={cn(ARROW, "pointer-events-auto sticky top-[calc(var(--header-height)+0.5rem)] bottom-4 mt-2")}
       >
         <Icon aria-hidden />
       </button>
