@@ -4,6 +4,7 @@ import { AlertTriangle, Check, Copy, ExternalLink, Info, Lightbulb, Link2, Puzzl
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { stepText } from "../blocks/item-text";
 import { SceneFrame } from "../blocks/scene-frame";
 import { isVisualBlock, VisualBlock } from "../blocks/visual-block";
 import { Diagram } from "../diagrams/registry";
@@ -95,7 +96,7 @@ function Sources({ sources }: { sources: SectionSource[] }) {
   );
 }
 
-function Steps({ items }: { items: string[] }) {
+function Steps({ items }: { items: (string | { text: string })[] }) {
   return (
     <ol className="flex flex-col">
       {items.map((item, i) => (
@@ -103,7 +104,7 @@ function Steps({ items }: { items: string[] }) {
           <span className="measured -ml-[1.6rem] flex size-5 shrink-0 items-center justify-center rounded-full border border-rule-2 bg-paper text-xs text-ink">
             {i + 1}
           </span>
-          <span className="-mt-0.5">{renderInline(item)}</span>
+          <span className="-mt-0.5">{renderInline(stepText(item))}</span>
         </li>
       ))}
     </ol>

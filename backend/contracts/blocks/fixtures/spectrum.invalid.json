@@ -557,5 +557,103 @@
         "value": 2
       }
     ]
+  },
+  {
+    "scale": "log",
+    "unit": "ns",
+    "ends": {
+      "low": "Faster",
+      "high": "Slower"
+    },
+    "bands": [
+      {
+        "from": 0.5,
+        "to": 100,
+        "label": "Cache and main memory",
+        "tone": "accent"
+      }
+    ],
+    "markers": [
+      {
+        "id": "l1",
+        "label": "L1 cache",
+        "value": 0.5,
+        "note": "0.5 ns",
+        "detail": "Fetching from L1 cache memory takes 0.5 nanoseconds in Norvig's timings for a typical PC.",
+        "tone": "accent",
+        "icon": "nope"
+      },
+      {
+        "id": "l2",
+        "label": "L2 cache",
+        "value": 7,
+        "note": "7 ns",
+        "detail": "Fetching from L2 cache memory takes 7 nanoseconds."
+      },
+      {
+        "id": "ram",
+        "label": "Main memory",
+        "value": 100,
+        "note": "100 ns",
+        "detail": "Fetching from main memory takes 100 nanoseconds, 200 times the L1 figure."
+      },
+      {
+        "id": "disk",
+        "label": "Disk seek",
+        "value": 8000000,
+        "note": "8 ms",
+        "detail": "Fetching from a new disk location (a seek) takes 8,000,000 nanoseconds.",
+        "tone": "muted"
+      }
+    ]
+  },
+  {
+    "scale": "log",
+    "unit": "ns",
+    "ends": {
+      "low": "Faster",
+      "high": "Slower"
+    },
+    "bands": [
+      {
+        "from": 0.5,
+        "to": 100,
+        "label": "Cache and main memory",
+        "tone": "accent"
+      }
+    ],
+    "markers": [
+      {
+        "id": "l1",
+        "label": "L1 cache",
+        "value": 0.5,
+        "note": "0.5 ns",
+        "detail": "Fetching from L1 cache memory takes 0.5 nanoseconds in Norvig's timings for a typical PC.",
+        "tone": "accent",
+        "icon": "Hard Drive"
+      },
+      {
+        "id": "l2",
+        "label": "L2 cache",
+        "value": 7,
+        "note": "7 ns",
+        "detail": "Fetching from L2 cache memory takes 7 nanoseconds."
+      },
+      {
+        "id": "ram",
+        "label": "Main memory",
+        "value": 100,
+        "note": "100 ns",
+        "detail": "Fetching from main memory takes 100 nanoseconds, 200 times the L1 figure."
+      },
+      {
+        "id": "disk",
+        "label": "Disk seek",
+        "value": 8000000,
+        "note": "8 ms",
+        "detail": "Fetching from a new disk location (a seek) takes 8,000,000 nanoseconds.",
+        "tone": "muted"
+      }
+    ]
   }
 ]

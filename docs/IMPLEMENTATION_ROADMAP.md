@@ -49,6 +49,7 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 | F10 Zoom block (2026-12-06) | A lesson and post block for knowledge that repeats at smaller scales: schema, Go and zod checks, renderer with shared-layout zoom, editor, AI guide (D91) |
 | F11 Spectrum and tension blocks (2026-12-06) | Two lesson and post blocks built like `zoom`: `spectrum` (markers on a scale, Part A, D92) and `tension` (Part B, D93) |
 | F12 Flow loop and cluster (2026-12-07) | Two visual tools: a feedback-loop layout for `flow` (Part A, D94, no new block) and a `cluster` block that groups items under headings and shares topology's vocabulary (Part B, D95) |
+| F13 Icon registry (2026-12-08) | An optional `icon` (registry id) on 11 block kinds: one vocabulary in `backend/contracts/icons`, `unknown_icon` check, zod mirror, generated frontend map, editor picker, guide list (D96). Part A: contract, Go check, schemas, zod, fixtures, guide. Part B: renderers. Part C: editor picker, en and vi. Part D: gate and docs |
 
 ## Deferred until first deployment
 

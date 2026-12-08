@@ -9,5 +9,15 @@
   {
     "text": "",
     "tone": "info"
+  },
+  {
+    "text": "Keep a session open.",
+    "tone": "tip",
+    "icon": "nope"
+  },
+  {
+    "text": "Keep a session open.",
+    "tone": "tip",
+    "icon": "Hard Drive"
   }
 ]

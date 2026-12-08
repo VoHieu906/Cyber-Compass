@@ -76,5 +76,33 @@
         "label": "R"
       }
     ]
+  },
+  {
+    "nodes": [
+      {
+        "id": "root",
+        "label": "Root",
+        "icon": "nope"
+      },
+      {
+        "id": "a",
+        "label": "A",
+        "parent": "root"
+      }
+    ]
+  },
+  {
+    "nodes": [
+      {
+        "id": "root",
+        "label": "Root",
+        "icon": "Hard Drive"
+      },
+      {
+        "id": "a",
+        "label": "A",
+        "parent": "root"
+      }
+    ]
   }
 ]

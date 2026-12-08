@@ -57,5 +57,25 @@
         "style": "vpn"
       }
     ]
+  },
+  {
+    "devices": [
+      {
+        "id": "a",
+        "label": "A",
+        "kind": "router",
+        "x": 10,
+        "y": 50,
+        "icon": "lock"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "kind": "server",
+        "x": 90,
+        "y": 50
+      }
+    ],
+    "links": []
   }
 ]

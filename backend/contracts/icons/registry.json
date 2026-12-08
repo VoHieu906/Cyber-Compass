@@ -1,0 +1,1262 @@
+{
+ "version": 1,
+ "groups": [
+  {
+   "id": "hardware",
+   "label": {
+    "en": "Hardware",
+    "vi": "Phần cứng"
+   }
+  },
+  {
+   "id": "networking",
+   "label": {
+    "en": "Networking",
+    "vi": "Mạng"
+   }
+  },
+  {
+   "id": "security",
+   "label": {
+    "en": "Security",
+    "vi": "Bảo mật"
+   }
+  },
+  {
+   "id": "threats",
+   "label": {
+    "en": "Attacks and threats",
+    "vi": "Tấn công và mối đe dọa"
+   }
+  },
+  {
+   "id": "data",
+   "label": {
+    "en": "Data",
+    "vi": "Dữ liệu"
+   }
+  },
+  {
+   "id": "software",
+   "label": {
+    "en": "Operating system and software",
+    "vi": "Hệ điều hành và phần mềm"
+   }
+  },
+  {
+   "id": "cloud",
+   "label": {
+    "en": "Cloud",
+    "vi": "Điện toán đám mây"
+   }
+  },
+  {
+   "id": "people",
+   "label": {
+    "en": "People and roles",
+    "vi": "Con người và vai trò"
+   }
+  },
+  {
+   "id": "status",
+   "label": {
+    "en": "Status and ideas",
+    "vi": "Trạng thái và ý tưởng"
+   }
+  },
+  {
+   "id": "general",
+   "label": {
+    "en": "General",
+    "vi": "Chung"
+   }
+  }
+ ],
+ "kinds": {
+  "router": "router",
+  "switch": "network",
+  "firewall": "firewall",
+  "server": "server",
+  "database": "database",
+  "workstation": "computer",
+  "laptop": "laptop",
+  "phone": "phone",
+  "access-point": "wifi",
+  "cloud": "cloud",
+  "internet": "globe",
+  "attacker": "attacker",
+  "concept": "concept"
+ },
+ "icons": [
+  {
+   "id": "cpu",
+   "lucide": "cpu",
+   "group": "hardware",
+   "label": {
+    "en": "CPU",
+    "vi": "CPU"
+   },
+  "keywords": ["processor", "core"]
+  },
+  {
+   "id": "memory",
+   "lucide": "memory-stick",
+   "group": "hardware",
+   "label": {
+    "en": "Memory (RAM)",
+    "vi": "Bộ nhớ (RAM)"
+   },
+  "keywords": ["ram", "dimm"]
+  },
+  {
+   "id": "disk",
+   "lucide": "hard-drive",
+   "group": "hardware",
+   "label": {
+    "en": "Disk",
+    "vi": "Ổ đĩa"
+   },
+  "keywords": ["hard-drive", "hdd", "ssd", "storage"]
+  },
+  {
+   "id": "chip",
+   "lucide": "microchip",
+   "group": "hardware",
+   "label": {
+    "en": "Chip",
+    "vi": "Chip"
+   },
+  "keywords": ["microchip", "integrated circuit", "silicon"]
+  },
+  {
+   "id": "server",
+   "lucide": "server",
+   "group": "hardware",
+   "label": {
+    "en": "Server",
+    "vi": "Máy chủ"
+   },
+  "keywords": ["server-rack", "rack", "host"]
+  },
+  {
+   "id": "computer",
+   "lucide": "monitor",
+   "group": "hardware",
+   "label": {
+    "en": "Computer",
+    "vi": "Máy tính"
+   },
+  "keywords": ["monitor", "workstation", "desktop", "pc", "screen"]
+  },
+  {
+   "id": "laptop",
+   "lucide": "laptop",
+   "group": "hardware",
+   "label": {
+    "en": "Laptop",
+    "vi": "Laptop"
+   },
+  "keywords": ["notebook"]
+  },
+  {
+   "id": "phone",
+   "lucide": "smartphone",
+   "group": "hardware",
+   "label": {
+    "en": "Phone",
+    "vi": "Điện thoại"
+   },
+  "keywords": ["mobile", "smartphone"]
+  },
+  {
+   "id": "keyboard",
+   "lucide": "keyboard",
+   "group": "hardware",
+   "label": {
+    "en": "Keyboard",
+    "vi": "Bàn phím"
+   },
+  "keywords": ["input", "keys"]
+  },
+  {
+   "id": "mouse",
+   "lucide": "mouse",
+   "group": "hardware",
+   "label": {
+    "en": "Mouse",
+    "vi": "Chuột"
+   },
+  "keywords": ["pointer"]
+  },
+  {
+   "id": "printer",
+   "lucide": "printer",
+   "group": "hardware",
+   "label": {
+    "en": "Printer",
+    "vi": "Máy in"
+   },
+  "keywords": ["print"]
+  },
+  {
+   "id": "usb",
+   "lucide": "usb",
+   "group": "hardware",
+   "label": {
+    "en": "USB drive",
+    "vi": "USB"
+   },
+  "keywords": ["removable", "flash drive"]
+  },
+  {
+   "id": "battery",
+   "lucide": "battery",
+   "group": "hardware",
+   "label": {
+    "en": "Battery",
+    "vi": "Pin"
+   },
+  "keywords": ["power source"]
+  },
+  {
+   "id": "power",
+   "lucide": "power",
+   "group": "hardware",
+   "label": {
+    "en": "Power",
+    "vi": "Nguồn điện"
+   },
+  "keywords": ["on", "off", "power button"]
+  },
+  {
+   "id": "camera",
+   "lucide": "camera",
+   "group": "hardware",
+   "label": {
+    "en": "Camera",
+    "vi": "Camera"
+   },
+  "keywords": ["webcam", "photo"]
+  },
+  {
+   "id": "router",
+   "lucide": "router",
+   "group": "networking",
+   "label": {
+    "en": "Router",
+    "vi": "Bộ định tuyến"
+   },
+  "keywords": ["gateway"]
+  },
+  {
+   "id": "network",
+   "lucide": "network",
+   "group": "networking",
+   "label": {
+    "en": "Network",
+    "vi": "Mạng"
+   },
+  "keywords": ["switch", "hub", "lan", "topology"]
+  },
+  {
+   "id": "wifi",
+   "lucide": "wifi",
+   "group": "networking",
+   "label": {
+    "en": "Wi-Fi",
+    "vi": "Wi-Fi"
+   },
+  "keywords": ["wireless", "access point", "wlan"]
+  },
+  {
+   "id": "cable",
+   "lucide": "cable",
+   "group": "networking",
+   "label": {
+    "en": "Cable",
+    "vi": "Cáp mạng"
+   },
+  "keywords": ["wire"]
+  },
+  {
+   "id": "port",
+   "lucide": "ethernet-port",
+   "group": "networking",
+   "label": {
+    "en": "Port",
+    "vi": "Cổng"
+   },
+  "keywords": ["ethernet", "socket", "interface"]
+  },
+  {
+   "id": "globe",
+   "lucide": "globe",
+   "group": "networking",
+   "label": {
+    "en": "Internet",
+    "vi": "Internet"
+   },
+  "keywords": ["web", "world", "wan", "earth"]
+  },
+  {
+   "id": "antenna",
+   "lucide": "radio-tower",
+   "group": "networking",
+   "label": {
+    "en": "Antenna",
+    "vi": "Ăng-ten"
+   },
+  "keywords": ["tower", "radio", "cellular"]
+  },
+  {
+   "id": "bluetooth",
+   "lucide": "bluetooth",
+   "group": "networking",
+   "label": {
+    "en": "Bluetooth",
+    "vi": "Bluetooth"
+   },
+  "keywords": ["short range"]
+  },
+  {
+   "id": "signal",
+   "lucide": "signal",
+   "group": "networking",
+   "label": {
+    "en": "Signal",
+    "vi": "Tín hiệu"
+   },
+  "keywords": ["strength", "bars"]
+  },
+  {
+   "id": "link",
+   "lucide": "link",
+   "group": "networking",
+   "label": {
+    "en": "Link",
+    "vi": "Liên kết"
+   },
+  "keywords": ["connection", "url", "hyperlink"]
+  },
+  {
+   "id": "packet",
+   "lucide": "package-open",
+   "group": "networking",
+   "label": {
+    "en": "Packet",
+    "vi": "Gói tin"
+   },
+  "keywords": ["frame", "datagram", "segment"]
+  },
+  {
+   "id": "vpn",
+   "lucide": "earth-lock",
+   "group": "networking",
+   "label": {
+    "en": "VPN",
+    "vi": "VPN"
+   },
+  "keywords": ["tunnel", "private network"]
+  },
+  {
+   "id": "shield",
+   "lucide": "shield",
+   "group": "security",
+   "label": {
+    "en": "Protection",
+    "vi": "Bảo vệ"
+   },
+  "keywords": ["defense", "security"]
+  },
+  {
+   "id": "shield-check",
+   "lucide": "shield-check",
+   "group": "security",
+   "label": {
+    "en": "Protected",
+    "vi": "Được bảo vệ"
+   },
+  "keywords": ["secure", "verified", "safe"]
+  },
+  {
+   "id": "shield-alert",
+   "lucide": "shield-alert",
+   "group": "security",
+   "label": {
+    "en": "Security alert",
+    "vi": "Cảnh báo bảo mật"
+   },
+  "keywords": ["security warning"]
+  },
+  {
+   "id": "lock",
+   "lucide": "lock",
+   "group": "security",
+   "label": {
+    "en": "Lock",
+    "vi": "Khóa"
+   },
+  "keywords": ["locked", "private", "secure"]
+  },
+  {
+   "id": "unlock",
+   "lucide": "lock-open",
+   "group": "security",
+   "label": {
+    "en": "Unlocked",
+    "vi": "Mở khóa"
+   },
+  "keywords": ["open", "unprotected"]
+  },
+  {
+   "id": "key",
+   "lucide": "key",
+   "group": "security",
+   "label": {
+    "en": "Key",
+    "vi": "Chìa khóa"
+   },
+  "keywords": ["credential", "secret"]
+  },
+  {
+   "id": "fingerprint",
+   "lucide": "fingerprint-pattern",
+   "group": "security",
+   "label": {
+    "en": "Fingerprint",
+    "vi": "Vân tay"
+   },
+  "keywords": ["biometric"]
+  },
+  {
+   "id": "firewall",
+   "lucide": "brick-wall-shield",
+   "group": "security",
+   "label": {
+    "en": "Firewall",
+    "vi": "Tường lửa"
+   },
+  "keywords": ["filter", "packet filter"]
+  },
+  {
+   "id": "eye",
+   "lucide": "eye",
+   "group": "security",
+   "label": {
+    "en": "Visibility",
+    "vi": "Quan sát"
+   },
+  "keywords": ["view", "monitor", "watch", "visible"]
+  },
+  {
+   "id": "eye-off",
+   "lucide": "eye-off",
+   "group": "security",
+   "label": {
+    "en": "Hidden",
+    "vi": "Ẩn"
+   },
+  "keywords": ["privacy", "invisible", "obscured"]
+  },
+  {
+   "id": "identity",
+   "lucide": "id-card",
+   "group": "security",
+   "label": {
+    "en": "Identity",
+    "vi": "Danh tính"
+   },
+  "keywords": ["identification", "badge", "id card"]
+  },
+  {
+   "id": "certificate",
+   "lucide": "file-badge",
+   "group": "security",
+   "label": {
+    "en": "Certificate",
+    "vi": "Chứng chỉ"
+   },
+  "keywords": ["tls", "x509", "ssl", "pki"]
+  },
+  {
+   "id": "encryption",
+   "lucide": "file-lock",
+   "group": "security",
+   "label": {
+    "en": "Encryption",
+    "vi": "Mã hóa"
+   },
+  "keywords": ["cipher", "encrypt", "decrypt", "crypto"]
+  },
+  {
+   "id": "password",
+   "lucide": "rectangle-ellipsis",
+   "group": "security",
+   "label": {
+    "en": "Password",
+    "vi": "Mật khẩu"
+   },
+  "keywords": ["passphrase", "credential"]
+  },
+  {
+   "id": "bug",
+   "lucide": "bug",
+   "group": "threats",
+   "label": {
+    "en": "Bug",
+    "vi": "Lỗi phần mềm"
+   },
+  "keywords": ["defect", "flaw"]
+  },
+  {
+   "id": "malware",
+   "lucide": "biohazard",
+   "group": "threats",
+   "label": {
+    "en": "Malware",
+    "vi": "Mã độc"
+   },
+  "keywords": ["virus", "worm", "trojan", "ransomware"]
+  },
+  {
+   "id": "attacker",
+   "lucide": "skull",
+   "group": "threats",
+   "label": {
+    "en": "Attacker",
+    "vi": "Kẻ tấn công"
+   },
+  "keywords": ["hacker", "adversary", "threat actor"]
+  },
+  {
+   "id": "phishing",
+   "lucide": "fish",
+   "group": "threats",
+   "label": {
+    "en": "Phishing",
+    "vi": "Lừa đảo (phishing)"
+   },
+  "keywords": ["scam", "social engineering"]
+  },
+  {
+   "id": "exploit",
+   "lucide": "crosshair",
+   "group": "threats",
+   "label": {
+    "en": "Exploit",
+    "vi": "Khai thác lỗ hổng"
+   },
+  "keywords": ["target", "payload"]
+  },
+  {
+   "id": "incident",
+   "lucide": "siren",
+   "group": "threats",
+   "label": {
+    "en": "Incident",
+    "vi": "Sự cố"
+   },
+  "keywords": ["alarm", "breach"]
+  },
+  {
+   "id": "blocked",
+   "lucide": "ban",
+   "group": "threats",
+   "label": {
+    "en": "Blocked",
+    "vi": "Bị chặn"
+   },
+  "keywords": ["denied", "forbidden", "prohibited"]
+  },
+  {
+   "id": "vulnerability",
+   "lucide": "shield-x",
+   "group": "threats",
+   "label": {
+    "en": "Vulnerability",
+    "vi": "Lỗ hổng"
+   },
+  "keywords": ["weakness", "cve", "flaw", "unprotected"]
+  },
+  {
+   "id": "patch",
+   "lucide": "bandage",
+   "group": "threats",
+   "label": {
+    "en": "Patch",
+    "vi": "Bản vá"
+   },
+  "keywords": ["fix", "hotfix", "update"]
+  },
+  {
+   "id": "database",
+   "lucide": "database",
+   "group": "data",
+   "label": {
+    "en": "Database",
+    "vi": "Cơ sở dữ liệu"
+   },
+  "keywords": ["db", "sql", "store"]
+  },
+  {
+   "id": "file",
+   "lucide": "file",
+   "group": "data",
+   "label": {
+    "en": "File",
+    "vi": "Tệp"
+   },
+  "keywords": ["document"]
+  },
+  {
+   "id": "folder",
+   "lucide": "folder",
+   "group": "data",
+   "label": {
+    "en": "Folder",
+    "vi": "Thư mục"
+   },
+  "keywords": ["directory"]
+  },
+  {
+   "id": "archive",
+   "lucide": "archive",
+   "group": "data",
+   "label": {
+    "en": "Archive",
+    "vi": "Lưu trữ"
+   },
+  "keywords": ["zip", "compress"]
+  },
+  {
+   "id": "backup",
+   "lucide": "database-backup",
+   "group": "data",
+   "label": {
+    "en": "Backup",
+    "vi": "Sao lưu"
+   },
+  "keywords": ["restore", "snapshot"]
+  },
+  {
+   "id": "log",
+   "lucide": "scroll-text",
+   "group": "data",
+   "label": {
+    "en": "Log",
+    "vi": "Nhật ký"
+   },
+  "keywords": ["audit", "record", "journal"]
+  },
+  {
+   "id": "table",
+   "lucide": "table",
+   "group": "data",
+   "label": {
+    "en": "Table",
+    "vi": "Bảng"
+   },
+  "keywords": ["rows", "grid"]
+  },
+  {
+   "id": "download",
+   "lucide": "download",
+   "group": "data",
+   "label": {
+    "en": "Download",
+    "vi": "Tải xuống"
+   },
+  "keywords": ["receive"]
+  },
+  {
+   "id": "upload",
+   "lucide": "upload",
+   "group": "data",
+   "label": {
+    "en": "Upload",
+    "vi": "Tải lên"
+   },
+  "keywords": ["send"]
+  },
+  {
+   "id": "copy",
+   "lucide": "copy",
+   "group": "data",
+   "label": {
+    "en": "Copy",
+    "vi": "Sao chép"
+   },
+  "keywords": ["duplicate", "clone"]
+  },
+  {
+   "id": "delete",
+   "lucide": "trash-2",
+   "group": "data",
+   "label": {
+    "en": "Delete",
+    "vi": "Xóa"
+   },
+  "keywords": ["remove", "trash"]
+  },
+  {
+   "id": "hash",
+   "lucide": "hash",
+   "group": "data",
+   "label": {
+    "en": "Hash",
+    "vi": "Giá trị băm"
+   },
+  "keywords": ["checksum", "digest", "number sign"]
+  },
+  {
+   "id": "binary",
+   "lucide": "binary",
+   "group": "data",
+   "label": {
+    "en": "Binary",
+    "vi": "Nhị phân"
+   },
+  "keywords": ["bits", "machine code"]
+  },
+  {
+   "id": "terminal",
+   "lucide": "terminal",
+   "group": "software",
+   "label": {
+    "en": "Terminal",
+    "vi": "Dòng lệnh"
+   },
+  "keywords": ["shell", "command line", "console", "cli"]
+  },
+  {
+   "id": "code",
+   "lucide": "code",
+   "group": "software",
+   "label": {
+    "en": "Code",
+    "vi": "Mã nguồn"
+   },
+  "keywords": ["source", "program"]
+  },
+  {
+   "id": "script",
+   "lucide": "file-code",
+   "group": "software",
+   "label": {
+    "en": "Script",
+    "vi": "Tập lệnh"
+   },
+  "keywords": ["source file"]
+  },
+  {
+   "id": "process",
+   "lucide": "app-window",
+   "group": "software",
+   "label": {
+    "en": "Process",
+    "vi": "Tiến trình"
+   },
+  "keywords": ["program", "running", "application"]
+  },
+  {
+   "id": "thread",
+   "lucide": "spool",
+   "group": "software",
+   "label": {
+    "en": "Thread",
+    "vi": "Luồng"
+   },
+  "keywords": ["concurrency"]
+  },
+  {
+   "id": "kernel",
+   "lucide": "circuit-board",
+   "group": "software",
+   "label": {
+    "en": "Kernel",
+    "vi": "Nhân hệ điều hành"
+   },
+  "keywords": ["core", "os", "operating system"]
+  },
+  {
+   "id": "interrupt",
+   "lucide": "bell-ring",
+   "group": "software",
+   "label": {
+    "en": "Interrupt",
+    "vi": "Ngắt"
+   },
+  "keywords": ["irq", "signal"]
+  },
+  {
+   "id": "cache",
+   "lucide": "database-zap",
+   "group": "software",
+   "label": {
+    "en": "Cache",
+    "vi": "Bộ nhớ đệm"
+   },
+  "keywords": ["fast storage", "buffer"]
+  },
+  {
+   "id": "scheduler",
+   "lucide": "calendar-clock",
+   "group": "software",
+   "label": {
+    "en": "Scheduler",
+    "vi": "Bộ lập lịch"
+   },
+  "keywords": ["scheduling", "cron", "queue"]
+  },
+  {
+   "id": "boot",
+   "lucide": "rocket",
+   "group": "software",
+   "label": {
+    "en": "Boot",
+    "vi": "Khởi động"
+   },
+  "keywords": ["startup", "bios", "launch"]
+  },
+  {
+   "id": "page",
+   "lucide": "sheet",
+   "group": "software",
+   "label": {
+    "en": "Memory page",
+    "vi": "Trang bộ nhớ"
+   },
+  "keywords": ["virtual memory", "frame"]
+  },
+  {
+   "id": "container",
+   "lucide": "container",
+   "group": "software",
+   "label": {
+    "en": "Container",
+    "vi": "Container"
+   },
+  "keywords": ["docker"]
+  },
+  {
+   "id": "vm",
+   "lucide": "server-cog",
+   "group": "software",
+   "label": {
+    "en": "Virtual machine",
+    "vi": "Máy ảo"
+   },
+  "keywords": ["hypervisor", "guest"]
+  },
+  {
+   "id": "sandbox",
+   "lucide": "box",
+   "group": "software",
+   "label": {
+    "en": "Sandbox",
+    "vi": "Hộp cát"
+   },
+  "keywords": ["isolated", "isolation"]
+  },
+  {
+   "id": "layers",
+   "lucide": "layers",
+   "group": "software",
+   "label": {
+    "en": "Layers",
+    "vi": "Các tầng"
+   },
+  "keywords": ["stack", "levels", "osi"]
+  },
+  {
+   "id": "api",
+   "lucide": "plug",
+   "group": "software",
+   "label": {
+    "en": "API",
+    "vi": "API"
+   },
+  "keywords": ["interface", "endpoint", "integration"]
+  },
+  {
+   "id": "settings",
+   "lucide": "settings",
+   "group": "software",
+   "label": {
+    "en": "Settings",
+    "vi": "Cài đặt"
+   },
+  "keywords": ["configuration", "config", "gear", "cog"]
+  },
+  {
+   "id": "tool",
+   "lucide": "wrench",
+   "group": "software",
+   "label": {
+    "en": "Tool",
+    "vi": "Công cụ"
+   },
+  "keywords": ["utility", "repair"]
+  },
+  {
+   "id": "branch",
+   "lucide": "git-branch",
+   "group": "software",
+   "label": {
+    "en": "Branch",
+    "vi": "Nhánh"
+   },
+  "keywords": ["git", "version control", "fork"]
+  },
+  {
+   "id": "regex",
+   "lucide": "regex",
+   "group": "software",
+   "label": {
+    "en": "Regular expression",
+    "vi": "Biểu thức chính quy"
+   },
+  "keywords": ["pattern", "regexp"]
+  },
+  {
+   "id": "cloud",
+   "lucide": "cloud",
+   "group": "cloud",
+   "label": {
+    "en": "Cloud",
+    "vi": "Đám mây"
+   },
+  "keywords": ["saas", "hosted"]
+  },
+  {
+   "id": "user",
+   "lucide": "user",
+   "group": "people",
+   "label": {
+    "en": "User",
+    "vi": "Người dùng"
+   },
+  "keywords": ["person", "account"]
+  },
+  {
+   "id": "group",
+   "lucide": "users",
+   "group": "people",
+   "label": {
+    "en": "Group",
+    "vi": "Nhóm người"
+   },
+  "keywords": ["team", "people", "users"]
+  },
+  {
+   "id": "verified-user",
+   "lucide": "user-check",
+   "group": "people",
+   "label": {
+    "en": "Verified user",
+    "vi": "Người dùng đã xác thực"
+   },
+  "keywords": ["authenticated", "approved"]
+  },
+  {
+   "id": "removed-user",
+   "lucide": "user-x",
+   "group": "people",
+   "label": {
+    "en": "Removed user",
+    "vi": "Người dùng bị gỡ"
+   },
+  "keywords": ["revoked", "banned", "suspended"]
+  },
+  {
+   "id": "admin",
+   "lucide": "user-cog",
+   "group": "people",
+   "label": {
+    "en": "Administrator",
+    "vi": "Quản trị viên"
+   },
+  "keywords": ["privileged", "root"]
+  },
+  {
+   "id": "organization",
+   "lucide": "building-2",
+   "group": "people",
+   "label": {
+    "en": "Organization",
+    "vi": "Tổ chức"
+   },
+  "keywords": ["company", "office"]
+  },
+  {
+   "id": "learner",
+   "lucide": "graduation-cap",
+   "group": "people",
+   "label": {
+    "en": "Learner",
+    "vi": "Người học"
+   },
+  "keywords": ["student", "education"]
+  },
+  {
+   "id": "check",
+   "lucide": "check",
+   "group": "status",
+   "label": {
+    "en": "Done",
+    "vi": "Hoàn thành"
+   },
+  "keywords": ["success", "ok", "correct", "yes", "badge-check"]
+  },
+  {
+   "id": "failed",
+   "lucide": "circle-x",
+   "group": "status",
+   "label": {
+    "en": "Failed",
+    "vi": "Thất bại"
+   },
+  "keywords": ["cross", "no", "wrong", "fail", "close"]
+  },
+  {
+   "id": "warning",
+   "lucide": "triangle-alert",
+   "group": "status",
+   "label": {
+    "en": "Warning",
+    "vi": "Cảnh báo"
+   },
+  "keywords": ["alert", "error", "caution", "danger"]
+  },
+  {
+   "id": "info",
+   "lucide": "info",
+   "group": "status",
+   "label": {
+    "en": "Information",
+    "vi": "Thông tin"
+   },
+  "keywords": ["note", "about"]
+  },
+  {
+   "id": "help",
+   "lucide": "circle-help",
+   "group": "status",
+   "label": {
+    "en": "Help",
+    "vi": "Trợ giúp"
+   },
+  "keywords": ["question", "unknown"]
+  },
+  {
+   "id": "idea",
+   "lucide": "lightbulb",
+   "group": "status",
+   "label": {
+    "en": "Idea",
+    "vi": "Ý tưởng"
+   },
+  "keywords": ["tip", "insight"]
+  },
+  {
+   "id": "time",
+   "lucide": "clock",
+   "group": "status",
+   "label": {
+    "en": "Time",
+    "vi": "Thời gian"
+   },
+  "keywords": ["clock", "duration", "delay", "latency"]
+  },
+  {
+   "id": "repeat",
+   "lucide": "refresh-cw",
+   "group": "status",
+   "label": {
+    "en": "Repeat",
+    "vi": "Lặp lại"
+   },
+  "keywords": ["refresh", "loop", "cycle", "reload"]
+  },
+  {
+   "id": "flag",
+   "lucide": "flag",
+   "group": "status",
+   "label": {
+    "en": "Flag",
+    "vi": "Cờ đánh dấu"
+   },
+  "keywords": ["marker", "milestone", "report"]
+  },
+  {
+   "id": "important",
+   "lucide": "star",
+   "group": "status",
+   "label": {
+    "en": "Important",
+    "vi": "Quan trọng"
+   },
+  "keywords": ["star", "favorite", "rating"]
+  },
+  {
+   "id": "goal",
+   "lucide": "target",
+   "group": "status",
+   "label": {
+    "en": "Goal",
+    "vi": "Mục tiêu"
+   },
+  "keywords": ["aim", "objective"]
+  },
+  {
+   "id": "performance",
+   "lucide": "gauge",
+   "group": "status",
+   "label": {
+    "en": "Performance",
+    "vi": "Hiệu năng"
+   },
+  "keywords": ["speed", "throughput", "metrics"]
+  },
+  {
+   "id": "arrow-right",
+   "lucide": "arrow-right",
+   "group": "general",
+   "label": {
+    "en": "Next",
+    "vi": "Tiếp theo"
+   },
+  "keywords": ["arrow", "then", "leads to"]
+  },
+  {
+   "id": "arrow-down",
+   "lucide": "arrow-down",
+   "group": "general",
+   "label": {
+    "en": "Down",
+    "vi": "Đi xuống"
+   },
+  "keywords": ["arrow", "below"]
+  },
+  {
+   "id": "exchange",
+   "lucide": "arrow-left-right",
+   "group": "general",
+   "label": {
+    "en": "Exchange",
+    "vi": "Trao đổi hai chiều"
+   },
+  "keywords": ["swap", "bidirectional", "request response"]
+  },
+  {
+   "id": "split",
+   "lucide": "split",
+   "group": "general",
+   "label": {
+    "en": "Split",
+    "vi": "Tách ra"
+   },
+  "keywords": ["branch", "fork", "divide"]
+  },
+  {
+   "id": "merge",
+   "lucide": "merge",
+   "group": "general",
+   "label": {
+    "en": "Merge",
+    "vi": "Gộp lại"
+   },
+  "keywords": ["combine", "join"]
+  },
+  {
+   "id": "filter",
+   "lucide": "filter",
+   "group": "general",
+   "label": {
+    "en": "Filter",
+    "vi": "Bộ lọc"
+   },
+  "keywords": ["narrow"]
+  },
+  {
+   "id": "search",
+   "lucide": "search",
+   "group": "general",
+   "label": {
+    "en": "Search",
+    "vi": "Tìm kiếm"
+   },
+  "keywords": ["find", "lookup", "investigate"]
+  },
+  {
+   "id": "list",
+   "lucide": "list",
+   "group": "general",
+   "label": {
+    "en": "List",
+    "vi": "Danh sách"
+   },
+  "keywords": ["items", "checklist"]
+  },
+  {
+   "id": "book",
+   "lucide": "book-open",
+   "group": "general",
+   "label": {
+    "en": "Reading",
+    "vi": "Tài liệu"
+   },
+  "keywords": ["documentation", "manual", "learn"]
+  },
+  {
+   "id": "label",
+   "lucide": "tag",
+   "group": "general",
+   "label": {
+    "en": "Label",
+    "vi": "Nhãn"
+   },
+  "keywords": ["tag", "category"]
+  },
+  {
+   "id": "email",
+   "lucide": "mail",
+   "group": "general",
+   "label": {
+    "en": "Email",
+    "vi": "Thư điện tử"
+   },
+  "keywords": ["message", "smtp"]
+  },
+  {
+   "id": "message",
+   "lucide": "message-square",
+   "group": "general",
+   "label": {
+    "en": "Message",
+    "vi": "Tin nhắn"
+   },
+  "keywords": ["chat", "communication"]
+  },
+  {
+   "id": "notification",
+   "lucide": "bell",
+   "group": "general",
+   "label": {
+    "en": "Notification",
+    "vi": "Thông báo"
+   },
+  "keywords": ["bell", "reminder"]
+  },
+  {
+   "id": "concept",
+   "lucide": "shapes",
+   "group": "general",
+   "label": {
+    "en": "Concept",
+    "vi": "Khái niệm"
+   },
+  "keywords": ["abstract", "generic", "idea"]
+  }
+ ]
+}

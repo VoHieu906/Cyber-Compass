@@ -525,6 +525,12 @@ Schema:
         "recap",
         "fun-fact"
       ]
+    },
+    "icon": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "maxLength": 32,
+      "description": "Icon id from the icon registry."
     }
   }
 }
@@ -564,9 +570,33 @@ Schema:
       "minItems": 1,
       "maxItems": 30,
       "items": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 600
+        "oneOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          {
+            "type": "object",
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "icon": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+                "maxLength": 32,
+                "description": "Icon id from the icon registry."
+              }
+            }
+          }
+        ]
       }
     }
   }
@@ -792,6 +822,12 @@ Schema:
             "type": "string",
             "minLength": 1,
             "maxLength": 8
+          },
+          "icon": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+            "maxLength": 32,
+            "description": "Icon id from the icon registry."
           },
           "name": {
             "type": "string",
@@ -1119,6 +1155,12 @@ Schema:
             "type": "string",
             "minLength": 1,
             "maxLength": 400
+          },
+          "icon": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+            "maxLength": 32,
+            "description": "Icon id from the icon registry."
           }
         }
       }
@@ -1385,6 +1427,12 @@ Schema:
             "type": "string",
             "minLength": 1,
             "maxLength": 400
+          },
+          "icon": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+            "maxLength": 32,
+            "description": "Icon id from the icon registry."
           }
         }
       }
@@ -1555,6 +1603,12 @@ Schema:
             "type": "string",
             "minLength": 1,
             "maxLength": 400
+          },
+          "icon": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+            "maxLength": 32,
+            "description": "Icon id from the icon registry."
           }
         }
       }
@@ -1646,9 +1700,33 @@ Schema:
       "minItems": 2,
       "maxItems": 4,
       "items": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 40
+        "oneOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          {
+            "type": "object",
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "icon": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+                "maxLength": 32,
+                "description": "Icon id from the icon registry."
+              }
+            }
+          }
+        ]
       }
     },
     "rows": {
@@ -1752,6 +1830,12 @@ Schema:
             "type": "string",
             "minLength": 1,
             "maxLength": 400
+          },
+          "icon": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+            "maxLength": 32,
+            "description": "Icon id from the icon registry."
           }
         }
       }
@@ -2130,6 +2214,12 @@ Schema:
                     "muted",
                     "plain"
                   ]
+                },
+                "icon": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+                  "maxLength": 32,
+                  "description": "Icon id from the icon registry."
                 }
               }
             }
@@ -2383,6 +2473,12 @@ Schema:
           },
           "tone": {
             "$ref": "#/$defs/tone"
+          },
+          "icon": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+            "maxLength": 32,
+            "description": "Icon id from the icon registry."
           }
         }
       }
@@ -2793,6 +2889,12 @@ Schema:
             "type": "string",
             "minLength": 1,
             "maxLength": 400
+          },
+          "icon": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+            "maxLength": 32,
+            "description": "Icon id from the icon registry."
           }
         }
       }
@@ -3516,6 +3618,21 @@ Schema:
   }
 }
 ```
+
+### Icons (the optional `icon` field)
+
+Some blocks take an optional `icon`: `callout`, `steps` items, `comparison` columns, `tree` nodes, `layer-stack` layers, `timeline` events, `zoom` items, `spectrum` markers, `cluster` items, `flow` nodes and `topology` devices. The value is one id from the list below; any other id is refused with `unknown_icon` and the closest ids. An icon only helps a reader scan: the text beside it must say the same thing, and a section must still make sense without it. Use one only where it adds a recognisable concept, and use the same id for the same concept everywhere. In `steps`, an item is either a string or `{"text": "...", "icon": "terminal"}`; in `comparison`, a column is either a string or `{"label": "TCP", "icon": "link"}`. In `topology` and `cluster`, `icon` replaces the picture that `kind` would give. There are no brand logos.
+
+- **Hardware:** `cpu` (CPU), `memory` (Memory (RAM)), `disk` (Disk), `chip` (Chip), `server` (Server), `computer` (Computer), `laptop` (Laptop), `phone` (Phone), `keyboard` (Keyboard), `mouse` (Mouse), `printer` (Printer), `usb` (USB drive), `battery` (Battery), `power` (Power), `camera` (Camera)
+- **Networking:** `router` (Router), `network` (Network), `wifi` (Wi-Fi), `cable` (Cable), `port` (Port), `globe` (Internet), `antenna` (Antenna), `bluetooth` (Bluetooth), `signal` (Signal), `link` (Link), `packet` (Packet), `vpn` (VPN)
+- **Security:** `shield` (Protection), `shield-check` (Protected), `shield-alert` (Security alert), `lock` (Lock), `unlock` (Unlocked), `key` (Key), `fingerprint` (Fingerprint), `firewall` (Firewall), `eye` (Visibility), `eye-off` (Hidden), `identity` (Identity), `certificate` (Certificate), `encryption` (Encryption), `password` (Password)
+- **Attacks and threats:** `bug` (Bug), `malware` (Malware), `attacker` (Attacker), `phishing` (Phishing), `exploit` (Exploit), `incident` (Incident), `blocked` (Blocked), `vulnerability` (Vulnerability), `patch` (Patch)
+- **Data:** `database` (Database), `file` (File), `folder` (Folder), `archive` (Archive), `backup` (Backup), `log` (Log), `table` (Table), `download` (Download), `upload` (Upload), `copy` (Copy), `delete` (Delete), `hash` (Hash), `binary` (Binary)
+- **Operating system and software:** `terminal` (Terminal), `code` (Code), `script` (Script), `process` (Process), `thread` (Thread), `kernel` (Kernel), `interrupt` (Interrupt), `cache` (Cache), `scheduler` (Scheduler), `boot` (Boot), `page` (Memory page), `container` (Container), `vm` (Virtual machine), `sandbox` (Sandbox), `layers` (Layers), `api` (API), `settings` (Settings), `tool` (Tool), `branch` (Branch), `regex` (Regular expression)
+- **Cloud:** `cloud` (Cloud)
+- **People and roles:** `user` (User), `group` (Group), `verified-user` (Verified user), `removed-user` (Removed user), `admin` (Administrator), `organization` (Organization), `learner` (Learner)
+- **Status and ideas:** `check` (Done), `failed` (Failed), `warning` (Warning), `info` (Information), `help` (Help), `idea` (Idea), `time` (Time), `repeat` (Repeat), `flag` (Flag), `important` (Important), `goal` (Goal), `performance` (Performance)
+- **General:** `arrow-right` (Next), `arrow-down` (Down), `exchange` (Exchange), `split` (Split), `merge` (Merge), `filter` (Filter), `search` (Search), `list` (List), `book` (Reading), `label` (Label), `email` (Email), `message` (Message), `notification` (Notification), `concept` (Concept)
 
 ## 11. Content files in the repository (YAML)
 

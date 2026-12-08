@@ -23,7 +23,8 @@
           "label": { "type": "string", "minLength": 1, "maxLength": 60 },
           "parent": { "$ref": "#/$defs/id" },
           "note": { "type": "string", "minLength": 1, "maxLength": 40 },
-          "detail": { "type": "string", "minLength": 1, "maxLength": 400 }
+          "detail": { "type": "string", "minLength": 1, "maxLength": 400 },
+          "icon": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 32, "description": "Icon id from the icon registry." }
         }
       }
     }

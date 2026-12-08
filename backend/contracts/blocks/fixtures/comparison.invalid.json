@@ -66,5 +66,41 @@
         ]
       }
     ]
+  },
+  {
+    "columns": [
+      {
+        "label": "TCP",
+        "icon": "nope"
+      },
+      "UDP"
+    ],
+    "rows": [
+      {
+        "label": "Connection",
+        "values": [
+          "Yes",
+          "No"
+        ]
+      }
+    ]
+  },
+  {
+    "columns": [
+      {
+        "label": "TCP",
+        "icon": "Hard Drive"
+      },
+      "UDP"
+    ],
+    "rows": [
+      {
+        "label": "Connection",
+        "values": [
+          "Yes",
+          "No"
+        ]
+      }
+    ]
   }
 ]

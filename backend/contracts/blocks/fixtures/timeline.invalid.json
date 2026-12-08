@@ -29,5 +29,33 @@
         "title": "TCP/IP"
       }
     ]
+  },
+  {
+    "events": [
+      {
+        "when": "1969",
+        "title": "ARPANET",
+        "icon": "nope"
+      },
+      {
+        "when": "1983",
+        "title": "TCP/IP",
+        "detail": "Flag day."
+      }
+    ]
+  },
+  {
+    "events": [
+      {
+        "when": "1969",
+        "title": "ARPANET",
+        "icon": "Hard Drive"
+      },
+      {
+        "when": "1983",
+        "title": "TCP/IP",
+        "detail": "Flag day."
+      }
+    ]
   }
 ]

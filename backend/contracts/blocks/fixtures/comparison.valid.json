@@ -38,5 +38,23 @@
         ]
       }
     ]
+  },
+  {
+    "columns": [
+      {
+        "label": "TCP",
+        "icon": "link"
+      },
+      "UDP"
+    ],
+    "rows": [
+      {
+        "label": "Connection",
+        "values": [
+          "Yes",
+          "No"
+        ]
+      }
+    ]
   }
 ]

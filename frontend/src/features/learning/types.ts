@@ -11,8 +11,8 @@ export type LessonSection = SectionBody & { sources?: SectionSource[] | null };
 
 type SectionBody =
   | { id: string; type: "prose"; heading: string | null; payload: { text: string } }
-  | { id: string; type: "callout"; heading: string | null; payload: { text: string; tone: CalloutTone } }
-  | { id: string; type: "steps"; heading: string | null; payload: { items: string[] } }
+  | { id: string; type: "callout"; heading: string | null; payload: { text: string; tone: CalloutTone; icon?: string } }
+  | { id: string; type: "steps"; heading: string | null; payload: { items: (string | { text: string; icon?: string })[] } }
   | { id: string; type: "code"; heading: string | null; payload: { code: string; language: string } }
   | {
       id: string;

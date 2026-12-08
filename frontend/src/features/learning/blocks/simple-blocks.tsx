@@ -11,6 +11,7 @@ import type {
   Timeline as TimelineData,
   Tone,
 } from "./schemas";
+import { columnLabel } from "./item-text";
 import { StepFrame } from "./stepper";
 
 /** Fill and border per tone, shared by bit fields and step-through parts. */
@@ -32,7 +33,7 @@ export function Comparison({ data }: { data: ComparisonData }) {
               <td className="w-[22%] border-b border-rule p-3" />
               {data.columns.map((c, i) => (
                 <th key={i} scope="col" className="border-b border-l border-rule p-3 font-medium text-ink">
-                  {c}
+                  {columnLabel(c)}
                 </th>
               ))}
             </tr>
@@ -56,7 +57,7 @@ export function Comparison({ data }: { data: ComparisonData }) {
       <ul className="flex flex-col gap-3 @xl:hidden">
         {data.columns.map((c, ci) => (
           <li key={ci} className="rounded-control border border-rule bg-paper-2 p-4">
-            <p className="font-medium text-ink">{c}</p>
+            <p className="font-medium text-ink">{columnLabel(c)}</p>
             <dl className="mt-2 flex flex-col gap-2 text-sm">
               {data.rows.map((row, r) => (
                 <div key={r} className="flex flex-col gap-0.5">

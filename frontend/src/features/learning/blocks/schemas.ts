@@ -1,6 +1,7 @@
 import { z } from "zod";
 import "@/lib/zod-config";
 import { sceneSchema, scriptSchema } from "@/sandbox/scene3d/schema";
+import { ICONS } from "@/lib/icons/registry.generated";
 import { diagramDataSchemas, type DiagramKey } from "../diagrams/data";
 
 /*
@@ -13,6 +14,13 @@ import { diagramDataSchemas, type DiagramKey } from "../diagrams/data";
 const text = (max: number) => z.string().min(1).max(max);
 const id = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/);
 const tone = z.enum(["accent", "attn", "muted", "plain"]);
+const ICON_IDS: ReadonlySet<string> = new Set(ICONS.map((i) => i.id));
+/** An id of the icon registry (backend/contracts/icons, D96); the server answers `unknown_icon` for anything else. */
+export const icon = z
+  .string()
+  .regex(/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/)
+  .max(32)
+  .refine((v) => ICON_IDS.has(v), { message: "Unknown icon." });
 
 type Ctx = z.RefinementCtx;
 type Path = (string | number)[];
@@ -54,8 +62,14 @@ export const proseSchema = z.strictObject({ text: text(20000) }).superRefine((p,
 });
 
 export const calloutTones = ["info", "tip", "warning", "recap", "fun-fact"] as const;
-export const calloutSchema = z.strictObject({ text: text(2000), tone: z.enum(calloutTones) });
-export const stepsSchema = z.strictObject({ items: z.array(text(600)).min(1).max(30) });
+export const calloutSchema = z.strictObject({ text: text(2000), tone: z.enum(calloutTones), icon: icon.optional() });
+/** A step is its text, or its text with an icon. */
+export const stepsSchema = z.strictObject({
+  items: z
+    .array(z.union([text(600), z.strictObject({ text: text(600), icon: icon.optional() })]))
+    .min(1)
+    .max(30),
+});
 export const codeSchema = z.strictObject({ code: text(10000), language: z.string().regex(/^[a-z0-9+#-]{1,20}$/) });
 export const mediaSchema = z.strictObject({
   media: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/),
@@ -88,6 +102,7 @@ export const layerStackSchema = z.strictObject({
     .array(
       z.strictObject({
         tag: text(8).optional(),
+        icon: icon.optional(),
         name: text(60),
         meta: text(40).optional(),
         description: text(600),
@@ -154,6 +169,7 @@ export const flowSchema = z
           label: text(60),
           kind: z.enum(["start", "step", "decision", "end", "lever"]).optional(),
           detail: text(400).optional(),
+          icon: icon.optional(),
         }),
       )
       .min(2)
@@ -273,6 +289,7 @@ export const treeSchema = z
           parent: id.optional(),
           note: text(40).optional(),
           detail: text(400).optional(),
+          icon: icon.optional(),
         }),
       )
       .min(2)
@@ -345,6 +362,7 @@ export const topologySchema = z
           y: pct,
           address: text(40).optional(),
           detail: text(400).optional(),
+          icon: icon.optional(),
         }),
       )
       .min(2)
@@ -381,7 +399,10 @@ export const topologySchema = z
 
 export const comparisonSchema = z
   .strictObject({
-    columns: z.array(text(40)).min(2).max(4),
+    columns: z
+      .array(z.union([text(40), z.strictObject({ label: text(40), icon: icon.optional() })]))
+      .min(2)
+      .max(4),
     rows: z
       .array(z.strictObject({ label: text(60), values: z.array(text(200)).min(2).max(4) }))
       .min(1)
@@ -401,7 +422,7 @@ export const comparisonSchema = z
 
 export const timelineSchema = z.strictObject({
   events: z
-    .array(z.strictObject({ when: text(40), title: text(80), detail: text(400).optional() }))
+    .array(z.strictObject({ when: text(40), title: text(80), detail: text(400).optional(), icon: icon.optional() }))
     .min(2)
     .max(20),
 });
@@ -422,6 +443,7 @@ export const zoomSchema = z
                 note: text(80).optional(),
                 detail: text(400).optional(),
                 tone: tone.optional(),
+                icon: icon.optional(),
               }),
             )
             .min(2)
@@ -478,6 +500,7 @@ export const spectrumSchema = z
           note: text(80).optional(),
           detail: text(400).optional(),
           tone: tone.optional(),
+          icon: icon.optional(),
         }),
       )
       .min(2)
@@ -603,6 +626,7 @@ export const clusterSchema = z
           kind: z.enum(["concept", ...DEVICE_KINDS]).optional(),
           ref: z.string().regex(REF_PATTERN).optional(),
           detail: text(400).optional(),
+          icon: icon.optional(),
         }),
       )
       .min(2)

@@ -11,7 +11,8 @@
   "additionalProperties": false,
   "properties": {
     "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
-    "tone": { "enum": ["info", "tip", "warning", "recap", "fun-fact"] }
+    "tone": { "enum": ["info", "tip", "warning", "recap", "fun-fact"] },
+    "icon": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 32, "description": "Icon id from the icon registry." }
   },
   "examples": [{ "text": "Never fix a permissions problem with chmod 777.", "tone": "warning" }]
 }
