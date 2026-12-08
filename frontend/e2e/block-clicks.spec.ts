@@ -75,6 +75,8 @@ async function sweep(page: Page, block: Locator, name: string, rows: Row[]): Pro
   const bad: string[] = [];
   const width = page.viewportSize()!.width;
   const all = block.locator(CONTROLS);
+  // A lazy block (the cluster) may still be mounting: wait for its first control before counting.
+  await expect(all.first()).toBeVisible({ timeout: 15_000 });
   const n = await all.count();
   for (let i = 0; i < n; i++) {
     const c = all.nth(i);
@@ -172,7 +174,8 @@ test.describe("clickable things in blocks", () => {
         ["loop-block", "flow loop"],
       ] as const) {
         const block = page.getByTestId(id).first();
-        await block.scrollIntoViewIfNeeded();
+        // A block may re-mount once while it hydrates and measures itself (the cluster does), so retry.
+        await expect(async () => block.scrollIntoViewIfNeeded({ timeout: 2_000 })).toPass({ timeout: 15_000 });
         await expect(block).toBeVisible();
         const before = rows.length;
         bad.push(...(await sweep(page, block, name, rows)));
