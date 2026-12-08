@@ -382,6 +382,7 @@
       "sameAsAbove": "Same as above",
       "level": "Level {n}",
       "target": "Zoom into: {label}",
+      "detailHint": "Pick a box marked {icon} to read more.",
       "details": "Details"
     },
     "tension": {

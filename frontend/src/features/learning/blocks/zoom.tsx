@@ -1,7 +1,7 @@
 "use client";
 
 import { BlockIcon } from "@/lib/icons/block-icon";
-import { ChevronRight, ZoomIn } from "lucide-react";
+import { ChevronDown, ChevronRight, ZoomIn } from "lucide-react";
 import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -55,7 +55,8 @@ function Shared({
   );
 }
 
-function ItemFace({ item, zoomable }: { item: Item; zoomable?: boolean }) {
+/** The marker at the item's corner says what a click does: `zoom` goes in a level, `detail` opens a line below (turned up while open). */
+function ItemFace({ item, marker, open }: { item: Item; marker?: "zoom" | "detail"; open?: boolean }) {
   return (
     <>
       <span className="flex items-start justify-between gap-2">
@@ -65,7 +66,14 @@ function ItemFace({ item, zoomable }: { item: Item; zoomable?: boolean }) {
           ) : null}
           {item.label}
         </span>
-        {zoomable ? <ZoomIn aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" /> : null}
+        {marker === "zoom" ? <ZoomIn aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" /> : null}
+        {marker === "detail" ? (
+          <ChevronDown
+            aria-hidden
+            data-testid="detail-marker"
+            className={cn("mt-0.5 size-4 shrink-0 text-accent", open && "rotate-180")}
+          />
+        ) : null}
       </span>
       {item.note ? <span className="measured block text-sm text-muted">{item.note}</span> : null}
     </>
@@ -114,6 +122,7 @@ export function Zoom({ data }: { data: ZoomData }) {
   }
 
   const detail = level.items.find((i) => i.id === selected && i.detail);
+  const hasDetail = level.items.some((i) => i.detail && i.id !== level.focus);
   const body = (
     <>
       <h3
@@ -139,16 +148,21 @@ export function Zoom({ data }: { data: ZoomData }) {
                     onClick={() => go(depth + 1, true)}
                     className={cn(box, FOCUS_RING, "ring-1 ring-accent hover:ring-2")}
                   >
-                    <ItemFace item={item} zoomable />
+                    <ItemFace item={item} marker="zoom" />
                   </button>
                 ) : item.detail ? (
                   <button
                     type="button"
                     aria-expanded={selected === item.id}
                     onClick={() => setSelected(selected === item.id ? null : item.id)}
-                    className={cn(box, FOCUS_RING, selected === item.id && "ring-2 ring-accent")}
+                    className={cn(
+                      box,
+                      FOCUS_RING,
+                      "hover:border-accent",
+                      selected === item.id && "border-accent bg-accent-soft",
+                    )}
                   >
-                    <ItemFace item={item} />
+                    <ItemFace item={item} marker="detail" open={selected === item.id} />
                   </button>
                 ) : (
                   <div className={box}>
@@ -160,6 +174,13 @@ export function Zoom({ data }: { data: ZoomData }) {
           );
         })}
       </Grid>
+      {hasDetail ? (
+        <p className="text-sm text-muted">
+          {t.rich("detailHint", {
+            icon: () => <ChevronDown aria-hidden className="inline size-4 align-text-bottom text-accent" />,
+          })}
+        </p>
+      ) : null}
       <div aria-live="polite" className={cn("text-sm text-ink-2", !detail && "sr-only")}>
         {detail?.detail ? (
           <p>
@@ -213,7 +234,7 @@ export function Zoom({ data }: { data: ZoomData }) {
                             aria-label={t("zoomOutTo", { label: i.label, title: parent.title })}
                             onClick={() => go(depth - 1, true)}
                             className={cn(
-                              "rounded-chip border px-2 py-1 text-sm",
+                              "rounded-chip border px-2 py-1 text-sm hover:border-accent",
                               toneClass[i.tone ?? "plain"],
                               FOCUS_RING,
                             )}
@@ -307,7 +328,7 @@ export function Zoom({ data }: { data: ZoomData }) {
             <Grid>
               {l.items.map((item) => (
                 <li key={item.id} className={cn("rounded-control border p-3", toneClass[item.tone ?? "plain"])}>
-                  <ItemFace item={item} zoomable={item.id === l.focus} />
+                  <ItemFace item={item} marker={item.id === l.focus ? "zoom" : undefined} />
                   {item.detail ? <span className="mt-1 block text-sm">{renderInline(item.detail)}</span> : null}
                 </li>
               ))}

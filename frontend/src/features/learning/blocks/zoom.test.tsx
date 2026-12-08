@@ -114,6 +114,40 @@ describe("zoom block", () => {
     expect(live().queryByText(/Registers sit inside the core/)).toBeNull();
   });
 
+  it("tells the three kinds of item apart: a zoom button, a detail button with its own marker, a static box", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Zoom data={data} />);
+    const focus = zoomIn("L1 to L3 caches");
+    const core = live().getByRole("button", { name: /CPU core/ });
+    // The zoom target and the detail item each carry a marker; they are different pictures.
+    expect(focus.querySelector("svg.lucide-zoom-in")).not.toBeNull();
+    expect(core.querySelector("svg.lucide-zoom-in")).toBeNull();
+    expect(within(core).getByTestId("detail-marker")).not.toHaveClass("rotate-180");
+    expect(core).toHaveClass("hover:border-accent");
+    // An open detail item is tinted and its chevron turns; the zoom target keeps its ring alone.
+    await user.click(core);
+    expect(within(core).getByTestId("detail-marker")).toHaveClass("rotate-180");
+    expect(core).toHaveClass("bg-accent-soft");
+    expect(core).not.toHaveClass("ring-2");
+    expect(focus).toHaveClass("ring-1", "hover:ring-2");
+    // A plain item is not a button and has no marker or hover state.
+    const ram = live().getByText("RAM").closest("li")!;
+    expect(within(ram).queryByRole("button")).toBeNull();
+    expect(ram.querySelector("svg")).toBeNull();
+    expect(ram.innerHTML).not.toContain("hover:");
+  });
+
+  it("shows the hint about marked boxes only on a level that has a detail item", () => {
+    renderWithProviders(<Zoom data={data} />);
+    expect(live().getByText(/Pick a box marked/)).toBeInTheDocument();
+    const without = {
+      ...data,
+      levels: data.levels.map((l) => ({ ...l, items: l.items.map((i) => ({ ...i, detail: undefined })) })),
+    };
+    renderWithProviders(<Zoom data={without} />);
+    expect(screen.getAllByText(/Pick a box marked/)).toHaveLength(1);
+  });
+
   it("shows the zoomed item's own detail on the level it opens", async () => {
     const user = userEvent.setup();
     renderWithProviders(<Zoom data={data} />);

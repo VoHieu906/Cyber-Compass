@@ -382,6 +382,7 @@
       "sameAsAbove": "Giống cấp trên",
       "level": "Cấp {n}",
       "target": "Phóng to vào: {label}",
+      "detailHint": "Chọn ô có dấu {icon} để xem thêm.",
       "details": "Chi tiết"
     },
     "tension": {
