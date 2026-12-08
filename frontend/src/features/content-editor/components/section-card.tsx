@@ -7,7 +7,9 @@ import { controlClasses } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { errorAt, errorsUnder, type FieldErrors } from "../editor-state";
 import type { BlockTypeInfo, EditorSection } from "../types";
-import { RowControls, SourceListEditor, StringListEditor } from "./list-editors";
+import { IconField } from "./icon-picker";
+import { RowControls, SourceListEditor } from "./list-editors";
+import { StepsEditor } from "./steps-editor";
 import { InputRow, JsonField, SelectRow, TextArea } from "./fields";
 import { MediaPicker } from "./media-picker";
 import { calloutTones } from "@/features/learning/blocks/schemas";
@@ -178,19 +180,22 @@ function Body({
             hint={t("inlineHint")}
             onChange={(v) => setPayload({ text: v })}
           />
+          <IconField
+            what={blockType?.label ?? section.type}
+            value={typeof p.icon === "string" ? p.icon : undefined}
+            error={err("icon")}
+            onChange={(icon) => setPayload({ icon })}
+          />
         </>
       );
     case "steps":
       return (
-        <StringListEditor
-          label={t("steps")}
-          items={Array.isArray(p.items) ? (p.items as string[]) : []}
+        <StepsEditor
+          items={Array.isArray(p.items) ? (p.items as (string | { text: string; icon?: string })[]) : []}
           onChange={(items) => setPayload({ items })}
           errors={errors}
           errorPrefix={`${at}.payload.items`}
           maxItems={20}
-          multiline
-          addLabel={t("addStep")}
         />
       );
     case "code":

@@ -118,6 +118,25 @@ func derivedLoopKind(p map[string]any, ring []string) (string, bool) {
 
 // hintFlow suggests loop_kind when the effects decide it and the author left it out.
 func hintFlow(p map[string]any) []httpx.Issue {
+	out := hintDecisionIcons(p)
+	return append(out, hintLoopKind(p)...)
+}
+
+// hintDecisionIcons: a decision is drawn as a diamond, whose text box has no room for a picture.
+func hintDecisionIcons(p map[string]any) []httpx.Issue {
+	if p["layout"] == "loop" {
+		return nil
+	}
+	var out []httpx.Issue
+	for i, n := range list(p, "nodes") {
+		if node := obj(n); node["kind"] == "decision" && node["icon"] != nil {
+			out = append(out, issue(fmt.Sprintf("nodes.%d.icon", i), "icon_not_drawn", "A decision is drawn as a diamond and has no room for an icon, so this one will not be shown. Remove it, or make the node a step."))
+		}
+	}
+	return out
+}
+
+func hintLoopKind(p map[string]any) []httpx.Issue {
 	if p["layout"] != "loop" || p["loop_kind"] != nil {
 		return nil
 	}

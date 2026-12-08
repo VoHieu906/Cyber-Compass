@@ -253,7 +253,8 @@ func iconReference() string {
 			"An icon only helps a reader scan: the text beside it must say the same thing, and a section must still make sense without it. " +
 			"Use one only where it adds a recognisable concept, and use the same id for the same concept everywhere. " +
 			"In `steps`, an item is either a string or `{\"text\": \"...\", \"icon\": \"terminal\"}`; in `comparison`, a column is either a string or `{\"label\": \"TCP\", \"icon\": \"link\"}`. " +
-			"In `topology` and `cluster`, `icon` replaces the picture that `kind` would give. There are no brand logos.", ""}
+			"In `topology` and `cluster`, `icon` replaces the picture that `kind` would give. There are no brand logos. " +
+			"Two icons are accepted but not drawn, and an import warns (`icon_not_drawn`, never an error): on a `flow` node of kind `decision` (a diamond has no room), and on a `cluster` item when there are exactly three groups drawn as circles (their chips carry no picture; two groups and cards show it).", ""}
 	for _, g := range reg.Groups {
 		var items []string
 		for _, i := range reg.Icons {

@@ -187,7 +187,18 @@ test.describe("responsive and accessibility sweep", () => {
     const findings: Finding[] = [];
     await sweep(
       page,
-      ["/admin", "/admin/users", userHref!, "/admin/audit", "/admin/lessons", lessonHref!, "/admin/courses", "/admin/labs", labHref!],
+      [
+        "/admin",
+        "/admin/users",
+        userHref!,
+        "/admin/audit",
+        "/admin/icons",
+        "/admin/lessons",
+        lessonHref!,
+        "/admin/courses",
+        "/admin/labs",
+        labHref!,
+      ],
       findings,
     );
     await report(testInfo, findings);

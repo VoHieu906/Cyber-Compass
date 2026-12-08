@@ -612,7 +612,8 @@
       "posts": "Blog posts",
       "lessons": "Lessons",
       "courses": "Courses",
-      "labs": "Labs"
+      "labs": "Labs",
+      "icons": "Icons"
     },
     "denied": {
       "title": "Admins only",
@@ -798,6 +799,9 @@
       "next": "Older",
       "page": "Page {page} of {total}",
       "note": "Note: {note}"
+    },
+    "icons": {
+      "title": "Icons"
     }
   },
   "content": {
@@ -884,7 +888,11 @@
         "domain": "Domain",
         "domainPlaceholder": "Choose a domain",
         "difficulty": "Difficulty",
-        "difficulties": { "1": "Beginner", "2": "Intermediate", "3": "Advanced" },
+        "difficulties": {
+          "1": "Beginner",
+          "2": "Intermediate",
+          "3": "Advanced"
+        },
         "objectives": "Objectives",
         "objectivesHint": "One per line.",
         "skills": "Skills",
@@ -1494,6 +1502,24 @@
       },
       "labBreaking": "Publishing this draft would change what a learner's progress was built from: attempts in progress start over, and you confirm that when you publish.",
       "labDraftOnly": "Importing writes a draft. The reference solutions were replayed and complete the lab; nothing goes live until you publish."
+    },
+    "icons": {
+      "title": "Choose an icon",
+      "pickerHint": "For {what}. An icon only helps readers scan; the text next to it must say the same thing.",
+      "close": "Close",
+      "choose": "{what}: icon, now {current}. Choose an icon",
+      "remove": "{what}: remove the icon",
+      "none": "none",
+      "search": "Search icons",
+      "searchPlaceholder": "Name, topic or keyword, such as disk or password",
+      "count": "{count, plural, one {# icon} other {# icons}}",
+      "noResults": "No icon matches “{query}”.",
+      "galleryIntro": "Every icon authors can use, by group. Content refers to an icon by its id; the picture is drawn from the registry, so a change to the registry changes every block that uses the id.",
+      "gallerySource": "The line under each id is the Lucide icon that draws it.",
+      "browse": "Browse icon ids",
+      "copied": "Copied {id}",
+      "copy": "Click an icon to copy its id, then paste it as the value of an icon field.",
+      "field": "Icon (optional)"
     }
   },
   "assessment": {

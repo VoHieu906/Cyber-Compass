@@ -49,6 +49,7 @@ func hintCluster(p map[string]any) []httpx.Issue {
 	}
 	regions := map[string]int{}
 	var out []httpx.Issue
+	cards := false
 	for i, it := range list(p, "items") {
 		var members []string
 		for _, g := range list(obj(it), "groups") {
@@ -60,7 +61,15 @@ func hintCluster(p map[string]any) []httpx.Issue {
 		key := strings.Join(members, "+")
 		regions[key]++
 		if regions[key] == VennComfort+1 {
+			cards = true
 			out = append(out, issue(fmt.Sprintf("items.%d", i), "region_cards", fmt.Sprintf("More than %d items in one region (%s): circles won't be drawn; this will show as cards. Move some items to another group if you want the circles.", VennComfort, strings.ReplaceAll(key, "+", " and "))))
+		}
+	}
+	if len(groups) == 3 && !cards {
+		for i, it := range list(p, "items") {
+			if obj(it)["icon"] != nil {
+				out = append(out, issue(fmt.Sprintf("items.%d.icon", i), "icon_not_drawn", "Three groups are drawn as circles, whose chips have no room for an icon, so this one will not be shown. Use two groups, or four or more (cards show icons), or remove the icon."))
+			}
 		}
 	}
 	return out

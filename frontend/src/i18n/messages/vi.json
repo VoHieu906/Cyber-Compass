@@ -612,7 +612,8 @@
       "lessons": "Bài học",
       "courses": "Khóa học",
       "posts": "Bài viết blog",
-      "labs": "Bài thực hành"
+      "labs": "Bài thực hành",
+      "icons": "Biểu tượng"
     },
     "denied": {
       "title": "Chỉ dành cho quản trị viên",
@@ -798,6 +799,9 @@
       "next": "Cũ hơn",
       "page": "Trang {page} / {total}",
       "note": "Ghi chú: {note}"
+    },
+    "icons": {
+      "title": "Biểu tượng"
     }
   },
   "content": {
@@ -884,7 +888,11 @@
         "domain": "Lĩnh vực",
         "domainPlaceholder": "Chọn một lĩnh vực",
         "difficulty": "Độ khó",
-        "difficulties": { "1": "Cơ bản", "2": "Trung cấp", "3": "Nâng cao" },
+        "difficulties": {
+          "1": "Cơ bản",
+          "2": "Trung cấp",
+          "3": "Nâng cao"
+        },
         "objectives": "Mục tiêu",
         "objectivesHint": "Mỗi dòng một mục tiêu.",
         "skills": "Kỹ năng",
@@ -1494,6 +1502,24 @@
       },
       "labBreaking": "Phát hành bản nháp này sẽ thay đổi nền tảng của tiến độ người học: các lượt làm đang dở sẽ bắt đầu lại, và bạn xác nhận điều đó khi phát hành.",
       "labDraftOnly": "Nhập chỉ ghi một bản nháp. Các lời giải tham chiếu đã được chạy lại và hoàn thành lab; không có gì phát hành cho đến khi bạn phát hành."
+    },
+    "icons": {
+      "title": "Chọn biểu tượng",
+      "pickerHint": "Cho {what}. Biểu tượng chỉ giúp người đọc quét nhanh; chữ bên cạnh vẫn phải nói đủ ý.",
+      "close": "Đóng",
+      "choose": "{what}: biểu tượng, hiện là {current}. Chọn biểu tượng",
+      "remove": "{what}: bỏ biểu tượng",
+      "none": "chưa có",
+      "search": "Tìm biểu tượng",
+      "searchPlaceholder": "Tên, chủ đề hoặc từ khóa, ví dụ disk hoặc mật khẩu",
+      "count": "{count, plural, other {# biểu tượng}}",
+      "noResults": "Không có biểu tượng nào khớp “{query}”.",
+      "galleryIntro": "Mọi biểu tượng tác giả có thể dùng, theo nhóm. Nội dung chỉ ghi mã (id) của biểu tượng; hình được vẽ từ danh mục, nên đổi danh mục sẽ đổi mọi khối dùng mã đó.",
+      "gallerySource": "Dòng dưới mỗi mã là biểu tượng Lucide dùng để vẽ nó.",
+      "browse": "Xem danh sách mã biểu tượng",
+      "copied": "Đã sao chép {id}",
+      "copy": "Bấm một biểu tượng để sao chép mã, rồi dán làm giá trị của trường icon.",
+      "field": "Biểu tượng (tùy chọn)"
     }
   },
   "assessment": {

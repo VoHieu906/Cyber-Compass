@@ -76,6 +76,7 @@ export const ICON_GROUPS = [
 export const ICONS = [
   {
     "id": "cpu",
+    "lucide": "cpu",
     "group": "hardware",
     "label": {
       "en": "CPU",
@@ -88,6 +89,7 @@ export const ICONS = [
   },
   {
     "id": "memory",
+    "lucide": "memory-stick",
     "group": "hardware",
     "label": {
       "en": "Memory (RAM)",
@@ -100,6 +102,7 @@ export const ICONS = [
   },
   {
     "id": "disk",
+    "lucide": "hard-drive",
     "group": "hardware",
     "label": {
       "en": "Disk",
@@ -114,6 +117,7 @@ export const ICONS = [
   },
   {
     "id": "chip",
+    "lucide": "microchip",
     "group": "hardware",
     "label": {
       "en": "Chip",
@@ -127,6 +131,7 @@ export const ICONS = [
   },
   {
     "id": "server",
+    "lucide": "server",
     "group": "hardware",
     "label": {
       "en": "Server",
@@ -140,6 +145,7 @@ export const ICONS = [
   },
   {
     "id": "computer",
+    "lucide": "monitor",
     "group": "hardware",
     "label": {
       "en": "Computer",
@@ -155,6 +161,7 @@ export const ICONS = [
   },
   {
     "id": "laptop",
+    "lucide": "laptop",
     "group": "hardware",
     "label": {
       "en": "Laptop",
@@ -166,6 +173,7 @@ export const ICONS = [
   },
   {
     "id": "phone",
+    "lucide": "smartphone",
     "group": "hardware",
     "label": {
       "en": "Phone",
@@ -178,6 +186,7 @@ export const ICONS = [
   },
   {
     "id": "keyboard",
+    "lucide": "keyboard",
     "group": "hardware",
     "label": {
       "en": "Keyboard",
@@ -190,6 +199,7 @@ export const ICONS = [
   },
   {
     "id": "mouse",
+    "lucide": "mouse",
     "group": "hardware",
     "label": {
       "en": "Mouse",
@@ -201,6 +211,7 @@ export const ICONS = [
   },
   {
     "id": "printer",
+    "lucide": "printer",
     "group": "hardware",
     "label": {
       "en": "Printer",
@@ -212,6 +223,7 @@ export const ICONS = [
   },
   {
     "id": "usb",
+    "lucide": "usb",
     "group": "hardware",
     "label": {
       "en": "USB drive",
@@ -224,6 +236,7 @@ export const ICONS = [
   },
   {
     "id": "battery",
+    "lucide": "battery",
     "group": "hardware",
     "label": {
       "en": "Battery",
@@ -235,6 +248,7 @@ export const ICONS = [
   },
   {
     "id": "power",
+    "lucide": "power",
     "group": "hardware",
     "label": {
       "en": "Power",
@@ -248,6 +262,7 @@ export const ICONS = [
   },
   {
     "id": "camera",
+    "lucide": "camera",
     "group": "hardware",
     "label": {
       "en": "Camera",
@@ -260,6 +275,7 @@ export const ICONS = [
   },
   {
     "id": "router",
+    "lucide": "router",
     "group": "networking",
     "label": {
       "en": "Router",
@@ -271,6 +287,7 @@ export const ICONS = [
   },
   {
     "id": "network",
+    "lucide": "network",
     "group": "networking",
     "label": {
       "en": "Network",
@@ -285,6 +302,7 @@ export const ICONS = [
   },
   {
     "id": "wifi",
+    "lucide": "wifi",
     "group": "networking",
     "label": {
       "en": "Wi-Fi",
@@ -298,6 +316,7 @@ export const ICONS = [
   },
   {
     "id": "cable",
+    "lucide": "cable",
     "group": "networking",
     "label": {
       "en": "Cable",
@@ -309,6 +328,7 @@ export const ICONS = [
   },
   {
     "id": "port",
+    "lucide": "ethernet-port",
     "group": "networking",
     "label": {
       "en": "Port",
@@ -322,6 +342,7 @@ export const ICONS = [
   },
   {
     "id": "globe",
+    "lucide": "globe",
     "group": "networking",
     "label": {
       "en": "Internet",
@@ -336,6 +357,7 @@ export const ICONS = [
   },
   {
     "id": "antenna",
+    "lucide": "radio-tower",
     "group": "networking",
     "label": {
       "en": "Antenna",
@@ -349,6 +371,7 @@ export const ICONS = [
   },
   {
     "id": "bluetooth",
+    "lucide": "bluetooth",
     "group": "networking",
     "label": {
       "en": "Bluetooth",
@@ -360,6 +383,7 @@ export const ICONS = [
   },
   {
     "id": "signal",
+    "lucide": "signal",
     "group": "networking",
     "label": {
       "en": "Signal",
@@ -372,6 +396,7 @@ export const ICONS = [
   },
   {
     "id": "link",
+    "lucide": "link",
     "group": "networking",
     "label": {
       "en": "Link",
@@ -385,6 +410,7 @@ export const ICONS = [
   },
   {
     "id": "packet",
+    "lucide": "package-open",
     "group": "networking",
     "label": {
       "en": "Packet",
@@ -398,6 +424,7 @@ export const ICONS = [
   },
   {
     "id": "vpn",
+    "lucide": "earth-lock",
     "group": "networking",
     "label": {
       "en": "VPN",
@@ -410,6 +437,7 @@ export const ICONS = [
   },
   {
     "id": "shield",
+    "lucide": "shield",
     "group": "security",
     "label": {
       "en": "Protection",
@@ -422,6 +450,7 @@ export const ICONS = [
   },
   {
     "id": "shield-check",
+    "lucide": "shield-check",
     "group": "security",
     "label": {
       "en": "Protected",
@@ -435,6 +464,7 @@ export const ICONS = [
   },
   {
     "id": "shield-alert",
+    "lucide": "shield-alert",
     "group": "security",
     "label": {
       "en": "Security alert",
@@ -446,6 +476,7 @@ export const ICONS = [
   },
   {
     "id": "lock",
+    "lucide": "lock",
     "group": "security",
     "label": {
       "en": "Lock",
@@ -459,6 +490,7 @@ export const ICONS = [
   },
   {
     "id": "unlock",
+    "lucide": "lock-open",
     "group": "security",
     "label": {
       "en": "Unlocked",
@@ -471,6 +503,7 @@ export const ICONS = [
   },
   {
     "id": "key",
+    "lucide": "key",
     "group": "security",
     "label": {
       "en": "Key",
@@ -483,6 +516,7 @@ export const ICONS = [
   },
   {
     "id": "fingerprint",
+    "lucide": "fingerprint-pattern",
     "group": "security",
     "label": {
       "en": "Fingerprint",
@@ -494,6 +528,7 @@ export const ICONS = [
   },
   {
     "id": "firewall",
+    "lucide": "brick-wall-shield",
     "group": "security",
     "label": {
       "en": "Firewall",
@@ -506,6 +541,7 @@ export const ICONS = [
   },
   {
     "id": "eye",
+    "lucide": "eye",
     "group": "security",
     "label": {
       "en": "Visibility",
@@ -520,6 +556,7 @@ export const ICONS = [
   },
   {
     "id": "eye-off",
+    "lucide": "eye-off",
     "group": "security",
     "label": {
       "en": "Hidden",
@@ -533,6 +570,7 @@ export const ICONS = [
   },
   {
     "id": "identity",
+    "lucide": "id-card",
     "group": "security",
     "label": {
       "en": "Identity",
@@ -546,6 +584,7 @@ export const ICONS = [
   },
   {
     "id": "certificate",
+    "lucide": "file-badge",
     "group": "security",
     "label": {
       "en": "Certificate",
@@ -560,6 +599,7 @@ export const ICONS = [
   },
   {
     "id": "encryption",
+    "lucide": "file-lock",
     "group": "security",
     "label": {
       "en": "Encryption",
@@ -574,6 +614,7 @@ export const ICONS = [
   },
   {
     "id": "password",
+    "lucide": "rectangle-ellipsis",
     "group": "security",
     "label": {
       "en": "Password",
@@ -586,6 +627,7 @@ export const ICONS = [
   },
   {
     "id": "bug",
+    "lucide": "bug",
     "group": "threats",
     "label": {
       "en": "Bug",
@@ -598,6 +640,7 @@ export const ICONS = [
   },
   {
     "id": "malware",
+    "lucide": "biohazard",
     "group": "threats",
     "label": {
       "en": "Malware",
@@ -612,6 +655,7 @@ export const ICONS = [
   },
   {
     "id": "attacker",
+    "lucide": "skull",
     "group": "threats",
     "label": {
       "en": "Attacker",
@@ -625,6 +669,7 @@ export const ICONS = [
   },
   {
     "id": "phishing",
+    "lucide": "fish",
     "group": "threats",
     "label": {
       "en": "Phishing",
@@ -637,6 +682,7 @@ export const ICONS = [
   },
   {
     "id": "exploit",
+    "lucide": "crosshair",
     "group": "threats",
     "label": {
       "en": "Exploit",
@@ -649,6 +695,7 @@ export const ICONS = [
   },
   {
     "id": "incident",
+    "lucide": "siren",
     "group": "threats",
     "label": {
       "en": "Incident",
@@ -661,6 +708,7 @@ export const ICONS = [
   },
   {
     "id": "blocked",
+    "lucide": "ban",
     "group": "threats",
     "label": {
       "en": "Blocked",
@@ -674,6 +722,7 @@ export const ICONS = [
   },
   {
     "id": "vulnerability",
+    "lucide": "shield-x",
     "group": "threats",
     "label": {
       "en": "Vulnerability",
@@ -688,6 +737,7 @@ export const ICONS = [
   },
   {
     "id": "patch",
+    "lucide": "bandage",
     "group": "threats",
     "label": {
       "en": "Patch",
@@ -701,6 +751,7 @@ export const ICONS = [
   },
   {
     "id": "database",
+    "lucide": "database",
     "group": "data",
     "label": {
       "en": "Database",
@@ -714,6 +765,7 @@ export const ICONS = [
   },
   {
     "id": "file",
+    "lucide": "file",
     "group": "data",
     "label": {
       "en": "File",
@@ -725,6 +777,7 @@ export const ICONS = [
   },
   {
     "id": "folder",
+    "lucide": "folder",
     "group": "data",
     "label": {
       "en": "Folder",
@@ -736,6 +789,7 @@ export const ICONS = [
   },
   {
     "id": "archive",
+    "lucide": "archive",
     "group": "data",
     "label": {
       "en": "Archive",
@@ -748,6 +802,7 @@ export const ICONS = [
   },
   {
     "id": "backup",
+    "lucide": "database-backup",
     "group": "data",
     "label": {
       "en": "Backup",
@@ -760,6 +815,7 @@ export const ICONS = [
   },
   {
     "id": "log",
+    "lucide": "scroll-text",
     "group": "data",
     "label": {
       "en": "Log",
@@ -773,6 +829,7 @@ export const ICONS = [
   },
   {
     "id": "table",
+    "lucide": "table",
     "group": "data",
     "label": {
       "en": "Table",
@@ -785,6 +842,7 @@ export const ICONS = [
   },
   {
     "id": "download",
+    "lucide": "download",
     "group": "data",
     "label": {
       "en": "Download",
@@ -796,6 +854,7 @@ export const ICONS = [
   },
   {
     "id": "upload",
+    "lucide": "upload",
     "group": "data",
     "label": {
       "en": "Upload",
@@ -807,6 +866,7 @@ export const ICONS = [
   },
   {
     "id": "copy",
+    "lucide": "copy",
     "group": "data",
     "label": {
       "en": "Copy",
@@ -819,6 +879,7 @@ export const ICONS = [
   },
   {
     "id": "delete",
+    "lucide": "trash-2",
     "group": "data",
     "label": {
       "en": "Delete",
@@ -831,6 +892,7 @@ export const ICONS = [
   },
   {
     "id": "hash",
+    "lucide": "hash",
     "group": "data",
     "label": {
       "en": "Hash",
@@ -844,6 +906,7 @@ export const ICONS = [
   },
   {
     "id": "binary",
+    "lucide": "binary",
     "group": "data",
     "label": {
       "en": "Binary",
@@ -856,6 +919,7 @@ export const ICONS = [
   },
   {
     "id": "terminal",
+    "lucide": "terminal",
     "group": "software",
     "label": {
       "en": "Terminal",
@@ -870,6 +934,7 @@ export const ICONS = [
   },
   {
     "id": "code",
+    "lucide": "code",
     "group": "software",
     "label": {
       "en": "Code",
@@ -882,6 +947,7 @@ export const ICONS = [
   },
   {
     "id": "script",
+    "lucide": "file-code",
     "group": "software",
     "label": {
       "en": "Script",
@@ -893,6 +959,7 @@ export const ICONS = [
   },
   {
     "id": "process",
+    "lucide": "app-window",
     "group": "software",
     "label": {
       "en": "Process",
@@ -906,6 +973,7 @@ export const ICONS = [
   },
   {
     "id": "thread",
+    "lucide": "spool",
     "group": "software",
     "label": {
       "en": "Thread",
@@ -917,6 +985,7 @@ export const ICONS = [
   },
   {
     "id": "kernel",
+    "lucide": "circuit-board",
     "group": "software",
     "label": {
       "en": "Kernel",
@@ -930,6 +999,7 @@ export const ICONS = [
   },
   {
     "id": "interrupt",
+    "lucide": "bell-ring",
     "group": "software",
     "label": {
       "en": "Interrupt",
@@ -942,6 +1012,7 @@ export const ICONS = [
   },
   {
     "id": "cache",
+    "lucide": "database-zap",
     "group": "software",
     "label": {
       "en": "Cache",
@@ -954,6 +1025,7 @@ export const ICONS = [
   },
   {
     "id": "scheduler",
+    "lucide": "calendar-clock",
     "group": "software",
     "label": {
       "en": "Scheduler",
@@ -967,6 +1039,7 @@ export const ICONS = [
   },
   {
     "id": "boot",
+    "lucide": "rocket",
     "group": "software",
     "label": {
       "en": "Boot",
@@ -980,6 +1053,7 @@ export const ICONS = [
   },
   {
     "id": "page",
+    "lucide": "sheet",
     "group": "software",
     "label": {
       "en": "Memory page",
@@ -992,6 +1066,7 @@ export const ICONS = [
   },
   {
     "id": "container",
+    "lucide": "container",
     "group": "software",
     "label": {
       "en": "Container",
@@ -1003,6 +1078,7 @@ export const ICONS = [
   },
   {
     "id": "vm",
+    "lucide": "server-cog",
     "group": "software",
     "label": {
       "en": "Virtual machine",
@@ -1015,6 +1091,7 @@ export const ICONS = [
   },
   {
     "id": "sandbox",
+    "lucide": "box",
     "group": "software",
     "label": {
       "en": "Sandbox",
@@ -1027,6 +1104,7 @@ export const ICONS = [
   },
   {
     "id": "layers",
+    "lucide": "layers",
     "group": "software",
     "label": {
       "en": "Layers",
@@ -1040,6 +1118,7 @@ export const ICONS = [
   },
   {
     "id": "api",
+    "lucide": "plug",
     "group": "software",
     "label": {
       "en": "API",
@@ -1053,6 +1132,7 @@ export const ICONS = [
   },
   {
     "id": "settings",
+    "lucide": "settings",
     "group": "software",
     "label": {
       "en": "Settings",
@@ -1067,6 +1147,7 @@ export const ICONS = [
   },
   {
     "id": "tool",
+    "lucide": "wrench",
     "group": "software",
     "label": {
       "en": "Tool",
@@ -1079,6 +1160,7 @@ export const ICONS = [
   },
   {
     "id": "branch",
+    "lucide": "git-branch",
     "group": "software",
     "label": {
       "en": "Branch",
@@ -1092,6 +1174,7 @@ export const ICONS = [
   },
   {
     "id": "regex",
+    "lucide": "regex",
     "group": "software",
     "label": {
       "en": "Regular expression",
@@ -1104,6 +1187,7 @@ export const ICONS = [
   },
   {
     "id": "cloud",
+    "lucide": "cloud",
     "group": "cloud",
     "label": {
       "en": "Cloud",
@@ -1116,6 +1200,7 @@ export const ICONS = [
   },
   {
     "id": "user",
+    "lucide": "user",
     "group": "people",
     "label": {
       "en": "User",
@@ -1128,6 +1213,7 @@ export const ICONS = [
   },
   {
     "id": "group",
+    "lucide": "users",
     "group": "people",
     "label": {
       "en": "Group",
@@ -1141,6 +1227,7 @@ export const ICONS = [
   },
   {
     "id": "verified-user",
+    "lucide": "user-check",
     "group": "people",
     "label": {
       "en": "Verified user",
@@ -1153,6 +1240,7 @@ export const ICONS = [
   },
   {
     "id": "removed-user",
+    "lucide": "user-x",
     "group": "people",
     "label": {
       "en": "Removed user",
@@ -1166,6 +1254,7 @@ export const ICONS = [
   },
   {
     "id": "admin",
+    "lucide": "user-cog",
     "group": "people",
     "label": {
       "en": "Administrator",
@@ -1178,6 +1267,7 @@ export const ICONS = [
   },
   {
     "id": "organization",
+    "lucide": "building-2",
     "group": "people",
     "label": {
       "en": "Organization",
@@ -1190,6 +1280,7 @@ export const ICONS = [
   },
   {
     "id": "learner",
+    "lucide": "graduation-cap",
     "group": "people",
     "label": {
       "en": "Learner",
@@ -1202,6 +1293,7 @@ export const ICONS = [
   },
   {
     "id": "check",
+    "lucide": "check",
     "group": "status",
     "label": {
       "en": "Done",
@@ -1217,6 +1309,7 @@ export const ICONS = [
   },
   {
     "id": "failed",
+    "lucide": "circle-x",
     "group": "status",
     "label": {
       "en": "Failed",
@@ -1232,6 +1325,7 @@ export const ICONS = [
   },
   {
     "id": "warning",
+    "lucide": "triangle-alert",
     "group": "status",
     "label": {
       "en": "Warning",
@@ -1246,6 +1340,7 @@ export const ICONS = [
   },
   {
     "id": "info",
+    "lucide": "info",
     "group": "status",
     "label": {
       "en": "Information",
@@ -1258,6 +1353,7 @@ export const ICONS = [
   },
   {
     "id": "help",
+    "lucide": "circle-help",
     "group": "status",
     "label": {
       "en": "Help",
@@ -1270,6 +1366,7 @@ export const ICONS = [
   },
   {
     "id": "idea",
+    "lucide": "lightbulb",
     "group": "status",
     "label": {
       "en": "Idea",
@@ -1282,6 +1379,7 @@ export const ICONS = [
   },
   {
     "id": "time",
+    "lucide": "clock",
     "group": "status",
     "label": {
       "en": "Time",
@@ -1296,6 +1394,7 @@ export const ICONS = [
   },
   {
     "id": "repeat",
+    "lucide": "refresh-cw",
     "group": "status",
     "label": {
       "en": "Repeat",
@@ -1310,6 +1409,7 @@ export const ICONS = [
   },
   {
     "id": "flag",
+    "lucide": "flag",
     "group": "status",
     "label": {
       "en": "Flag",
@@ -1323,6 +1423,7 @@ export const ICONS = [
   },
   {
     "id": "important",
+    "lucide": "star",
     "group": "status",
     "label": {
       "en": "Important",
@@ -1336,6 +1437,7 @@ export const ICONS = [
   },
   {
     "id": "goal",
+    "lucide": "target",
     "group": "status",
     "label": {
       "en": "Goal",
@@ -1348,6 +1450,7 @@ export const ICONS = [
   },
   {
     "id": "performance",
+    "lucide": "gauge",
     "group": "status",
     "label": {
       "en": "Performance",
@@ -1361,6 +1464,7 @@ export const ICONS = [
   },
   {
     "id": "arrow-right",
+    "lucide": "arrow-right",
     "group": "general",
     "label": {
       "en": "Next",
@@ -1374,6 +1478,7 @@ export const ICONS = [
   },
   {
     "id": "arrow-down",
+    "lucide": "arrow-down",
     "group": "general",
     "label": {
       "en": "Down",
@@ -1386,6 +1491,7 @@ export const ICONS = [
   },
   {
     "id": "exchange",
+    "lucide": "arrow-left-right",
     "group": "general",
     "label": {
       "en": "Exchange",
@@ -1399,6 +1505,7 @@ export const ICONS = [
   },
   {
     "id": "split",
+    "lucide": "split",
     "group": "general",
     "label": {
       "en": "Split",
@@ -1412,6 +1519,7 @@ export const ICONS = [
   },
   {
     "id": "merge",
+    "lucide": "merge",
     "group": "general",
     "label": {
       "en": "Merge",
@@ -1424,6 +1532,7 @@ export const ICONS = [
   },
   {
     "id": "filter",
+    "lucide": "filter",
     "group": "general",
     "label": {
       "en": "Filter",
@@ -1435,6 +1544,7 @@ export const ICONS = [
   },
   {
     "id": "search",
+    "lucide": "search",
     "group": "general",
     "label": {
       "en": "Search",
@@ -1448,6 +1558,7 @@ export const ICONS = [
   },
   {
     "id": "list",
+    "lucide": "list",
     "group": "general",
     "label": {
       "en": "List",
@@ -1460,6 +1571,7 @@ export const ICONS = [
   },
   {
     "id": "book",
+    "lucide": "book-open",
     "group": "general",
     "label": {
       "en": "Reading",
@@ -1473,6 +1585,7 @@ export const ICONS = [
   },
   {
     "id": "label",
+    "lucide": "tag",
     "group": "general",
     "label": {
       "en": "Label",
@@ -1485,6 +1598,7 @@ export const ICONS = [
   },
   {
     "id": "email",
+    "lucide": "mail",
     "group": "general",
     "label": {
       "en": "Email",
@@ -1497,6 +1611,7 @@ export const ICONS = [
   },
   {
     "id": "message",
+    "lucide": "message-square",
     "group": "general",
     "label": {
       "en": "Message",
@@ -1509,6 +1624,7 @@ export const ICONS = [
   },
   {
     "id": "notification",
+    "lucide": "bell",
     "group": "general",
     "label": {
       "en": "Notification",
@@ -1521,6 +1637,7 @@ export const ICONS = [
   },
   {
     "id": "concept",
+    "lucide": "shapes",
     "group": "general",
     "label": {
       "en": "Concept",

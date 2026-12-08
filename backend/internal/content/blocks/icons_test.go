@@ -120,3 +120,42 @@ func TestUnknownIconListsCloseMatches(t *testing.T) {
 		t.Fatalf("the issue should name close matches, got %+v", issues)
 	}
 }
+
+// An icon that will not be drawn is a hint, never a refusal.
+func TestHintsSayWhenAnIconWillNotBeDrawn(t *testing.T) {
+	r := New(true)
+	codes := func(typ string, p map[string]any) map[string]string {
+		out := map[string]string{}
+		for _, h := range r.Hints(typ, p) {
+			out[h.Path] = h.Code
+		}
+		return out
+	}
+	flow := map[string]any{"nodes": []any{
+		map[string]any{"id": "a", "label": "Start", "icon": "lock"},
+		map[string]any{"id": "b", "label": "Known?", "kind": "decision", "icon": "help"},
+		map[string]any{"id": "c", "label": "End", "kind": "decision"},
+	}, "edges": []any{map[string]any{"from": "a", "to": "b"}, map[string]any{"from": "b", "to": "c"}}}
+	if got := codes("flow", flow); len(got) != 1 || got["nodes.1.icon"] != "icon_not_drawn" {
+		t.Fatalf("flow hints = %v, want only the decision with an icon", got)
+	}
+	if _, issues, err := r.ValidateSections([]Section{{Type: "flow", Payload: flow}}, "s"); err != nil || len(issues) != 0 {
+		t.Fatalf("the flow must stay valid: %v %v", issues, err)
+	}
+
+	three := clusterOf([]any{grp("a"), grp("b"), grp("c")}, itm("x", "a"), itm("y", "b"), itm("z", "c"))
+	three["items"].([]any)[1].(map[string]any)["icon"] = "lock"
+	if got := codes("cluster", three); len(got) != 1 || got["items.1.icon"] != "icon_not_drawn" {
+		t.Fatalf("three groups drawn as circles: hints = %v", got)
+	}
+	two := clusterOf([]any{grp("a"), grp("b")}, itm("x", "a"), itm("y", "b"))
+	two["items"].([]any)[0].(map[string]any)["icon"] = "lock"
+	if got := codes("cluster", two); len(got) != 0 {
+		t.Fatalf("two groups draw the icon: hints = %v", got)
+	}
+	four := clusterOf([]any{grp("a"), grp("b"), grp("c"), grp("d")}, itm("x", "a"), itm("y", "b"), itm("z", "c"), itm("w", "d"))
+	four["items"].([]any)[0].(map[string]any)["icon"] = "lock"
+	if got := codes("cluster", four); len(got) != 0 {
+		t.Fatalf("four groups are cards with icons: hints = %v", got)
+	}
+}
