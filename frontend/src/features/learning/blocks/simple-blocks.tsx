@@ -12,6 +12,7 @@ import type {
   Timeline as TimelineData,
   Tone,
 } from "./schemas";
+import { ItemHeader } from "./item-header";
 import { columnLabel } from "./item-text";
 import { StepFrame } from "./stepper";
 
@@ -24,13 +25,11 @@ export const toneClass: Record<Tone, string> = {
 };
 
 function ColumnTitle({ column }: { column: string | { label: string; icon?: string } }) {
+  const icon = typeof column !== "string" && column.icon ? column.icon : null;
   return (
-    <>
-      {typeof column !== "string" && column.icon ? (
-        <BlockIcon id={column.icon} className="mr-1.5 inline size-4 align-text-bottom text-muted" />
-      ) : null}
+    <ItemHeader icon={icon ? <BlockIcon id={icon} className="size-4 text-muted" /> : null}>
       {columnLabel(column)}
-    </>
+    </ItemHeader>
   );
 }
 
@@ -100,10 +99,12 @@ export function Timeline({ data }: { data: TimelineData }) {
               aria-hidden
               className="absolute top-1.5 -left-[5px] size-[9px] rounded-full border border-accent bg-paper"
             />
-            <span className="font-medium text-ink">
-              {e.icon ? <BlockIcon id={e.icon} className="mr-1.5 inline size-4 align-text-bottom text-muted" /> : null}
+            <ItemHeader
+              className="font-medium text-ink"
+              icon={e.icon ? <BlockIcon id={e.icon} className="size-4 text-muted" /> : null}
+            >
               {e.title}
-            </span>
+            </ItemHeader>
             {e.detail ? <span className="text-sm text-ink-2">{renderInline(e.detail)}</span> : null}
           </div>
         </li>

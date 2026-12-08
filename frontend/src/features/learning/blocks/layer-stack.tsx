@@ -5,6 +5,7 @@ import { AlertTriangle, Info, Lightbulb } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { useTabs } from "../diagrams/use-tabs";
+import { ItemHeader } from "./item-header";
 import type { LayerStack as LayerStackData } from "./schemas";
 
 const noteStyle = {
@@ -39,8 +40,12 @@ export function LayerStack({ data }: { data: LayerStackData }) {
               )}
             >
               {l.tag ? <span className="measured w-5 shrink-0 text-ink">{l.tag}</span> : null}
-              {l.icon ? <BlockIcon id={l.icon} className="size-4 text-muted" /> : null}
-              <span className="font-medium">{l.name}</span>
+              <ItemHeader
+                className="min-w-0 font-medium"
+                icon={l.icon ? <BlockIcon id={l.icon} className="size-4 text-muted" /> : null}
+              >
+                {l.name}
+              </ItemHeader>
               {l.meta ? <span className="measured ml-auto text-xs">{l.meta}</span> : null}
             </button>
           );
@@ -52,10 +57,9 @@ export function LayerStack({ data }: { data: LayerStackData }) {
             <span className="measured text-[length:var(--text-2xl)] leading-none text-accent">{layer.tag}</span>
           ) : null}
           <h3 className="text-[length:var(--text-lg)]">
-            {layer.icon ? (
-              <BlockIcon id={layer.icon} className="mr-2 inline size-5 align-text-bottom text-accent" />
-            ) : null}
-            {layer.name}
+            <ItemHeader icon={layer.icon ? <BlockIcon id={layer.icon} className="size-5 text-accent" /> : null}>
+              {layer.name}
+            </ItemHeader>
           </h3>
         </div>
         <p className="text-ink-2">{layer.description}</p>

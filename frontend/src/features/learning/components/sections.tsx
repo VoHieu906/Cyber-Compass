@@ -5,6 +5,7 @@ import { AlertTriangle, Check, Copy, ExternalLink, Info, Lightbulb, Link2, Puzzl
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { ItemHeader } from "../blocks/item-header";
 import { stepText } from "../blocks/item-text";
 import { SceneFrame } from "../blocks/scene-frame";
 import { isVisualBlock, VisualBlock } from "../blocks/visual-block";
@@ -51,36 +52,42 @@ function Callout({
   const style = calloutStyle[tone] ?? calloutStyle.info;
   const Icon = style.icon;
   return (
-    <aside className={cn("flex gap-3 rounded-control border p-4", style.box)}>
-      {icon ? (
-        <BlockIcon
-          id={icon}
-          fallback={<Icon aria-hidden className={cn("mt-1 size-4 shrink-0", style.iconClass)} />}
-          className={cn("mt-1 size-4", style.iconClass)}
-        />
-      ) : (
-        <Icon aria-hidden className={cn("mt-1 size-4 shrink-0", style.iconClass)} />
-      )}
-      <div className="flex flex-col gap-1">
-        {NAMED_TONES.includes(tone) ? (
-          <p className="font-medium text-ink">
-            {heading ? (
-              <>
-                <span className="text-muted">{t(tone)}: </span>
-                {heading}
-              </>
-            ) : (
-              t(tone)
-            )}
-          </p>
-        ) : (
-          <p className="font-medium text-ink">
-            <span className="sr-only">{t(tone)}: </span>
-            {heading}
-          </p>
-        )}
-        <p className="text-ink">{renderInline(text)}</p>
-      </div>
+    <aside className={cn("rounded-control border p-4", style.box)}>
+      <ItemHeader
+        className="gap-3"
+        icon={
+          icon ? (
+            <BlockIcon
+              id={icon}
+              fallback={<Icon aria-hidden className={cn("size-4 shrink-0", style.iconClass)} />}
+              className={cn("size-4", style.iconClass)}
+            />
+          ) : (
+            <Icon aria-hidden className={cn("size-4 shrink-0", style.iconClass)} />
+          )
+        }
+      >
+        <div className="flex flex-col gap-1">
+          {NAMED_TONES.includes(tone) ? (
+            <p className="font-medium text-ink">
+              {heading ? (
+                <>
+                  <span className="text-muted">{t(tone)}: </span>
+                  {heading}
+                </>
+              ) : (
+                t(tone)
+              )}
+            </p>
+          ) : (
+            <p className="font-medium text-ink">
+              <span className="sr-only">{t(tone)}: </span>
+              {heading}
+            </p>
+          )}
+          <p className="text-ink">{renderInline(text)}</p>
+        </div>
+      </ItemHeader>
     </aside>
   );
 }
@@ -123,12 +130,14 @@ function Steps({ items }: { items: (string | { text: string; icon?: string })[] 
           <span className="measured -ml-[1.6rem] flex size-5 shrink-0 items-center justify-center rounded-full border border-rule-2 bg-paper text-xs text-ink">
             {i + 1}
           </span>
-          <span className="-mt-0.5">
-            {typeof item !== "string" && item.icon ? (
-              <BlockIcon id={item.icon} className="mr-1.5 inline size-4 align-text-bottom text-muted" />
-            ) : null}
+          <ItemHeader
+            className="-mt-0.5"
+            icon={
+              typeof item !== "string" && item.icon ? <BlockIcon id={item.icon} className="size-4 text-muted" /> : null
+            }
+          >
             {renderInline(stepText(item))}
-          </span>
+          </ItemHeader>
         </li>
       ))}
     </ol>

@@ -9,6 +9,7 @@ import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import { renderInline } from "../components/prose";
 import type { Zoom as ZoomData } from "./schemas";
+import { ItemHeader } from "./item-header";
 import { toneClass } from "./simple-blocks";
 import { StepFrame } from "./stepper";
 import { TextVersion } from "./text-version";
@@ -59,29 +60,30 @@ function Shared({
 function ItemFace({ item, marker, open }: { item: Item; marker?: "zoom" | "detail"; open?: boolean }) {
   return (
     <>
-      <span className="flex items-start justify-between gap-2">
-        <span className="font-medium">
-          {item.icon ? (
-            <BlockIcon id={item.icon} className="mr-1.5 inline size-4 align-text-bottom text-muted" />
-          ) : null}
-          {item.label}
-        </span>
-        {marker === "zoom" ? <ZoomIn aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" /> : null}
-        {marker === "detail" ? (
-          <ChevronDown
-            aria-hidden
-            data-testid="detail-marker"
-            className={cn("mt-0.5 size-4 shrink-0 text-accent", open && "rotate-180")}
-          />
-        ) : null}
-      </span>
+      <ItemHeader
+        className="font-medium"
+        icon={item.icon ? <BlockIcon id={item.icon} className="size-4 text-muted" /> : null}
+        marker={
+          marker === "zoom" ? (
+            <ZoomIn aria-hidden className="size-4 text-accent" />
+          ) : marker === "detail" ? (
+            <ChevronDown
+              aria-hidden
+              data-testid="detail-marker"
+              className={cn("size-4 text-accent", open && "rotate-180")}
+            />
+          ) : null
+        }
+      >
+        {item.label}
+      </ItemHeader>
       {item.note ? <span className="measured block text-sm text-muted">{item.note}</span> : null}
     </>
   );
 }
 
 function Grid({ children }: { children: ReactNode }) {
-  return <ul className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">{children}</ul>;
+  return <ul className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">{children}</ul>;
 }
 
 function SameAsAbove({ text }: { text: string }) {
@@ -253,15 +255,12 @@ export function Zoom({ data }: { data: ZoomData }) {
                     <div className="flex flex-col gap-3">
                       <div className="flex flex-col gap-1">
                         <p className="flex flex-wrap items-baseline gap-x-2">
-                          <span className="font-medium text-ink">
-                            {zoomed.icon ? (
-                              <BlockIcon
-                                id={zoomed.icon}
-                                className="mr-1.5 inline size-4 align-text-bottom text-muted"
-                              />
-                            ) : null}
+                          <ItemHeader
+                            className="font-medium text-ink"
+                            icon={zoomed.icon ? <BlockIcon id={zoomed.icon} className="size-4 text-muted" /> : null}
+                          >
                             {zoomed.label}
-                          </span>
+                          </ItemHeader>
                           {zoomed.note ? <span className="measured text-sm text-muted">{zoomed.note}</span> : null}
                         </p>
                         {zoomed.detail ? <p className="text-sm text-ink-2">{renderInline(zoomed.detail)}</p> : null}
