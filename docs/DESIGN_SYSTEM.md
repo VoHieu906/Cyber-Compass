@@ -214,7 +214,7 @@ Defaults: compass Alt+Shift+C (⌥⇧C), which also works in fields and the lab 
 
 ### Shell code (F15, D98)
 
-Shell code (`bash`, `console`, `powershell`) is coloured by role through `data-tok` spans (`ShellCode`, `ShellFrame`). Tokens in `tokens.css`: `--syntax-command`, `-subcommand`, `-option`, `-string` (string and path), `-variable`, `-quiet` (operator, prompt, comment, keyword); an argument is `--color-ink`, program output `--color-ink-2`. Every colour is at least 4.5:1 on `--color-paper-3` in both themes (`syntax-contrast.test.ts` reads the tokens). Weight and style carry meaning too: command and keyword 500, comment italic. The legend under a block (two or more roles) shows each present role in its own style, is `aria-hidden`, and the hovered or tapped token's role is highlighted in both places. No token or legend entry is focusable. Any other language is plain `--color-ink`.
+Shell code (`bash`, `console`, `powershell`) is coloured by role through `data-tok` spans (`ShellCode`). Tokens in `tokens.css`: `--syntax-command`, `-subcommand`, `-option`, `-string` (string and path), `-variable`, `-quiet` (operator, prompt, comment, keyword); an argument is `--color-ink`, program output `--color-ink-2`. Every colour is at least 4.5:1 on `--color-paper-3` in both themes (`syntax-contrast.test.ts` reads the tokens). Weight and style carry meaning too: command and keyword 500, comment italic. Colour is a visual aid only: there is no legend, and the role of a token is named later by the F16 option popover. The subcommand is `oklch(50% 0.105 235)` in light and `oklch(80% 0.12 230)` in dark, chromatic enough to read apart from an argument. No token is focusable. Any other language is plain `--color-ink`.
 
 ### Exercise feedback (Module F)
 

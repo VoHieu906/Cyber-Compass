@@ -352,21 +352,6 @@
     "notFound": "This lesson doesn't exist or isn't published.",
     "copy": "Copy code",
     "copied": "Copied",
-    "syntax": {
-      "legend": "Colours",
-      "prompt": "prompt",
-      "command": "command",
-      "subcommand": "subcommand",
-      "option": "option",
-      "argument": "argument",
-      "path": "path",
-      "string": "string",
-      "variable": "variable",
-      "operator": "operator",
-      "keyword": "keyword",
-      "comment": "comment",
-      "output": "output"
-    },
     "callout": {
       "info": "Note",
       "tip": "Tip",

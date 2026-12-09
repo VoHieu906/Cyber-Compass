@@ -3,9 +3,8 @@ import { account } from "./support/accounts";
 import { expect, signIn, test } from "./support/test";
 
 /**
- * Shell code is coloured by role (F15, D98): in a lesson's code block, with a legend and a hover
- * highlight, and in the lab terminal's history (not its input). Colours never change what is
- * copied, and no token is a tab stop. The contrast of every colour is a unit test
+ * Shell code is coloured by role (F15, D98): in a lesson's code block and in
+ * the lab terminal's history (not its input). Colours never change what is copied. The contrast of every colour is a unit test
  * (src/styles/syntax-contrast.test.ts); this spec checks the real pages.
  */
 const LESSON = "/learn/hashing-and-passwords"; // its first code block is bash with a comment
@@ -18,7 +17,7 @@ const roleColour = (page: Page, selector: string) =>
     .evaluate((e) => getComputedStyle(e).color);
 
 test.describe("shell syntax colouring", () => {
-  test("a lesson's bash block is coloured, has a legend, and copies exactly", async ({ page, context }) => {
+  test("a lesson's bash block is coloured and copies exactly", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await signIn(page, account("shell"));
     await page.goto(LESSON);
@@ -41,29 +40,8 @@ test.describe("shell syntax colouring", () => {
         .evaluate((e) => getComputedStyle(e).fontStyle),
     ).toBe("italic");
 
-    // The legend lists the roles in this block, is hidden from assistive technology, and offers no tab stop.
-    const frame = block.locator("xpath=ancestor::div[@data-shell-frame][1]");
-    const legend = frame.locator("[data-legend]");
-    await expect(legend.first()).toBeVisible();
-    const listed = await legend.evaluateAll((els) => els.map((e) => e.getAttribute("data-legend")));
-    const used = await block
-      .locator("[data-tok]")
-      .evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute("data-tok")))]);
-    expect([...listed].sort()).toEqual(used.filter((r) => r !== "text").sort());
-    expect(
-      await frame
-        .locator("[data-tok], [data-legend]")
-        .evaluateAll((els) => els.some((e) => e.matches("a, button, [tabindex]"))),
-    ).toBe(false);
-
-    // Pointing at a token highlights its role; leaving clears it.
-    await command.hover();
-    await expect(frame).toHaveAttribute("data-active", "command");
-    await page.mouse.move(0, 0);
-    await expect(frame).not.toHaveAttribute("data-active");
-
     // Copy gives the original text (the Windows clipboard turns \n into \r\n on the way back).
-    await frame.getByRole("button", { name: /copy/i }).click();
+    await block.locator("xpath=..").getByRole("button", { name: /copy/i }).click();
     expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n")).toBe(
       await block.locator("code").evaluate((e) => e.textContent),
     );

@@ -261,7 +261,7 @@ Limits are enforced when you save; the editor shows them in each block's **Field
 
 #### Code and commands (F15, D98)
 
-A `code` block's `language` decides how it is shown. Label shell code with one of three languages and the platform colours each word by its role (command, subcommand, option, argument, path, string, variable, operator, comment) and adds a small colour key under the block. Colour is never the only signal: the command is medium weight and a comment is italic. Any other language (`python`, `json`, `c`, `sql`, …) is shown as plain text, exactly as before. The text you write is never changed, and the copy button copies it exactly.
+A `code` block's `language` decides how it is shown. Label shell code with one of three languages and the platform colours each word by its role (command, subcommand, option, argument, path, string, variable, operator, comment). Colour is never the only signal: the command is medium weight and a comment is italic. Any other language (`python`, `json`, `c`, `sql`, …) is shown as plain text, exactly as before. The text you write is never changed, and the copy button copies it exactly.
 
 - **`bash`** for a script or one or more commands with no prompt and no output: `{"language": "bash", "code": "sudo iptables -A INPUT -p tcp --dport 22 -j ACCEPT"}`. Use a trailing `\` to continue a command on the next line.
 - **`console`** for a terminal session: every command starts with `$ ` (or `# ` for root), and every line without a prompt is program output, shown as output and not as a command. Example code: `"$ ls -la /var/log\ntotal 8\ndrwxr-xr-x 2 root root 4096 Dec 9 nginx\n$ sudo systemctl restart nginx"`. Never leave out the prompt on a command inside a `console` block, or it is read as output.
