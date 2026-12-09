@@ -310,6 +310,11 @@ components:
         code:
           type: string
           nullable: true
+        code_language:
+          type: string
+          nullable: true
+          pattern: "^[a-z0-9+#-]{1,20}$"
+          description: A shell language (bash, console, powershell) colours the code by role; anything else, or null, is plain text.
         options:
           type: array
           items:
@@ -444,6 +449,11 @@ components:
         code:
           type: string
           nullable: true
+        code_language:
+          type: string
+          nullable: true
+          pattern: "^[a-z0-9+#-]{1,20}$"
+          description: A shell language (bash, console, powershell) colours the code by role; anything else, or null, is plain text.
         is_correct:
           type: boolean
         your_option:

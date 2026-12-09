@@ -187,7 +187,7 @@ func (q *Queries) AttemptOptions(ctx context.Context, assessmentAttemptID uint64
 }
 
 const attemptQuestions = `-- name: AttemptQuestions :many
-SELECT q.id, aa.position, d.slug AS domain_slug, d.name AS domain_name, q.difficulty, q.prompt, q.code, aa.assessment_option_id
+SELECT q.id, aa.position, d.slug AS domain_slug, d.name AS domain_name, q.difficulty, q.prompt, q.code, q.code_language, aa.assessment_option_id
 FROM assessment_answers aa
 JOIN assessment_questions q ON q.id = aa.assessment_question_id
 JOIN domains d ON d.id = q.domain_id
@@ -202,6 +202,7 @@ type AttemptQuestionsRow struct {
 	Difficulty         uint8
 	Prompt             string
 	Code               sql.NullString
+	CodeLanguage       sql.NullString
 	AssessmentOptionID sql.NullInt64
 }
 
@@ -222,6 +223,7 @@ func (q *Queries) AttemptQuestions(ctx context.Context, assessmentAttemptID uint
 			&i.Difficulty,
 			&i.Prompt,
 			&i.Code,
+			&i.CodeLanguage,
 			&i.AssessmentOptionID,
 		); err != nil {
 			return nil, err
@@ -582,7 +584,7 @@ func (q *Queries) OptionBelongsToQuestion(ctx context.Context, arg OptionBelongs
 }
 
 const reviewRows = `-- name: ReviewRows :many
-SELECT aa.position, q.id AS question_id, d.slug AS domain_slug, q.difficulty, q.prompt, q.code, q.explanation,
+SELECT aa.position, q.id AS question_id, d.slug AS domain_slug, q.difficulty, q.prompt, q.code, q.code_language, q.explanation,
   COALESCE(aa.is_correct, 0) AS is_correct, aa.assessment_option_id, o.label AS chosen_label
 FROM assessment_answers aa
 JOIN assessment_questions q ON q.id = aa.assessment_question_id
@@ -598,6 +600,7 @@ type ReviewRowsRow struct {
 	Difficulty         uint8
 	Prompt             string
 	Code               sql.NullString
+	CodeLanguage       sql.NullString
 	Explanation        string
 	IsCorrect          bool
 	AssessmentOptionID sql.NullInt64
@@ -620,6 +623,7 @@ func (q *Queries) ReviewRows(ctx context.Context, assessmentAttemptID uint64) ([
 			&i.Difficulty,
 			&i.Prompt,
 			&i.Code,
+			&i.CodeLanguage,
 			&i.Explanation,
 			&i.IsCorrect,
 			&i.AssessmentOptionID,

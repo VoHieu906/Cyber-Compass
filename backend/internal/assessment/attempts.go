@@ -236,7 +236,7 @@ func (s *Service) attempt(ctx context.Context, q *store.Queries, id uint64) (api
 		}
 		out.Questions[i] = apigen.AttemptQuestion{
 			Id: int(r.ID), Position: int(r.Position), Domain: apicommon.DomainRef{Slug: r.DomainSlug, Name: r.DomainName}, //nolint:gosec // an auto-increment id
-			Difficulty: apigen.AttemptQuestionDifficulty(r.Difficulty), Prompt: r.Prompt, Code: nullStr(r.Code),
+			Difficulty: apigen.AttemptQuestionDifficulty(r.Difficulty), Prompt: r.Prompt, Code: nullStr(r.Code), CodeLanguage: nullStr(r.CodeLanguage),
 			Options: orEmpty(byQuestion[r.ID]), SelectedOptionId: nullNum[int](r.AssessmentOptionID),
 		}
 	}
@@ -454,6 +454,9 @@ func (s *Service) result(ctx context.Context, q *store.Queries, id uint64, inter
 		item.Code.SetNull()
 		if r.Code != nil {
 			item.Code = nullable.NewNullableWithValue(*r.Code)
+		}
+		if r.CodeLanguage != nil {
+			item.CodeLanguage = nullable.NewNullableWithValue(*r.CodeLanguage)
 		}
 		item.YourOption.SetNull()
 		if r.Your != nil {

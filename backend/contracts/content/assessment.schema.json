@@ -83,6 +83,10 @@
             "type": "string",
             "minLength": 1
           },
+          "code_language": {
+            "type": "string",
+            "pattern": "^[a-z0-9+#-]{1,20}$"
+          },
           "options": {
             "type": "array",
             "minItems": 2,

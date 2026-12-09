@@ -208,8 +208,11 @@ type AttemptEnvelope struct {
 
 // AttemptQuestion defines model for AttemptQuestion.
 type AttemptQuestion struct {
-	Code       nullable.Nullable[string] `json:"code"`
-	Difficulty AttemptQuestionDifficulty `json:"difficulty"`
+	Code nullable.Nullable[string] `json:"code"`
+
+	// CodeLanguage A shell language (bash, console, powershell) colours the code by role; anything else, or null, is plain text.
+	CodeLanguage nullable.Nullable[string] `json:"code_language,omitempty"`
+	Difficulty   AttemptQuestionDifficulty `json:"difficulty"`
 
 	// Domain A knowledge domain as other records name it.
 	Domain           externalRef0.DomainRef `json:"domain"`
@@ -322,6 +325,9 @@ type Option struct {
 // ReviewItem defines model for ReviewItem.
 type ReviewItem struct {
 	Code nullable.Nullable[string] `json:"code"`
+
+	// CodeLanguage A shell language (bash, console, powershell) colours the code by role; anything else, or null, is plain text.
+	CodeLanguage nullable.Nullable[string] `json:"code_language,omitempty"`
 
 	// CorrectOption Only for wrong or unanswered questions (D26).
 	CorrectOption nullable.Nullable[Option] `json:"correct_option"`

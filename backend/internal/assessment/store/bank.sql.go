@@ -206,9 +206,9 @@ func (q *Queries) UpsertOption(ctx context.Context, arg UpsertOptionParams) erro
 }
 
 const upsertQuestion = `-- name: UpsertQuestion :exec
-INSERT INTO assessment_questions (assessment_id, domain_id, ` + "`" + `key` + "`" + `, difficulty, prompt, code, explanation, position, is_archived, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, NOW(), NOW())
-ON DUPLICATE KEY UPDATE domain_id = VALUES(domain_id), difficulty = VALUES(difficulty), prompt = VALUES(prompt), code = VALUES(code),
+INSERT INTO assessment_questions (assessment_id, domain_id, ` + "`" + `key` + "`" + `, difficulty, prompt, code, code_language, explanation, position, is_archived, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NOW(), NOW())
+ON DUPLICATE KEY UPDATE domain_id = VALUES(domain_id), difficulty = VALUES(difficulty), prompt = VALUES(prompt), code = VALUES(code), code_language = VALUES(code_language),
   explanation = VALUES(explanation), position = VALUES(position), is_archived = 0, updated_at = NOW()
 `
 
@@ -219,6 +219,7 @@ type UpsertQuestionParams struct {
 	Difficulty   uint8
 	Prompt       string
 	Code         sql.NullString
+	CodeLanguage sql.NullString
 	Explanation  string
 	Position     uint16
 }
@@ -231,6 +232,7 @@ func (q *Queries) UpsertQuestion(ctx context.Context, arg UpsertQuestionParams) 
 		arg.Difficulty,
 		arg.Prompt,
 		arg.Code,
+		arg.CodeLanguage,
 		arg.Explanation,
 		arg.Position,
 	)

@@ -2,6 +2,7 @@ package assessment
 
 import (
 	"context"
+	"database/sql"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -63,5 +64,23 @@ func TestBankLoader(t *testing.T) {
 	// A prompt of spaces is blank.
 	if _, err := l.Load(ctx, bank("second", question("q2", "   ", "a", "b", "c"))); err == nil || !strings.Contains(err.Error(), "blank") {
 		t.Fatalf("got %v", err)
+	}
+
+	// A code language is stored with its snippet, needs one, and keeps to the schema's pattern.
+	withCode := func(extra string) string {
+		return question("q2", "P", "a", "b", "c") + "    code: ls -la\n" + extra
+	}
+	if _, err := l.Load(ctx, bank("third", withCode("    code_language: bash\n"))); err != nil {
+		t.Fatal(err)
+	}
+	var lang sql.NullString
+	if err := db.QueryRow("SELECT code_language FROM assessment_questions WHERE `key` = 'q2' AND assessment_id = (SELECT id FROM assessments WHERE slug = 'third')").Scan(&lang); err != nil || lang.String != "bash" {
+		t.Fatalf("%v %v", lang, err)
+	}
+	if _, err := l.Load(ctx, bank("third", question("q2", "P", "a", "b", "c")+"    code_language: bash\n")); err == nil || !strings.Contains(err.Error(), "needs a code snippet") {
+		t.Fatalf("got %v", err)
+	}
+	if _, err := l.Load(ctx, bank("third", withCode("    code_language: Bash Script\n"))); err == nil {
+		t.Fatal("a language the schema does not allow was accepted")
 	}
 }

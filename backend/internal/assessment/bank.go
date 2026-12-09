@@ -24,14 +24,15 @@ type bankFile struct {
 		TimeLimitMinutes *int   `yaml:"time_limit_minutes"`
 	} `yaml:"assessment"`
 	Questions []struct {
-		Key         string   `yaml:"key"`
-		Domain      string   `yaml:"domain"`
-		Difficulty  int      `yaml:"difficulty"`
-		Prompt      string   `yaml:"prompt"`
-		Code        *string  `yaml:"code"`
-		Options     []string `yaml:"options"`
-		Answer      int      `yaml:"answer"`
-		Explanation string   `yaml:"explanation"`
+		Key          string   `yaml:"key"`
+		Domain       string   `yaml:"domain"`
+		Difficulty   int      `yaml:"difficulty"`
+		Prompt       string   `yaml:"prompt"`
+		Code         *string  `yaml:"code"`
+		CodeLanguage *string  `yaml:"code_language"`
+		Options      []string `yaml:"options"`
+		Answer       int      `yaml:"answer"`
+		Explanation  string   `yaml:"explanation"`
 	} `yaml:"questions"`
 }
 
@@ -91,6 +92,9 @@ func (l *BankLoader) Load(ctx context.Context, fsys fs.FS) (*BankReport, error) 
 		if question.Code != nil {
 			blank(at+".code", *question.Code)
 		}
+		if question.CodeLanguage != nil && question.Code == nil {
+			issues = append(issues, httpx.Issue{Path: at + ".code_language", Code: "no_code", Message: "A code language needs a code snippet."})
+		}
 		for j, o := range question.Options {
 			blank(fmt.Sprintf("%s.options.%d", at, j), o)
 		}
@@ -132,13 +136,16 @@ func (l *BankLoader) Load(ctx context.Context, fsys fs.FS) (*BankReport, error) 
 	keep := map[string]bool{}
 	for i, question := range f.Questions {
 		keep[question.Key] = true
-		code := sql.NullString{}
+		code, codeLanguage := sql.NullString{}, sql.NullString{}
 		if question.Code != nil {
 			code = sql.NullString{String: *question.Code, Valid: true}
 		}
+		if question.CodeLanguage != nil {
+			codeLanguage = sql.NullString{String: *question.CodeLanguage, Valid: true}
+		}
 		if err := q.UpsertQuestion(ctx, store.UpsertQuestionParams{
 			AssessmentID: id, DomainID: domains[question.Domain], Key: question.Key, Difficulty: uint8(question.Difficulty), //nolint:gosec // 1 to 3
-			Prompt: question.Prompt, Code: code, Explanation: question.Explanation, Position: uint16(i + 1), //nolint:gosec // few questions
+			Prompt: question.Prompt, Code: code, CodeLanguage: codeLanguage, Explanation: question.Explanation, Position: uint16(i + 1), //nolint:gosec // few questions
 		}); err != nil {
 			return nil, err
 		}

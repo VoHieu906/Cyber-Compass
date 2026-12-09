@@ -2527,6 +2527,8 @@ export interface components {
         };
         AttemptQuestion: {
             code: string | null;
+            /** @description A shell language (bash, console, powershell) colours the code by role; anything else, or null, is plain text. */
+            code_language?: string | null;
             /** @enum {integer} */
             difficulty: 1 | 2 | 3;
             domain: components["schemas"]["DomainRef"];
@@ -3853,6 +3855,8 @@ export interface components {
         };
         ReviewItem: {
             code: string | null;
+            /** @description A shell language (bash, console, powershell) colours the code by role; anything else, or null, is plain text. */
+            code_language?: string | null;
             /** @description Only for wrong or unanswered questions (D26). */
             correct_option: components["schemas"]["Option"] | null;
             /** @enum {integer} */
