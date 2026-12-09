@@ -38,9 +38,15 @@ export interface ToolOptions {
   readonly bare?: "same" | readonly Opt[];
   /**
    * Subcommands whose own options end at the first positional argument: what follows belongs to the
-   * program they run (`docker run IMAGE cmd -v`, `docker exec CONTAINER nginx -v`).
+   * program they run (`docker run IMAGE cmd -v`, `docker exec CONTAINER nginx -v`). `"*"` means every
+   * command line of the tool, subcommand or not (`strace -f ls -la`).
    */
   readonly stopAtArg?: readonly string[];
+  /**
+   * A regular expression (source text): a dashed word that matches it and is not made only of known
+   * options is an argument, not an option (`chmod -x file`, where `-x` is a mode).
+   */
+  readonly looksLikeArgument?: string;
   /** `words`: single-dash options are whole words (`find -name`), never split into letters. */
   readonly style?: "words";
 }
@@ -58,7 +64,7 @@ export function tool(
   label: string,
   url: string,
   options: readonly Opt[],
-  extra: Pick<ToolOptions, "sub" | "subUrl" | "bare" | "style" | "also" | "stopAtArg"> = {},
+  extra: Pick<ToolOptions, "sub" | "subUrl" | "bare" | "style" | "also" | "stopAtArg" | "looksLikeArgument"> = {},
 ): ToolOptions {
   return { label, url, options, ...extra };
 }

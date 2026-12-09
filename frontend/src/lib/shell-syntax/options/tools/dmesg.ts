@@ -1,0 +1,36 @@
+import { o, tool } from "../types";
+
+// https://manpages.debian.org/bookworm/util-linux/dmesg.1.en.html (util-linux 2.38.1, read 2026-12-09)
+export default tool("man dmesg", "https://manpages.debian.org/bookworm/util-linux/dmesg.1.en.html", [
+  o("-C --clear", "Clear the ring buffer."),
+  o("-c --read-clear", "Clear the ring buffer after first printing its contents."),
+  o("-D --console-off", "Disable the printing of messages to the console."),
+  o("-d --show-delta", "Display the timestamp and the time delta spent between messages."),
+  o("-E --console-on", "Enable printing messages to the console."),
+  o("-e --reltime", "Display the local time and the delta in human-readable format."),
+  o("-F --file", "Read the syslog messages from the given file.", "value"),
+  o("-f --facility", "Restrict output to the given (comma-separated) list of facilities.", "value"),
+  o("-H --human", "Enable human-readable output."),
+  o("-J --json", "Use JSON output format."),
+  o("-k --kernel", "Print kernel messages."),
+  o("-L --color", "Colorize the output.", "optional"),
+  o("-l --level", "Restrict output to the given (comma-separated) list of levels.", "value"),
+  o("-n --console-level", "Set the level at which printing of messages is done to the console.", "value"),
+  o("-P --nopager", "Do not pipe output into a pager."),
+  o("-p --force-prefix", "Add facility, level or timestamp information to each line of a multi-line message."),
+  o(
+    "-r --raw",
+    "Print the raw message buffer, i.e., do not strip the log-level prefixes, but all unprintable characters are still escaped (see also --noescape).",
+  ),
+  o("-S --syslog", "Force dmesg to use the syslog(2) kernel interface to read kernel messages."),
+  o("-s --buffer-size", "Use a buffer of size to query the kernel ring buffer.", "value"),
+  o("-T --ctime", "Print human-readable timestamps."),
+  o("--since", "Display record since the specified time.", "value"),
+  o("--until", "Display record until the specified time.", "value"),
+  o("-t --notime", "Do not print kernel's timestamps."),
+  o("--time-format", "Print timestamps using the given format, which can be ctime, reltime, delta or iso.", "value"),
+  o("-u --userspace", "Print userspace messages."),
+  o("-w --follow", "Wait for new messages."),
+  o("-W --follow-new", "Wait and print only new messages."),
+  o("-x --decode", "Decode facility and level (priority) numbers to human-readable prefixes."),
+]);

@@ -54,6 +54,25 @@ const dict: Record<string, ToolOptions> = {
       run: [o("-p --publish", "publish", "value"), o("-d --detach", "background"), o("-i", "stdin"), o("-t", "tty")],
     },
   }),
+  strace: tool("man strace", "https://example.test/strace", [o("-f", "follow"), o("-e", "expr", "value")], {
+    stopAtArg: ["*"],
+  }),
+  chmod: tool("man chmod", "https://example.test/chmod", [o("-R", "recursive"), o("-c", "changes")], {
+    looksLikeArgument: "^-[ugoarwxXst,+=-]+$",
+  }),
+  gcc: tool(
+    "gcc manual",
+    "https://example.test/gcc",
+    [
+      o("-c", "compile"),
+      o("-o", "output", "value"),
+      o("-Wall", "warnings"),
+      o("-std=", "standard"),
+      o("-I", "include dir", "value"),
+      o("-Wl,", "linker option"),
+    ],
+    { style: "words" },
+  ),
   sudo: tool("man sudo", "https://example.test/sudo", [o("-u --user", "user", "value")]),
 };
 const lookup = (n: string) => dict[n];
@@ -143,6 +162,27 @@ describe("explainOptions", () => {
 
   it("options after the first positional argument of docker run belong to the program it runs", () => {
     expect(explain("docker run -d nginx nginx -t -d").map((e) => e.word)).toEqual(["-d"]);
+  });
+
+  it('stopAtArg "*": strace -f ls -la explains only strace\'s own options', () => {
+    expect(explain("strace -f -e trace=open ls -la").map((e) => e.word)).toEqual(["-f", "-e"]);
+  });
+
+  it("chmod -x file: a dashed mode is an argument, known options still explained", () => {
+    expect(explain("chmod -R -x dir").map((e) => e.word)).toEqual(["-R"]);
+    expect(explain("chmod -Rc dir").map((e) => e.word)).toEqual(["-Rc"]);
+  });
+
+  it("words style: two-letter options, attached values, and = or , prefixes (gcc)", () => {
+    expect(explain("gcc -c -o hello -Wall -std=c11 -I/usr/include -Wl,-s -lm x.c")).toEqual([
+      { word: "-c", parts: ["-c"], value: undefined },
+      { word: "-o", parts: ["-o"], value: undefined },
+      { word: "-Wall", parts: ["-Wall"], value: undefined },
+      { word: "-std=c11", parts: ["-std="], value: "c11" },
+      { word: "-I/usr/include", parts: ["-I"], value: "/usr/include" },
+      { word: "-Wl,-s", parts: ["-Wl,"], value: "-s" },
+      { word: "-lm", parts: ["?-lm"], value: undefined },
+    ]);
   });
 
   it("a wrapper's options belong to the wrapper, the next command to itself", () => {

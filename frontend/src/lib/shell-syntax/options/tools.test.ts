@@ -7,7 +7,7 @@ import type { Opt } from "./types";
  * Structure only. Whether a sentence is *true* comes from the tool's own page (the url in each tool file)
  * and from review; no test can check that.
  */
-const NAME = /^(-[A-Za-z0-9]$|-[A-Za-z][A-Za-z0-9]+$|--[a-z][a-z0-9-]*$)/;
+const NAME = /^(-[A-Za-z0-9]$|-[A-Za-z][A-Za-z0-9+-]*[=,]?$|--[a-z][a-z0-9-]*$)/;
 
 function check(where: string, opts: readonly Opt[]) {
   const seen = new Set<string>();

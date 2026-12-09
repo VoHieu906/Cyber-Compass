@@ -78,6 +78,27 @@ export function explainOptions(
     });
   };
 
+  /** Whole-word options whose value is attached: names ending in "=" or ",", or a two-letter name that takes a value. */
+  const prefixOption = (w: string): { name: string; opt: Opt } | undefined => {
+    const groups = [
+      ...(dict?.sub
+        ? Object.entries(dict.sub)
+            .filter(([k]) => k === sub)
+            .map(([, v]) => v)
+        : []),
+      dict?.options ?? [],
+    ];
+    let best: { name: string; opt: Opt } | undefined;
+    for (const opts of groups)
+      for (const opt of opts)
+        for (const n of opt.names) {
+          const attached = /[=,]$/.test(n) || (n.length === 2 && opt.value === "required");
+          if (attached && w.length > n.length && w.startsWith(n) && (!best || n.length > best.name.length))
+            best = { name: n, opt };
+        }
+    return best;
+  };
+
   tokens.forEach((t, index) => {
     if (t.role === "text") return;
     if (t.role === "operator") {
@@ -125,7 +146,7 @@ export function explainOptions(
     }
     if (t.role !== "option") {
       firstArg = false;
-      if (dict.stopAtArg?.includes(sub)) ended = true;
+      if (dict.stopAtArg?.includes(sub) || dict.stopAtArg?.includes("*")) ended = true;
       return;
     }
     firstArg = false;
@@ -141,13 +162,16 @@ export function explainOptions(
     if (!w.startsWith("-") || w === "-") return;
 
     const whole = optsFor(w);
-    if (whole && w.length > 2) {
+    if (whole && (w.length > 2 || dict.style === "words")) {
       if (whole.value === "required") pending++;
       push(index, w, [{ text: w, opt: whole }]);
       return;
     }
     if (dict.style === "words") {
-      push(index, w, [{ text: w }]);
+      // A value attached to a whole-word option: `-std=c11` and `-Wl,-s` (the name ends in "=" or ","), `-I/usr/include` and `-lm`.
+      const hit = prefixOption(w);
+      if (hit) push(index, w, [{ text: hit.name, opt: hit.opt }], w.slice(hit.name.length));
+      else push(index, w, [{ text: w }]);
       return;
     }
     const parts: ExplainedPart[] = [];
@@ -164,6 +188,7 @@ export function explainOptions(
         break;
       }
     }
+    if (dict.looksLikeArgument && new RegExp(dict.looksLikeArgument).test(w) && parts.some((p) => !p.opt)) return;
     push(index, w, parts, value);
   });
   return out;
