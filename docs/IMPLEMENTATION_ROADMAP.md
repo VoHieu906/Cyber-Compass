@@ -149,7 +149,7 @@ Impact check (§5): no Duplicate (there was no highlighter or syntax token), no 
 - **Part D:** D98, the CLAUDE.md §3 row, DESIGN_SYSTEM, DATABASE_SCHEMA, API_SPECIFICATION, CONTENT_AUTHORING_GUIDE §3 (a "Code and commands" subsection, mirrored into the AI guide source) and the regenerated AI guide.
 - **Found and fixed:** the `${…}` search was quadratic (81 ms at 10,000 characters, now 17 ms); the guide-includes test caught a subsection added in the wrong file (the human doc is the source of §3); the Windows clipboard returns `\r\n`, which the e2e normalizes.
 - **Tokenizer timings (3 languages each, 10,000 characters):** 2 to 19 ms across 13 stress inputs, including unclosed quotes on every line (5 ms) and block comments (3 ms).
-- **Gate:** `tsc` and ESLint clean; Vitest 1,070 passed in 88 files; Go tests 37 packages ok (`go test ./... -count=1`); Playwright 104 passed on the production build (`next build` and `next start`), including `e2e/shell-syntax.spec.ts`, the sweep and the performance budgets.
+- **Gate:** `tsc` and ESLint clean; Vitest 1,066 passed in 88 files; Go tests 37 packages ok (`go test ./... -count=1`); Playwright 104 passed on the production build (`next build` and `next start`), including `e2e/shell-syntax.spec.ts`, the sweep and the performance budgets.
 - **Evidence:** `docs/private/f15-shots/` (git-ignored): the iptables line, the docker line, a console session, a multi-line `\` command, the PowerShell pipeline, the lab terminal history and the assessment snippet, at 360 and 1280 px, light and dark, plus the hover highlight.
 - **Not done on purpose:** the live terminal input stays plain; no highlighter for other languages (a proposal only); option explanations are F16, planned after the merge.
 
