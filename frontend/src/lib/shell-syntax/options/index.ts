@@ -25,7 +25,14 @@ export async function loadToolOptions(names: readonly string[]): Promise<(tool: 
       const load = Object.hasOwn(TOOL_LOADERS, n) ? TOOL_LOADERS[n] : undefined;
       if (!load) return;
       let p = loaded.get(n);
-      if (!p) loaded.set(n, (p = load().then((m) => m.default, () => undefined)));
+      if (!p)
+        loaded.set(
+          n,
+          (p = load().then(
+            (m) => m.default,
+            () => undefined,
+          )),
+        );
       const d = await p;
       if (d) got.set(n, d);
     }),

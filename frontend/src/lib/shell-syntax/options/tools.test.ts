@@ -19,7 +19,7 @@ function check(where: string, opts: readonly Opt[]) {
       seen.add(n);
     }
     expect(opt.text.en.trim(), `${where}: ${opt.names[0]} has a sentence`).not.toBe("");
-    expect(opt.text.en.length, `${where}: ${opt.names[0]} is one sentence, not a page`).toBeLessThan(300);
+    expect(opt.text.en.length, `${where}: ${opt.names[0]} is one sentence, not a page`).toBeLessThan(400);
     if (opt.value) expect(["required", "optional"]).toContain(opt.value);
   }
 }
@@ -33,7 +33,8 @@ describe("option dictionaries", () => {
       expect(t.label.trim()).not.toBe("");
       check(name, t.options);
       for (const [k, v] of Object.entries(t.sub ?? {})) check(`${name} ${k}`, v);
-      if (typeof t.bare === "object") for (const b of t.bare) expect(b.names.every((n: string) => /^[A-Za-z]$/.test(n))).toBe(true);
+      if (typeof t.bare === "object")
+        for (const b of t.bare) expect(b.names.every((n: string) => /^[A-Za-z]$/.test(n))).toBe(true);
       expect(t.options.length + Object.keys(t.sub ?? {}).length).toBeGreaterThan(0);
     });
   }

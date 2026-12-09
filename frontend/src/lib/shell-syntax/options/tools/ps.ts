@@ -20,9 +20,15 @@ export default tool(
   ],
   {
     bare: [
-      o("a", 'Lift the BSD-style "only yourself" restriction, which is imposed upon the set of all processes when some BSD-style (without "-") options are used.'),
+      o(
+        "a",
+        'Lift the BSD-style "only yourself" restriction, which is imposed upon the set of all processes when some BSD-style (without "-") options are used or when the ps personality setting is BSD-like.',
+      ),
       o("u", "Display user-oriented format."),
-      o("x", 'Lift the BSD-style "must have a tty" restriction, which is imposed upon the set of all processes when some BSD-style (without "-") options are used.'),
+      o(
+        "x",
+        'Lift the BSD-style "must have a tty" restriction, which is imposed upon the set of all processes when some BSD-style (without "-") options are used or when the ps personality setting is BSD-like.',
+      ),
     ],
   },
 );

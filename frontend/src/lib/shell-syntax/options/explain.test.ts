@@ -20,17 +20,39 @@ const dict: Record<string, ToolOptions> = {
     ],
     { bare: "same" },
   ),
-  ssh: tool("man ssh", "https://example.test/ssh", [o("-p", "port", "value"), o("-i", "identity", "value"), o("-N", "no cmd")]),
-  grep: tool("man grep", "https://example.test/grep", [o("-r", "recursive"), o("-n", "line"), o("-I", "no binary"), o("--color", "colour", "optional")]),
-  nmap: tool("man nmap", "https://example.test/nmap", [o("-sS", "syn"), o("-p", "ports", "value"), o("-oN", "normal out", "value"), o("-T", "timing", "value")]),
+  ssh: tool("man ssh", "https://example.test/ssh", [
+    o("-p", "port", "value"),
+    o("-i", "identity", "value"),
+    o("-N", "no cmd"),
+  ]),
+  grep: tool("man grep", "https://example.test/grep", [
+    o("-r", "recursive"),
+    o("-n", "line"),
+    o("-I", "no binary"),
+    o("--color", "colour", "optional"),
+  ]),
+  nmap: tool("man nmap", "https://example.test/nmap", [
+    o("-sS", "syn"),
+    o("-p", "ports", "value"),
+    o("-oN", "normal out", "value"),
+    o("-T", "timing", "value"),
+  ]),
   ps: tool("man ps", "https://example.test/ps", [o("-e -A", "all"), o("-f", "full")], {
     bare: [o("a", "all with tty"), o("u", "user format"), o("x", "no tty")],
   }),
-  find: tool("man find", "https://example.test/find", [o("-name", "name", "value"), o("-mmin", "minutes", "value"), o("-type", "type", "value")], {
-    style: "words",
-  }),
+  find: tool(
+    "man find",
+    "https://example.test/find",
+    [o("-name", "name", "value"), o("-mmin", "minutes", "value"), o("-type", "type", "value")],
+    {
+      style: "words",
+    },
+  ),
   docker: tool("docs docker", "https://example.test/docker", [], {
-    sub: { run: [o("-p --publish", "publish", "value"), o("-d --detach", "background"), o("-i", "stdin"), o("-t", "tty")] },
+    stopAtArg: ["run"],
+    sub: {
+      run: [o("-p --publish", "publish", "value"), o("-d --detach", "background"), o("-i", "stdin"), o("-t", "tty")],
+    },
   }),
   sudo: tool("man sudo", "https://example.test/sudo", [o("-u --user", "user", "value")]),
 };
@@ -48,7 +70,9 @@ describe("explainOptions", () => {
   });
 
   it("a value-taking letter takes the rest of the word, or the next word: tar -xzvf a.tar.gz", () => {
-    expect(explain("tar -xzvf a.tar.gz")).toEqual([{ word: "-xzvf", parts: ["-x", "-z", "-v", "-f"], value: undefined }]);
+    expect(explain("tar -xzvf a.tar.gz")).toEqual([
+      { word: "-xzvf", parts: ["-x", "-z", "-v", "-f"], value: undefined },
+    ]);
   });
 
   it("tar -xzf a.tar.gz -C /tmp: the value of -C is not an option", () => {
@@ -103,12 +127,22 @@ describe("explainOptions", () => {
     expect(explain("grep --color x")).toEqual([{ word: "--color", parts: ["--color"], value: undefined }]);
   });
 
+  it("an optional value after a short option drops the =: -p=list", () => {
+    const t = tool("man x", "https://example.test/x", [o("-p", "parse", "optional")]);
+    const e = explainOptions(tokenizeShell("x -p=cpu", "bash"), (n) => (n === "x" ? t : undefined));
+    expect(e.map((x) => x.value)).toEqual(["cpu"]);
+  });
+
   it("subcommand options: docker run -it -p 80:80 comes from the run list", () => {
     expect(explain("docker run -it -p 80:80 nginx")).toEqual([
       { word: "-it", parts: ["-i", "-t"], value: undefined },
       { word: "-p", parts: ["-p"], value: undefined },
     ]);
     expect(explain("docker ps -a")[0]!.parts).toEqual(["?-a"]);
+  });
+
+  it("options after the first positional argument of docker run belong to the program it runs", () => {
+    expect(explain("docker run -d nginx nginx -t -d").map((e) => e.word)).toEqual(["-d"]);
   });
 
   it("a wrapper's options belong to the wrapper, the next command to itself", () => {

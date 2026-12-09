@@ -24,14 +24,23 @@ export interface Opt {
 export interface ToolOptions {
   readonly label: string;
   readonly url: string;
+  /** Other pages this file draws from (a tool whose options are spread over several pages). */
+  readonly also?: readonly string[];
   readonly options: readonly Opt[];
   /** Options of one subcommand, keyed by its words (`run`, `compose up`). Looked up before `options`. */
   readonly sub?: Readonly<Record<string, readonly Opt[]>>;
+  /** A subcommand's own source page, when it differs from `url` (`docker run`). */
+  readonly subUrl?: Readonly<Record<string, string>>;
   /**
    * The first argument may be a cluster of letters without a dash (`tar xzf`, `ps aux`): `"same"`
    * means the short options of `options`; a list means options of their own (BSD `ps`).
    */
   readonly bare?: "same" | readonly Opt[];
+  /**
+   * Subcommands whose own options end at the first positional argument: what follows belongs to the
+   * program they run (`docker run IMAGE cmd -v`, `docker exec CONTAINER nginx -v`).
+   */
+  readonly stopAtArg?: readonly string[];
   /** `words`: single-dash options are whole words (`find -name`), never split into letters. */
   readonly style?: "words";
 }
@@ -49,7 +58,7 @@ export function tool(
   label: string,
   url: string,
   options: readonly Opt[],
-  extra: Pick<ToolOptions, "sub" | "bare" | "style"> = {},
+  extra: Pick<ToolOptions, "sub" | "subUrl" | "bare" | "style" | "also" | "stopAtArg"> = {},
 ): ToolOptions {
   return { label, url, options, ...extra };
 }

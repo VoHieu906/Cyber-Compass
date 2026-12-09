@@ -8,7 +8,9 @@ import { loadToolOptions } from "./index";
 async function run(code: string) {
   const tokens = tokenizeShell(code, "bash");
   const lookup = await loadToolOptions(toolsIn(tokens));
-  return explainOptions(tokens, lookup).map((e) => [e.word, e.parts.map((p) => (p.opt ? p.text : `?${p.text}`)), e.value] as const);
+  return explainOptions(tokens, lookup).map(
+    (e) => [e.word, e.parts.map((p) => (p.opt ? p.text : `?${p.text}`)), e.value] as const,
+  );
 }
 
 describe("real dictionaries", () => {
@@ -34,7 +36,12 @@ describe("real dictionaries", () => {
   it("find / -perm -4000 -type f: the value -4000 is not an option", async () =>
     expect((await run("find / -perm -4000 -type f 2>/dev/null")).map((r) => r[0])).toEqual(["-perm", "-type"]));
   it("docker run --rm -it -p 8080:80 -v $PWD:/x nginx", async () =>
-    expect((await run("docker run --rm -it -p 8080:80 -v $PWD:/x nginx")).map((r) => r[0])).toEqual(["--rm", "-it", "-p", "-v"]));
+    expect((await run("docker run --rm -it -p 8080:80 -v $PWD:/x nginx")).map((r) => r[0])).toEqual([
+      "--rm",
+      "-it",
+      "-p",
+      "-v",
+    ]));
   it("sudo ls -la | grep -c x: each command uses its own dictionary", async () =>
     expect((await run("sudo ls -la | grep -c x")).map((r) => r[0])).toEqual(["-la", "-c"]));
 });

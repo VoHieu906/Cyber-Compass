@@ -40,13 +40,17 @@ function find(opts: readonly Opt[] | undefined, name: string): Opt | undefined {
  * word. Every known letter is explained, an unknown one is kept as a part with no `opt`. Words
  * the tool does not document (no dictionary) are left alone.
  */
-export function explainOptions(tokens: readonly Token[], lookup: (tool: string) => ToolOptions | undefined): Explained[] {
+export function explainOptions(
+  tokens: readonly Token[],
+  lookup: (tool: string) => ToolOptions | undefined,
+): Explained[] {
   const out: Explained[] = [];
   let name = "";
   let dict: ToolOptions | undefined;
   let sub = "";
   let pending = 0; // words still to be taken as values
   let firstArg = true;
+  let ended = false; // past the first positional argument of a `stopAtArg` subcommand
 
   const optsFor = (n: string): Opt | undefined => {
     if (!dict) return undefined;
@@ -57,8 +61,22 @@ export function explainOptions(tokens: readonly Token[], lookup: (tool: string) 
     }
     return find(dict.options, n);
   };
-  const push = (index: number, word: string, parts: ExplainedPart[], value?: string) =>
-    out.push({ index, word, tool: name, ...(sub ? { sub } : {}), parts, value, label: dict!.label, url: dict!.url });
+  const push = (index: number, word: string, parts: ExplainedPart[], value?: string) => {
+    const words = sub.split(" ");
+    const own = sub
+      ? words.map((_, k) => dict!.subUrl?.[words.slice(0, words.length - k).join(" ")]).find(Boolean)
+      : undefined;
+    out.push({
+      index,
+      word,
+      tool: name,
+      ...(sub ? { sub } : {}),
+      parts,
+      value,
+      label: dict!.label,
+      url: own ?? dict!.url,
+    });
+  };
 
   tokens.forEach((t, index) => {
     if (t.role === "text") return;
@@ -67,6 +85,7 @@ export function explainOptions(tokens: readonly Token[], lookup: (tool: string) 
       dict = undefined;
       sub = "";
       pending = 0;
+      ended = false;
       return;
     }
     if (t.role === "command") {
@@ -75,6 +94,7 @@ export function explainOptions(tokens: readonly Token[], lookup: (tool: string) 
       sub = "";
       pending = 0;
       firstArg = true;
+      ended = false;
       return;
     }
     if (!dict) return;
@@ -86,6 +106,7 @@ export function explainOptions(tokens: readonly Token[], lookup: (tool: string) 
       pending--;
       return;
     }
+    if (ended) return;
     const w = t.text;
 
     if (t.role === "argument" && firstArg) {
@@ -104,6 +125,7 @@ export function explainOptions(tokens: readonly Token[], lookup: (tool: string) 
     }
     if (t.role !== "option") {
       firstArg = false;
+      if (dict.stopAtArg?.includes(sub)) ended = true;
       return;
     }
     firstArg = false;
@@ -136,7 +158,8 @@ export function explainOptions(tokens: readonly Token[], lookup: (tool: string) 
       parts.push({ text: "-" + body[i], opt });
       if (opt?.value) {
         const rest = body.slice(i + 1);
-        if (rest) value = rest;
+        // `-p=cpu` for an optional value: the "=" is not part of the value.
+        if (rest) value = opt.value === "optional" && rest.startsWith("=") ? rest.slice(1) : rest;
         else if (opt.value === "required") pending++;
         break;
       }

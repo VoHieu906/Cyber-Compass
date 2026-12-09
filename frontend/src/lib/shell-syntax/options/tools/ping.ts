@@ -1,0 +1,45 @@
+import { o, tool } from "../types";
+
+// https://man7.org/linux/man-pages/man8/ping.8.html (iputils ping, read 2026-12-09)
+// The page lists -c, -i, -I, -s, -t, -w, -W, -Q, -M, -p, -l, -m, -S, -F, -e with an argument.
+
+export default tool("man ping", "https://man7.org/linux/man-pages/man8/ping.8.html", [
+  o("-3", "RTT precision (do not round up the result time)."),
+  o("-4", "Use IPv4 only."),
+  o("-6", "Use IPv6 only."),
+  o("-a", "Audible ping."),
+  o("-A", "Adaptive ping."),
+  o("-b", "Allow pinging a broadcast address."),
+  o("-B", "Do not allow ping to change source address of probes."),
+  o("-c", "Stop after sending count ECHO_REQUEST packets.", "value"),
+  o("-D", "Print timestamp (unix time + microseconds as in gettimeofday) before each line."),
+  o("-e", "Set the identification field of ECHO_REQUEST.", "value"),
+  o("-f", "Flood ping."),
+  o("-F", "IPv6 only. Allocate and set 20 bit flow label (in hex) on echo request packets.", "value"),
+  o("-h", "Show help."),
+  o("-H", "Force DNS name resolution for the output."),
+  o("-i", "Wait interval seconds between sending each packet.", "value"),
+  o("-I", "interface is either an address, an interface name or a VRF name.", "value"),
+  o("-l", "If preload is specified, ping sends that many packets not waiting for reply.", "value"),
+  o("-m", "use mark to tag the packets going out.", "value"),
+  o("-M", "Select Path MTU Discovery strategy.", "value"),
+  o("-n", "Numeric output only."),
+  o("-O", "Report outstanding ICMP ECHO reply before sending next packet."),
+  o("-p", "You may specify up to 16 “pad” bytes to fill out the packet you send.", "value"),
+  o("-q", "Quiet output."),
+  o("-Q", "Set Quality of Service -related bits in ICMP datagrams.", "value"),
+  o("-r", "Bypass the normal routing tables and send directly to a host on an attached interface."),
+  o("-R", "ping only. Record route."),
+  o("-s", "Specifies the number of data bytes to be sent.", "value"),
+  o("-S", "Set socket sndbuf.", "value"),
+  o("-t", "ping only. Set the IP Time to Live.", "value"),
+  o("-U", "Print full user-to-user latency (the old behaviour)."),
+  o("-v", "Verbose output."),
+  o("-V", "Show version and exit."),
+  o(
+    "-w",
+    "Specify a timeout, in seconds, before ping exits regardless of how many packets have been sent or received.",
+    "value",
+  ),
+  o("-W", "Time to wait for a response, in seconds.", "value"),
+]);
