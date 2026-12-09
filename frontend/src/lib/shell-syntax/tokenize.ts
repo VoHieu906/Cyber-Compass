@@ -389,7 +389,22 @@ function scanLine(line: string, dialect: Dialect, st: State, out: Token[], ctx: 
     if (bare !== null && bare.startsWith("-")) {
       const name = bare.includes("=") ? bare.slice(0, bare.indexOf("=")) : bare;
       if (tool.globals?.value.has(name)) s.skip = name === bare;
-      else if (!listed && !tool.globals?.flag.has(name)) st.sub = null;
+      else if (tool.globals?.flag.has(name)) return false;
+      else if (/^-[^-]/.test(bare) && bare.length > 2 && !bare.includes("=")) {
+        // A cluster of short options, read like getopt: letters until one that takes a value; the rest of the word is
+        // that value, or, when the letter is last, the next word. A letter that is not a global ends the search.
+        for (let i = 1; i < bare.length; i++) {
+          const letter = "-" + bare[i];
+          if (tool.globals?.value.has(letter)) {
+            s.skip = i === bare.length - 1;
+            return false;
+          }
+          if (!tool.globals?.flag.has(letter)) {
+            if (!listed) st.sub = null;
+            return false;
+          }
+        }
+      } else if (!listed) st.sub = null;
       return false;
     }
     if (bare === null || (listed && !tool.first.includes(bare))) {

@@ -93,6 +93,25 @@ describe("subcommand tools", () => {
     ]);
   });
 
+  it("reads a cluster of global short flags the way getopt does (letters until one that takes a value)", () => {
+    expect(roles("virsh -qr undefine vm1")).toEqual(["command:virsh", "option:-qr", "subcommand:undefine", "argument:vm1"]);
+    expect(roles("virsh -c qemu:///system list --all")).toEqual([
+      "command:virsh",
+      "option:-c",
+      "argument:qemu:///system",
+      "subcommand:list",
+      "option:--all",
+    ]);
+    // A value-taking letter last in the cluster takes the next word; in the middle, the rest of the word.
+    expect(roles("virsh -qc uri list")).toEqual(["command:virsh", "option:-qc", "argument:uri", "subcommand:list"]);
+    expect(roles("virsh -cqemu:///system list")).toEqual(["command:virsh", "option:-cqemu:///system", "subcommand:list"]);
+    expect(roles("kubectl -nweb get pods")).toEqual(["command:kubectl", "option:-nweb", "subcommand:get", "argument:pods"]);
+    expect(roles("git -c core.pager=cat log")).toEqual(["command:git", "option:-c", "argument:core.pager=cat", "subcommand:log"]);
+    expect(roles("kubectl -n=web get pods")).toEqual(["command:kubectl", "option:-n=web", "subcommand:get", "argument:pods"]);
+    // A letter that is not a global ends the search for an "any" tool (we cannot tell what it takes).
+    expect(roles("virsh -qx list")).toEqual(["command:virsh", "option:-qx", "argument:list"]);
+  });
+
   it("an option that is not global ends the search; a listed tool skips every option", () => {
     expect(roles("kubectl --all-namespaces get pods")).toEqual([
       "command:kubectl",
