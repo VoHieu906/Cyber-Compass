@@ -9,7 +9,11 @@ export default tool("man file", "https://man7.org/linux/man-pages/man1/file.1.ht
   ),
   o("--mime-type", "Like -i, but print only the specified element(s)."),
   o("--mime-encoding", "Like -i, but print only the specified element(s)."),
-  o("-L --dereference", "This option causes symlinks to be followed"),
+  o(
+    "-L --dereference",
+    "This option causes symlinks to be followed, like the option of the same name in ls (on systems that support symbolic links).",
+    "paraphrased",
+  ),
   o("-h --no-dereference", "This option causes symlinks not to be followed (on systems that support symbolic links)."),
   o(
     "-s --special-files",

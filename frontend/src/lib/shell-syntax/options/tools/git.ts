@@ -224,8 +224,8 @@ const LOG = [
   o("--name-status", "Show only the name(s) and status of each changed file."),
   o(
     "--diff-filter",
-    "Select only files that are Added (A), Copied (C), Deleted (D), Modified (M), Renamed (R)",
-    "value",
+    "Select only files that are Added (A), Copied (C), Deleted (D), Modified (M), Renamed (R), have their type changed (T), are Unmerged (U), are Unknown (X), or have had their pairing Broken (B).",
+    "value paraphrased",
   ),
   o(
     "-S",
@@ -350,8 +350,8 @@ const DIFF = [
   o("-C --find-copies", "Detect copies as well as renames.", "optional"),
   o(
     "--diff-filter",
-    "Select only files that are Added (A), Copied (C), Deleted (D), Modified (M), Renamed (R)",
-    "value",
+    "Select only files that are Added (A), Copied (C), Deleted (D), Modified (M), Renamed (R), have their type changed (T), are Unmerged (U), are Unknown (X), or have had their pairing Broken (B).",
+    "value paraphrased",
   ),
   o(
     "-S",
@@ -745,7 +745,8 @@ const CHECKOUT = [
   ),
   o(
     "--guess --no-guess",
-    "If <branch> is not found but there does exist a tracking branch in exactly one remote (call it <remote>) with a matching name, treat as equivalent to",
+    "If <branch> is not found but a tracking branch exists in exactly one remote (call it <remote>) with a matching name, treat it as equivalent to git switch -c <branch> --track <remote>/<branch>.",
+    "paraphrased",
   ),
   o("-l", "Create the new branch's reflog; see git-branch[1] for details."),
   o(
@@ -799,7 +800,8 @@ const SWITCH = [
   o("-d --detach", "Switch to a commit for inspection and discardable experiments."),
   o(
     "--guess --no-guess",
-    "If <branch> is not found but there does exist a tracking branch in exactly one remote (call it <remote>) with a matching name, treat as equivalent to",
+    "If <branch> is not found but a tracking branch exists in exactly one remote (call it <remote>) with a matching name, treat it as equivalent to git switch -c <branch> --track <remote>/<branch>.",
+    "paraphrased",
   ),
   o("-f --force", "An alias for --discard-changes."),
   o("--discard-changes", "Proceed even if the index or the working tree differs from HEAD."),
@@ -983,8 +985,8 @@ const REBASE = [
   o("--apply", "Use applying strategies to rebase (calling git-am internally)."),
   o(
     "--empty",
-    "How to handle commits that are not empty to start and are not clean cherry-picks of any upstream commit, but which become empty after rebasing (because they contain a subset of already upstream changes).",
-    "value",
+    "How to handle commits that become empty after rebasing: drop (the default) drops them, keep keeps them, and stop (or ask) halts the rebase so you can choose.",
+    "value paraphrased",
   ),
   o(
     "--keep-empty --no-keep-empty",

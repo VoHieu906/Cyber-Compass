@@ -11,7 +11,11 @@ export default tool(
       "value",
     ),
     o("-iname", "Like -name, but the match is case insensitive.", "value"),
-    o("-type", "File is of type c:", "value"),
+    o(
+      "-type",
+      "File is of the given type: a letter such as f for a regular file or d for a directory.",
+      "value paraphrased",
+    ),
     o("-perm", "File's permission bits are exactly mode (octal or symbolic).", "value"),
     o("-mmin", "File's data was last modified less than, more than or exactly n minutes ago.", "value"),
     o("-mtime", "File's data was last modified less than, more than or exactly n*24 hours ago.", "value"),

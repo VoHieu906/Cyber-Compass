@@ -19,6 +19,8 @@ export interface Opt {
   /** `required`: a value follows (attached to a short option, or the next word). `optional`: only attached (`--color=auto`). */
   readonly value?: "required" | "optional";
   readonly text: Text;
+  /** The sentence is a rewrite of the page's wording (the page's own sentence is cut or unfinished): the review table marks it for a human check. */
+  readonly paraphrased?: true;
 }
 
 export interface ToolOptions {
@@ -51,12 +53,21 @@ export interface ToolOptions {
   readonly style?: "words";
 }
 
-/** `o("-a --all", "sentence")`, or with `"value"` / `"optional"` for options that take a value. */
-export function o(names: string, en: string, value?: "value" | "optional"): Opt {
+/**
+ * `o("-a --all", "sentence")`. Flags (a space-separated string): `value` (takes an argument), `optional`
+ * (only attached, `--color=auto`), `paraphrased` (the sentence is not the page's own words).
+ */
+export function o(names: string, en: string, flags = ""): Opt {
+  const f = flags.split(" ");
   return {
     names: names.split(" "),
-    ...(value ? { value: value === "value" ? ("required" as const) : ("optional" as const) } : {}),
+    ...(f.includes("value")
+      ? { value: "required" as const }
+      : f.includes("optional")
+        ? { value: "optional" as const }
+        : {}),
     text: { en },
+    ...(f.includes("paraphrased") ? { paraphrased: true as const } : {}),
   };
 }
 

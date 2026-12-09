@@ -13,8 +13,16 @@ export default tool("man top", "https://manpages.debian.org/bookworm/procps/top.
     "Specifies the delay between screen updates, and overrides the corresponding value in one's personal configuration file or the startup default.",
     "value",
   ),
-  o("-E --scale-summary-mem", "Instructs top to force summary area memory to be scaled as:", "value"),
-  o("-e --scale-task-mem", "Instructs top to force task area memory to be scaled as:", "value"),
+  o(
+    "-E --scale-summary-mem",
+    "Instructs top to force summary area memory to be scaled to one unit: k (kibibytes), m (mebibytes), g (gibibytes), t (tebibytes), p (pebibytes) or e (exbibytes).",
+    "value paraphrased",
+  ),
+  o(
+    "-e --scale-task-mem",
+    "Instructs top to force task area memory to be scaled to one unit: k (kibibytes), m (mebibytes), g (gibibytes), t (tebibytes) or p (pebibytes).",
+    "value paraphrased",
+  ),
   o("-H --threads-show", "Instructs top to display individual threads."),
   o("-h --help", "Display usage help text, then quit."),
   o("-i --idle-toggle", "Starts top with the last remembered `i' state reversed."),
