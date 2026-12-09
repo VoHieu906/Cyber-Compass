@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const cache = new Map<string, Token[]>();
 
 /** Tokens for a shell block, or none for any other language. A few recent blocks are kept so a re-render costs nothing. */
-function tokensOf(code: string, language: string | undefined): Token[] {
+export function tokensOf(code: string, language: string | undefined): Token[] {
   if (language === undefined || !isShellLanguage(language)) return [];
   const key = `${language}\0${code}`;
   let tokens = cache.get(key);
@@ -33,7 +33,7 @@ export function ShellCode({ code, language, className }: { code: string; languag
       {shell
         ? tokens.map((t, i) =>
             t.role === "text" ? t.text : (
-              <span key={i} data-tok={t.role}>
+              <span key={i} data-tok={t.role} data-i={i}>
                 {t.text}
               </span>
             ),

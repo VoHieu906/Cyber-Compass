@@ -352,6 +352,16 @@
     "notFound": "This lesson doesn't exist or isn't published.",
     "copy": "Copy code",
     "copied": "Copied",
+    "options": {
+      "title": "Options in this command",
+      "loading": "Loading…",
+      "role": "option",
+      "from": "from {label}",
+      "notListed": "not in our list",
+      "none": "No explanations for the options in this command.",
+      "value": "takes a value",
+      "attached": "value: {value}"
+    },
     "callout": {
       "info": "Note",
       "tip": "Tip",

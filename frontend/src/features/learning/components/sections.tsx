@@ -14,6 +14,7 @@ import type { CalloutTone, LessonSection, SectionSource } from "../types";
 import { LazyMount } from "./lazy-mount";
 import { Prose, renderInline } from "./prose";
 import { ShellCode } from "@/components/shared/shell-code";
+import { ShellOptions } from "@/components/shared/shell-options";
 
 const calloutStyle: Record<CalloutTone, { box: string; icon: typeof Info; iconClass: string }> = {
   info: { box: "border-rule bg-paper-3", icon: Info, iconClass: "text-muted" },
@@ -190,23 +191,25 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
   }
 
   return (
-    <div className="overflow-hidden rounded-control border border-rule bg-paper-3">
-      <div className="flex items-center justify-between gap-3 border-b border-rule px-3 py-1.5">
-        <span className="measured text-xs text-muted">{language}</span>
-        <button
-          type="button"
-          onClick={copy}
-          className="inline-flex items-center gap-1.5 rounded-chip px-1.5 py-0.5 text-xs text-muted transition-[color] duration-[var(--dur-micro)] hover:text-ink"
-        >
-          {copied ? <Check aria-hidden className="size-3.5" /> : <Copy aria-hidden className="size-3.5" />}
-          <span aria-live="polite">{copied ? t("copied") : t("copy")}</span>
-        </button>
+    <ShellOptions code={code} language={language}>
+      <div className="overflow-hidden rounded-control border border-rule bg-paper-3">
+        <div className="flex items-center justify-between gap-3 border-b border-rule px-3 py-1.5">
+          <span className="measured text-xs text-muted">{language}</span>
+          <button
+            type="button"
+            onClick={copy}
+            className="inline-flex items-center gap-1.5 rounded-chip px-1.5 py-0.5 text-xs text-muted transition-[color] duration-[var(--dur-micro)] hover:text-ink"
+          >
+            {copied ? <Check aria-hidden className="size-3.5" /> : <Copy aria-hidden className="size-3.5" />}
+            <span aria-live="polite">{copied ? t("copied") : t("copy")}</span>
+          </button>
+        </div>
+        {/* Focusable so a keyboard can scroll a long line sideways (WCAG 2.1.1). */}
+        <pre tabIndex={0} className="overflow-x-auto p-4 text-sm leading-relaxed">
+          <ShellCode code={code} language={language} />
+        </pre>
       </div>
-      {/* Focusable so a keyboard can scroll a long line sideways (WCAG 2.1.1). */}
-      <pre tabIndex={0} className="overflow-x-auto p-4 text-sm leading-relaxed">
-        <ShellCode code={code} language={language} />
-      </pre>
-    </div>
+    </ShellOptions>
   );
 }
 
