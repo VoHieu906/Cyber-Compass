@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
 import type { LabActionResult, ShellScenario, ShellState } from "../types";
+import { ShellCode } from "@/components/shared/shell-code";
 
 /**
  * The lab shell's screen. Every command runs on the server (D28); this only draws the
@@ -89,7 +90,7 @@ export function Terminal({
                   <span aria-hidden className="text-accent">
                     $&nbsp;
                   </span>
-                  {entry.command}
+                  <ShellCode code={entry.command} language="bash" />
                 </span>
                 {(latest?.index === i ? latest.text : entry.output) ? (
                   <pre className={cn("break-all whitespace-pre-wrap", entry.error && "text-bad")}>

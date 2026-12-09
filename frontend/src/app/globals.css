@@ -171,6 +171,18 @@
     font-family: var(--font-measured);
     font-variant-numeric: tabular-nums slashed-zero;
   }
+
+  /* Shell code (F15, D98): one role per span. Colour is never the only signal: the command and a
+   * keyword are semibold, a comment is italic. An argument stays plain ink. */
+  [data-tok="command"] { color: var(--syntax-command); font-weight: 600; }
+  [data-tok="subcommand"] { color: var(--syntax-subcommand); }
+  [data-tok="option"] { color: var(--syntax-option); }
+  [data-tok="string"], [data-tok="path"] { color: var(--syntax-string); }
+  [data-tok="variable"] { color: var(--syntax-variable); }
+  [data-tok="operator"], [data-tok="prompt"] { color: var(--syntax-quiet); }
+  [data-tok="keyword"] { color: var(--syntax-quiet); font-weight: 600; }
+  [data-tok="comment"] { color: var(--syntax-quiet); font-style: italic; }
+  [data-tok="output"] { color: var(--color-ink-2); }
 }
 
 /* Compass menu (D51, docs/DESIGN_SYSTEM.md Compass). The trigger sits in the right gutter of the
