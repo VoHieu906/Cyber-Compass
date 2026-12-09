@@ -44,4 +44,14 @@ describe("real dictionaries", () => {
     ]));
   it("sudo ls -la | grep -c x: each command uses its own dictionary", async () =>
     expect((await run("sudo ls -la | grep -c x")).map((r) => r[0])).toEqual(["-la", "-c"]));
+  it("ssh: everything after the destination is the remote command", async () => {
+    expect((await run("ssh -p 2222 user@host 'tail -f /var/log/syslog'")).map((r) => r[0])).toEqual(["-p"]);
+    expect((await run("ssh host ls -la")).map((r) => r[0])).toEqual([]);
+    expect((await run("ssh -i key.pem -p 22 host")).map((r) => r[0])).toEqual(["-i", "-p"]);
+  });
+
+  it("apt list --upgradable and --upgradeable are one entry", async () => {
+    for (const w of ["--upgradable", "--upgradeable"])
+      expect((await run(`apt list ${w}`)).map((r) => r[0])).toEqual([w]);
+  });
 });
