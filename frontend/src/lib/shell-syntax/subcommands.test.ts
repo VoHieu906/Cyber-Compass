@@ -23,14 +23,89 @@ describe("subcommand tools", () => {
       // A word outside the second-level list is an argument, never a guess.
       expect(roles(`${tool} ${one} zzz`)).toEqual([`command:${tool}`, `subcommand:${one}`, "argument:zzz"]);
     }
+    const [flag] = entry.globals?.flag ?? [];
+    const [value] = entry.globals?.value ?? [];
+    if (flag)
+      expect(roles(`${tool} ${flag} ${first} x`)).toEqual([
+        `command:${tool}`,
+        `option:${flag}`,
+        `subcommand:${first}`,
+        "argument:x",
+      ]);
+    if (value) {
+      expect(roles(`${tool} ${value} v ${first} x`)).toEqual([
+        `command:${tool}`,
+        `option:${value}`,
+        "argument:v",
+        `subcommand:${first}`,
+        "argument:x",
+      ]);
+    }
     if (entry.first !== "any") {
       expect(roles(`${tool} zzz`)).toEqual([`command:${tool}`, "argument:zzz"]);
     }
   });
 
-  it("an 'any' tool marks nothing after an option; a listed tool skips options", () => {
-    expect(roles("git -C dir status")).toEqual(["command:git", "option:-C", "argument:dir", "argument:status"]);
+  it("skips global options and their values before the subcommand", () => {
+    expect(roles("kubectl -n kube-system get pods -o wide")).toEqual([
+      "command:kubectl",
+      "option:-n",
+      "argument:kube-system",
+      "subcommand:get",
+      "argument:pods",
+      "option:-o",
+      "argument:wide",
+    ]);
+    expect(roles("git -C ~/repo status")).toEqual(["command:git", "option:-C", "path:~/repo", "subcommand:status"]);
+    expect(roles("git --no-pager log --oneline")).toEqual([
+      "command:git",
+      "option:--no-pager",
+      "subcommand:log",
+      "option:--oneline",
+    ]);
+    expect(roles("docker --context remote ps -a")).toEqual([
+      "command:docker",
+      "option:--context",
+      "argument:remote",
+      "subcommand:ps",
+      "option:-a",
+    ]);
+    expect(roles("helm -n web upgrade app ./chart")).toEqual([
+      "command:helm",
+      "option:-n",
+      "argument:web",
+      "subcommand:upgrade",
+      "argument:app",
+      "path:./chart",
+    ]);
+    expect(roles("kubectl --namespace=web config view")).toEqual([
+      "command:kubectl",
+      "option:--namespace=",
+      "argument:web",
+      "subcommand:config",
+      "subcommand:view",
+    ]);
+    expect(roles('kubectl -n "my ns" get pods').slice(1, 5)).toEqual([
+      "option:-n",
+      'string:"my ns"',
+      "subcommand:get",
+      "argument:pods",
+    ]);
+  });
+
+  it("an option that is not global ends the search; a listed tool skips every option", () => {
+    expect(roles("kubectl --all-namespaces get pods")).toEqual([
+      "command:kubectl",
+      "option:--all-namespaces",
+      "argument:get",
+      "argument:pods",
+    ]);
     expect(roles("ip -s link show")).toEqual(["command:ip", "option:-s", "subcommand:link", "subcommand:show"]);
+    expect(roles("terraform -chdir=infra plan")).toEqual([
+      "command:terraform",
+      "option:-chdir=infra",
+      "subcommand:plan",
+    ]);
   });
 
   it("works behind a wrapper and leaves tools off the list alone", () => {

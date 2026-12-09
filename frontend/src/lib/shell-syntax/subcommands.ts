@@ -6,6 +6,11 @@
  *  - `first`: `"any"` means the word directly after the tool is a subcommand (an option in
  *    between ends the search: `git -C dir status` marks nothing). A list means the first bare
  *    word after the tool, options skipped, is a subcommand only if it is in the list.
+ *  - `globals`: options that may come before the subcommand: `value` ones take the next word
+ *    (`kubectl -n kube-system get`; `--name=value` is one word and needs no skipping), `flag`
+ *    ones take nothing (`git --no-pager log`). They are skipped; any other option before the
+ *    subcommand ends the search for an "any" tool. Options that belong to one subcommand
+ *    (`kubectl get -A`) are not global: leave them out.
  *  - `second`: optional second level, keyed by a first-level word. The word directly after
  *    must be in the list; both words get the subcommand role.
  * Tools whose first bare word is not a subcommand (iptables, ss, journalctl) stay out.
@@ -14,6 +19,7 @@
 export interface SubTool {
   readonly first: "any" | readonly string[];
   readonly second?: ReadonlyMap<string, readonly string[]>;
+  readonly globals?: { readonly value: ReadonlySet<string>; readonly flag: ReadonlySet<string> };
 }
 
 const w = (s: string): readonly string[] => s.split(" ");
@@ -35,8 +41,19 @@ const IP_VERBS = "show list add del delete flush change replace set get exec ide
 const NFT_OBJECTS = "table tables chain chains rule ruleset set sets map maps element counter counters quota flowtable";
 const GH_PR = "create list view checkout merge close status diff comment edit reopen ready review";
 
-const DATA: Record<string, { first: string; second?: Record<string, string> }> = {
+interface Entry {
+  first: string;
+  second?: Record<string, string>;
+  /** Space-separated option lists, see `globals` above. */
+  globals?: { value?: string; flag?: string };
+}
+
+const DATA: Record<string, Entry> = {
   git: {
+    globals: {
+      value: "-C -c --git-dir --work-tree --namespace --exec-path --super-prefix --config-env",
+      flag: "--no-pager -p --paginate -P --bare --no-replace-objects --literal-pathspecs --glob-pathspecs --noglob-pathspecs --icase-pathspecs --no-optional-locks",
+    },
     first: "any",
     second: {
       remote: "add remove rm rename show set-url get-url prune update set-head",
@@ -46,8 +63,20 @@ const DATA: Record<string, { first: string; second?: Record<string, string> }> =
       bisect: "start good bad reset skip run log visualize replay",
     },
   },
-  docker: { first: "any", second: CONTAINER_SECOND },
+  docker: {
+    globals: {
+      value: "-H --host --context -c -l --log-level --config --tlscacert --tlscert --tlskey",
+      flag: "-D --debug --tls --tlsverify",
+    },
+    first: "any",
+    second: CONTAINER_SECOND,
+  },
   podman: {
+    globals: {
+      value:
+        "--connection -c --url --identity --root --runroot --log-level --storage-driver --runtime --cgroup-manager --namespace --tmpdir",
+      flag: "-r --remote",
+    },
     first: "any",
     second: {
       ...CONTAINER_SECOND,
@@ -56,6 +85,11 @@ const DATA: Record<string, { first: string; second?: Record<string, string> }> =
     },
   },
   kubectl: {
+    globals: {
+      value:
+        "-n --namespace --context --kubeconfig --cluster --user -s --server --token --as --as-group --request-timeout --certificate-authority --client-certificate --client-key --cache-dir --username --password --profile --tls-server-name -v --v --log-flush-frequency",
+      flag: "--insecure-skip-tls-verify --disable-compression --warnings-as-errors",
+    },
     first: "any",
     second: {
       config:
@@ -66,6 +100,11 @@ const DATA: Record<string, { first: string; second?: Record<string, string> }> =
     },
   },
   helm: {
+    globals: {
+      value:
+        "-n --namespace --kube-context --kubeconfig --kube-apiserver --kube-as-user --kube-as-group --kube-token --kube-ca-file --registry-config --repository-cache --repository-config --burst-limit --kube-tls-server-name",
+      flag: "--debug --kube-insecure-skip-tls-verify",
+    },
     first: "any",
     second: {
       repo: "add list update remove index",
@@ -77,29 +116,81 @@ const DATA: Record<string, { first: string; second?: Record<string, string> }> =
     },
   },
   ip: {
+    globals: {
+      value: "-f --family -n --netns -b --batch",
+      flag: "-s --stats -d --details -r --resolve -4 -6 -o --oneline -j --json -p --pretty -c --color",
+    },
     first: "address addr a link l route r rule neigh neighbour n netns tunnel tuntap maddr mroute monitor vrf xfrm",
     second: Object.fromEntries(
       "address addr a link l route r rule neigh neighbour n netns".split(" ").map((o) => [o, IP_VERBS]),
     ),
   },
-  systemctl: { first: "any" },
-  apt: { first: "any" },
-  "apt-get": { first: "any" },
-  dnf: { first: "any" },
-  yum: { first: "any" },
+  systemctl: {
+    globals: { value: "-H --host -M --machine", flag: "--user --system --no-pager --no-ask-password -q --quiet" },
+    first: "any",
+  },
+  apt: { globals: { value: "-o -c -t", flag: "-y --yes --assume-yes -q -qq -s --simulate" }, first: "any" },
+  "apt-get": { globals: { value: "-o -c -t", flag: "-y --yes --assume-yes -q -qq -s --simulate" }, first: "any" },
+  dnf: {
+    globals: {
+      value: "-c --config --releasever --installroot --setopt -x --exclude",
+      flag: "-y --assumeyes -q --quiet -C --cacheonly --nogpgcheck --refresh",
+    },
+    first: "any",
+  },
+  yum: {
+    globals: {
+      value: "-c --config --releasever --installroot --setopt -x --exclude",
+      flag: "-y --assumeyes -q --quiet -C --cacheonly --nogpgcheck",
+    },
+    first: "any",
+  },
   snap: { first: "any" },
   brew: { first: "any" },
-  npm: { first: "any" },
-  yarn: { first: "any" },
-  pnpm: { first: "any" },
-  pip: { first: "any" },
+  npm: {
+    globals: {
+      value: "--prefix --registry --userconfig --workspace -w --loglevel",
+      flag: "-g --global --silent --verbose --no-color",
+    },
+    first: "any",
+  },
+  yarn: { globals: { value: "--cwd" }, first: "any" },
+  pnpm: { globals: { value: "-C --dir -F --filter", flag: "-w --workspace-root" }, first: "any" },
+  pip: {
+    globals: {
+      value:
+        "--python --proxy --retries --timeout --exists-action --trusted-host --cert --client-cert --cache-dir --log",
+      flag: "-v --verbose -q --quiet --no-cache-dir --disable-pip-version-check --no-color --isolated --require-virtualenv",
+    },
+    first: "any",
+  },
   go: { first: "any" },
-  cargo: { first: "any" },
+  cargo: {
+    globals: { value: "-C --color --config -Z", flag: "-v --verbose -q --quiet --frozen --locked --offline" },
+    first: "any",
+  },
   openssl: { first: "any" },
-  aws: { first: "any" },
-  gcloud: { first: "any" },
+  aws: {
+    globals: {
+      value:
+        "--profile --region --output --query --endpoint-url --ca-bundle --color --cli-read-timeout --cli-connect-timeout",
+      flag: "--debug --no-verify-ssl --no-paginate --no-sign-request",
+    },
+    first: "any",
+  },
+  gcloud: {
+    globals: {
+      value: "--project --account --configuration --format --verbosity --impersonate-service-account --billing-project",
+      flag: "--quiet -q",
+    },
+    first: "any",
+  },
   az: { first: "any" },
   nmcli: {
+    globals: {
+      value: "-f --fields -m --mode -c --colors -w --wait -e --escape",
+      flag: "-t --terse -p --pretty -a --ask -s --show-secrets",
+    },
     first: "general networking radio connection device agent monitor",
     second: {
       connection: "show up down add modify delete edit reload clone import export monitor load migrate",
@@ -109,13 +200,17 @@ const DATA: Record<string, { first: string; second?: Record<string, string> }> =
       networking: "on off connectivity",
     },
   },
-  virsh: { first: "any" },
-  ufw: { first: "any" },
+  virsh: {
+    globals: {
+      value: "-c --connect -d --debug -e --escape -k -K -l --log -o --output",
+      flag: "-q --quiet -r --readonly -t --timing",
+    },
+    first: "any",
+  },
+  ufw: { globals: { flag: "--dry-run" }, first: "any" },
   nft: {
     first: "list add delete flush insert replace create monitor export import describe destroy rename reset get",
-    second: Object.fromEntries(
-      "list add delete flush insert replace create".split(" ").map((v) => [v, NFT_OBJECTS]),
-    ),
+    second: Object.fromEntries("list add delete flush insert replace create".split(" ").map((v) => [v, NFT_OBJECTS])),
   },
   gh: {
     first: "any",
@@ -131,6 +226,7 @@ const DATA: Record<string, { first: string; second?: Record<string, string> }> =
     },
   },
   terraform: {
+    globals: { value: "-chdir" },
     first: "any",
     second: {
       state: "list show mv rm pull push replace-provider",
@@ -138,7 +234,7 @@ const DATA: Record<string, { first: string; second?: Record<string, string> }> =
       providers: "lock mirror schema",
     },
   },
-  tmux: { first: "any" },
+  tmux: { globals: { value: "-c -f -L -S -T", flag: "-2 -C -D -l -N -u -v" }, first: "any" },
   netsh: {
     first: "advfirewall interface wlan winsock http lan dhcpclient routing trace",
     second: {
@@ -153,6 +249,15 @@ const DATA: Record<string, { first: string; second?: Record<string, string> }> =
 export const SUBCOMMAND_TOOLS: ReadonlyMap<string, SubTool> = new Map(
   Object.entries(DATA).map(([tool, e]) => [
     tool,
-    { first: e.first === "any" ? "any" : w(e.first), second: e.second ? level2(e.second) : undefined },
+    {
+      first: e.first === "any" ? "any" : w(e.first),
+      second: e.second ? level2(e.second) : undefined,
+      globals: e.globals
+        ? {
+            value: new Set(w(e.globals.value ?? "").filter(Boolean)),
+            flag: new Set(w(e.globals.flag ?? "").filter(Boolean)),
+          }
+        : undefined,
+    },
   ]),
 );

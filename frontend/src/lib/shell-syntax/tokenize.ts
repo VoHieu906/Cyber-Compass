@@ -95,7 +95,7 @@ interface Pending {
 interface State {
   expectCmd: boolean;
   wrap: { name: string; valueNext: boolean } | null;
-  sub: { tool: string; level: 1 | 2; first?: string } | null;
+  sub: { tool: string; level: 1 | 2; first?: string; skip?: boolean } | null;
   loop: 0 | 1 | 2 | 3;
   parens: number;
   backtick: boolean;
@@ -128,8 +128,61 @@ function matchAt(re: RegExp, s: string, i: number): string | null {
   return m ? m[0] : null;
 }
 
-/** Scans one word starting at `i`: plain runs, quoted strings and variables. */
-function scanWord(line: string, i: number, ps: boolean): { segs: Seg[]; end: number } {
+/** Where a quote may look for its closing quote beyond the end of its line. */
+interface Ctx {
+  readonly full: string;
+  /** Offset of the scanned text inside `full`. */
+  readonly base: number;
+  /** Per quote kind: a closing-quote search from here on is known to fail. Keeps the scan linear. */
+  readonly fail: Record<string, number>;
+}
+
+type QuoteKind = "sq" | "dq" | "an";
+
+/** Scans a quoted string at `i` (for "an", the `$` of `$'`). `closed` is false when it runs off the end of `src`. */
+function scanQuoted(
+  src: string,
+  i: number,
+  ps: boolean,
+  kind: QuoteKind,
+  segs: Seg[],
+): { end: number; closed: boolean } {
+  if (kind === "dq") return scanDouble(src, i, ps, segs);
+  const n = src.length;
+  let e: number;
+  let closed = false;
+  if (kind === "an") {
+    e = i + 2;
+    while (e < n && src[e] !== "'") e += src[e] === "\\" ? 2 : 1;
+    closed = e < n;
+    e = Math.min(e + 1, n);
+  } else {
+    e = i + 1;
+    for (;;) {
+      const q = src.indexOf("'", e);
+      if (q < 0) {
+        e = n;
+        break;
+      }
+      if (ps && src[q + 1] === "'") {
+        e = q + 2;
+        continue;
+      }
+      e = q + 1;
+      closed = true;
+      break;
+    }
+  }
+  segs.push({ k: "string", text: src.slice(i, e) });
+  return { end: e, closed };
+}
+
+/**
+ * Scans one word starting at `i`: plain runs, quoted strings and variables. A quote with no
+ * closing quote on the line looks for one later in the input (`jump` is where it ends, as an
+ * offset in `ctx.full`); only a quote with no closer anywhere is cut at the end of its line.
+ */
+function scanWord(line: string, i: number, ps: boolean, ctx: Ctx): { segs: Seg[]; end: number; jump?: number } {
   const n = line.length;
   const segs: Seg[] = [];
   const varRe = ps ? PS_VAR : PX_VAR;
@@ -137,6 +190,28 @@ function scanWord(line: string, i: number, ps: boolean): { segs: Seg[]; end: num
   let j = i;
   const flushPlain = (to: number) => {
     if (to > plainFrom) segs.push({ k: "plain", text: line.slice(plainFrom, to) });
+  };
+  /** Scans a quote at `at`; returns the absolute end when it continues on a later line. */
+  const quote = (kind: QuoteKind, at: number): number | undefined => {
+    flushPlain(at);
+    const here: Seg[] = [];
+    const r = scanQuoted(line, at, ps, kind, here);
+    if (!r.closed) {
+      const key = kind + (ps ? "p" : "x");
+      const abs = ctx.base + at;
+      if (ctx.fail[key] === undefined || abs < ctx.fail[key]) {
+        const later: Seg[] = [];
+        const x = scanQuoted(ctx.full, abs, ps, kind, later);
+        if (x.closed) {
+          segs.push(...later);
+          return x.end;
+        }
+        ctx.fail[key] = abs;
+      }
+    }
+    segs.push(...here);
+    j = plainFrom = r.end;
+    return undefined;
   };
   while (j < n) {
     const c = line[j];
@@ -146,12 +221,8 @@ function scanWord(line: string, i: number, ps: boolean): { segs: Seg[]; end: num
     if (!ps && c === "$") {
       if (line[j + 1] === "(") break;
       if (line[j + 1] === "'") {
-        flushPlain(j);
-        let e = j + 2;
-        while (e < n && line[e] !== "'") e += line[e] === "\\" ? 2 : 1;
-        e = Math.min(e + 1, n);
-        segs.push({ k: "string", text: line.slice(j, e) });
-        j = plainFrom = e;
+        const jump = quote("an", j);
+        if (jump !== undefined) return { segs, end: n, jump };
         continue;
       }
     }
@@ -164,30 +235,9 @@ function scanWord(line: string, i: number, ps: boolean): { segs: Seg[]; end: num
         continue;
       }
     }
-    if (c === "'") {
-      flushPlain(j);
-      let e = j + 1;
-      for (;;) {
-        const q = line.indexOf("'", e);
-        if (q < 0) {
-          e = n;
-          break;
-        }
-        if (ps && line[q + 1] === "'") {
-          e = q + 2;
-          continue;
-        }
-        e = q + 1;
-        break;
-      }
-      segs.push({ k: "string", text: line.slice(j, e) });
-      j = plainFrom = e;
-      continue;
-    }
-    if (c === '"') {
-      flushPlain(j);
-      j = scanDouble(line, j, ps, segs);
-      plainFrom = j;
+    if (c === "'" || c === '"') {
+      const jump = quote(c === "'" ? "sq" : "dq", j);
+      if (jump !== undefined) return { segs, end: n, jump };
       continue;
     }
     if ((!ps && c === "\\") || (ps && c === "`")) {
@@ -202,7 +252,7 @@ function scanWord(line: string, i: number, ps: boolean): { segs: Seg[]; end: num
 }
 
 /** A double-quoted string from `i` (at the quote): string pieces with variables between them. */
-function scanDouble(line: string, i: number, ps: boolean, segs: Seg[]): number {
+function scanDouble(line: string, i: number, ps: boolean, segs: Seg[]): { end: number; closed: boolean } {
   const n = line.length;
   const varRe = ps ? PS_VAR : PX_VAR;
   let start = i;
@@ -222,7 +272,7 @@ function scanDouble(line: string, i: number, ps: boolean, segs: Seg[]): number {
         continue;
       }
       flush(j + 1);
-      return j + 1;
+      return { end: j + 1, closed: true };
     }
     if (c === "$") {
       const v = matchAt(varRe, line, j);
@@ -237,10 +287,11 @@ function scanDouble(line: string, i: number, ps: boolean, segs: Seg[]): number {
     j++;
   }
   flush(n);
-  return n;
+  return { end: n, closed: false };
 }
 
-function scanLine(line: string, dialect: Dialect, st: State, out: Token[]): void {
+/** Scans one line (or the rest of one); returns an offset in `ctx.full` to resume at when a string or comment runs on to a later line. */
+function scanLine(line: string, dialect: Dialect, st: State, out: Token[], ctx: Ctx): number | undefined {
   const ps = dialect === "ps";
   const n = line.length;
   const emit = (role: Role, text: string) => {
@@ -321,7 +372,7 @@ function scanLine(line: string, dialect: Dialect, st: State, out: Token[]): void
     if (ASSIGN_COMMANDS.has(bare)) st.assignArgs = true;
   };
 
-  /** Returns true when `word` was taken as a subcommand. */
+  /** Returns true when `bare` was taken as a subcommand; global options (and their values) before it are skipped. */
   const subWord = (bare: string | null): boolean => {
     const s = st.sub;
     if (!s) return false;
@@ -330,12 +381,18 @@ function scanLine(line: string, dialect: Dialect, st: State, out: Token[]): void
       st.sub = null;
       return bare !== null && (tool.second?.get(s.first!)?.includes(bare) ?? false);
     }
-    const listed = tool.first !== "any";
-    if (bare === null || bare.startsWith("-")) {
-      if (bare === null || !listed) st.sub = null;
+    if (s.skip) {
+      s.skip = false; // the value of a global option, whatever it looks like
       return false;
     }
-    if (listed && !tool.first.includes(bare)) {
+    const listed = tool.first !== "any";
+    if (bare !== null && bare.startsWith("-")) {
+      const name = bare.includes("=") ? bare.slice(0, bare.indexOf("=")) : bare;
+      if (tool.globals?.value.has(name)) s.skip = name === bare;
+      else if (!listed && !tool.globals?.flag.has(name)) st.sub = null;
+      return false;
+    }
+    if (bare === null || (listed && !tool.first.includes(bare))) {
       st.sub = null;
       return false;
     }
@@ -421,9 +478,20 @@ function scanLine(line: string, dialect: Dialect, st: State, out: Token[]): void
     }
     if (ps && c === "<" && line[i + 1] === "#") {
       const e = line.indexOf("#>", i + 2);
-      const end = e < 0 ? n : e + 2;
-      emit("comment", line.slice(i, end));
-      i = end;
+      if (e < 0) {
+        const abs = ctx.base + i;
+        const f = ctx.fail.bc;
+        const later = f !== undefined && abs >= f ? -1 : ctx.full.indexOf("#>", abs + 2);
+        if (later < 0) {
+          ctx.fail.bc = abs;
+          emit("comment", line.slice(i));
+          return;
+        }
+        emit("comment", ctx.full.slice(abs, later + 2));
+        return later + 2;
+      }
+      emit("comment", line.slice(i, e + 2));
+      i = e + 2;
       continue;
     }
     if (ps && c === "@" && (line[i + 1] === '"' || line[i + 1] === "'") && i + 2 === n) {
@@ -499,13 +567,14 @@ function scanLine(line: string, dialect: Dialect, st: State, out: Token[]): void
         continue;
       }
     }
-    const { segs, end } = scanWord(line, i, ps);
+    const { segs, end, jump } = scanWord(line, i, ps, ctx);
     if (end === i) {
       emit("text", c);
       i++;
       continue;
     }
     handleWord(segs);
+    if (jump !== undefined) return jump;
     i = end;
   }
 }
@@ -548,61 +617,84 @@ function tokenize(input: string, language: string): Token[] {
   if (!kind || input.length > MAX_SHELL_INPUT) return input ? [{ role: "text", text: input }] : [];
 
   const lines = splitLines(input);
+  const starts: number[] = [];
+  lines.reduce((at, l) => (starts.push(at), at + l.text.length + l.eol.length), 0);
   const firstText = lines.find((l) => l.text.trim() !== "")?.text ?? "";
   const session =
-    kind === "console" || (kind === "posix" && /^\$ /.test(firstText)) || (kind === "powershell" && /^PS [^>\n]*> /.test(firstText));
+    kind === "console" ||
+    (kind === "posix" && /^\$ /.test(firstText)) ||
+    (kind === "powershell" && /^PS [^>\n]*> /.test(firstText));
   const root = kind === "console";
   const out: Token[] = [];
+  const ctx = { full: input, base: 0, fail: {} as Record<string, number> };
   let st = fresh();
   let cont = false;
   let body = "";
   let lastDialect: Dialect = "posix";
+  let resume = -1; // offset in `input` where a multi-line string or comment ended
 
-  for (const { text, eol } of lines) {
-    if (st.pending.length > 0) {
-      const p = st.pending[0];
-      body += text + eol;
-      if ((p.strip ? text.replace(/^\t+/, "") : text) === p.delim) {
-        st.pending.shift();
-        out.push({ role: "string", text: body });
-        body = "";
-      }
-      continue;
-    }
-    if (text.trim() === "") {
-      cont = false;
-      if (text) out.push({ role: "text", text });
-      if (eol) out.push({ role: "text", text: eol });
-      st = fresh();
-      continue;
-    }
-
+  for (let k = 0; k < lines.length; k++) {
+    const { text, eol } = lines[k];
     let rest = text;
-    let dialect: Dialect = kind === "powershell" ? "ps" : "posix";
-    if (!cont) st = fresh();
-    if (session) {
-      const p = cont ? (text.startsWith("> ") ? { len: 2, ps: dialect === "ps" } : null) : matchPrompt(text, root);
-      if (!p && !cont) {
-        out.push({ role: "output", text });
-        if (eol) out.push({ role: "text", text: eol });
+    let dialect: Dialect = lastDialect;
+    let base = starts[k];
+    if (resume >= 0) {
+      rest = text.slice(resume - starts[k]);
+      base = resume;
+      resume = -1;
+    } else {
+      if (st.pending.length > 0) {
+        const p = st.pending[0];
+        body += text + eol;
+        if ((p.strip ? text.replace(/^\t+/, "") : text) === p.delim) {
+          st.pending.shift();
+          out.push({ role: "string", text: body });
+          body = "";
+        }
         continue;
       }
-      if (p) {
-        out.push({ role: "prompt", text: text.slice(0, p.len - 1) }, { role: "text", text: " " });
-        rest = text.slice(p.len);
-        if (!cont) dialect = p.ps ? "ps" : "posix";
+      if (text.trim() === "") {
+        cont = false;
+        if (text) out.push({ role: "text", text });
+        if (eol) out.push({ role: "text", text: eol });
+        st = fresh();
+        continue;
       }
-      if (cont && !p) dialect = lastDialect;
+
+      dialect = kind === "powershell" ? "ps" : "posix";
+      if (!cont) st = fresh();
+      if (session) {
+        const p = cont ? (text.startsWith("> ") ? { len: 2, ps: dialect === "ps" } : null) : matchPrompt(text, root);
+        if (!p && !cont) {
+          out.push({ role: "output", text });
+          if (eol) out.push({ role: "text", text: eol });
+          continue;
+        }
+        if (p) {
+          out.push({ role: "prompt", text: text.slice(0, p.len - 1) }, { role: "text", text: " " });
+          rest = text.slice(p.len);
+          base += p.len;
+          if (!cont) dialect = p.ps ? "ps" : "posix";
+        }
+        if (cont && !p) dialect = lastDialect;
+      }
+      st.trailing = false;
     }
     lastDialect = dialect;
-    st.trailing = false;
-    scanLine(rest, dialect, st, out);
+    const jump = scanLine(rest, dialect, st, out, { ...ctx, base });
+    if (jump !== undefined) {
+      while (jump > starts[k] + lines[k].text.length) k++;
+      resume = jump;
+      k--; // run the same line again from the resume point
+      continue;
+    }
     if (eol) out.push({ role: "text", text: eol });
     cont = st.trailing;
   }
   if (body) out.push({ role: "string", text: body });
   return out;
 }
+
 /** Tokens for `code` written in a shell language; plain text for any other language. Never throws. */
 export function tokenizeShell(code: string, language: string): Token[] {
   try {

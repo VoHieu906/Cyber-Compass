@@ -25,7 +25,7 @@ describe("tokenizeShell: simple commands", () => {
     ]);
   });
 
-  it("git commit -m \"fix: typo\" --amend", () => {
+  it('git commit -m "fix: typo" --amend', () => {
     expect(seq('git commit -m "fix: typo" --amend')).toEqual([
       "command:git",
       "subcommand:commit",
@@ -304,7 +304,11 @@ describe("tokenizeShell: sessions", () => {
 
   it("CRLF line endings are kept", () => {
     const text = "ls -la\r\npwd\r\n";
-    expect(tokenizeShell(text, "bash").map((t) => t.text).join("")).toBe(text);
+    expect(
+      tokenizeShell(text, "bash")
+        .map((t) => t.text)
+        .join(""),
+    ).toBe(text);
     expect(seq(text)).toEqual(["command:ls", "option:-la", "command:pwd"]);
   });
 });
@@ -339,8 +343,16 @@ describe("tokenizeShell: PowerShell", () => {
   });
 
   it("a PS prompt makes a session", () => {
-    expect(seq("PS C:\\> Get-Date\nMonday", "powershell")).toEqual(["prompt:PS C:\\>", "command:Get-Date", "output:Monday"]);
-    expect(seq("PS C:\\> Get-Date\nMonday", "console")).toEqual(["prompt:PS C:\\>", "command:Get-Date", "output:Monday"]);
+    expect(seq("PS C:\\> Get-Date\nMonday", "powershell")).toEqual([
+      "prompt:PS C:\\>",
+      "command:Get-Date",
+      "output:Monday",
+    ]);
+    expect(seq("PS C:\\> Get-Date\nMonday", "console")).toEqual([
+      "prompt:PS C:\\>",
+      "command:Get-Date",
+      "output:Monday",
+    ]);
   });
 
   it("variables inside double quotes and a backtick continuation", () => {
@@ -360,6 +372,76 @@ describe("tokenizeShell: PowerShell", () => {
       "operator:=",
       'string:@"',
       'string:line\n"@\n',
+      "command:ls",
+    ]);
+  });
+});
+
+describe("tokenizeShell: strings and comments across lines", () => {
+  it("a single-quoted JSON body spans lines", () => {
+    const src =
+      'curl -X POST https://x.test/api \\\n  -d \'{"a": 1,\n       "b": 2}\' \\\n  -H "Content-Type: application/json"';
+    expect(seq(src)).toEqual([
+      "command:curl",
+      "option:-X",
+      "argument:POST",
+      "argument:https://x.test/api",
+      "operator:\\",
+      "option:-d",
+      'string:\'{"a": 1,\n       "b": 2}\'',
+      "operator:\\",
+      "option:-H",
+      'string:"Content-Type: application/json"',
+    ]);
+  });
+
+  it("a double-quoted commit message spans lines and keeps its variables", () => {
+    expect(seq('git commit -m "title\nbody $USER"\nls')).toEqual([
+      "command:git",
+      "subcommand:commit",
+      "option:-m",
+      'string:"title\nbody ',
+      "variable:$USER",
+      'string:"',
+      "command:ls",
+    ]);
+  });
+
+  it("a multi-line string inside a console session does not turn its lines into output", () => {
+    expect(seq('$ git commit -m "a\nb"\ndone', "console")).toEqual([
+      "prompt:$",
+      "command:git",
+      "subcommand:commit",
+      "option:-m",
+      'string:"a\nb"',
+      "output:done",
+    ]);
+  });
+
+  it("a PowerShell block comment spans lines", () => {
+    expect(seq("<#\n  notes\n#>\nGet-Date", "powershell")).toEqual(["comment:<#\n  notes\n#>", "command:Get-Date"]);
+    expect(seq("<# open\nGet-Date", "powershell")).toEqual(["comment:<# open", "command:Get-Date"]);
+  });
+
+  it("an unterminated quote is cut at its line and the next lines are still commands", () => {
+    expect(seq('echo "oops\nls -la\ncd /tmp')).toEqual([
+      "command:echo",
+      'string:"oops',
+      "command:ls",
+      "option:-la",
+      "command:cd",
+      "path:/tmp",
+    ]);
+    expect(seq("echo 'oops\ngit status")[1]).toBe("string:'oops");
+  });
+
+  it("a heredoc started on the line where a string ends still reads its body", () => {
+    expect(seq('cat <<EOF "a\nb"\nbody\nEOF\nls')).toEqual([
+      "command:cat",
+      "operator:<<",
+      "string:EOF",
+      'string:"a\nb"',
+      "string:body\nEOF\n",
       "command:ls",
     ]);
   });

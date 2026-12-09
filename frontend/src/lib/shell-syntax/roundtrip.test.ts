@@ -3,10 +3,74 @@ import { describe, expect, it } from "vitest";
 import { MAX_SHELL_INPUT, tokenizeShell } from "./tokenize";
 
 const PIECES = [
-  "ls", " ", "  ", "\t", "\n", "\r\n", "\r", "'", '"', "`", "$", "${", "$(", "$((", "))", ")", "(", "\\", "\\\n",
-  "<<EOF", "<<-X", "EOF", "X", "#", "#!", "$ ", "# ", "PS C:\\> ", "@\"", "\"@", "<#", "#>", "2>&1", "|", "||", "&&",
-  "&", ";", ">", ">>", "<", "{", "}", "-x", "--long=v", "é", "😀", "\u00a0", "\u0000", "sudo", "git", "commit", "for",
-  "in", "do", "done", "$HOME", "$_.CPU", "$?", "~/a", "C:\\x", "=", "a=b", "[", "]", "*", "/", ".",
+  "ls",
+  " ",
+  "  ",
+  "\t",
+  "\n",
+  "\r\n",
+  "\r",
+  "'",
+  '"',
+  "`",
+  "$",
+  "${",
+  "$(",
+  "$((",
+  "))",
+  ")",
+  "(",
+  "\\",
+  "\\\n",
+  "<<EOF",
+  "<<-X",
+  "EOF",
+  "X",
+  "#",
+  "#!",
+  "$ ",
+  "# ",
+  "PS C:\\> ",
+  '@"',
+  '"@',
+  "<#",
+  "#>",
+  "2>&1",
+  "|",
+  "||",
+  "&&",
+  "&",
+  ";",
+  ">",
+  ">>",
+  "<",
+  "{",
+  "}",
+  "-x",
+  "--long=v",
+  "é",
+  "😀",
+  "\u00a0",
+  "\u0000",
+  "sudo",
+  "git",
+  "commit",
+  "for",
+  "in",
+  "do",
+  "done",
+  "$HOME",
+  "$_.CPU",
+  "$?",
+  "~/a",
+  "C:\\x",
+  "=",
+  "a=b",
+  "[",
+  "]",
+  "*",
+  "/",
+  ".",
 ];
 
 function rng(seed: number) {
@@ -35,7 +99,11 @@ describe("round trip", () => {
   it("keeps whitespace, tabs, CRLF and unicode exactly", () => {
     const src = "\tls  -la\t/tmp  \r\n  echo 'héllo 😀'  \r\n\r\n$ x";
     for (const lang of ["bash", "console", "powershell"]) {
-      expect(tokenizeShell(src, lang).map((t) => t.text).join("")).toBe(src);
+      expect(
+        tokenizeShell(src, lang)
+          .map((t) => t.text)
+          .join(""),
+      ).toBe(src);
     }
   });
 });
@@ -51,6 +119,10 @@ describe("linear time", () => {
     ["variables", "${".repeat(MAX_SHELL_INPUT / 2)],
     ["operators", "|&;<>".repeat(MAX_SHELL_INPUT / 5)],
     ["lines", "$ ls \\\n".repeat(MAX_SHELL_INPUT / 7)],
+    ["unclosed quotes, one per line", "echo 'a\necho \"b\n".repeat(MAX_SHELL_INPUT / 16)],
+    ["quotes that close far away", "echo '\n".repeat(MAX_SHELL_INPUT / 7) + "'"],
+    ["block comments", "<# x\n".repeat(MAX_SHELL_INPUT / 5)],
+    ["escaped quotes", 'echo "\\"\n'.repeat(MAX_SHELL_INPUT / 9)],
   ];
   it.each(nasty)("%s", (_name, src) => {
     for (const lang of ["bash", "console", "powershell"]) {
