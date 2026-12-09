@@ -90,7 +90,7 @@ export function ShellFrame({
 
   if (roles.length < 2) return <div className={className}>{children}</div>;
   return (
-    <div className={className} data-active={active ?? undefined}>
+    <div className={className} data-shell-frame data-active={active ?? undefined}>
       <div
         onPointerOver={(e) => e.pointerType !== "touch" && setActive(roleOf(e))}
         onPointerLeave={(e) => e.pointerType !== "touch" && setActive(null)}

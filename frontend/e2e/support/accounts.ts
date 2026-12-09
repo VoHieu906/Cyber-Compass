@@ -28,6 +28,7 @@ export const LEARNER = {
   reset: 15,
   lesson: 16,
   roadmap: 17,
+  shell: 18,
 } as const;
 
 export type Account = { email: string; password: string };

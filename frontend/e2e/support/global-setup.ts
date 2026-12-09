@@ -10,7 +10,7 @@ import { ACCOUNTS_FILE, SESSIONS_DIR, type Accounts } from "./accounts";
  */
 export default async function globalSetup() {
   cli("cybercompass:e2e-users", "--purge");
-  const accounts = cliJson<Accounts>("cybercompass:e2e-users", "--learners=18", "--admins=7");
+  const accounts = cliJson<Accounts>("cybercompass:e2e-users", "--learners=19", "--admins=7");
   cli("cybercompass:e2e-course-map", "install");
   fs.mkdirSync(path.dirname(ACCOUNTS_FILE), { recursive: true });
   fs.writeFileSync(ACCOUNTS_FILE, JSON.stringify(accounts));

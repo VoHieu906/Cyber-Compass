@@ -177,7 +177,7 @@ Result shape (D26: `correct_option` and `explanation` are null when the answer w
   "strengths": ["linux"], "gaps": ["cryptography"],
   "next_steps": [{ "kind": "course", "reason": "gap", "domain": { "slug": "cryptography", "name": "Cryptography" }, "score": 22, "course": { "slug": "applied-cryptography", "title": "..." } }],
   "formula": { "weights": { "1": 1, "2": 2, "3": 3 }, "unanswered": "incorrect", "developing_from": 40, "strength_from": 75 },
-  "review": [{ "question_id": 3, "position": 3, "domain": "networking", "difficulty": 2, "prompt": "...", "code": null, "is_correct": false,
+  "review": [{ "question_id": 3, "position": 3, "domain": "networking", "difficulty": 2, "prompt": "...", "code": null, "code_language": null, "is_correct": false,
                "your_option": { "id": 9, "label": "..." }, "correct_option": { "id": 8, "label": "..." }, "explanation": "..." }]
 } }
 ```
