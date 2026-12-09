@@ -1,3 +1,6 @@
+// @vitest-environment node
+import { readdirSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { loadToolOptions, TOOL_LOADERS } from "./index";
@@ -7,7 +10,7 @@ import type { Opt } from "./types";
  * Structure only. Whether a sentence is *true* comes from the tool's own page (the url in each tool file)
  * and from review; no test can check that.
  */
-const NAME = /^(-[A-Za-z0-9]$|-[A-Za-z][A-Za-z0-9+-]*[=,]?$|--[a-z][a-z0-9-]*$)/;
+const NAME = /^(-[A-Za-z0-9]$|-[A-Za-z][A-Za-z0-9_+-]*[=,]?$|--[A-Za-z][A-Za-z0-9_-]*$)/;
 
 function check(where: string, opts: readonly Opt[]) {
   const seen = new Set<string>();
@@ -43,5 +46,10 @@ describe("option dictionaries", () => {
     const get = await loadToolOptions(["nosuchtool", "constructor", "toString"]);
     expect(get("nosuchtool")).toBeUndefined();
     expect(get("constructor")).toBeUndefined();
+  });
+
+  it("every file in tools/ is registered in index.ts", () => {
+    const files = readdirSync(new URL("./tools", import.meta.url)).map((f) => f.replace(/\.ts$/, ""));
+    expect(files.filter((f) => !Object.hasOwn(TOOL_LOADERS, f))).toEqual([]);
   });
 });
