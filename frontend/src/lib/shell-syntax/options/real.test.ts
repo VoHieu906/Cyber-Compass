@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+
+import { tokenizeShell } from "../tokenize";
+import { explainOptions, toolsIn } from "./explain";
+import { loadToolOptions } from "./index";
+
+/** The cases from the F16 brief, run over the real dictionaries. */
+async function run(code: string) {
+  const tokens = tokenizeShell(code, "bash");
+  const lookup = await loadToolOptions(toolsIn(tokens));
+  return explainOptions(tokens, lookup).map((e) => [e.word, e.parts.map((p) => (p.opt ? p.text : `?${p.text}`)), e.value] as const);
+}
+
+describe("real dictionaries", () => {
+  it("ls -la", async () => expect(await run("ls -la")).toEqual([["-la", ["-l", "-a"], undefined]]));
+  it("tar -xzvf a.tar.gz", async () =>
+    expect(await run("tar -xzvf a.tar.gz")).toEqual([["-xzvf", ["-x", "-z", "-v", "-f"], undefined]]));
+  it("tar -xzf a.tar.gz -C /tmp", async () =>
+    expect((await run("tar -xzf a.tar.gz -C /tmp")).map((r) => r[0])).toEqual(["-xzf", "-C"]));
+  it("ssh -p2222 host", async () => expect(await run("ssh -p2222 host")).toEqual([["-p2222", ["-p"], "2222"]]));
+  it("ssh -i key.pem -p 22 host", async () =>
+    expect((await run("ssh -i key.pem -p 22 host")).map((r) => r[0])).toEqual(["-i", "-p"]));
+  it("grep -rnI pattern .", async () =>
+    expect(await run("grep -rnI pattern .")).toEqual([["-rnI", ["-r", "-n", "-I"], undefined]]));
+  it("nmap -sS -p- 10.0.0.1: -sS is one option", async () =>
+    expect(await run("nmap -sS -p- 10.0.0.1")).toEqual([
+      ["-sS", ["-sS"], undefined],
+      ["-p-", ["-p"], "-"],
+    ]));
+  it("ps aux is explained (BSD letters, no dash); ps -ef too", async () => {
+    expect(await run("ps aux")).toEqual([["aux", ["a", "u", "x"], undefined]]);
+    expect(await run("ps -ef")).toEqual([["-ef", ["-e", "-f"], undefined]]);
+  });
+  it("find / -perm -4000 -type f: the value -4000 is not an option", async () =>
+    expect((await run("find / -perm -4000 -type f 2>/dev/null")).map((r) => r[0])).toEqual(["-perm", "-type"]));
+  it("docker run --rm -it -p 8080:80 -v $PWD:/x nginx", async () =>
+    expect((await run("docker run --rm -it -p 8080:80 -v $PWD:/x nginx")).map((r) => r[0])).toEqual(["--rm", "-it", "-p", "-v"]));
+  it("sudo ls -la | grep -c x: each command uses its own dictionary", async () =>
+    expect((await run("sudo ls -la | grep -c x")).map((r) => r[0])).toEqual(["-la", "-c"]));
+});

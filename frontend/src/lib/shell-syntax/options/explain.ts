@@ -1,0 +1,147 @@
+import type { Token } from "../tokenize";
+import type { Opt, ToolOptions } from "./types";
+
+export interface ExplainedPart {
+  /** What the learner sees for this part: `-r`, `--color`, or a bare letter (`a` in `ps aux`). */
+  readonly text: string;
+  /** Absent when the option is not in our list. */
+  readonly opt?: Opt;
+}
+
+export interface Explained {
+  /** Index of the option's token in the token list. */
+  readonly index: number;
+  readonly word: string;
+  readonly tool: string;
+  readonly sub?: string;
+  readonly parts: readonly ExplainedPart[];
+  /** An attached value (`-p2222`, `--user=root`, `-p-`), or undefined. */
+  readonly value?: string;
+  readonly label: string;
+  readonly url: string;
+}
+
+const baseName = (s: string) => s.slice(s.lastIndexOf("/") + 1);
+
+/** The tools a block runs, by base name, once each, in order of appearance: what a page must load. */
+export function toolsIn(tokens: readonly Token[]): string[] {
+  const seen = new Set<string>();
+  for (const t of tokens) if (t.role === "command") seen.add(baseName(t.text));
+  return [...seen];
+}
+
+function find(opts: readonly Opt[] | undefined, name: string): Opt | undefined {
+  return opts?.find((x) => x.names.includes(name));
+}
+
+/**
+ * Reads the options of every command in a block, the way getopt does: letters of a combined flag
+ * left to right; a letter that takes a value takes the rest of the word (`-p2222`), or the next
+ * word. Every known letter is explained, an unknown one is kept as a part with no `opt`. Words
+ * the tool does not document (no dictionary) are left alone.
+ */
+export function explainOptions(tokens: readonly Token[], lookup: (tool: string) => ToolOptions | undefined): Explained[] {
+  const out: Explained[] = [];
+  let name = "";
+  let dict: ToolOptions | undefined;
+  let sub = "";
+  let pending = 0; // words still to be taken as values
+  let firstArg = true;
+
+  const optsFor = (n: string): Opt | undefined => {
+    if (!dict) return undefined;
+    const words = sub.split(" ");
+    for (let k = words.length; k > 0; k--) {
+      const hit = find(dict.sub?.[words.slice(0, k).join(" ")], n);
+      if (hit) return hit;
+    }
+    return find(dict.options, n);
+  };
+  const push = (index: number, word: string, parts: ExplainedPart[], value?: string) =>
+    out.push({ index, word, tool: name, ...(sub ? { sub } : {}), parts, value, label: dict!.label, url: dict!.url });
+
+  tokens.forEach((t, index) => {
+    if (t.role === "text") return;
+    if (t.role === "operator") {
+      name = "";
+      dict = undefined;
+      sub = "";
+      pending = 0;
+      return;
+    }
+    if (t.role === "command") {
+      name = baseName(t.text);
+      dict = lookup(name);
+      sub = "";
+      pending = 0;
+      firstArg = true;
+      return;
+    }
+    if (!dict) return;
+    if (t.role === "subcommand") {
+      sub = sub ? `${sub} ${t.text}` : t.text;
+      return;
+    }
+    if (pending > 0) {
+      pending--;
+      return;
+    }
+    const w = t.text;
+
+    if (t.role === "argument" && firstArg) {
+      firstArg = false;
+      const bare = dict.bare;
+      const letter = (c: string) => (bare === "same" ? optsFor("-" + c) : find(bare, c));
+      if (bare && /^[A-Za-z]+$/.test(w) && [...w].every((c) => letter(c))) {
+        const parts = [...w].map((c) => {
+          const opt = letter(c);
+          if (opt?.value === "required") pending++;
+          return { text: c, opt };
+        });
+        push(index, w, parts);
+      }
+      return;
+    }
+    if (t.role !== "option") {
+      firstArg = false;
+      return;
+    }
+    firstArg = false;
+
+    if (w.startsWith("--")) {
+      const eq = w.indexOf("=");
+      const key = eq < 0 ? w : w.slice(0, eq);
+      const opt = optsFor(key);
+      if (opt?.value === "required" && eq < 0) pending++;
+      push(index, w, [{ text: key, opt }], eq < 0 ? undefined : w.slice(eq + 1));
+      return;
+    }
+    if (!w.startsWith("-") || w === "-") return;
+
+    const whole = optsFor(w);
+    if (whole && w.length > 2) {
+      if (whole.value === "required") pending++;
+      push(index, w, [{ text: w, opt: whole }]);
+      return;
+    }
+    if (dict.style === "words") {
+      push(index, w, [{ text: w }]);
+      return;
+    }
+    const parts: ExplainedPart[] = [];
+    let value: string | undefined;
+    const body = w.slice(1);
+    for (let i = 0; i < body.length; i++) {
+      const opt = optsFor("-" + body[i]);
+      parts.push({ text: "-" + body[i], opt });
+      if (opt?.value) {
+        const rest = body.slice(i + 1);
+        if (rest) value = rest;
+        else if (opt.value === "required") pending++;
+        break;
+      }
+    }
+    push(index, w, parts, value);
+  });
+  return out;
+}
