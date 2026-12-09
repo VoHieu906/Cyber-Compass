@@ -14,7 +14,8 @@
  *  - `second`: optional second level, keyed by a first-level word. The word directly after
  *    must be in the list; both words get the subcommand role.
  * Tools whose first bare word is not a subcommand (iptables, ss, journalctl) stay out.
- * Never guess: add words only where the tool's own manual defines them.
+ * Never guess: add words only where the tool's own manual defines them. An entry with a URL above
+ * it had its global options checked against that page.
  */
 export interface SubTool {
   readonly first: "any" | readonly string[];
@@ -49,10 +50,13 @@ interface Entry {
 }
 
 const DATA: Record<string, Entry> = {
+  // https://git-scm.com/docs/git (checked 2026-12-09)
+  // The page writes --git-dir=<path> with "="; git also reads a separate word, so both forms are skipped.
+  // --exec-path takes its optional value only with "=", so it is a flag here.
   git: {
     globals: {
-      value: "-C -c --git-dir --work-tree --namespace --exec-path --super-prefix --config-env",
-      flag: "--no-pager -p --paginate -P --bare --no-replace-objects --literal-pathspecs --glob-pathspecs --noglob-pathspecs --icase-pathspecs --no-optional-locks",
+      value: "-C -c --git-dir --work-tree --namespace --config-env --attr-source",
+      flag: "--no-pager -p --paginate -P --bare --no-replace-objects --no-lazy-fetch --no-optional-locks --no-advice --literal-pathspecs --glob-pathspecs --noglob-pathspecs --icase-pathspecs --exec-path",
     },
     first: "any",
     second: {
@@ -63,6 +67,7 @@ const DATA: Record<string, Entry> = {
       bisect: "start good bad reset skip run log visualize replay",
     },
   },
+  // https://docs.docker.com/reference/cli/docker/ (checked 2026-12-09)
   docker: {
     globals: {
       value: "-H --host --context -c -l --log-level --config --tlscacert --tlscert --tlskey",
@@ -71,11 +76,12 @@ const DATA: Record<string, Entry> = {
     first: "any",
     second: CONTAINER_SECOND,
   },
+  // https://docs.podman.io/en/latest/markdown/podman.1.html (checked 2026-12-09)
   podman: {
     globals: {
       value:
-        "--connection -c --url --identity --root --runroot --log-level --storage-driver --runtime --cgroup-manager --namespace --tmpdir",
-      flag: "-r --remote",
+        "--connection -c --url --identity --root --runroot --log-level --storage-driver --runtime --cgroup-manager --tmpdir --cdi-spec-dir --config --conmon --events-backend --hooks-dir --imagestore --module --network-config-dir --out --runtime-flag --ssh --storage-opt --tls-ca --tls-cert --tls-details --tls-key --volumepath",
+      flag: "-r --remote --syslog --transient-store",
     },
     first: "any",
     second: {
@@ -84,11 +90,13 @@ const DATA: Record<string, Entry> = {
       machine: "init start stop ls rm ssh",
     },
   },
+  // https://kubernetes.io/docs/reference/kubectl/kubectl/ (checked 2026-12-09)
+  // --all-namespaces / -A is per command, not global. --disable-compression is not on the page, so it is not listed.
   kubectl: {
     globals: {
       value:
-        "-n --namespace --context --kubeconfig --cluster --user -s --server --token --as --as-group --request-timeout --certificate-authority --client-certificate --client-key --cache-dir --username --password --profile --tls-server-name -v --v --log-flush-frequency",
-      flag: "--insecure-skip-tls-verify --disable-compression --warnings-as-errors",
+        "-n --namespace --context --kubeconfig --cluster --user -s --server --token --as --as-group --request-timeout --certificate-authority --client-certificate --client-key --cache-dir --username --password --profile --profile-output --tls-server-name -v --v --log-flush-frequency --log-backtrace-at --log-dir --log-file --log-file-max-size --stderrthreshold --vmodule --default-not-ready-toleration-seconds --default-unreachable-toleration-seconds --azure-container-registry-config --cloud-provider-gce-l7lb-src-cidrs --cloud-provider-gce-lb-src-cidrs",
+      flag: "--insecure-skip-tls-verify --warnings-as-errors --match-server-version --one-output --skip-headers --skip-log-headers --add-dir-header --alsologtostderr --logtostderr --version",
     },
     first: "any",
     second: {
