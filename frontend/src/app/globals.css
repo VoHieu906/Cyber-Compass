@@ -94,6 +94,24 @@
     text-wrap: balance;
   }
 
+  /* Tailwind 4's preflight gives buttons the default arrow; anything that reacts to a click shows the hand (D97).
+   * Text fields keep the text cursor, links already get the hand, and role=slider is dragged, not clicked. */
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input:is([type="checkbox"], [type="radio"], [type="range"], [type="file"]):not(:disabled),
+  :is([role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="radio"], [role="switch"]):not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:is([type="checkbox"], [type="radio"], [type="range"], [type="file"]):disabled,
+  :is([role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="radio"], [role="switch"])[aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
   *,
   ::before,
   ::after {

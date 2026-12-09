@@ -7,6 +7,7 @@ import { useWidth } from "@/lib/charts/use-width";
 import { textWidth, wrapLabel } from "@/lib/graph/text";
 import { labelSpot, layoutLoop } from "@/lib/graph/loop";
 import { cn } from "@/lib/utils";
+import { ItemHeader } from "./item-header";
 import type { Flow as FlowData } from "./schemas";
 import { TextVersion } from "./text-version";
 
@@ -127,10 +128,9 @@ export function FlowLoop({ data }: { data: FlowData }) {
                     n.kind === "lever" && "border-l-4 border-l-accent",
                   )}
                 >
-                  {n.icon ? (
-                    <BlockIcon id={n.icon} className="mr-1.5 inline size-4 align-text-bottom text-muted" />
-                  ) : null}
-                  {n.label}
+                  <ItemHeader icon={n.icon ? <BlockIcon id={n.icon} className="size-4 text-muted" /> : null}>
+                    {n.label}
+                  </ItemHeader>
                 </button>
                 <span className="measured py-1 pl-4 text-xs text-muted">
                   {i === ring.length - 1 ? "↺ " : "↓ "}
@@ -148,8 +148,9 @@ export function FlowLoop({ data }: { data: FlowData }) {
               key={n.id}
               className="mt-2 rounded-control border border-dashed border-rule-2 px-3 py-2 text-sm text-ink"
             >
-              {n.icon ? <BlockIcon id={n.icon} className="mr-1.5 inline size-4 align-text-bottom text-muted" /> : null}
-              {n.label}
+              <ItemHeader icon={n.icon ? <BlockIcon id={n.icon} className="size-4 text-muted" /> : null}>
+                {n.label}
+              </ItemHeader>
               <span className="block text-xs text-muted">{t("loopOutside")}</span>
             </li>
           ))}

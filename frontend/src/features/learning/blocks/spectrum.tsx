@@ -19,6 +19,7 @@ import {
   spreadVertical,
   ticksOf,
 } from "./spectrum-scale";
+import { ItemHeader } from "./item-header";
 import { toneClass } from "./simple-blocks";
 import { TextVersion } from "./text-version";
 
@@ -329,7 +330,12 @@ export function Spectrum({ data }: { data: SpectrumData }) {
                     {p.m.icon ? <BlockIcon id={p.m.icon} className="size-3.5 text-muted" /> : null}
                     <span className="line-clamp-2 text-sm font-medium">{p.m.label}</span>
                   </span>
-                  {p.second ? <span className="measured truncate text-xs text-muted">{p.second}</span> : null}
+                  {p.second ? (
+                    // A note is a sentence (body font); a formatted value is a measurement (the measured face).
+                    <span className={cn("truncate text-xs text-muted", p.m.note ? "tabular-nums" : "measured")}>
+                      {p.second}
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
@@ -351,12 +357,12 @@ export function Spectrum({ data }: { data: SpectrumData }) {
           <>
             {chosen.map((m) => (
               <p key={m.id} className="text-ink-2">
-                <span className="mr-2 font-medium text-ink">
-                  {m.icon ? (
-                    <BlockIcon id={m.icon} className="mr-1.5 inline size-4 align-text-bottom text-muted" />
-                  ) : null}
+                <ItemHeader
+                  className="mr-2 inline-flex font-medium text-ink"
+                  icon={m.icon ? <BlockIcon id={m.icon} className="size-4 text-muted" /> : null}
+                >
                   {m.label}
-                </span>
+                </ItemHeader>
                 {show(m) ? <span className="measured mr-2">{show(m)}</span> : null}
                 {m.detail ? renderInline(m.detail) : null}
               </p>

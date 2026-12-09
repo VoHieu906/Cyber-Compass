@@ -9,6 +9,7 @@ import { wrapLabel } from "@/lib/graph/text";
 import { layoutVenn } from "@/lib/graph/venn";
 import { cn } from "@/lib/utils";
 import { refUrl } from "./cluster-refs";
+import { ItemHeader } from "./item-header";
 import type { Cluster as ClusterData } from "./schemas";
 import { TextVersion } from "./text-version";
 import { DEVICE_ICONS } from "./topology";
@@ -110,24 +111,30 @@ export function Cluster({ data }: { data: ClusterData }) {
           minHeight: chipHeight(item, small === true),
         }}
       >
-        {small ? null : item.icon ? (
-          <BlockIcon
-            id={item.icon}
-            fallback={<Icon aria-hidden className="size-4 shrink-0 text-muted" />}
-            className="size-4 text-muted"
-          />
-        ) : (
-          <Icon aria-hidden className="size-4 shrink-0 text-muted" />
-        )}
-        <span className="flex min-w-0 flex-col">
-          <span>{lines.join(" ")}</span>
-          {item.ref ? <span className="measured text-[11px] text-muted">{item.ref}</span> : null}
-          {context !== undefined && others.length ? (
-            <span className="text-[11px] text-muted">
-              {t("clusterAlsoIn", { groups: others.map((g) => groups.get(g)?.label ?? g).join(", ") })}
-            </span>
-          ) : null}
-        </span>
+        <ItemHeader
+          icon={
+            small ? null : item.icon ? (
+              <BlockIcon
+                id={item.icon}
+                fallback={<Icon aria-hidden className="size-4 shrink-0 text-muted" />}
+                className="size-4 text-muted"
+              />
+            ) : (
+              <Icon aria-hidden className="size-4 shrink-0 text-muted" />
+            )
+          }
+          className="w-full"
+        >
+          <span className="flex min-w-0 flex-col">
+            <span>{lines.join(" ")}</span>
+            {item.ref ? <span className="measured text-[11px] text-muted">{item.ref}</span> : null}
+            {context !== undefined && others.length ? (
+              <span className="text-[11px] text-muted">
+                {t("clusterAlsoIn", { groups: others.map((g) => groups.get(g)?.label ?? g).join(", ") })}
+              </span>
+            ) : null}
+          </span>
+        </ItemHeader>
       </button>
     );
   };

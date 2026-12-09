@@ -1,7 +1,7 @@
 "use client";
 
 import { BlockIcon } from "@/lib/icons/block-icon";
-import { ChevronRight, ZoomIn } from "lucide-react";
+import { ChevronDown, ChevronRight, ZoomIn } from "lucide-react";
 import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -9,6 +9,7 @@ import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import { renderInline } from "../components/prose";
 import type { Zoom as ZoomData } from "./schemas";
+import { ItemHeader } from "./item-header";
 import { toneClass } from "./simple-blocks";
 import { StepFrame } from "./stepper";
 import { TextVersion } from "./text-version";
@@ -55,34 +56,49 @@ function Shared({
   );
 }
 
-function ItemFace({ item, zoomable }: { item: Item; zoomable?: boolean }) {
+/** The marker at the item's corner says what a click does: `zoom` goes in a level, `detail` opens a line below (turned up while open). */
+function ItemFace({ item, marker, open }: { item: Item; marker?: "zoom" | "detail"; open?: boolean }) {
   return (
     <>
-      <span className="flex items-start justify-between gap-2">
-        <span className="font-medium">
-          {item.icon ? (
-            <BlockIcon id={item.icon} className="mr-1.5 inline size-4 align-text-bottom text-muted" />
-          ) : null}
-          {item.label}
-        </span>
-        {zoomable ? <ZoomIn aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" /> : null}
-      </span>
-      {item.note ? <span className="measured block text-sm text-muted">{item.note}</span> : null}
+      <ItemHeader
+        className="font-medium"
+        icon={item.icon ? <BlockIcon id={item.icon} className="size-4 text-muted" /> : null}
+        marker={
+          marker === "zoom" ? (
+            <ZoomIn aria-hidden className="size-4 text-accent" />
+          ) : marker === "detail" ? (
+            <ChevronDown
+              aria-hidden
+              data-testid="detail-marker"
+              className={cn("size-4 text-accent", open && "rotate-180")}
+            />
+          ) : null
+        }
+      >
+        {item.label}
+      </ItemHeader>
+      {item.note ? <span className="block text-sm text-muted tabular-nums">{item.note}</span> : null}
     </>
   );
 }
 
 function Grid({ children }: { children: ReactNode }) {
-  return <ul className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">{children}</ul>;
+  return <ul className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">{children}</ul>;
 }
 
 function SameAsAbove({ text }: { text: string }) {
   const t = useTranslations("learn.zoom");
   return (
-    <p className="flex flex-col gap-0.5 rounded-control border-l-4 border-accent bg-accent-soft px-3 py-2">
-      <span className="text-xs font-medium tracking-wide text-ink-2 uppercase">{t("sameAsAbove")}</span>
-      <span className="text-ink">{renderInline(text)}</span>
-    </p>
+    // No fill and no side bar, so it reads on every parent tone: a hairline, the label in ink-2, the sentence in ink.
+    <div data-testid="same-as-above" className="flex flex-col gap-0.5 border-t border-ink-2/30 pt-2">
+      <ItemHeader
+        className="text-sm font-medium text-ink-2"
+        icon={<BlockIcon id="repeat" className="size-3.5 text-accent" />}
+      >
+        {t("sameAsAbove")}
+      </ItemHeader>
+      <p className="text-ink">{renderInline(text)}</p>
+    </div>
   );
 }
 
@@ -114,6 +130,7 @@ export function Zoom({ data }: { data: ZoomData }) {
   }
 
   const detail = level.items.find((i) => i.id === selected && i.detail);
+  const hasDetail = level.items.some((i) => i.detail && i.id !== level.focus);
   const body = (
     <>
       <h3
@@ -139,16 +156,21 @@ export function Zoom({ data }: { data: ZoomData }) {
                     onClick={() => go(depth + 1, true)}
                     className={cn(box, FOCUS_RING, "ring-1 ring-accent hover:ring-2")}
                   >
-                    <ItemFace item={item} zoomable />
+                    <ItemFace item={item} marker="zoom" />
                   </button>
                 ) : item.detail ? (
                   <button
                     type="button"
                     aria-expanded={selected === item.id}
                     onClick={() => setSelected(selected === item.id ? null : item.id)}
-                    className={cn(box, FOCUS_RING, selected === item.id && "ring-2 ring-accent")}
+                    className={cn(
+                      box,
+                      FOCUS_RING,
+                      "hover:border-accent",
+                      selected === item.id && "border-accent bg-accent-soft",
+                    )}
                   >
-                    <ItemFace item={item} />
+                    <ItemFace item={item} marker="detail" open={selected === item.id} />
                   </button>
                 ) : (
                   <div className={box}>
@@ -160,6 +182,13 @@ export function Zoom({ data }: { data: ZoomData }) {
           );
         })}
       </Grid>
+      {hasDetail ? (
+        <p className="text-sm text-muted">
+          {t.rich("detailHint", {
+            icon: () => <ChevronDown aria-hidden className="inline size-4 align-text-bottom text-accent" />,
+          })}
+        </p>
+      ) : null}
       <div aria-live="polite" className={cn("text-sm text-ink-2", !detail && "sr-only")}>
         {detail?.detail ? (
           <p>
@@ -213,7 +242,7 @@ export function Zoom({ data }: { data: ZoomData }) {
                             aria-label={t("zoomOutTo", { label: i.label, title: parent.title })}
                             onClick={() => go(depth - 1, true)}
                             className={cn(
-                              "rounded-chip border px-2 py-1 text-sm",
+                              "rounded-chip border px-2 py-1 text-sm hover:border-accent",
                               toneClass[i.tone ?? "plain"],
                               FOCUS_RING,
                             )}
@@ -232,16 +261,13 @@ export function Zoom({ data }: { data: ZoomData }) {
                     <div className="flex flex-col gap-3">
                       <div className="flex flex-col gap-1">
                         <p className="flex flex-wrap items-baseline gap-x-2">
-                          <span className="font-medium text-ink">
-                            {zoomed.icon ? (
-                              <BlockIcon
-                                id={zoomed.icon}
-                                className="mr-1.5 inline size-4 align-text-bottom text-muted"
-                              />
-                            ) : null}
+                          <ItemHeader
+                            className="font-medium text-ink"
+                            icon={zoomed.icon ? <BlockIcon id={zoomed.icon} className="size-4 text-muted" /> : null}
+                          >
                             {zoomed.label}
-                          </span>
-                          {zoomed.note ? <span className="measured text-sm text-muted">{zoomed.note}</span> : null}
+                          </ItemHeader>
+                          {zoomed.note ? <span className="text-sm text-muted tabular-nums">{zoomed.note}</span> : null}
                         </p>
                         {zoomed.detail ? <p className="text-sm text-ink-2">{renderInline(zoomed.detail)}</p> : null}
                       </div>
@@ -307,7 +333,7 @@ export function Zoom({ data }: { data: ZoomData }) {
             <Grid>
               {l.items.map((item) => (
                 <li key={item.id} className={cn("rounded-control border p-3", toneClass[item.tone ?? "plain"])}>
-                  <ItemFace item={item} zoomable={item.id === l.focus} />
+                  <ItemFace item={item} marker={item.id === l.focus ? "zoom" : undefined} />
                   {item.detail ? <span className="mt-1 block text-sm">{renderInline(item.detail)}</span> : null}
                 </li>
               ))}
