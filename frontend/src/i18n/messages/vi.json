@@ -352,6 +352,21 @@
     "notFound": "Bài học không tồn tại hoặc chưa được xuất bản.",
     "copy": "Sao chép mã",
     "copied": "Đã sao chép",
+    "syntax": {
+      "legend": "Màu sắc",
+      "prompt": "dấu nhắc",
+      "command": "lệnh",
+      "subcommand": "lệnh con",
+      "option": "tùy chọn",
+      "argument": "đối số",
+      "path": "đường dẫn",
+      "string": "chuỗi",
+      "variable": "biến",
+      "operator": "toán tử",
+      "keyword": "từ khóa",
+      "comment": "chú thích",
+      "output": "kết quả"
+    },
     "callout": {
       "info": "Lưu ý",
       "tip": "Mẹo",

@@ -13,7 +13,7 @@ import { Diagram } from "../diagrams/registry";
 import type { CalloutTone, LessonSection, SectionSource } from "../types";
 import { LazyMount } from "./lazy-mount";
 import { Prose, renderInline } from "./prose";
-import { ShellCode } from "@/components/shared/shell-code";
+import { ShellCode, ShellFrame } from "@/components/shared/shell-code";
 
 const calloutStyle: Record<CalloutTone, { box: string; icon: typeof Info; iconClass: string }> = {
   info: { box: "border-rule bg-paper-3", icon: Info, iconClass: "text-muted" },
@@ -190,7 +190,7 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
   }
 
   return (
-    <div className="overflow-hidden rounded-control border border-rule bg-paper-3">
+    <ShellFrame code={code} language={language} className="overflow-hidden rounded-control border border-rule bg-paper-3">
       <div className="flex items-center justify-between gap-3 border-b border-rule px-3 py-1.5">
         <span className="measured text-xs text-muted">{language}</span>
         <button
@@ -206,7 +206,7 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
       <pre tabIndex={0} className="overflow-x-auto p-4 text-sm leading-relaxed">
         <ShellCode code={code} language={language} />
       </pre>
-    </div>
+    </ShellFrame>
   );
 }
 

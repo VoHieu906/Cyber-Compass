@@ -86,14 +86,14 @@ export function Terminal({
           <ol className="flex flex-col gap-1">
             {state.history.map((entry, i) => (
               <li key={i} className="flex flex-col">
-                <span className="break-all">
+                <span className="[overflow-wrap:anywhere]">
                   <span aria-hidden className="text-accent">
                     $&nbsp;
                   </span>
                   <ShellCode code={entry.command} language="bash" />
                 </span>
                 {(latest?.index === i ? latest.text : entry.output) ? (
-                  <pre className={cn("break-all whitespace-pre-wrap", entry.error && "text-bad")}>
+                  <pre className={cn("whitespace-pre-wrap [overflow-wrap:anywhere]", entry.error && "text-bad")}>
                     {latest?.index === i ? latest.text : entry.output}
                   </pre>
                 ) : null}

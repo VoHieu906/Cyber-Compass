@@ -173,16 +173,43 @@
   }
 
   /* Shell code (F15, D98): one role per span. Colour is never the only signal: the command and a
-   * keyword are semibold, a comment is italic. An argument stays plain ink. */
-  [data-tok="command"] { color: var(--syntax-command); font-weight: 600; }
+   * keyword are medium (500, a weight the page already loads), a comment is italic. An argument stays plain ink. */
+  [data-tok="command"] { color: var(--syntax-command); font-weight: 500; }
   [data-tok="subcommand"] { color: var(--syntax-subcommand); }
   [data-tok="option"] { color: var(--syntax-option); }
   [data-tok="string"], [data-tok="path"] { color: var(--syntax-string); }
   [data-tok="variable"] { color: var(--syntax-variable); }
   [data-tok="operator"], [data-tok="prompt"] { color: var(--syntax-quiet); }
-  [data-tok="keyword"] { color: var(--syntax-quiet); font-weight: 600; }
+  [data-tok="keyword"] { color: var(--syntax-quiet); font-weight: 500; }
   [data-tok="comment"] { color: var(--syntax-quiet); font-style: italic; }
   [data-tok="output"] { color: var(--color-ink-2); }
+
+  /* Pointing at a token highlights its role in the code and in the legend (ShellFrame). */
+  [data-active="prompt"] [data-tok="prompt"] { background: color-mix(in oklab, currentColor 16%, transparent); border-radius: 2px; }
+  [data-active="command"] [data-tok="command"] { background: color-mix(in oklab, currentColor 16%, transparent); border-radius: 2px; }
+  [data-active="subcommand"] [data-tok="subcommand"] { background: color-mix(in oklab, currentColor 16%, transparent); border-radius: 2px; }
+  [data-active="option"] [data-tok="option"] { background: color-mix(in oklab, currentColor 16%, transparent); border-radius: 2px; }
+  [data-active="argument"] [data-tok="argument"] { background: color-mix(in oklab, currentColor 16%, transparent); border-radius: 2px; }
+  [data-active="path"] [data-tok="path"] { background: color-mix(in oklab, currentColor 16%, transparent); border-radius: 2px; }
+  [data-active="string"] [data-tok="string"] { background: color-mix(in oklab, currentColor 16%, transparent); border-radius: 2px; }
+  [data-active="variable"] [data-tok="variable"] { background: color-mix(in oklab, currentColor 16%, transparent); border-radius: 2px; }
+  [data-active="operator"] [data-tok="operator"] { background: color-mix(in oklab, currentColor 16%, transparent); border-radius: 2px; }
+  [data-active="keyword"] [data-tok="keyword"] { background: color-mix(in oklab, currentColor 16%, transparent); border-radius: 2px; }
+  [data-active="comment"] [data-tok="comment"] { background: color-mix(in oklab, currentColor 16%, transparent); border-radius: 2px; }
+  [data-active="output"] [data-tok="output"] { background: color-mix(in oklab, currentColor 16%, transparent); border-radius: 2px; }
+  [data-active] [data-legend] { opacity: 0.55; }
+  [data-active="prompt"] [data-legend="prompt"] { opacity: 1; background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-rule-2); }
+  [data-active="command"] [data-legend="command"] { opacity: 1; background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-rule-2); }
+  [data-active="subcommand"] [data-legend="subcommand"] { opacity: 1; background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-rule-2); }
+  [data-active="option"] [data-legend="option"] { opacity: 1; background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-rule-2); }
+  [data-active="argument"] [data-legend="argument"] { opacity: 1; background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-rule-2); }
+  [data-active="path"] [data-legend="path"] { opacity: 1; background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-rule-2); }
+  [data-active="string"] [data-legend="string"] { opacity: 1; background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-rule-2); }
+  [data-active="variable"] [data-legend="variable"] { opacity: 1; background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-rule-2); }
+  [data-active="operator"] [data-legend="operator"] { opacity: 1; background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-rule-2); }
+  [data-active="keyword"] [data-legend="keyword"] { opacity: 1; background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-rule-2); }
+  [data-active="comment"] [data-legend="comment"] { opacity: 1; background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-rule-2); }
+  [data-active="output"] [data-legend="output"] { opacity: 1; background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-rule-2); }
 }
 
 /* Compass menu (D51, docs/DESIGN_SYSTEM.md Compass). The trigger sits in the right gutter of the
