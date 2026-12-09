@@ -655,6 +655,12 @@
             "nullable": true,
             "type": "string"
           },
+          "code_language": {
+            "description": "A shell language (bash, console, powershell) colours the code by role; anything else, or null, is plain text.",
+            "nullable": true,
+            "pattern": "^[a-z0-9+#-]{1,20}$",
+            "type": "string"
+          },
           "difficulty": {
             "enum": [
               1,
@@ -5971,6 +5977,12 @@
         "properties": {
           "code": {
             "nullable": true,
+            "type": "string"
+          },
+          "code_language": {
+            "description": "A shell language (bash, console, powershell) colours the code by role; anything else, or null, is plain text.",
+            "nullable": true,
+            "pattern": "^[a-z0-9+#-]{1,20}$",
             "type": "string"
           },
           "correct_option": {

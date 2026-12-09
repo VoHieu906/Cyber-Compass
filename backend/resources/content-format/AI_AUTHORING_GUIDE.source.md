@@ -259,6 +259,16 @@ Limits are enforced when you save; the editor shows them in each block's **Field
 - **Icons (F13, D96).** `callout`, `steps`, `comparison`, `tree`, `layer-stack`, `timeline`, `zoom`, `spectrum`, `cluster`, `flow` and `topology` take an optional `icon`: one id from the registry, written as text (`icon: lock`). In `steps` an item is a string or `{text, icon}`; in `comparison` a column is a string or `{label, icon}`. Pick icons in the editor (the Icons page lists them all, with search) or copy an id from the generated list in `content-format/AI_AUTHORING_GUIDE.md`. Use an icon where it names a recognisable concept and the same id for the same concept everywhere; the text beside it must say the same thing. An unknown id is refused with the closest ids. Two icons are accepted but not drawn, and an import warns (`icon_not_drawn`): a `flow` decision node, and a `cluster` item drawn as three circles.
 - Headings become the lesson's "On this page" list, so make them short and specific ("TCP and UDP", not "More details").
 
+#### Code and commands (F15, D98)
+
+A `code` block's `language` decides how it is shown. Label shell code with one of three languages and the platform colours each word by its role (command, subcommand, option, argument, path, string, variable, operator, comment). Colour is never the only signal: the command is medium weight and a comment is italic. Any other language (`python`, `json`, `c`, `sql`, …) is shown as plain text, exactly as before. The text you write is never changed, and the copy button copies it exactly.
+
+- **`bash`** for a script or one or more commands with no prompt and no output: `{"language": "bash", "code": "sudo iptables -A INPUT -p tcp --dport 22 -j ACCEPT"}`. Use a trailing `\` to continue a command on the next line.
+- **`console`** for a terminal session: every command starts with `$ ` (or `# ` for root), and every line without a prompt is program output, shown as output and not as a command. Example code: `"$ ls -la /var/log\ntotal 8\ndrwxr-xr-x 2 root root 4096 Dec 9 nginx\n$ sudo systemctl restart nginx"`. Never leave out the prompt on a command inside a `console` block, or it is read as output.
+- **`powershell`** for PowerShell commands and sessions (`PS C:\> ` prompts): `{"language": "powershell", "code": "Get-Process | Where-Object { $_.CPU -gt 100 } | Select-Object -First 5"}`.
+
+A `bash` block whose first line starts with `$ ` is read as a session, like `console`. Do not put a command and its output in a `bash` block without prompts: the output would be coloured as commands. Write one command per line, keep lines short enough to read, and quote values the way a real shell would. Assessment questions take the same languages in an optional `code_language` next to `code`.
+
 #### Layer stack
 
 Layers top to bottom in display order (OSI: 7 first). Give each a `tag` (the number), a `name`, an optional `meta` shown on its tab (the data unit), a one or two sentence `description`, optional `tags` (examples, labelled by `tags_label`), optional `facts`, and an optional `note` (warning tone works well for "attack at this layer").

@@ -69,6 +69,14 @@
   --color-bad-soft: oklch(95.5% 0.03 25);
   --color-focus: var(--color-accent);
   --shadow-overlay: 0 12px 32px oklch(20% 0.02 258 / 0.12);
+
+  /* Shell syntax (F15, D98). Each passes 4.5:1 on --color-paper-3, the code background. */
+  --syntax-command: oklch(38% 0.14 258);
+  --syntax-subcommand: oklch(50% 0.105 235);
+  --syntax-option: oklch(52% 0.11 62);
+  --syntax-string: oklch(40% 0.10 150);
+  --syntax-variable: oklch(53% 0.16 10);
+  --syntax-quiet: oklch(52% 0.014 255);
 }
 
 /* Colour: dark (navy graphite). next-themes sets .dark on <html>, including for "system". */
@@ -93,6 +101,13 @@
   --color-bad: oklch(70% 0.17 25);
   --color-bad-soft: oklch(24.5% 0.035 25);
   --shadow-overlay: 0 12px 32px oklch(0% 0 0 / 0.35);
+
+  --syntax-command: oklch(70% 0.13 255);
+  --syntax-subcommand: oklch(80% 0.12 230);
+  --syntax-option: oklch(84% 0.11 72);
+  --syntax-string: oklch(69% 0.12 150);
+  --syntax-variable: oklch(80% 0.11 12);
+  --syntax-quiet: oklch(65% 0.014 250);
 }
 
 @media (max-width: 767px) {

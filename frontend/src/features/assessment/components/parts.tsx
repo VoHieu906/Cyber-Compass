@@ -9,6 +9,7 @@ import { useErrorMessage } from "@/features/auth/use-error-message";
 import { cn } from "@/lib/utils";
 import { useStartAttempt } from "../hooks";
 import type { Band, Formula } from "../types";
+import { ShellCode } from "@/components/shared/shell-code";
 
 /**
  * Bands keep the design system's two meanings apart: a gap is attention (amber), a strength is
@@ -105,12 +106,14 @@ export function ProgressTrack({ value, className }: { value: number; className?:
 }
 
 /** A code snippet under a question prompt. */
-export function QuestionCode({ code }: { code: string }) {
+export function QuestionCode({ code, language }: { code: string; language?: string }) {
   return (
-    // Focusable so a keyboard can scroll a long line sideways (WCAG 2.1.1).
-    <pre tabIndex={0} className="overflow-x-auto rounded-control border border-rule bg-paper-3 p-3 text-sm leading-relaxed">
-      <code className="measured text-ink">{code}</code>
-    </pre>
+    <div className="overflow-hidden rounded-control border border-rule bg-paper-3">
+      {/* Focusable so a keyboard can scroll a long line sideways (WCAG 2.1.1). */}
+      <pre tabIndex={0} className="overflow-x-auto p-3 text-sm leading-relaxed">
+        <ShellCode code={code} language={language} />
+      </pre>
+    </div>
   );
 }
 

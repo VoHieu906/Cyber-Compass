@@ -403,3 +403,32 @@ func TestAnAttemptWithoutASnapshotGetsOneOnFirstRead(t *testing.T) {
 		t.Fatal("the result changed")
 	}
 }
+
+func TestACodeLanguageReachesTheQuestionAndTheResult(t *testing.T) {
+	w := curriculumWorld(t)
+	c, _ := signedIn(t, w)
+	id, first, _ := startAttempt(t, c)
+	byCode := func(items []any) map[string]any {
+		out := map[string]any{}
+		for _, it := range items {
+			if q := it.(obj); q["code"] != nil {
+				out[q["code"].(string)] = q["code_language"]
+			}
+		}
+		return out
+	}
+	check := func(where string, got map[string]any) {
+		t.Helper()
+		if got["find / -perm -4000 -type f 2>/dev/null"] != "bash" {
+			t.Errorf("%s: the shell command has no language: %v", where, got)
+		}
+		if got["items = [\"a\", \"b\", \"c\"]\nprint(items[3])"] != nil || got["-rw-r----- 1 alice staff 4096 report.txt"] != nil {
+			t.Errorf("%s: a question without a language got one: %v", where, got)
+		}
+	}
+	check("attempt", byCode(list(first["questions"])))
+
+	c.do("POST", fmt.Sprintf("/api/v1/assessment-attempts/%d/submit", id), nil)
+	result := decode[obj](t, c.do("GET", fmt.Sprintf("/api/v1/assessment-attempts/%d/result", id), nil))["data"].(obj)
+	check("result", byCode(list(result["review"])))
+}

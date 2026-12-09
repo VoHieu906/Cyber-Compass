@@ -33,7 +33,7 @@ FROM assessment_attempts a JOIN assessments s ON s.id = a.assessment_id WHERE a.
 SELECT id, submitted_at FROM assessment_attempts WHERE id = ? FOR UPDATE;
 
 -- name: AttemptQuestions :many
-SELECT q.id, aa.position, d.slug AS domain_slug, d.name AS domain_name, q.difficulty, q.prompt, q.code, aa.assessment_option_id
+SELECT q.id, aa.position, d.slug AS domain_slug, d.name AS domain_name, q.difficulty, q.prompt, q.code, q.code_language, aa.assessment_option_id
 FROM assessment_answers aa
 JOIN assessment_questions q ON q.id = aa.assessment_question_id
 JOIN domains d ON d.id = q.domain_id
@@ -84,7 +84,7 @@ GROUP BY aa.assessment_attempt_id, d.id, d.slug, d.name, d.position
 ORDER BY aa.assessment_attempt_id, d.position, d.id;
 
 -- name: ReviewRows :many
-SELECT aa.position, q.id AS question_id, d.slug AS domain_slug, q.difficulty, q.prompt, q.code, q.explanation,
+SELECT aa.position, q.id AS question_id, d.slug AS domain_slug, q.difficulty, q.prompt, q.code, q.code_language, q.explanation,
   COALESCE(aa.is_correct, 0) AS is_correct, aa.assessment_option_id, o.label AS chosen_label
 FROM assessment_answers aa
 JOIN assessment_questions q ON q.id = aa.assessment_question_id

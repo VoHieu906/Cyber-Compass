@@ -13,6 +13,7 @@ import { Diagram } from "../diagrams/registry";
 import type { CalloutTone, LessonSection, SectionSource } from "../types";
 import { LazyMount } from "./lazy-mount";
 import { Prose, renderInline } from "./prose";
+import { ShellCode } from "@/components/shared/shell-code";
 
 const calloutStyle: Record<CalloutTone, { box: string; icon: typeof Info; iconClass: string }> = {
   info: { box: "border-rule bg-paper-3", icon: Info, iconClass: "text-muted" },
@@ -203,7 +204,7 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
       </div>
       {/* Focusable so a keyboard can scroll a long line sideways (WCAG 2.1.1). */}
       <pre tabIndex={0} className="overflow-x-auto p-4 text-sm leading-relaxed">
-        <code className="measured text-ink">{code}</code>
+        <ShellCode code={code} language={language} />
       </pre>
     </div>
   );

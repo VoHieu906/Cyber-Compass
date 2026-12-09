@@ -204,7 +204,7 @@ function MissedQuestion({ item, domain }: { item: ReviewItem; domain: string }) 
         </span>
       </div>
       <p className="font-medium text-ink">{renderInline(item.prompt)}</p>
-      {item.code ? <QuestionCode code={item.code} /> : null}
+      {item.code ? <QuestionCode code={item.code} language={item.code_language ?? undefined} /> : null}
       <dl className="flex flex-col gap-2 text-sm">
         {item.your_option ? (
           <div className="rounded-control border border-[color-mix(in_oklab,var(--color-bad)_45%,var(--color-rule))] bg-bad-soft px-3 py-2">

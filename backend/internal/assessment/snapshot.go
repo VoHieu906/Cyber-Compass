@@ -34,16 +34,17 @@ type optionSnap struct {
 }
 
 type reviewSnap struct {
-	QuestionID  uint64      `json:"question_id"`
-	Position    int         `json:"position"`
-	Domain      string      `json:"domain"`
-	Difficulty  int         `json:"difficulty"`
-	Prompt      string      `json:"prompt"`
-	Code        *string     `json:"code"`
-	IsCorrect   bool        `json:"is_correct"`
-	Your        *optionSnap `json:"your_option"`
-	Correct     *optionSnap `json:"correct_option"` // only for wrong or unanswered questions (D26)
-	Explanation *string     `json:"explanation"`    // likewise
+	QuestionID   uint64      `json:"question_id"`
+	Position     int         `json:"position"`
+	Domain       string      `json:"domain"`
+	Difficulty   int         `json:"difficulty"`
+	Prompt       string      `json:"prompt"`
+	Code         *string     `json:"code"`
+	CodeLanguage *string     `json:"code_language,omitempty"` // absent in snapshots made before F15
+	IsCorrect    bool        `json:"is_correct"`
+	Your         *optionSnap `json:"your_option"`
+	Correct      *optionSnap `json:"correct_option"` // only for wrong or unanswered questions (D26)
+	Explanation  *string     `json:"explanation"`    // likewise
 }
 
 // build reads the attempt's questions as they are now and returns what to keep. Only Submit calls
@@ -76,6 +77,9 @@ func build(ctx context.Context, q *store.Queries, id uint64) ([]domainSnap, []re
 		item := reviewSnap{QuestionID: r.QuestionID, Position: int(r.Position), Domain: r.DomainSlug, Difficulty: int(r.Difficulty), Prompt: r.Prompt, IsCorrect: r.IsCorrect}
 		if r.Code.Valid {
 			item.Code = &r.Code.String
+		}
+		if r.CodeLanguage.Valid {
+			item.CodeLanguage = &r.CodeLanguage.String
 		}
 		if r.AssessmentOptionID.Valid {
 			item.Your = &optionSnap{ID: uint64(r.AssessmentOptionID.Int64), Label: r.ChosenLabel.String} //nolint:gosec // an auto-increment id

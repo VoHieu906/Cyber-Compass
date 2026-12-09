@@ -231,7 +231,7 @@ function QuestionView({
       <h1 id={headingId} ref={headingRef} tabIndex={-1} className="text-[length:var(--text-xl)] leading-snug text-ink outline-none">
         {renderInline(question.prompt)}
       </h1>
-      {question.code ? <QuestionCode code={question.code} /> : null}
+      {question.code ? <QuestionCode code={question.code} language={question.code_language ?? undefined} /> : null}
       <fieldset aria-labelledby={headingId} className="flex flex-col gap-2">
         {question.options.map((o) => {
           const on = selected === o.id;
