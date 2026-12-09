@@ -2,9 +2,14 @@ import { o, tool } from "../types";
 
 // https://manpages.debian.org/bookworm/apt/apt.8.en.html (apt 2.6.1, read 2026-12-09)
 // apt(8) gives no option descriptions, only the names in SYNOPSIS and one sentence naming
-// --installed, --upgradeable and --all-versions of `list`, so those are NOT listed (nothing to copy).
+// --installed, --upgradeable and --all-versions of `list`: they are listed under `sub.list` with that sentence.
+// apt also accepts the spelling --upgradable (our content uses it; apt's history has "Accept --upgradeable as
+// synonym for --upgradable" and older apt(8) pages list --upgradable), so both are names of one entry.
 // The options of the same names are described in apt-get(8), which this file draws from (`also`).
 // apt-get(8) writes "--yes" and friends; `--assume-yes` and `--yes` are both on its page.
+const LIST =
+  "It supports glob(7) patterns for matching package names as well as options to list installed (--installed), upgradeable (--upgradeable) or all available (--all-versions) versions.";
+
 export default tool(
   "man apt",
   "https://manpages.debian.org/bookworm/apt/apt.8.en.html",
@@ -39,5 +44,10 @@ export default tool(
     o("--print-uris", "Instead of fetching the files to install their URIs are printed."),
     o("--purge", "Use purge instead of remove for anything that would be removed."),
   ],
-  { also: ["https://manpages.debian.org/bookworm/apt/apt-get.8.en.html"] },
+  {
+    also: ["https://manpages.debian.org/bookworm/apt/apt-get.8.en.html"],
+    sub: {
+      list: [o("--installed", LIST), o("--upgradeable --upgradable", LIST), o("--all-versions", LIST)],
+    },
+  },
 );
