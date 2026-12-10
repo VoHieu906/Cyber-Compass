@@ -108,7 +108,7 @@ test.describe("step arrows stay put", () => {
   let slug = "";
 
   test.beforeAll(async ({ browser }) => {
-    slug = `e2e-arrows-${Date.now().toString(36)}`;
+    slug = `e2e-arrows-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     const admin = await browser.newPage();
     await signIn(admin, account("zoomAdmin"));
     const section = (type: string, heading: string, payload: unknown) => ({ type, heading, payload, sources }) as never;
@@ -135,7 +135,22 @@ test.describe("step arrows stay put", () => {
 
   /** Puts the block's top 140 px below the top of the window, under the (hidden) sticky header's reach. */
   async function place(block: Locator) {
-    await block.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 140));
+    // A scroll made while the page is still growing (fonts, images, hydration) is clamped or moved by
+    // anchoring, so the first recorded scroll would not be the one the later steps are compared with.
+    // Place again until the scroll position is the same on three frames in a row (a block near the end
+    // of the page cannot reach 140 px from the top, and that clamp is fine as long as it is stable).
+    const reads: number[] = [];
+    await expect
+      .poll(
+        async () => {
+          await block.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 140));
+          await block.page().evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => done())));
+          reads.push(await block.page().evaluate(() => window.scrollY));
+          return reads.length >= 3 && reads.slice(-3).every((y) => y === reads[reads.length - 1]);
+        },
+        { timeout: 15_000 },
+      )
+      .toBe(true);
   }
 
   /** Records both arrows now and checks each later call against the first. */
