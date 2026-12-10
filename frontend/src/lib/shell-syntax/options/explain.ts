@@ -48,6 +48,11 @@ export function subsIn(tokens: readonly Token[]): Record<string, string[]> {
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v]]));
 }
 
+/** A record lookup that ignores inherited names: a subcommand called `constructor` is not `Object`'s. */
+function ownKey<T>(rec: Readonly<Record<string, T>> | undefined, key: string): T | undefined {
+  return rec && Object.hasOwn(rec, key) ? rec[key] : undefined;
+}
+
 function find(opts: readonly Opt[] | undefined, name: string): Opt | undefined {
   return opts?.find((x) => x.names.includes(name));
 }
@@ -74,7 +79,7 @@ export function explainOptions(
     if (!dict) return undefined;
     const words = sub.split(" ");
     for (let k = words.length; k > 0; k--) {
-      const hit = find(dict.sub?.[words.slice(0, k).join(" ")], n);
+      const hit = find(ownKey(dict.sub, words.slice(0, k).join(" ")), n);
       if (hit) return hit;
     }
     return find(dict.options, n);
@@ -82,7 +87,7 @@ export function explainOptions(
   const push = (index: number, word: string, parts: ExplainedPart[], value?: string) => {
     const words = sub.split(" ");
     const own = sub
-      ? words.map((_, k) => dict!.subUrl?.[words.slice(0, words.length - k).join(" ")]).find(Boolean)
+      ? words.map((_, k) => ownKey(dict!.subUrl, words.slice(0, words.length - k).join(" "))).find(Boolean)
       : undefined;
     out.push({
       index,
@@ -169,6 +174,10 @@ export function explainOptions(
     }
     firstArg = false;
 
+    if (w === "--") {
+      ended = true; // end of options: what follows is arguments, even when it starts with a dash
+      return;
+    }
     if (w.startsWith("--")) {
       const eq = w.indexOf("=");
       const key = eq < 0 ? w : w.slice(0, eq);
@@ -178,6 +187,7 @@ export function explainOptions(
       return;
     }
     if (!w.startsWith("-") || w === "-") return;
+    if (/^-\d+$/.test(w) && !optsFor(w) && !optsFor("-" + w[1])) return; // `head -5`, `git log -2`: a count, not a letter
 
     const whole = optsFor(w);
     if (whole && (w.length > 2 || dict.style === "words")) {

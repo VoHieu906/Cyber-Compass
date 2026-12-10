@@ -69,3 +69,18 @@ describe("split dictionaries", () => {
   it("podman run explains its options", async () =>
     expect((await run("podman run -d -p 80:80 nginx"))[0][0]).toBe("-d"));
 });
+
+describe("review findings", () => {
+  it("a subcommand named like an Object member is not a dictionary key", async () => {
+    for (const w of ["constructor", "__proto__", "toString", "hasOwnProperty"])
+      await expect(run(`git ${w} -x y`)).resolves.toBeDefined();
+  });
+  it("-- ends the options", async () => expect(await run("grep -- -r file")).toEqual([]));
+  it("a count like head -5 is not an unknown option", async () => expect(await run("head -5 f")).toEqual([]));
+  it("a short flag that has only a long optional value does not swallow the cluster", async () => {
+    expect((await run("strace -yf ls"))[0][1]).toEqual(["-y", "-f"]);
+    expect((await run("sudo -Eu root id"))[0][1]).toEqual(["-E", "-u"]);
+  });
+  it("the long form is still explained with its attached value", async () =>
+    expect((await run("strace --decode-fds=all ls"))[0][1]).toEqual(["--decode-fds"]));
+});

@@ -7,8 +7,9 @@ export default tool("man sudo", "https://manpages.debian.org/bookworm/sudo/sudo.
   o("-B --bell", "Ring the bell as part of the password prompt when a terminal is present."),
   o("-b --background", "Run the given command in the background."),
   o("-D --chdir", "Run the command in the specified directory instead of the current working directory.", "value"),
+  o("-E", "Indicates to the security policy that the user wishes to preserve their existing environment variables."),
   o(
-    "-E --preserve-env",
+    "--preserve-env",
     "Indicates to the security policy that the user wishes to preserve their existing environment variables.",
     "optional",
   ),

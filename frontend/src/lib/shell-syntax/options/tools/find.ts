@@ -16,7 +16,11 @@ export default tool(
       "File is of the given type: a letter such as f for a regular file or d for a directory.",
       "value paraphrased",
     ),
-    o("-perm", "File's permission bits are exactly mode (octal or symbolic).", "value"),
+    o(
+      "-perm",
+      "File's permission bits are exactly mode (octal or symbolic); with a leading - (-perm -mode) all of the bits in mode must be set, with a leading / (-perm /mode) any of them.",
+      "value paraphrased",
+    ),
     o("-mmin", "File's data was last modified less than, more than or exactly n minutes ago.", "value"),
     o("-mtime", "File's data was last modified less than, more than or exactly n*24 hours ago.", "value"),
     o("-size", "File uses less than, more than or exactly n units of space, rounding up.", "value"),

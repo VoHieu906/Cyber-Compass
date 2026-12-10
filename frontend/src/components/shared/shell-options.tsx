@@ -67,6 +67,8 @@ function Explainer({ code, language, children }: { code: string; language: strin
   const started = useRef(false);
   const wrap = useRef<HTMLDivElement>(null);
   const pop = useRef<HTMLDivElement>(null);
+  const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(closing.current), []);
 
   /** Loads the dictionaries of this block's tools, once, the first time someone points at or opens the block. */
   const ensure = useCallback(() => {
@@ -131,10 +133,17 @@ function Explainer({ code, language, children }: { code: string; language: strin
       onPointerEnter={(e) => e.pointerType !== "touch" && ensure()}
       onPointerOver={(e) => {
         if (e.pointerType === "touch") return;
+        clearTimeout(closing.current);
         if (inPopover(e)) return;
-        setActive(optionAt(e));
+        const at = optionAt(e);
+        // Leaving an option for the gap before its popover must not close it: wait a moment.
+        if (at === null) closing.current = setTimeout(() => setActive(null), 250);
+        else setActive(at);
       }}
-      onPointerLeave={(e) => e.pointerType !== "touch" && setActive(null)}
+      onPointerLeave={(e) => {
+        clearTimeout(closing.current);
+        if (e.pointerType !== "touch") setActive(null);
+      }}
       onPointerUp={(e) => {
         if (e.pointerType !== "touch" || inPopover(e)) return;
         ensure();
