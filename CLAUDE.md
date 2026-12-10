@@ -10,7 +10,7 @@ Read these in order at the start of every session:
 2. [docs/HANDOFF.md](docs/HANDOFF.md): current state and the conventions the next phase depends on
 3. [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md)
 4. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), especially the decision table (§9)
-5. The docs relevant to the current phase (schema, API, design system, phase design docs such as [docs/PHASE_3_5_CONTENT_AND_ADMIN.md](docs/PHASE_3_5_CONTENT_AND_ADMIN.md))
+5. The docs relevant to the current phase (schema, API, design system, sandbox, security and performance notes)
 6. `docs/private/MASTER_PROMPT.md`: the original brief, kept local only and git-ignored. **If it is missing, say so and ask the user for it. Never guess its contents.**
 
 ## 2. Precedence
@@ -143,4 +143,4 @@ When the owner explicitly approves the final result of a feature branch (e.g. "a
 
 ## 7. History
 
-The backend was written in PHP (Laravel) before the F8 rewrite to Go; the PHP code is kept only at the git tag `php-final`. The short story is in [docs/HISTORY.md](docs/HISTORY.md). Nothing in the current code or docs depends on it.
+The backend was written in PHP (Laravel) before the F8 rewrite to Go; the PHP code is kept only at the git tag `php-final`. Nothing in the current code or docs depends on it.

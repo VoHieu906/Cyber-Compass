@@ -51,6 +51,21 @@ Phase 7 review of every phase, not only recent work: the API (Part B) and the we
 | Learners never see drafts or archived lessons (reader, roadmap, search, recommendations) | Pass | `LessonVisibilityTest`, `SearchTest`, `RemindersAndRecommendationsTest` |
 | API documentation is closed outside local development | Pass | `PreflightCommandTest`: "keeps the API documentation closed in production" |
 
+### Admin threat notes (from the Phase 3.5 design)
+
+| Threat | Control |
+|---|---|
+| A learner reaches admin endpoints | `adminSession` on every admin route plus a policy per action; tests for guest 401, learner 403 and admin 200 on every group |
+| An admin locks everyone out | No self-demotion or self-suspension; the last active admin is protected; `cybercompass:make-admin` for recovery |
+| Privilege escalation through mass assignment | `role` is not writable through a general update; role changes go through one action only |
+| A suspended user keeps a session | Sessions are revoked (`RevokeSessions`) and the session check rejects suspended users on every request |
+| XSS through authored content | Prose renders as React text plus https-only links; no HTML; media is raster only, re-encoded |
+| Lost edits | `lock_version` conflicts (409); revisions; an unsaved-changes guard |
+| Repudiation | Append-only audit log of every mutating admin action, with no secrets in `changes` |
+| Brute force or scraping of admin APIs | A dedicated rate limiter (`admin`) |
+
+Optional later hardening (documented, not built): an ALB rule or AWS WAF IP allow-list on `/api/v1/admin/*`.
+
 ### Answer keys and scoring (Phases 4 and 5)
 
 | Check | Result | Evidence |

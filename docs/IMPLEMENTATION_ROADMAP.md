@@ -1,6 +1,6 @@
 # Implementation Roadmap
 
-The initial build (v1) is Phases 1 to 7. Work after v1 is the Feature track: each feature has a stable id `F<n>`. Everything below is delivered; the detailed reports of each phase are in the git history (a short history note is in [HISTORY.md](HISTORY.md)). Deploying to AWS is not roadmap work: the owner runs it on their own schedule with [DEPLOYMENT_AWS.md](DEPLOYMENT_AWS.md) and `infrastructure/aws/` (D54).
+The initial build (v1) is Phases 1 to 7. Work after v1 is the Feature track: each feature has a stable id `F<n>`. Everything below is delivered; the detailed reports of each phase are in the git history. Deploying to AWS is not roadmap work: the owner runs it on their own schedule with [DEPLOYMENT_AWS.md](DEPLOYMENT_AWS.md) and `infrastructure/aws/` (D54).
 
 ## The gate
 

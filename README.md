@@ -36,7 +36,7 @@ _Screenshots are added as features ship._
 
 ## Technology
 
-> **The backend is Go.** One binary, `cybercompass`; the history is in [docs/HISTORY.md](docs/HISTORY.md).
+> **The backend is Go.** One binary, `cybercompass`; the PHP version is kept only at the git tag `php-final`.
 
 | Layer | Stack |
 |---|---|
@@ -140,9 +140,18 @@ docker compose -f docker-compose.prod.yml exec api cybercompass migrate
 # app http://localhost:3100, API http://localhost:8100, mail http://localhost:8125
 ```
 
+## Principles
+
+1. **Honest personalization.** The roadmap comes from a rule-based engine using assessment scores and career requirements. The product does not call this AI; the rules are in [ARCHITECTURE.md](docs/ARCHITECTURE.md) §6.
+2. **Content is data.** Roadmaps, lessons, exercises and labs live in the database, loaded from YAML in `backend/content/`. UI components never hardcode them.
+3. **One contract.** The frontend talks to the backend only through the versioned REST API (`/api/v1`) described in [API_SPECIFICATION.md](docs/API_SPECIFICATION.md).
+4. **Safe labs.** Labs are deterministic simulations run on the server (D28): each action goes to a Go engine working on the attempt's stored state in memory, and the browser only draws. No process, file or network is touched.
+5. **Designed, not generated.** The UI follows [DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md).
+
+Out of scope: real sandboxed VMs or containers for labs (the architecture leaves room for them), payments, social features, and LLM-generated content or recommendations.
+
 ## Documentation
 
-- [Project overview](docs/PROJECT_OVERVIEW.md)
 - [Architecture and key decisions](docs/ARCHITECTURE.md)
 - [Database schema (ERD)](docs/DATABASE_SCHEMA.md)
 - [API specification](docs/API_SPECIFICATION.md). The generated OpenAPI is at `/docs/api` when running locally.

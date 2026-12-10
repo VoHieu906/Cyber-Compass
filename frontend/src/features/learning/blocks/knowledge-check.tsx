@@ -12,7 +12,7 @@ type Question = KnowledgeCheckData["questions"][number];
 
 /**
  * Practice questions. Ungraded and local: answers are never sent or stored, and the lesson's
- * progress does not depend on them (PHASE_3_5 A4).
+ * progress does not depend on them (ARCHITECTURE §6.4).
  */
 export function KnowledgeCheck({ data }: { data: KnowledgeCheckData }) {
   const t = useTranslations("learn.blocks");
