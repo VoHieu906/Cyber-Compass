@@ -60,7 +60,7 @@ Everything unfinished, undecided, flaky or known to be missing. Delete an item w
 | Topic | Doc |
 |---|---|
 | Session rules, precedence, what is already delivered | [CLAUDE.md](../CLAUDE.md) |
-| Architecture and every decision (D1 to D99), business rules | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Architecture, business rules, the decision index (D1 to D99) | [ARCHITECTURE.md](ARCHITECTURE.md); moved decisions: [ARCHITECTURE_APPENDIX.md](ARCHITECTURE_APPENDIX.md) |
 | API contract | [API_SPECIFICATION.md](API_SPECIFICATION.md) |
 | Schema | [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) |
 | Sandboxed 3D: threat model and limits | [SANDBOXED_3D.md](SANDBOXED_3D.md) |
