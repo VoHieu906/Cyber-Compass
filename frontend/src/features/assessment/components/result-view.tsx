@@ -52,25 +52,40 @@ function Result({ result }: { result: AttemptResult }) {
   const format = useFormatter();
   const selfLevel = useCurrentUser().data?.learning_goal?.self_level ?? null;
   const names = new Map(result.domains.map((d) => [d.domain.slug, d.domain.name]));
-  const listOf = (slugs: string[]) => (slugs.length ? slugs.map((s) => names.get(s) ?? s).join(", ") : t("result.none"));
+  const listOf = (slugs: string[]) =>
+    slugs.length ? slugs.map((s) => names.get(s) ?? s).join(", ") : t("result.none");
   const missed = result.review.filter((r) => !r.is_correct);
 
   return (
     <div className="container-page flex flex-col gap-12 py-[var(--space-xl)]">
       <header className="flex flex-col gap-5">
-        <Breadcrumb label={tc("breadcrumb")} items={[{ href: "/assessment", label: t("title") }, { label: t("result.title") }]} />
+        <Breadcrumb
+          label={tc("breadcrumb")}
+          items={[{ href: "/assessment", label: t("title") }, { label: t("result.title") }]}
+        />
         <h1 className="text-[length:var(--text-display-s)]">{t("result.title")}</h1>
-        <p className="text-sm">{t("result.submitted", { date: format.dateTime(new Date(result.submitted_at), { dateStyle: "long", timeStyle: "short" }) })}</p>
+        <p className="text-sm">
+          {t("result.submitted", {
+            date: format.dateTime(new Date(result.submitted_at), { dateStyle: "long", timeStyle: "short" }),
+          })}
+        </p>
       </header>
 
-      <section aria-label={t("result.overall")} className="grid gap-px overflow-hidden rounded-card border border-rule bg-rule md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+      <section
+        aria-label={t("result.overall")}
+        className="grid gap-px overflow-hidden rounded-card border border-rule bg-rule md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]"
+      >
         <div className="flex flex-col gap-3 bg-paper-2 p-6">
           <p className="text-sm text-ink">{t("result.overall")}</p>
           <p className="measured text-[length:var(--text-display-s)] leading-none text-ink">{result.overall.score}%</p>
           <BandChip band={result.overall.band} className="self-start" />
           <div className="flex flex-col gap-0.5 text-sm">
-            <span className="measured">{t("result.points", { earned: result.overall.earned, possible: result.overall.possible })}</span>
-            <span className="measured">{t("result.answered", { answered: result.overall.answered, total: result.overall.total })}</span>
+            <span className="measured">
+              {t("result.points", { earned: result.overall.earned, possible: result.overall.possible })}
+            </span>
+            <span className="measured">
+              {t("result.answered", { answered: result.overall.answered, total: result.overall.total })}
+            </span>
           </div>
           {selfLevel ? <p className="text-sm">{t("result.selfRating", { level: tl(selfLevel) })}</p> : null}
         </div>
@@ -138,10 +153,19 @@ function Result({ result }: { result: AttemptResult }) {
             {result.next_steps.length ? (
               <ol className="flex flex-col border-t border-rule">
                 {result.next_steps.map((step) => (
-                  <li key={step.domain.slug} className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-rule py-4">
+                  <li
+                    key={step.domain.slug}
+                    className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-rule py-4"
+                  >
                     <span className="flex items-start gap-2.5 text-ink">
-                      <CircleAlert aria-hidden className={cn("mt-0.5 size-4 shrink-0", step.reason === "gap" ? "text-attn" : "text-muted")} />
-                      {t(step.reason === "gap" ? "result.nextGap" : "result.nextDeveloping", { domain: step.domain.name, score: step.score })}
+                      <CircleAlert
+                        aria-hidden
+                        className={cn("mt-0.5 size-4 shrink-0", step.reason === "gap" ? "text-attn" : "text-muted")}
+                      />
+                      {t(step.reason === "gap" ? "result.nextGap" : "result.nextDeveloping", {
+                        domain: step.domain.name,
+                        score: step.score,
+                      })}
                     </span>
                     <Link
                       href={`/courses/${step.course.slug}`}
@@ -199,12 +223,16 @@ function MissedQuestion({ item, domain }: { item: ReviewItem; domain: string }) 
         <span className="measured text-ink">{t("question", { position: item.position })}</span>
         <span>{domain}</span>
         <span className="inline-flex items-center gap-1.5 text-ink">
-          {unanswered ? <CircleMinus aria-hidden className="size-4 text-muted" /> : <CircleX aria-hidden className="size-4 text-bad" />}
+          {unanswered ? (
+            <CircleMinus aria-hidden className="size-4 text-muted" />
+          ) : (
+            <CircleX aria-hidden className="size-4 text-bad" />
+          )}
           {unanswered ? t("unanswered") : t("incorrect")}
         </span>
       </div>
       <p className="font-medium text-ink">{renderInline(item.prompt)}</p>
-      {item.code ? <QuestionCode code={item.code} language={item.code_language ?? undefined} /> : null}
+      {item.code ? <QuestionCode code={item.code} language={item.code_language ?? undefined} explain /> : null}
       <dl className="flex flex-col gap-2 text-sm">
         {item.your_option ? (
           <div className="rounded-control border border-[color-mix(in_oklab,var(--color-bad)_45%,var(--color-rule))] bg-bad-soft px-3 py-2">

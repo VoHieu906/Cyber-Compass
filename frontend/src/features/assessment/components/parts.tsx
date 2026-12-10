@@ -118,17 +118,33 @@ export function ProgressTrack({ value, className }: { value: number; className?:
   );
 }
 
-/** A code snippet under a question prompt. */
-export function QuestionCode({ code, language }: { code: string; language?: string }) {
-  return (
+/**
+ * A code snippet under a question prompt. Option explanations (F16, D99) are off while an attempt is open,
+ * since "what does this command do?" is a question; the result page passes `explain`.
+ */
+export function QuestionCode({
+  code,
+  language,
+  explain = false,
+}: {
+  code: string;
+  language?: string;
+  explain?: boolean;
+}) {
+  const block = (
+    <div className="overflow-hidden rounded-control border border-rule bg-paper-3">
+      {/* Focusable so a keyboard can scroll a long line sideways (WCAG 2.1.1). */}
+      <pre tabIndex={0} className="overflow-x-auto p-3 text-sm leading-relaxed">
+        <ShellCode code={code} language={language} />
+      </pre>
+    </div>
+  );
+  return explain ? (
     <ShellOptions code={code} language={language}>
-      <div className="overflow-hidden rounded-control border border-rule bg-paper-3">
-        {/* Focusable so a keyboard can scroll a long line sideways (WCAG 2.1.1). */}
-        <pre tabIndex={0} className="overflow-x-auto p-3 text-sm leading-relaxed">
-          <ShellCode code={code} language={language} />
-        </pre>
-      </div>
+      {block}
     </ShellOptions>
+  ) : (
+    block
   );
 }
 
