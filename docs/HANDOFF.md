@@ -28,7 +28,7 @@ Everything unfinished, undecided, flaky or known to be missing. Delete an item w
 **Gaps and follow-ups by feature**
 
 6. **Courses (F9):** the YAML importer does not detect prerequisite cycles (the admin and packages do); add it to `content/importer` when a cycle in a content file becomes plausible.
-7. **Zoom (F10):** no lesson uses the block yet (a content task; the memory hierarchy is the example in the guide). A course-level view of nested structure would be a new decision.
+7. **Zoom (F10):** the Computer Architecture 101 chapter 1 package (lessons `what-a-computer-really-is` and `everything-is-bits`, one `zoom` block each) is imported in the dev database as **drafts**; no content file in the repository and no published lesson uses the block yet. Publish them (or move them into `backend/content/` with `content:export`) when the course is ready. A course-level view of nested structure would be a new decision.
 8. **Flow loop (F12):** the admin editor shows no `loop_kind_missing` hint (the JSON editor reports errors only); the hint appears on package import.
 9. **Icons (F13):** inline icons in prose (`:icon[cpu]`) are an idea, not built; it needs a prose-parser decision and a plain-text export.
 10. **Click handlers (F14), reported and left:** a click on the course-map canvas background closes the open lesson (`course-map.tsx`, a `role=group`), and a click on the lab terminal focuses its input (`terminal.tsx`); both are mouse conveniences with a keyboard path (Escape; the input is focusable).
