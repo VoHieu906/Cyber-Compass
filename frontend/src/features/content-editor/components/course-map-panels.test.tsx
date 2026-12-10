@@ -98,7 +98,7 @@ const arch = () => JSON.parse(screen.getByTestId("arch").textContent!);
 
 describe("ArchitecturePanel", () => {
   it("starts an architecture, picks a shape, adds parts linked to blocks and previews them", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness initial={copy} />);
     await user.click(screen.getByRole("button", { name: "Describe the architecture" }));
     await user.type(screen.getByLabelText("Problem it solves"), "Store passwords safely.");
@@ -118,7 +118,7 @@ describe("ArchitecturePanel", () => {
   });
 
   it("fills the parts from a block of the lesson, each linked back to it", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(
       <Harness initial={{ ...copy, architecture: { version: 1, problem: "P", shape: null, nodes: [], edges: [] } }} />,
     );
@@ -194,7 +194,7 @@ describe("CourseGraphPanel", () => {
   });
 
   it("lists issues, previews the map and saves with the loaded lock", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     mocks.saveCourseGraph.mockImplementation(async (_id: number, graph: unknown) =>
       panel({ graph: graph as AdminCourseGraph["graph"], lock_version: 4 }),
     );
@@ -213,7 +213,7 @@ describe("CourseGraphPanel", () => {
   });
 
   it("says when someone else saved first, and restores from history", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     mocks.saveCourseGraph.mockRejectedValue(new ApiError(409, { title: "Conflict", code: "conflict" }));
     mocks.restoreCourseGraph.mockResolvedValue(panel({ lock_version: 4 }));
     renderWithProviders(<CourseGraphPanel courseId={1} />);
@@ -228,7 +228,7 @@ describe("CourseGraphPanel", () => {
 
   it("offers to create a map when the course has none", async () => {
     mocks.fetchCourseGraph.mockResolvedValue(panel({ graph: null, lock_version: 0, history: [], issues: [] }));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<CourseGraphPanel courseId={1} />);
     await user.click(await screen.findByRole("button", { name: "Create the course map" }));
     expect(screen.getByRole("textbox", { name: "The big problem" })).toHaveValue("");
@@ -276,7 +276,7 @@ describe("course map suggestions (F4 Part C)", () => {
 
   it("accepts a relation into the form and the live preview, and saves it only on Save", async () => {
     mocks.fetchCourseGraph.mockReset().mockResolvedValue(loose());
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<CourseGraphPanel courseId={1} />);
 
     expect(await screen.findByText("Suggested: TLS builds on Hashing.")).toBeInTheDocument();
@@ -298,7 +298,7 @@ describe("course map suggestions (F4 Part C)", () => {
 
   it("links a problem suggestion to the lesson editor, and remembers a dismissal", async () => {
     mocks.fetchCourseGraph.mockReset().mockResolvedValue(loose());
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const first = renderWithProviders(<CourseGraphPanel courseId={1} />);
 
     const text = await screen.findByText(/Suggested problem, a draft/);
@@ -349,7 +349,7 @@ describe("course map suggestions (F4 Part C)", () => {
         ],
       }),
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<CourseGraphPanel courseId={1} />);
 
     await user.click(await screen.findByRole("button", { name: "Accept all 2 places" }));
@@ -384,7 +384,7 @@ describe("course map suggestions (F4 Part C)", () => {
         ],
       }),
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<CourseGraphPanel courseId={1} />);
 
     await user.click(await screen.findByRole("button", { name: "Start from the course structure" }));
@@ -394,7 +394,7 @@ describe("course map suggestions (F4 Part C)", () => {
   });
 
   it("uses a drafted problem and a suggested shape in the architecture, and drops one whose block is gone", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(
       <Harness
         initial={copy}
@@ -427,7 +427,7 @@ describe("course map suggestions (F4 Part C)", () => {
   });
 
   it("dismisses an architecture suggestion for good", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const suggestions = [
       {
         type: "problem" as const,

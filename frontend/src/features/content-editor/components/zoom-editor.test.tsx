@@ -36,7 +36,7 @@ describe("ZoomEditor", () => {
   });
 
   it("edits a title and picks the zoom target from the level's own items", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness start={valid} />);
     const level2 = screen.getByRole("group", { name: "Level 2" });
     const title = within(level2).getByLabelText("Level title");
@@ -55,7 +55,7 @@ describe("ZoomEditor", () => {
   });
 
   it("adding a level appends one with two items and gives the former last level a target", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness start={valid} />);
     await user.click(screen.getByRole("button", { name: "Add level" }));
     const levels = current().levels;
@@ -66,7 +66,7 @@ describe("ZoomEditor", () => {
   });
 
   it("removing the item a level zooms into clears that target; removing the last level drops the target above", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness start={valid} />);
     await user.click(
       within(screen.getByRole("group", { name: "Level 2" })).getByRole("button", { name: "Remove Item 3" }),
@@ -79,7 +79,7 @@ describe("ZoomEditor", () => {
   });
 
   it("adds an item with a fresh id and shows the server's error under the field", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(
       <Harness start={valid} errors={{ "sections.0.payload.levels.0.items.1.label": ["Too long."] }} />,
     );

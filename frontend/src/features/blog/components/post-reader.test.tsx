@@ -104,7 +104,7 @@ describe("post reader", () => {
 
   it("gives each heading a copy-link button that copies the section address", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     renderWithProviders(<PostReader post={longPost()} />);
 

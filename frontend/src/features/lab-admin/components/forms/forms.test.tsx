@@ -69,7 +69,7 @@ function Harness({
 describe("the shell lab's form", () => {
   it("edits the machine and its files, keeping their order", async () => {
     let last: LabDefinition | undefined;
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness engine="linux-shell" spy={(d) => (last = d)} />);
 
     const host = screen.getByLabelText("Host name");
@@ -96,7 +96,7 @@ describe("the shell lab's form", () => {
   });
 
   it("will not remove the last file", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const one = definition("linux-shell");
     one.scenario.files = { "/etc/hostname": "lab-01\n" };
     renderWithProviders(
@@ -108,7 +108,7 @@ describe("the shell lab's form", () => {
   });
 
   it("shows the schema mirror's problem beside the field", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness engine="linux-shell" />);
 
     await user.clear(screen.getByLabelText("Host name"));
@@ -119,7 +119,7 @@ describe("the shell lab's form", () => {
   });
 
   it("switches to the JSON of the same scenario and back without losing a change", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness engine="linux-shell" />);
 
     await user.clear(screen.getByLabelText("Host name"));
@@ -140,7 +140,7 @@ describe("the shell lab's form", () => {
   });
 
   it("holds the switch while the JSON does not parse", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness engine="linux-shell" />);
 
     await user.click(screen.getByRole("radio", { name: "JSON" }));
@@ -155,7 +155,7 @@ describe("the shell lab's form", () => {
 describe("the firewall's form", () => {
   it("edits the rules as a table, in order", async () => {
     let last: LabDefinition | undefined;
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness engine="firewall-rules" spy={(d) => (last = d)} />);
 
     await user.click(screen.getByRole("button", { name: "Add a rule" }));
@@ -183,7 +183,7 @@ describe("the firewall's form", () => {
 
   it("changes the default policy and the server", async () => {
     let last: LabDefinition | undefined;
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness engine="firewall-rules" spy={(d) => (last = d)} />);
 
     await user.selectOptions(screen.getByLabelText("Default policy"), "deny");
@@ -194,7 +194,7 @@ describe("the firewall's form", () => {
   });
 
   it("shows a problem at a rule's own field", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness engine="firewall-rules" />);
 
     const port = screen.getAllByLabelText(/^Port/)[0];
@@ -207,7 +207,7 @@ describe("the firewall's form", () => {
 describe("the traffic checkpoint's packets", () => {
   it("edits the test packets as a table and shows the same data as JSON", async () => {
     let last: LabDefinition | undefined;
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness engine="firewall-rules" tab="checkpoints" spy={(d) => (last = d)} />);
 
     await user.click(screen.getByRole("button", { name: "Add a packet" }));

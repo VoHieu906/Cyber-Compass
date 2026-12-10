@@ -109,7 +109,7 @@ describe("block-document editor adapters", () => {
   });
 
   it("saves the post's working copy through the post API with its lock version", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     mocks.post.saveDraft.mockImplementation(async (_id: number, copy: AdminPost["working_copy"]) => ({
       ...post,
       lock_version: 2,
@@ -131,7 +131,7 @@ describe("block-document editor adapters", () => {
   });
 
   it("keeps a section's sources when saving and edits them in place (D68)", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const sources = [{ label: "Docker overview", url: "https://docs.docker.com/get-started/", kind: "docs" as const }];
     mocks.post.fetch.mockResolvedValue({
       ...post,

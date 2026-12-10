@@ -130,7 +130,7 @@ describe("labs", () => {
           : { data: [], meta: { page, per_page: 12, total: 1, last_page: 1 } },
       ),
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<LabsList />);
     await user.click(await screen.findByRole("button", { name: "Next" }));
     await user.click(await screen.findByRole("button", { name: "Go to the last page" }));
@@ -140,7 +140,7 @@ describe("labs", () => {
   it("starts the shell lab, runs commands on the server and checks answers", async () => {
     mocks.lab.mockResolvedValue(shellLab);
     mocks.start.mockResolvedValue(started);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<LabView slug={summary.slug} />);
 
     expect(await screen.findByText("who")).toBeInTheDocument();
@@ -224,7 +224,7 @@ describe("labs", () => {
   it("tells a learner once that the lab started over, and keeps the notice through a refetch", async () => {
     const restarted = { ...started, attempt: { ...started.attempt!, restarted: true } } satisfies LabDetail;
     mocks.lab.mockResolvedValue(restarted);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { queryClient } = renderWithProviders(<LabView slug={summary.slug} />);
 
     expect(
@@ -245,7 +245,7 @@ describe("labs", () => {
   it("reloads after a conflict from another tab and says so", async () => {
     mocks.lab.mockResolvedValue(started);
     mocks.act.mockRejectedValue(new ApiError(409, { title: "stale" }));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<LabView slug={summary.slug} />);
 
     await user.type(await screen.findByRole("textbox", { name: /Command/ }), "pwd{Enter}");
@@ -268,7 +268,7 @@ describe("labs", () => {
       },
     } satisfies LabDetail);
     mocks.act.mockResolvedValue(result({}));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<LabView slug="lock" />);
 
     await user.click(await screen.findByRole("button", { name: "Remove rule 1" }));
@@ -305,7 +305,7 @@ describe("labs", () => {
         output: { response: { status: 200, headers: { "Content-Type": "application/json" }, body: '{"id":1002}' } },
       }),
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<LabView slug="shop" />);
 
     const path = await screen.findByRole("textbox", { name: /Path on https:\/\/shop.example/ });

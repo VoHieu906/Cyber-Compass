@@ -70,7 +70,7 @@ const liveRegion = () => document.querySelector('p.sr-only[role="status"][aria-l
 
 describe("ImportDialog", () => {
   it("checks pasted JSON and copies the errors as text for the chatbot", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
     api.checkPackage.mockResolvedValue(
       report({
@@ -94,7 +94,7 @@ describe("ImportDialog", () => {
   });
 
   it("previews a course package and re-checks it with the map replaced when asked", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const course = {
       slug: "web-basics",
       action: "create" as const,
@@ -123,7 +123,7 @@ describe("ImportDialog", () => {
   });
 
   it("uploads, shows the preview, applies and reports back once", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onApplied = vi.fn();
     upload.uploadPackage.mockResolvedValue(transfer("validating", null));
     api.fetchTransfer.mockResolvedValueOnce(transfer("ready")).mockResolvedValue(transfer("applied"));

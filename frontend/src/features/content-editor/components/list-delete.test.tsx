@@ -72,7 +72,7 @@ describe("posts list: Delete", () => {
   });
 
   it("confirms, deletes, refetches and shows a dismissible success alert", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<PostsView />);
     await user.click(await screen.findByRole("button", { name: "Delete post: Draft" }));
 
@@ -92,7 +92,7 @@ describe("posts list: Delete", () => {
 
   it("shows the error and keeps the list when the server answers 409", async () => {
     mocks.remove.mockRejectedValue(new ApiError(409, { code: "conflict", title: "Conflict" }));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<PostsView />);
     await user.click(await screen.findByRole("button", { name: "Delete post: Draft" }));
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete post" }));

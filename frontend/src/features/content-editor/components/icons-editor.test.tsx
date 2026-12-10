@@ -32,7 +32,7 @@ describe("IconGallery", () => {
   });
 
   it("searches ids, labels, keywords and Lucide names, ignoring case and accents", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<IconGallery />);
     const box = screen.getByRole("searchbox", { name: "Search icons" });
     await user.type(box, "hard-drive"); // a keyword of `disk`
@@ -70,7 +70,7 @@ describe("IconPicker", () => {
   }
 
   it("opens the gallery, picks an icon and closes, and can remove it", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Picker />);
     await user.click(screen.getByRole("button", { name: "Step 1: icon, now none. Choose an icon" }));
     const dialog = await screen.findByRole("dialog");
@@ -84,7 +84,7 @@ describe("IconPicker", () => {
 
 describe("StepsEditor", () => {
   it("keeps an icon while the text is edited, and saves plain strings when there are none", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Steps start={["Plain.", { text: "Open it.", icon: "terminal" }]} />);
     await user.type(screen.getByRole("textbox", { name: "Steps 2" }), " Now.");
     expect(saved()).toEqual(["Plain.", { text: "Open it. Now.", icon: "terminal" }]);
@@ -93,7 +93,7 @@ describe("StepsEditor", () => {
   });
 
   it("keeps the icon when a step moves", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Steps start={["A", { text: "B", icon: "lock" }]} />);
     await user.click(screen.getByRole("button", { name: /Move up.*Steps 2|Steps 2.*up/i }));
     expect(saved()).toEqual([{ text: "B", icon: "lock" }, "A"]);
@@ -102,7 +102,7 @@ describe("StepsEditor", () => {
 
 describe("ComparisonEditor columns", () => {
   it("shows an object column's label, keeps its icon when edited, and a string column stays a string", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     function Harness() {
       const [payload, setPayload] = useState<Record<string, unknown>>({
         columns: [{ label: "TCP", icon: "link" }, "UDP"],

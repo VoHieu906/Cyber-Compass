@@ -93,7 +93,7 @@ describe("CourseMap", () => {
   });
 
   it("follows relations with the arrow keys and reaches the goal", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     setup();
     node("Hashing").focus();
     await user.keyboard("{ArrowRight}");
@@ -107,7 +107,7 @@ describe("CourseMap", () => {
   });
 
   it("opens a lesson's architecture, dims the unrelated lessons and returns with Escape", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     setup();
     node("Hashing").focus();
     await user.keyboard("{Enter}");
@@ -138,7 +138,7 @@ describe("CourseMap", () => {
   });
 
   it("moves focus straight to a lesson a part links to", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     setup();
     await user.click(node("Hashing"));
     const panel = await screen.findByRole("region", { name: "Hashing: how it is built" });
@@ -209,7 +209,7 @@ describe("one style map for the map and its legend", () => {
   });
 
   it("highlights only a legend row's kind on the map while the row is hovered, and keeps it on click", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = setup();
     const row = screen.getByRole("button", { name: /feeds into/ });
     const state = (kind: string) => container.querySelector(`g[data-edge$=">${kind}"]`)!.getAttribute("data-state");

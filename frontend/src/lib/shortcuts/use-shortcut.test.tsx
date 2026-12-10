@@ -23,7 +23,7 @@ function setup(overrides: Overrides = {}) {
 
 describe("useShortcut", () => {
   it("saves on Ctrl+S and ⌘+S, also from inside a field, as the editor did", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onSave, field } = setup();
     await user.keyboard("{Control>}s{/Control}");
     await user.keyboard("{Meta>}s{/Meta}");
@@ -33,7 +33,7 @@ describe("useShortcut", () => {
   });
 
   it("keeps plain keys quiet while typing", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onSearch, field } = setup();
     await user.keyboard("/");
     field.focus();
@@ -43,7 +43,7 @@ describe("useShortcut", () => {
   });
 
   it("follows a rebound or disabled shortcut", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onSave, onSearch } = setup({ "editor.save": { code: "KeyE", alt: true, shift: true }, "search.open": null });
     await user.keyboard("{Control>}s{/Control}/");
     await user.keyboard("{Alt>}{Shift>}e{/Shift}{/Alt}");

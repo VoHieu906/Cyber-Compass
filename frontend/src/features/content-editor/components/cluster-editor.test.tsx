@@ -33,7 +33,7 @@ describe("ClusterEditor", () => {
   });
 
   it("an item can sit in two groups and the checkboxes stop a third", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness start={attack} />);
     const brute = screen.getByRole("group", { name: "Item 1" });
     await user.click(within(brute).getByLabelText("Collection"));
@@ -42,7 +42,7 @@ describe("ClusterEditor", () => {
   });
 
   it("an emptied reference is left out, and removing a group takes it out of the items", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness start={attack} />);
     const brute = screen.getByRole("group", { name: "Item 1" });
     await user.clear(within(brute).getByLabelText(/^Reference/));
@@ -53,7 +53,7 @@ describe("ClusterEditor", () => {
   });
 
   it("adds a group and an item with fresh ids", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness start={attack} />);
     await user.click(screen.getByRole("button", { name: "Add group" }));
     await user.click(screen.getByRole("button", { name: "Add item" }));

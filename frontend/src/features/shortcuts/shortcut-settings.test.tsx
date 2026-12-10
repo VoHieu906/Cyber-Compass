@@ -54,7 +54,7 @@ describe("keyboard shortcuts tab", () => {
 
   it("refuses taken and reserved keys, then saves a free combination", async () => {
     mocks.me.mockResolvedValue(person("learner"));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     setup();
     await user.click(await screen.findByRole("button", { name: "Change the shortcut for Open or close the compass" }));
     const recorder = screen.getByRole("button", { name: /Press the new keys for Open or close the compass/ });
@@ -73,11 +73,15 @@ describe("keyboard shortcuts tab", () => {
 
   it("turns a shortcut off and resets everything", async () => {
     mocks.me.mockResolvedValue(person("learner", { "search.open": { key: "s" } }));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     setup();
+    // the buttons render before the saved shortcuts arrive; "Reset all" is enabled only once they have
+    await waitFor(() => expect(screen.getByRole("button", { name: "Reset all shortcuts" })).toBeEnabled());
     await user.click(await screen.findByRole("button", { name: "Turn off the shortcut for Open search (from anywhere)" }));
     await waitFor(() => expect(mocks.update).toHaveBeenLastCalledWith({ shortcuts: { "search.open": { key: "s" }, "search.openCombo": null } }));
-    await user.click(screen.getByRole("button", { name: "Reset all shortcuts" }));
+    const reset = screen.getByRole("button", { name: "Reset all shortcuts" });
+    await waitFor(() => expect(reset).toBeEnabled()); // a save is still pending; a click on a disabled button does nothing
+    await user.click(reset);
     await waitFor(() => expect(mocks.update).toHaveBeenLastCalledWith({ shortcuts: {} }));
   });
 });

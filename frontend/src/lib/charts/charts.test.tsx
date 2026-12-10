@@ -27,7 +27,7 @@ describe("charts", () => {
   });
 
   it("is one tab stop whose arrow keys read each value aloud", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<ColumnChart label="Minutes per week" data={data} formatTick={(v) => `${v}`} />);
     const chart = screen.getByRole("group", { name: "Minutes per week" });
 
@@ -52,7 +52,7 @@ describe("charts", () => {
   });
 
   it("offers every value as a table", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<ChartTable data={data} text={{ toggle: "Show as a table", columns: ["Week", "Studied"] }} />);
 
     await user.click(screen.getByText("Show as a table"));

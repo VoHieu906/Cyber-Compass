@@ -34,7 +34,7 @@ describe("search", () => {
 
   it("opens from the button, waits for two characters and groups the results", async () => {
     mocks.search.mockResolvedValue(results);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<SearchDialog />);
 
     await user.click(screen.getByRole("button", { name: "Search" }));
@@ -57,7 +57,7 @@ describe("search", () => {
   });
 
   it("opens with / or Ctrl+K, but not while typing elsewhere", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(
       <>
         <input aria-label="Elsewhere" />
@@ -75,7 +75,7 @@ describe("search", () => {
 
   it("says when nothing matches and when search fails", async () => {
     mocks.search.mockResolvedValueOnce({ query: "zz", courses: [], lessons: [], careers: [], posts: [] }).mockRejectedValueOnce(new Error("down"));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<SearchDialog />);
 
     await user.click(screen.getByRole("button", { name: "Search" }));
@@ -88,7 +88,7 @@ describe("search", () => {
 
   it("closes on one Escape, even with text in the box", async () => {
     mocks.search.mockResolvedValue(results);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<SearchDialog />);
 
     await user.click(screen.getByRole("button", { name: "Search" }));
@@ -98,7 +98,7 @@ describe("search", () => {
 
   it("returns focus to where it was when Escape closes a search opened by shortcut", async () => {
     mocks.search.mockResolvedValue(results);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(
       <>
         <button type="button">Courses</button>
@@ -116,7 +116,7 @@ describe("search", () => {
 
   it("closes when a result is chosen", async () => {
     mocks.search.mockResolvedValue(results);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<SearchDialog />);
 
     await user.click(screen.getByRole("button", { name: "Search" }));

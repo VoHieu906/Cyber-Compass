@@ -37,7 +37,7 @@ describe.each([
   });
 
   it("opens the import dialog and refetches the list once a package is applied", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<View />);
     await waitFor(() => expect(mocks[fetchName]).toHaveBeenCalledTimes(1));
 
