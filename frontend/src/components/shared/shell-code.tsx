@@ -32,7 +32,9 @@ export function ShellCode({ code, language, className }: { code: string; languag
     <code className={cn("measured text-ink", className)}>
       {shell
         ? tokens.map((t, i) =>
-            t.role === "text" ? t.text : (
+            t.role === "text" ? (
+              t.text
+            ) : (
               <span key={i} data-tok={t.role} data-i={i}>
                 {t.text}
               </span>

@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { loadToolOptions, TOOL_LOADERS } from "@/lib/shell-syntax/options";
+import { loadFor, TOOL_LOADERS } from "@/lib/shell-syntax/options";
 import { explainOptions, toolsIn, type Explained } from "@/lib/shell-syntax/options/explain";
 import { tokensOf } from "./shell-code";
 
@@ -62,7 +62,6 @@ function Explainer({ code, language, children }: { code: string; language: strin
   const t = useTranslations("learn.options");
   const locale = useLocale();
   const tokens = useMemo(() => tokensOf(code, language), [code, language]);
-  const tools = useMemo(() => toolsIn(tokens).filter((n) => Object.hasOwn(TOOL_LOADERS, n)), [tokens]);
   const [explained, setExplained] = useState<Explained[] | null>(null);
   const [active, setActive] = useState<number | null>(null);
   const started = useRef(false);
@@ -73,8 +72,14 @@ function Explainer({ code, language, children }: { code: string; language: strin
   const ensure = useCallback(() => {
     if (started.current) return;
     started.current = true;
-    void loadToolOptions(tools).then((get) => setExplained(explainOptions(tokens, get)));
-  }, [tools, tokens]);
+    void loadFor(tokens).then((get) => setExplained(explainOptions(tokens, get)));
+  }, [tokens]);
+
+  // The list prints even when closed (globals.css), so load it as printing starts.
+  useEffect(() => {
+    window.addEventListener("beforeprint", ensure);
+    return () => window.removeEventListener("beforeprint", ensure);
+  }, [ensure]);
 
   const optionAt = (e: PointerEvent<HTMLElement>): number | null => {
     const hit = (e.target as HTMLElement).closest?.('[data-tok="option"]');

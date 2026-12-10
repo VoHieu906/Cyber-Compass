@@ -31,6 +31,11 @@ export interface ToolOptions {
   readonly options: readonly Opt[];
   /** Options of one subcommand, keyed by its words (`run`, `compose up`). Looked up before `options`. */
   readonly sub?: Readonly<Record<string, readonly Opt[]>>;
+  /**
+   * Like `sub`, but each command's options are a module of their own, loaded when a block uses
+   * that command (`git commit -a` loads the common part of git plus commit). `loadToolOptions` fills `sub` from it.
+   */
+  readonly subFiles?: Readonly<Record<string, () => Promise<{ readonly default: readonly Opt[] }>>>;
   /** A subcommand's own source page, when it differs from `url` (`docker run`). */
   readonly subUrl?: Readonly<Record<string, string>>;
   /**
@@ -75,7 +80,10 @@ export function tool(
   label: string,
   url: string,
   options: readonly Opt[],
-  extra: Pick<ToolOptions, "sub" | "subUrl" | "bare" | "style" | "also" | "stopAtArg" | "looksLikeArgument"> = {},
+  extra: Pick<
+    ToolOptions,
+    "sub" | "subFiles" | "subUrl" | "bare" | "style" | "also" | "stopAtArg" | "looksLikeArgument"
+  > = {},
 ): ToolOptions {
   return { label, url, options, ...extra };
 }

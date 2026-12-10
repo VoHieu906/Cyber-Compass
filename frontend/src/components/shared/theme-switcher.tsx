@@ -21,7 +21,11 @@ export function ThemeSwitcher({ iconOnly = true, onSaved }: Props) {
   const { theme, setTheme } = useTheme();
   const { save, signedIn } = useSavePreference();
   // The stored theme is only known on the client; render a neutral state until hydrated.
-  const mounted = useSyncExternalStore(noop, () => true, () => false);
+  const mounted = useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
 
   function change(next: ThemePreference) {
     setTheme(next);

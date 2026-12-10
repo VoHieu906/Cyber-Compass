@@ -1,4 +1,6 @@
-import type { ToolOptions } from "./types";
+import type { Token } from "../tokenize";
+import { subsIn, toolsIn } from "./explain";
+import type { Opt, ToolOptions } from "./types";
 
 /**
  * The tools that have option explanations. One file per tool, loaded on demand (a page loads only the
@@ -69,26 +71,49 @@ export const TOOL_LOADERS: Readonly<Record<string, () => Promise<{ default: Tool
 };
 
 const loaded = new Map<string, Promise<ToolOptions | undefined>>();
+const loadedSubs = new Map<() => Promise<unknown>, Promise<readonly Opt[] | undefined>>();
 
-/** Loads the dictionaries of the named tools (those that have one) and returns a lookup over them. */
-export async function loadToolOptions(names: readonly string[]): Promise<(tool: string) => ToolOptions | undefined> {
+const once = <K, V>(cache: Map<K, Promise<V | undefined>>, key: K, make: () => Promise<V>) => {
+  let p = cache.get(key);
+  if (!p)
+    cache.set(
+      key,
+      (p = make().then(
+        (v) => v,
+        () => undefined,
+      )),
+    );
+  return p;
+};
+
+/**
+ * Loads the dictionaries of the named tools (those that have one) and returns a lookup over them.
+ * `subs` (from `subsIn`) names the subcommands a block uses, so a tool kept in pieces loads only those;
+ * `"all"` loads every piece.
+ */
+export async function loadToolOptions(
+  names: readonly string[],
+  subs: Readonly<Record<string, readonly string[]>> | "all" = {},
+): Promise<(tool: string) => ToolOptions | undefined> {
   const got = new Map<string, ToolOptions>();
   await Promise.all(
     names.map(async (n) => {
       const load = Object.hasOwn(TOOL_LOADERS, n) ? TOOL_LOADERS[n] : undefined;
       if (!load) return;
-      let p = loaded.get(n);
-      if (!p)
-        loaded.set(
-          n,
-          (p = load().then(
-            (m) => m.default,
-            () => undefined,
-          )),
-        );
-      const d = await p;
-      if (d) got.set(n, d);
+      const d = await once(loaded, n, () => load().then((m) => m.default));
+      if (!d) return;
+      const files = d.subFiles ?? {};
+      const keys = subs === "all" ? Object.keys(files) : (subs[n] ?? []).filter((k) => Object.hasOwn(files, k));
+      const pieces = await Promise.all(
+        keys.map(async (k) => [k, await once(loadedSubs, files[k], () => files[k]().then((m) => m.default))] as const),
+      );
+      const sub = { ...d.sub };
+      for (const [k, opts] of pieces) if (opts) sub[k] = opts;
+      got.set(n, pieces.length ? { ...d, sub } : d);
     }),
   );
   return (n) => got.get(n);
 }
+
+/** What a block needs: its tools, and the pieces of the tools that come in pieces. */
+export const loadFor = (tokens: readonly Token[]) => loadToolOptions(toolsIn(tokens), subsIn(tokens));

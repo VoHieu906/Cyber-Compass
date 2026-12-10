@@ -30,6 +30,24 @@ export function toolsIn(tokens: readonly Token[]): string[] {
   return [...seen];
 }
 
+/** Per tool, every subcommand path a block uses (`compose`, `compose up`): what a split dictionary must load. */
+export function subsIn(tokens: readonly Token[]): Record<string, string[]> {
+  const out: Record<string, Set<string>> = {};
+  let name = "";
+  let words: string[] = [];
+  for (const t of tokens) {
+    if (t.role === "operator") name = "";
+    else if (t.role === "command") {
+      name = baseName(t.text);
+      words = [];
+    } else if (t.role === "subcommand" && name) {
+      words.push(t.text);
+      (out[name] ??= new Set()).add(words.join(" "));
+    }
+  }
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v]]));
+}
+
 function find(opts: readonly Opt[] | undefined, name: string): Opt | undefined {
   return opts?.find((x) => x.names.includes(name));
 }

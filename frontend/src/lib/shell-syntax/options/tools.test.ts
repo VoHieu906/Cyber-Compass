@@ -30,7 +30,7 @@ function check(where: string, opts: readonly Opt[]) {
 describe("option dictionaries", () => {
   for (const name of Object.keys(TOOL_LOADERS)) {
     it(`${name}: structure`, async () => {
-      const t = (await loadToolOptions([name]))(name)!;
+      const t = (await loadToolOptions([name], "all"))(name)!;
       expect(t, `${name} loads`).toBeDefined();
       expect(t.url).toMatch(/^https:\/\//);
       expect(t.label.trim()).not.toBe("");

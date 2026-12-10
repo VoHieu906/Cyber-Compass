@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { tokenizeShell } from "../tokenize";
-import { explainOptions, toolsIn } from "./explain";
-import { loadToolOptions } from "./index";
+import { explainOptions } from "./explain";
+import { loadFor } from "./index";
 
 /** The cases from the F16 brief, run over the real dictionaries. */
 async function run(code: string) {
   const tokens = tokenizeShell(code, "bash");
-  const lookup = await loadToolOptions(toolsIn(tokens));
+  const lookup = await loadFor(tokens);
   return explainOptions(tokens, lookup).map(
     (e) => [e.word, e.parts.map((p) => (p.opt ? p.text : `?${p.text}`)), e.value] as const,
   );
@@ -54,4 +54,18 @@ describe("real dictionaries", () => {
     for (const w of ["--upgradable", "--upgradeable"])
       expect((await run(`apt list ${w}`)).map((r) => r[0])).toEqual([w]);
   });
+});
+
+describe("split dictionaries", () => {
+  const subsLoaded = async (code: string, tool: string) =>
+    Object.keys((await loadFor(tokenizeShell(code, "bash")))(tool)?.sub ?? {});
+
+  it("git commit -a loads commit only", async () =>
+    expect(await subsLoaded("git commit -a", "git")).toEqual(["commit"]));
+  it("docker compose up -d loads compose up only", async () =>
+    expect(await subsLoaded("docker compose up -d", "docker")).toEqual(["compose up"]));
+  it("a stash alias loads the stash piece", async () =>
+    expect(await subsLoaded("git stash pop", "git")).toEqual(["stash", "stash pop"]));
+  it("podman run explains its options", async () =>
+    expect((await run("podman run -d -p 80:80 nginx"))[0][0]).toBe("-d"));
 });
