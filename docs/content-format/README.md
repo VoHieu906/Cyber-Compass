@@ -7,7 +7,7 @@ Lessons, blog posts and blocks written outside the platform (for example by a ch
 | [AI_AUTHORING_GUIDE.md](../../backend/resources/content-format/AI_AUTHORING_GUIDE.md) | Self-contained guide for chatbots: the format, the content rules (sources, recaps, fun facts), the writing rules and the block reference. **Generated** by `content:format-guide` from [AI_AUTHORING_GUIDE.source.md](../../backend/resources/content-format/AI_AUTHORING_GUIDE.source.md) and the block registry (the Go port of the generator and its is-current test arrive in F8 Phase 11; until then a change to a source is made to the generated guide in the same commit). Admins download it with **Download AI guide** on the Courses page. |
 | [backend/contracts/content/](../../backend/contracts/content/) | The JSON Schema of each YAML content file type (domains, topics, careers, assessment, course, exercises, post, lab); both AI guides point to them in their "files in the repository (YAML)" section. Block, course map and lab engine schemas sit beside them in `backend/contracts/`. |
 | [CONTENT_PACKAGE_FORMAT.md](../../backend/resources/content-format/CONTENT_PACKAGE_FORMAT.md) | The format spec for people maintaining the platform. |
-| [examples/](../../backend/resources/content-format/examples/) | The Networking Fundamentals overview (generated), the prompt used for the OSI lesson, and an example package a test validates. |
+| [examples/](../../backend/resources/content-format/examples/) | The prompt used for the OSI lesson and example packages (one is validated by a test). The course overview is exported from the admin, not stored. |
 
 ## Working with a chatbot
 

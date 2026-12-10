@@ -314,7 +314,7 @@ Another learner's notification id answers 404. Ids are UUIDs.
 
 ### Admin (✅ Phase 3.5 Part A)
 
-🛡 = an admin session (`adminSession`) + the `admin` rate limiter (120 per minute per admin). Guests get 401, learners 403 (`forbidden`). Every mutating call writes an audit log entry. Full design: [PHASE_3_5_CONTENT_AND_ADMIN.md](PHASE_3_5_CONTENT_AND_ADMIN.md) §5.1.
+🛡 = an admin session (`adminSession`) + the `admin` rate limiter (120 per minute per admin). Guests get 401, learners 403 (`forbidden`). Every mutating call writes an audit log entry.
 
 | | Method | Path | |
 |---|---|---|---|

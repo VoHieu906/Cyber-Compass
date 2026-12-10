@@ -1,6 +1,6 @@
 # CyberCompass API (Go 1.27)
 
-The backend is one Go binary. Its decisions are D82 to D89 in [../docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md); [../docs/HISTORY.md](../docs/HISTORY.md) is a short note on how it got here.
+The backend is one Go binary. Its decisions are D82 to D89 in [../docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
 
 Go, MySQL and every tool run **only in Docker**; nothing is installed on the host.
 

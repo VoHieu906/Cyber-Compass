@@ -10,7 +10,7 @@ Read these in order at the start of every session:
 2. [docs/HANDOFF.md](docs/HANDOFF.md): current state and the conventions the next phase depends on
 3. [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md)
 4. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), especially the decision table (§9)
-5. The docs relevant to the current phase (schema, API, design system, phase design docs such as [docs/PHASE_3_5_CONTENT_AND_ADMIN.md](docs/PHASE_3_5_CONTENT_AND_ADMIN.md))
+5. The docs relevant to the current phase (schema, API, design system, sandbox, security and performance notes)
 6. `docs/private/MASTER_PROMPT.md`: the original brief, kept local only and git-ignored. **If it is missing, say so and ask the user for it. Never guess its contents.**
 
 ## 2. Precedence
@@ -33,7 +33,7 @@ Use its skills for how work is done; this file and the docs decide what is built
 | Superpowers skill | How it is used here |
 |---|---|
 | brainstorming | Runs as part of the §5 impact check: ask the owner what is unclear, but the output is the §5 report (Duplicate / Conflict / Shift, options, recommendation). Then **stop and wait**; no design doc of its own. |
-| writing-plans | After the owner approves, plan **one Part at a time** in small tasks with file paths and checks. Plans are working notes in `docs/plans/` (git-ignored); the roadmap's feature report stays the record. Every plan names the CLAUDE.md §3 rows and D-numbers it relies on. |
+| writing-plans | After the owner approves, plan **one Part at a time** in small tasks with file paths and checks. Plans are working notes in `docs/private/<feature-id>/` (git-ignored, see "Working files and cleanup" in §6); the roadmap's feature report stays the record. Every plan names the CLAUDE.md §3 rows and D-numbers it relies on. |
 | using-git-worktrees | **Never.** The Docker dev stack bind-mounts this checkout, so tests in another worktree run against stale code. Work on the current branch. |
 | test-driven-development | Yes for new behaviour: write the failing Go or Vitest test first. Applies to code, not to content files or docs. Never delete existing code or tests to satisfy it. Go tests run with `docker compose exec api go test ./...` (a MySQL database per package, so packages run in parallel). |
 | subagent-driven-development / dispatching-parallel-agents | Allowed for independent tasks inside an approved Part. Each subagent must read CLAUDE.md first, must not commit, push or touch git branches, and reports back to the main session, which commits. |
@@ -132,7 +132,7 @@ This protocol applies to any phase or feature not already in IMPLEMENTATION_ROAD
 Before reporting a phase or feature as done, update:
 
 - [docs/HANDOFF.md](docs/HANDOFF.md)
-- the phase or feature report in [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md)
+- the phase or feature report in [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md) (a `## Feature report: F<n>` section for the owner's review; list everything left undone as numbered open items in HANDOFF, not only in the report)
 - the table in §3 of this file
 
 The gate itself (tests, typecheck, real-browser check, docs, report) and the deploy-ready gate every feature must pass (D54) are defined at the top of the roadmap.
@@ -141,6 +141,12 @@ The gate itself (tests, typecheck, real-browser check, docs, report) and the dep
 
 When the owner explicitly approves the final result of a feature branch (e.g. "approved", "merge it", "đồng ý", "ok merge"), merge it into main yourself, without being asked again: update main from origin, merge with `--no-ff`, run the full checks on the merged result, and push main only if they are all green. Approval of a plan or of one Part is NOT approval to merge; only the final result is. Never merge with failing checks or unresolved conflicts: stop and report instead. Never force-push main. Keep feature branches on origin. After merging, say in the report which commit main is now at.
 
+### Working files and cleanup
+
+- While a feature is in progress Claude may create working files: notes or plan `.md` files, screenshots, review tables, preview pages, scripts, Playwright or `.hallmark` output. Put **all** of them under `docs/private/<feature-id>/` (for example `docs/private/f17/`), never at the repo root or in `docs/`, so cleanup is one folder. Never create folders or files whose names contain shell separators (`;`, `&`, `|`); on Windows check the command before running it.
+- A new tracked `.md` is allowed only if it is lasting documentation of the system. Otherwise the content goes into ARCHITECTURE, HANDOFF, the roadmap or an existing guide.
+- As part of merging under "Merging approved work" (after the merge succeeds and main is pushed): delete `docs/private/<feature-id>/`, `frontend/.hallmark/shots`, `frontend/test-results`, `frontend/playwright-report` and any other temporary file the feature created (never `docs/private/MASTER_PROMPT.md`), collapse the feature's report in the roadmap into its one table row with the merge commit (the full report stays in git history), and say in the merge report what was deleted and the size freed. If the owner wants something kept, they say so before the merge.
+
 ## 7. History
 
-The backend was written in PHP (Laravel) before the F8 rewrite to Go; the PHP code is kept only at the git tag `php-final`. The short story is in [docs/HISTORY.md](docs/HISTORY.md). Nothing in the current code or docs depends on it.
+The backend was written in PHP (Laravel) before the F8 rewrite to Go; the PHP code is kept only at the git tag `php-final`. Nothing in the current code or docs depends on it.

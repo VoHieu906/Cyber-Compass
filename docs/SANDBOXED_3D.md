@@ -1,6 +1,6 @@
 # Interactive 3D lesson blocks
 
-Decision record for the Phase 3.5 request: let admins build interactive 3D content (Three.js) inside the lesson editor, with live preview, without exposing the platform or its learners to the code they write. Recorded as ARCHITECTURE **D22**. It replaces change C4 in [PHASE_3_5_CONTENT_AND_ADMIN.md](PHASE_3_5_CONTENT_AND_ADMIN.md), which had deferred 3D to Phase 5.
+Decision record for the Phase 3.5 request: let admins build interactive 3D content (Three.js) inside the lesson editor, with live preview, without exposing the platform or its learners to the code they write. Recorded as ARCHITECTURE **D22**. It replaced an earlier plan that had deferred 3D to Phase 5.
 
 ## 1. What is at stake
 

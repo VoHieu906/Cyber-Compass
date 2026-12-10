@@ -53,7 +53,7 @@ In the admin console uploads go in parts (presigned S3 multipart in production, 
 
 - A lesson or post as `.ccpkg.json`: the working copy, with keys (and, for chosen sections, `replace` operations naming key and uuid) and `base` fingerprint. Images stay media UUIDs, which import back on the same installation.
 - A lesson, post or course as `.ccpkg.zip`: the same, with every image it names under `media/` as `{file, alt}`, so it imports on another installation.
-- The **course overview** (Markdown or JSON) for chatbots: see the [example](examples/networking-fundamentals.overview.md).
+- The **course overview** (Markdown or JSON) for chatbots, exported from **Admin → Courses → Export course overview**.
 
 ## Changing the format
 
