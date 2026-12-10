@@ -1,0 +1,30 @@
+import { o, tool } from "../types";
+
+// https://manpages.debian.org/bookworm/util-linux/lsblk.8.en.html (util-linux, read 2026-12-09)
+export default tool("man lsblk", "https://manpages.debian.org/bookworm/util-linux/lsblk.8.en.html", [
+  o("-A --noempty", "Don't print empty devices."),
+  o("-a --all", "Disable all built-in filters and list all empty devices and RAM disk devices too."),
+  o("-b --bytes", "Print the sizes in bytes rather than in a human-readable format."),
+  o("-D --discard", "Print information about the discarding capabilities (TRIM, UNMAP) for each device."),
+  o("-d --nodeps", "Do not print holder devices or slaves."),
+  o("-e --exclude", "Exclude the devices specified by the comma-separated list of major device numbers.", "value"),
+  o("-f --fs", "Output info about filesystems."),
+  o("-I --include", "Include devices specified by the comma-separated list of major device numbers.", "value"),
+  o("-i --ascii", "Use ASCII characters for tree formatting."),
+  o("-J --json", "Use JSON output format."),
+  o("-l --list", "Produce output in the form of a list."),
+  o("-m --perms", "Output info about device owner, group and mode."),
+  o("-n --noheadings", "Do not print a header line."),
+  o("-o --output", "Specify which output columns to print.", "value"),
+  o("-O --output-all", "Output all available columns."),
+  o("-P --pairs", 'Produce output in the form of key="value" pairs.'),
+  o("-p --paths", "Print full device paths."),
+  o("-r --raw", "Produce output in raw format."),
+  o("-S --scsi", "Output info about SCSI devices only."),
+  o("-s --inverse", "Print dependencies in inverse order."),
+  o("-T --tree", "Force tree-like output format.", "optional"),
+  o("-t --topology", "Output info about block-device topology."),
+  o("-w --width", "Specifies output width as a number of characters.", "value"),
+  o("-x --sort", "Sort output lines by column.", "value"),
+  o("-z --zoned", "Print the zone related information for each device."),
+]);

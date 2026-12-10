@@ -153,11 +153,11 @@ chapters:
                   text: "Ransomware enters through an unpatched VPN appliance. Write it as a sentence: a **threat** exploiting a **vulnerability**, causing a **harm**."
                   state:
                     - label: Likelihood
-                      value: ?
+                      value: "?"
                     - label: Impact
-                      value: ?
+                      value: "?"
                     - label: Score
-                      value: ?
+                      value: "?"
                     - label: Rating
                       value: Not rated
                 - title: Rate the likelihood
@@ -166,9 +166,9 @@ chapters:
                     - label: Likelihood
                       value: "4"
                     - label: Impact
-                      value: ?
+                      value: "?"
                     - label: Score
-                      value: ?
+                      value: "?"
                     - label: Rating
                       value: Not rated
                 - title: Rate the impact
@@ -179,7 +179,7 @@ chapters:
                     - label: Impact
                       value: "5"
                     - label: Score
-                      value: ?
+                      value: "?"
                     - label: Rating
                       value: Not rated
                 - title: Score it

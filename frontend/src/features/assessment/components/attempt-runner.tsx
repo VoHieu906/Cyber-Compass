@@ -13,7 +13,15 @@ import { ApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { useCompassPageItems } from "@/features/compass/page-items";
 import { useAnswerSaver, useAttempt, useSubmitAttempt } from "../hooks";
-import { answeredCount, domainProgress, firstUnanswered, percent, selectionsFrom, type DomainProgress, type Selections } from "../progress";
+import {
+  answeredCount,
+  domainProgress,
+  firstUnanswered,
+  percent,
+  selectionsFrom,
+  type DomainProgress,
+  type Selections,
+} from "../progress";
 import type { Attempt, AttemptQuestion } from "../types";
 import { ProgressTrack, QuestionCode } from "./parts";
 
@@ -87,13 +95,20 @@ function Runner({ attempt, onSubmitted }: { attempt: Attempt; onSubmitted: () =>
               <li key={g.slug} className="flex flex-col gap-2">
                 <div className="flex items-baseline justify-between gap-2 text-sm">
                   <span className={cn(g.slug === current?.domain.slug ? "text-ink" : "text-muted")}>{g.name}</span>
-                  <span className="measured shrink-0 whitespace-nowrap text-xs">{t("domainProgress", { answered: g.answered, total: g.total })}</span>
+                  <span className="measured shrink-0 text-xs whitespace-nowrap">
+                    {t("domainProgress", { answered: g.answered, total: g.total })}
+                  </span>
                 </div>
                 <QuestionDots group={g} questions={questions} selections={selections} index={index} onJump={setIndex} />
               </li>
             ))}
           </ol>
-          <Button variant={reviewing ? "secondary" : "ghost"} size="sm" className="self-start" onClick={() => setIndex(questions.length)}>
+          <Button
+            variant={reviewing ? "secondary" : "ghost"}
+            size="sm"
+            className="self-start"
+            onClick={() => setIndex(questions.length)}
+          >
             {t("toReview")}
           </Button>
         </nav>
@@ -103,7 +118,12 @@ function Runner({ attempt, onSubmitted }: { attempt: Attempt; onSubmitted: () =>
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 text-sm">
             <span className="measured text-ink">{t("progress", { answered, total: questions.length })}</span>
-            <SaveStatus saving={saver.saving} failed={saver.failed.length} touched={Object.keys(saver.local).length > 0} onRetry={saver.retry} />
+            <SaveStatus
+              saving={saver.saving}
+              failed={saver.failed.length}
+              touched={Object.keys(saver.local).length > 0}
+              onRetry={saver.retry}
+            />
           </div>
           <ProgressTrack value={percent(answered, questions.length)} />
         </div>
@@ -117,7 +137,13 @@ function Runner({ attempt, onSubmitted }: { attempt: Attempt; onSubmitted: () =>
                   {t("toReview")}
                 </Button>
               </div>
-              <QuestionDots group={group} questions={questions} selections={selections} index={index} onJump={setIndex} />
+              <QuestionDots
+                group={group}
+                questions={questions}
+                selections={selections}
+                index={index}
+                onJump={setIndex}
+              />
             </div>
             <QuestionView
               key={current.id}
@@ -226,9 +252,16 @@ function QuestionView({
     <section aria-labelledby={headingId} className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <span className="measured text-ink">{t("assessment.take.questionOf", { position: index + 1, total })}</span>
-        <span className="rounded-chip border border-rule px-2 py-0.5">{t(`difficulty.${DIFFICULTY[question.difficulty - 1]}`)}</span>
+        <span className="rounded-chip border border-rule px-2 py-0.5">
+          {t(`difficulty.${DIFFICULTY[question.difficulty - 1]}`)}
+        </span>
       </div>
-      <h1 id={headingId} ref={headingRef} tabIndex={-1} className="text-[length:var(--text-xl)] leading-snug text-ink outline-none">
+      <h1
+        id={headingId}
+        ref={headingRef}
+        tabIndex={-1}
+        className="text-[length:var(--text-xl)] leading-snug text-ink outline-none"
+      >
         {renderInline(question.prompt)}
       </h1>
       {question.code ? <QuestionCode code={question.code} language={question.code_language ?? undefined} /> : null}
@@ -264,7 +297,17 @@ function QuestionView({
   );
 }
 
-function SaveStatus({ saving, failed, touched, onRetry }: { saving: boolean; failed: number; touched: boolean; onRetry: () => void }) {
+function SaveStatus({
+  saving,
+  failed,
+  touched,
+  onRetry,
+}: {
+  saving: boolean;
+  failed: number;
+  touched: boolean;
+  onRetry: () => void;
+}) {
   const t = useTranslations("assessment.take");
   return (
     <span aria-live="polite" className="flex items-center gap-2">
@@ -327,7 +370,11 @@ function ReviewStep({
         {t("reviewHeading")}
       </h1>
       <p className={cn("flex gap-2.5", unanswered > 0 ? "text-ink" : "text-ink-2")}>
-        {unanswered > 0 ? <CircleAlert aria-hidden className="mt-1 size-4 shrink-0 text-attn" /> : <Check aria-hidden className="mt-1 size-4 shrink-0 text-accent" />}
+        {unanswered > 0 ? (
+          <CircleAlert aria-hidden className="mt-1 size-4 shrink-0 text-attn" />
+        ) : (
+          <Check aria-hidden className="mt-1 size-4 shrink-0 text-accent" />
+        )}
         <span>{unanswered > 0 ? t("reviewUnanswered", { count: unanswered }) : t("reviewAll")}</span>
       </p>
       {submit.isError && !(submit.error instanceof ApiError && submit.error.status === 409) ? (

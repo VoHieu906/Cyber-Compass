@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { useStartAttempt } from "../hooks";
 import type { Band, Formula } from "../types";
 import { ShellCode } from "@/components/shared/shell-code";
+import { ShellOptions } from "@/components/shared/shell-options";
 
 /**
  * Bands keep the design system's two meanings apart: a gap is attention (amber), a strength is
@@ -25,7 +26,13 @@ export function BandChip({ band, className }: { band: Band; className?: string }
   const t = useTranslations("assessment.band");
   const { chip, Icon } = bandStyle[band];
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-chip border px-2 py-0.5 text-sm font-medium text-ink", chip, className)}>
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-chip border px-2 py-0.5 text-sm font-medium text-ink",
+        chip,
+        className,
+      )}
+    >
       <Icon aria-hidden className="size-3.5" />
       {t(band)}
     </span>
@@ -37,7 +44,10 @@ export function ScoreBar({ score, band, className }: { score: number; band: Band
   return (
     <span aria-hidden className={cn("block h-1 w-full overflow-hidden rounded-full bg-rule", className)}>
       <span
-        className={cn("block h-full origin-left rounded-full transition-transform duration-[var(--dur-long)] ease-out", bandStyle[band].bar)}
+        className={cn(
+          "block h-full origin-left rounded-full transition-transform duration-[var(--dur-long)] ease-out",
+          bandStyle[band].bar,
+        )}
         style={{ transform: `scaleX(${Math.max(0, Math.min(score, 100)) / 100})` }}
       />
     </span>
@@ -49,7 +59,10 @@ export function FormulaPanel({ formula, className }: { formula: Formula; classNa
   const t = useTranslations("assessment.formula");
   const { developing_from: developingFrom, strength_from: strengthFrom } = formula;
   return (
-    <section aria-labelledby="formula-heading" className={cn("flex flex-col gap-3 rounded-card border border-rule bg-paper-2 p-5 text-sm", className)}>
+    <section
+      aria-labelledby="formula-heading"
+      className={cn("flex flex-col gap-3 rounded-card border border-rule bg-paper-2 p-5 text-sm", className)}
+    >
       <h2 id="formula-heading" className="text-[length:var(--text-lg)]">
         {t("heading")}
       </h2>
@@ -105,15 +118,33 @@ export function ProgressTrack({ value, className }: { value: number; className?:
   );
 }
 
-/** A code snippet under a question prompt. */
-export function QuestionCode({ code, language }: { code: string; language?: string }) {
-  return (
+/**
+ * A code snippet under a question prompt. Option explanations (F16, D99) are off while an attempt is open,
+ * since "what does this command do?" is a question; the result page passes `explain`.
+ */
+export function QuestionCode({
+  code,
+  language,
+  explain = false,
+}: {
+  code: string;
+  language?: string;
+  explain?: boolean;
+}) {
+  const block = (
     <div className="overflow-hidden rounded-control border border-rule bg-paper-3">
       {/* Focusable so a keyboard can scroll a long line sideways (WCAG 2.1.1). */}
       <pre tabIndex={0} className="overflow-x-auto p-3 text-sm leading-relaxed">
         <ShellCode code={code} language={language} />
       </pre>
     </div>
+  );
+  return explain ? (
+    <ShellOptions code={code} language={language}>
+      {block}
+    </ShellOptions>
+  ) : (
+    block
   );
 }
 
@@ -128,7 +159,9 @@ export function StartAttemptButton({ slug, children, ...props }: { slug: string 
       <Button
         {...props}
         loading={start.isPending}
-        onClick={() => start.mutate(slug, { onSuccess: (attempt) => router.push(`/assessment/attempts/${attempt.id}`) })}
+        onClick={() =>
+          start.mutate(slug, { onSuccess: (attempt) => router.push(`/assessment/attempts/${attempt.id}`) })
+        }
       >
         {children}
       </Button>

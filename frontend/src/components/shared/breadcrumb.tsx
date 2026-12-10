@@ -13,7 +13,10 @@ export function Breadcrumb({ items, label }: { items: Item[]; label: string }) {
           return (
             <li key={`${item.label}-${i}`} className="flex min-w-0 items-center gap-1.5">
               {item.href && !last ? (
-                <Link href={item.href} className="rounded-chip text-muted underline-offset-4 hover:text-ink hover:underline">
+                <Link
+                  href={item.href}
+                  className="rounded-chip text-muted underline-offset-4 hover:text-ink hover:underline"
+                >
                   {item.label}
                 </Link>
               ) : (

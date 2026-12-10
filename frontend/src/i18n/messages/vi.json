@@ -352,6 +352,16 @@
     "notFound": "Bài học không tồn tại hoặc chưa được xuất bản.",
     "copy": "Sao chép mã",
     "copied": "Đã sao chép",
+    "options": {
+      "title": "Các tùy chọn trong lệnh này",
+      "loading": "Đang tải…",
+      "role": "tùy chọn",
+      "from": "từ {label}",
+      "notListed": "chưa có trong danh sách",
+      "none": "Chưa có giải thích cho các tùy chọn trong lệnh này.",
+      "value": "cần một giá trị",
+      "attached": "giá trị: {value}"
+    },
     "callout": {
       "info": "Lưu ý",
       "tip": "Mẹo",

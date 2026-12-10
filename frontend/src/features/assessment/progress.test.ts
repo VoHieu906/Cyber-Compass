@@ -10,7 +10,10 @@ function question(id: number, domain: string, selected: number | null = null): A
     difficulty: 1,
     prompt: `Q${id}`,
     code: null,
-    options: [{ id: id * 10, label: "a" }, { id: id * 10 + 1, label: "b" }],
+    options: [
+      { id: id * 10, label: "a" },
+      { id: id * 10 + 1, label: "b" },
+    ],
     selected_option_id: selected,
   };
 }

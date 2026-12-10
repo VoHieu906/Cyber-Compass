@@ -3,7 +3,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/client";
-import { fetchActiveAssessment, fetchAttempt, fetchAttemptHistory, fetchResult, saveAnswer, startAttempt, submitAttempt } from "./api";
+import {
+  fetchActiveAssessment,
+  fetchAttempt,
+  fetchAttemptHistory,
+  fetchResult,
+  saveAnswer,
+  startAttempt,
+  submitAttempt,
+} from "./api";
 import type { Selections } from "./progress";
 import type { Attempt, AttemptResult } from "./types";
 
@@ -25,11 +33,19 @@ export function useAttemptHistory() {
 
 export function useAttempt(id: number) {
   // Answers change only through this page, so a refetch on focus would only reset the view.
-  return useQuery({ queryKey: assessmentKeys.attempt(id), queryFn: ({ signal }) => fetchAttempt(id, signal), refetchOnWindowFocus: false });
+  return useQuery({
+    queryKey: assessmentKeys.attempt(id),
+    queryFn: ({ signal }) => fetchAttempt(id, signal),
+    refetchOnWindowFocus: false,
+  });
 }
 
 export function useAttemptResult(id: number) {
-  return useQuery({ queryKey: assessmentKeys.result(id), queryFn: ({ signal }) => fetchResult(id, signal), retry: false });
+  return useQuery({
+    queryKey: assessmentKeys.result(id),
+    queryFn: ({ signal }) => fetchResult(id, signal),
+    retry: false,
+  });
 }
 
 export function useStartAttempt() {

@@ -9,7 +9,17 @@ function initials(name: string): string {
 }
 
 /** The learner's photo, or their initials on the deepest surface. */
-export function Avatar({ name, src, size = 32, className }: { name: string; src?: string | null; size?: number; className?: string }) {
+export function Avatar({
+  name,
+  src,
+  size = 32,
+  className,
+}: {
+  name: string;
+  src?: string | null;
+  size?: number;
+  className?: string;
+}) {
   return (
     <span
       className={cn(

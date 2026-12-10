@@ -28,3 +28,23 @@ describe("QuestionCode", () => {
     }
   });
 });
+
+describe("QuestionCode explanations", () => {
+  const render2 = (explain?: boolean) =>
+    render(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <QuestionCode code="find / -perm -4000" language="bash" explain={explain} />
+      </NextIntlClientProvider>,
+    );
+
+  it("has no option list during an attempt (colours stay)", () => {
+    const { container } = render2();
+    expect(container.querySelector("[data-shell-options]")).toBeNull();
+    expect(container.querySelector('[data-tok="option"]')).not.toBeNull();
+  });
+
+  it("has the option list on the result page", () => {
+    const { container } = render2(true);
+    expect(container.querySelector("[data-shell-options]")).not.toBeNull();
+  });
+});

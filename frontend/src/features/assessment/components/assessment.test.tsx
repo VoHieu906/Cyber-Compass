@@ -27,7 +27,12 @@ vi.mock("../api", () => ({
   startAttempt: (...a: unknown[]) => api.startAttempt(...a),
 }));
 
-const formula = { weights: { "1": 1, "2": 2, "3": 3 }, unanswered: "incorrect", developing_from: 40, strength_from: 75 } as const;
+const formula = {
+  weights: { "1": 1, "2": 2, "3": 3 },
+  unanswered: "incorrect",
+  developing_from: 40,
+  strength_from: 75,
+} as const;
 
 function attempt(): Attempt {
   const q = (id: number, domain: string) => ({
@@ -66,7 +71,9 @@ describe("AttemptRunner", () => {
     const resolvers: (() => void)[] = [];
     api.saveAnswer.mockImplementation(
       (_id: number, questionId: number, optionId: number | null) =>
-        new Promise((resolve) => resolvers.push(() => resolve({ question_id: questionId, selected_option_id: optionId, answered: 1 }))),
+        new Promise((resolve) =>
+          resolvers.push(() => resolve({ question_id: questionId, selected_option_id: optionId, answered: 1 })),
+        ),
     );
     renderWithProviders(<AttemptRunner id={7} />);
 
@@ -94,7 +101,9 @@ describe("AttemptRunner", () => {
 
   it("reports an answer that could not be saved and retries it", async () => {
     api.fetchAttempt.mockResolvedValue(attempt());
-    api.saveAnswer.mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ question_id: 1, selected_option_id: 10, answered: 1 });
+    api.saveAnswer
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue({ question_id: 1, selected_option_id: 10, answered: 1 });
     renderWithProviders(<AttemptRunner id={7} />);
 
     await userEvent.click(await screen.findByLabelText("Option A1"));
@@ -112,15 +121,67 @@ describe("ResultView", () => {
     started_at: "2026-11-21T00:00:00Z",
     submitted_at: "2026-11-21T00:20:00Z",
     overall: { score: 33, band: "gap", earned: 1, possible: 3, correct: 1, answered: 2, total: 3 },
-    domains: [{ domain: { slug: "net", name: "Networking" }, score: 33, band: "gap", earned: 1, possible: 3, correct: 1, answered: 2, total: 3 }],
+    domains: [
+      {
+        domain: { slug: "net", name: "Networking" },
+        score: 33,
+        band: "gap",
+        earned: 1,
+        possible: 3,
+        correct: 1,
+        answered: 2,
+        total: 3,
+      },
+    ],
     strengths: [],
     gaps: ["net"],
-    next_steps: [{ kind: "course", reason: "gap", domain: { slug: "net", name: "Networking" }, score: 33, course: { slug: "networking-fundamentals", title: "Networking Fundamentals" } }],
+    next_steps: [
+      {
+        kind: "course",
+        reason: "gap",
+        domain: { slug: "net", name: "Networking" },
+        score: 33,
+        course: { slug: "networking-fundamentals", title: "Networking Fundamentals" },
+      },
+    ],
     formula,
     review: [
-      { question_id: 1, position: 1, domain: "net", difficulty: 1, prompt: "Right one", code: null, is_correct: true, your_option: { id: 10, label: "Picked right" }, correct_option: null, explanation: null },
-      { question_id: 2, position: 2, domain: "net", difficulty: 1, prompt: "Wrong one", code: null, is_correct: false, your_option: { id: 20, label: "Picked wrong" }, correct_option: { id: 21, label: "The key" }, explanation: "Because reasons." },
-      { question_id: 3, position: 3, domain: "net", difficulty: 1, prompt: "Skipped one", code: null, is_correct: false, your_option: null, correct_option: { id: 31, label: "Other key" }, explanation: "More reasons." },
+      {
+        question_id: 1,
+        position: 1,
+        domain: "net",
+        difficulty: 1,
+        prompt: "Right one",
+        code: null,
+        is_correct: true,
+        your_option: { id: 10, label: "Picked right" },
+        correct_option: null,
+        explanation: null,
+      },
+      {
+        question_id: 2,
+        position: 2,
+        domain: "net",
+        difficulty: 1,
+        prompt: "Wrong one",
+        code: null,
+        is_correct: false,
+        your_option: { id: 20, label: "Picked wrong" },
+        correct_option: { id: 21, label: "The key" },
+        explanation: "Because reasons.",
+      },
+      {
+        question_id: 3,
+        position: 3,
+        domain: "net",
+        difficulty: 1,
+        prompt: "Skipped one",
+        code: null,
+        is_correct: false,
+        your_option: null,
+        correct_option: { id: 31, label: "Other key" },
+        explanation: "More reasons.",
+      },
     ],
   };
 
@@ -131,7 +192,10 @@ describe("ResultView", () => {
     expect(await screen.findByText("Your result", { selector: "h1" })).toBeInTheDocument();
     expect(screen.getAllByText("33%").length).toBeGreaterThan(0);
     expect(screen.getByText("Networking is a gap at 33%.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Start with Networking Fundamentals/ })).toHaveAttribute("href", "/courses/networking-fundamentals");
+    expect(screen.getByRole("link", { name: /Start with Networking Fundamentals/ })).toHaveAttribute(
+      "href",
+      "/courses/networking-fundamentals",
+    );
 
     expect(screen.queryByText("Right one")).toBeNull();
     expect(screen.getByText("Wrong one")).toBeInTheDocument();

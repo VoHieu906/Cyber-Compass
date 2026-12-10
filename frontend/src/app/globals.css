@@ -183,6 +183,9 @@
   [data-tok="keyword"] { color: var(--syntax-quiet); font-weight: 500; }
   [data-tok="comment"] { color: var(--syntax-quiet); font-style: italic; }
   [data-tok="output"] { color: var(--color-ink-2); }
+
+  /* The option list under a shell block prints open (best effort: browsers without ::details-content print it closed). */
+  @media print { [data-shell-options]::details-content { content-visibility: visible; } }
 }
 
 /* Compass menu (D51, docs/DESIGN_SYSTEM.md Compass). The trigger sits in the right gutter of the

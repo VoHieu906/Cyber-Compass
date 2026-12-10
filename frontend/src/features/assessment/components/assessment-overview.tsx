@@ -44,7 +44,10 @@ function Overview({ assessment }: { assessment: ActiveAssessment }) {
           </p>
         </header>
 
-        <section aria-label={open ? t("intro.resume") : t("intro.start")} className="flex flex-col gap-4 border-y border-rule py-6">
+        <section
+          aria-label={open ? t("intro.resume") : t("intro.start")}
+          className="flex flex-col gap-4 border-y border-rule py-6"
+        >
           <p className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm">
             <span className="measured text-ink">{t("intro.facts", { count: assessment.question_count })}</span>
             <span>{t("intro.noTimeLimit")}</span>
@@ -52,7 +55,9 @@ function Overview({ assessment }: { assessment: ActiveAssessment }) {
           {open ? (
             <div className="flex flex-col gap-4">
               <div className="flex max-w-sm flex-col gap-1.5">
-                <span className="measured text-sm text-ink">{t("intro.resumeProgress", { answered: open.answered, total: open.total })}</span>
+                <span className="measured text-sm text-ink">
+                  {t("intro.resumeProgress", { answered: open.answered, total: open.total })}
+                </span>
                 <ProgressTrack value={percent(open.answered, open.total)} />
               </div>
               <Link href={`/assessment/attempts/${open.id}`} className={buttonVariants({ className: "self-start" })}>
@@ -77,7 +82,10 @@ function Overview({ assessment }: { assessment: ActiveAssessment }) {
               <span className="measured text-[length:var(--text-2xl)] text-ink">{latest.score}%</span>
               <BandChip band={latest.band} />
               <span className="text-sm">{format.dateTime(new Date(latest.submitted_at), { dateStyle: "medium" })}</span>
-              <Link href={`/assessment/attempts/${latest.id}/result`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+              <Link
+                href={`/assessment/attempts/${latest.id}/result`}
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
+              >
                 {t("intro.viewResult")}
               </Link>
             </div>
@@ -92,7 +100,9 @@ function Overview({ assessment }: { assessment: ActiveAssessment }) {
             {assessment.domains.map((d) => (
               <li key={d.slug} className="flex items-baseline justify-between gap-3 bg-paper-2 px-4 py-3">
                 <span className="text-ink">{d.name}</span>
-                <span className="measured shrink-0 whitespace-nowrap text-sm">{t("intro.domainQuestions", { count: d.question_count })}</span>
+                <span className="measured shrink-0 text-sm whitespace-nowrap">
+                  {t("intro.domainQuestions", { count: d.question_count })}
+                </span>
               </li>
             ))}
           </ul>
@@ -127,7 +137,9 @@ function History() {
         <ol className="flex flex-col border-t border-rule">
           {attempts.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-rule py-3">
-              <span className="text-sm text-ink">{format.dateTime(new Date(a.submitted_at), { dateStyle: "medium", timeStyle: "short" })}</span>
+              <span className="text-sm text-ink">
+                {format.dateTime(new Date(a.submitted_at), { dateStyle: "medium", timeStyle: "short" })}
+              </span>
               <span className="measured text-ink">{t("intro.historyScore", { score: a.score })}</span>
               <BandChip band={a.band} />
               <Link

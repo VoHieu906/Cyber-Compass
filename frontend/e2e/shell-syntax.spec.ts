@@ -47,6 +47,43 @@ test.describe("shell syntax colouring", () => {
     );
   });
 
+  test("an option shows its explanation on hover, and the list under the block gives the same words", async ({
+    page,
+  }) => {
+    await signIn(page, account("shell"));
+    await page.goto("/learn/linux-filesystem-navigation");
+    const block = page.locator("pre", { hasText: "ls -la" }).first();
+    await expect(block).toBeVisible();
+    const option = block.locator('[data-tok="option"]', { hasText: "-la" }).first();
+
+    // Hover opens one popover above the line, with a link to the source; Escape closes it.
+    await option.hover();
+    const popover = page.getByTestId("option-popover");
+    await expect(popover).toContainText("Use a long listing format.");
+    await expect(popover).toContainText("Do not ignore entries starting with .");
+    await expect(popover.getByRole("link", { name: "from man ls", includeHidden: true })).toHaveAttribute(
+      "href",
+      /^https:\/\//,
+    );
+    const [pop, line] = await Promise.all([popover.boundingBox(), option.boundingBox()]);
+    expect(pop!.y + pop!.height).toBeLessThanOrEqual(line!.y + 1); // above the line, not over it
+    await page.keyboard.press("Escape");
+    await expect(popover).toHaveCount(0);
+
+    // Nothing in the code is a tab stop (the pre itself is the one scrollable stop).
+    expect(await block.locator("[data-tok][tabindex], [data-tok] a, [data-tok] button").count()).toBe(0);
+
+    // The collapsed list is the keyboard and screen-reader path.
+    const list = block
+      .locator("xpath=ancestor::div[.//details[@data-shell-options]][1]")
+      .locator("details[data-shell-options]");
+    await expect(list.locator("summary")).toHaveText("Options in this command");
+    await list.locator("summary").focus();
+    await page.keyboard.press("Enter");
+    await expect(list).toContainText("Use a long listing format.");
+    await expect(list.getByRole("link", { name: "from man ls" }).first()).toBeVisible();
+  });
+
   test("the lab terminal colours the history, not the input", async ({ page }) => {
     await signIn(page, account("shell"));
     await page.goto(LAB);
