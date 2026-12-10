@@ -9,7 +9,7 @@ Read these in order at the start of every session:
 1. `CLAUDE.md` (this file)
 2. [docs/HANDOFF.md](docs/HANDOFF.md): current state and the conventions the next phase depends on
 3. [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md)
-4. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), especially the decision table (§9)
+4. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), especially the decision index and table (§9). A decision marked **Carried** in the index is **still binding**: its row moved to [docs/ARCHITECTURE_APPENDIX.md](docs/ARCHITECTURE_APPENDIX.md) and its rule now lives where the index says. Read the appendix only when a cited D-number needs its detail (it is not read at session start). **Historical** and **Superseded** rows no longer bind. `npx vitest run src/lib/docs` keeps the index, the table, the appendix and every cited D-number consistent
 5. The docs relevant to the current phase (schema, API, design system, sandbox, security and performance notes)
 6. `docs/private/MASTER_PROMPT.md`: the original brief, kept local only and git-ignored. **If it is missing, say so and ask the user for it. Never guess its contents.**
 
