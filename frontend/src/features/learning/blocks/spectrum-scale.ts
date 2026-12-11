@@ -200,3 +200,13 @@ export function levelOffsets(heights: number[], gap: number): { offsets: number[
   }
   return { offsets, extent: at };
 }
+
+type Box = Pick<CSSStyleDeclaration, "paddingTop" | "paddingBottom" | "borderTopWidth" | "borderBottomWidth">;
+
+/** A card's height from its content's own height plus its vertical padding and border (all of it, not what overflows). */
+export function neededHeight(contentHeight: number, box: Box): number {
+  const px = (v: string) => Number.parseFloat(v) || 0;
+  return Math.ceil(
+    contentHeight + px(box.paddingTop) + px(box.paddingBottom) + px(box.borderTopWidth) + px(box.borderBottomWidth),
+  );
+}

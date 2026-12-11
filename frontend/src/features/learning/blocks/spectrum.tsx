@@ -2,13 +2,14 @@
 
 import { BlockIcon } from "@/lib/icons/block-icon";
 import { useTranslations } from "next-intl";
-import { useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { useWidth } from "@/lib/charts/use-width";
 import { cn } from "@/lib/utils";
 import { renderInline } from "../components/prose";
 import type { Spectrum as SpectrumData, Tone } from "./schemas";
 import {
+  CARD,
   cardSize,
   compareValues,
   domainOf,
@@ -17,6 +18,7 @@ import {
   fraction,
   horizontalLanes,
   levelOffsets,
+  neededHeight,
   spreadVertical,
   ticksOf,
 } from "./spectrum-scale";
@@ -102,27 +104,56 @@ export function Spectrum({ data }: { data: SpectrumData }) {
     buttons.current[next]?.focus();
   }
 
-  // A card is as tall as its wrapped text needs. The estimate comes first; after paint the real height
-  // is read back (never shrunk below the estimate) so a wrapped word the estimate missed still fits.
-  const [measured, setMeasured] = useState<{ width: number; h: Record<string, number> }>({ width: 0, h: {} });
+  // A card is as tall as its wrapped text needs. The estimate is only the first guess: the card's content
+  // element is measured (its own height, so overflow does not matter) and observed, so a late web font,
+  // a zoom or a text-size change that wraps the text differently re-measures it.
+  const [measured, setMeasured] = useState<Record<string, number>>({});
+  const contents = useRef(new Map<string, HTMLElement>());
+  const observer = useRef<ResizeObserver | null>(null);
+  const measureAll = useCallback(() => {
+    const next: Record<string, number> = {};
+    contents.current.forEach((el, id) => {
+      const card = el.parentElement;
+      if (card) next[id] = neededHeight(el.offsetHeight, getComputedStyle(card));
+    });
+    setMeasured((prev) => (Object.keys(next).every((id) => prev[id] === next[id]) ? prev : { ...prev, ...next }));
+  }, []);
+  useEffect(() => {
+    if (typeof ResizeObserver !== "undefined") {
+      observer.current = new ResizeObserver(measureAll);
+      contents.current.forEach((el) => observer.current?.observe(el));
+    }
+    void document.fonts?.ready.then(measureAll);
+    return () => {
+      observer.current?.disconnect();
+      observer.current = null;
+    };
+  }, [measureAll]);
+  // Two stable ref callbacks (React 19 cleanup form) shared by every card, so refs stay attached across renders.
+  const cardRef = useCallback((el: HTMLButtonElement | null) => {
+    if (!el) return;
+    const k = Number(el.dataset.index);
+    buttons.current[k] = el;
+    return () => {
+      if (buttons.current[k] === el) buttons.current[k] = null;
+    };
+  }, []);
+  const contentRef = useCallback((el: HTMLElement | null) => {
+    if (!el) return;
+    const id = el.dataset.id!;
+    contents.current.set(id, el);
+    observer.current?.observe(el);
+    return () => {
+      if (contents.current.get(id) === el) contents.current.delete(id);
+      observer.current?.unobserve(el);
+    };
+  }, []);
   const maxCard = vertical ? Math.max(120, width - V_PILL_X) : CARD_MAX;
   const pills = markers.map((m, i) => {
     const second = m.note ?? show(m);
     const size = cardSize(m.label, second, Boolean(m.icon), maxCard);
-    const known = measured.width === width ? (measured.h[m.id] ?? 0) : 0;
-    return { m, i, x: at(m, i), width: size.width, h: Math.max(size.height, known), second };
+    return { m, i, x: at(m, i), width: size.width, h: Math.max(CARD.min, measured[m.id] ?? size.height), second };
   });
-
-  // Called from each card's ref on every commit: grow a card to its real content height, once.
-  function measure(id: string, el: HTMLButtonElement | null) {
-    if (!el || width === 0) return;
-    const need = Math.ceil(el.scrollHeight);
-    if (need <= el.clientHeight + 1) return;
-    setMeasured((m) => {
-      const had = m.width === width ? m.h : {};
-      return (had[id] ?? 0) >= need ? m : { width, h: { ...had, [id]: need } };
-    });
-  }
 
   // Geometry for the current orientation.
   let height = 0;
@@ -339,10 +370,8 @@ export function Spectrum({ data }: { data: SpectrumData }) {
               return (
                 <button
                   key={p.m.id}
-                  ref={(el) => {
-                    buttons.current[k] = el;
-                    measure(p.m.id, el);
-                  }}
+                  ref={cardRef}
+                  data-index={k}
                   type="button"
                   aria-pressed={on}
                   tabIndex={k === active ? 0 : -1}
@@ -356,16 +385,23 @@ export function Spectrum({ data }: { data: SpectrumData }) {
                   )}
                   style={{ left: pl.left, top: pl.top, width: pl.width, height: pl.h }}
                 >
-                  <span className="flex items-center gap-1.5">
-                    {p.m.icon ? <BlockIcon id={p.m.icon} className="size-3.5 text-muted" /> : null}
-                    <span className="text-sm font-medium [overflow-wrap:anywhere]">{p.m.label}</span>
-                  </span>
-                  {p.second ? (
-                    // A note is a sentence (body font); a formatted value is a measurement (the measured face).
-                    <span className={cn("text-xs text-muted [overflow-wrap:anywhere]", p.m.note ? "tabular-nums" : "measured")}>
-                      {p.second}
+                  <span ref={contentRef} data-id={p.m.id} data-card-content="" className="flex flex-col">
+                    <span className="flex items-center gap-1.5">
+                      {p.m.icon ? <BlockIcon id={p.m.icon} className="size-3.5 text-muted" /> : null}
+                      <span className="text-sm font-medium [overflow-wrap:anywhere]">{p.m.label}</span>
                     </span>
-                  ) : null}
+                    {p.second ? (
+                      // A note is a sentence (body font); a formatted value is a measurement (the measured face).
+                      <span
+                        className={cn(
+                          "text-xs [overflow-wrap:anywhere] text-muted",
+                          p.m.note ? "tabular-nums" : "measured",
+                        )}
+                      >
+                        {p.second}
+                      </span>
+                    ) : null}
+                  </span>
                 </button>
               );
             })}

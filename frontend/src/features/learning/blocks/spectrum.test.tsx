@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { act } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import type { Spectrum as SpectrumData } from "./schemas";
@@ -193,7 +194,8 @@ describe("spectrum long text (F17 Part B)", () => {
     }
     expect(screen.getByTestId("spectrum").querySelector(".line-clamp-2, .truncate")).toBeNull();
     const b = boxes();
-    for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) expect(touch(b[i], b[j]), `${i}/${j}`).toBe(false);
+    for (let i = 0; i < b.length; i++)
+      for (let j = i + 1; j < b.length; j++) expect(touch(b[i], b[j]), `${i}/${j}`).toBe(false);
   });
 
   it("has no native title tooltip, and the text version carries the same words", () => {
@@ -202,5 +204,39 @@ describe("spectrum long text (F17 Part B)", () => {
     expect(screen.getByTestId("spectrum").querySelector("[title]")).toBeNull();
     const text = screen.getByTestId("spectrum-text");
     for (const m of longText.markers) expect(text).toHaveTextContent(m.label);
+  });
+});
+
+describe("spectrum card measuring (F17 Part B)", () => {
+  it("one read-back of the content is exact, and a later one changes nothing", () => {
+    widthOf(800);
+    const callbacks: ((entries: unknown[]) => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(cb: (entries: unknown[]) => void) {
+          callbacks.push(cb);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    // The first card's text wraps to far more lines than the estimate: 260 px; the others need 180 px.
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+      if (!("cardContent" in this.dataset)) return 0;
+      return this.dataset.id === longText.markers[0].id ? 260 : 180;
+    });
+    renderWithProviders(<Spectrum data={longText} />);
+    const heights = () =>
+      within(screen.getByTestId("spectrum-axis"))
+        .getAllByRole("button")
+        .map((b) => parseFloat((b as HTMLElement).style.height));
+    expect(callbacks.length).toBeGreaterThan(0);
+    act(() => callbacks.forEach((cb) => cb([{ contentRect: { width: 800 } }])));
+    expect(heights()).toEqual([260, 180, 180, 180, 180]);
+    act(() => callbacks.forEach((cb) => cb([{ contentRect: { width: 800 } }])));
+    expect(heights()).toEqual([260, 180, 180, 180, 180]);
+    vi.unstubAllGlobals();
   });
 });

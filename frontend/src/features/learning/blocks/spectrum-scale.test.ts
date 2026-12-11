@@ -10,6 +10,7 @@ import {
   cardSize,
   wrappedLines,
   levelOffsets,
+  neededHeight,
   ticksOf,
 } from "./spectrum-scale";
 
@@ -169,7 +170,9 @@ describe("card size from text", () => {
     expect(narrow.width).toBeLessThanOrEqual(150);
     expect(narrow.height).toBeGreaterThan(wide.height);
     // Enough lines for every character: no clamp to two lines or one.
-    expect(narrow.height).toBeGreaterThanOrEqual(wrappedLines(long, 13, 150 - 16) * 17 + wrappedLines(note, 12, 150 - 16) * 16);
+    expect(narrow.height).toBeGreaterThanOrEqual(
+      wrappedLines(long, 13, 150 - 16) * 17 + wrappedLines(note, 12, 150 - 16) * 16,
+    );
   });
 
   it("a short marker stays at the minimum card", () => {
@@ -181,5 +184,13 @@ describe("card size from text", () => {
     const { offsets, extent } = levelOffsets([100, 60, 80], 6);
     expect(offsets).toEqual([0, 106, 172]);
     expect(extent).toBe(258);
+  });
+});
+
+describe("needed card height", () => {
+  it("is the content height plus the card's padding and border, whatever overflows", () => {
+    const box = { paddingTop: "4px", paddingBottom: "4px", borderTopWidth: "1px", borderBottomWidth: "1px" };
+    expect(neededHeight(120.2, box)).toBe(131);
+    expect(neededHeight(50, { ...box, paddingTop: "", borderTopWidth: "" })).toBe(55);
   });
 });
