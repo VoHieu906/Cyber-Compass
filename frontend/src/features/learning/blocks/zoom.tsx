@@ -61,7 +61,7 @@ function ItemFace({ item, marker, open }: { item: Item; marker?: "zoom" | "detai
   return (
     <>
       <ItemHeader
-        className="font-medium"
+        className="font-title"
         icon={item.icon ? <BlockIcon id={item.icon} className="size-4 text-muted" /> : null}
         marker={
           marker === "zoom" ? (
@@ -92,7 +92,7 @@ function SameAsAbove({ text }: { text: string }) {
     // No fill and no side bar, so it reads on every parent tone: a hairline, the label in ink-2, the sentence in ink.
     <div data-testid="same-as-above" className="flex flex-col gap-0.5 border-t border-ink-2/30 pt-2">
       <ItemHeader
-        className="text-sm font-medium text-ink-2"
+        className="text-sm font-title text-ink-2"
         icon={<BlockIcon id="repeat" className="size-3.5 text-accent" />}
       >
         {t("sameAsAbove")}
@@ -136,7 +136,7 @@ export function Zoom({ data }: { data: ZoomData }) {
       <h3
         ref={heading}
         tabIndex={-1}
-        className="text-[length:var(--text-lg)] outline-none focus-visible:outline-2 focus-visible:outline-focus"
+        className="font-title text-[length:var(--text-lg)] outline-none focus-visible:outline-2 focus-visible:outline-focus"
       >
         {level.title}
       </h3>
@@ -192,7 +192,7 @@ export function Zoom({ data }: { data: ZoomData }) {
       <div aria-live="polite" className={cn("text-sm text-ink-2", !detail && "sr-only")}>
         {detail?.detail ? (
           <p>
-            <span className="mr-2 font-medium text-ink">{detail.label}</span>
+            <span className="mr-2 font-title text-ink">{detail.label}</span>
             {renderInline(detail.detail)}
           </p>
         ) : null}
@@ -212,7 +212,7 @@ export function Zoom({ data }: { data: ZoomData }) {
                     <li key={i} className="flex items-center gap-1">
                       {i > 0 ? <ChevronRight aria-hidden className="size-3.5 text-muted" /> : null}
                       {i === depth ? (
-                        <span aria-current="step" className="font-medium text-ink">
+                        <span aria-current="step" className="font-title text-ink">
                           {l.title}
                         </span>
                       ) : (
@@ -262,7 +262,7 @@ export function Zoom({ data }: { data: ZoomData }) {
                       <div className="flex flex-col gap-1">
                         <p className="flex flex-wrap items-baseline gap-x-2">
                           <ItemHeader
-                            className="font-medium text-ink"
+                            className="font-title text-ink"
                             icon={zoomed.icon ? <BlockIcon id={zoomed.icon} className="size-4 text-muted" /> : null}
                           >
                             {zoomed.label}
@@ -299,11 +299,11 @@ export function Zoom({ data }: { data: ZoomData }) {
         <ol className="flex list-decimal flex-col gap-3 pl-5">
           {levels.map((l, i) => (
             <li key={i}>
-              <span className="font-medium text-ink">{l.title}</span>
+              <span className="font-title text-ink">{l.title}</span>
               {l.caption ? <span className="block">{l.caption}</span> : null}
               {l.same_as_above ? (
                 <p>
-                  <strong className="font-medium">{t("sameAsAbove")}:</strong> {l.same_as_above}
+                  <strong className="font-title">{t("sameAsAbove")}:</strong> {l.same_as_above}
                 </p>
               ) : null}
               <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5">
@@ -326,8 +326,8 @@ export function Zoom({ data }: { data: ZoomData }) {
       <div data-testid="zoom-print" className="hidden flex-col gap-6 print:flex">
         {levels.map((l, i) => (
           <section key={i} className="flex break-inside-avoid flex-col gap-2">
-            <p className="text-xs font-medium tracking-wide text-muted uppercase">{t("level", { n: i + 1 })}</p>
-            <h3 className="text-[length:var(--text-lg)]">{l.title}</h3>
+            <p className="text-xs font-title tracking-wide text-muted uppercase">{t("level", { n: i + 1 })}</p>
+            <h3 className="font-title text-[length:var(--text-lg)]">{l.title}</h3>
             {l.caption ? <p>{renderInline(l.caption)}</p> : null}
             {l.same_as_above ? <SameAsAbove text={l.same_as_above} /> : null}
             <Grid>

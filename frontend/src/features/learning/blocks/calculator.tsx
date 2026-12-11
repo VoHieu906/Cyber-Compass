@@ -180,7 +180,7 @@ function ChmodTool({ initial }: { initial: string }) {
             <tr>
               <td />
               {(["read", "write", "execute"] as const).map((p) => (
-                <th key={p} scope="col" className="px-3 pb-1 font-medium text-muted">
+                <th key={p} scope="col" className="px-3 pb-1 font-title text-muted">
                   {t(p)}
                 </th>
               ))}
@@ -189,7 +189,7 @@ function ChmodTool({ initial }: { initial: string }) {
           <tbody>
             {WHO.map((who) => (
               <tr key={who}>
-                <th scope="row" className="pr-3 text-left font-medium text-ink">
+                <th scope="row" className="pr-3 text-left font-title text-ink">
                   {t(who)}
                 </th>
                 {(["read", "write", "execute"] as const).map((p) => (

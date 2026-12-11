@@ -25,6 +25,8 @@
   --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
   --tracking-display: -0.03em;
   --display-weight: 500;
+  /* Titles, item labels and headers in the learner reader (F17 C, D100): one step above body-adjacent 500. */
+  --title-weight: 600; --title-weight-strong: 700;
 
   /* Faces (variables injected by next/font in app/layout.tsx) */
   --font-display: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;

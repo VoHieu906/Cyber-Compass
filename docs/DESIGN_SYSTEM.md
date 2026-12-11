@@ -65,7 +65,7 @@ shadcn variables are aliases to the role tokens, so the primitives inherit the s
 |---|---|---|---|
 | Display (h1, hero) | **Be Vietnam Pro** 500 | `--text-display` clamp(2.75rem → 5.25rem), lh 1.04, tracking −0.03em | Sentence case, roman, never bold 700 |
 | Section head (h2) | Be Vietnam Pro 500 | `--text-section` clamp(2rem → 3.5rem) | |
-| Title (h3, panel titles) | Be Vietnam Pro 500 | `--text-title` clamp(1.25rem → 1.625rem) | |
+| Title (h3, panel titles) | Be Vietnam Pro 500 (600 in the learner reader, `font-title`, D100) | `--text-title` clamp(1.25rem → 1.625rem) | |
 | Body | Be Vietnam Pro 400 | 16 to 17px, lh 1.55, `--color-muted` | Lesson prose: 18px, measure 68ch, `--color-ink-2` |
 | Label, caption, table head, chip, nav | Be Vietnam Pro 500 | one step down (`--text-sm`) | **Sentence case, untracked, never all caps** |
 | Measured | **JetBrains Mono** 400/500 | 14 to 15px; display size for a lead score | `tabular-nums slashed-zero`. Scores, times, IDs, commands, IPs. |

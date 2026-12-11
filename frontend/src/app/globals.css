@@ -28,6 +28,8 @@
   --color-bad: var(--color-bad);
   --color-bad-soft: var(--color-bad-soft);
   --color-focus: var(--color-focus);
+  --font-weight-title: var(--title-weight);
+  --font-weight-title-strong: var(--title-weight-strong);
 
   /* shadcn/ui aliases, so generated primitives inherit the system */
   --color-background: var(--color-paper);

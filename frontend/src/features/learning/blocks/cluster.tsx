@@ -255,7 +255,7 @@ export function Cluster({ data }: { data: ClusterData }) {
         {group ? (
           <div className="flex flex-col gap-2">
             <p className="text-base text-ink" data-testid="cluster-common">
-              <span className="mr-2 font-semibold">{group.label}</span>
+              <span className="mr-2 font-title-strong">{group.label}</span>
               {group.common}
             </p>
             <p className="text-muted">
@@ -265,7 +265,7 @@ export function Cluster({ data }: { data: ClusterData }) {
         ) : picked ? (
           <div className="flex flex-col gap-2">
             <p className="text-ink">
-              <span className="mr-2 font-medium">{picked.label}</span>
+              <span className="mr-2 font-title">{picked.label}</span>
               {picked.detail}
             </p>
             <p className="text-muted">

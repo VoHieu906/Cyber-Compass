@@ -388,7 +388,7 @@ export function Spectrum({ data }: { data: SpectrumData }) {
                   <span ref={contentRef} data-id={p.m.id} data-card-content="" className="flex flex-col">
                     <span className="flex items-center gap-1.5">
                       {p.m.icon ? <BlockIcon id={p.m.icon} className="size-3.5 text-muted" /> : null}
-                      <span className="text-sm font-medium [overflow-wrap:anywhere]">{p.m.label}</span>
+                      <span className="text-sm font-title [overflow-wrap:anywhere]">{p.m.label}</span>
                     </span>
                     {p.second ? (
                       // A note is a sentence (body font); a formatted value is a measurement (the measured face).
@@ -424,7 +424,7 @@ export function Spectrum({ data }: { data: SpectrumData }) {
             {chosen.map((m) => (
               <p key={m.id} className="text-ink-2">
                 <ItemHeader
-                  className="mr-2 inline-flex font-medium text-ink"
+                  className="mr-2 inline-flex font-title text-ink"
                   icon={m.icon ? <BlockIcon id={m.icon} className="size-4 text-muted" /> : null}
                 >
                   {m.label}
@@ -433,7 +433,7 @@ export function Spectrum({ data }: { data: SpectrumData }) {
                 {m.detail ? renderInline(m.detail) : null}
               </p>
             ))}
-            {compareText ? <p className="font-medium text-ink">{compareText}</p> : null}
+            {compareText ? <p className="font-title text-ink">{compareText}</p> : null}
             <div>
               <Button variant="ghost" size="sm" onClick={() => setSelected([])}>
                 {t("clear")}
@@ -458,7 +458,7 @@ export function Spectrum({ data }: { data: SpectrumData }) {
         </ol>
         {data.bands?.length ? (
           <>
-            <p className="mt-2 font-medium text-ink">{t("bands")}</p>
+            <p className="mt-2 font-title text-ink">{t("bands")}</p>
             <ul className="flex list-disc flex-col gap-0.5 pl-5">
               {data.bands.map((b, i) => (
                 <li key={i}>
@@ -473,7 +473,7 @@ export function Spectrum({ data }: { data: SpectrumData }) {
       <ol data-testid="spectrum-print" className="hidden list-decimal flex-col gap-1 pl-5 text-sm print:block">
         {markers.map((m) => (
           <li key={m.id}>
-            <span className="font-medium">{m.label}</span>
+            <span className="font-title">{m.label}</span>
             {show(m) ? <span>: {show(m)}</span> : null}
             {m.note ? <span> ({m.note})</span> : null}
             {m.detail ? <span className="block">{m.detail}</span> : null}

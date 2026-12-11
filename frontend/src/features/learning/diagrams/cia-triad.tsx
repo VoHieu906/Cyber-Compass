@@ -80,11 +80,11 @@ export function CiaTriad({ data }: { data: z.infer<typeof ciaSchema> }) {
         <div {...tabs.panelProps} className="flex flex-col gap-3 rounded-control border border-rule bg-paper-3 p-5">
           <p className="text-ink">{property.definition}</p>
           <div className="flex flex-col gap-1 text-sm">
-            <p className="font-medium text-ink">{t("example")}</p>
+            <p className="font-title text-ink">{t("example")}</p>
             <p>{property.example}</p>
           </div>
           <div className="flex flex-col gap-1.5 text-sm">
-            <p className="font-medium text-ink">{t("controls")}</p>
+            <p className="font-title text-ink">{t("controls")}</p>
             <ul className="flex flex-wrap gap-1.5">
               {property.controls.map((c) => (
                 <li key={c} className="rounded-chip border border-rule bg-paper-2 px-1.5 py-0.5 text-ink">

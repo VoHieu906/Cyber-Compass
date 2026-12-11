@@ -73,12 +73,12 @@ function LessonView({ lesson }: { lesson: Lesson }) {
               <span>{lesson.chapter.title}</span>
               <Duration minutes={lesson.estimated_minutes} className="text-ink" />
             </div>
-            <h1 className="text-[length:var(--text-display-s)]">{lesson.title}</h1>
+            <h1 className="font-title text-[length:var(--text-display-s)]">{lesson.title}</h1>
             <p className="text-[length:var(--text-lead)]">{lesson.summary}</p>
           </header>
 
           <section className="flex flex-col gap-3 rounded-control border border-rule bg-paper-2 p-5">
-            <h2 className="flex items-center gap-2 text-[length:var(--text-lg)]">
+            <h2 className="font-title flex items-center gap-2 text-[length:var(--text-lg)]">
               <Target aria-hidden className="size-4 text-accent" />
               {t("learn.objectives")}
             </h2>
@@ -109,7 +109,7 @@ function LessonView({ lesson }: { lesson: Lesson }) {
       footer={
         <>
           <section className="flex flex-col gap-3 border-t border-rule pt-8">
-            <h2 className="text-[length:var(--text-title)]">{t("learn.takeaways")}</h2>
+            <h2 className="font-title text-[length:var(--text-title)]">{t("learn.takeaways")}</h2>
             <ul className="flex flex-col gap-2.5">
               {lesson.key_takeaways.map((k) => (
                 <li key={k} className="flex gap-2.5">
@@ -122,7 +122,7 @@ function LessonView({ lesson }: { lesson: Lesson }) {
 
           {lesson.resources.length ? (
             <section className="flex flex-col gap-3">
-              <h2 className="text-[length:var(--text-lg)]">{t("learn.resources")}</h2>
+              <h2 className="font-title text-[length:var(--text-lg)]">{t("learn.resources")}</h2>
               <ul className="flex flex-col gap-2 text-base">
                 {lesson.resources.map((r) => (
                   <li key={r.url}>
@@ -253,7 +253,7 @@ function LessonFooter({ lesson }: { lesson: Lesson }) {
               <ArrowLeft aria-hidden className="size-3.5" />
               {t("previous")}
             </span>
-            <span className="font-medium text-ink">{previous.title}</span>
+            <span className="font-title text-ink">{previous.title}</span>
           </Link>
         ) : (
           <span />
@@ -267,7 +267,7 @@ function LessonFooter({ lesson }: { lesson: Lesson }) {
               {t("next")}
               <ArrowRight aria-hidden className="size-3.5" />
             </span>
-            <span className="font-medium text-ink">{next.title}</span>
+            <span className="font-title text-ink">{next.title}</span>
           </Link>
         ) : (
           <Link
@@ -275,7 +275,7 @@ function LessonFooter({ lesson }: { lesson: Lesson }) {
             className="panel flex flex-col items-end gap-1 p-4 text-right hover:border-rule-2"
           >
             <span className="text-sm">{t("backToCourse")}</span>
-            <span className="font-medium text-ink">{lesson.course.title}</span>
+            <span className="font-title text-ink">{lesson.course.title}</span>
           </Link>
         )}
       </nav>

@@ -48,7 +48,7 @@ function QuestionCard({ question, number }: { question: Question; number: number
   return (
     <fieldset className="flex flex-col gap-3 border-t border-rule pt-4 first-of-type:border-t-0 first-of-type:pt-0">
       <legend className="contents">
-        <span className="font-medium text-ink">
+        <span className="font-title text-ink">
           {number ? <span className="measured mr-2 text-muted">{number}.</span> : null}
           {renderInline(question.prompt)}
         </span>
@@ -107,7 +107,7 @@ function QuestionCard({ question, number }: { question: Question; number: number
               correct ? "border-ok bg-ok-soft" : "border-rule bg-paper-3",
             )}
           >
-            <p className="font-medium text-ink">{correct ? t("rightAnswer") : t("notQuite")}</p>
+            <p className="font-title text-ink">{correct ? t("rightAnswer") : t("notQuite")}</p>
             <p className="mt-1 text-ink">{renderInline(question.explanation)}</p>
           </div>
         ) : null}
