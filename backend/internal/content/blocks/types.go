@@ -15,7 +15,7 @@ import (
 func allTypes() []*Type {
 	return []*Type{
 		{Key: "prose", Normalize: normalizeProse, Check: checkProse},
-		{Key: "callout", Normalize: normalizeCallout},
+		{Key: "callout", Normalize: normalizeCallout, Hint: hintCallout},
 		{Key: "steps", Normalize: normalizeSteps},
 		{Key: "code", Normalize: normalizeCode},
 		{Key: "diagram"},

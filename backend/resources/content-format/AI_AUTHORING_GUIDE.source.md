@@ -188,6 +188,8 @@ The recap is 2 to 4 sentences and uses **one** angle: an analogy, why it matters
 
 Good: `{ "type": "callout", "heading": null, "payload": { "tone": "recap", "text": "Think of each layer as a courier who only reads the label meant for them: the next courier never opens the envelope inside." } }`
 
+Start the text with the sentence itself, not with its label: the page already prints "In other words" (recap) or "Fun fact" above it, and the editor hints `label_repeated` when the text starts with the label. The reader hides a repeat, but the text is better without it.
+
 Bad: a recap that restates the first sentence, or one after a short block.
 
 ### Fun facts: hooks that help learners remember
