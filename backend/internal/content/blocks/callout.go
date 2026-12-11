@@ -23,7 +23,9 @@ func hintCallout(p map[string]any) []httpx.Issue {
 		if !ok {
 			continue
 		}
-		if r := []rune(rest); len(r) > 0 && (unicode.IsLetter(r[0]) || unicode.IsDigit(r[0])) {
+		// The rule (same as the renderer): the label, optional spaces, then ":", "," or "—", or the end.
+		rest = strings.TrimLeftFunc(rest, unicode.IsSpace)
+		if rest != "" && !strings.HasPrefix(rest, ":") && !strings.HasPrefix(rest, ",") && !strings.HasPrefix(rest, "—") {
 			continue
 		}
 		return []httpx.Issue{issue("text", "label_repeated", "The text starts with the label this tone already shows (\""+label+"\"). Start with the sentence itself; the page adds the label.")}

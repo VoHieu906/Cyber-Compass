@@ -6,7 +6,8 @@ const LABELS: Record<"recap" | "fun-fact", string[]> = {
 
 /**
  * Drops a leading copy of the callout's own label ("In other words: …") so the reader
- * does not see it twice; the label stays in the header. Any other text is returned as is.
+ * does not see it twice; the label stays in the header. The label counts only when `:`, `,` or `—`
+ * (or the end of the text) follows it; "In other words more cores…" is a sentence and stays as written.
  */
 export function stripOwnLabel(tone: string, text: string): string {
   const labels = LABELS[tone as keyof typeof LABELS];
@@ -14,11 +15,10 @@ export function stripOwnLabel(tone: string, text: string): string {
   const trimmed = text.trimStart();
   for (const label of labels) {
     if (trimmed.slice(0, label.length).toLocaleLowerCase() !== label.toLocaleLowerCase()) continue;
-    const rest = trimmed.slice(label.length);
-    // The label must end the word: "Fun facts" is not "Fun fact".
-    if (rest !== "" && /^[\p{L}\p{N}]/u.test(rest)) continue;
-    const body = rest.replace(/^\s*[:,—]?\s*/u, "");
-    if (!body) return text;
+    // The rule (same as the editor hint): the label, optional spaces, then ":", "," or "—", or the end of the text.
+    const m = /^\s*(?:[:,—]\s*|$)/u.exec(trimmed.slice(label.length));
+    if (!m) continue;
+    const body = trimmed.slice(label.length + m[0].length);
     return body.charAt(0).toLocaleUpperCase() + body.slice(1);
   }
   return text;
