@@ -41,7 +41,7 @@ export function LayerStack({ data }: { data: LayerStackData }) {
             >
               {l.tag ? <span className="measured w-5 shrink-0 text-ink">{l.tag}</span> : null}
               <ItemHeader
-                className="min-w-0 font-medium"
+                className="min-w-0 font-title"
                 icon={l.icon ? <BlockIcon id={l.icon} className="size-4 text-muted" /> : null}
               >
                 {l.name}
@@ -56,7 +56,7 @@ export function LayerStack({ data }: { data: LayerStackData }) {
           {layer.tag ? (
             <span className="measured text-[length:var(--text-2xl)] leading-none text-accent">{layer.tag}</span>
           ) : null}
-          <h3 className="text-[length:var(--text-lg)]">
+          <h3 className="font-title text-[length:var(--text-lg)]">
             <ItemHeader icon={layer.icon ? <BlockIcon id={layer.icon} className="size-5 text-accent" /> : null}>
               {layer.name}
             </ItemHeader>
@@ -94,7 +94,7 @@ export function LayerStack({ data }: { data: LayerStackData }) {
           <div className={cn("flex gap-2.5 rounded-control border p-3 text-sm", note.box)}>
             <note.icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", note.iconClass)} />
             <p className="flex flex-col gap-0.5 text-ink">
-              {layer.note.label ? <span className="font-medium">{layer.note.label}</span> : null}
+              {layer.note.label ? <span className="font-title">{layer.note.label}</span> : null}
               <span>{layer.note.text}</span>
             </p>
           </div>

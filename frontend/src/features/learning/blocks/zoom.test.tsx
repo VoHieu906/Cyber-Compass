@@ -154,7 +154,7 @@ describe("zoom block", () => {
     expect(box.querySelector('[data-slot="icon"] svg, [data-slot="icon"] span')).not.toBeNull();
     const header = box.firstElementChild as HTMLElement;
     expect(header).toHaveTextContent("Same pattern");
-    expect(header).toHaveClass("font-medium", "text-ink-2");
+    expect(header).toHaveClass("font-title", "text-ink-2");
     expect(header.className).not.toMatch(/uppercase|tracking/);
   });
 

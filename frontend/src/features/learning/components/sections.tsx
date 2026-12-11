@@ -71,7 +71,7 @@ function Callout({
       >
         <div className="flex flex-col gap-1">
           {NAMED_TONES.includes(tone) ? (
-            <p className="font-medium text-ink">
+            <p className="font-title text-ink">
               {heading ? (
                 <>
                   <span className="text-muted">{t(tone)}: </span>
@@ -82,7 +82,7 @@ function Callout({
               )}
             </p>
           ) : (
-            <p className="font-medium text-ink">
+            <p className="font-title text-ink">
               <span className="sr-only">{t(tone)}: </span>
               {heading}
             </p>
@@ -256,7 +256,7 @@ function CopyLink({ id, heading }: { id: string; heading: string }) {
 export function Section({ section, enhanced = false }: { section: LessonSection; enhanced?: boolean }) {
   const title =
     section.heading && section.type !== "callout" ? (
-      <h2 className="scroll-mt-[calc(var(--header-height)+1.5rem)] text-[length:var(--text-title)]">
+      <h2 className="font-title scroll-mt-[calc(var(--header-height)+1.5rem)] text-[length:var(--text-title)]">
         {section.heading}
       </h2>
     ) : null;

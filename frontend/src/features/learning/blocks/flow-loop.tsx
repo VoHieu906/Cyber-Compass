@@ -384,7 +384,7 @@ export function FlowLoop({ data }: { data: FlowData }) {
         >
           {current?.detail ? (
             <p className="text-ink">
-              <span className="mr-2 font-medium">{current.label}</span>
+              <span className="mr-2 font-title">{current.label}</span>
               {current.detail}
             </p>
           ) : (

@@ -80,7 +80,7 @@ export function Tension({ data }: { data: TensionData }) {
         key === "right" && "text-right",
       )}
     >
-      <p className="font-medium [overflow-wrap:anywhere] text-ink">{data[key].label}</p>
+      <p className="font-title [overflow-wrap:anywhere] text-ink">{data[key].label}</p>
       {data[key].description ? (
         <p className="text-sm [overflow-wrap:anywhere] text-ink-2">{renderInline(data[key].description!)}</p>
       ) : null}
@@ -187,7 +187,7 @@ export function Tension({ data }: { data: TensionData }) {
                     style={{ width: Number.isFinite(labelW) ? labelW : 80 }}
                     className={cn(
                       "absolute top-5 left-1/2 -translate-x-1/2 text-center text-xs leading-tight [overflow-wrap:anywhere]",
-                      i === index ? "font-medium text-ink" : "text-muted",
+                      i === index ? "font-title text-ink" : "text-muted",
                     )}
                   >
                     {s.label}
@@ -226,14 +226,14 @@ export function Tension({ data }: { data: TensionData }) {
         aria-live="polite"
         className="flex flex-col gap-2 rounded-control border border-rule bg-paper-2 p-3 text-sm print:hidden"
       >
-        <p className="font-medium text-ink">{current.label}</p>
+        <p className="font-title text-ink">{current.label}</p>
         <p className="text-ink-2">{renderInline(current.text)}</p>
         {effects(current).some((e) => e.text) ? (
           <div className="grid gap-2 @md:grid-cols-2">
             {effects(current).map((e) =>
               e.text ? (
                 <p key={e.key} className="text-ink-2">
-                  <span className="block font-medium text-ink">{data[e.key].label}</span>
+                  <span className="block font-title text-ink">{data[e.key].label}</span>
                   {e.text}
                 </p>
               ) : null,
@@ -242,7 +242,7 @@ export function Tension({ data }: { data: TensionData }) {
         ) : null}
         {recommended?.id === current.id && data.recommended?.note ? (
           <p className="text-ink-2">
-            <span className="mr-1 font-medium text-ink">{t("recommendedHere")}</span>
+            <span className="mr-1 font-title text-ink">{t("recommendedHere")}</span>
             {data.recommended.note}
           </p>
         ) : null}
@@ -274,7 +274,7 @@ export function Tension({ data }: { data: TensionData }) {
       <ol data-testid="tension-print" className="hidden list-decimal flex-col gap-2 pl-5 text-sm print:flex">
         {settings.map((s) => (
           <li key={s.id}>
-            <span className="font-medium">{s.label}</span>: {s.text}
+            <span className="font-title">{s.label}</span>: {s.text}
             {effects(s).map((e) =>
               e.text ? (
                 <span key={e.key} className="block">

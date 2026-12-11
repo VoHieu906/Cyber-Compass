@@ -43,7 +43,7 @@ export function Comparison({ data }: { data: ComparisonData }) {
             <tr>
               <td className="w-[22%] border-b border-rule p-3" />
               {data.columns.map((c, i) => (
-                <th key={i} scope="col" className="border-b border-l border-rule p-3 font-medium text-ink">
+                <th key={i} scope="col" className="border-b border-l border-rule p-3 font-title text-ink">
                   <ColumnTitle column={c} />
                 </th>
               ))}
@@ -52,7 +52,7 @@ export function Comparison({ data }: { data: ComparisonData }) {
           <tbody>
             {data.rows.map((row, r) => (
               <tr key={r} className="align-top [&:not(:last-child)>*]:border-b [&>*]:border-rule">
-                <th scope="row" className="p-3 font-medium text-muted">
+                <th scope="row" className="p-3 font-title text-muted">
                   {row.label}
                 </th>
                 {row.values.map((v, c) => (
@@ -68,7 +68,7 @@ export function Comparison({ data }: { data: ComparisonData }) {
       <ul className="flex flex-col gap-3 @xl:hidden">
         {data.columns.map((c, ci) => (
           <li key={ci} className="rounded-control border border-rule bg-paper-2 p-4">
-            <p className="font-medium text-ink">
+            <p className="font-title text-ink">
               <ColumnTitle column={c} />
             </p>
             <dl className="mt-2 flex flex-col gap-2 text-sm">
@@ -100,7 +100,7 @@ export function Timeline({ data }: { data: TimelineData }) {
               className="absolute top-1.5 -left-[5px] size-[9px] rounded-full border border-accent bg-paper"
             />
             <ItemHeader
-              className="font-medium text-ink"
+              className="font-title text-ink"
               icon={e.icon ? <BlockIcon id={e.icon} className="size-4 text-muted" /> : null}
             >
               {e.title}
@@ -169,7 +169,7 @@ export function StepThrough({ data }: { data: StepThroughData }) {
         className="flex flex-col gap-4 rounded-control border border-rule bg-paper-3 p-5 @max-xl:px-10"
         aria-live="polite"
       >
-        <h3 className="text-[length:var(--text-lg)]">{step.title}</h3>
+        <h3 className="font-title text-[length:var(--text-lg)]">{step.title}</h3>
         {step.parts?.length ? (
           <ol className="flex flex-wrap gap-1" aria-label={t("parts")}>
             {step.parts.map((p, i) => (

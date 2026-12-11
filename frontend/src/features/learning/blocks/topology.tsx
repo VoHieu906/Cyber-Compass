@@ -241,7 +241,7 @@ export function Topology({ data }: { data: TopologyData }) {
         <div className="min-h-14 rounded-control border border-rule bg-paper-2 p-4 text-sm" aria-live="polite">
           {current?.detail ? (
             <p className="text-ink">
-              <span className="mr-2 font-medium">{current.label}</span>
+              <span className="mr-2 font-title">{current.label}</span>
               {current.detail}
             </p>
           ) : (

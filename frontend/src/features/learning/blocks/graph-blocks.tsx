@@ -17,7 +17,7 @@ function DetailPanel({ title, detail }: { title: string | null; detail: string |
     <div className="min-h-14 rounded-control border border-rule bg-paper-2 p-4 text-sm" aria-live="polite">
       {title && detail ? (
         <p className="text-ink">
-          <span className="mr-2 font-medium">{title}</span>
+          <span className="mr-2 font-title">{title}</span>
           {detail}
         </p>
       ) : (

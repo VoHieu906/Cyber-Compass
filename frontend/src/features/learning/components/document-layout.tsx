@@ -59,7 +59,7 @@ export function DocumentLayout({
           aria-label={t("onThisPage")}
           className="sticky top-[calc(var(--header-height)+1.5rem)] flex flex-col gap-3"
         >
-          <p className="text-sm font-medium text-ink">{t("onThisPage")}</p>
+          <p className="text-sm font-title text-ink">{t("onThisPage")}</p>
           <ol
             ref={list}
             className={
