@@ -65,6 +65,14 @@ describe("callout tones (D69)", () => {
     expect(screen.getByText("Postal mail")).toBeVisible();
   });
 
+  it("does not repeat the label at the start of the text", () => {
+    const section = callout("recap", null);
+    section.payload = { text: "In other words: think of nested envelopes.", tone: "recap" };
+    renderWithProviders(<Section section={section} />);
+    expect(screen.getByText("Think of nested envelopes.")).toBeVisible();
+    expect(screen.getAllByText(/In other words/i)).toHaveLength(1);
+  });
+
   it("keeps the other tones' names for screen readers only", () => {
     renderWithProviders(<Section section={callout("tip", "Shortcut")} />);
     expect(screen.getByText("Tip:", { exact: false })).toHaveClass("sr-only");

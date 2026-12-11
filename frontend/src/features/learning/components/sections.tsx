@@ -11,6 +11,7 @@ import { SceneFrame } from "../blocks/scene-frame";
 import { isVisualBlock, VisualBlock } from "../blocks/visual-block";
 import { Diagram } from "../diagrams/registry";
 import type { CalloutTone, LessonSection, SectionSource } from "../types";
+import { stripOwnLabel } from "./callout-text";
 import { LazyMount } from "./lazy-mount";
 import { Prose, renderInline } from "./prose";
 import { ShellCode } from "@/components/shared/shell-code";
@@ -87,7 +88,7 @@ function Callout({
               {heading}
             </p>
           )}
-          <p className="text-ink">{renderInline(text)}</p>
+          <p className="text-ink">{renderInline(stripOwnLabel(tone, text))}</p>
         </div>
       </ItemHeader>
     </aside>

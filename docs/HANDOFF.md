@@ -10,6 +10,8 @@ Where the project stands and what the next session needs to know: the current st
 - **Latest gate (2026-12-10, after F16):** `tsc` and ESLint clean; Vitest 1,181 passed in 92 files; Go tests ok in every package; Playwright 110 passed on the production build. Playwright's accounts are fixed roles (`e2e/support/accounts.ts`; the last is `assessmentOptions`, the twentieth learner, `--learners=20`); a new spec that signs in gets its own.
 - **Feature notes the code does not say:** `blocks.checkZoom`, `checkFlowLoop`, `checkCluster`, `checkSpectrum`, `checkTension` and `checkIcons` hold the block rules, each mirrored in zod and in shared fixtures; label placement of `spectrum` is the pure `spectrum-scale.ts`; every guide example cites only a source that was opened and read, with its numbers copied exactly. Icons: `backend/contracts/icons/registry.json` is the one vocabulary; to swap an icon change its `lucide` field, run `npm run icons:gen` (the AI guide is unaffected). Option explanations: see CLAUDE.md §3 (F16) and the open items below.
 
+- **F17 in progress (2026-12-11):** Part A done (`callout-text.ts`, hint `label_repeated` in `blocks/callout.go`, D69 unchanged). Parts B (spectrum text), C (heading weight) and D (non-shell code colour, a new D-entry) follow, each stopping for the owner.
+
 ## Open items
 
 Everything unfinished, undecided, flaky or known to be missing. Delete an item when it is fixed; add new ones here, not in a feature report.
