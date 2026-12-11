@@ -37,7 +37,7 @@ describe("interactions", () => {
   });
 
   it("selects a layer with the keyboard", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<VisualBlock type="layer-stack" payload={load("layer-stack.valid.json")[1]} />);
     await user.click(screen.getByRole("tab", { name: /Application/ }));
     await user.keyboard("{ArrowDown}");
@@ -46,7 +46,7 @@ describe("interactions", () => {
   });
 
   it("marks changed values in a step-through", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<VisualBlock type="step-through" payload={load("step-through.valid.json")[1]} />);
     await user.click(screen.getByRole("button", { name: /next step/i }));
     expect(screen.getByRole("heading", { name: "Segment" })).toBeInTheDocument();
@@ -54,7 +54,7 @@ describe("interactions", () => {
   });
 
   it("checks a choose-all answer only when every correct option is chosen", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<VisualBlock type="knowledge-check" payload={load("knowledge-check.valid.json")[1]} />);
     expect(screen.getByText("Choose all that apply.")).toBeInTheDocument();
     await user.click(screen.getByRole("checkbox", { name: /^10\.0\.0\.0\/8/ }));
@@ -69,7 +69,7 @@ describe("interactions", () => {
   });
 
   it("shows a flow node's detail when it is selected", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<VisualBlock type="flow" payload={load("flow.valid.json")[1]} />);
     const node = await screen.findByRole("button", { name: "Real?" });
     await user.click(node);
@@ -78,7 +78,7 @@ describe("interactions", () => {
   });
 
   it("updates chmod both ways", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<VisualBlock type="calculator" payload={{ tool: "chmod", initial: "754" }} />);
     expect(screen.getByText("rwxr-xr--")).toBeInTheDocument();
     await user.click(screen.getByRole("checkbox", { name: "Others: Write" }));

@@ -67,7 +67,7 @@ describe("spectrum block", () => {
 
   it("selecting a marker shows its detail and a second click clears it", async () => {
     widthOf(800);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Spectrum data={memory} />);
     expect(panel().getByText(/Select a marker/)).toBeInTheDocument();
     const dram = marker(/Main memory/);
@@ -81,7 +81,7 @@ describe("spectrum block", () => {
 
   it("on a log scale, two markers show the ratio and the orders of magnitude between them", async () => {
     widthOf(800);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Spectrum data={memory} />);
     await user.click(marker(/L1 cache/));
     await user.click(marker(/Main memory/));
@@ -92,7 +92,7 @@ describe("spectrum block", () => {
 
   it("on a linear scale, two markers show the difference and the ratio, never orders of magnitude", async () => {
     widthOf(800);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Spectrum data={bytes} />);
     await user.click(marker(/IPv4 header/));
     await user.click(marker(/Ethernet payload/));
@@ -103,7 +103,7 @@ describe("spectrum block", () => {
 
   it("an ordinal scale has no comparison and shows no numbers", async () => {
     widthOf(800);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Spectrum data={rings} />);
     await user.click(marker(/Ring 0/));
     await user.click(marker(/Ring 3/));
@@ -113,7 +113,7 @@ describe("spectrum block", () => {
 
   it("keeps at most two selected (the oldest drops) and Clear empties the selection", async () => {
     widthOf(800);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Spectrum data={memory} />);
     await user.click(marker(/L1 cache/));
     await user.click(marker(/Main memory/));
@@ -126,7 +126,7 @@ describe("spectrum block", () => {
 
   it("moves between markers with the arrow keys in value order, one tab stop, Enter selects", async () => {
     widthOf(800);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const shuffled = { ...memory, markers: [...memory.markers].reverse() };
     renderWithProviders(<Spectrum data={shuffled} />);
     const buttons = within(screen.getByTestId("spectrum-axis")).getAllByRole("button");

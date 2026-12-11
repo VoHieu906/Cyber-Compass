@@ -140,7 +140,7 @@ describe("dashboard", () => {
 
   it("draws study over time and changes the range for both charts at once", async () => {
     fill();
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<DashboardView />);
 
     expect(await screen.findByText("3 h 15 min over the last 3 weeks; your weekly goal was met in 1 week.")).toBeInTheDocument();

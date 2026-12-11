@@ -67,12 +67,12 @@ describe("compass items", () => {
   it("shows guests the public routes and the page tools only", async () => {
     mocks.me.mockResolvedValue(null);
     setup();
-    expect(names(await open(userEvent.setup()))).toEqual(["Courses", "Careers", "Assessment", "Roadmap", "Labs", "Blog", "Search", "Scroll to top", "Scroll to bottom"]);
+    expect(names(await open(userEvent.setup({ delay: null })))).toEqual(["Courses", "Careers", "Assessment", "Roadmap", "Labs", "Blog", "Search", "Scroll to top", "Scroll to bottom"]);
   });
 
   it("adds the dashboard, notifications and settings for learners, the admin console for admins", async () => {
     mocks.me.mockResolvedValue(person("learner"));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     setup();
     const learner = names(await open(user));
     expect(learner).toEqual(["Dashboard", "Courses", "Careers", "Assessment", "Roadmap", "Labs", "Blog", "Notifications", "Settings", "Search", "Scroll to top", "Scroll to bottom"]);
@@ -82,7 +82,7 @@ describe("compass items", () => {
   it("lists the admin console only for admins", async () => {
     mocks.me.mockResolvedValue(person("admin"));
     setup();
-    expect(names(await open(userEvent.setup()))).toContain("Admin console");
+    expect(names(await open(userEvent.setup({ delay: null })))).toContain("Admin console");
   });
 
   it("is not mounted when switched off, for the account or this browser", async () => {
@@ -95,7 +95,7 @@ describe("compass items", () => {
 
   it("shows a page's own sections while the page is mounted", async () => {
     mocks.me.mockResolvedValue(null);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     setup(<Harness />);
     expect(names(await open(user))).toContain("On this page");
     await user.keyboard("{Escape}");
@@ -112,7 +112,7 @@ describe("compass keyboard", () => {
   });
 
   it("opens by shortcut on the current page, moves around the ring and into a submenu", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     setup();
     const trigger = await screen.findByRole("button", { name: "Compass menu" });
     expect(trigger).toHaveAttribute("aria-haspopup", "menu");
@@ -145,7 +145,7 @@ describe("compass keyboard", () => {
   });
 
   it("goes back one ring, then closes with Escape and returns focus", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     setup();
     const trigger = await screen.findByRole("button", { name: "Compass menu" });
     await user.click(trigger);

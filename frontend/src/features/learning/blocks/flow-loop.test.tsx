@@ -56,7 +56,7 @@ describe("flow loop layout", () => {
 
   it("walks the ring one step at a time and says what each step does", async () => {
     widthOf(900);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Flow data={balancing} />);
     await user.click(screen.getByRole("button", { name: "Walk the loop" }));
     await user.click(screen.getByRole("button", { name: "Next step" }));

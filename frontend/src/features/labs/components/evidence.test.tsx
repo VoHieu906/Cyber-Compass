@@ -115,7 +115,7 @@ describe("the evidence console", () => {
 
   it("marks and unmarks a line from the keyboard, one line at a time, and announces it", async () => {
     const actions: LabAction[] = [];
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness initial={lab()} onAction={(a) => actions.push(a)} />);
 
     const lines = screen.getAllByRole("option");
@@ -136,7 +136,7 @@ describe("the evidence console", () => {
   });
 
   it("switches between the views with a proper control and keeps each view's lines apart", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness initial={lab()} />);
 
     expect(screen.getByRole("radiogroup", { name: "Views of The email" })).toBeInTheDocument();
@@ -175,7 +175,7 @@ describe("a conclusion", () => {
 
   it("offers the options in the order it was given and cites only what can be cited", async () => {
     const actions: LabAction[] = [];
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(
       <Harness initial={lab({ checkpoints: [conclusion] }, ["email:raw:1"])} onAction={(a) => actions.push(a)} />,
     );
@@ -241,7 +241,7 @@ describe("the debrief", () => {
   });
 
   it("sits outside the console, and takes focus when the lab is completed (not when the page loads with it)", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { unmount } = renderWithProviders(<Harness initial={lab()} debriefAfterAction={debrief} />);
     expect(screen.queryByRole("region", { name: "Debrief" })).not.toBeInTheDocument();
 

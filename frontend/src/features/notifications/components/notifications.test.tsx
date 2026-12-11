@@ -93,7 +93,7 @@ describe("notifications", () => {
     mocks.list.mockResolvedValue(page(all.slice(0, 5)));
     mocks.read.mockResolvedValue(all[1]);
     mocks.readAll.mockResolvedValue({ count: 0 });
-    const u = userEvent.setup();
+    const u = userEvent.setup({ delay: null });
     renderWithProviders(<NotificationBell />);
 
     await u.click(await screen.findByRole("button", { name: "Notifications, 2 unread" }));
@@ -137,7 +137,7 @@ describe("notifications", () => {
     mocks.list.mockImplementation((_p: number, unread: boolean) => Promise.resolve(unread ? page([all[0]]) : page(all, 3)));
     mocks.read.mockResolvedValue(all[0]);
     mocks.remove.mockResolvedValue(undefined);
-    const u = userEvent.setup();
+    const u = userEvent.setup({ delay: null });
     renderWithProviders(<NotificationsView />);
 
     expect(await screen.findByRole("navigation", { name: "Notification pages" })).toBeInTheDocument();
@@ -165,7 +165,7 @@ describe("notifications", () => {
     const prefs = ["recommendation", "lesson_completed", "milestone", "reminder", "assessment_result"].map((type) => ({ type, in_app: true, email: false }));
     mocks.prefs.mockResolvedValue(prefs);
     mocks.savePrefs.mockImplementation(([p]: [{ type: string }]) => Promise.resolve(prefs.map((x) => (x.type === p.type ? p : x))));
-    const u = userEvent.setup();
+    const u = userEvent.setup({ delay: null });
     renderWithProviders(<NotificationSettings />);
 
     const email = await screen.findByRole("checkbox", { name: "Study reminders by email" });

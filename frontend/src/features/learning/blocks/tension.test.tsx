@@ -76,7 +76,7 @@ describe("tension block", () => {
         { ...slice.settings[1], id: "z", position: 100 },
       ],
     };
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Tension data={level} />);
     expect(tilt()).toBe(-10);
     slider().focus();
@@ -87,7 +87,7 @@ describe("tension block", () => {
   });
 
   it("moves with the arrow keys, Home, End and Page keys, stays inside the range, and updates the panel", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Tension data={seven} />);
     slider().focus();
     expect(slider()).toHaveAttribute("aria-valuenow", "0");
@@ -112,7 +112,7 @@ describe("tension block", () => {
   });
 
   it("starts at `initial` and marks the recommended setting, with its note when that setting is chosen", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Tension data={isolation} />);
     expect(slider()).toHaveAttribute("aria-valuetext", "Thread"); // initial: "c"
     expect(screen.getByTestId("tension-recommended-legend")).toHaveTextContent("Container");

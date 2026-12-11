@@ -54,7 +54,7 @@ describe("cluster block", () => {
 
   it("selecting a group shows what its members share, dims the rest, and a second click clears it", async () => {
     widthOf(900);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Cluster data={attack} />);
     expect(panel().getByText(/Select a group/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Discovery" }));
@@ -71,7 +71,7 @@ describe("cluster block", () => {
 
   it("selecting an item shows its detail, its groups and its reference as a link to the official page", async () => {
     widthOf(900);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Cluster data={attack} />);
     await user.click(document.querySelector('[data-item="aitm"]')!);
     expect(panel().getByText(/two tactics/)).toBeInTheDocument();

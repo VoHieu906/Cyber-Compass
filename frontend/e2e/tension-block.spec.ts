@@ -144,7 +144,10 @@ test.describe("tension block", () => {
     const beam = first.getByTestId("tension-beam");
     await slider.focus();
     await page.keyboard.press("ArrowRight");
-    // No transition: the rendered angle is the target at once.
+    // No transition: the rendered angle is the target at once. The global reduced-motion rule leaves a
+    // 0.01 ms transition on every element, which a read in the very frame of the key press still sees
+    // as the old value; two frames later it is done (a spring would still be on its way).
+    await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
     const target = Number(await beam.getAttribute("data-tilt"));
     expect(await angleOf(beam)).toBeCloseTo(target, 1);
   });

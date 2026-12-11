@@ -109,7 +109,7 @@ describe("validateCourseForm", () => {
 
 describe("New course form", () => {
   it("shows what is missing and sends nothing", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<CourseFormDialog open onClose={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: "Create course" }));
     expect(screen.getAllByText("This field is required.").length).toBeGreaterThanOrEqual(4);
@@ -117,7 +117,7 @@ describe("New course form", () => {
   });
 
   it("creates the course from the typed details and reports it saved", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onSaved = vi.fn();
     mocks.createCourse.mockResolvedValue({ ...meta, id: 9, slug: "new-course" });
     renderWithProviders(<CourseFormDialog open onClose={vi.fn()} onSaved={onSaved} />);
@@ -146,7 +146,7 @@ describe("New course form", () => {
   });
 
   it("words a server problem under its field", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     mocks.createCourse.mockRejectedValue(
       new ApiError(422, { title: "Invalid", issues: [{ path: "slug", code: "taken", message: "taken", params: {} }] }),
     );
@@ -162,7 +162,7 @@ describe("New course form", () => {
 
 describe("Edit course form", () => {
   it("starts from the saved details, keeps the slug fixed and saves a patch without it", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     mocks.updateCourse.mockResolvedValue(meta);
     renderWithProviders(<CourseFormDialog open onClose={vi.fn()} course={meta} />);
 
@@ -182,7 +182,7 @@ describe("Edit course form", () => {
 
 describe("Courses page", () => {
   it("offers New course and Import package even when there are no courses", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     mocks.fetchCourses.mockResolvedValue([]);
     renderWithProviders(<CourseStructureView />);
 
@@ -193,7 +193,7 @@ describe("Courses page", () => {
   });
 
   it("asks before publishing and shows the server's reason when it refuses", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     mocks.setCoursePublished.mockRejectedValue(
       new ApiError(422, {
         title: "Invalid",

@@ -39,7 +39,7 @@ describe("SpectrumEditor", () => {
   });
 
   it("edits a label and a value, and reads a number such as 1e6", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness start={memory} />);
     const first = screen.getByRole("group", { name: "Marker 1" });
     const label = within(first).getByLabelText("Label");
@@ -55,7 +55,7 @@ describe("SpectrumEditor", () => {
   });
 
   it("an ordinal scale has no unit, values or bands; switching to it drops them", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness start={memory} />);
     await user.selectOptions(screen.getByLabelText("Scale"), "ordinal");
     const p = current();
@@ -75,7 +75,7 @@ describe("SpectrumEditor", () => {
   });
 
   it("adds a marker with a fresh id and a band, up to the limits; the last two markers cannot be removed", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness start={memory} />);
     await user.click(screen.getByRole("button", { name: "Add marker" }));
     const ids = current().markers.map((m: { id: string }) => m.id);

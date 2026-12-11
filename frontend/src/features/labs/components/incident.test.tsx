@@ -119,7 +119,7 @@ describe("the incident console", () => {
 
   it("sends the choice, then shows the timeline as an ordered list with what changed and the attacker's move, and announces it", async () => {
     const actions: LabAction[] = [];
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness initial={lab(fresh)} next={after} onAction={(a) => actions.push(a)} />);
 
     await user.click(screen.getByRole("button", { name: "Disable fs-01's switch port" }));

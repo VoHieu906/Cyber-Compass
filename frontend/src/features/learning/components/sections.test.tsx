@@ -15,7 +15,7 @@ const prose = (sources?: LessonSection["sources"]): LessonSection => ({
 
 describe("Section sources (D68)", () => {
   it("lists the sources in a collapsed disclosure under the section", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(
       <Section
         section={prose([

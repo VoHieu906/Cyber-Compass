@@ -33,7 +33,7 @@ describe("StepFrame", () => {
   });
 
   it("steps with the arrows; Next is disabled on the last step and Start over returns to step 1", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Demo />);
     await user.click(next());
     await user.click(next());
@@ -48,7 +48,7 @@ describe("StepFrame", () => {
   });
 
   it("steps with ArrowRight and ArrowLeft only while focus is inside the block", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Demo />);
     screen.getByRole("button", { name: "outside" }).focus();
     await user.keyboard("{ArrowRight}");
@@ -64,7 +64,7 @@ describe("StepFrame", () => {
   });
 
   it("leaves the arrow keys to a text field and to modified keys", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Demo />);
     await user.click(screen.getByRole("textbox", { name: "note" }));
     await user.keyboard("{ArrowRight}");

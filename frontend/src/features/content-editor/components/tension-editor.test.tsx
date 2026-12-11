@@ -37,7 +37,7 @@ describe("TensionEditor", () => {
   });
 
   it("edits a setting's label, position (as a number) and effects", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness start={slice} />);
     const first = screen.getByRole("group", { name: "Setting 1" });
     const label = within(first).getByLabelText("Label");
@@ -54,7 +54,7 @@ describe("TensionEditor", () => {
   });
 
   it("an emptied optional effect is left out of the payload", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness start={slice} />);
     await user.clear(
       within(screen.getByRole("group", { name: "Setting 1" })).getByLabelText(/^Right side gains or loses/),
@@ -63,7 +63,7 @@ describe("TensionEditor", () => {
   });
 
   it("adds a setting with a fresh id after the last one, up to 7, and removes down to 2", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness start={slice} />);
     await user.click(screen.getByRole("button", { name: "Add setting" }));
     const added = current().settings;
@@ -79,7 +79,7 @@ describe("TensionEditor", () => {
   });
 
   it("removing the setting that `initial` or `recommended` names clears the reference", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness start={isolation} />);
     expect(current().initial).toBe("c");
     expect(current().recommended.setting).toBe("b");
@@ -90,7 +90,7 @@ describe("TensionEditor", () => {
   });
 
   it("picks the starting and the recommended setting from the settings, and a note", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness start={slice} />);
     await user.selectOptions(screen.getByLabelText("Recommended setting"), "100-ms");
     expect(current().recommended).toEqual({ setting: "100-ms" });

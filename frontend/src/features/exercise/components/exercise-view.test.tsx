@@ -184,7 +184,7 @@ describe("ExerciseView", () => {
 
   it("takes every question type by keyboard and pointer, submits only the answers, and shows the result", async () => {
     stubWide();
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<ExerciseView slug="osi-model" />);
 
     // The theory panel shows the section that teaches the current question.
@@ -250,7 +250,7 @@ describe("ExerciseView", () => {
   }, 15_000);
 
   it("uses tabs for the exercise and the theory on narrow screens", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<ExerciseView slug="osi-model" />);
 
     const tabs = await screen.findByRole("tablist", { name: "Exercise and theory" });
@@ -261,7 +261,7 @@ describe("ExerciseView", () => {
   });
 
   it("keeps the draft through a reload", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const first = renderWithProviders(<ExerciseView slug="osi-model" />);
     await user.click(await screen.findByRole("radio", { name: "Session" }));
     first.unmount();
@@ -273,7 +273,7 @@ describe("ExerciseView", () => {
 
   it("offers a retry after a failed attempt, starting from a clean draft", async () => {
     mocks.submit.mockResolvedValue({ ...result, score: 43, passed: false, correct: 3, lesson_status: "started" });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<ExerciseView slug="osi-model" />);
 
     await user.click(await screen.findByRole("radio", { name: "Network" }));

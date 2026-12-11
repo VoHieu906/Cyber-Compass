@@ -34,7 +34,7 @@ describe("zoom block", () => {
   });
 
   it("zooms into the target: the next level and its 'same as above' line appear, the siblings become a strip", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Zoom data={data} />);
     await user.click(zoomIn("L1 to L3 caches"));
 
@@ -51,7 +51,7 @@ describe("zoom block", () => {
   });
 
   it("zooms with Enter and Space from the keyboard alone", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Zoom data={data} />);
     zoomIn("L1 to L3 caches").focus();
     await user.keyboard("{Enter}");
@@ -64,7 +64,7 @@ describe("zoom block", () => {
   });
 
   it("zooms out through the breadcrumb to any level, and through a chip to the level before", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Zoom data={data} />);
     await user.click(zoomIn("L1 to L3 caches"));
     await user.click(zoomIn("L3"));
@@ -82,7 +82,7 @@ describe("zoom block", () => {
   });
 
   it("steps with the Previous and Next level arrows and the arrow keys, like the other step-by-step blocks", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Zoom data={data} />);
     const prev = screen.getByRole("button", { name: "Zoom out one level" });
     const next = screen.getByRole("button", { name: "Zoom in one level" });
@@ -100,7 +100,7 @@ describe("zoom block", () => {
   });
 
   it("shows an item's detail when it is selected, and only that item's", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Zoom data={data} />);
     expect(live().queryByText(/Registers sit inside the core/)).toBeNull();
     const core = live().getByRole("button", { name: /CPU core/ });
@@ -115,7 +115,7 @@ describe("zoom block", () => {
   });
 
   it("tells the three kinds of item apart: a zoom button, a detail button with its own marker, a static box", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Zoom data={data} />);
     const focus = zoomIn("L1 to L3 caches");
     const core = live().getByRole("button", { name: /CPU core/ });
@@ -145,7 +145,7 @@ describe("zoom block", () => {
   });
 
   it("draws 'same pattern' as a hairline, a repeat icon and the sentence: no fill, no side bar", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Zoom data={data} />);
     await user.click(zoomIn("L1 to L3 caches"));
     const box = live().getByTestId("same-as-above");
@@ -176,7 +176,7 @@ describe("zoom block", () => {
   });
 
   it("shows the zoomed item's own detail on the level it opens", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Zoom data={data} />);
     await user.click(zoomIn("L1 to L3 caches"));
     expect(live().getByText(/Small memories on the processor chip/)).toBeInTheDocument();
@@ -205,7 +205,7 @@ describe("zoom block", () => {
   });
 
   it("animates the zoom from the item's own box, unless the learner prefers reduced motion", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     reduceMotion(false);
     const { unmount } = renderWithProviders(<Zoom data={data} />);
     expect(screen.getByTestId("zoom")).toHaveAttribute("data-motion", "on");

@@ -292,7 +292,7 @@ describe("running the solutions", () => {
 describe("lab packages (D81)", () => {
   it("offers the AI lab guide as its own download and the import of a package on the list", async () => {
     mocks.fetchAdminLabs.mockResolvedValue(index);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<LabsAdminView />);
 
     const guide = await screen.findByRole("link", { name: "Download AI lab guide" });
@@ -310,7 +310,7 @@ describe("lab packages (D81)", () => {
 
   it("exports a lab as a package, says it holds answers and points to the lab guide", async () => {
     mocks.fetchAdminLab.mockResolvedValue(lab);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<LabEditor id={7} />);
 
     await user.click(await screen.findByRole("button", { name: "Export package" }));
