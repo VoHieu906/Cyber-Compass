@@ -7,6 +7,9 @@ import {
   fraction,
   horizontalLanes,
   spreadVertical,
+  cardSize,
+  wrappedLines,
+  levelOffsets,
   ticksOf,
 } from "./spectrum-scale";
 
@@ -132,10 +135,51 @@ describe("laying out labels", () => {
   });
 
   it("spreads vertical labels at least a gap apart, in order, inside the height", () => {
-    const ys = spreadVertical([10, 12, 14, 200, 205, 430], 50, 460);
+    const h = (n: number) => Array(n).fill(44);
+    const ys = spreadVertical([10, 12, 14, 200, 205, 430], h(6), 6, 460);
     for (let i = 1; i < ys.length; i++) expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(50 - 1e-9);
     expect(ys[0]).toBeGreaterThanOrEqual(0);
     expect(ys.at(-1)!).toBeLessThanOrEqual(460);
-    expect(spreadVertical([100, 300], 50, 460)).toEqual([100, 300]);
+    expect(spreadVertical([100, 300], h(2), 6, 460)).toEqual([100, 300]);
+  });
+
+  it("spreads cards of different heights so their edges never touch", () => {
+    const heights = [150, 44, 96, 44, 120];
+    const ys = spreadVertical([10, 20, 30, 40, 50], heights, 6, 700);
+    for (let i = 1; i < ys.length; i++) {
+      const gapBetween = ys[i] - heights[i] / 2 - (ys[i - 1] + heights[i - 1] / 2);
+      expect(gapBetween, `${i}`).toBeGreaterThanOrEqual(6 - 1e-9);
+    }
+  });
+});
+
+describe("card size from text", () => {
+  const long = "A 64-bit time value good for centuries";
+  const note = "One uncompressed frame, 1920 × 1080 pixels at three bytes each, before coding";
+
+  it("counts wrapped lines, splitting a word longer than a line", () => {
+    expect(wrappedLines("one two", 13, 400)).toBe(1);
+    expect(wrappedLines("aaaa bbbb cccc dddd", 13, 9 * 13 * 0.6 + 1)).toBe(2);
+    expect(wrappedLines("x".repeat(40), 13, 10 * 13 * 0.6)).toBe(4);
+  });
+
+  it("keeps all text: a narrower card is taller, never cut", () => {
+    const wide = cardSize(long, note, false, 400);
+    const narrow = cardSize(long, note, false, 150);
+    expect(narrow.width).toBeLessThanOrEqual(150);
+    expect(narrow.height).toBeGreaterThan(wide.height);
+    // Enough lines for every character: no clamp to two lines or one.
+    expect(narrow.height).toBeGreaterThanOrEqual(wrappedLines(long, 13, 150 - 16) * 17 + wrappedLines(note, 12, 150 - 16) * 16);
+  });
+
+  it("a short marker stays at the minimum card", () => {
+    const c = cardSize("L1", null, false, 200);
+    expect(c.height).toBe(44);
+  });
+
+  it("stacks levels outward without overlap, using each level's own height", () => {
+    const { offsets, extent } = levelOffsets([100, 60, 80], 6);
+    expect(offsets).toEqual([0, 106, 172]);
+    expect(extent).toBe(258);
   });
 });

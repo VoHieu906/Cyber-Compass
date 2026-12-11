@@ -10,6 +10,7 @@ import { Spectrum } from "./spectrum";
 const FIXTURES = resolve(__dirname, "../../../../../backend/contracts/blocks/fixtures");
 const fixtures = JSON.parse(readFileSync(`${FIXTURES}/spectrum.valid.json`, "utf8")) as SpectrumData[];
 const [memory, bytes, rings, dense] = fixtures;
+const longText = fixtures[5];
 
 /** jsdom has no layout: give every element the width the block should think it has. */
 function widthOf(px: number) {
@@ -38,7 +39,7 @@ describe("spectrum block", () => {
     const note = within(axis).getByText("the usual MTU");
     expect(note).toHaveClass("tabular-nums");
     expect(note).not.toHaveClass("measured");
-    const seconds = [...axis.querySelectorAll("span.truncate.text-xs")].filter((e) => e !== note);
+    const seconds = [...axis.querySelectorAll("span.text-xs")].filter((e) => e !== note);
     expect(seconds.length).toBeGreaterThan(0);
     for (const value of seconds) expect(value).toHaveClass("measured");
   });
@@ -168,5 +169,38 @@ describe("spectrum block", () => {
     widthOf(640);
     renderWithProviders(<Spectrum data={dense} />);
     expect(within(screen.getByTestId("spectrum-axis")).getAllByRole("button")).toHaveLength(12);
+  });
+});
+
+describe("spectrum long text (F17 Part B)", () => {
+  const boxes = () =>
+    within(screen.getByTestId("spectrum-axis"))
+      .getAllByRole("button")
+      .map((b) => {
+        const s = (b as HTMLElement).style;
+        return { l: parseFloat(s.left), t: parseFloat(s.top), w: parseFloat(s.width), h: parseFloat(s.height) };
+      });
+  const touch = (a: ReturnType<typeof boxes>[number], b: ReturnType<typeof boxes>[number]) =>
+    a.l < b.l + b.w && b.l < a.l + a.w && a.t < b.t + b.h && b.t < a.t + a.h;
+
+  it.each([800, 600, 375])("shows every label and note in full, without cards touching, at %i px", (px) => {
+    widthOf(px);
+    renderWithProviders(<Spectrum data={longText} />);
+    const axis = within(screen.getByTestId("spectrum-axis"));
+    for (const m of longText.markers) {
+      expect(axis.getByText(m.label)).toBeVisible();
+      if (m.note) expect(axis.getByText(m.note)).toBeVisible();
+    }
+    expect(screen.getByTestId("spectrum").querySelector(".line-clamp-2, .truncate")).toBeNull();
+    const b = boxes();
+    for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) expect(touch(b[i], b[j]), `${i}/${j}`).toBe(false);
+  });
+
+  it("has no native title tooltip, and the text version carries the same words", () => {
+    widthOf(800);
+    renderWithProviders(<Spectrum data={longText} />);
+    expect(screen.getByTestId("spectrum").querySelector("[title]")).toBeNull();
+    const text = screen.getByTestId("spectrum-text");
+    for (const m of longText.markers) expect(text).toHaveTextContent(m.label);
   });
 });

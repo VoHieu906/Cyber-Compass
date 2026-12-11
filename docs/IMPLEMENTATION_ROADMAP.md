@@ -54,6 +54,7 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 | F14 Clickable things look clickable (2026-12-08) | A site-wide pointer cursor rule, three visibly different kinds of zoom item with a hint, `ItemHeader`, fixed step arrows and a click-target e2e over five blocks (D97). Merged `00377e0`. |
 | F15 Shell syntax colouring (2026-12-09) | Shell code coloured by role in code blocks, assessment code and the lab terminal history: a pure TS tokenizer and `--syntax-*` tokens (D98); the colour legend was built and removed before merge. Merged `20eaa78`. |
 | F16 Option explanations (2026-12-09) | Hover or tap an option in a shell block for a one-sentence explanation from the tool's own page, plus a collapsed "Options in this command" list: per-tool dictionaries loaded on use, getopt-style reading, English sentences (D99); on assessment code only after submission. Merged `4570b13`. |
+| F17 Reader polish (2026-12-11, in progress) | Part B: spectrum marker cards show full label and note (no clamp), sized from wrapped text and measured height; fixture "How many bytes things take". Other Parts on their own branches (A recap label, C heading weight, D non-shell colour). |
 
 ## Deferred until first deployment
 

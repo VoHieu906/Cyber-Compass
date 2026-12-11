@@ -5,17 +5,18 @@ import { useTranslations } from "next-intl";
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { useWidth } from "@/lib/charts/use-width";
-import { textWidth } from "@/lib/graph/text";
 import { cn } from "@/lib/utils";
 import { renderInline } from "../components/prose";
 import type { Spectrum as SpectrumData, Tone } from "./schemas";
 import {
+  cardSize,
   compareValues,
   domainOf,
   formatRatio,
   formatValue,
   fraction,
   horizontalLanes,
+  levelOffsets,
   spreadVertical,
   ticksOf,
 } from "./spectrum-scale";
@@ -33,13 +34,12 @@ import { TextVersion } from "./text-version";
 type Marker = SpectrumData["markers"][number];
 
 const VERTICAL_BELOW = 440; // px of block width
-const PILL_H = 58;
-const LANE_GAP = 8;
+const CARD_MAX = 200; // px, widest card on a horizontal axis; text wraps past it
+const CARD_GAP = 6; // between stacked cards
 const AXIS_ZONE = 52;
 const AXIS_Y = 14;
 const V_AXIS_X = 64;
 const V_PILL_X = 88;
-const V_GAP = 64;
 
 const dotTone: Record<Tone, string> = {
   accent: "text-accent",
@@ -102,57 +102,88 @@ export function Spectrum({ data }: { data: SpectrumData }) {
     buttons.current[next]?.focus();
   }
 
+  // A card is as tall as its wrapped text needs. The estimate comes first; after paint the real height
+  // is read back (never shrunk below the estimate) so a wrapped word the estimate missed still fits.
+  const [measured, setMeasured] = useState<{ width: number; h: Record<string, number> }>({ width: 0, h: {} });
+  const maxCard = vertical ? Math.max(120, width - V_PILL_X) : CARD_MAX;
   const pills = markers.map((m, i) => {
     const second = m.note ?? show(m);
-    const w = Math.min(
-      150,
-      Math.max(textWidth(m.label.slice(0, 18), 13), second ? textWidth(second.slice(0, 22), 12) : 0) +
-        22 +
-        (m.icon ? 28 : 0),
-    );
-    return { m, i, x: at(m, i), width: w, second };
+    const size = cardSize(m.label, second, Boolean(m.icon), maxCard);
+    const known = measured.width === width ? (measured.h[m.id] ?? 0) : 0;
+    return { m, i, x: at(m, i), width: size.width, h: Math.max(size.height, known), second };
   });
+
+  // Called from each card's ref on every commit: grow a card to its real content height, once.
+  function measure(id: string, el: HTMLButtonElement | null) {
+    if (!el || width === 0) return;
+    const need = Math.ceil(el.scrollHeight);
+    if (need <= el.clientHeight + 1) return;
+    setMeasured((m) => {
+      const had = m.width === width ? m.h : {};
+      return (had[id] ?? 0) >= need ? m : { width, h: { ...had, [id]: need } };
+    });
+  }
 
   // Geometry for the current orientation.
   let height = 0;
-  let placed: { left: number; top: number; width: number; axisX: number; axisY: number; above: boolean }[] = [];
+  let placed: {
+    left: number;
+    top: number;
+    width: number;
+    h: number;
+    axisX: number;
+    axisY: number;
+    above: boolean;
+  }[] = [];
   if (width > 0 && !vertical) {
     const lanes = horizontalLanes(
       pills.map((p) => ({ x: p.x * width, width: p.width })),
       width,
     );
-    const aboveLevels = Math.max(0, ...lanes.filter((l) => l.lane % 2 === 0).map((l) => Math.floor(l.lane / 2) + 1));
-    const belowLevels = Math.max(0, ...lanes.filter((l) => l.lane % 2 === 1).map((l) => Math.floor(l.lane / 2) + 1));
-    const stride = PILL_H + LANE_GAP;
-    const aboveH = aboveLevels * stride;
-    height = aboveH + AXIS_ZONE + belowLevels * stride;
+    const tallest = (above: boolean) => {
+      const out: number[] = [];
+      lanes.forEach((l, k) => {
+        if ((l.lane % 2 === 0) !== above) return;
+        const level = Math.floor(l.lane / 2);
+        out[level] = Math.max(out[level] ?? 0, pills[k].h);
+      });
+      return Array.from(out, (h) => h ?? 0);
+    };
+    const up = levelOffsets(tallest(true), CARD_GAP);
+    const down = levelOffsets(tallest(false), CARD_GAP);
+    height = up.extent + AXIS_ZONE + down.extent;
     placed = lanes.map((l, k) => {
       const level = Math.floor(l.lane / 2);
       const above = l.lane % 2 === 0;
+      const h = pills[k].h;
       return {
         left: l.left,
         width: l.width,
+        h,
         above,
         axisX: pills[k].x * width,
-        axisY: aboveH + AXIS_Y,
-        top: above ? aboveH - (level + 1) * stride + LANE_GAP : aboveH + AXIS_ZONE + level * stride,
+        axisY: up.extent + AXIS_Y,
+        top: above ? up.extent - up.offsets[level] - h : up.extent + AXIS_ZONE + down.offsets[level],
       };
     });
   } else if (width > 0) {
-    const pad = PILL_H / 2;
-    height = Math.max(300, markers.length * V_GAP + pad * 2);
+    const pad = Math.max(...pills.map((p) => p.h), 0) / 2;
+    const stack = pills.reduce((sum, p) => sum + p.h + CARD_GAP, 0);
+    height = Math.max(300, stack + pad);
     const ys = spreadVertical(
       pills.map((p) => pad + p.x * (height - pad * 2)),
-      V_GAP,
-      height - pad,
+      pills.map((p) => p.h),
+      CARD_GAP,
+      height - pills[pills.length - 1].h / 2,
     );
     placed = pills.map((p, k) => ({
       left: V_PILL_X,
-      width: Math.max(80, width - V_PILL_X),
+      width: Math.min(p.width, Math.max(80, width - V_PILL_X)),
+      h: p.h,
       above: false,
       axisX: V_AXIS_X,
       axisY: pad + p.x * (height - pad * 2),
-      top: ys[k] - PILL_H / 2,
+      top: ys[k] - p.h / 2,
     }));
   }
 
@@ -182,8 +213,7 @@ export function Spectrum({ data }: { data: SpectrumData }) {
       : t("compareLinearRatio", { big, small, diff, ratio: formatRatio(c.ratio) });
   })();
 
-  const axisTop = vertical ? 0 : (placed[0]?.axisY ?? 0);
-  void axisTop;
+  const VPAD = vertical && pills.length ? Math.max(...pills.map((p) => p.h)) / 2 : 0;
 
   return (
     <div
@@ -226,14 +256,14 @@ export function Spectrum({ data }: { data: SpectrumData }) {
                       key={i}
                       x={V_AXIS_X - 7}
                       width={14}
-                      y={PILL_H / 2 + pos(b.from) * (height - PILL_H)}
-                      height={(pos(b.to) - pos(b.from)) * (height - PILL_H)}
+                      y={VPAD + pos(b.from) * (height - VPAD * 2)}
+                      height={(pos(b.to) - pos(b.from)) * (height - VPAD * 2)}
                       className={cn("fill-current opacity-25", dotTone[b.tone ?? "accent"])}
                     />
                   ))}
                   <line x1={V_AXIS_X} x2={V_AXIS_X} y1={0} y2={height} className="stroke-rule-2" strokeWidth={2} />
                   {ticks.map((v) => {
-                    const y = PILL_H / 2 + pos(v) * (height - PILL_H);
+                    const y = VPAD + pos(v) * (height - VPAD * 2);
                     return (
                       <g key={v}>
                         <line x1={V_AXIS_X - 5} x2={V_AXIS_X + 5} y1={y} y2={y} className="stroke-rule-2" />
@@ -287,7 +317,7 @@ export function Spectrum({ data }: { data: SpectrumData }) {
                 const tone = pills[k].m.tone ?? "plain";
                 const isOn = selected.includes(pills[k].m.id);
                 const x2 = vertical ? p.left : p.axisX;
-                const y2 = vertical ? p.top + PILL_H / 2 : p.above ? p.top + PILL_H : p.top;
+                const y2 = vertical ? p.top + p.h / 2 : p.above ? p.top + p.h : p.top;
                 return (
                   <g key={pills[k].m.id} className={dotTone[tone]}>
                     <line x1={p.axisX} y1={p.axisY} x2={x2} y2={y2} className="stroke-current opacity-50" />
@@ -311,28 +341,28 @@ export function Spectrum({ data }: { data: SpectrumData }) {
                   key={p.m.id}
                   ref={(el) => {
                     buttons.current[k] = el;
+                    measure(p.m.id, el);
                   }}
                   type="button"
                   aria-pressed={on}
                   tabIndex={k === active ? 0 : -1}
                   onFocus={() => setActive(k)}
                   onClick={() => toggle(p.m.id)}
-                  title={[p.m.label, show(p.m), p.m.note].filter(Boolean).join(", ")}
                   className={cn(
                     "absolute flex flex-col justify-center overflow-hidden rounded-control border px-2 py-1 text-left leading-tight",
                     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
                     toneClass[p.m.tone ?? "plain"],
                     on && "ring-2 ring-accent",
                   )}
-                  style={{ left: pl.left, top: pl.top, width: pl.width, height: PILL_H }}
+                  style={{ left: pl.left, top: pl.top, width: pl.width, height: pl.h }}
                 >
                   <span className="flex items-center gap-1.5">
                     {p.m.icon ? <BlockIcon id={p.m.icon} className="size-3.5 text-muted" /> : null}
-                    <span className="line-clamp-2 text-sm font-medium">{p.m.label}</span>
+                    <span className="text-sm font-medium [overflow-wrap:anywhere]">{p.m.label}</span>
                   </span>
                   {p.second ? (
                     // A note is a sentence (body font); a formatted value is a measurement (the measured face).
-                    <span className={cn("truncate text-xs text-muted", p.m.note ? "tabular-nums" : "measured")}>
+                    <span className={cn("text-xs text-muted [overflow-wrap:anywhere]", p.m.note ? "tabular-nums" : "measured")}>
                       {p.second}
                     </span>
                   ) : null}
