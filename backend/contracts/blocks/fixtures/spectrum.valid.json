@@ -224,5 +224,46 @@
         "tone": "muted"
       }
     ]
+  },
+  {
+    "scale": "log",
+    "unit": "B",
+    "ends": {
+      "low": "Fewer bytes",
+      "high": "More bytes"
+    },
+    "markers": [
+      {
+        "id": "flag",
+        "label": "A single flag in a packet header",
+        "value": 1,
+        "note": "One bit of one byte: the smallest thing a header can say"
+      },
+      {
+        "id": "time",
+        "label": "A 64-bit time value good for centuries",
+        "value": 8,
+        "note": "Eight bytes, enough to count nanoseconds for centuries"
+      },
+      {
+        "id": "mtu",
+        "label": "An Ethernet frame at the usual size",
+        "value": 1500,
+        "note": "The usual MTU: bigger packets are split before most links",
+        "tone": "accent"
+      },
+      {
+        "id": "frame",
+        "label": "One uncompressed video frame",
+        "value": 6220800,
+        "note": "One uncompressed frame, 1920 × 1080 pixels at three bytes each, before coding"
+      },
+      {
+        "id": "disk",
+        "label": "A full-length film as a file",
+        "value": 4000000000,
+        "note": "A few gigabytes compressed, which is why streaming never sends it raw"
+      }
+    ]
   }
 ]

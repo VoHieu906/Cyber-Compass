@@ -129,14 +129,84 @@ export function horizontalLanes(items: { x: number; width: number }[], axisWidth
   });
 }
 
-/** Vertical label positions for markers sorted top to bottom: at least `gap` apart, inside [0, height]. */
-export function spreadVertical(ys: number[], gap: number, height: number): number[] {
+/**
+ * Vertical label positions for markers sorted top to bottom. `ys` are the wanted centres and `heights`
+ * the cards' own heights: consecutive cards keep `gap` between their edges, all inside [0, bound].
+ */
+export function spreadVertical(ys: number[], heights: number[], gap: number, bound: number): number[] {
+  const need = (i: number) => (heights[i - 1] + heights[i]) / 2 + gap;
   const out = [...ys];
-  for (let i = 1; i < out.length; i++) out[i] = Math.max(out[i], out[i - 1] + gap);
-  const overflow = out.length ? out[out.length - 1] - height : 0;
+  for (let i = 1; i < out.length; i++) out[i] = Math.max(out[i], out[i - 1] + need(i));
+  const overflow = out.length ? out[out.length - 1] - bound : 0;
   if (overflow > 0) {
-    out[out.length - 1] = height;
-    for (let i = out.length - 2; i >= 0; i--) out[i] = Math.min(out[i], out[i + 1] - gap);
+    out[out.length - 1] = bound;
+    for (let i = out.length - 2; i >= 0; i--) out[i] = Math.min(out[i], out[i + 1] - need(i + 1));
   }
   return out;
+}
+
+export const CARD = { labelPx: 13, notePx: 12, labelLine: 17, noteLine: 16, padX: 16, padY: 10, icon: 20, min: 44 };
+
+// Wider than textWidth's 0.56: a medium weight label and a long word break late, so an estimate that is
+// too small would clip text. The layout also grows a card to its measured height, so this is only a start.
+const glyph = (px: number) => px * 0.6;
+
+/** How many lines `text` takes in `inner` px, wrapping on spaces and splitting words longer than a line. */
+export function wrappedLines(text: string, px: number, inner: number): number {
+  const perLine = Math.max(1, Math.floor(inner / glyph(px)));
+  let lines = 1;
+  let used = 0;
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const len = word.length;
+    if (used === 0) {
+      used = len;
+    } else if (used + 1 + len <= perLine) {
+      used += 1 + len;
+    } else {
+      lines++;
+      used = len;
+    }
+    while (used > perLine) {
+      lines++;
+      used -= perLine;
+    }
+  }
+  return lines;
+}
+
+/** A marker card: as wide as its text wants up to `maxWidth`, as tall as the wrapped text needs. */
+export function cardSize(label: string, second: string | null, hasIcon: boolean, maxWidth: number) {
+  const extra = CARD.padX + (hasIcon ? CARD.icon : 0);
+  const want = Math.max(label.length * glyph(CARD.labelPx), second ? second.length * glyph(CARD.notePx) : 0) + extra;
+  const width = Math.max(CARD.min + 36, Math.min(maxWidth, Math.ceil(want)));
+  const inner = width - extra;
+  const height =
+    CARD.padY +
+    wrappedLines(label, CARD.labelPx, inner) * CARD.labelLine +
+    (second ? wrappedLines(second, CARD.notePx, width - CARD.padX) * CARD.noteLine : 0);
+  return { width, height: Math.max(CARD.min, height) };
+}
+
+/**
+ * Where lane levels sit: `heights[l]` is the tallest card at level l, level 0 nearest the axis. Returns
+ * each level's offset from the axis edge (levels stack outward) and the total extent.
+ */
+export function levelOffsets(heights: number[], gap: number): { offsets: number[]; extent: number } {
+  const offsets: number[] = [];
+  let at = 0;
+  for (const h of heights) {
+    offsets.push(at);
+    at += h + gap;
+  }
+  return { offsets, extent: at };
+}
+
+type Box = Pick<CSSStyleDeclaration, "paddingTop" | "paddingBottom" | "borderTopWidth" | "borderBottomWidth">;
+
+/** A card's height from its content's own height plus its vertical padding and border (all of it, not what overflows). */
+export function neededHeight(contentHeight: number, box: Box): number {
+  const px = (v: string) => Number.parseFloat(v) || 0;
+  return Math.ceil(
+    contentHeight + px(box.paddingTop) + px(box.paddingBottom) + px(box.borderTopWidth) + px(box.borderBottomWidth),
+  );
 }

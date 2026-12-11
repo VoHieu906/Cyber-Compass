@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { act } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import type { Spectrum as SpectrumData } from "./schemas";
@@ -10,6 +11,7 @@ import { Spectrum } from "./spectrum";
 const FIXTURES = resolve(__dirname, "../../../../../backend/contracts/blocks/fixtures");
 const fixtures = JSON.parse(readFileSync(`${FIXTURES}/spectrum.valid.json`, "utf8")) as SpectrumData[];
 const [memory, bytes, rings, dense] = fixtures;
+const longText = fixtures[5];
 
 /** jsdom has no layout: give every element the width the block should think it has. */
 function widthOf(px: number) {
@@ -38,7 +40,7 @@ describe("spectrum block", () => {
     const note = within(axis).getByText("the usual MTU");
     expect(note).toHaveClass("tabular-nums");
     expect(note).not.toHaveClass("measured");
-    const seconds = [...axis.querySelectorAll("span.truncate.text-xs")].filter((e) => e !== note);
+    const seconds = [...axis.querySelectorAll("span.text-xs")].filter((e) => e !== note);
     expect(seconds.length).toBeGreaterThan(0);
     for (const value of seconds) expect(value).toHaveClass("measured");
   });
@@ -168,5 +170,73 @@ describe("spectrum block", () => {
     widthOf(640);
     renderWithProviders(<Spectrum data={dense} />);
     expect(within(screen.getByTestId("spectrum-axis")).getAllByRole("button")).toHaveLength(12);
+  });
+});
+
+describe("spectrum long text (F17 Part B)", () => {
+  const boxes = () =>
+    within(screen.getByTestId("spectrum-axis"))
+      .getAllByRole("button")
+      .map((b) => {
+        const s = (b as HTMLElement).style;
+        return { l: parseFloat(s.left), t: parseFloat(s.top), w: parseFloat(s.width), h: parseFloat(s.height) };
+      });
+  const touch = (a: ReturnType<typeof boxes>[number], b: ReturnType<typeof boxes>[number]) =>
+    a.l < b.l + b.w && b.l < a.l + a.w && a.t < b.t + b.h && b.t < a.t + a.h;
+
+  it.each([800, 600, 375])("shows every label and note in full, without cards touching, at %i px", (px) => {
+    widthOf(px);
+    renderWithProviders(<Spectrum data={longText} />);
+    const axis = within(screen.getByTestId("spectrum-axis"));
+    for (const m of longText.markers) {
+      expect(axis.getByText(m.label)).toBeVisible();
+      if (m.note) expect(axis.getByText(m.note)).toBeVisible();
+    }
+    expect(screen.getByTestId("spectrum").querySelector(".line-clamp-2, .truncate")).toBeNull();
+    const b = boxes();
+    for (let i = 0; i < b.length; i++)
+      for (let j = i + 1; j < b.length; j++) expect(touch(b[i], b[j]), `${i}/${j}`).toBe(false);
+  });
+
+  it("has no native title tooltip, and the text version carries the same words", () => {
+    widthOf(800);
+    renderWithProviders(<Spectrum data={longText} />);
+    expect(screen.getByTestId("spectrum").querySelector("[title]")).toBeNull();
+    const text = screen.getByTestId("spectrum-text");
+    for (const m of longText.markers) expect(text).toHaveTextContent(m.label);
+  });
+});
+
+describe("spectrum card measuring (F17 Part B)", () => {
+  it("one read-back of the content is exact, and a later one changes nothing", () => {
+    widthOf(800);
+    const callbacks: ((entries: unknown[]) => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(cb: (entries: unknown[]) => void) {
+          callbacks.push(cb);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    // The first card's text wraps to far more lines than the estimate: 260 px; the others need 180 px.
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+      if (!("cardContent" in this.dataset)) return 0;
+      return this.dataset.id === longText.markers[0].id ? 260 : 180;
+    });
+    renderWithProviders(<Spectrum data={longText} />);
+    const heights = () =>
+      within(screen.getByTestId("spectrum-axis"))
+        .getAllByRole("button")
+        .map((b) => parseFloat((b as HTMLElement).style.height));
+    expect(callbacks.length).toBeGreaterThan(0);
+    act(() => callbacks.forEach((cb) => cb([{ contentRect: { width: 800 } }])));
+    expect(heights()).toEqual([260, 180, 180, 180, 180]);
+    act(() => callbacks.forEach((cb) => cb([{ contentRect: { width: 800 } }])));
+    expect(heights()).toEqual([260, 180, 180, 180, 180]);
+    vi.unstubAllGlobals();
   });
 });

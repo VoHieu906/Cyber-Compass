@@ -115,6 +115,7 @@ test.describe("clickable things in blocks", () => {
         section("zoom", "Five levels", deepZoom()),
         section("cluster", "Clusters", read("cluster.valid.json")[0]),
         section("spectrum", "Spectrum", read("spectrum.valid.json")[0]),
+        section("spectrum", "Spectrum with long text", read("spectrum.valid.json")[5]),
         section("tension", "Tension", read("tension.valid.json")[0]),
         section("flow", "Loop", (read("flow.example-3.json") as unknown as { payload: unknown }).payload),
       ],
@@ -167,13 +168,14 @@ test.describe("clickable things in blocks", () => {
       await open(page, width);
       const rows: Row[] = [];
       const bad: string[] = [];
-      for (const [id, name] of [
-        ["cluster", "cluster"],
-        ["spectrum", "spectrum"],
-        ["tension", "tension"],
-        ["loop-block", "flow loop"],
+      for (const [id, name, nth] of [
+        ["cluster", "cluster", 0],
+        ["spectrum", "spectrum", 0],
+        ["spectrum", "spectrum, long text", 1],
+        ["tension", "tension", 0],
+        ["loop-block", "flow loop", 0],
       ] as const) {
-        const block = page.getByTestId(id).first();
+        const block = page.getByTestId(id).nth(nth);
         // A block may re-mount once while it hydrates and measures itself (the cluster does), so retry.
         await expect(async () => block.scrollIntoViewIfNeeded({ timeout: 2_000 })).toPass({ timeout: 15_000 });
         await expect(block).toBeVisible();
