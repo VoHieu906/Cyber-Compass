@@ -304,3 +304,59 @@ func TestBulkDeadlineReportsTheRestAsNotAttempted(t *testing.T) {
 		t.Error("an item the deadline cut off changes nothing")
 	}
 }
+
+// The deadline expires while an item's transaction is open: a second connection holds the lesson's
+// row lock, so the item blocks inside `Repo.Lock`. It must be cut off and rolled back: the lesson is
+// unchanged, no audit row, no LessonPublished, and the item is reported 503 not_attempted. The item
+// before it, which finished in time, keeps its result, audit entry and event.
+func TestBulkDeadlineCutsAnItemOffMidFlight(t *testing.T) {
+	w := authoringWorld(t)
+	c, _ := adminOf(t, w)
+	chapter, _, _ := firstChapter(t, w)
+	var raised []uint64
+	events.On(w.svc.Events, func(ctx context.Context, e sharedevents.LessonPublished) error {
+		raised = append(raised, e.LessonID)
+		return nil
+	})
+	done, _ := readyLesson(t, c, chapter)
+	stuck, _ := readyLesson(t, c, chapter)
+	after, _ := readyLesson(t, c, chapter)
+
+	hold, err := w.db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = hold.Rollback() })
+	if _, err := hold.Exec(`SELECT id FROM lessons WHERE id = ? FOR UPDATE`, stuck); err != nil {
+		t.Fatal(err)
+	}
+	old := authoring.BulkDeadline
+	authoring.BulkDeadline = 1500 * time.Millisecond
+	t.Cleanup(func() { authoring.BulkDeadline = old })
+
+	started := time.Now()
+	results, ok, failed := bulkRun(t, c, "publish", bulkItem(done, 2), bulkItem(stuck, 2), bulkItem(after, 2))
+	if took := time.Since(started); took < time.Second || took > 10*time.Second {
+		t.Errorf("the batch ends at its deadline, not before and not never: %s", took)
+	}
+	if ok != 1 || failed != 2 || results[0]["ok"] != true {
+		t.Fatalf("%d ok, %d failed: %v", ok, failed, results)
+	}
+	for _, i := range []int{1, 2} {
+		if s, code := errOf(results[i]); s != 503 || code != "not_attempted" {
+			t.Errorf("item %d: %d %s", i, s, code)
+		}
+	}
+	_ = hold.Rollback() // release the lock: whatever the cut-off item did is now visible
+	for _, id := range []uint64{stuck, after} {
+		if w.count(`SELECT COUNT(*) FROM lessons WHERE id = ? AND status = 'draft'`, id) != 1 ||
+			w.count(`SELECT COUNT(*) FROM lesson_revisions WHERE lesson_id = ?`, id) != 0 ||
+			w.count(`SELECT COUNT(*) FROM lesson_drafts WHERE lesson_id = ?`, id) != 1 ||
+			auditCount(t, w, "lesson.published", id) != 0 {
+			t.Errorf("lesson %d must be unchanged: no status change, revision, lost draft or audit row", id)
+		}
+	}
+	if auditCount(t, w, "lesson.published", done) != 1 || len(raised) != 1 || raised[0] != done {
+		t.Errorf("only the item that finished in time is audited and announced: %v", raised)
+	}
+}

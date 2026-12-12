@@ -23,9 +23,9 @@ const (
 	BulkDelete       = "delete"
 )
 
-// BulkDeadline is how long a whole batch may run (D103). 50 lessons take a few seconds; a minute only
-// ever ends a batch that is stuck.
-var BulkDeadline = 60 * time.Second
+// BulkDeadline is how long a whole batch may run (D103). 50 lessons take about a second on the dev stack; 25 s is under
+// every timeout in front of the API (the ALB idle timeout is 60 s, CloudFront waits 30 s) and only ever ends a stuck batch.
+var BulkDeadline = 25 * time.Second
 
 // NotAttempted is the code of an item the deadline cut off.
 const NotAttempted = "not_attempted"

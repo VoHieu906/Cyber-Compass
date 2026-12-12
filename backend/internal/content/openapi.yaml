@@ -522,7 +522,7 @@ paths:
         `lock_version` the list row carried, 409 `conflict` when stale; `archive`; `discard_draft`;
         `delete`), in its own transaction with its own audit entry (`lesson.published`,
         `lesson.archived`, `lesson.draft_discarded`, `lesson.deleted`), so one failure never stops or
-        undoes the others. The batch keeps running if the client goes away but stops after 60
+        undoes the others. The batch keeps running if the client goes away but stops after 25
         seconds; the lessons it did not reach carry error code `not_attempted` (503) and are
         unchanged. The answer is 200 with a result per item; only a request that cannot be
         read is refused as a whole (422 `items`: more than 50 or a repeated id; 422
