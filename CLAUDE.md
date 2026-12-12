@@ -147,6 +147,12 @@ When the owner explicitly approves the final result of a feature branch (e.g. "a
 - A new tracked `.md` is allowed only if it is lasting documentation of the system. Otherwise the content goes into ARCHITECTURE, HANDOFF, the roadmap or an existing guide.
 - As part of merging under "Merging approved work" (after the merge succeeds and main is pushed): delete `docs/private/<feature-id>/`, `frontend/.hallmark/shots`, `frontend/test-results`, `frontend/playwright-report` and any other temporary file the feature created (never `docs/private/MASTER_PROMPT.md`), collapse the feature's report in the roadmap into its one table row with the merge commit (the full report stays in git history), and say in the merge report what was deleted and the size freed. If the owner wants something kept, they say so before the merge.
 
+### Processes and ports
+
+- **Never stop or kill a process you did not start**, whatever the reason (a dev server, a container, an editor task). A process counts as yours only if you launched it in this session and know its PID.
+- **If a port you need is taken** (for example :3000 for the Playwright production run, which reuses whatever answers there and then fails against a dev server), stop and ask the owner. Name the process that holds it (PID, command line, and since when: `Get-NetTCPConnection -LocalPort <n>` with `Get-CimInstance Win32_Process`). Do not free the port yourself, and do not report a run against a reused dev server as a production run.
+- **Alternative that needs no one's process stopped:** run the production build on a free port. Checked 2026-12-12: the API's allowed origins are configurable (`CORS_ALLOWED_ORIGINS`, default `FRONTEND_URL`, in `platform/config`; it is also the list of trusted origins for the CSRF check), and `playwright.config.ts` skips its own server when `E2E_BASE_URL` is set. So a second origin such as `http://localhost:3100` can be added to `CORS_ALLOWED_ORIGINS` (this restarts the `api` container, so tell the owner) and the suite run with `E2E_BASE_URL=http://localhost:3100` against `docker-compose.prod.yml` or a `next start` on that port. Not yet run end to end here: try it once with the owner's agreement before relying on it.
+
 ## 7. History
 
 The backend was written in PHP (Laravel) before the F8 rewrite to Go; the PHP code is kept only at the git tag `php-final`. Nothing in the current code or docs depends on it.
