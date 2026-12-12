@@ -496,6 +496,9 @@ type ContentBlockType struct {
 	Key         string                 `json:"key"`
 	Label       string                 `json:"label"`
 	Schema      map[string]any         `json:"schema"`
+
+	// Visual A visual block (D102), as the list counts and the AI guide use it.
+	Visual bool `json:"visual"`
 }
 
 // ContentBlockTypeEditor defines model for ContentBlockType.Editor.
@@ -741,13 +744,24 @@ type ContentLessonListItem struct {
 	Id                    int                          `json:"id"`
 	LastEditedAt          nullable.Nullable[time.Time] `json:"last_edited_at"`
 	LastEditedBy          nullable.Nullable[string]    `json:"last_edited_by"`
-	Position              int                          `json:"position"`
-	PublishedAt           nullable.Nullable[time.Time] `json:"published_at"`
-	SectionCount          int                          `json:"section_count"`
-	Slug                  string                       `json:"slug"`
-	Status                ContentStatus                `json:"status"`
-	Title                 string                       `json:"title"`
-	VisualCount           int                          `json:"visual_count"`
+
+	// Live The published counts of a row, sent only when the row has live sections and they differ from the working copy's counts (D102); otherwise null.
+	Live         nullable.Nullable[ContentLiveCounts] `json:"live"`
+	Position     int                                  `json:"position"`
+	PublishedAt  nullable.Nullable[time.Time]         `json:"published_at"`
+	SectionCount int                                  `json:"section_count"`
+	Slug         string                               `json:"slug"`
+	Status       ContentStatus                        `json:"status"`
+	Title        string                               `json:"title"`
+
+	// VisualCount Visual blocks (the registry's `visual` types) in the same copy.
+	VisualCount int `json:"visual_count"`
+}
+
+// ContentLiveCounts The published counts of a row, sent only when the row has live sections and they differ from the working copy's counts (D102); otherwise null.
+type ContentLiveCounts struct {
+	SectionCount int `json:"section_count"`
+	VisualCount  int `json:"visual_count"`
 }
 
 // ContentMedia defines model for ContentMedia.
@@ -905,12 +919,15 @@ type ContentPostListItem struct {
 	Id                    int                          `json:"id"`
 	LastEditedAt          nullable.Nullable[time.Time] `json:"last_edited_at"`
 	LastEditedBy          nullable.Nullable[string]    `json:"last_edited_by"`
-	PublishedAt           nullable.Nullable[time.Time] `json:"published_at"`
-	SectionCount          int                          `json:"section_count"`
-	Slug                  string                       `json:"slug"`
-	Status                ContentStatus                `json:"status"`
-	Tags                  []string                     `json:"tags"`
-	Title                 string                       `json:"title"`
+
+	// Live The published counts of a row, sent only when the row has live sections and they differ from the working copy's counts (D102); otherwise null.
+	Live         nullable.Nullable[ContentLiveCounts] `json:"live"`
+	PublishedAt  nullable.Nullable[time.Time]         `json:"published_at"`
+	SectionCount int                                  `json:"section_count"`
+	Slug         string                               `json:"slug"`
+	Status       ContentStatus                        `json:"status"`
+	Tags         []string                             `json:"tags"`
+	Title        string                               `json:"title"`
 }
 
 // ContentRevision defines model for ContentRevision.

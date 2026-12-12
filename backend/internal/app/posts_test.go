@@ -462,9 +462,9 @@ func TestAdminPostList(t *testing.T) {
 		t.Fatalf("q finds the slug: %v", body)
 	}
 	r := rows[0].(obj)
-	if r["title"] != "Edited title for list" || r["status"] != "published" || r["has_unpublished_changes"] != true || r["section_count"].(float64) != 1 ||
-		len(list(r["tags"])) != 2 || r["last_edited_by"] == nil || r["last_edited_at"] == nil || r["published_at"] == nil {
-		t.Errorf("a row shows the draft's title and tags, the live section count: %v", r)
+	if r["title"] != "Edited title for list" || r["status"] != "published" || r["has_unpublished_changes"] != true || r["section_count"].(float64) != 2 ||
+		r["live"].(obj)["section_count"].(float64) != 1 || len(list(r["tags"])) != 2 || r["last_edited_by"] == nil || r["last_edited_at"] == nil || r["published_at"] == nil {
+		t.Errorf("a row shows the draft's title, tags and section count, with the live count beside it (D102): %v", r)
 	}
 	meta := body["meta"].(obj)
 	if meta["page"].(float64) != 1 || meta["per_page"].(float64) != 20 || meta["total"].(float64) != 1 || meta["last_page"].(float64) != 1 {

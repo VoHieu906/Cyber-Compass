@@ -171,7 +171,7 @@ export function PostsView() {
                     </div>
                   </td>
                   <td className="measured px-3 py-3 text-right text-muted max-md:p-0 max-md:text-left max-md:text-xs">
-                    {t("blockCount", { count: p.section_count })}
+                    {p.live ? t("blockCountLive", { count: p.section_count, live: p.live.section_count }) : t("blockCount", { count: p.section_count })}
                   </td>
                   <td className="px-5 py-3 text-muted max-md:p-0 max-md:text-xs">
                     {p.last_edited_at ? (

@@ -322,15 +322,46 @@ func (s *Service) ListLessons(ctx context.Context, p ListParams) ([]Obj, PageInf
 		if editor != "" {
 			by = editor
 		}
+		total, visuals, live := s.blockCounts(r.DraftUpdatedAt.Valid, r.DraftTypes, r.LiveTypes)
 		out[i] = Obj{
 			"id": r.ID, "slug": r.Slug, "title": title, "status": string(r.Status), "has_unpublished_changes": r.DraftUpdatedAt.Valid,
 			"course":   Obj{"id": r.CourseID, "title": r.CourseTitle},
 			"chapter":  Obj{"id": r.ChapterID, "title": r.ChapterTitle, "position": r.ChapterPosition},
-			"position": r.Position, "section_count": r.SectionCount, "visual_count": r.VisualCount,
+			"position": r.Position, "section_count": total, "visual_count": visuals, "live": live,
 			"published_at": nullTime(r.PublishedAt), "last_edited_at": editedAt, "last_edited_by": by,
 		}
 	}
 	return out, PageInfo{Page: page, PerPage: per, Total: int(total), LastPage: max(1, (int(total)+per-1)/per)}, nil
+}
+
+// blockCounts counts the working copy of a list row (D102): the draft's section types when a draft
+// exists, else the live ones. live is the published counts, only when there are live sections and
+// they differ from the working copy's; otherwise nil.
+func (s *Service) blockCounts(hasDraft bool, draftTypes, liveTypes any) (total, visuals int, live Obj) {
+	count := func(raw any) (n, v int) {
+		var types []string
+		switch x := raw.(type) { // a COALESCEd JSON expression comes back as text or bytes
+		case string:
+			_ = json.Unmarshal([]byte(x), &types)
+		case []byte:
+			_ = json.Unmarshal(x, &types) // empty or null: no sections
+		}
+		for _, t := range types {
+			if s.reg.IsVisual(t) {
+				v++
+			}
+		}
+		return len(types), v
+	}
+	liveN, liveV := count(liveTypes)
+	if !hasDraft {
+		return liveN, liveV, nil
+	}
+	total, visuals = count(draftTypes)
+	if liveN > 0 && (liveN != total || liveV != visuals) {
+		live = Obj{"section_count": liveN, "visual_count": liveV}
+	}
+	return total, visuals, live
 }
 
 // PageInfo is the pagination meta of a list (E4).

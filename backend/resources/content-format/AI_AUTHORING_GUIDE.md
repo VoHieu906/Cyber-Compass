@@ -213,7 +213,7 @@ These are the platform's own authoring rules, the same ones its human authors fo
 ### 1. Principles
 
 1. **Text first.** Every lesson must make sense with its visuals ignored. Visuals explain; they never carry information that exists nowhere else.
-2. **A visual earns its place.** Add one only when it shows something prose can't do as well: structure (layers, trees), order (sequences, steps), space (topologies, 3D), or something to try (calculators, questions). Never use one as decoration.
+2. **A visual earns its place.** Add one only when it shows something prose can't do as well: structure (layers, trees), order (sequences, steps), space (topologies, 3D), or something to try (calculators, bitfields). Which block types count as a visual is fixed by the registry and listed in the block reference (section 10); a `knowledge-check` is practice, not a visual. Never use one as decoration.
 3. **One idea per block.** Two short blocks are better than one dense block.
 4. **Plain words.** Write for a beginner who is smart but new. Define a term the first time you use it, in bold. Prefer short sentences and concrete examples: an unpatched VPN appliance, not "a vulnerable asset".
 5. **Security angle.** Each lesson should answer "why does this matter for security?": how an attacker abuses it, or how a defender uses it.
@@ -470,6 +470,8 @@ Every block type the platform accepts, generated from its registry. A payload mu
 | `knowledge-check` | Knowledge check | no | One to three practice questions with explanations. Ungraded; never affects progress. |
 | `scene-3d` | 3D scene | no | An interactive 3D scene built from shapes, labels, links with moving packets, animations and guided steps. |
 | `script-3d` | 3D script | no | Three.js code for 3D content a scene cannot express, run in an isolated sandbox. |
+
+**Visual blocks** (the ones the admin lists count as visuals): `diagram`, `media`, `layer-stack`, `sequence`, `flow`, `tree`, `topology`, `comparison`, `timeline`, `bitfield`, `calculator`, `step-through`, `zoom`, `spectrum`, `tension`, `cluster`, `scene-3d`, `script-3d`. All other types are text, code or practice.
 
 ### `prose`: Text
 

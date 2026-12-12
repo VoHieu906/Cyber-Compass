@@ -78,7 +78,7 @@ func (h *Handler) ListContentBlockTypes(context.Context, apigen.ListContentBlock
 	}
 	out := make([]apigen.ContentBlockType, len(infos))
 	for i, in := range infos {
-		bt := apigen.ContentBlockType{Key: in.Key, Label: in.Label, Description: in.Description, Editor: apigen.ContentBlockTypeEditor(in.Editor)}
+		bt := apigen.ContentBlockType{Key: in.Key, Label: in.Label, Description: in.Description, Editor: apigen.ContentBlockTypeEditor(in.Editor), Visual: in.Visual}
 		if err := json.Unmarshal(in.Schema, &bt.Schema); err != nil {
 			return nil, err
 		}

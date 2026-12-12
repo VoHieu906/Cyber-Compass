@@ -29,6 +29,7 @@ const row = (id: number, title: string, published_at: string | null): AdminPostL
   has_unpublished_changes: false,
   tags: [],
   section_count: 1,
+  live: null,
   published_at,
   last_edited_at: null,
   last_edited_by: "Ada",

@@ -23,6 +23,9 @@ const MaxHeading = 160
 // Type is one block type.
 type Type struct {
 	Key string
+	// Visual marks a block that shows something prose cannot (D102): the one definition of "visual" for
+	// the list counts, the block types endpoint and the AI guide.
+	Visual bool
 	// Normalize trims and fills defaults before validation; nil keeps the payload as it is.
 	Normalize func(p map[string]any) map[string]any
 	// Check runs after the schema accepted the payload, for rules a schema cannot express.
@@ -66,6 +69,9 @@ func (r *Registry) Hints(key string, p map[string]any) []httpx.Issue {
 	}
 	return nil
 }
+
+// IsVisual reports a visual block type (false for an unknown type).
+func (r *Registry) IsVisual(key string) bool { t, ok := r.types[key]; return ok && t.Visual }
 
 // Keys lists the block types in registry order.
 func (r *Registry) Keys() []string { return slices.Clone(r.order) }

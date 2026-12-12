@@ -15,6 +15,7 @@ type Info struct {
 	Description string
 	// Editor is form (generated fields), json (a validated JSON editor), scene or script (the 3D editors).
 	Editor  string
+	Visual  bool // a visual block (D102)
 	Schema  json.RawMessage
 	Example json.RawMessage // the first valid fixture of the type
 	// ExampleSources are the sources of the example section, when the type has a sourced example
@@ -81,7 +82,7 @@ func (r *Registry) Infos() ([]Info, error) {
 		if err := json.Unmarshal(raw, &examples); err != nil || len(examples) == 0 {
 			examples = []json.RawMessage{json.RawMessage(`{}`)}
 		}
-		info := Info{Key: key, Label: m.label, Description: m.description, Editor: m.editor, Schema: schema, Example: examples[0]}
+		info := Info{Key: key, Label: m.label, Description: m.description, Editor: m.editor, Visual: r.IsVisual(key), Schema: schema, Example: examples[0]}
 		if sources, err := contracts.FS.ReadFile("blocks/fixtures/" + key + ".example-sources.json"); err == nil {
 			info.ExampleSources = sources
 		}

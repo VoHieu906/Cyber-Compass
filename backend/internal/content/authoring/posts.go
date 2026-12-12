@@ -67,9 +67,10 @@ func (s *Service) ListPosts(ctx context.Context, p PostListParams) ([]Obj, PageI
 		if editor != "" {
 			by = editor
 		}
+		total, _, live := s.blockCounts(r.DraftUpdatedAt.Valid, r.DraftTypes, r.LiveTypes)
 		out[i] = Obj{
 			"id": r.ID, "slug": r.Slug, "title": title, "status": r.Status, "has_unpublished_changes": r.DraftUpdatedAt.Valid,
-			"tags": tags, "section_count": r.SectionCount, "published_at": nullTime(r.PublishedAt),
+			"tags": tags, "section_count": total, "live": live, "published_at": nullTime(r.PublishedAt),
 			"last_edited_at": editedAt, "last_edited_by": by,
 		}
 	}
