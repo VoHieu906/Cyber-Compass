@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"time"
 
 	"cybercompass/internal/platform/httpx"
 )
@@ -21,6 +22,18 @@ const (
 	BulkDiscardDraft = "discard_draft"
 	BulkDelete       = "delete"
 )
+
+// BulkDeadline is how long a whole batch may run (D103). 50 lessons take a few seconds; a minute only
+// ever ends a batch that is stuck.
+var BulkDeadline = 60 * time.Second
+
+// NotAttempted is the code of an item the deadline cut off.
+const NotAttempted = "not_attempted"
+
+func notAttempted(id uint64) Obj {
+	return Obj{"id": id, "ok": false, "error": Obj{"status": http.StatusServiceUnavailable, "code": NotAttempted,
+		"message": "The batch took too long and this lesson was not attempted."}}
+}
 
 // BulkItem is one lesson of a bulk request. Lock is the draft's lock the list row carried; only
 // publish reads it.
@@ -56,11 +69,17 @@ func (s *Service) BulkLessons(ctx context.Context, actor uint64, action string, 
 		return nil, httpx.Validation(issues...)
 	}
 
-	// Each item is atomic and audited; once the batch is accepted it runs to its end even if the client goes
-	// away, so no committed lesson is ever left unreported by an aborted loop.
-	ctx = context.WithoutCancel(ctx)
+	// Each item is atomic and audited; once the batch is accepted it runs on even if the client goes away
+	// (no committed lesson is left unreported by an aborted loop), but only until BulkDeadline: a stuck item
+	// cannot run forever, and the items not reached are reported as not attempted.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), BulkDeadline)
+	defer cancel()
 	results := make([]Obj, len(items))
 	for i, it := range items {
+		if ctx.Err() != nil {
+			results[i] = notAttempted(it.ID)
+			continue
+		}
 		var err error
 		switch action {
 		case BulkPublish:
@@ -73,7 +92,9 @@ func (s *Service) BulkLessons(ctx context.Context, actor uint64, action string, 
 			err = s.Delete(ctx, actor, it.ID)
 		}
 		results[i] = Obj{"id": it.ID, "ok": err == nil}
-		if err != nil {
+		if errors.Is(err, context.DeadlineExceeded) { // rolled back with its transaction: nothing of it was applied
+			results[i] = notAttempted(it.ID)
+		} else if err != nil {
 			results[i]["error"] = bulkError(ctx, it.ID, err)
 		}
 	}

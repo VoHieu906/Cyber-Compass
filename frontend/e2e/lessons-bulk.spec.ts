@@ -113,6 +113,27 @@ test("an admin selects lessons, publishes them in one go, and a stale one is rep
   await expect(dialog.getByText("Archive 1 lesson?")).toBeVisible();
   await page.screenshot({ path: "../docs/private/f18/archive-dialog-light.png" });
   await dialog.getByRole("button", { name: "Cancel" }).click();
+
+  // WCAG 2.4.11: with the bar showing, tabbing through every control of every row scrolls it clear of the bar.
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 1280, height: 480 });
+  await page.locator("thead input[type=checkbox]").focus();
+  let inRows = 0;
+  for (let i = 0; i < 14; i++) {
+    await page.keyboard.press("Tab");
+    const seen = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement;
+      const bar = document.querySelector('section[aria-label="Bulk actions"]')!.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      return { inRow: Boolean(el.closest("tbody")), clear: box.bottom <= bar.top + 0.5 && box.top >= 0 };
+    });
+    if (seen.inRow) {
+      inRows++;
+      expect(seen.clear, `focused control ${i} is hidden by the bar or off screen`).toBe(true);
+    }
+  }
+  expect(inRows).toBeGreaterThanOrEqual(10); // a checkbox and the title link of five rows
+  await page.setViewportSize(size);
   await box(0).uncheck();
 
   // Keyboard only: space selects D (never published), Enter opens the delete dialog, Escape returns focus to the button.
@@ -131,11 +152,30 @@ test("an admin selects lessons, publishes them in one go, and a stale one is rep
   await expect(result.getByText("1 deleted")).toBeVisible();
   await expect(box(3)).toHaveCount(0);
 
-  // Dark theme screenshots of the bar and a dialog.
+  // Dark theme screenshots: the bar, each dialog and the result.
   await page.emulateMedia({ colorScheme: "dark" });
-  await box(4).check();
+  await box(4).check(); // E, never published
   await page.screenshot({ path: "../docs/private/f18/bar-dark.png" });
   await bar.getByRole("button", { name: "Delete", exact: true }).click();
   await page.screenshot({ path: "../docs/private/f18/delete-dialog-dark.png" });
   await dialog.getByRole("button", { name: "Cancel" }).click();
+  await box(0).check(); // A, published with unpublished changes
+  await bar.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(dialog.getByText("Publish 2 lessons?")).toBeVisible();
+  await page.screenshot({ path: "../docs/private/f18/publish-dialog-dark.png" });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await box(4).uncheck();
+  await bar.getByRole("button", { name: "Discard unpublished changes" }).click();
+  await expect(dialog.getByText("lost for good")).toBeVisible();
+  await page.screenshot({ path: "../docs/private/f18/discard-dialog-dark.png" });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await bar.getByRole("button", { name: "Archive", exact: true }).click();
+  await expect(dialog.getByText("Archive 1 lesson?")).toBeVisible();
+  await page.screenshot({ path: "../docs/private/f18/archive-dialog-dark.png" });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await box(4).check();
+  await bar.getByRole("button", { name: "Publish", exact: true }).click();
+  await dialog.getByRole("button", { name: "Publish 2 lessons" }).click();
+  await expect(result.getByText("2 published")).toBeVisible();
+  await page.screenshot({ path: "../docs/private/f18/result-dark.png" });
 });

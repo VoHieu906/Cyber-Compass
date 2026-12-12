@@ -71,10 +71,28 @@ export type Bulk = ReturnType<typeof useBulk>;
 export function BulkBar({ bulk, onClear }: { bulk: Bulk; onClear: () => void }) {
   const t = useTranslations("content.bulk");
   const reasonsId = "bulk-reasons";
-  if (bulk.rows.length === 0) return null;
+  const barRef = useRef<HTMLElement>(null);
+  const shown = bulk.rows.length > 0;
+  // WCAG 2.4.11: whatever takes focus scrolls clear of the sticky bar. The bar's height (it wraps on a phone)
+  // plus its offset becomes the page's scroll-padding-bottom while it is showing.
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!shown || !bar) return;
+    const root = document.documentElement;
+    const apply = () => (root.style.scrollPaddingBottom = `${bar.offsetHeight + 32}px`);
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      root.style.scrollPaddingBottom = "";
+    };
+  }, [shown]);
+  if (!shown) return null;
   const busy = bulk.running !== null;
   return (
     <section
+      ref={barRef}
       aria-label={t("region")}
       className="panel sticky bottom-4 z-30 flex flex-wrap items-center gap-x-4 gap-y-2 p-3 shadow-[var(--shadow-overlay)]"
     >

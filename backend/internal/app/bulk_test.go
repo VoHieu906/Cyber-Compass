@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"net/http/httptest"
 	"testing"
+	"time"
 
+	"cybercompass/internal/content/authoring"
 	"cybercompass/internal/platform/events"
 	sharedevents "cybercompass/internal/shared/events"
 )
@@ -276,4 +278,29 @@ func lessonAudits(t *testing.T, w *world, id uint64) string {
 		t.Fatal(err)
 	}
 	return out
+}
+
+// The whole batch has a deadline: what it has not reached is reported as not attempted, and nothing of it is applied.
+func TestBulkDeadlineReportsTheRestAsNotAttempted(t *testing.T) {
+	w := authoringWorld(t)
+	c, _ := adminOf(t, w)
+	chapter, _, _ := firstChapter(t, w)
+	a := draftLesson(t, c, chapter, newSlug())
+	b := draftLesson(t, c, chapter, newSlug())
+	old := authoring.BulkDeadline
+	authoring.BulkDeadline = time.Nanosecond
+	t.Cleanup(func() { authoring.BulkDeadline = old })
+
+	results, ok, failed := bulkRun(t, c, "delete", bulkItem(a), bulkItem(b))
+	if ok != 0 || failed != 2 {
+		t.Fatalf("%d ok, %d failed: %v", ok, failed, results)
+	}
+	for _, r := range results {
+		if s, code := errOf(r); s != 503 || code != "not_attempted" {
+			t.Errorf("not reached: %d %s", s, code)
+		}
+	}
+	if w.count(`SELECT COUNT(*) FROM lessons WHERE id IN (?, ?)`, a, b) != 2 || auditCount(t, w, "lesson.deleted", a) != 0 {
+		t.Error("an item the deadline cut off changes nothing")
+	}
 }

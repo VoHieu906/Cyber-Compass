@@ -890,6 +890,7 @@
         "dismiss": "Dismiss"
       },
       "stop": {
+        "503": "the server took too long on this batch",
         "429": "too many requests, wait a minute and retry",
         "0": "no answer from the server",
         "401": "you are signed out",

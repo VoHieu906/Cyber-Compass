@@ -330,7 +330,7 @@ function LessonTable({
                     const row = visible.find((r) => r.id === l.id);
                     if (row) setSelection((s) => (shift ? selectRange(s, visible, l.id) : toggle(s, row)));
                   }}
-                  className="size-4 scroll-mb-28 accent-[var(--color-accent)]"
+                  className="size-4 accent-[var(--color-accent)]"
                 />
               </td>
               <td className="px-3 py-3 max-md:p-0">

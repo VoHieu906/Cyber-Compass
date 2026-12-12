@@ -175,12 +175,20 @@ export async function runBulk(
       for (const row of part) {
         const r = byId.get(row.id);
         if (r?.ok) out.succeeded.push(row);
-        else out.failed.push({ row, error: r?.error ?? { status: 500, code: "server_error", message: "" } });
+        else if (r?.error?.code === "not_attempted") {
+          // The server's deadline for the whole batch: nothing of this lesson was applied.
+          out.notAttempted.push(row);
+        } else out.failed.push({ row, error: r?.error ?? { status: 500, code: "server_error", message: "" } });
       }
     } catch (e) {
       const status = typeof (e as { status?: unknown }).status === "number" ? (e as { status: number }).status : 0;
       out.stoppedBy = { status, code: (e as { code?: string }).code ?? "network_error" };
       out.notAttempted = parts.slice(i).flat();
+      return out;
+    }
+    if (out.notAttempted.length > 0) {
+      out.stoppedBy = { status: 503, code: "not_attempted" };
+      out.notAttempted.push(...parts.slice(i + 1).flat());
       return out;
     }
     done += part.length;

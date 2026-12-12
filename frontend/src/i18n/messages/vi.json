@@ -890,6 +890,7 @@
         "dismiss": "Đóng"
       },
       "stop": {
+        "503": "máy chủ xử lý lô này quá lâu",
         "429": "quá nhiều yêu cầu, hãy chờ một phút rồi thử lại",
         "0": "máy chủ không trả lời",
         "401": "bạn đã đăng xuất",

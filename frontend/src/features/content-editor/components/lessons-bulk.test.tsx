@@ -66,6 +66,12 @@ const ALL = [row(1, "Alpha"), row(2, "Bravo"), row(3, "Charlie"), row(4, "Delta"
 
 describe("lessons list: bulk select and actions", () => {
   beforeAll(() => {
+    // jsdom has no ResizeObserver; the bar uses one to keep focus clear of itself.
+    globalThis.ResizeObserver ??= class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
     HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
       this.setAttribute("open", "");
     };

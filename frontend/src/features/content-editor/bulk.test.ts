@@ -178,6 +178,20 @@ describe("the run", () => {
     expect(out.stoppedBy).toEqual({ status: 429, code: "too_many_requests" });
   });
 
+  it("the server's batch deadline leaves the lessons not reached as not attempted and stops the run", async () => {
+    let n = 0;
+    const send: Send = async (_a, items) => {
+      n++;
+      return { results: items.map((i) => (i.id > 45 ? fail(i.id, 503, "not_attempted") : ok(i.id))) };
+    };
+    const out = await runBulk("delete", rows(120), send);
+    expect(n).toBe(1);
+    expect(out.succeeded).toHaveLength(45);
+    expect(out.failed).toHaveLength(0);
+    expect(out.notAttempted.map((r) => r.id)).toEqual(rows(75, 46).map((r) => r.id));
+    expect(out.stoppedBy).toEqual({ status: 503, code: "not_attempted" });
+  });
+
   it("a network error stops the run the same way", async () => {
     const out = await runBulk("delete", rows(2), async () => {
       throw new ApiError(0, {});
