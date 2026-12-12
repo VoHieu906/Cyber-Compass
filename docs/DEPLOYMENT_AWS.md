@@ -284,6 +284,20 @@ aws elbv2 describe-load-balancers --load-balancer-arns "$ALB_ARN" \
   --query 'LoadBalancers[0].[DNSName,CanonicalHostedZoneId]' --output text
 ```
 
+Set the idle timeout on purpose (60 s is also the default). The API's longest request is a bulk lesson action, which stops itself after 25 s (`authoring.BulkDeadline`, D103), so the deadline stays well under every timeout in front of the API:
+
+```bash
+aws elbv2 modify-load-balancer-attributes --load-balancer-arn "$ALB_ARN" \
+  --attributes Key=idle_timeout.timeout_seconds,Value=60
+```
+
+| Hop | Timeout | Set by |
+|---|---|---|
+| Bulk batch deadline in the API | 25 s | `authoring.BulkDeadline` |
+| CloudFront to the web app (`app.<domain>`; not on the API path) | 30 s | `OriginReadTimeout` in `templates/cloudfront/app-distribution.json` |
+| ALB idle timeout (`api.<domain>`) | 60 s | the command above |
+| Go server read, write and idle | 120 s | `cmd/cybercompass/main.go` |
+
 Save `ALB_ARN` and `ALB_DNS` (`ALB_DIMENSION` is derived from `ALB_ARN`). Then the two target groups (where the tasks register) and the listeners:
 
 ```bash
