@@ -822,6 +822,93 @@
       "archived": "Đã lưu trữ",
       "unpublished": "Có thay đổi chưa xuất bản"
     },
+    "bulk": {
+      "region": "Thao tác hàng loạt",
+      "selected": "Đã chọn {count} bài học",
+      "hidden": "{count} bài không hiện theo bộ lọc hiện tại",
+      "clear": "Bỏ chọn tất cả",
+      "selectRow": "Chọn {title}",
+      "selectAll": "Chọn cả {count} bài học đang hiện",
+      "actions": {
+        "publish": "Xuất bản",
+        "archive": "Lưu trữ",
+        "discard_draft": "Bỏ thay đổi chưa xuất bản",
+        "delete": "Xóa"
+      },
+      "disabled": {
+        "nothingToPublish": "Mọi bài đã chọn đều đã xuất bản và không có thay đổi chưa xuất bản.",
+        "notPublished": "Không bài nào trong số đã chọn đang xuất bản.",
+        "nothingToDiscard": "Không bài nào trong số đã chọn có thay đổi chưa xuất bản để bỏ.",
+        "wasPublished": "Mọi bài đã chọn từng được xuất bản nên không thể xóa. Hãy lưu trữ chúng."
+      },
+      "skip": {
+        "nothingToPublish": "đã xuất bản, không có thay đổi chưa xuất bản",
+        "notPublished": "chưa xuất bản",
+        "nothingToDiscard": "không có thay đổi chưa xuất bản để bỏ",
+        "wasPublished": "từng được xuất bản, hãy lưu trữ thay vì xóa"
+      },
+      "title": {
+        "publish": "Xuất bản {count} bài học?",
+        "archive": "Lưu trữ {count} bài học?",
+        "discard_draft": "Bỏ thay đổi chưa xuất bản của {count} bài học?",
+        "delete": "Xóa {count} bài học?"
+      },
+      "body": {
+        "publish": "Người học thấy các bài này ngay khi chúng được xuất bản.",
+        "archive": "Các bài này sẽ ẩn khỏi người học. Bạn có thể xuất bản lại sau.",
+        "discard_draft": "Các thay đổi chưa xuất bản trong những bài này sẽ mất vĩnh viễn. Bản đã xuất bản giữ nguyên.",
+        "delete": "Các bài này bị xóa vĩnh viễn. Bài có tiến độ của người học, chủ đề lộ trình, bài tập hoặc bài thực hành sẽ bị từ chối riêng từng bài và được giữ lại."
+      },
+      "confirm": {
+        "publish": "Xuất bản {count} bài",
+        "archive": "Lưu trữ {count} bài",
+        "discard_draft": "Bỏ thay đổi vĩnh viễn",
+        "delete": "Xóa {count} bài"
+      },
+      "listLabel": "Bài học",
+      "archivedNote": "{count} bài trong số này đang được lưu trữ và sẽ hiện lại với người học.",
+      "hiddenNote": "{count} bài trong số này không hiện theo bộ lọc hiện tại.",
+      "skippedHeading": "Sẽ bỏ qua {count} bài:",
+      "skippedItem": "{title}: {reason}",
+      "progress": {
+        "publish": "Đang xuất bản {done}/{total}",
+        "archive": "Đang lưu trữ {done}/{total}",
+        "discard_draft": "Đang bỏ thay đổi {done}/{total}",
+        "delete": "Đang xóa {done}/{total}"
+      },
+      "result": {
+        "region": "Kết quả thao tác hàng loạt",
+        "publish": "Đã xuất bản {count}",
+        "archive": "Đã lưu trữ {count}",
+        "discard_draft": "Đã bỏ thay đổi của {count}",
+        "delete": "Đã xóa {count}",
+        "failed": "{count} lỗi",
+        "nothing": "Chưa làm gì",
+        "failure": "{title}: {reason}",
+        "stopped": "Đã dừng: {reason}.",
+        "notAttempted": "{count} bài chưa được thực hiện hoặc chưa xác nhận, vẫn đang được chọn:",
+        "dismiss": "Đóng"
+      },
+      "stop": {
+        "503": "máy chủ xử lý lô này quá lâu",
+        "429": "quá nhiều yêu cầu, hãy chờ một phút rồi thử lại",
+        "0": "máy chủ không trả lời",
+        "401": "bạn đã đăng xuất",
+        "other": "máy chủ từ chối yêu cầu"
+      },
+      "reason": {
+        "conflict_publish": "đã thay đổi từ khi tải danh sách, hãy tải lại và thử lại",
+        "conflict_delete": "đã xuất bản hoặc gắn với tiến độ, chủ đề lộ trình, bài tập hoặc bài thực hành; hãy lưu trữ thay vì xóa",
+        "conflict": "đã thay đổi từ khi tải danh sách, hãy tải lại và thử lại",
+        "section_referenced": "một câu hỏi bài tập dạy một phần mà việc xuất bản sẽ xóa",
+        "not_published": "chưa được xuất bản",
+        "never_published": "chưa từng xuất bản nên không có gì để quay lại; hãy xóa nó",
+        "not_found": "không còn tồn tại",
+        "validation_failed": "chưa thể xuất bản: {detail}",
+        "server_error": "lỗi máy chủ, hãy thử lại",
+        "unknown": "bị từ chối"
+      }
+    },
     "lessons": {
       "title": "Bài học",
       "new": "Bài học mới",

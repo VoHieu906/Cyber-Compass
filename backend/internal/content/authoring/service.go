@@ -327,7 +327,7 @@ func (s *Service) ListLessons(ctx context.Context, p ListParams) ([]Obj, PageInf
 			"id": r.ID, "slug": r.Slug, "title": title, "status": string(r.Status), "has_unpublished_changes": r.DraftUpdatedAt.Valid,
 			"course":   Obj{"id": r.CourseID, "title": r.CourseTitle},
 			"chapter":  Obj{"id": r.ChapterID, "title": r.ChapterTitle, "position": r.ChapterPosition},
-			"position": r.Position, "section_count": total, "visual_count": visuals, "live": live,
+			"position": r.Position, "section_count": total, "visual_count": visuals, "live": live, "lock_version": r.LockVersion,
 			"published_at": nullTime(r.PublishedAt), "last_edited_at": editedAt, "last_edited_by": by,
 		}
 	}

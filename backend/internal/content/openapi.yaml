@@ -511,6 +511,41 @@ paths:
                 $ref: "#/components/schemas/ContentLessonEnvelope"
         default:
           $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/lessons/bulk:
+    post:
+      operationId: bulkContentLessons
+      tags: [content-admin]
+      summary: Publish, archive, discard changes of or delete several lessons
+      description: >
+        One of the single-lesson actions on 1 to 50 lessons (D103). Every item runs on its own, in
+        request order, through the same method and rules as its single endpoint (`publish`: the
+        `lock_version` the list row carried, 409 `conflict` when stale; `archive`; `discard_draft`;
+        `delete`), in its own transaction with its own audit entry (`lesson.published`,
+        `lesson.archived`, `lesson.draft_discarded`, `lesson.deleted`), so one failure never stops or
+        undoes the others. The batch keeps running if the client goes away but stops after 60
+        seconds; the lessons it did not reach carry error code `not_attempted` (503) and are
+        unchanged. The answer is 200 with a result per item; only a request that cannot be
+        read is refused as a whole (422 `items`: more than 50 or a repeated id; 422
+        `items.N.lock_version`: a publish item without it), and then nothing runs. Only `publish`
+        needs `lock_version`; it is ignored by the other actions.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentBulkBody"
+      responses:
+        "200":
+          description: One result per item, in request order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentBulkEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
   /api/v1/admin/content/lessons/{id}:
     get:
       operationId: getContentLesson
@@ -2159,6 +2194,73 @@ components:
       properties:
         data:
           $ref: "#/components/schemas/ContentCourse"
+    ContentBulkBody:
+      type: object
+      additionalProperties: false
+      required: [action, items]
+      properties:
+        action:
+          type: string
+          enum: [publish, archive, discard_draft, delete]
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [id]
+            properties:
+              id:
+                type: integer
+                minimum: 1
+              lock_version:
+                type: integer
+                minimum: 0
+                maximum: 4294967295
+    ContentBulkEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [results, succeeded, failed]
+          properties:
+            results:
+              type: array
+              items:
+                $ref: "#/components/schemas/ContentBulkResult"
+            succeeded:
+              type: integer
+            failed:
+              type: integer
+    ContentBulkResult:
+      type: object
+      additionalProperties: false
+      required: [id, ok]
+      properties:
+        id:
+          type: integer
+        ok:
+          type: boolean
+        error:
+          description: Present when `ok` is false, the problem the single endpoint would have answered.
+          type: object
+          additionalProperties: false
+          required: [status, code, message]
+          properties:
+            status:
+              type: integer
+            code:
+              type: string
+            message:
+              type: string
+            issues:
+              type: array
+              items:
+                $ref: "../../api/common.yaml#/components/schemas/Issue"
     ContentLiveCounts:
       description: >
         The published counts of a row, sent only when the row has live sections and they differ from the
@@ -2175,7 +2277,7 @@ components:
     ContentLessonListItem:
       type: object
       additionalProperties: false
-      required: [id, slug, title, status, has_unpublished_changes, course, chapter, position, section_count, visual_count, live, published_at, last_edited_at, last_edited_by]
+      required: [id, slug, title, status, has_unpublished_changes, course, chapter, position, section_count, visual_count, live, lock_version, published_at, last_edited_at, last_edited_by]
       properties:
         id:
           type: integer
@@ -2214,6 +2316,9 @@ components:
         visual_count:
           type: integer
           description: Visual blocks (the registry's `visual` types) in the same copy.
+        lock_version:
+          type: integer
+          description: The draft's lock, 0 without a draft; what `publish` takes (D103).
         live:
           $ref: "#/components/schemas/ContentLiveCounts"
         published_at:

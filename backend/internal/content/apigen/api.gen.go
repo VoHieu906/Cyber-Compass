@@ -46,6 +46,30 @@ func (e ContentBlockTypeEditor) Valid() bool {
 	}
 }
 
+// Defines values for ContentBulkBodyAction.
+const (
+	Archive      ContentBulkBodyAction = "archive"
+	Delete       ContentBulkBodyAction = "delete"
+	DiscardDraft ContentBulkBodyAction = "discard_draft"
+	Publish      ContentBulkBodyAction = "publish"
+)
+
+// Valid indicates whether the value is a known member of the ContentBulkBodyAction enum.
+func (e ContentBulkBodyAction) Valid() bool {
+	switch e {
+	case Archive:
+		return true
+	case Delete:
+		return true
+	case DiscardDraft:
+		return true
+	case Publish:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ContentCourseGraphHistoryAction.
 const (
 	CourseGraphRestored ContentCourseGraphHistoryAction = "course_graph.restored"
@@ -504,6 +528,40 @@ type ContentBlockType struct {
 // ContentBlockTypeEditor defines model for ContentBlockType.Editor.
 type ContentBlockTypeEditor string
 
+// ContentBulkBody defines model for ContentBulkBody.
+type ContentBulkBody struct {
+	Action ContentBulkBodyAction `json:"action"`
+	Items  []struct {
+		Id          int  `json:"id"`
+		LockVersion *int `json:"lock_version,omitempty"`
+	} `json:"items"`
+}
+
+// ContentBulkBodyAction defines model for ContentBulkBody.Action.
+type ContentBulkBodyAction string
+
+// ContentBulkEnvelope defines model for ContentBulkEnvelope.
+type ContentBulkEnvelope struct {
+	Data struct {
+		Failed    int                 `json:"failed"`
+		Results   []ContentBulkResult `json:"results"`
+		Succeeded int                 `json:"succeeded"`
+	} `json:"data"`
+}
+
+// ContentBulkResult defines model for ContentBulkResult.
+type ContentBulkResult struct {
+	// Error Present when `ok` is false, the problem the single endpoint would have answered.
+	Error *struct {
+		Code    string                `json:"code"`
+		Issues  *[]externalRef0.Issue `json:"issues,omitempty"`
+		Message string                `json:"message"`
+		Status  int                   `json:"status"`
+	} `json:"error,omitempty"`
+	Id int  `json:"id"`
+	Ok bool `json:"ok"`
+}
+
 // ContentChapter defines model for ContentChapter.
 type ContentChapter struct {
 	Id       int                   `json:"id"`
@@ -746,13 +804,16 @@ type ContentLessonListItem struct {
 	LastEditedBy          nullable.Nullable[string]    `json:"last_edited_by"`
 
 	// Live The published counts of a row, sent only when the row has live sections and they differ from the working copy's counts (D102); otherwise null.
-	Live         nullable.Nullable[ContentLiveCounts] `json:"live"`
-	Position     int                                  `json:"position"`
-	PublishedAt  nullable.Nullable[time.Time]         `json:"published_at"`
-	SectionCount int                                  `json:"section_count"`
-	Slug         string                               `json:"slug"`
-	Status       ContentStatus                        `json:"status"`
-	Title        string                               `json:"title"`
+	Live nullable.Nullable[ContentLiveCounts] `json:"live"`
+
+	// LockVersion The draft's lock, 0 without a draft; what `publish` takes (D103).
+	LockVersion  int                          `json:"lock_version"`
+	Position     int                          `json:"position"`
+	PublishedAt  nullable.Nullable[time.Time] `json:"published_at"`
+	SectionCount int                          `json:"section_count"`
+	Slug         string                       `json:"slug"`
+	Status       ContentStatus                `json:"status"`
+	Title        string                       `json:"title"`
 
 	// VisualCount Visual blocks (the registry's `visual` types) in the same copy.
 	VisualCount int `json:"visual_count"`
@@ -1231,6 +1292,9 @@ type SetContentCoursePublishedJSONRequestBody SetContentCoursePublishedJSONBody
 // CreateContentLessonJSONRequestBody defines body for CreateContentLesson for application/json ContentType.
 type CreateContentLessonJSONRequestBody CreateContentLessonJSONBody
 
+// BulkContentLessonsJSONRequestBody defines body for BulkContentLessons for application/json ContentType.
+type BulkContentLessonsJSONRequestBody = ContentBulkBody
+
 // SaveContentLessonDraftJSONRequestBody defines body for SaveContentLessonDraft for application/json ContentType.
 type SaveContentLessonDraftJSONRequestBody = ContentDraftBody
 
@@ -1474,6 +1538,9 @@ type ServerInterface interface {
 	// CreateContentLesson Create a lesson
 	// (POST /api/v1/admin/content/lessons)
 	CreateContentLesson(w http.ResponseWriter, r *http.Request)
+	// BulkContentLessons Publish, archive, discard changes of or delete several lessons
+	// (POST /api/v1/admin/content/lessons/bulk)
+	BulkContentLessons(w http.ResponseWriter, r *http.Request)
 	// DeleteContentLesson Delete a lesson that never reached learners
 	// (DELETE /api/v1/admin/content/lessons/{id})
 	DeleteContentLesson(w http.ResponseWriter, r *http.Request, id ContentId)
@@ -1695,6 +1762,12 @@ func (_ Unimplemented) ListContentLessons(w http.ResponseWriter, r *http.Request
 // CreateContentLesson Create a lesson
 // (POST /api/v1/admin/content/lessons)
 func (_ Unimplemented) CreateContentLesson(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// BulkContentLessons Publish, archive, discard changes of or delete several lessons
+// (POST /api/v1/admin/content/lessons/bulk)
+func (_ Unimplemented) BulkContentLessons(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2414,6 +2487,20 @@ func (siw *ServerInterfaceWrapper) CreateContentLesson(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateContentLesson(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// BulkContentLessons operation middleware
+func (siw *ServerInterfaceWrapper) BulkContentLessons(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BulkContentLessons(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3536,6 +3623,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/api/v1/admin/content/lessons", wrapper.CreateContentLesson)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/admin/content/lessons/bulk", wrapper.BulkContentLessons)
+	})
+	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/api/v1/admin/content/lessons/{id}", wrapper.DeleteContentLesson)
 	})
 	r.Group(func(r chi.Router) {
@@ -4484,6 +4574,45 @@ type CreateContentLessondefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response CreateContentLessondefaultApplicationProblemPlusJSONResponse) VisitCreateContentLessonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkContentLessonsRequestObject struct {
+	Body *BulkContentLessonsJSONRequestBody
+}
+
+type BulkContentLessonsResponseObject interface {
+	VisitBulkContentLessonsResponse(w http.ResponseWriter) error
+}
+
+type BulkContentLessons200JSONResponse ContentBulkEnvelope
+
+func (response BulkContentLessons200JSONResponse) VisitBulkContentLessonsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkContentLessonsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       externalRef0.Problem
+	StatusCode int
+}
+
+func (response BulkContentLessonsdefaultApplicationProblemPlusJSONResponse) VisitBulkContentLessonsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -6002,6 +6131,9 @@ type StrictServerInterface interface {
 	// CreateContentLesson Create a lesson
 	// (POST /api/v1/admin/content/lessons)
 	CreateContentLesson(ctx context.Context, request CreateContentLessonRequestObject) (CreateContentLessonResponseObject, error)
+	// BulkContentLessons Publish, archive, discard changes of or delete several lessons
+	// (POST /api/v1/admin/content/lessons/bulk)
+	BulkContentLessons(ctx context.Context, request BulkContentLessonsRequestObject) (BulkContentLessonsResponseObject, error)
 	// DeleteContentLesson Delete a lesson that never reached learners
 	// (DELETE /api/v1/admin/content/lessons/{id})
 	DeleteContentLesson(ctx context.Context, request DeleteContentLessonRequestObject) (DeleteContentLessonResponseObject, error)
@@ -6698,6 +6830,37 @@ func (sh *strictHandler) CreateContentLesson(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateContentLessonResponseObject); ok {
 		if err := validResponse.VisitCreateContentLessonResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// BulkContentLessons operation middleware
+func (sh *strictHandler) BulkContentLessons(w http.ResponseWriter, r *http.Request) {
+	var request BulkContentLessonsRequestObject
+
+	var body BulkContentLessonsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.BulkContentLessons(ctx, request.(BulkContentLessonsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "BulkContentLessons")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(BulkContentLessonsResponseObject); ok {
+		if err := validResponse.VisitBulkContentLessonsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

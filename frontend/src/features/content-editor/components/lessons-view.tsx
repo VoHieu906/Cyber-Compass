@@ -4,7 +4,7 @@ import { FilePlus, FileUp, Search, SearchX } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -13,9 +13,22 @@ import { Pagination } from "@/components/ui/pagination";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { ImportDialog } from "@/features/content-packages/components/import-dialog";
 import { ApiError } from "@/lib/api/client";
+import {
+  EMPTY_SELECTION,
+  headerState,
+  isSelected,
+  refresh,
+  selectRange,
+  setVisible,
+  snap,
+  toggle,
+  type RowSnap,
+  type Selection,
+} from "../bulk";
 import { useAdminCourses, useCreateLesson, useLessons } from "../hooks";
 import { DEFAULT_LESSON_QUERY, lessonQueryToSearch, parseLessonQuery, slugify } from "../query-state";
 import { LESSON_SORTS, type AdminLessonListItem, type LessonQuery } from "../types";
+import { BulkBar, BulkDialog, BulkResult, useBulk } from "./bulk-ui";
 import { LessonStatusBadge, UnpublishedChip } from "./labels";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -47,6 +60,11 @@ export function LessonsView() {
   }, [search]);
 
   const page = lessons.data;
+  // Selection is kept across filters and pages (D103); a refetch refreshes the rows shown (fresh lock_version).
+  const [stored, setSelection] = useState<Selection>(EMPTY_SELECTION);
+  const visible = useMemo(() => page?.data.map(snap) ?? [], [page]);
+  const selection = useMemo(() => refresh(stored, visible), [stored, visible]);
+  const bulk = useBulk(selection, setSelection, visible);
   const filtered = Boolean(query.q.trim() || query.course || query.status || query.drafts);
 
   return (
@@ -166,6 +184,8 @@ export function LessonsView() {
         ) : null}
       </div>
 
+      <BulkResult outcome={bulk.outcome} onDismiss={bulk.dismiss} />
+
       {lessons.isError ? (
         <div className="flex flex-col items-start gap-3">
           <Alert tone="error">{t("loadError")}</Alert>
@@ -182,7 +202,17 @@ export function LessonsView() {
           <p>{t("emptyBody")}</p>
         </div>
       ) : (
-        <LessonTable lessons={page.data} busy={lessons.isFetching} dimmed={lessons.isPlaceholderData} />
+        <>
+          <SelectAll selection={selection} visible={visible} setSelection={setSelection} mobile />
+          <LessonTable
+            lessons={page.data}
+            visible={visible}
+            selection={selection}
+            setSelection={setSelection}
+            busy={lessons.isFetching}
+            dimmed={lessons.isPlaceholderData}
+          />
+        </>
       )}
 
       {page ? (
@@ -202,13 +232,63 @@ export function LessonsView() {
         />
       ) : null}
 
+      <BulkBar bulk={bulk} onClear={() => setSelection(EMPTY_SELECTION)} />
+      <BulkDialog bulk={bulk} />
       <NewLessonDialog open={creating} onClose={() => setCreating(false)} defaultCourse={query.course} />
     </div>
   );
 }
 
-function LessonTable({ lessons, busy, dimmed }: { lessons: AdminLessonListItem[]; busy: boolean; dimmed: boolean }) {
+/** The header checkbox: none, some or all of the rows shown. Shown in the table header from md up and above the list on a phone. */
+function SelectAll({
+  selection,
+  visible,
+  setSelection,
+  mobile = false,
+}: {
+  selection: Selection;
+  visible: readonly RowSnap[];
+  setSelection: (next: (s: Selection) => Selection) => void;
+  mobile?: boolean;
+}) {
+  const t = useTranslations("content.bulk");
+  const ref = useRef<HTMLInputElement>(null);
+  const state = headerState(selection, visible);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = state === "some";
+  }, [state]);
+  return (
+    <label className={mobile ? "flex items-center gap-2 text-sm text-ink md:hidden" : "flex items-center"}>
+      <input
+        ref={ref}
+        type="checkbox"
+        checked={state === "all"}
+        onChange={() => setSelection((s) => setVisible(s, visible, state !== "all"))}
+        aria-label={mobile ? undefined : t("selectAll", { count: visible.length })}
+        className="size-4 shrink-0 accent-[var(--color-accent)]"
+      />
+      {mobile ? t("selectAll", { count: visible.length }) : null}
+    </label>
+  );
+}
+
+function LessonTable({
+  lessons,
+  visible,
+  selection,
+  setSelection,
+  busy,
+  dimmed,
+}: {
+  lessons: AdminLessonListItem[];
+  visible: readonly RowSnap[];
+  selection: Selection;
+  setSelection: (next: (s: Selection) => Selection) => void;
+  busy: boolean;
+  dimmed: boolean;
+}) {
   const t = useTranslations("content.lessons");
+  const tBulk = useTranslations("content.bulk");
   const format = useFormatter();
 
   return (
@@ -216,7 +296,10 @@ function LessonTable({ lessons, busy, dimmed }: { lessons: AdminLessonListItem[]
       <table className="w-full border-collapse text-left text-sm">
         <thead className="max-md:sr-only">
           <tr className="border-b border-rule text-xs text-muted">
-            <th scope="col" className="px-5 py-3 font-medium">
+            <th scope="col" className="w-10 pr-0 pl-5 max-md:hidden">
+              <SelectAll selection={selection} visible={visible} setSelection={setSelection} />
+            </th>
+            <th scope="col" className="px-3 py-3 font-medium">
               {t("columns.lesson")}
             </th>
             <th scope="col" className="px-3 py-3 font-medium">
@@ -236,7 +319,21 @@ function LessonTable({ lessons, busy, dimmed }: { lessons: AdminLessonListItem[]
               key={l.id}
               className="relative border-b border-rule transition-[background-color] duration-[var(--dur-micro)] last:border-b-0 hover:bg-paper-3 max-md:flex max-md:flex-col max-md:gap-2 max-md:p-4"
             >
-              <td className="px-5 py-3 max-md:p-0">
+              <td className="relative z-10 w-10 pr-0 pl-5 max-md:p-0">
+                <input
+                  type="checkbox"
+                  checked={isSelected(selection, l.id)}
+                  aria-label={tBulk("selectRow", { title: l.title })}
+                  // Shift-click (or shift+Space) selects the range from the last row toggled.
+                  onChange={(e) => {
+                    const shift = (e.nativeEvent as MouseEvent).shiftKey === true;
+                    const row = visible.find((r) => r.id === l.id);
+                    if (row) setSelection((s) => (shift ? selectRange(s, visible, l.id) : toggle(s, row)));
+                  }}
+                  className="size-4 accent-[var(--color-accent)]"
+                />
+              </td>
+              <td className="px-3 py-3 max-md:p-0">
                 <Link
                   href={`/admin/lessons/${l.id}`}
                   className="font-medium text-ink after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-focus"

@@ -156,6 +156,8 @@ export type AdminLessonListItem = {
   visual_count: number;
   /** The published counts, only when they differ from the working copy's (D102). */
   live: { section_count: number; visual_count: number } | null;
+  /** The draft's lock, 0 without a draft: what a bulk publish sends (D103). */
+  lock_version: number;
   published_at: string | null;
   last_edited_at: string | null;
   last_edited_by: string | null;

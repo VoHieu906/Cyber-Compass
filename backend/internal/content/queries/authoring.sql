@@ -139,6 +139,7 @@ FROM lessons l ORDER BY l.course_chapter_id, l.position, l.id;
 SELECT l.id, l.slug, l.title, l.status, l.position, l.published_at, l.updated_at,
   ch.id AS chapter_id, ch.title AS chapter_title, ch.position AS chapter_position, c.id AS course_id, c.title AS course_title,
   d.updated_at AS draft_updated_at, COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(d.snapshot, '$.title')) AS CHAR), '') AS draft_title,
+  COALESCE(d.lock_version, 0) AS lock_version,
   COALESCE(du.name, '') AS draft_editor, COALESCE(lu.name, '') AS live_editor,
   COALESCE(CAST(JSON_EXTRACT(d.snapshot, '$.sections[*].type') AS CHAR), '') AS draft_types,
   COALESCE((SELECT CAST(JSON_ARRAYAGG(s.type) AS CHAR) FROM lesson_sections s WHERE s.lesson_id = l.id), '') AS live_types
