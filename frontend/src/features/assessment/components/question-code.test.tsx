@@ -20,8 +20,8 @@ describe("QuestionCode", () => {
     expect(container.querySelector('[data-tok="option"]')?.textContent).toBe("-perm");
   });
 
-  it("shows a snippet with no language, or another one, as plain text", () => {
-    for (const language of [undefined, "python"]) {
+  it("shows a snippet with no language, or a plain one (text), without colour", () => {
+    for (const language of [undefined, "text"]) {
       const { container } = show(language);
       expect(container.querySelector("[data-tok]")).toBeNull();
       expect(container.querySelector("pre")?.textContent).toBe("find / -perm -4000 -type f 2>/dev/null");
