@@ -2,14 +2,16 @@ import { defineConfig, devices } from "@playwright/test";
 
 /**
  * End-to-end suite (Phase 7 Part A, ARCHITECTURE D45). It drives the real stack: the Go API
- * in Docker and the Next.js app on port 3000 (an already running `npm run dev` is reused;
- * otherwise a production build is started). Accounts are throwaway `e2e-*@example.test` users
+ * in Docker and a production build of the Next.js app, which it builds and starts itself on port 3100
+ * (never :3000, which belongs to a developer's `npm run dev`; the API must list
+ * http://localhost:3100 in CORS_ALLOWED_ORIGINS, see backend/.env.example). Accounts are throwaway `e2e-*@example.test` users
  * made by `cybercompass cybercompass:e2e-users` and purged after the run.
  *
  *   npm run e2e                 Edge locally (no browser download)
  *   E2E_CHANNEL= npm run e2e    Playwright's bundled Chromium (CI)
+ *   E2E_BASE_URL=http://localhost:3000 npm run e2e   a server you already run (no build, no start)
  */
-const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
+const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 const channel = process.env.E2E_CHANNEL ?? "msedge";
 const browser = channel ? { channel } : {};
 
@@ -48,5 +50,5 @@ export default defineConfig({
   // Another stack (E2E_BASE_URL, e.g. docker-compose.prod.yml on :3100) is already running.
   webServer: process.env.E2E_BASE_URL
     ? undefined
-    : { command: "npm run build && npm run start", url: `${baseURL}/login`, reuseExistingServer: true, timeout: 300_000 },
+    : { command: "npm run build && npx next start -p 3100", url: `${baseURL}/login`, reuseExistingServer: false, timeout: 300_000 },
 });
