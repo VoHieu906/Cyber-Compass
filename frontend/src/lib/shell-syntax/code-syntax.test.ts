@@ -144,6 +144,65 @@ describe("assembly", () => {
   });
 });
 
+describe("assembly: RISC-V, labels and ARM immediates", () => {
+  // gcc 13.3 output, RV32I.
+  const riscv = [
+    "sum:",
+    "        ble     a1, zero, .L4    # if n <= 0, skip the loop",
+    "        mv      a5, a0           # a5 = pointer to a[0]",
+    ".L3:",
+    "        lw      a4, 0(a5)        # load a[i] from memory into a4",
+    "        bne     a5, a3, .L3      # not at the end yet? go round again",
+    "        ret",
+  ].join("\n");
+
+  it("colours every RISC-V mnemonic, the 0 offset and each comment; labels and operands stay plain", () => {
+    expect(seq(riscv, "riscv")).toEqual([
+      "reserved:ble",
+      "comment:# if n <= 0, skip the loop",
+      "reserved:mv",
+      "comment:# a5 = pointer to a[0]",
+      "reserved:lw",
+      "number:0",
+      "comment:# load a[i] from memory into a4",
+      "reserved:bne",
+      "comment:# not at the end yet? go round again",
+      "reserved:ret",
+    ]);
+    expect(joined(riscv, "rv32")).toBe(riscv);
+  });
+
+  it("knows the base instructions and pseudo-instructions", () => {
+    const names =
+      "lui auipc jal jalr beq bne blt bge bltu bgeu lb lh lw ld lbu lhu lwu sb sh sw sd addi slti sltiu xori ori andi slli srli srai sll srl sra slt sltu addw addiw subw ecall ebreak fence li la mv j jr ret nop not neg seqz snez beqz bnez blez bgez bltz bgtz bgt ble bgtu bleu call tail".split(
+        " ",
+      );
+    for (const name of names) expect(seq(name, "rv64"), name).toEqual([`reserved:${name}`]);
+  });
+
+  it("a .name: at the start of a line is a label, not a directive; a directive still is one", () => {
+    expect(seq(".L3:\n.text\n.globl main\n.Lend :", "asm")).toEqual(["reserved:.text", "reserved:.globl"]);
+  });
+
+  it("an ARM immediate is a number; a # followed by a space is still a comment", () => {
+    expect(seq("mov r0, #1  @ one", "asm")).toEqual(["reserved:mov", "number:#1"]);
+    expect(seq("add r0, r0, #-4", "asm")).toEqual(["reserved:add", "number:#-4"]);
+    expect(seq("ldr r1, =0x10 \n mov r2, #0x1F", "asm")).toEqual([
+      "reserved:ldr",
+      "number:0x10",
+      "reserved:mov",
+      "number:#0x1F",
+    ]);
+    expect(seq("mov r0, r1  # 1 is a comment", "asm")).toEqual(["reserved:mov", "comment:# 1 is a comment"]);
+    expect(seq("addi a0, a0, 1 #note", "asm")).toEqual(["reserved:addi", "number:1", "comment:#note"]);
+  });
+
+  it("stays lossless for all of them", () => {
+    for (const s of [riscv, "mov r0, #1  @ one", "add r0, r0, #-4", ".L3:\n.Lend :", "#", "#-", "#0x", ".L:"])
+      for (const lang of ["asm", "riscv"]) expect(joined(s, lang)).toBe(s);
+  });
+});
+
 describe("other languages", () => {
   it("go: raw strings span lines, // comments", () => {
     expect(seq("func main() {\n\ts := `a\n// b`\n\t// c\n}", "go")).toEqual([

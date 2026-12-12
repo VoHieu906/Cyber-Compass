@@ -173,7 +173,7 @@ const LANGS: Record<string, Lang> = {
     nocase: true,
     hexH: true,
     words:
-      "mov movl movq movb movw movzx movsx movabs lea push pop pushad popad call ret retn jmp je jne jz jnz jg jge jl jle ja jae jb jbe js jns jo jc jcxz jecxz jrcxz cmp test add sub adc sbb imul mul idiv div inc dec neg not and or xor shl shr sar sal rol ror nop int syscall sysenter leave hlt cld std rep repe repne movs stos lods scas cmps xchg cdq cqo cwd bswap loop endbr64 sete setne setg setl cmove cmovne ldr str bl bx svc section segment global extern db dw dd dq resb resw resd resq equ times bits org",
+      "mov movl movq movb movw movzx movsx movabs lea push pop pushad popad call ret retn jmp je jne jz jnz jg jge jl jle ja jae jb jbe js jns jo jc jcxz jecxz jrcxz cmp test add sub adc sbb imul mul idiv div inc dec neg not and or xor shl shr sar sal rol ror nop int syscall sysenter leave hlt cld std rep repe repne movs stos lods scas cmps xchg cdq cqo cwd bswap loop endbr64 sete setne setg setl cmove cmovne ldr str bl bx svc section segment global extern db dw dd dq resb resw resd resq equ times bits org lui auipc jal jalr beq bne blt bge bltu bgeu lb lh lw ld lbu lhu lwu sb sh sw sd addi slti sltiu xori ori andi slli srli srai sll srl sra slt sltu addw addiw subw ecall ebreak fence li la mv j jr ret nop not neg seqz snez beqz bnez blez bgez bltz bgtz bgt ble bgtu bleu call tail",
   },
 };
 
@@ -190,7 +190,7 @@ for (const [name, aliases] of Object.entries({
   yaml: "yml",
   ini: "conf cfg properties",
   dockerfile: "docker",
-  asm: "nasm x86 x86asm masm assembly s",
+  asm: "nasm x86 x86asm masm assembly s riscv rv32 rv64",
 })) {
   ALIASES[name] = name;
   for (const a of aliases.split(" ")) ALIASES[a] = name;
@@ -218,6 +218,10 @@ const NUMBER_H = /(?:[0-9][0-9a-fA-F]*[hH](?![\p{L}\p{N}_])|0[xX][0-9a-fA-F_]+|0
 const HASH_COLOUR = /#[0-9a-fA-F]{3,8}(?![\p{L}\p{N}_])/uy;
 const C_DIRECTIVE = /#[ \t]*[A-Za-z_]+/y;
 const ASM_DIRECTIVE = /\.[A-Za-z_][\w.]*/y;
+/** `.L3:` is a label, not a directive. */
+const ASM_LABEL = /\.[A-Za-z_][\w.]*[ \t]*:/y;
+/** `#1`, `#-4`, `#0x10`: an ARM immediate, not a comment (`# 1` with a space is a comment). */
+const ASM_IMMEDIATE = /#-?(?:0[xX][0-9a-fA-F_]+|\d[\d_]*(?:\.\d+)?)/y;
 const INCLUDE_PATH = /[ \t]*(<[^>\n]*>)/y;
 
 /** Prefix letters that may sit directly before a Python quote. */
@@ -293,6 +297,15 @@ function scan(code: string, lang: Lang, key: string): Token[] {
     const wasLineStart = lineStart;
     lineStart = false;
 
+    if (lang.directive === "asm" && c === "#") {
+      ASM_IMMEDIATE.lastIndex = i;
+      const m = ASM_IMMEDIATE.exec(code);
+      if (m) {
+        push("number", i, i + m[0].length);
+        i += m[0].length;
+        continue;
+      }
+    }
     const block = lang.block?.find(([open]) => code.startsWith(open, i));
     if (block) {
       const close = code.indexOf(block[1], i + block[0].length);
@@ -330,6 +343,12 @@ function scan(code: string, lang: Lang, key: string): Token[] {
       }
     }
     if (wasLineStart && lang.directive === "asm" && c === ".") {
+      ASM_LABEL.lastIndex = i;
+      const label = ASM_LABEL.exec(code);
+      if (label) {
+        i += label[0].length; // a label stays plain
+        continue;
+      }
       ASM_DIRECTIVE.lastIndex = i;
       const m = ASM_DIRECTIVE.exec(code);
       if (m) {

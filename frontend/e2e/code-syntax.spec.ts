@@ -31,6 +31,15 @@ const ASM = [
   "    int 0x80",
   '    msg: db "a;b # c", 10',
 ].join("\n");
+const RISCV = [
+  "sum:",
+  "        ble     a1, zero, .L4    # if n <= 0, skip the loop",
+  "        mv      a5, a0           # a5 = pointer to a[0]",
+  ".L3:",
+  "        lw      a4, 0(a5)        # load a[i] from memory into a4",
+  "        bne     a5, a3, .L3      # not at the end yet? go round again",
+  "        ret",
+].join("\n");
 const C = [
   "#include <stdio.h>",
   "int main(void) {",
@@ -54,7 +63,13 @@ for (const theme of ["light", "dark"] as const) {
       title: "E2E code colouring",
       summary: "Code colouring, for the end-to-end suite.",
       tags: ["e2e-code"],
-      sections: [section("python", PY), section("asm", ASM), section("c", C), section("text", TEXT)],
+      sections: [
+        section("python", PY),
+        section("asm", ASM),
+        section("c", C),
+        section("text", TEXT),
+        section("riscv", RISCV),
+      ],
     });
     await admin.close();
 
@@ -66,8 +81,8 @@ for (const theme of ["light", "dark"] as const) {
     await page.setViewportSize({ width: 900, height: 1200 });
     await page.goto(`/blog/${slug}`);
     const blocks = page.locator("pre");
-    await expect(blocks).toHaveCount(4);
-    const [py, asm, c, text] = [0, 1, 2, 3].map((i) => blocks.nth(i));
+    await expect(blocks).toHaveCount(5);
+    const [py, asm, c, text, rv] = [0, 1, 2, 3, 4].map((i) => blocks.nth(i));
     await expect(py).toBeVisible();
 
     const style = (block: typeof py, role: string, prop: "color" | "fontStyle" | "fontWeight") =>
@@ -98,6 +113,12 @@ for (const theme of ["light", "dark"] as const) {
     await expect(c.locator('[data-tok="reserved"]').first()).toHaveText("#include");
     await expect(c.locator('[data-tok="comment"]')).toHaveText(["// real comment"]);
 
+    // RISC-V: every mnemonic is reserved, the 0 offset a number, each # a comment; labels stay plain.
+    await expect(rv.locator('[data-tok="reserved"]')).toHaveText(["ble", "mv", "lw", "bne", "ret"]);
+    await expect(rv.locator('[data-tok="number"]')).toHaveText(["0"]);
+    await expect(rv.locator('[data-tok="comment"]')).toHaveCount(4);
+    await expect(rv.locator("[data-tok]", { hasText: /^\.L[34]:?$/ })).toHaveCount(0);
+
     // Plain text stays plain.
     await expect(text.locator("[data-tok]")).toHaveCount(0);
 
@@ -112,10 +133,9 @@ for (const theme of ["light", "dark"] as const) {
         ["python", py],
         ["asm", asm],
         ["c", c],
+        ["riscv", rv],
       ] as const)
-        await block
-          .locator("xpath=..")
-          .screenshot({ path: path.join(process.env.F17_SHOTS, `${name}-${theme}.png`) });
+        await block.locator("xpath=..").screenshot({ path: path.join(process.env.F17_SHOTS, `${name}-${theme}.png`) });
     }
     await context.close();
   });
