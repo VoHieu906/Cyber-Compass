@@ -334,6 +334,9 @@ func TestBulkDeadlineCutsAnItemOffMidFlight(t *testing.T) {
 	authoring.BulkDeadline = 1500 * time.Millisecond
 	t.Cleanup(func() { authoring.BulkDeadline = old })
 
+	// The lock is released after the deadline: an item that ignored its cancelled context would go on and commit then.
+	release := time.AfterFunc(3*time.Second, func() { _ = hold.Rollback() })
+	defer release.Stop()
 	started := time.Now()
 	results, ok, failed := bulkRun(t, c, "publish", bulkItem(done, 2), bulkItem(stuck, 2), bulkItem(after, 2))
 	if took := time.Since(started); took < time.Second || took > 10*time.Second {
@@ -347,7 +350,8 @@ func TestBulkDeadlineCutsAnItemOffMidFlight(t *testing.T) {
 			t.Errorf("item %d: %d %s", i, s, code)
 		}
 	}
-	_ = hold.Rollback() // release the lock: whatever the cut-off item did is now visible
+	_ = hold.Rollback() // release the lock (again, if the timer has not): whatever the cut-off item did is now visible
+	time.Sleep(500 * time.Millisecond)
 	for _, id := range []uint64{stuck, after} {
 		if w.count(`SELECT COUNT(*) FROM lessons WHERE id = ? AND status = 'draft'`, id) != 1 ||
 			w.count(`SELECT COUNT(*) FROM lesson_revisions WHERE lesson_id = ?`, id) != 0 ||
