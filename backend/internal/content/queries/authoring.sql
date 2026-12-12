@@ -140,8 +140,8 @@ SELECT l.id, l.slug, l.title, l.status, l.position, l.published_at, l.updated_at
   ch.id AS chapter_id, ch.title AS chapter_title, ch.position AS chapter_position, c.id AS course_id, c.title AS course_title,
   d.updated_at AS draft_updated_at, COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(d.snapshot, '$.title')) AS CHAR), '') AS draft_title,
   COALESCE(du.name, '') AS draft_editor, COALESCE(lu.name, '') AS live_editor,
-  (SELECT COUNT(*) FROM lesson_sections s WHERE s.lesson_id = l.id) AS section_count,
-  (SELECT COUNT(*) FROM lesson_sections s WHERE s.lesson_id = l.id AND s.type IN ('diagram', 'media', 'scene-3d', 'script-3d')) AS visual_count
+  COALESCE(CAST(JSON_EXTRACT(d.snapshot, '$.sections[*].type') AS CHAR), '') AS draft_types,
+  COALESCE((SELECT CAST(JSON_ARRAYAGG(s.type) AS CHAR) FROM lesson_sections s WHERE s.lesson_id = l.id), '') AS live_types
 FROM lessons l
 JOIN course_chapters ch ON ch.id = l.course_chapter_id
 JOIN courses c ON c.id = ch.course_id
@@ -238,7 +238,8 @@ SELECT p.id, p.slug, p.title, p.status, p.tags, p.published_at, p.updated_at,
   d.updated_at AS draft_updated_at, COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(d.snapshot, '$.title')) AS CHAR), '') AS draft_title,
   COALESCE(CAST(JSON_EXTRACT(d.snapshot, '$.tags') AS CHAR), '') AS draft_tags,
   COALESCE(du.name, '') AS draft_editor, COALESCE(lu.name, '') AS live_editor,
-  (SELECT COUNT(*) FROM post_sections s WHERE s.post_id = p.id) AS section_count
+  COALESCE(CAST(JSON_EXTRACT(d.snapshot, '$.sections[*].type') AS CHAR), '') AS draft_types,
+  COALESCE((SELECT CAST(JSON_ARRAYAGG(s.type) AS CHAR) FROM post_sections s WHERE s.post_id = p.id), '') AS live_types
 FROM posts p
 LEFT JOIN post_drafts d ON d.post_id = p.id
 LEFT JOIN users du ON du.id = d.updated_by

@@ -254,7 +254,9 @@ function LessonTable({ lessons, busy, dimmed }: { lessons: AdminLessonListItem[]
                 </div>
               </td>
               <td className="measured px-3 py-3 text-right text-muted max-md:p-0 max-md:text-left max-md:text-xs">
-                {t("blockCounts", { blocks: l.section_count, visuals: l.visual_count })}
+                {l.live
+                  ? t("blockCountsLive", { blocks: l.section_count, visuals: l.visual_count, liveBlocks: l.live.section_count, liveVisuals: l.live.visual_count })
+                  : t("blockCounts", { blocks: l.section_count, visuals: l.visual_count })}
               </td>
               <td className="px-5 py-3 text-muted max-md:p-0 max-md:text-xs">
                 {l.last_edited_at ? (

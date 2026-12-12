@@ -855,6 +855,7 @@
         "edited": "Last edited"
       },
       "blockCounts": "{blocks} blocks · {visuals} visual",
+      "blockCountsLive": "{blocks} blocks · {visuals} visual (live {liveBlocks} · {liveVisuals})",
       "seeded": "From content files",
       "create": {
         "title": "New lesson",
@@ -1050,6 +1051,7 @@
       "remove": "Remove {item}",
       "blocks": "Blocks",
       "blockCount": "{count, plural, one {# block} other {# blocks}}",
+      "blockCountLive": "{count, plural, one {# block} other {# blocks}} (live {live})",
       "noBlocks": "This lesson has no blocks yet. Add one below.",
       "blockLabel": "Block {index}: {type}",
       "addBlock": "Add a block",

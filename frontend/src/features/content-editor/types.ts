@@ -135,6 +135,7 @@ export type AdminPostListItem = {
   has_unpublished_changes: boolean;
   tags: string[];
   section_count: number;
+  live: { section_count: number; visual_count: number } | null;
   published_at: string | null;
   last_edited_at: string | null;
   last_edited_by: string | null;
@@ -153,6 +154,8 @@ export type AdminLessonListItem = {
   position: number;
   section_count: number;
   visual_count: number;
+  /** The published counts, only when they differ from the working copy's (D102). */
+  live: { section_count: number; visual_count: number } | null;
   published_at: string | null;
   last_edited_at: string | null;
   last_edited_by: string | null;

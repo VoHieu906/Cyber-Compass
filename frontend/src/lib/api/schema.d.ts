@@ -2622,6 +2622,8 @@ export interface components {
             schema: {
                 [key: string]: unknown;
             };
+            /** @description A visual block (D102), as the list counts and the AI guide use it. */
+            visual: boolean;
         };
         ContentChapter: {
             id: number;
@@ -2832,6 +2834,7 @@ export interface components {
             /** Format: date-time */
             last_edited_at: string | null;
             last_edited_by: string | null;
+            live: components["schemas"]["ContentLiveCounts"];
             position: number;
             /** Format: date-time */
             published_at: string | null;
@@ -2839,8 +2842,14 @@ export interface components {
             slug: string;
             status: components["schemas"]["ContentStatus"];
             title: string;
+            /** @description Visual blocks (the registry's `visual` types) in the same copy. */
             visual_count: number;
         };
+        /** @description The published counts of a row, sent only when the row has live sections and they differ from the working copy's counts (D102); otherwise null. */
+        ContentLiveCounts: {
+            section_count: number;
+            visual_count: number;
+        } | null;
         ContentMedia: {
             alt: string;
             /** Format: date-time */
@@ -2976,6 +2985,7 @@ export interface components {
             /** Format: date-time */
             last_edited_at: string | null;
             last_edited_by: string | null;
+            live: components["schemas"]["ContentLiveCounts"];
             /** Format: date-time */
             published_at: string | null;
             section_count: number;

@@ -192,6 +192,13 @@ func (s *Service) blockReference() (string, error) {
 	for _, in := range infos {
 		out = append(out, fmt.Sprintf("| `%s` | %s | %s | %s |", in.Key, in.Label, factualText(in.Schema), in.Description))
 	}
+	var visual []string
+	for _, in := range infos {
+		if in.Visual {
+			visual = append(visual, "`"+in.Key+"`")
+		}
+	}
+	out = append(out, "", "**Visual blocks** (the ones the admin lists count as visuals): "+strings.Join(visual, ", ")+". All other types are text, code or practice.")
 	for _, in := range infos {
 		schema, err := pretty(in.Schema, "$schema", "examples", "x-factual")
 		if err != nil {

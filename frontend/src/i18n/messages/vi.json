@@ -855,6 +855,7 @@
         "edited": "Sửa lần cuối"
       },
       "blockCounts": "{blocks} khối · {visuals} hình minh họa",
+      "blockCountsLive": "{blocks} khối · {visuals} hình minh họa (đã đăng {liveBlocks} · {liveVisuals})",
       "seeded": "Từ tệp nội dung",
       "create": {
         "title": "Bài học mới",
@@ -1050,6 +1051,7 @@
       "remove": "Xóa {item}",
       "blocks": "Các khối nội dung",
       "blockCount": "{count, plural, other {# khối}}",
+      "blockCountLive": "{count} khối (đã đăng {live})",
       "noBlocks": "Bài học chưa có khối nào. Hãy thêm ở bên dưới.",
       "blockLabel": "Khối {index}: {type}",
       "addBlock": "Thêm khối",

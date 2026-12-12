@@ -691,3 +691,61 @@ func TestTheLessonListSearchesAndPages(t *testing.T) {
 		t.Errorf("a bad filter: %d", code)
 	}
 }
+
+// D102: a list row counts the working copy, so a draft-only lesson is not 0, and `live` shows only
+// when the published counts differ.
+func TestTheLessonListCountsTheWorkingCopy(t *testing.T) {
+	w := authoringWorld(t)
+	c, _ := adminOf(t, w)
+	chapter, _, _ := firstChapter(t, w)
+	_, bt := get(t, c, "/api/v1/admin/content/block-types")
+	var timeline obj
+	visual := map[string]bool{}
+	for _, raw := range list(bt["data"]) {
+		b := raw.(obj)
+		visual[b["key"].(string)] = b["visual"] == true
+		if b["key"] == "timeline" {
+			timeline = obj{"type": "timeline", "heading": "When", "payload": b["example"]}
+		}
+	}
+	if !visual["zoom"] || !visual["timeline"] || visual["prose"] || visual["callout"] || visual["knowledge-check"] {
+		t.Fatalf("the registry's visual flags: %v", visual)
+	}
+	row := func(id uint64, slug string) obj {
+		_, body := get(t, c, "/api/v1/admin/content/lessons?q="+slug)
+		for _, r := range list(body["data"]) {
+			if uint64(r.(obj)["id"].(float64)) == id {
+				return r.(obj)
+			}
+		}
+		t.Fatalf("lesson %d not listed", id)
+		return nil
+	}
+
+	// Never published: only a draft. The count is the draft's, and there is no live to show.
+	slug := newSlug()
+	id := draftLesson(t, c, chapter, slug)
+	if rec := c.do("PUT", lessonURL(id, "/draft"), copyBody(1, chapter, slug, "Draft only", prose("Hello"), timeline, prose("More"))); rec.Code != 200 {
+		t.Fatalf("save: %d %s", rec.Code, rec.Body.String())
+	}
+	if r := row(id, slug); r["section_count"].(float64) != 3 || r["visual_count"].(float64) != 1 || r["live"] != nil {
+		t.Errorf("draft-only row: %v", r)
+	}
+
+	// Published, then edited: the draft's counts, with the live ones beside them; equal counts hide live.
+	if rec := c.do("POST", lessonURL(id, "/publish"), obj{"lock_version": 2}); rec.Code != 200 {
+		t.Fatalf("publish: %d %s", rec.Code, rec.Body.String())
+	}
+	if r := row(id, slug); r["section_count"].(float64) != 3 || r["visual_count"].(float64) != 1 || r["live"] != nil {
+		t.Errorf("published row: %v", r)
+	}
+	_, cur := get(t, c, lessonURL(id, ""))
+	if rec := c.do("PUT", lessonURL(id, "/draft"), copyBody(cur["data"].(obj)["lock_version"], chapter, slug, "Draft only", prose("Hello"))); rec.Code != 200 {
+		t.Fatalf("edit: %d %s", rec.Code, rec.Body.String())
+	}
+	r := row(id, slug)
+	live, _ := r["live"].(obj)
+	if r["section_count"].(float64) != 1 || r["visual_count"].(float64) != 0 || live["section_count"].(float64) != 3 || live["visual_count"].(float64) != 1 {
+		t.Errorf("edited row: %v", r)
+	}
+}
