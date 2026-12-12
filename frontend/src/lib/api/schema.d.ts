@@ -588,6 +588,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/content/lessons/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish, archive, discard changes of or delete several lessons
+         * @description One of the single-lesson actions on 1 to 50 lessons (D103). Every item runs on its own, in request order, through the same method and rules as its single endpoint (`publish`: the `lock_version` the list row carried, 409 `conflict` when stale; `archive`; `discard_draft`; `delete`), in its own transaction with its own audit entry (`lesson.published`, `lesson.archived`, `lesson.draft_discarded`, `lesson.deleted`), so one failure never stops or undoes the others. The answer is 200 with a result per item; only a request that cannot be read is refused as a whole (422 `items`: more than 50 or a repeated id; 422 `items.N.lock_version`: a publish item without it), and then nothing runs. Only `publish` needs `lock_version`; it is ignored by the other actions.
+         */
+        post: operations["bulkContentLessons"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/content/lessons/{id}": {
         parameters: {
             query?: never;
@@ -2625,6 +2645,32 @@ export interface components {
             /** @description A visual block (D102), as the list counts and the AI guide use it. */
             visual: boolean;
         };
+        ContentBulkBody: {
+            /** @enum {string} */
+            action: "publish" | "archive" | "discard_draft" | "delete";
+            items: {
+                id: number;
+                lock_version?: number;
+            }[];
+        };
+        ContentBulkEnvelope: {
+            data: {
+                failed: number;
+                results: components["schemas"]["ContentBulkResult"][];
+                succeeded: number;
+            };
+        };
+        ContentBulkResult: {
+            /** @description Present when `ok` is false, the problem the single endpoint would have answered. */
+            error?: {
+                code: string;
+                issues?: components["schemas"]["Issue"][];
+                message: string;
+                status: number;
+            };
+            id: number;
+            ok: boolean;
+        };
         ContentChapter: {
             id: number;
             lessons: components["schemas"]["ContentCourseLesson"][];
@@ -2835,6 +2881,8 @@ export interface components {
             last_edited_at: string | null;
             last_edited_by: string | null;
             live: components["schemas"]["ContentLiveCounts"];
+            /** @description The draft's lock, 0 without a draft; what `publish` takes (D103). */
+            lock_version: number;
             position: number;
             /** Format: date-time */
             published_at: string | null;
@@ -5018,6 +5066,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContentLessonEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    bulkContentLessons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContentBulkBody"];
+            };
+        };
+        responses: {
+            /** @description One result per item, in request order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentBulkEnvelope"];
                 };
             };
             default: components["responses"]["Problem"];

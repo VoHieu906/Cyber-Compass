@@ -822,6 +822,92 @@
       "archived": "Archived",
       "unpublished": "Unpublished changes"
     },
+    "bulk": {
+      "region": "Bulk actions",
+      "selected": "{count, plural, one {# lesson selected} other {# lessons selected}}",
+      "hidden": "{count} not shown by the current filters",
+      "clear": "Clear selection",
+      "selectRow": "Select {title}",
+      "selectAll": "Select all {count, plural, one {# lesson} other {# lessons}} shown",
+      "actions": {
+        "publish": "Publish",
+        "archive": "Archive",
+        "discard_draft": "Discard unpublished changes",
+        "delete": "Delete"
+      },
+      "disabled": {
+        "nothingToPublish": "Every selected lesson is already published with no unpublished changes.",
+        "notPublished": "None of the selected lessons is published.",
+        "nothingToDiscard": "None of the selected lessons has unpublished changes to go back from.",
+        "wasPublished": "Every selected lesson has been published, so none can be deleted. Archive them instead."
+      },
+      "skip": {
+        "nothingToPublish": "already published, no unpublished changes",
+        "notPublished": "not published",
+        "nothingToDiscard": "no unpublished changes to discard",
+        "wasPublished": "has been published, archive it instead"
+      },
+      "title": {
+        "publish": "{count, plural, one {Publish # lesson?} other {Publish # lessons?}}",
+        "archive": "{count, plural, one {Archive # lesson?} other {Archive # lessons?}}",
+        "discard_draft": "{count, plural, one {Discard the unpublished changes of # lesson?} other {Discard the unpublished changes of # lessons?}}",
+        "delete": "{count, plural, one {Delete # lesson?} other {Delete # lessons?}}"
+      },
+      "body": {
+        "publish": "Learners see these lessons as soon as they are published.",
+        "archive": "These lessons are hidden from learners. You can publish them again later.",
+        "discard_draft": "The unpublished changes in these lessons are lost for good. The published versions stay as they are.",
+        "delete": "These lessons are deleted for good. A lesson with learner progress, a roadmap topic, an exercise or a lab is refused one by one and stays."
+      },
+      "confirm": {
+        "publish": "{count, plural, one {Publish # lesson} other {Publish # lessons}}",
+        "archive": "{count, plural, one {Archive # lesson} other {Archive # lessons}}",
+        "discard_draft": "Discard changes for good",
+        "delete": "{count, plural, one {Delete # lesson} other {Delete # lessons}}"
+      },
+      "listLabel": "Lessons",
+      "archivedNote": "{count, plural, one {# of these is archived and becomes} other {# of these are archived and become}} visible to learners again.",
+      "hiddenNote": "{count, plural, one {# of these is} other {# of these are}} not shown by the current filters.",
+      "skippedHeading": "{count, plural, one {# lesson will be skipped} other {# lessons will be skipped}}:",
+      "skippedItem": "{title}: {reason}",
+      "progress": {
+        "publish": "Publishing {done} of {total}",
+        "archive": "Archiving {done} of {total}",
+        "discard_draft": "Discarding changes {done} of {total}",
+        "delete": "Deleting {done} of {total}"
+      },
+      "result": {
+        "region": "Bulk action result",
+        "publish": "{count} published",
+        "archive": "{count} archived",
+        "discard_draft": "{count} had their changes discarded",
+        "delete": "{count} deleted",
+        "failed": "{count} failed",
+        "nothing": "Nothing was done",
+        "failure": "{title}: {reason}",
+        "stopped": "Stopped: {reason}.",
+        "notAttempted": "{count, plural, one {# lesson was not attempted or not confirmed} other {# lessons were not attempted or not confirmed}}, still selected:",
+        "dismiss": "Dismiss"
+      },
+      "stop": {
+        "429": "too many requests, wait a minute and retry",
+        "0": "no answer from the server",
+        "401": "you are signed out",
+        "other": "the server refused the request"
+      },
+      "reason": {
+        "conflict_publish": "changed since the list loaded, reload and retry",
+        "conflict_delete": "published or linked to progress, a roadmap topic, an exercise or a lab; archive it instead",
+        "conflict": "changed since the list loaded, reload and retry",
+        "section_referenced": "an exercise question teaches a section that publishing would remove",
+        "not_published": "is not published",
+        "never_published": "was never published, so there is nothing to go back to; delete it instead",
+        "not_found": "no longer exists",
+        "validation_failed": "cannot be published: {detail}",
+        "server_error": "server error, try again",
+        "unknown": "refused"
+      }
+    },
     "lessons": {
       "title": "Lessons",
       "new": "New lesson",

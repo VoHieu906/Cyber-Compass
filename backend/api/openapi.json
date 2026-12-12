@@ -1060,6 +1060,123 @@
         ],
         "type": "object"
       },
+      "ContentBulkBody": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "publish",
+              "archive",
+              "discard_draft",
+              "delete"
+            ],
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "lock_version": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "type": "object"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "action",
+          "items"
+        ],
+        "type": "object"
+      },
+      "ContentBulkEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "failed": {
+                "type": "integer"
+              },
+              "results": {
+                "items": {
+                  "$ref": "#/components/schemas/ContentBulkResult"
+                },
+                "type": "array"
+              },
+              "succeeded": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "results",
+              "succeeded",
+              "failed"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContentBulkResult": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "additionalProperties": false,
+            "description": "Present when `ok` is false, the problem the single endpoint would have answered.",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "issues": {
+                "items": {
+                  "$ref": "#/components/schemas/Issue"
+                },
+                "type": "array"
+              },
+              "message": {
+                "type": "string"
+              },
+              "status": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "status",
+              "code",
+              "message"
+            ],
+            "type": "object"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "ok"
+        ],
+        "type": "object"
+      },
       "ContentChapter": {
         "additionalProperties": false,
         "properties": {
@@ -1892,6 +2009,10 @@
           "live": {
             "$ref": "#/components/schemas/ContentLiveCounts"
           },
+          "lock_version": {
+            "description": "The draft's lock, 0 without a draft; what `publish` takes (D103).",
+            "type": "integer"
+          },
           "position": {
             "type": "integer"
           },
@@ -1929,6 +2050,7 @@
           "section_count",
           "visual_count",
           "live",
+          "lock_version",
           "published_at",
           "last_edited_at",
           "last_edited_by"
@@ -8436,6 +8558,47 @@
           }
         ],
         "summary": "Create a lesson",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/lessons/bulk": {
+      "post": {
+        "description": "One of the single-lesson actions on 1 to 50 lessons (D103). Every item runs on its own, in request order, through the same method and rules as its single endpoint (`publish`: the `lock_version` the list row carried, 409 `conflict` when stale; `archive`; `discard_draft`; `delete`), in its own transaction with its own audit entry (`lesson.published`, `lesson.archived`, `lesson.draft_discarded`, `lesson.deleted`), so one failure never stops or undoes the others. The answer is 200 with a result per item; only a request that cannot be read is refused as a whole (422 `items`: more than 50 or a repeated id; 422 `items.N.lock_version`: a publish item without it), and then nothing runs. Only `publish` needs `lock_version`; it is ignored by the other actions.\n",
+        "operationId": "bulkContentLessons",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentBulkBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentBulkEnvelope"
+                }
+              }
+            },
+            "description": "One result per item, in request order."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Publish, archive, discard changes of or delete several lessons",
         "tags": [
           "content-admin"
         ],

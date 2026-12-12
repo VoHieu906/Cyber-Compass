@@ -229,6 +229,39 @@ func (h *Handler) DeleteContentLesson(ctx context.Context, req apigen.DeleteCont
 	return apigen.DeleteContentLesson204Response{}, nil
 }
 
+func (h *Handler) BulkContentLessons(ctx context.Context, req apigen.BulkContentLessonsRequestObject) (apigen.BulkContentLessonsResponseObject, error) {
+	actor, err := me(ctx)
+	if err != nil {
+		return nil, err
+	}
+	items := make([]authoring.BulkItem, len(req.Body.Items))
+	for i, it := range req.Body.Items {
+		items[i] = authoring.BulkItem{ID: uint64(it.Id)} //nolint:gosec // at least 1 by the spec
+		if it.LockVersion != nil {
+			lock := uint32(*it.LockVersion) //nolint:gosec // 0 to 4294967295 by the spec
+			items[i].Lock = &lock
+		}
+	}
+	view, err := h.svc.BulkLessons(ctx, actor, string(req.Body.Action), items)
+	if err != nil {
+		return nil, err
+	}
+	results, err := conv[[]apigen.ContentBulkResult](view)
+	if err != nil {
+		return nil, err
+	}
+	out := apigen.ContentBulkEnvelope{}
+	out.Data.Results = results
+	for _, r := range results {
+		if r.Ok {
+			out.Data.Succeeded++
+		} else {
+			out.Data.Failed++
+		}
+	}
+	return apigen.BulkContentLessons200JSONResponse(out), nil
+}
+
 func (h *Handler) SaveContentLessonDraft(ctx context.Context, req apigen.SaveContentLessonDraftRequestObject) (apigen.SaveContentLessonDraftResponseObject, error) {
 	actor, err := me(ctx)
 	if err != nil {

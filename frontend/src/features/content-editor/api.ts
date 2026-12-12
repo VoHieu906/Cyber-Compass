@@ -1,5 +1,6 @@
 import type { Paginated } from "@/features/catalog/types";
 import { api, request } from "@/lib/api/client";
+import type { ItemResult } from "./bulk";
 import { lessonQueryToApi } from "./query-state";
 import type { CourseGraph } from "@/lib/graph/shapes/schemas";
 import type {
@@ -24,6 +25,10 @@ const base = "/api/v1/admin/content";
 
 export const fetchLessons = (query: LessonQuery, signal?: AbortSignal) =>
   request<Paginated<AdminLessonListItem>>("GET", `${base}/lessons`, { query: lessonQueryToApi(query), signal });
+
+/** One bulk action on up to 50 lessons (D103): a result per lesson, in request order. */
+export const bulkLessons = (action: string, items: { id: number; lock_version?: number }[]) =>
+  api.post<{ results: ItemResult[]; succeeded: number; failed: number }>(`${base}/lessons/bulk`, { action, items });
 
 /**
  * The editing calls of one block-document type (D55): lessons and posts share them, at

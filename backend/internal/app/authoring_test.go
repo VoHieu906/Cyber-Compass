@@ -124,14 +124,14 @@ func TestAuthoringRoutesAreForAdminsOnly(t *testing.T) {
 		{"PUT", "/courses/1/published"}, {"GET", "/course-options"}, {"POST", "/courses/1/chapters"}, {"PATCH", "/chapters/1"},
 		{"PUT", "/courses/1/chapters/order"}, {"PUT", "/chapters/1/lessons/order"}, {"GET", "/lessons"}, {"POST", "/lessons"},
 		{"GET", "/lessons/1"}, {"PUT", "/lessons/1/draft"}, {"DELETE", "/lessons/1/draft"}, {"POST", "/lessons/1/publish"},
-		{"POST", "/lessons/1/archive"}, {"DELETE", "/lessons/1"}, {"GET", "/lessons/1/revisions"}, {"POST", "/lessons/1/revisions/1/restore"},
+		{"POST", "/lessons/1/archive"}, {"DELETE", "/lessons/1"}, {"POST", "/lessons/bulk"}, {"GET", "/lessons/1/revisions"}, {"POST", "/lessons/1/revisions/1/restore"},
 	} {
 		path := "/api/v1/admin/content" + r[1]
 		if rec := guest.do(r[0], path, body); rec.Code != 401 {
 			t.Errorf("guest %s %s: %d", r[0], path, rec.Code)
 		}
 		if rec := learner.do(r[0], path, body); rec.Code != 403 {
-			t.Errorf("learner %s %s: %d", r[0], path, rec.Code)
+			t.Errorf("learner %s %s: %d %s", r[0], path, rec.Code, rec.Body.String())
 		}
 	}
 	if code, _ := get(t, admin, "/api/v1/admin/content/lessons/999999"); code != 404 {
