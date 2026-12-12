@@ -1,14 +1,13 @@
-import fs from "node:fs";
-import path from "node:path";
 import { account } from "./support/accounts";
 import { publishPost } from "./support/blog";
+import { reviewShot } from "./support/review-shot";
 import { expect, signIn, test } from "./support/test";
 
 /**
  * Code that is not shell is coloured by four lexical roles (F17 Part D, D101): comment, string, number and
  * keyword. Real pages, both themes: the roles differ from plain text by more than colour (a comment is italic,
  * a keyword is medium weight), `text` stays plain, and copying gives the text exactly. Contrast is a unit test.
- * Set F17_SHOTS to a folder to also write screenshots there.
+ * Set E2E_REVIEW_SHOTS to a folder to also write screenshots there.
  */
 const PY = [
   "import re",
@@ -127,16 +126,13 @@ for (const theme of ["light", "dark"] as const) {
     await py.locator("xpath=..").getByRole("button", { name: /copy/i }).click();
     expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n")).toBe(PY);
 
-    if (process.env.F17_SHOTS) {
-      fs.mkdirSync(process.env.F17_SHOTS, { recursive: true });
-      for (const [name, block] of [
-        ["python", py],
-        ["asm", asm],
-        ["c", c],
-        ["riscv", rv],
-      ] as const)
-        await block.locator("xpath=..").screenshot({ path: path.join(process.env.F17_SHOTS, `${name}-${theme}.png`) });
-    }
+    for (const [name, block] of [
+      ["python", py],
+      ["asm", asm],
+      ["c", c],
+      ["riscv", rv],
+    ] as const)
+      await reviewShot(block.locator("xpath=.."), `${name}-${theme}`);
     await context.close();
   });
 }

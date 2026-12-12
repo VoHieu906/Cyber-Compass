@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { reviewShot } from "./support/review-shot";
 import { account } from "./support/accounts";
 import { expect, signIn, test } from "./support/test";
 
@@ -62,7 +63,7 @@ test("an admin selects lessons, publishes them in one go, and a stale one is rep
   await expect(box(1)).toBeChecked();
   await expect(bar.getByText("3 lessons selected")).toBeVisible();
   await expect(bar.getByRole("button", { name: "Archive", exact: true })).toBeDisabled(); // none of the three is published
-  await page.screenshot({ path: "../docs/private/f18/bar-light.png" });
+  await reviewShot(page, "f18-bar-light");
 
   // "Another tab" saves C after the list loaded: its lock moves on.
   const stale = await call(page, "PUT", `/admin/content/lessons/${made[2].id}/draft`, {
@@ -78,7 +79,7 @@ test("an admin selects lessons, publishes them in one go, and a stale one is rep
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Publish 3 lessons?")).toBeVisible();
   for (const i of [0, 1, 2]) await expect(dialog.getByText(titles[i], { exact: true })).toBeVisible();
-  await page.screenshot({ path: "../docs/private/f18/publish-dialog-light.png" });
+  await reviewShot(page, "f18-publish-dialog-light");
   await dialog.getByRole("button", { name: "Publish 3 lessons" }).click();
 
   const result = page.getByRole("status", { name: "Bulk action result" });
@@ -89,7 +90,7 @@ test("an admin selects lessons, publishes them in one go, and a stale one is rep
   await expect(box(0)).not.toBeChecked();
   await expect(bar.getByText("1 lesson selected")).toBeVisible();
   await expect(page.getByRole("row", { name: new RegExp(titles[0]) }).getByText("Published", { exact: true })).toBeVisible();
-  await page.screenshot({ path: "../docs/private/f18/result-light.png" });
+  await reviewShot(page, "f18-result-light");
 
   // The retry works after the list reloaded: the failed row now carries the new lock.
   await bar.getByRole("button", { name: "Publish", exact: true }).click();
@@ -107,11 +108,11 @@ test("an admin selects lessons, publishes them in one go, and a stale one is rep
   await box(0).check();
   await bar.getByRole("button", { name: "Discard unpublished changes" }).click();
   await expect(dialog.getByText("lost for good")).toBeVisible();
-  await page.screenshot({ path: "../docs/private/f18/discard-dialog-light.png" });
+  await reviewShot(page, "f18-discard-dialog-light");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await bar.getByRole("button", { name: "Archive", exact: true }).click();
   await expect(dialog.getByText("Archive 1 lesson?")).toBeVisible();
-  await page.screenshot({ path: "../docs/private/f18/archive-dialog-light.png" });
+  await reviewShot(page, "f18-archive-dialog-light");
   await dialog.getByRole("button", { name: "Cancel" }).click();
 
   // WCAG 2.4.11: with the bar showing, tabbing through every control of every row scrolls it clear of the bar.
@@ -143,7 +144,7 @@ test("an admin selects lessons, publishes them in one go, and a stale one is rep
   await del.focus();
   await page.keyboard.press("Enter");
   await expect(dialog.getByText("Delete 1 lesson?")).toBeVisible();
-  await page.screenshot({ path: "../docs/private/f18/delete-dialog-light.png" });
+  await reviewShot(page, "f18-delete-dialog-light");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(del).toBeFocused();
@@ -155,27 +156,27 @@ test("an admin selects lessons, publishes them in one go, and a stale one is rep
   // Dark theme screenshots: the bar, each dialog and the result.
   await page.emulateMedia({ colorScheme: "dark" });
   await box(4).check(); // E, never published
-  await page.screenshot({ path: "../docs/private/f18/bar-dark.png" });
+  await reviewShot(page, "f18-bar-dark");
   await bar.getByRole("button", { name: "Delete", exact: true }).click();
-  await page.screenshot({ path: "../docs/private/f18/delete-dialog-dark.png" });
+  await reviewShot(page, "f18-delete-dialog-dark");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await box(0).check(); // A, published with unpublished changes
   await bar.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(dialog.getByText("Publish 2 lessons?")).toBeVisible();
-  await page.screenshot({ path: "../docs/private/f18/publish-dialog-dark.png" });
+  await reviewShot(page, "f18-publish-dialog-dark");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await box(4).uncheck();
   await bar.getByRole("button", { name: "Discard unpublished changes" }).click();
   await expect(dialog.getByText("lost for good")).toBeVisible();
-  await page.screenshot({ path: "../docs/private/f18/discard-dialog-dark.png" });
+  await reviewShot(page, "f18-discard-dialog-dark");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await bar.getByRole("button", { name: "Archive", exact: true }).click();
   await expect(dialog.getByText("Archive 1 lesson?")).toBeVisible();
-  await page.screenshot({ path: "../docs/private/f18/archive-dialog-dark.png" });
+  await reviewShot(page, "f18-archive-dialog-dark");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await box(4).check();
   await bar.getByRole("button", { name: "Publish", exact: true }).click();
   await dialog.getByRole("button", { name: "Publish 2 lessons" }).click();
   await expect(result.getByText("2 published")).toBeVisible();
-  await page.screenshot({ path: "../docs/private/f18/result-dark.png" });
+  await reviewShot(page, "f18-result-dark");
 });

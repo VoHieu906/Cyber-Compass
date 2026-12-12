@@ -1,3 +1,4 @@
+import { reviewShot } from "./support/review-shot";
 import { account } from "./support/accounts";
 import { expect, signIn, test } from "./support/test";
 
@@ -13,5 +14,5 @@ test("a draft-only lesson shows its draft block counts in the list", async ({ pa
   await expect(row).toContainText(/[1-9]\d* blocks/);
   await expect(row).not.toContainText(/\b0 blocks/);
   await expect(row).toContainText(/[1-9]\d* visual/);
-  await page.screenshot({ path: "../docs/private/f18/counts-light.png" });
+  await reviewShot(page, "f18-counts-light");
 });

@@ -3,6 +3,7 @@ import path from "node:path";
 import type { Locator, TestInfo } from "@playwright/test";
 import { account } from "./support/accounts";
 import { publishPost } from "./support/blog";
+import { reviewShot } from "./support/review-shot";
 import { expect, pageOverflow, signIn, test } from "./support/test";
 
 /**
@@ -14,18 +15,14 @@ import { expect, pageOverflow, signIn, test } from "./support/test";
 const FIXTURE = path.resolve(__dirname, "../../backend/contracts/blocks/fixtures/zoom.valid.json");
 const example = (JSON.parse(fs.readFileSync(FIXTURE, "utf8")) as Record<string, unknown>[])[0];
 
-/** Attaches a screenshot of the block; with ZOOM_SHOTS_DIR set, also keeps it on disk (attachments are dropped when a test passes). */
+/** Attaches a screenshot of the block; with E2E_REVIEW_SHOTS set, also keeps it on disk (attachments are dropped when a test passes). */
 async function shot(zoom: Locator, testInfo: TestInfo, name: string) {
   // The sticky site header would cover the top of a tall element; it is not part of the block.
   await zoom.page().addStyleTag({ content: "header { visibility: hidden !important; }" });
   await zoom.page().waitForTimeout(700); // let the zoom animation settle
   const body = await zoom.screenshot();
   await testInfo.attach(name, { body, contentType: "image/png" });
-  const dir = process.env.ZOOM_SHOTS_DIR;
-  if (dir) {
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, `${name}.png`), body);
-  }
+  await reviewShot(zoom, name);
 }
 
 test.describe("zoom block", () => {
