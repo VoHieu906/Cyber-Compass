@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 
-import { isShellLanguage, tokenizeShell, type Token } from "@/lib/shell-syntax";
+import { isCodeLanguage, isShellLanguage, tokenizeCode, tokenizeShell, type Token } from "@/lib/shell-syntax";
 import { cn } from "@/lib/utils";
 
 const cache = new Map<string, Token[]>();
@@ -20,17 +20,36 @@ export function tokensOf(code: string, language: string | undefined): Token[] {
   return tokens;
 }
 
+const codeCache = new Map<string, Token[]>();
+
+/** Tokens for a block in a programming language that is not shell (D101), or none for any other language. */
+export function codeTokensOf(code: string, language: string | undefined): Token[] {
+  if (language === undefined || !isCodeLanguage(language)) return [];
+  const key = `${language}\0${code}`;
+  let tokens = codeCache.get(key);
+  if (!tokens) {
+    tokens = tokenizeCode(code, language);
+    if (codeCache.size >= 24) codeCache.delete(codeCache.keys().next().value!);
+    codeCache.set(key, tokens);
+  }
+  return tokens;
+}
+
 /**
- * The text of a code block. For a shell language each token is a span with `data-tok` (colour comes
- * from globals.css); any other language renders exactly the plain text. The spans add no roles and
+ * The text of a code block. For a shell language or a code language (D98, D101) each token is a span with
+ * `data-tok` (colour comes from globals.css); any other language renders exactly the plain text. The spans add no roles and
  * no text: the code reads, copies and wraps as before.
  */
 export function ShellCode({ code, language, className }: { code: string; language?: string; className?: string }) {
-  const tokens = useMemo(() => tokensOf(code, language), [code, language]);
-  const shell = language !== undefined && isShellLanguage(language);
+  const tokens = useMemo(
+    () =>
+      language !== undefined && isShellLanguage(language) ? tokensOf(code, language) : codeTokensOf(code, language),
+    [code, language],
+  );
+  const coloured = tokens.length > 0;
   return (
     <code className={cn("measured text-ink", className)}>
-      {shell
+      {coloured
         ? tokens.map((t, i) =>
             t.role === "text" ? (
               t.text

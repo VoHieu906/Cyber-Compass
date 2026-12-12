@@ -19,6 +19,8 @@ export type Role =
   | "comment"
   | "output"
   | "keyword"
+  | "number" // code that is not shell (D101)
+  | "reserved" // a keyword of a programming language (D101); the shell's own is `keyword`
   | "text";
 
 export interface Token {

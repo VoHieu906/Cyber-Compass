@@ -184,6 +184,9 @@
   [data-tok="operator"], [data-tok="prompt"] { color: var(--syntax-quiet); }
   [data-tok="keyword"] { color: var(--syntax-quiet); font-weight: 500; }
   [data-tok="comment"] { color: var(--syntax-quiet); font-style: italic; }
+  /* Code that is not shell (F17 D, D101): the same tokens, two more roles. */
+  [data-tok="number"] { color: var(--syntax-variable); }
+  [data-tok="reserved"] { color: var(--syntax-command); font-weight: 500; }
   [data-tok="output"] { color: var(--color-ink-2); }
 
   /* The option list under a shell block prints open (best effort: browsers without ::details-content print it closed). */
