@@ -453,7 +453,7 @@ infrastructure/aws/scripts/create-alarms.sh
 
 [`create-alarms.sh`](../infrastructure/aws/scripts/create-alarms.sh) creates:
 
-- two **metric filters** that turn the scheduler's queue line (`{"message":"queue","context":{"pending":…,"failed":…}}`, logged every minute) into the `CyberCompass/QueuePending` and `QueueFailed` metrics: the database queue has no metric of its own, and a filter needs no code or permission;
+- two **metric filters** that turn the scheduler's queue line (`{"msg":"queue","pending":…,"failed":…}`, logged every minute as slog JSON) into the `CyberCompass/QueuePending` and `QueueFailed` metrics: the database queue has no metric of its own, and a filter needs no code or permission;
 - nine **alarms**: API 5xx responses, p95 response time over 1.5 s, api CPU and memory, worker memory, database connections and free storage under 2 GB, a queue backlog over 50, and any failed job. Missing data counts as fine, so nothing fires while the demo is asleep;
 - one **dashboard** named `cybercompass`.
 
