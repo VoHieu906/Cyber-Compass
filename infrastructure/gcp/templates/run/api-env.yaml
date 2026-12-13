@@ -1,0 +1,35 @@
+# Environment of the api service, both worker pool containers and the release job (D104): the
+# same values as infrastructure/aws/templates/ecs/task-api.json, with GCP's mail and storage.
+# Secrets are not here: deploy.sh passes them with --set-secrets from Secret Manager.
+# Reference: backend/.env.production.gcp.example.
+APP_ENV: production
+APP_URL: "https://api.${DOMAIN}"
+APP_VERSION: "${IMAGE_TAG}"
+FRONTEND_URL: "https://app.${DOMAIN}"
+LOG_LEVEL: info
+LOG_FORMAT: json
+DB_HOST: "${DB_PRIVATE_IP}"
+DB_PORT: "3306"
+DB_DATABASE: cybercompass
+DB_USERNAME: cybercompass
+SESSION_LIFETIME: "120"
+SESSION_REMEMBER_DAYS: "30"
+SESSION_DOMAIN: ".${DOMAIN}"
+SESSION_SECURE_COOKIE: "true"
+CORS_ALLOWED_ORIGINS: "https://app.${DOMAIN}"
+TRUSTED_PROXIES: "${TRUSTED_PROXIES}"
+MAIL_MAILER: smtp
+MAIL_HOST: "${MAIL_HOST}"
+MAIL_PORT: "587"
+MAIL_USERNAME: "${MAIL_USERNAME}"
+MAIL_FROM_ADDRESS: "${MAIL_FROM_ADDRESS}"
+MAIL_FROM_NAME: CyberCompass
+UPLOADS_DISK: s3
+TRANSFERS_DISK: s3
+AWS_ENDPOINT: https://storage.googleapis.com
+AWS_USE_PATH_STYLE_ENDPOINT: "false"
+AWS_DEFAULT_REGION: auto
+AWS_BUCKET: "${UPLOADS_BUCKET}"
+AWS_TRANSFERS_BUCKET: "${TRANSFERS_BUCKET}"
+AWS_URL: "https://media.${DOMAIN}"
+CONTENT_SCRIPTED_3D: "true"

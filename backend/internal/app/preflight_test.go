@@ -146,31 +146,38 @@ func TestThePreflightChecksNothingOutsideProduction(t *testing.T) {
 	}
 }
 
-// A variable the configuration reads is either in .env.production.example (set or commented out)
-// or listed here as meant for development and testing only.
+// A variable the configuration reads is either in each production example (set or commented out)
+// or listed as not used there: .env.production.example is AWS, .env.production.gcp.example is GCP (D104).
 func TestEveryConfigVariableIsInTheProductionExample(t *testing.T) {
-	devOnly := map[string]bool{
-		"AWS_ENDPOINT": true, "AWS_PUBLIC_ENDPOINT": true, "AWS_USE_PATH_STYLE_ENDPOINT": true, // S3-compatible stores (SeaweedFS)
+	always := map[string]bool{
 		"DEMO_ADMIN_PASSWORD": true, "DEMO_USER_PASSWORD": true, // demo accounts: never in production
-		"MAIL_HOST": true, "MAIL_PORT": true, "MAIL_USERNAME": true, "MAIL_PASSWORD": true, // SMTP, not SES
 		"UPLOADS_ROOT": true, "TRANSFERS_ROOT": true, // the local disk
-		"SESSION_SECURE_COOKIE": true, // true by default in production
+		"SESSION_SECURE_COOKIE": true,                                      // true by default in production
+		"AWS_PUBLIC_ENDPOINT":   true, "AWS_USE_PATH_STYLE_ENDPOINT": true, // a local S3 seen at another address (SeaweedFS)
+	}
+	unused := map[string]map[string]bool{
+		".env.production.example": { // AWS: S3 itself and SES
+			"AWS_ENDPOINT": true, "MAIL_HOST": true, "MAIL_PORT": true, "MAIL_USERNAME": true, "MAIL_PASSWORD": true,
+		},
+		".env.production.gcp.example": {}, // GCP: Cloud Storage through AWS_ENDPOINT, mail through SMTP
 	}
 	src, err := os.ReadFile("../platform/config/config.go")
 	if err != nil {
 		t.Fatal(err)
 	}
-	example, err := os.ReadFile("../../.env.production.example")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, m := range regexp.MustCompile(`"([A-Z][A-Z0-9_]{3,})"`).FindAllStringSubmatch(string(src), -1) {
-		name := m[1]
-		if devOnly[name] {
-			continue
+	for file, skip := range unused {
+		example, err := os.ReadFile("../../" + file)
+		if err != nil {
+			t.Fatal(err)
 		}
-		if !regexp.MustCompile(`(?m)^#?\s*` + name + `=`).Match(example) {
-			t.Errorf("%s is read by the configuration but missing from backend/.env.production.example", name)
+		for _, m := range regexp.MustCompile(`"([A-Z][A-Z0-9_]{3,})"`).FindAllStringSubmatch(string(src), -1) {
+			name := m[1]
+			if always[name] || skip[name] {
+				continue
+			}
+			if !regexp.MustCompile(`(?m)^#?\s*` + name + `=`).Match(example) {
+				t.Errorf("%s is read by the configuration but missing from backend/%s", name, file)
+			}
 		}
 	}
 }

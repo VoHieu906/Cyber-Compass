@@ -1,0 +1,4 @@
+# The same load balancer while the demo is asleep (sleep.sh): every host and path gets the one-page
+# "asleep" site from its bucket (its index page is also its 404 page). wake.sh imports url-map.yaml again.
+name: ${APP}
+defaultService: https://www.googleapis.com/compute/v1/projects/${PROJECT_ID}/global/backendBuckets/${APP}-asleep

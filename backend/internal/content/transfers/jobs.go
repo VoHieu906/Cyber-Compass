@@ -71,7 +71,10 @@ func (s *Service) step(name, from string, fn stepFn) func(context.Context, json.
 		defer func() { _ = os.RemoveAll(dir) }()
 		if err := fn(ctx, q, r, dir); err != nil {
 			msg := fmt.Sprintf("Processing stopped on an unexpected error (logged on the server for transfer %d). Try again.", p.ID)
-			if errors.Is(err, context.DeadlineExceeded) || ctx.Err() != nil {
+			switch {
+			case errors.Is(ctx.Err(), context.Canceled): // the worker shut down (a deployment or a scale-in, D104), not a slow package
+				msg = "Processing stopped because the server restarted. Nothing was changed. Try again."
+			case errors.Is(err, context.DeadlineExceeded) || ctx.Err() != nil:
 				msg = fmt.Sprintf("Processing took longer than %d minutes and was stopped. Split the package into smaller ones.", int(JobTimeout.Minutes()))
 			}
 			s.log.Error("transfer step failed", "transfer", p.ID, "step", name, "error", err)

@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!backend/.env.production*.example
 *.pem
 *.key
 
@@ -26,6 +27,8 @@ Thumbs.db
 # AWS: the filled-in settings (account values, the CloudFront origin secret) and rendered templates
 infrastructure/aws/config.sh
 infrastructure/aws/build/
+infrastructure/gcp/config.sh
+infrastructure/gcp/build/
 
 # Graphify knowledge graph: local only (can contain text from docs/private/)
 graphify-out/

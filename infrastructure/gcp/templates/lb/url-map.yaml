@@ -1,0 +1,20 @@
+# The HTTPS load balancer's routes (D104, as D41): app. to the web service (Cloud CDN on its backend
+# service), api. to the api service (no CDN), media. to the uploads bucket (Cloud CDN, private bucket
+# access). Any other host gets the web app. Import (step 10, and wake.sh):
+#   gcloud compute url-maps import ${APP} --global --quiet --source "$(infrastructure/gcp/scripts/render.sh lb/url-map.yaml)"
+name: ${APP}
+defaultService: https://www.googleapis.com/compute/v1/projects/${PROJECT_ID}/global/backendServices/${APP}-web
+hostRules:
+  - hosts: ["app.${DOMAIN}"]
+    pathMatcher: app
+  - hosts: ["api.${DOMAIN}"]
+    pathMatcher: api
+  - hosts: ["media.${DOMAIN}"]
+    pathMatcher: media
+pathMatchers:
+  - name: app
+    defaultService: https://www.googleapis.com/compute/v1/projects/${PROJECT_ID}/global/backendServices/${APP}-web
+  - name: api
+    defaultService: https://www.googleapis.com/compute/v1/projects/${PROJECT_ID}/global/backendServices/${APP}-api
+  - name: media
+    defaultService: https://www.googleapis.com/compute/v1/projects/${PROJECT_ID}/global/backendBuckets/${APP}-media

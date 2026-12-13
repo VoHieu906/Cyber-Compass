@@ -1,0 +1,6 @@
+# Port 80: every request is redirected to https (step 10).
+name: ${APP}-http-redirect
+defaultUrlRedirect:
+  httpsRedirect: true
+  redirectResponseCode: MOVED_PERMANENTLY_DEFAULT
+  stripQuery: false

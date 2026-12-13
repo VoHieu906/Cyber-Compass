@@ -1,0 +1,71 @@
+# Continuous deployment to GCP (D104; the AWS twin is infrastructure/aws/templates/github/deploy.yml,
+# D47). INACTIVE DRAFT: GitHub runs only files in .github/workflows/. Copy it there once the
+# workload identity pool and the deployment service account exist (docs/DEPLOYMENT_GCP.md, step 15).
+# Use one of the two drafts, not both: they would both deploy on every green CI run.
+#
+# After CI passes on main, this waits for the owner's approval (the `production` environment's
+# required reviewer), then runs infrastructure/gcp/scripts/deploy.sh: the same steps as a manual
+# deployment. GCP access comes from GitHub's OIDC token through Workload Identity Federation: no
+# service account key is stored anywhere.
+name: Deploy (GCP)
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write # lets the job ask GitHub for an OIDC token that GCP trusts
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: production # the approval gate, and the only subject the provider accepts
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/${{ vars.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/github/providers/github
+          service_account: cybercompass-deploy@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      # deploy.sh reads infrastructure/gcp/config.sh: the example (which tags the images with the
+      # checked-out commit, the one CI tested) plus the environment's variables. They are ids,
+      # names and addresses, not secrets; the app's secrets stay in Secret Manager.
+      - name: Write config.sh
+        run: |
+          {
+            cat infrastructure/gcp/config.example.sh
+            echo "export PROJECT_ID=${{ vars.GCP_PROJECT_ID }}"
+            echo "export PROJECT_NUMBER=${{ vars.GCP_PROJECT_NUMBER }}"
+            echo "export REGION=${{ vars.GCP_REGION || 'asia-southeast1' }}"
+            echo "export DOMAIN=${{ vars.DOMAIN }}"
+            echo "export MAIL_HOST=${{ vars.MAIL_HOST }}"
+            echo "export MAIL_USERNAME=${{ vars.MAIL_USERNAME }}"
+            echo "export DB_PRIVATE_IP=${{ vars.DB_PRIVATE_IP }}"
+            echo "export LB_IP=${{ vars.LB_IP }}"
+            # Derived from the values above in the example, so they are set again here.
+            echo 'export REGISTRY=${REGION}-docker.pkg.dev/${PROJECT_ID}/${AR_REPO}'
+            echo 'export UPLOADS_BUCKET=${PROJECT_ID}-${APP}-uploads'
+            echo 'export TRANSFERS_BUCKET=${PROJECT_ID}-${APP}-transfers'
+            echo 'export ASLEEP_BUCKET=${PROJECT_ID}-${APP}-asleep'
+            echo 'export MAIL_FROM_ADDRESS=no-reply@${DOMAIN}'
+            echo 'export RUN_SA=${APP}-run@${PROJECT_ID}.iam.gserviceaccount.com'
+            echo 'export WEB_SA=${APP}-web@${PROJECT_ID}.iam.gserviceaccount.com'
+            echo 'export TRUSTED_PROXIES="169.254.0.0/16,35.191.0.0/16,130.211.0.0/22,${LB_IP}/32"'
+          } > infrastructure/gcp/config.sh
+
+      - name: Deploy
+        run: infrastructure/gcp/scripts/deploy.sh

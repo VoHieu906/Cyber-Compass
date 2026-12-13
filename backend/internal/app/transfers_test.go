@@ -798,8 +798,8 @@ func TestAnApplyCutOffByShutdownLeavesNoContent(t *testing.T) {
 		t.Errorf("no audit entry for an import that did not happen: %d, was %d", n, audits)
 	}
 	tr := transferOf(t, admin, id)
-	if tr["status"] != "failed" || str(tr["error"]) == "" {
-		t.Fatalf("the transfer is failed with a reason, so it can be applied again: %v", tr)
+	if tr["status"] != "failed" || !strings.Contains(str(tr["error"]), "restarted") || strings.Contains(str(tr["error"]), "longer than") {
+		t.Fatalf("the transfer is failed with the restart as its reason (not a timeout), so it can be applied again: %v", tr)
 	}
 	w.drain() // the queued job finds the transfer no longer applying and does nothing
 	if n := w.count(`SELECT COUNT(*) FROM lessons WHERE slug = ?`, slug); n != 0 {
