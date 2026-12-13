@@ -13,13 +13,13 @@ step() { printf '\n==> %s\n' "$*"; }
 : "${SNS_ALERTS_ARN:?Set SNS_ALERTS_ARN in config.sh (step 14)}"
 : "${ALB_DIMENSION:?Set ALB_ARN in config.sh (step 10)}"
 
-step "Metric filters on /ecs/${APP}: the scheduler logs {\"message\":\"queue\",\"context\":{...}} every minute"
+step "Metric filters on /ecs/${APP}: the scheduler logs {\"msg\":\"queue\",\"pending\":N,\"failed\":N,...} every minute"
 aws logs put-metric-filter --log-group-name "/ecs/${APP}" --filter-name queue-pending \
-  --filter-pattern '{ $.message = "queue" }' \
-  --metric-transformations 'metricName=QueuePending,metricNamespace=CyberCompass,metricValue=$.context.pending,defaultValue=0'
+  --filter-pattern '{ $.msg = "queue" }' \
+  --metric-transformations 'metricName=QueuePending,metricNamespace=CyberCompass,metricValue=$.pending,defaultValue=0'
 aws logs put-metric-filter --log-group-name "/ecs/${APP}" --filter-name queue-failed \
-  --filter-pattern '{ $.message = "queue" }' \
-  --metric-transformations 'metricName=QueueFailed,metricNamespace=CyberCompass,metricValue=$.context.failed,defaultValue=0'
+  --filter-pattern '{ $.msg = "queue" }' \
+  --metric-transformations 'metricName=QueueFailed,metricNamespace=CyberCompass,metricValue=$.failed,defaultValue=0'
 
 # alarm <name> <namespace> <metric> <statistic> <threshold> <periods> <dimensions...>
 alarm() {
