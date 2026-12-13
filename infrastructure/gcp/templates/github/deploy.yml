@@ -64,7 +64,7 @@ jobs:
             echo 'export MAIL_FROM_ADDRESS=no-reply@${DOMAIN}'
             echo 'export RUN_SA=${APP}-run@${PROJECT_ID}.iam.gserviceaccount.com'
             echo 'export WEB_SA=${APP}-web@${PROJECT_ID}.iam.gserviceaccount.com'
-            echo 'export TRUSTED_PROXIES="169.254.0.0/16,35.191.0.0/16,130.211.0.0/22,${LB_IP}/32"'
+            echo 'export TRUSTED_PROXIES="${{ vars.TRUSTED_PROXIES || '169.254.0.0/16,35.191.0.0/16,130.211.0.0/22,${LB_IP}/32' }}"'
           } > infrastructure/gcp/config.sh
 
       - name: Deploy
