@@ -31,9 +31,12 @@ export async function waitForMail(to: string, timeoutMs = 30_000): Promise<Mail>
   throw new Error(`No mail to ${to} after ${timeoutMs} ms`);
 }
 
-/** The first link of a mail that points at a path of the app, as an absolute URL. */
+/** The first link of a mail that points at a path of the app, as a path with its query. */
 export function linkTo(mail: Mail, path: string): string {
   const match = mail.text.match(new RegExp(`https?://\\S+${path.replace(/\//g, "\\/")}\\?\\S+`));
   if (!match) throw new Error(`No ${path} link in the mail:\n${mail.text}`);
-  return match[0];
+  // The link's origin is the API's FRONTEND_URL (the developer's :3000; Go's reset_test checks it),
+  // while the suite may serve its own build elsewhere (:3100): open the path on the suite's server.
+  const link = new URL(match[0]);
+  return link.pathname + link.search;
 }
