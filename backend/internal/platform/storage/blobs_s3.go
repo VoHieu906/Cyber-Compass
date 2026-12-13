@@ -44,19 +44,11 @@ func NewS3Blobs(ctx context.Context, c config.S3) (*S3Blobs, error) {
 	if err != nil {
 		return nil, fmt.Errorf("storage: aws configuration: %w", err)
 	}
-	client := s3.NewFromConfig(cfg, func(o *s3.Options) {
-		if c.Endpoint != "" {
-			o.BaseEndpoint = aws.String(c.Endpoint)
-		}
-		o.UsePathStyle = c.PathStyle
-	})
+	client := newClient(cfg, c.Endpoint, c.PathStyle)
 	// Presigned URLs go to browsers, which may reach a local S3 at another address than the API does.
 	signer := client
 	if c.PublicEndpoint != "" {
-		signer = s3.NewFromConfig(cfg, func(o *s3.Options) {
-			o.BaseEndpoint = aws.String(c.PublicEndpoint)
-			o.UsePathStyle = c.PathStyle
-		})
+		signer = newClient(cfg, c.PublicEndpoint, c.PathStyle)
 	}
 	return &S3Blobs{client: client, presign: s3.NewPresignClient(signer), bucket: c.Bucket}, nil
 }

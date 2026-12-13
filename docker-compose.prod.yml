@@ -7,14 +7,16 @@
 #   S3 uploads + CloudFront      s3 (SeaweedFS), a bucket whose objects anyone may read (CloudFront's job)
 #   SES                          mailpit (SES cannot run locally; the mailer is a config switch)
 #   ALB with TLS                 plain HTTP on localhost: cookies are not Secure, so the
-#                                production preflight reports the HTTPS checks as failing here
+#                                production preflight reports the HTTPS checks as failing here,
+#                                and also the local S3 (AWS_ENDPOINT, AWS_PUBLIC_ENDPOINT) and
+#                                Mailpit (MAIL_HOST, MAIL_PORT)
 #
 # It runs beside the development stack (its own project name and ports):
 #   export PROD_INTERNAL_API_TOKEN="$(openssl rand -hex 24)" PROD_S3_SECRET="$(openssl rand -hex 16)"
 #   docker compose -f docker-compose.prod.yml up -d --build
 #   docker compose -f docker-compose.prod.yml exec api cybercompass migrate
 #   docker compose -f docker-compose.prod.yml exec api cybercompass content:import
-#   docker compose -f docker-compose.prod.yml exec api cybercompass cybercompass:preflight   (lists the HTTPS checks as FAIL here: expected)
+#   docker compose -f docker-compose.prod.yml exec api cybercompass cybercompass:preflight   (lists the HTTPS, local S3 and Mailpit checks as FAIL here: expected)
 #   open http://localhost:3100 (API http://localhost:8100, mail http://localhost:8125)
 #   docker compose -f docker-compose.prod.yml down -v      removes it, data included
 #

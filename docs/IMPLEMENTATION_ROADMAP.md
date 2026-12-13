@@ -34,7 +34,7 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 | 6 Progress and engagement (2026-11-21) | Dashboard, activity and streaks, notifications, reminders, global search |
 | 7 Quality and deployment (2026-11-21) | Playwright suite, CI, security review and CSP, performance budgets, production build, AWS documentation and templates |
 
-## Feature track, all delivered
+## Feature track
 
 | Id | What it delivered |
 |---|---|
@@ -56,6 +56,26 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 | F16 Option explanations (2026-12-09) | Hover or tap an option in a shell block for a one-sentence explanation from the tool's own page, plus a collapsed "Options in this command" list: per-tool dictionaries loaded on use, getopt-style reading, English sentences (D99); on assessment code only after submission. Merged `4570b13`. |
 | F17 Reader polish (2026-12-12) | Four reader fixes, one Part each. **A:** a recap or fun-fact text that starts with its own label ("In other words:") is shown without it (`stripOwnLabel`; the label counts only before `:`, `,` or `—`, or alone) and the editor hints `label_repeated`. **B:** spectrum marker cards show the full label and note, sized from wrapped text and the measured content height, re-measured on resize and font load (D92). **C:** titles and item labels in the learner reader one weight step bolder (`font-title` 600, `font-title-strong` 700; Be Vietnam Pro loads 600 and 700, +4 files, +36 KB on every page; D100). **D:** table-driven colouring (comment, string, number, keyword) for python, c, cpp, go, js, ts, java, rust, php, sql, yaml, json, toml, ini, css, dockerfile and asm, no new dependency (narrows D98; D101). Merged A `05d3e05`, B `04d2e3d`, C `8a4c3f9`, D `5a75abf`. |
 | F18 Lessons list: block counts and bulk actions (2026-12-12) | **B:** list counts describe the working copy with `live` only when different, one `visual` field in the block registry, posts follow (D102). Merged `6e24502`. **A:** checkbox column and a bulk bar on the admin Lessons list (publish, archive, discard unpublished changes, delete): one `POST /admin/content/lessons/bulk`, max 50, each lesson on its own through the single-lesson methods with its own result and audit entry, a 25 s batch deadline (under the ALB and CloudFront timeouts), `lock_version` on list rows, selection kept across filters, skip list, chunking above 50, focus kept clear of the sticky bar (D103). Merged `5258305`. |
+| F19 GCP deployment (2026-12-13, in progress) | Deploy the same architecture on GCP beside AWS (D104). See the feature report below. |
+
+## Feature report: F19 GCP deployment
+
+The owner cannot open an AWS account yet, so the §8 architecture gets a second target on GCP (`asia-southeast1`), mapped in ARCHITECTURE §8.1. AWS code, templates and docs stay and keep working. Branch `feature/gcp-deploy`.
+
+**Impact check (§5):** no Duplicate; Conflicts with §8 ("no keys in the configuration": Cloud Storage needs an HMAC key), D39 (an SMTP password exists) and the preflight (it required `ses`); no Shift. The owner chose HMAC keys, a code change for checksums, and one worker pool with two containers (D38 kept). Recorded as D104.
+
+### Part A: code and tests (done)
+
+- `platform/storage`: one `newClient` for the uploads and transfers clients. Any `AWS_ENDPOINT` sends checksums only when an operation requires them. Cloud Storage also keeps `Accept-Encoding` out of the SigV4 signature: Google's front end rewrites that header, which gave 403 `SignatureDoesNotMatch` (aws/aws-sdk-go-v2#1816). Presigned URLs sign `host` only and carry no checksum. AWS requests are unchanged. Tests: `s3_client_test.go` runs the real `S3` and `S3Blobs` methods over a recording HTTP client with the production configuration loader, for Cloud Storage, AWS and SeaweedFS; both new tests fail without the change.
+- Preflight: `MAIL_MAILER=smtp` is accepted in production with a provider host, port 587, a username and a password; an https `AWS_ENDPOINT` and `AWS_PUBLIC_ENDPOINT`; messages no longer name only AWS services. Tests: a safe GCP configuration passes, each unsafe SMTP or endpoint value is found by name, the AWS configuration still passes. `TestSMTPNeverSendsThePasswordWithoutTLS`: with no STARTTLS the server never sees AUTH.
+- Shutdown (Cloud Run gives about 10 s): `TestAnApplyCutOffByShutdownLeavesNoContent` holds the transfer row so an apply blocks at its last write inside the import transaction, cancels it as the worker's grace does, and finds no lesson, no audit entry, the transfer failed with a reason and the queued job doing nothing afterwards.
+- Docs: D104, ARCHITECTURE §8.1, SECURITY_REVIEW S2, CLAUDE.md §3.
+- Review (independent, no critical finding). Found and fixed: the cut-off test now waits for a dirty read of the lesson (the apply is inside its transaction) before it cancels, instead of fixed timers; `MAIL_HOST` also refuses a trailing dot and `.local`, `.internal`, `.localhost`, `.lan`, `.home.arpa`; the `docker-compose.prod.yml` comment names the local preflight failures. Open, for the owner: a step cancelled by shutdown tells the admin "took longer than N minutes ... split the package" (`transfers/jobs.go`, any `ctx.Err()`), which is wrong for a restart; `isCloudStorage` matches only `storage.googleapis.com` (a regional or Private Service Connect endpoint is not covered; noted for the guide).
+- Checks: `go vet`, `go test ./...` (37 packages), golangci-lint (0 issues), `vitest src/lib/docs`; the binary builds with the Dockerfile's production flags. `docker build --target production` could not finish: the build network timed out reaching the Go module proxy (a network problem, to retry at the end of the feature).
+
+### Part B: `infrastructure/gcp/` (next)
+
+### Part C: DEPLOYMENT_GCP.md, the first-deployment checklist, HANDOFF
 
 ## Deferred until first deployment
 
