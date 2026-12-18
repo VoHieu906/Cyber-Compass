@@ -535,6 +535,9 @@ function EditorForm<K extends DocKind>({
         dirty={dirty}
         archived={lesson.status === "archived"}
         notice={adapter.publishNotice?.(lesson) ?? null}
+        broken={copy.sections.flatMap((s, i) =>
+          s.issues?.length ? [{ index: i, label: typeByKey[s.type]?.label ?? s.type, heading: s.heading }] : [],
+        )}
         t={t}
         pending={save.isPending || publish.isPending}
         onPublish={async (note) => {
@@ -754,6 +757,7 @@ function PublishDialog({
   dirty,
   archived,
   notice,
+  broken,
   t,
   pending,
   onPublish,
@@ -763,6 +767,8 @@ function PublishDialog({
   dirty: boolean;
   archived: boolean;
   notice: string | null;
+  /** Blocks learners will see as a placeholder (D105): publishing is allowed, with this warning. */
+  broken: { index: number; label: string; heading: string | null }[];
   t: DocText;
   pending: boolean;
   onPublish: (note: string) => void;
@@ -788,6 +794,21 @@ function PublishDialog({
       >
         {dirty ? <Alert tone="info">{t("publishSavesFirst")}</Alert> : null}
         {notice ? <Alert tone="info">{t(notice)}</Alert> : null}
+        {broken.length ? (
+          <Alert tone="warning">
+            <p>{t("publishBroken", { count: broken.length })}</p>
+            <ul className="mt-1.5 flex flex-col gap-0.5">
+              {broken.map((b) => (
+                <li key={b.index}>
+                  <a href={`#block-${b.index}`} onClick={onClose} className="underline underline-offset-2">
+                    {t("brokenBlockLink", { index: b.index + 1, type: b.label })}
+                    {b.heading ? `: ${b.heading}` : ""}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Alert>
+        ) : null}
         <div className="flex flex-col gap-1.5">
           <label htmlFor={noteId} className="text-sm font-medium text-ink">
             {t("note")} <span className="font-normal text-muted">({t("optional")})</span>

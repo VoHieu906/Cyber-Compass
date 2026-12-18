@@ -45,7 +45,7 @@ var metas = map[string]meta{
 	"code":            {"Code", "A command, script, log or config file, shown verbatim with a copy button.", "form"},
 	"diagram":         {"Bespoke diagram", "A purpose-built interactive diagram, chosen by key, drawing data from the lesson.", "json"},
 	"media":           {"Image", "An uploaded screenshot or figure with alt text and an optional caption.", "form"},
-	"layer-stack":     {"Layer stack", "Layers stacked by height: a plain stack (OSI, TCP/IP, defence in depth) or recursive layers that span machines and are built on lower layers (RINA, nested caches); learners select a layer, item or overlap for its details.", "json"},
+	"layer-stack":     {"Layer stack", "Layers stacked by height: a plain stack (OSI, TCP/IP, defence in depth) or recursive layers that span machines and are built on lower layers (RINA, nested caches); learners select a layer, item or overlap for its details.", "form"},
 	"sequence":        {"Sequence", "Messages between two to five actors, stepped through one at a time.", "json"},
 	"flow":            {"Flow", "A process or decision flow of steps and choices, laid out automatically.", "json"},
 	"tree":            {"Tree", "A hierarchy with one root, such as the DNS hierarchy or a folder structure.", "json"},

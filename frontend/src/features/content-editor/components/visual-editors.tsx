@@ -32,7 +32,7 @@ type EditorProps = {
   replacePayload: (payload: Payload) => void;
 };
 
-function useClientIssues(type: string, payload: Payload) {
+export function useClientIssues(type: string, payload: Payload) {
   const schema = blockSchemas[type as keyof typeof blockSchemas];
   const result = schema?.safeParse(payload);
   return { valid: Boolean(result?.success), issues: result && !result.success ? describeIssues(result.error) : [] };
@@ -66,7 +66,7 @@ export function VisualPreview({ type, payload, valid }: { type: string; payload:
   );
 }
 
-function Layout({
+export function Layout({
   type,
   payload,
   valid,
@@ -183,7 +183,7 @@ export function JsonVisualEditor({
 
 // ---------- Form-edited blocks ----------
 
-function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
+export function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <div>
       <Button variant="ghost" size="sm" onClick={onClick}>
@@ -194,7 +194,7 @@ function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   );
 }
 
-function ListError({ errors, path }: { errors: FieldErrors; path: string }) {
+export function ListError({ errors, path }: { errors: FieldErrors; path: string }) {
   const message = errorAt(errors, path);
   return message ? <p className="text-sm text-bad">{message}</p> : null;
 }

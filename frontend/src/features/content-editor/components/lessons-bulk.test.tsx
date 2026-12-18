@@ -53,6 +53,7 @@ const row = (id: number, title: string, patch: Partial<AdminLessonListItem> = {}
   position: id,
   section_count: 4,
   visual_count: 1,
+  broken_count: 0,
   live: null,
   lock_version: 2,
   published_at: null,
@@ -93,6 +94,15 @@ describe("lessons list: bulk select and actions", () => {
     await screen.findByRole("checkbox", { name: "Select Alpha" });
     return user;
   };
+
+  it("marks a lesson with broken blocks and filters on them (D105)", async () => {
+    mocks.fetchLessons.mockResolvedValue(page(row(1, "Alpha", { broken_count: 2 }), row(2, "Bravo")));
+    const user = await open();
+    expect(screen.getAllByText("2 broken blocks")).toHaveLength(1);
+    await user.click(screen.getByRole("checkbox", { name: "Only lessons with broken blocks" }));
+    await waitFor(() => expect(nav.params.get("broken")).toBe("1"));
+    await waitFor(() => expect(mocks.fetchLessons).toHaveBeenLastCalledWith(expect.objectContaining({ broken: true }), expect.anything()));
+  });
 
   it("labels each row checkbox with the lesson title and the header with the count", async () => {
     await open();

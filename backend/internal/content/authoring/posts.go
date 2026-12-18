@@ -17,6 +17,7 @@ type PostListParams struct {
 	Q             string
 	Status        string
 	HasDraft      *bool
+	Broken        bool // only those with a block kept although it no longer validates (D105)
 	Page, PerPage int
 }
 
@@ -41,12 +42,12 @@ func (s *Service) ListPosts(ctx context.Context, p PostListParams) ([]Obj, PageI
 	}
 	q := store.New(s.db)
 	rows, err := q.ListAdminPosts(ctx, store.ListAdminPostsParams{
-		Q: term, Pattern: pattern, Status: p.Status, HasDraft: hasDraft, Limit: int32(per), Offset: int32((page - 1) * per), //nolint:gosec // bounded by maxPerPage and the page count
+		Q: term, Pattern: pattern, Status: p.Status, HasDraft: hasDraft, Broken: boolInt(p.Broken), Limit: int32(per), Offset: int32((page - 1) * per), //nolint:gosec // bounded by maxPerPage and the page count
 	})
 	if err != nil {
 		return nil, PageInfo{}, err
 	}
-	total, err := q.CountAdminPosts(ctx, store.CountAdminPostsParams{Q: term, Pattern: pattern, Status: p.Status, HasDraft: hasDraft})
+	total, err := q.CountAdminPosts(ctx, store.CountAdminPostsParams{Q: term, Pattern: pattern, Status: p.Status, HasDraft: hasDraft, Broken: boolInt(p.Broken)})
 	if err != nil {
 		return nil, PageInfo{}, err
 	}
@@ -70,7 +71,7 @@ func (s *Service) ListPosts(ctx context.Context, p PostListParams) ([]Obj, PageI
 		total, _, live := s.blockCounts(r.DraftUpdatedAt.Valid, r.DraftTypes, r.LiveTypes)
 		out[i] = Obj{
 			"id": r.ID, "slug": r.Slug, "title": title, "status": r.Status, "has_unpublished_changes": r.DraftUpdatedAt.Valid,
-			"tags": tags, "section_count": total, "live": live, "published_at": nullTime(r.PublishedAt),
+			"tags": tags, "section_count": total, "broken_count": r.BrokenCount, "live": live, "published_at": nullTime(r.PublishedAt),
 			"last_edited_at": editedAt, "last_edited_by": by,
 		}
 	}

@@ -69,13 +69,14 @@ describe("editing helpers", () => {
 
 describe("lesson list query", () => {
   it("round-trips through the URL and maps to API filters", () => {
-    const query = parseLessonQuery(new URLSearchParams("q=tls&course=3&status=draft&drafts=1&sort=course&page=2"));
-    expect(query).toEqual({ q: "tls", course: 3, status: "draft", drafts: true, sort: "course", page: 2 });
-    expect(lessonQueryToSearch(query)).toBe("?q=tls&course=3&status=draft&drafts=1&sort=course&page=2");
+    const query = parseLessonQuery(new URLSearchParams("q=tls&course=3&status=draft&drafts=1&broken=1&sort=course&page=2"));
+    expect(query).toEqual({ q: "tls", course: 3, status: "draft", drafts: true, broken: true, sort: "course", page: 2 });
+    expect(lessonQueryToSearch(query)).toBe("?q=tls&course=3&status=draft&drafts=1&broken=1&sort=course&page=2");
     expect(lessonQueryToApi(query)).toMatchObject({
       "filter[course]": 3,
       "filter[status]": "draft",
       "filter[has_draft]": 1,
+      "filter[broken]": 1,
     });
     expect(parseLessonQuery(new URLSearchParams("status=gone&sort=x&course=-1"))).toEqual(DEFAULT_LESSON_QUERY);
   });

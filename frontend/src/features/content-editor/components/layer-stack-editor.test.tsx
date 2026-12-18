@@ -1,0 +1,108 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { beforeAll, describe, expect, it } from "vitest";
+import { layerStackSchema } from "@/features/learning/blocks/schemas";
+import { renderWithProviders } from "@/test/render";
+import valid from "../../../../../backend/contracts/blocks/fixtures/layer-stack.valid.json";
+import { LayerStackEditor } from "./layer-stack-editor";
+
+// The stage loads on demand and the preview renders it: transform it once, up front.
+beforeAll(() => import("../../learning/blocks/layer-stack-recursive"), 60_000);
+
+const rina = valid.find((p) => "scopes" in p) as Record<string, unknown>;
+
+function Harness({ start }: { start: Record<string, unknown> }) {
+  const [payload, setPayload] = useState(start);
+  return (
+    <>
+      <LayerStackEditor
+        type="layer-stack"
+        at="sections.0"
+        payload={payload}
+        errors={{}}
+        replacePayload={setPayload}
+        blockType={undefined}
+        onJsonValidity={() => {}}
+      />
+      <output data-testid="payload">{JSON.stringify(payload)}</output>
+    </>
+  );
+}
+const current = () => JSON.parse(screen.getByTestId("payload").textContent ?? "{}");
+
+describe("LayerStackEditor (D105)", () => {
+  it("edits a plain stack; shared points only appear once there are scopes", () => {
+    renderWithProviders(<Harness start={valid[0] as Record<string, unknown>} />);
+    expect(screen.getAllByRole("group", { name: /^(Top|Bottom)$/ })).toHaveLength(2);
+    expect(screen.queryByText("Shared points")).toBeNull();
+    expect(screen.getByText("Live preview")).toBeInTheDocument();
+  });
+
+  it("builds a recursive stack from nothing: a layer on another gets ids without typing any, and stays valid", async () => {
+    const user = userEvent.setup({ delay: null });
+    renderWithProviders(<Harness start={{ layers: [{ name: "Bottom" }, { name: "Top" }] }} />);
+    const top = screen.getByRole("group", { name: "Top" });
+    await user.click(within(within(top).getByRole("group", { name: "Built on" })).getByLabelText("Bottom"));
+    const p = current();
+    expect(p.layers[0].id).toBe("layer-1");
+    expect(p.layers[1].uses).toEqual(["layer-1"]);
+    expect(layerStackSchema.safeParse(p).success).toBe(true);
+  });
+
+  it("removing a scope takes it out of every span, item and shared point", async () => {
+    const user = userEvent.setup({ delay: null });
+    renderWithProviders(<Harness start={rina} />);
+    await user.click(within(screen.getByRole("group", { name: "Scope 2" })).getByRole("button", { name: /Remove/ }));
+    const p = current();
+    expect(p.scopes.map((s: { id: string }) => s.id)).toEqual(["edge-1", "edge-2"]);
+    expect(p.layers.find((l: { id: string }) => l.id === "a").span).toEqual(["edge-1"]);
+    expect(p.layers.find((l: { id: string }) => l.id === "d").items.find((i: { id: string }) => i.id === "d1").at).toBeUndefined();
+    expect(p.overlaps).toBeUndefined();
+  });
+
+  it("removing a layer takes it out of what uses it", async () => {
+    const user = userEvent.setup({ delay: null });
+    renderWithProviders(<Harness start={rina} />);
+    await user.click(within(screen.getByRole("group", { name: "Layer C" })).getAllByRole("button", { name: /Remove/ })[0]);
+    expect(current().layers.find((l: { id: string }) => l.id === "f").uses).toEqual(["d", "e"]);
+  });
+
+  it("switches to JSON and back on the same payload", async () => {
+    const user = userEvent.setup({ delay: null });
+    renderWithProviders(<Harness start={rina} />);
+    await user.click(screen.getByRole("button", { name: "Edit as JSON" }));
+    expect(screen.getByRole("button", { name: "Edit as a form" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Edit as a form" }));
+    expect(screen.getByRole("group", { name: "Layer F" })).toBeInTheDocument();
+  }, 15_000);
+});
+
+describe("a broken section in the editor (D105)", () => {
+  it("says learners see a placeholder and lists the issues, worded", async () => {
+    const { SectionCard } = await import("./section-card");
+    renderWithProviders(
+      <SectionCard
+        section={{
+          id: "11111111-1111-4111-8111-111111111111",
+          type: "zoom",
+          heading: "Old zoom",
+          payload: {},
+          issues: [{ path: "type", code: "conversion_failed", message: "x", params: { to: "layer-stack" } }],
+        }}
+        index={0}
+        count={1}
+        blockType={undefined}
+        errors={{}}
+        onChange={() => {}}
+        onMove={() => {}}
+        onRemove={() => {}}
+        onJsonValidity={() => {}}
+      />,
+    );
+    const note = screen.getByRole("note");
+    expect(note).toHaveTextContent("Learners see a placeholder here");
+    expect(note).toHaveTextContent("could not be converted to the new format");
+    expect(screen.getByRole("listitem", { name: /Block 1/ })).toHaveAttribute("data-broken", "true");
+  });
+});

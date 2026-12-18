@@ -7,6 +7,7 @@ export const DEFAULT_LESSON_QUERY: LessonQuery = {
   course: null,
   status: "",
   drafts: false,
+  broken: false,
   sort: "-updated_at",
   page: 1,
 };
@@ -27,6 +28,7 @@ export function parseLessonQuery(params: Params): LessonQuery {
     course: positiveInt(params.get("course")),
     status: (STATUSES as readonly string[]).includes(status) ? (status as LessonStatus) : "",
     drafts: params.get("drafts") === "1",
+    broken: params.get("broken") === "1",
     sort: (LESSON_SORTS as readonly string[]).includes(sort) ? (sort as LessonQuery["sort"]) : "-updated_at",
     page: positiveInt(params.get("page")) ?? 1,
   };
@@ -38,6 +40,7 @@ export function lessonQueryToSearch(query: LessonQuery): string {
   if (query.course) params.set("course", String(query.course));
   if (query.status) params.set("status", query.status);
   if (query.drafts) params.set("drafts", "1");
+  if (query.broken) params.set("broken", "1");
   if (query.sort !== DEFAULT_LESSON_QUERY.sort) params.set("sort", query.sort);
   if (query.page > 1) params.set("page", String(query.page));
   const search = params.toString();
@@ -50,6 +53,7 @@ export function lessonQueryToApi(query: LessonQuery): Record<string, string | nu
     "filter[course]": query.course ?? undefined,
     "filter[status]": query.status || undefined,
     "filter[has_draft]": query.drafts ? 1 : undefined,
+    "filter[broken]": query.broken ? 1 : undefined,
     sort: query.sort,
     page: query.page,
   };

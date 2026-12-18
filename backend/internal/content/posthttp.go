@@ -33,6 +33,7 @@ func (h *Handler) ListContentPosts(ctx context.Context, req apigen.ListContentPo
 			p.Status = string(*f.Status)
 		}
 		p.HasDraft = f.HasDraft
+		p.Broken = f.Broken != nil && *f.Broken
 	}
 	if req.Params.Page != nil {
 		p.Page = *req.Params.Page

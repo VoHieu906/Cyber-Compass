@@ -28,6 +28,7 @@ const row = (id: number, title: string, published_at: string | null): AdminPostL
   status: published_at ? "published" : "draft",
   has_unpublished_changes: false,
   tags: [],
+  broken_count: 0,
   section_count: 1,
   live: null,
   published_at,

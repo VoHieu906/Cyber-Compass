@@ -2672,6 +2672,8 @@ export interface components {
             ok: boolean;
         };
         ContentChapter: {
+            /** @description The lessons' broken blocks added up. */
+            broken_count: number;
             id: number;
             lessons: components["schemas"]["ContentCourseLesson"][];
             position: number;
@@ -2681,6 +2683,8 @@ export interface components {
             title: string;
         };
         ContentCourse: {
+            /** @description The chapters' broken blocks added up. */
+            broken_count: number;
             chapters: components["schemas"]["ContentChapter"][];
             id: number;
             is_published: boolean;
@@ -2753,6 +2757,8 @@ export interface components {
             data: components["schemas"]["ContentCourseGraph"];
         };
         ContentCourseLesson: {
+            /** @description Blocks of the working copy kept although they no longer validate (D105); learners see a placeholder for each. */
+            broken_count: number;
             has_unpublished_changes: boolean;
             id: number;
             position: number;
@@ -2866,6 +2872,8 @@ export interface components {
             data: components["schemas"]["ContentLesson"];
         };
         ContentLessonListItem: {
+            /** @description Blocks of the same copy kept although they no longer validate (D105). */
+            broken_count: number;
             chapter: {
                 id: number;
                 position: number;
@@ -3028,6 +3036,8 @@ export interface components {
             data: components["schemas"]["ContentPost"];
         };
         ContentPostListItem: {
+            /** @description Blocks of the working copy kept although they no longer validate (D105). */
+            broken_count: number;
             has_unpublished_changes: boolean;
             id: number;
             /** Format: date-time */
@@ -5013,6 +5023,8 @@ export interface operations {
             query?: {
                 q?: string;
                 filter?: {
+                    /** @description true: only those whose working copy has a block kept although it no longer validates (D105). */
+                    broken?: boolean;
                     chapter?: number;
                     course?: number;
                     has_draft?: boolean;
@@ -5434,6 +5446,8 @@ export interface operations {
             query?: {
                 q?: string;
                 filter?: {
+                    /** @description true: only those whose working copy has a block kept although it no longer validates (D105). */
+                    broken?: boolean;
                     has_draft?: boolean;
                     /** @enum {string} */
                     status?: "draft" | "published" | "archived";

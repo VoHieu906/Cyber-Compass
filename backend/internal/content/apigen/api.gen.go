@@ -564,10 +564,12 @@ type ContentBulkResult struct {
 
 // ContentChapter defines model for ContentChapter.
 type ContentChapter struct {
-	Id       int                   `json:"id"`
-	Lessons  []ContentCourseLesson `json:"lessons"`
-	Position int                   `json:"position"`
-	Title    string                `json:"title"`
+	// BrokenCount The lessons' broken blocks added up.
+	BrokenCount int                   `json:"broken_count"`
+	Id          int                   `json:"id"`
+	Lessons     []ContentCourseLesson `json:"lessons"`
+	Position    int                   `json:"position"`
+	Title       string                `json:"title"`
 }
 
 // ContentChapterBody defines model for ContentChapterBody.
@@ -577,6 +579,8 @@ type ContentChapterBody struct {
 
 // ContentCourse defines model for ContentCourse.
 type ContentCourse struct {
+	// BrokenCount The chapters' broken blocks added up.
+	BrokenCount int              `json:"broken_count"`
 	Chapters    []ContentChapter `json:"chapters"`
 	Id          int              `json:"id"`
 	IsPublished bool             `json:"is_published"`
@@ -664,6 +668,8 @@ type ContentCourseGraphEnvelope struct {
 
 // ContentCourseLesson defines model for ContentCourseLesson.
 type ContentCourseLesson struct {
+	// BrokenCount Blocks of the working copy kept although they no longer validate (D105); learners see a placeholder for each.
+	BrokenCount           int           `json:"broken_count"`
 	HasUnpublishedChanges bool          `json:"has_unpublished_changes"`
 	Id                    int           `json:"id"`
 	Position              int           `json:"position"`
@@ -789,7 +795,9 @@ type ContentLessonEnvelope struct {
 
 // ContentLessonListItem defines model for ContentLessonListItem.
 type ContentLessonListItem struct {
-	Chapter struct {
+	// BrokenCount Blocks of the same copy kept although they no longer validate (D105).
+	BrokenCount int `json:"broken_count"`
+	Chapter     struct {
 		Id       int    `json:"id"`
 		Position int    `json:"position"`
 		Title    string `json:"title"`
@@ -976,6 +984,8 @@ type ContentPostEnvelope struct {
 
 // ContentPostListItem defines model for ContentPostListItem.
 type ContentPostListItem struct {
+	// BrokenCount Blocks of the working copy kept although they no longer validate (D105).
+	BrokenCount           int                          `json:"broken_count"`
 	HasUnpublishedChanges bool                         `json:"has_unpublished_changes"`
 	Id                    int                          `json:"id"`
 	LastEditedAt          nullable.Nullable[time.Time] `json:"last_edited_at"`
@@ -1149,6 +1159,8 @@ type SetContentCoursePublishedJSONBody struct {
 type ListContentLessonsParams struct {
 	Q      *string `form:"q,omitempty" json:"q,omitempty"`
 	Filter *struct {
+		// Broken true: only those whose working copy has a block kept although it no longer validates (D105).
+		Broken   *bool                                 `json:"broken,omitempty"`
 		Chapter  *int                                  `json:"chapter,omitempty"`
 		Course   *int                                  `json:"course,omitempty"`
 		HasDraft *bool                                 `json:"has_draft,omitempty"`
@@ -1203,6 +1215,8 @@ type CheckContentPackageJSONBody struct {
 type ListContentPostsParams struct {
 	Q      *string `form:"q,omitempty" json:"q,omitempty"`
 	Filter *struct {
+		// Broken true: only those whose working copy has a block kept although it no longer validates (D105).
+		Broken   *bool                               `json:"broken,omitempty"`
 		HasDraft *bool                               `json:"has_draft,omitempty"`
 		Status   *ListContentPostsParamsFilterStatus `json:"status,omitempty"`
 	} `json:"filter,omitempty"`

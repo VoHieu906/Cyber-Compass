@@ -94,6 +94,10 @@ func TestBrokenSectionsAreKeptAndCanBeFixed(t *testing.T) {
 	if w.count(`SELECT COUNT(*) FROM lesson_sections WHERE lesson_id = ? AND issues IS NOT NULL AND heading = 'A new heading'`, id) != 1 {
 		t.Error("the live section keeps its issues")
 	}
+	// The chapter is shared with tests running beside this one, so its roll-up is a lower bound.
+	if n := brokenCounts(t, c, slug, chapter); n[0] != 1 || n[1] != 1 || n[2] < 1 || n[3] < n[2] {
+		t.Errorf("list row, filtered list, chapter and course count the broken block: %v", n)
+	}
 
 	// Fixed: the mark is gone.
 	fixed := obj{"id": stored["id"], "type": "prose", "heading": "Fixed", "payload": obj{"text": "Now it is text."}, "sources": nil}
@@ -105,6 +109,9 @@ func TestBrokenSectionsAreKeptAndCanBeFixed(t *testing.T) {
 	}
 	if w.count(`SELECT COUNT(*) FROM lesson_sections WHERE lesson_id = ? AND issues IS NULL AND type = 'prose'`, id) != 1 {
 		t.Error("fixing a section clears its issues")
+	}
+	if n := brokenCounts(t, c, slug, chapter); n[0] != 0 || n[1] != 0 {
+		t.Errorf("a fixed lesson counts no broken block and leaves the filtered list: %v", n)
 	}
 	_, lesson = get(t, learner, "/api/v1/lessons/"+slug)
 	if s := list(lesson["data"].(obj)["sections"])[0].(obj); s["broken"] != nil || !strings.Contains(str(s["payload"].(obj)["text"]), "Now") {
@@ -230,4 +237,28 @@ func TestUpgradeBlocks(t *testing.T) {
 	if cleared.Cleared < 1 || w.count(`SELECT COUNT(*) FROM lesson_sections WHERE lesson_id = ? AND issues IS NULL`, id) != 1 {
 		t.Errorf("a valid section's mark is cleared: %d cleared", cleared.Cleared)
 	}
+}
+
+// brokenCounts reads the lesson's broken_count from the lesson list, whether the broken filter lists it,
+// and the counts its chapter and course roll up in the course tree.
+func brokenCounts(t *testing.T, c *client, slug string, chapter uint64) (n [4]int) {
+	t.Helper()
+	_, all := get(t, c, "/api/v1/admin/content/lessons?q="+slug)
+	for _, r := range list(all["data"]) {
+		if r.(obj)["slug"] == slug {
+			n[0] = int(r.(obj)["broken_count"].(float64))
+		}
+	}
+	_, only := get(t, c, "/api/v1/admin/content/lessons?filter[broken]=true&q="+slug)
+	n[1] = len(list(only["data"]))
+	_, tree := get(t, c, "/api/v1/admin/content/courses")
+	for _, co := range list(tree["data"]) {
+		for _, ch := range list(co.(obj)["chapters"]) {
+			if uint64(ch.(obj)["id"].(float64)) == chapter {
+				n[2] = int(ch.(obj)["broken_count"].(float64))
+				n[3] = int(co.(obj)["broken_count"].(float64))
+			}
+		}
+	}
+	return n
 }

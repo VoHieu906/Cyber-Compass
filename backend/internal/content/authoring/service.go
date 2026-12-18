@@ -92,20 +92,25 @@ func (s *Service) Courses(ctx context.Context) ([]Obj, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Broken blocks (D105) roll up from lessons to chapters and courses.
 	byChapter := map[uint64][]any{}
+	brokenIn := map[uint64]int64{}
 	for _, l := range lessons {
 		byChapter[l.CourseChapterID] = append(byChapter[l.CourseChapterID], Obj{
 			"id": l.ID, "slug": l.Slug, "title": l.Title, "status": string(l.Status),
-			"has_unpublished_changes": l.HasDraft, "position": l.Position,
+			"has_unpublished_changes": l.HasDraft, "position": l.Position, "broken_count": l.BrokenCount,
 		})
+		brokenIn[l.CourseChapterID] += l.BrokenCount
 	}
 	byCourse := map[uint64][]any{}
+	brokenOf := map[uint64]int64{}
 	for _, c := range chapters {
 		ls := byChapter[c.ID]
 		if ls == nil {
 			ls = []any{}
 		}
-		byCourse[c.CourseID] = append(byCourse[c.CourseID], Obj{"id": c.ID, "title": c.Title, "position": c.Position, "lessons": ls})
+		byCourse[c.CourseID] = append(byCourse[c.CourseID], Obj{"id": c.ID, "title": c.Title, "position": c.Position, "lessons": ls, "broken_count": brokenIn[c.ID]})
+		brokenOf[c.CourseID] += brokenIn[c.ID]
 	}
 	out := make([]Obj, len(courses))
 	for i, c := range courses {
@@ -113,7 +118,7 @@ func (s *Service) Courses(ctx context.Context) ([]Obj, error) {
 		if chs == nil {
 			chs = []any{}
 		}
-		out[i] = Obj{"id": c.ID, "slug": c.Slug, "title": c.Title, "is_published": c.IsPublished, "chapters": chs}
+		out[i] = Obj{"id": c.ID, "slug": c.Slug, "title": c.Title, "is_published": c.IsPublished, "chapters": chs, "broken_count": brokenOf[c.ID]}
 	}
 	return out, nil
 }
@@ -266,6 +271,7 @@ type ListParams struct {
 	Course, Chapter uint64
 	Status          string
 	HasDraft        *bool
+	Broken          bool // only those with a block kept although it no longer validates (D105)
 	Sort            string
 	Page, PerPage   int
 }
@@ -297,13 +303,13 @@ func (s *Service) ListLessons(ctx context.Context, p ListParams) ([]Obj, PageInf
 	}
 	rows, err := q.ListAdminLessons(ctx, store.ListAdminLessonsParams{
 		Q: term, Pattern: pattern, Course: p.Course, Chapter: p.Chapter, Status: store.LessonsStatus(p.Status),
-		HasDraft: hasDraft, Sort: sort, Limit: int32(per), Offset: int32((page - 1) * per), //nolint:gosec // bounded by maxPerPage and the page count
+		HasDraft: hasDraft, Broken: boolInt(p.Broken), Sort: sort, Limit: int32(per), Offset: int32((page - 1) * per), //nolint:gosec // bounded by maxPerPage and the page count
 	})
 	if err != nil {
 		return nil, PageInfo{}, err
 	}
 	total, err := q.CountAdminLessons(ctx, store.CountAdminLessonsParams{
-		Q: term, Pattern: pattern, Course: p.Course, Chapter: p.Chapter, Status: store.LessonsStatus(p.Status), HasDraft: hasDraft,
+		Q: term, Pattern: pattern, Course: p.Course, Chapter: p.Chapter, Status: store.LessonsStatus(p.Status), HasDraft: hasDraft, Broken: boolInt(p.Broken),
 	})
 	if err != nil {
 		return nil, PageInfo{}, err
@@ -327,7 +333,7 @@ func (s *Service) ListLessons(ctx context.Context, p ListParams) ([]Obj, PageInf
 			"id": r.ID, "slug": r.Slug, "title": title, "status": string(r.Status), "has_unpublished_changes": r.DraftUpdatedAt.Valid,
 			"course":   Obj{"id": r.CourseID, "title": r.CourseTitle},
 			"chapter":  Obj{"id": r.ChapterID, "title": r.ChapterTitle, "position": r.ChapterPosition},
-			"position": r.Position, "section_count": total, "visual_count": visuals, "live": live, "lock_version": r.LockVersion,
+			"position": r.Position, "section_count": total, "visual_count": visuals, "broken_count": r.BrokenCount, "live": live, "lock_version": r.LockVersion,
 			"published_at": nullTime(r.PublishedAt), "last_edited_at": editedAt, "last_edited_by": by,
 		}
 	}
@@ -700,4 +706,11 @@ func draftTitle(v any) string {
 		return string(x)
 	}
 	return ""
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }

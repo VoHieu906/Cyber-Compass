@@ -1180,6 +1180,10 @@
       "ContentChapter": {
         "additionalProperties": false,
         "properties": {
+          "broken_count": {
+            "description": "The lessons' broken blocks added up.",
+            "type": "integer"
+          },
           "id": {
             "type": "integer"
           },
@@ -1200,7 +1204,8 @@
           "id",
           "title",
           "position",
-          "lessons"
+          "lessons",
+          "broken_count"
         ],
         "type": "object"
       },
@@ -1219,6 +1224,10 @@
       "ContentCourse": {
         "additionalProperties": false,
         "properties": {
+          "broken_count": {
+            "description": "The chapters' broken blocks added up.",
+            "type": "integer"
+          },
           "chapters": {
             "items": {
               "$ref": "#/components/schemas/ContentChapter"
@@ -1243,7 +1252,8 @@
           "slug",
           "title",
           "is_published",
-          "chapters"
+          "chapters",
+          "broken_count"
         ],
         "type": "object"
       },
@@ -1505,6 +1515,10 @@
       "ContentCourseLesson": {
         "additionalProperties": false,
         "properties": {
+          "broken_count": {
+            "description": "Blocks of the working copy kept although they no longer validate (D105); learners see a placeholder for each.",
+            "type": "integer"
+          },
           "has_unpublished_changes": {
             "type": "boolean"
           },
@@ -1530,7 +1544,8 @@
           "title",
           "status",
           "has_unpublished_changes",
-          "position"
+          "position",
+          "broken_count"
         ],
         "type": "object"
       },
@@ -1955,6 +1970,10 @@
       "ContentLessonListItem": {
         "additionalProperties": false,
         "properties": {
+          "broken_count": {
+            "description": "Blocks of the same copy kept although they no longer validate (D105).",
+            "type": "integer"
+          },
           "chapter": {
             "additionalProperties": false,
             "properties": {
@@ -2049,6 +2068,7 @@
           "position",
           "section_count",
           "visual_count",
+          "broken_count",
           "live",
           "lock_version",
           "published_at",
@@ -2584,6 +2604,10 @@
       "ContentPostListItem": {
         "additionalProperties": false,
         "properties": {
+          "broken_count": {
+            "description": "Blocks of the working copy kept although they no longer validate (D105).",
+            "type": "integer"
+          },
           "has_unpublished_changes": {
             "type": "boolean"
           },
@@ -2634,6 +2658,7 @@
           "has_unpublished_changes",
           "tags",
           "section_count",
+          "broken_count",
           "live",
           "published_at",
           "last_edited_at",
@@ -8428,6 +8453,10 @@
             "schema": {
               "additionalProperties": false,
               "properties": {
+                "broken": {
+                  "description": "true: only those whose working copy has a block kept although it no longer validates (D105).",
+                  "type": "boolean"
+                },
                 "chapter": {
                   "minimum": 1,
                   "type": "integer"
@@ -9222,6 +9251,10 @@
             "schema": {
               "additionalProperties": false,
               "properties": {
+                "broken": {
+                  "description": "true: only those whose working copy has a block kept although it no longer validates (D105).",
+                  "type": "boolean"
+                },
                 "has_draft": {
                   "type": "boolean"
                 },

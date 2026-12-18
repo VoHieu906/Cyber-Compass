@@ -27,7 +27,7 @@ import type { AdminCourse } from "../types";
 import { CourseFormDialog } from "./course-form";
 import { CourseGraphPanel } from "./course-graph-panel";
 import { ConfirmDialog } from "./document-editor";
-import { LessonStatusBadge, UnpublishedChip } from "./labels";
+import { BrokenChip, LessonStatusBadge, UnpublishedChip } from "./labels";
 import { RowControls } from "./list-editors";
 
 /**
@@ -162,11 +162,22 @@ function CourseOutline({ course }: { course: AdminCourse }) {
     <div className="flex flex-col gap-5" aria-busy={pending}>
       {failed ? <Alert tone="error">{errorMessage(failed.error)}</Alert> : null}
       {!course.is_published ? <Alert tone="info">{t("courseHidden")}</Alert> : null}
+      {course.broken_count > 0 ? (
+        <Alert tone="warning">
+          {t("courseBroken", { count: course.broken_count })}{" "}
+          <Link href={`/admin/lessons?course=${course.id}&broken=1`} className="font-medium underline underline-offset-4">
+            {t("courseBrokenLink")}
+          </Link>
+        </Alert>
+      ) : null}
       <ol className="flex flex-col gap-4">
         {course.chapters.map((chapter, ci) => (
           <li key={chapter.id} className="panel flex flex-col">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-4 py-3 sm:px-5">
-              <ChapterTitle chapterId={chapter.id} position={chapter.position} title={chapter.title} />
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <ChapterTitle chapterId={chapter.id} position={chapter.position} title={chapter.title} />
+                {chapter.broken_count > 0 ? <BrokenChip count={chapter.broken_count} /> : null}
+              </div>
               <RowControlsNoRemove
                 index={ci}
                 count={course.chapters.length}
@@ -203,6 +214,7 @@ function CourseOutline({ course }: { course: AdminCourse }) {
                       </Link>
                       <LessonStatusBadge status={lesson.status} />
                       {lesson.has_unpublished_changes ? <UnpublishedChip /> : null}
+                      {lesson.broken_count > 0 ? <BrokenChip count={lesson.broken_count} /> : null}
                     </div>
                     <RowControlsNoRemove
                       index={li}

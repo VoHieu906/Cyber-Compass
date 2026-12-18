@@ -120,6 +120,14 @@ The owner cannot open an AWS account yet, so the §8 architecture gets a second 
 - Tests: `layer-stack-layout.test.ts` (9), `layer-stack.test.tsx` (11: order and depth labels, hover reach, legend pin and Escape, arrow keys, shared point panel, Peel, text version, converted zoom, plain fallback, broken section, boundary), `kind-contrast.test.ts` (10).
 - Checks: `go test ./...`, `go vet`, golangci-lint (0 issues); `tsc`, ESLint, Vitest 1,340 passed in 99 files.
 
+### Part C: the editor and the admin lists (done)
+
+- **Layer-stack form editor** (`layer-stack-editor.tsx`; `block-types` now says `form`): pattern, scopes, layer kinds (colour slot k1 to k6, border), item kinds (shape, colour), layers (tag, name, meta, description, kind, `open`, `span` and `uses` as checkboxes, `via`, `repeats`, icon, items with `at`, kind or tone, note and detail; facts, examples and note under a disclosure), overlaps, tags label. Ticking a `uses` or picking a scope gives the target a free `id` (`layer-N`) only when it needs one; removing a scope or a layer removes every reference to it, so the editor never leaves a dangling id. "Edit as JSON" switches to the validated JSON editor on the same payload and back.
+- **Broken sections in the editor:** the card has the `attn` border and a note ("learners see a placeholder") listing its issues, worded through `errors.issues.*` (the nine new D105 codes in en and vi). The publish dialog lists the broken blocks with a link to each (`#block-N`) in a warning `Alert` (new tone `warning`), and still lets the admin publish (owner's decision).
+- **Lists:** `broken_count` on every lesson and post row and in `GET /courses` on each lesson, chapter (sum) and course (sum), counted on the working copy (the draft's snapshot issues when a draft exists, else the live sections' `issues`); `filter[broken]=1` on both lists. The UI shows a dashed `attn` chip ("2 broken blocks", the same mark as the block), a filter checkbox on the lessons and posts lists (kept in the URL as `broken=1`), a chip beside each chapter title and lesson in Course structure, and a course warning with a link to its filtered lesson list.
+- Tests: `TestBrokenSectionsAreKeptAndCanBeFixed` (the row count, the filtered list, the chapter and course roll-up, 0 after the fix), `layer-stack-editor.test.tsx` (6), the lessons list chip and filter, the URL round trip.
+- Checks: `go test ./...`, `go vet`, golangci-lint (0 issues); `tsc`, ESLint, Vitest 1,346 passed in 100 files; **e2e 103 passed, 0 failed** (12.4 min, against the API confirmed serving the Part C fields).
+
 ## Deferred until first deployment
 
 The app has not been deployed. Features finish on the development stack and list here what the first deployment must add (D72, an exception to the D54 gate). Do these before or during the first deployment with [DEPLOYMENT_AWS.md](DEPLOYMENT_AWS.md) or [DEPLOYMENT_GCP.md](DEPLOYMENT_GCP.md), and tick them off here.

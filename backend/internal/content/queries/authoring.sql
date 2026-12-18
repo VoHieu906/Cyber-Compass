@@ -132,8 +132,11 @@ SELECT id, course_id, title, position FROM course_chapters ORDER BY course_id, p
 
 -- name: AdminCourseLessons :many
 SELECT l.id, l.slug, l.title, l.status, l.position, l.course_chapter_id,
-  EXISTS (SELECT 1 FROM lesson_drafts d WHERE d.lesson_id = l.id) AS has_draft
-FROM lessons l ORDER BY l.course_chapter_id, l.position, l.id;
+  d.id IS NOT NULL AS has_draft,
+  -- Sections kept although they no longer validate (D105), in the working copy (D102).
+  CAST((CASE WHEN d.id IS NOT NULL THEN COALESCE(JSON_LENGTH(JSON_EXTRACT(d.snapshot, '$.sections[*].issues')), 0) ELSE (SELECT COUNT(*) FROM lesson_sections s WHERE s.lesson_id = l.id AND s.issues IS NOT NULL) END) AS SIGNED) AS broken_count
+FROM lessons l LEFT JOIN lesson_drafts d ON d.lesson_id = l.id
+ORDER BY l.course_chapter_id, l.position, l.id;
 
 -- name: ListAdminLessons :many
 SELECT l.id, l.slug, l.title, l.status, l.position, l.published_at, l.updated_at,
@@ -142,7 +145,8 @@ SELECT l.id, l.slug, l.title, l.status, l.position, l.published_at, l.updated_at
   COALESCE(d.lock_version, 0) AS lock_version,
   COALESCE(du.name, '') AS draft_editor, COALESCE(lu.name, '') AS live_editor,
   COALESCE(CAST(JSON_EXTRACT(d.snapshot, '$.sections[*].type') AS CHAR), '') AS draft_types,
-  COALESCE((SELECT CAST(JSON_ARRAYAGG(s.type) AS CHAR) FROM lesson_sections s WHERE s.lesson_id = l.id), '') AS live_types
+  COALESCE((SELECT CAST(JSON_ARRAYAGG(s.type) AS CHAR) FROM lesson_sections s WHERE s.lesson_id = l.id), '') AS live_types,
+  CAST((CASE WHEN d.id IS NOT NULL THEN COALESCE(JSON_LENGTH(JSON_EXTRACT(d.snapshot, '$.sections[*].issues')), 0) ELSE (SELECT COUNT(*) FROM lesson_sections s WHERE s.lesson_id = l.id AND s.issues IS NOT NULL) END) AS SIGNED) AS broken_count
 FROM lessons l
 JOIN course_chapters ch ON ch.id = l.course_chapter_id
 JOIN courses c ON c.id = ch.course_id
@@ -154,6 +158,7 @@ WHERE (sqlc.arg('q') = '' OR l.title LIKE sqlc.arg('pattern') OR l.slug LIKE sql
   AND (sqlc.arg('chapter') = 0 OR l.course_chapter_id = sqlc.arg('chapter'))
   AND (sqlc.arg('status') = '' OR l.status = sqlc.arg('status'))
   AND (sqlc.arg('has_draft') = -1 OR (d.id IS NOT NULL) = (sqlc.arg('has_draft') = 1))
+  AND (sqlc.arg('broken') = 0 OR (CASE WHEN d.id IS NOT NULL THEN COALESCE(JSON_LENGTH(JSON_EXTRACT(d.snapshot, '$.sections[*].issues')), 0) ELSE (SELECT COUNT(*) FROM lesson_sections s WHERE s.lesson_id = l.id AND s.issues IS NOT NULL) END) > 0)
 ORDER BY
   CASE WHEN sqlc.arg('sort') = 'title' THEN l.title END,
   CASE WHEN sqlc.arg('sort') = 'course' THEN c.title END,
@@ -171,7 +176,8 @@ WHERE (sqlc.arg('q') = '' OR l.title LIKE sqlc.arg('pattern') OR l.slug LIKE sql
   AND (sqlc.arg('course') = 0 OR ch.course_id = sqlc.arg('course'))
   AND (sqlc.arg('chapter') = 0 OR l.course_chapter_id = sqlc.arg('chapter'))
   AND (sqlc.arg('status') = '' OR l.status = sqlc.arg('status'))
-  AND (sqlc.arg('has_draft') = -1 OR (d.id IS NOT NULL) = (sqlc.arg('has_draft') = 1));
+  AND (sqlc.arg('has_draft') = -1 OR (d.id IS NOT NULL) = (sqlc.arg('has_draft') = 1))
+  AND (sqlc.arg('broken') = 0 OR (CASE WHEN d.id IS NOT NULL THEN COALESCE(JSON_LENGTH(JSON_EXTRACT(d.snapshot, '$.sections[*].issues')), 0) ELSE (SELECT COUNT(*) FROM lesson_sections s WHERE s.lesson_id = l.id AND s.issues IS NOT NULL) END) > 0);
 
 -- The admin authoring of blog posts: the twins of the lesson queries above (ARCHITECTURE §6.7).
 
@@ -240,7 +246,8 @@ SELECT p.id, p.slug, p.title, p.status, p.tags, p.published_at, p.updated_at,
   COALESCE(CAST(JSON_EXTRACT(d.snapshot, '$.tags') AS CHAR), '') AS draft_tags,
   COALESCE(du.name, '') AS draft_editor, COALESCE(lu.name, '') AS live_editor,
   COALESCE(CAST(JSON_EXTRACT(d.snapshot, '$.sections[*].type') AS CHAR), '') AS draft_types,
-  COALESCE((SELECT CAST(JSON_ARRAYAGG(s.type) AS CHAR) FROM post_sections s WHERE s.post_id = p.id), '') AS live_types
+  COALESCE((SELECT CAST(JSON_ARRAYAGG(s.type) AS CHAR) FROM post_sections s WHERE s.post_id = p.id), '') AS live_types,
+  CAST((CASE WHEN d.id IS NOT NULL THEN COALESCE(JSON_LENGTH(JSON_EXTRACT(d.snapshot, '$.sections[*].issues')), 0) ELSE (SELECT COUNT(*) FROM post_sections s WHERE s.post_id = p.id AND s.issues IS NOT NULL) END) AS SIGNED) AS broken_count
 FROM posts p
 LEFT JOIN post_drafts d ON d.post_id = p.id
 LEFT JOIN users du ON du.id = d.updated_by
@@ -248,6 +255,7 @@ LEFT JOIN users lu ON lu.id = p.updated_by
 WHERE (sqlc.arg('q') = '' OR p.title LIKE sqlc.arg('pattern') OR p.slug LIKE sqlc.arg('pattern'))
   AND (sqlc.arg('status') = '' OR p.status = sqlc.arg('status'))
   AND (sqlc.arg('has_draft') = -1 OR (d.id IS NOT NULL) = (sqlc.arg('has_draft') = 1))
+  AND (sqlc.arg('broken') = 0 OR (CASE WHEN d.id IS NOT NULL THEN COALESCE(JSON_LENGTH(JSON_EXTRACT(d.snapshot, '$.sections[*].issues')), 0) ELSE (SELECT COUNT(*) FROM post_sections s WHERE s.post_id = p.id AND s.issues IS NOT NULL) END) > 0)
 ORDER BY COALESCE(d.updated_at, p.updated_at) DESC, p.id
 LIMIT ? OFFSET ?;
 
@@ -256,7 +264,8 @@ SELECT COUNT(*) FROM posts p
 LEFT JOIN post_drafts d ON d.post_id = p.id
 WHERE (sqlc.arg('q') = '' OR p.title LIKE sqlc.arg('pattern') OR p.slug LIKE sqlc.arg('pattern'))
   AND (sqlc.arg('status') = '' OR p.status = sqlc.arg('status'))
-  AND (sqlc.arg('has_draft') = -1 OR (d.id IS NOT NULL) = (sqlc.arg('has_draft') = 1));
+  AND (sqlc.arg('has_draft') = -1 OR (d.id IS NOT NULL) = (sqlc.arg('has_draft') = 1))
+  AND (sqlc.arg('broken') = 0 OR (CASE WHEN d.id IS NOT NULL THEN COALESCE(JSON_LENGTH(JSON_EXTRACT(d.snapshot, '$.sections[*].issues')), 0) ELSE (SELECT COUNT(*) FROM post_sections s WHERE s.post_id = p.id AND s.issues IS NOT NULL) END) > 0);
 
 -- Uploaded images (the media library): newest first.
 

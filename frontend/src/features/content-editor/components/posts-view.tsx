@@ -8,7 +8,7 @@ import { useEffect, useId, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { controlClasses } from "@/components/ui/input";
+import { Checkbox, controlClasses } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { ImportDialog } from "@/features/content-packages/components/import-dialog";
@@ -17,7 +17,7 @@ import { useCreatePost, useDocActions, usePosts } from "../hooks";
 import { slugify } from "../query-state";
 import type { AdminPostListItem, PostQuery } from "../types";
 import { ConfirmDialog } from "./document-editor";
-import { LessonStatusBadge, UnpublishedChip } from "./labels";
+import { BrokenChip, LessonStatusBadge, UnpublishedChip } from "./labels";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -27,7 +27,7 @@ export function PostsView() {
   const tStatus = useTranslations("content.status");
   const format = useFormatter();
   const searchId = useId();
-  const [query, setQuery] = useState<PostQuery>({ q: "", status: "", page: 1 });
+  const [query, setQuery] = useState<PostQuery>({ q: "", status: "", broken: false, page: 1 });
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -97,6 +97,12 @@ export function PostsView() {
             ))}
           </select>
         </label>
+        <Checkbox
+          label={t("onlyBroken")}
+          checked={query.broken}
+          onChange={(e) => setQuery({ ...query, broken: e.target.checked, page: 1 })}
+          className="h-10"
+        />
       </form>
 
       {result ? (
@@ -168,6 +174,7 @@ export function PostsView() {
                     <div className="flex flex-wrap items-center gap-2">
                       <LessonStatusBadge status={p.status} />
                       {p.has_unpublished_changes ? <UnpublishedChip /> : null}
+                      {p.broken_count > 0 ? <BrokenChip count={p.broken_count} /> : null}
                     </div>
                   </td>
                   <td className="measured px-3 py-3 text-right text-muted max-md:p-0 max-md:text-left max-md:text-xs">
