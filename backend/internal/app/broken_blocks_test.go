@@ -38,6 +38,10 @@ func TestBrokenSectionsAreKeptAndCanBeFixed(t *testing.T) {
 	if is := list(stored["issues"]); len(is) != 1 || is[0].(obj)["code"] != "enum" {
 		t.Fatalf("the editor gets the issues: %v", stored)
 	}
+	pv := list(ed["data"].(obj)["preview_sections"])[0].(obj)
+	if pv["broken"] != true || len(pv["payload"].(obj)) != 0 {
+		t.Errorf("the admin preview draws the placeholder like learners do: %v", pv)
+	}
 	lock := ed["data"].(obj)["lock_version"]
 
 	// Unchanged (issues echoed back, heading edited): saved, still broken.
