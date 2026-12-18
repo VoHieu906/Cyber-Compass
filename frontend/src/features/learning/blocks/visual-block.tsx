@@ -1,10 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useTranslations } from "next-intl";
 import type { ComponentType } from "react";
 import type { ZodType } from "zod";
-import { Alert } from "@/components/ui/alert";
+import { BrokenBlock } from "./broken-block";
 import { Calculator } from "./calculator";
 import { KnowledgeCheck } from "./knowledge-check";
 import { LayerStack } from "./layer-stack";
@@ -75,14 +74,13 @@ export function isVisualBlock(type: string): boolean {
 
 /**
  * Renders a generic block after checking its payload against the shared contract. A payload
- * that fails (an older client meeting newer content, say) shows a notice instead of breaking
- * the lesson. The editor's live preview uses the same component.
+ * that fails (an older client meeting newer content, say) shows the broken-block placeholder (D105)
+ * instead of breaking the lesson. The editor's live preview uses the same component.
  */
 export function VisualBlock({ type, payload }: { type: string; payload: unknown }) {
-  const t = useTranslations("learn");
   const entry = visualBlocks[type];
   const parsed = entry?.schema.safeParse(payload);
-  if (!entry || !parsed?.success) return <Alert tone="info">{t("diagramUnavailable")}</Alert>;
+  if (!entry || !parsed?.success) return <BrokenBlock />;
   const { Component } = entry;
   return <Component data={parsed.data} />;
 }

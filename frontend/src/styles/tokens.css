@@ -79,6 +79,16 @@
   --syntax-string: oklch(40% 0.10 150);
   --syntax-variable: oklch(53% 0.16 10);
   --syntax-quiet: oklch(52% 0.014 255);
+
+  /* Layer and item kinds (F20, D105): six solids, each 3:1 on every paper and on its own 12% tint, and pairwise
+     apart under deuteranopia, protanopia and tritanopia (kind-contrast.test.ts). Lightness is staggered on purpose:
+     hue alone collapses for colour-blind readers. -ink is label text on the tint (4.5:1). */
+  --kind-k1: oklch(46% 0.16 265); --kind-k1-ink: oklch(34% 0.09 265);
+  --kind-k2: oklch(61% 0.13 68); --kind-k2-ink: oklch(34% 0.09 68);
+  --kind-k3: oklch(63% 0.16 302); --kind-k3-ink: oklch(34% 0.09 302);
+  --kind-k4: oklch(60% 0.08 192); --kind-k4-ink: oklch(34% 0.09 192);
+  --kind-k5: oklch(46% 0.16 348); --kind-k5-ink: oklch(34% 0.09 348);
+  --kind-k6: oklch(39% 0.08 116); --kind-k6-ink: oklch(34% 0.09 116);
 }
 
 /* Colour: dark (navy graphite). next-themes sets .dark on <html>, including for "system". */
@@ -110,6 +120,13 @@
   --syntax-string: oklch(69% 0.12 150);
   --syntax-variable: oklch(80% 0.11 12);
   --syntax-quiet: oklch(65% 0.014 250);
+
+  --kind-k1: oklch(76% 0.11 264); --kind-k1-ink: oklch(92% 0.04 264);
+  --kind-k2: oklch(74% 0.13 82); --kind-k2-ink: oklch(92% 0.04 82);
+  --kind-k3: oklch(63% 0.16 296); --kind-k3-ink: oklch(92% 0.04 296);
+  --kind-k4: oklch(89% 0.1 198); --kind-k4-ink: oklch(92% 0.04 198);
+  --kind-k5: oklch(62% 0.16 358); --kind-k5-ink: oklch(92% 0.04 358);
+  --kind-k6: oklch(88% 0.13 114); --kind-k6-ink: oklch(92% 0.04 114);
 }
 
 @media (max-width: 767px) {

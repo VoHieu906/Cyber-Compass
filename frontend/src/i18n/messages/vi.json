@@ -369,18 +369,17 @@
       "recap": "Nói cách khác",
       "fun-fact": "Chuyện thú vị"
     },
-    "diagramUnavailable": "Sơ đồ này không khả dụng.",
     "diagrams": {
       "step": "Bước {current} / {total}",
       "steps": "Điều khiển các bước",
       "previousStep": "Bước trước",
       "nextStep": "Bước tiếp",
       "restart": "Bắt đầu lại",
-      "level": "Cấp {current} / {total}",
-      "levels": "Điều khiển thu phóng",
-      "previousLevel": "Thu nhỏ một cấp",
-      "nextLevel": "Phóng to một cấp",
-      "restartLevels": "Về cấp 1",
+      "level": "Tầng {current} / {total}",
+      "levels": "Điều khiển bóc lớp",
+      "previousLevel": "Đặt lại một lớp",
+      "nextLevel": "Bóc một lớp",
+      "restartLevels": "Về lớp trên cùng",
       "example": "Khi bị phá vỡ",
       "controls": "Biện pháp bảo vệ"
     },
@@ -543,7 +542,46 @@
       "book": "Sách",
       "community": "Thảo luận cộng đồng",
       "other": "Khác"
-    }
+    },
+    "layers": {
+      "stage": "{count} lớp trong {depths, plural, other {# tầng}}, tầng sâu nhất ở trên",
+      "hint": "Chọn một lớp hoặc một mục để đọc thêm. Phím mũi tên di chuyển giữa chúng; Escape để bỏ chọn.",
+      "depth": "tầng {n}",
+      "peel": "Bóc từng lớp",
+      "peelStop": "Hiện tất cả các lớp",
+      "shared": "Điểm dùng chung",
+      "overlapName": "{a} và {b} tại {scope}",
+      "involved": "Các lớp liên quan",
+      "where": "Ở đâu",
+      "joinedBy": "Được nối bởi",
+      "legendHint": "Chọn một loại để làm nổi bật; chọn lại hoặc nhấn Escape để bỏ.",
+      "layerKinds": "Loại lớp",
+      "itemKinds": "Loại mục",
+      "itemKindLayerColour": "theo màu của lớp chứa nó",
+      "style": {
+        "base": "viền liền: lớp nền",
+        "built": "viền gạch: xây trên các lớp bên dưới",
+        "side": "viền chấm: lớp bên cạnh"
+      },
+      "repeatMarker": "lặp lại ở {count, plural, other {# tầng}} bên dưới",
+      "repeats": "Lặp lại",
+      "sameRole": "Cùng vai trò với {names}",
+      "inLayer": "Thuộc",
+      "kind": "Loại",
+      "sitsOn": "Nằm trên",
+      "carries": "Mang",
+      "builtOn": "Xây trên",
+      "usedBy": "Được dùng bởi",
+      "openLabel": "Vượt ra ngoài hình",
+      "open": {
+        "start": "Còn tiếp tục trước phạm vi đầu tiên được vẽ.",
+        "end": "Còn tiếp tục sau phạm vi cuối cùng được vẽ.",
+        "both": "Còn tiếp tục ra ngoài các phạm vi được vẽ, ở cả hai phía."
+      },
+      "appearsIn": "(trong {names})",
+      "byDepth": "Các lớp, tầng sâu nhất trước"
+    },
+    "brokenBlock": "Phần này của trang tạm thời không hiển thị được. Phần còn lại của trang vẫn bình thường."
   },
   "careers": {
     "title": "Nghề nghiệp",

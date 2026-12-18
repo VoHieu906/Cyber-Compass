@@ -162,6 +162,7 @@
         "name": "Layer C",
         "kind": "edge",
         "open": "start",
+        "span": ["edge-1"],
         "uses": [],
         "description": "Exists on the left edge router and leads to a neighbouring network.",
         "items": [
@@ -179,6 +180,7 @@
         "name": "Layer E",
         "kind": "edge",
         "open": "end",
+        "span": ["edge-2"],
         "uses": [],
         "description": "Exists on the right edge router and leads to a neighbouring network.",
         "items": [

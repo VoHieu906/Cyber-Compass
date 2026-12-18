@@ -16,12 +16,12 @@ describe.each(VISUAL_BLOCK_TYPES)("%s renderer", (type) => {
     const { container } = renderWithProviders(<VisualBlock type={type} payload={payload} />);
     // The graph blocks load on demand; wait for the placeholder to be replaced.
     await waitFor(() => expect(container.querySelector("[class*=animate-pulse]")).toBeNull(), { timeout: 5000 });
-    expect(screen.queryByText("This diagram isn't available.")).toBeNull();
+    expect(screen.queryByTestId("broken-block")).toBeNull();
   });
 
-  it("shows a notice instead of breaking on an invalid payload", () => {
+  it("shows the broken-block placeholder instead of breaking on an invalid payload", () => {
     renderWithProviders(<VisualBlock type={type} payload={load(`${type}.invalid.json`)[0]} />);
-    expect(screen.getByText("This diagram isn't available.")).toBeInTheDocument();
+    expect(screen.getByTestId("broken-block")).toBeInTheDocument();
   });
 });
 

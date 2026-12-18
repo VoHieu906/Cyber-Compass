@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { ItemHeader } from "../blocks/item-header";
 import { stepText } from "../blocks/item-text";
 import { SceneFrame } from "../blocks/scene-frame";
+import { BlockBoundary, BrokenBlock } from "../blocks/broken-block";
 import { isVisualBlock, VisualBlock } from "../blocks/visual-block";
 import { Diagram } from "../diagrams/registry";
 import type { CalloutTone, LessonSection, SectionSource } from "../types";
@@ -273,7 +274,9 @@ export function Section({ section, enhanced = false }: { section: LessonSection;
     );
 
   let body: React.ReactNode = null;
-  switch (section.type) {
+  // A section the server marks broken (D105) has no payload to read: the placeholder, never the block.
+  if (section.broken) body = <BrokenBlock />;
+  else switch (section.type) {
     case "prose":
       body = <Prose text={section.payload.text} />;
       break;
@@ -330,7 +333,7 @@ export function Section({ section, enhanced = false }: { section: LessonSection;
     // exercise theory panel or the editor preview (container queries, not viewport breakpoints).
     <section id={section.id} className="@container flex scroll-mt-[calc(var(--header-height)+1.5rem)] flex-col gap-4">
       {heading}
-      {body}
+      <BlockBoundary resetKey={section.payload}>{body}</BlockBoundary>
       {section.sources?.length ? <Sources sources={section.sources} /> : null}
     </section>
   );

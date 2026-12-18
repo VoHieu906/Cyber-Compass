@@ -369,18 +369,17 @@
       "recap": "In other words",
       "fun-fact": "Fun fact"
     },
-    "diagramUnavailable": "This diagram isn't available.",
     "diagrams": {
       "step": "Step {current} of {total}",
       "steps": "Step controls",
       "previousStep": "Previous step",
       "nextStep": "Next step",
       "restart": "Start over",
-      "level": "Level {current} of {total}",
-      "levels": "Zoom controls",
-      "previousLevel": "Zoom out one level",
-      "nextLevel": "Zoom in one level",
-      "restartLevels": "Back to level 1",
+      "level": "Depth {current} of {total}",
+      "levels": "Peel controls",
+      "previousLevel": "Put back one layer",
+      "nextLevel": "Peel off one layer",
+      "restartLevels": "Back to the top layer",
       "example": "When it breaks",
       "controls": "Controls that protect it"
     },
@@ -543,7 +542,46 @@
       "book": "Book",
       "community": "Community thread",
       "other": "Other"
-    }
+    },
+    "layers": {
+      "stage": "{count} layers in {depths, plural, one {# depth} other {# depths}}, deepest on top",
+      "hint": "Select a layer or an item to read more. Arrow keys move between them; Escape clears.",
+      "depth": "depth {n}",
+      "peel": "Peel the layers",
+      "peelStop": "Show all layers",
+      "shared": "Shared points",
+      "overlapName": "{a} and {b} at {scope}",
+      "involved": "Layers involved",
+      "where": "Where",
+      "joinedBy": "Joined by",
+      "legendHint": "Select a kind to pick it out; select it again or press Escape to clear.",
+      "layerKinds": "Layer kinds",
+      "itemKinds": "Item kinds",
+      "itemKindLayerColour": "in its layer's colour",
+      "style": {
+        "base": "solid border: a base layer",
+        "built": "dashed border: built on layers below",
+        "side": "dotted border: a side layer"
+      },
+      "repeatMarker": "repeats in {count, plural, one {# depth} other {# depths}} below",
+      "repeats": "Repeats",
+      "sameRole": "Same role as {names}",
+      "inLayer": "In",
+      "kind": "Kind",
+      "sitsOn": "Sits on",
+      "carries": "Carries",
+      "builtOn": "Built on",
+      "usedBy": "Used by",
+      "openLabel": "Beyond this picture",
+      "open": {
+        "start": "Continues past the first scope drawn.",
+        "end": "Continues past the last scope drawn.",
+        "both": "Continues past the scopes drawn, on both sides."
+      },
+      "appearsIn": "(in {names})",
+      "byDepth": "Layers, deepest first"
+    },
+    "brokenBlock": "This part of the page can't be shown right now. The rest of the page is fine."
   },
   "careers": {
     "title": "Careers",

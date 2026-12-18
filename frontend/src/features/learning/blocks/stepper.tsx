@@ -71,7 +71,7 @@ export function StepFrame({
   total: number;
   onChange: (step: number) => void;
   below?: ReactNode;
-  /** What the arrows move through: steps (the default) or the zoom block's levels. */
+  /** What the arrows move through: steps (the default) or the layer-stack's depths when peeling ("level"). */
   unit?: "step" | "level";
   children: ReactNode;
 }) {
