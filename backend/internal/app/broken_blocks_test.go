@@ -18,12 +18,17 @@ func TestBrokenSectionsAreKeptAndCanBeFixed(t *testing.T) {
 	w := authoringWorld(t)
 	c, _ := adminOf(t, w)
 	learner, _ := signedIn(t, w)
-	chapter, _, _ := firstChapter(t, w)
+	chapter, _, courseSlug := firstChapter(t, w)
 	slug := newSlug()
 	id := publishNew(t, c, chapter, slug)
 	if _, err := w.db.Exec(`UPDATE lesson_sections SET type = 'zoom', payload = '{"levels": "x"}',
 		issues = '[{"path": "type", "code": "enum", "message": "Unknown block type."}]' WHERE lesson_id = ?`, id); err != nil {
 		t.Fatal(err)
+	}
+
+	// A content file cannot hold a broken block (content:import is strict), so the YAML export refuses.
+	if _, err := w.svc.Content.ExportCourse(context.Background(), courseSlug); err == nil || !strings.Contains(err.Error(), "broken blocks at 1 (zoom)") {
+		t.Errorf("content:export refuses a broken block: %v", err)
 	}
 
 	_, lesson := get(t, learner, "/api/v1/lessons/"+slug)

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/goccy/go-yaml"
 
@@ -158,12 +159,13 @@ type sectionRow struct {
 	UUID, Type       string
 	Heading          sql.NullString
 	Payload, Sources json.RawMessage
+	Broken           bool // kept broken (D105): a content file cannot hold it
 }
 
 func sectionRows(rows []store.LessonSectionsForExportRow) []sectionRow {
 	out := make([]sectionRow, len(rows))
 	for i, r := range rows {
-		out[i] = sectionRow{r.Uuid, r.Type, r.Heading, r.Payload, r.Sources}
+		out[i] = sectionRow{r.Uuid, r.Type, r.Heading, r.Payload, r.Sources, r.Broken}
 	}
 	return out
 }
@@ -172,6 +174,15 @@ func sectionRows(rows []store.LessonSectionsForExportRow) []sectionRow {
 // from the section's key, and images named by their content file when they came from one. It also
 // returns, for each derived UUID, the section key (for architecture references).
 func (s *Service) exportSections(ctx context.Context, q *store.Queries, slug string, uuidFor func(string, string) string, rows []sectionRow) ([]any, map[string]string, error) {
+	var broken []string
+	for i, r := range rows {
+		if r.Broken {
+			broken = append(broken, fmt.Sprintf("%d (%s)", i+1, r.Type))
+		}
+	}
+	if len(broken) > 0 { // content:import is strict, so the file would not import back (D105)
+		return nil, nil, fmt.Errorf("%s has broken blocks at %s: fix them in the admin first, or export a content package, which keeps them", slug, strings.Join(broken, ", "))
+	}
 	inputs := make([]documents.KeyInput, len(rows))
 	for i, r := range rows {
 		var h *string
@@ -277,7 +288,7 @@ func (s *Service) ExportPost(ctx context.Context, slug string) (*Export, error) 
 	}
 	list := make([]sectionRow, len(rows))
 	for i, r := range rows {
-		list[i] = sectionRow{r.Uuid, r.Type, r.Heading, r.Payload, r.Sources}
+		list[i] = sectionRow{r.Uuid, r.Type, r.Heading, r.Payload, r.Sources, r.Broken}
 	}
 	sections, _, err := s.exportSections(ctx, q, p.Slug, documents.PostSectionUUID, list)
 	if err != nil {

@@ -170,6 +170,8 @@ Use 3D when space or movement is the lesson: a packet crossing devices, layers a
 
 If someone else saved the lesson after you opened it, your save is refused rather than overwriting their work. Load the latest version and reapply your change.
 
+**Broken blocks (F20, D105).** A block that no longer passes its checks (an old block type, or one a package brought in with mistakes) is kept exactly as it was, never lost. Its card has an amber dashed border and says why; learners see "This part of the page can't be shown" in its place. The lessons and posts lists mark such documents ("2 broken blocks") and can show only them; Course structure marks the lesson, its chapter and the course. Fix the block (the form, or **Edit as JSON**) and save: once it passes, the mark goes. You can still publish with broken blocks: the publish dialog lists them with a link to each.
+
 ### In content files (seed content, reviewed in git)
 
 Content files are **YAML** in `backend/content/` (F8, D87), each checked against its JSON Schema in `backend/contracts/content/` (the first line of every file names it, so editors with a YAML language server validate as you type). Courses live in `backend/content/courses/<course>.yaml`. A section is written as
@@ -204,7 +206,7 @@ docker compose exec api cybercompass content:package import path/to/file.ccpkg.j
 docker compose exec api cybercompass content:package export --lesson=osi-model --sections=the-seven-layers
 ```
 
-A section is named by its `key` (the heading as a slug) or its `uuid`; renaming a heading changes the key, never the uuid. The format, the AI authoring guide for chatbots and a worked example are in [content-format](content-format/README.md); **Export course overview** and **Download AI guide** on Admin → Courses give a chatbot what it needs.
+A section is named by its `key` (the heading as a slug) or its `uuid`; renaming a heading changes the key, never the uuid. A block with mistakes in its own payload, an unknown type, or an old `zoom` block that does not convert does not stop the import (D105): it is imported as a broken block, exactly as written, and the check lists it under "blocks will be imported as broken" with a **Download the list (JSON)** button; a `zoom` block that converts comes in as a `layer-stack`. Content files (`content:import`) stay strict. The format, the AI authoring guide for chatbots and a worked example are in [content-format](content-format/README.md); **Export course overview** and **Download AI guide** on Admin → Courses give a chatbot what it needs.
 
 ## 4a. Exercises (graded, Phase 5)
 

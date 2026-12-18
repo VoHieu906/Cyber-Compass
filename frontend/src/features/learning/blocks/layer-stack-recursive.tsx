@@ -186,13 +186,17 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
   );
 
   const stage = (
-    <div className="relative overflow-x-auto px-6 py-2" ref={stageRef}>
+    // Narrow containers (a phone) get narrower columns and edges, so three scopes fit without scrolling.
+    <div
+      className="relative overflow-x-auto px-[var(--edge)] py-2 [--col-min:5.5rem] [--edge:0.75rem] @xl:[--col-min:8.5rem] @xl:[--edge:1.5rem]"
+      ref={stageRef}
+    >
       <div
         role="group"
         aria-label={t("stage", { count: layout.layers.length, depths: layout.depthMax })}
         onKeyDown={onKeyDown}
         className="relative grid gap-x-3 gap-y-5"
-        style={{ gridTemplateColumns: `repeat(${layout.columns}, minmax(8.5rem, 1fr))` }}
+        style={{ gridTemplateColumns: `repeat(${layout.columns}, minmax(var(--col-min), 1fr))` }}
       >
         {layout.scopes.map((s, c) => (
           <div
@@ -248,7 +252,11 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
   );
 
   return (
-    <div className="flex flex-col gap-4" onKeyDown={(e) => e.key === "Escape" && pin && !e.defaultPrevented && setPin(null)}>
+    <div
+      data-testid="layer-stack-stage"
+      className="flex flex-col gap-4"
+      onKeyDown={(e) => e.key === "Escape" && pin && !e.defaultPrevented && setPin(null)}
+    >
       {data.pattern ? (
         <p className="flex items-start gap-2 text-sm text-ink-2">
           <RotateCw aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
@@ -387,8 +395,8 @@ function Band({
     borderStyle: style,
     borderWidth: heavy ? 2.25 : 1.5,
     opacity: keep ? 1 : DIM,
-    marginLeft: openStart ? "-1.5rem" : undefined,
-    marginRight: openEnd ? "-1.5rem" : undefined,
+    marginLeft: openStart ? "calc(-1 * var(--edge))" : undefined,
+    marginRight: openEnd ? "calc(-1 * var(--edge))" : undefined,
     paddingLeft: openStart ? fade : undefined,
     paddingRight: openEnd ? fade : undefined,
     maskImage: mask,

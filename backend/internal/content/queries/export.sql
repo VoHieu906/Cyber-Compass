@@ -19,7 +19,7 @@ SELECT l.id, l.slug, l.title, l.summary, l.objectives, l.key_takeaways, l.resour
 FROM lessons l WHERE l.course_chapter_id = ? AND l.status = 'published' ORDER BY l.position;
 
 -- name: LessonSectionsForExport :many
-SELECT uuid, type, heading, payload, COALESCE(sources, CAST('null' AS JSON)) AS sources FROM lesson_sections WHERE lesson_id = ? ORDER BY position;
+SELECT uuid, type, heading, payload, COALESCE(sources, CAST('null' AS JSON)) AS sources, issues IS NOT NULL AS broken FROM lesson_sections WHERE lesson_id = ? ORDER BY position;
 
 -- name: ArchitectureOfLesson :one
 SELECT architecture FROM lesson_architectures WHERE lesson_id = ?;
@@ -30,7 +30,7 @@ SELECT p.id, p.slug, p.title, p.summary, p.tags, p.published_at, p.cover,
 FROM posts p WHERE p.slug = ?;
 
 -- name: PostSectionsForExport :many
-SELECT uuid, type, heading, payload, COALESCE(sources, CAST('null' AS JSON)) AS sources FROM post_sections WHERE post_id = ? ORDER BY position;
+SELECT uuid, type, heading, payload, COALESCE(sources, CAST('null' AS JSON)) AS sources, issues IS NOT NULL AS broken FROM post_sections WHERE post_id = ? ORDER BY position;
 
 -- name: LessonSectionUUIDsOf :many
 SELECT uuid FROM lesson_sections WHERE lesson_id = ?;

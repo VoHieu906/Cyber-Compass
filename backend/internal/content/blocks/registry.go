@@ -201,6 +201,9 @@ func (r *Registry) located(prefix, typ string, payload any, found []httpx.Issue)
 	return out
 }
 
+// shortcut: numbers come back as float64 (exact up to 2^53, which every stored value is); payloads
+// are already decoded that way before they reach here. Use json.Decoder.UseNumber end to end if a
+// block ever stores larger integers.
 func deepCopy(v any) any {
 	raw, err := json.Marshal(v)
 	if err != nil {

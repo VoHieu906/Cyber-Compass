@@ -7,7 +7,7 @@ import { expect, signIn, test } from "./support/test";
 
 /**
  * Clickable things in the learning blocks (F14, D97). Two checks over an e2e post that carries a cluster, a
- * spectrum, a tension and a flow loop (the layer stack joins in F20 Part B, with its renderer):
+ * spectrum, a tension, a flow loop and a recursive layer stack (F20, D105):
  *  1. Nothing covers a control: at the centre and just inside both edges of every button, chip, breadcrumb,
  *     arrow and node, `document.elementFromPoint` returns the control itself or one of its children.
  *  2. The cursor says what a click does: pointer on a cluster item and a tension setting.
@@ -25,12 +25,23 @@ async function covered(page: Page, control: Locator): Promise<string[]> {
   await control.scrollIntoViewIfNeeded();
   return control.evaluate((el) => {
     const r = el.getBoundingClientRect();
+    // A control wider than a block that scrolls sideways (the layer stack's stage on a phone) is clipped by
+    // that block, not covered: test the part of it the scroll container shows.
+    let left = r.left;
+    let right = r.right;
+    for (let a = el.parentElement; a; a = a.parentElement) {
+      if (getComputedStyle(a).overflowX === "visible") continue;
+      const box = a.getBoundingClientRect();
+      left = Math.max(left, box.left);
+      right = Math.min(right, box.right);
+    }
+    const width = right - left;
     const y = r.top + r.height / 2;
     const out: string[] = [];
     for (const [name, x] of [
-      ["centre", r.left + r.width / 2],
-      ["left", r.left + Math.min(4, r.width / 4)],
-      ["right", r.right - Math.min(4, r.width / 4)],
+      ["centre", left + width / 2],
+      ["left", left + Math.min(4, width / 4)],
+      ["right", right - Math.min(4, width / 4)],
     ] as const) {
       if (x < 0 || x > innerWidth || y < 0 || y > innerHeight) {
         out.push(`${name}: outside the viewport`);
@@ -96,6 +107,7 @@ test.describe("clickable things in blocks", () => {
         section("spectrum", "Spectrum with long text", read("spectrum.valid.json")[5]),
         section("tension", "Tension", read("tension.valid.json")[0]),
         section("flow", "Loop", (read("flow.example-3.json") as unknown as { payload: unknown }).payload),
+        section("layer-stack", "Recursive layers", read("layer-stack.valid.json").find((p) => "scopes" in p)),
       ],
     });
     await admin.close();
@@ -109,7 +121,7 @@ test.describe("clickable things in blocks", () => {
   }
 
   for (const width of [375, 1440]) {
-    test(`cluster, spectrum, tension and flow loop: every control is reachable at ${width} px`, async ({
+    test(`cluster, spectrum, tension, flow loop and layer stack: every control is reachable at ${width} px`, async ({
       page,
     }, testInfo) => {
       await open(page, width);
@@ -121,6 +133,7 @@ test.describe("clickable things in blocks", () => {
         ["spectrum", "spectrum, long text", 1],
         ["tension", "tension", 0],
         ["loop-block", "flow loop", 0],
+        ["layer-stack-stage", "layer stack", 0],
       ] as const) {
         const block = page.getByTestId(id).nth(nth);
         // A block may re-mount once while it hydrates and measures itself (the cluster does), so retry.
@@ -152,5 +165,11 @@ test.describe("clickable things in blocks", () => {
     await cursorOf(
       tension.locator('[data-testid^="tension-stop-"]:not([data-testid^="tension-stop-label"])').first(),
     ).toBe("pointer");
+    // The layer stack: a band and an item are buttons (pointer); the shared-point outline is the mouse shortcut
+    // beside its "Shared points" buttons, so it carries the pointer too (D97).
+    const layers = page.getByTestId("layer-stack-stage");
+    await layers.scrollIntoViewIfNeeded();
+    await cursorOf(layers.locator("[data-layer] button").first()).toBe("pointer");
+    await cursorOf(layers.locator("rect.cursor-pointer").first()).toBe("pointer");
   });
 });

@@ -157,6 +157,21 @@ function Body({
   const err = (field: string) => errorAt(errors, `${at}.payload.${field}`);
   const payloadError = errorAt(errors, `${at}.payload`);
 
+  // A broken block's payload may have any shape (D105): the form editors trust theirs, so it opens as JSON.
+  if (section.issues?.length && (section.type === "layer-stack" || section.type in FORM_VISUAL_EDITORS)) {
+    return (
+      <JsonVisualEditor
+        type={section.type}
+        at={at}
+        payload={p}
+        errors={errors}
+        replacePayload={replacePayload}
+        blockType={blockType}
+        onJsonValidity={onJsonValidity}
+      />
+    );
+  }
+
   switch (section.type) {
     case "prose":
       return (

@@ -65,20 +65,26 @@ func Sections(ctx context.Context, q *store.Queries, reg *blocks.Registry, repo 
 			input[i].Payload, input[i].KeepBroken = stored, true
 		}
 	}
-	failed := map[int][]httpx.Issue{} // imported legacy blocks that did not convert, and why
-	if importing(ctx) {
-		for i := range input {
-			typ, payload, why, changed, err := reg.UpgradeSection(input[i].Type, input[i].Payload)
-			if err != nil {
-				return nil, nil, err
-			}
-			if changed {
-				input[i].Type, input[i].Payload = typ, payload
-			} else if len(why) > 0 && why[0].Code == "conversion_failed" {
-				failed[i] = why
-			}
-			input[i].KeepBroken = true
+	// Legacy blocks that did not convert, and why. An import converts what it can and keeps the rest;
+	// the editor only carries a stored broken one over, and must keep its conversion_failed reason
+	// rather than the bare "unknown type" a plain validation would give (D105).
+	failed := map[int][]httpx.Issue{}
+	importing := importing(ctx)
+	for i := range input {
+		if !importing && !input[i].KeepBroken {
+			continue
 		}
+		typ, payload, why, changed, err := reg.UpgradeSection(input[i].Type, input[i].Payload)
+		if err != nil {
+			return nil, nil, err
+		}
+		switch {
+		case changed && importing:
+			input[i].Type, input[i].Payload = typ, payload
+		case !changed && len(why) > 0 && why[0].Code == "conversion_failed":
+			failed[i] = why
+		}
+		input[i].KeepBroken = true
 	}
 	clean, found, err := reg.ValidateSections(input, "sections")
 	if err != nil {

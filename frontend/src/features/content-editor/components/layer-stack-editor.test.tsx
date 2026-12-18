@@ -105,4 +105,31 @@ describe("a broken section in the editor (D105)", () => {
     expect(note).toHaveTextContent("could not be converted to the new format");
     expect(screen.getByRole("listitem", { name: /Block 1/ })).toHaveAttribute("data-broken", "true");
   });
+
+  it("opens a broken layer stack of any shape as JSON instead of crashing the form", async () => {
+    const { SectionCard } = await import("./section-card");
+    renderWithProviders(
+      <SectionCard
+        section={{
+          id: "22222222-2222-4222-8222-222222222222",
+          type: "layer-stack",
+          heading: "Mangled",
+          payload: { layers: [null], scopes: { a: 1 } } as never,
+          issues: [{ path: "payload.layers.0", code: "type", message: "x" }],
+        }}
+        index={0}
+        count={1}
+        blockType={undefined}
+        errors={{}}
+        onChange={() => {}}
+        onMove={() => {}}
+        onRemove={() => {}}
+        onJsonValidity={() => {}}
+      />,
+    );
+    expect(screen.getByRole("note")).toHaveTextContent("Learners see a placeholder here");
+    expect(screen.queryByRole("button", { name: "Edit as JSON" })).toBeNull();
+    const values = screen.getAllByRole("textbox").map((el) => (el as HTMLTextAreaElement).value);
+    expect(values.some((v) => v.includes('"layers"') && v.includes("null"))).toBe(true);
+  }, 15_000);
 });

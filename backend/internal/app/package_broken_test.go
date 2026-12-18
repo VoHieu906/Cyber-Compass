@@ -159,4 +159,22 @@ func TestBlockProblemsImportAsBrokenAndRoundTrip(t *testing.T) {
 	if !reflect.DeepEqual(draftSections(t, w, lessonID), secs) {
 		t.Error("the draft is byte-for-byte the same after the round trip")
 	}
+
+	// An editor save that leaves the broken zoom alone keeps why it did not convert, not a bare
+	// "unknown type" (review finding, D105).
+	ed := data(t, admin.do("GET", lessonURL(lessonID, ""), nil))
+	wc := ed["working_copy"].(obj)
+	wc["lock_version"] = ed["lock_version"]
+	wc["chapter_id"] = chapter
+	wc["slug"] = slug
+	if rec := admin.do("PUT", lessonURL(lessonID, "/draft"), wc); rec.Code != 200 {
+		t.Fatalf("saving the draft as loaded: %d %s", rec.Code, rec.Body.String())
+	}
+	for _, s := range draftSections(t, w, lessonID) {
+		if s["type"] == "zoom" {
+			if is := list(s["issues"]); len(is) < 2 || is[0].(obj)["code"] != "conversion_failed" {
+				t.Errorf("the conversion reason survives an editor save: %v", s["issues"])
+			}
+		}
+	}
 }
