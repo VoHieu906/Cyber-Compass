@@ -5,6 +5,7 @@
 package blocks
 
 import (
+	"encoding/json"
 	"fmt"
 	"io/fs"
 	"slices"
@@ -82,6 +83,10 @@ type Section struct {
 	Heading any // string or nil; anything else is refused
 	Payload any // object; an empty list counts as an empty object
 	Sources any
+	// KeepBroken keeps the section exactly as sent, with its issues, when its type or payload fails
+	// (D105): only package import and content:upgrade-blocks set it for any section; the editor sets it
+	// only for a section identical to a stored broken one. Heading and sources problems still refuse.
+	KeepBroken bool
 }
 
 // Clean is a validated, normalized section, ready to store.
@@ -90,6 +95,9 @@ type Clean struct {
 	Heading *string
 	Payload any
 	Sources any
+	// Issues are why a KeepBroken section is broken (paths relative to the section: `type`,
+	// `payload.layers.0.id`); nil for a valid section.
+	Issues []httpx.Issue
 }
 
 // ValidateSections validates and normalizes sections in order. Issue paths start with prefix
@@ -100,14 +108,11 @@ func (r *Registry) ValidateSections(sections []Section, prefix string) ([]Clean,
 	clean := make([]Clean, 0, len(sections))
 	at := func(i int, rest string) string { return join(fmt.Sprintf("%s.%d", prefix, i), rest) }
 	for i, s := range sections {
-		t, ok := r.types[s.Type]
-		if !ok {
-			is := documents.Mismatch(at(i, "type"), "enum", "Unknown block type.", "one of: "+strings.Join(r.order, ", "), documents.Describe(s.Type),
-				map[string]any{"type": "prose", "heading": "A heading", "payload": map[string]any{"text": "Some text."}})
-			is.Params["values"] = r.order
-			issues = append(issues, is)
-			continue
+		var original any
+		if s.KeepBroken {
+			original = deepCopy(s.Payload) // normalizers change the map; a broken block keeps what was sent
 		}
+		var block []httpx.Issue // type and payload issues: the ones a KeepBroken section may keep
 		var heading *string
 		switch h := s.Heading.(type) {
 		case nil:
@@ -123,15 +128,17 @@ func (r *Registry) ValidateSections(sections []Section, prefix string) ([]Clean,
 		default:
 			issues = append(issues, documents.Mismatch(at(i, "heading"), "type", "", "text of at most 160 characters, or null", documents.Describe(s.Heading), nil))
 		}
-		payload, isObject, ok := asPayload(s.Payload)
-		if !ok {
+		var stored any
+		if t, ok := r.types[s.Type]; !ok {
+			is := documents.Mismatch(at(i, "type"), "enum", "Unknown block type.", "one of: "+strings.Join(r.order, ", "), documents.Describe(s.Type),
+				map[string]any{"type": "prose", "heading": "A heading", "payload": map[string]any{"text": "Some text."}})
+			is.Params["values"] = r.order
+			block = append(block, is)
+		} else if payload, isObject, ok := asPayload(s.Payload); !ok {
 			is := documents.Mismatch(at(i, "payload"), "type", "", "an object", documents.Describe(s.Payload), r.Example(s.Type))
 			is.Params["expected_type"] = "object"
-			issues = append(issues, is)
-			continue
-		}
-		var stored any
-		if isObject {
+			block = append(block, is)
+		} else if isObject {
 			if t.Normalize != nil {
 				payload = t.Normalize(payload)
 			}
@@ -140,7 +147,7 @@ func (r *Registry) ValidateSections(sections []Section, prefix string) ([]Clean,
 			if err != nil {
 				return nil, nil, err
 			}
-			issues = append(issues, r.located(at(i, "payload"), s.Type, payload, found)...)
+			block = append(block, r.located(at(i, "payload"), s.Type, payload, found)...)
 		} else {
 			// A non-empty list is validated as a JSON array, which no block schema accepts.
 			stored = s.Payload
@@ -148,7 +155,10 @@ func (r *Registry) ValidateSections(sections []Section, prefix string) ([]Clean,
 			if err != nil {
 				return nil, nil, err
 			}
-			issues = append(issues, r.located(at(i, "payload"), s.Type, s.Payload, found)...)
+			block = append(block, r.located(at(i, "payload"), s.Type, s.Payload, found)...)
+		}
+		if !s.KeepBroken {
+			issues = append(issues, block...) // the order readers of a report expect: heading, block, sources
 		}
 		sources, found, err := documents.ValidateSources(r.schemas, s.Sources)
 		if err != nil {
@@ -158,7 +168,18 @@ func (r *Registry) ValidateSections(sections []Section, prefix string) ([]Clean,
 			iss.Path = at(i, join("sources", iss.Path))
 			issues = append(issues, iss)
 		}
-		clean = append(clean, Clean{Type: s.Type, Heading: heading, Payload: stored, Sources: sources})
+		c := Clean{Type: s.Type, Heading: heading, Payload: stored, Sources: sources}
+		if len(block) > 0 {
+			if !s.KeepBroken {
+				continue
+			}
+			c.Payload = original
+			for _, is := range block {
+				is.Path = strings.TrimPrefix(strings.TrimPrefix(is.Path, at(i, "")), ".")
+				c.Issues = append(c.Issues, is)
+			}
+		}
+		clean = append(clean, c)
 	}
 	if len(issues) > 0 {
 		return nil, issues, nil
@@ -177,6 +198,16 @@ func (r *Registry) located(prefix, typ string, payload any, found []httpx.Issue)
 		}
 		out[i].Path = join(prefix, out[i].Path)
 	}
+	return out
+}
+
+func deepCopy(v any) any {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return v
+	}
+	var out any
+	_ = json.Unmarshal(raw, &out)
 	return out
 }
 

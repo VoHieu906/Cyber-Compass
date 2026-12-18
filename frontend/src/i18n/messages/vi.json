@@ -384,17 +384,6 @@
       "example": "Khi bị phá vỡ",
       "controls": "Biện pháp bảo vệ"
     },
-    "zoom": {
-      "zoomInto": "Phóng to vào {label}",
-      "zoomOutTo": "{label}: thu nhỏ về {title}",
-      "outer": "Cấp bên ngoài",
-      "breadcrumb": "Cấp thu phóng",
-      "sameAsAbove": "Cùng khuôn mẫu",
-      "level": "Cấp {n}",
-      "target": "Phóng to vào: {label}",
-      "detailHint": "Chọn ô có dấu <icon></icon> để xem thêm.",
-      "details": "Chi tiết"
-    },
     "tension": {
       "label": "Đánh đổi giữa {left} và {right}",
       "slider": "Mức thiết lập",
@@ -1374,15 +1363,11 @@
       "detail": "Chi tiết",
       "detailOptional": "Chi tiết (không bắt buộc)",
       "addEvent": "Thêm sự kiện",
-      "zoomLevels": "Các cấp",
       "levelN": "Cấp {n}",
       "levelTitle": "Tiêu đề cấp",
       "levelCaption": "Chú thích",
       "sameAsAbove": "Giống cấp trên",
       "sameAsAboveHint": "Điều lặp lại từ cấp bên ngoài. Người học thấy dòng này đầu tiên, nên hãy nói quy luật trong một câu.",
-      "zoomTarget": "Phóng to vào",
-      "zoomTargetHint": "Mục mà cấp tiếp theo mở ra bên trong.",
-      "zoomItems": "Các mục",
       "itemN": "Mục {n}",
       "itemLabel": "Nhãn",
       "itemNote": "Ghi chú",

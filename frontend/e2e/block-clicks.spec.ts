@@ -6,37 +6,17 @@ import { publishPost } from "./support/blog";
 import { expect, signIn, test } from "./support/test";
 
 /**
- * Clickable things in the learning blocks (F14, D97). Two checks over an e2e post that carries a zoom block
- * (the memory-hierarchy fixture and a five-level one with up to eight items), a cluster, a spectrum, a tension
- * and a flow loop:
+ * Clickable things in the learning blocks (F14, D97). Two checks over an e2e post that carries a cluster, a
+ * spectrum, a tension and a flow loop (the layer stack joins in F20 Part B, with its renderer):
  *  1. Nothing covers a control: at the centre and just inside both edges of every button, chip, breadcrumb,
  *     arrow and node, `document.elementFromPoint` returns the control itself or one of its children.
- *  2. The cursor says what a click does: pointer on a zoom detail button, a cluster item, a tension setting and
- *     a step arrow; the default on a plain zoom item.
- * The post belongs to the e2e admin (the zoom spec's account) and goes with the purge.
+ *  2. The cursor says what a click does: pointer on a cluster item and a tension setting.
+ * The post belongs to the e2e admin (the block specs' account) and goes with the purge.
  */
 const FIXTURES = path.resolve(__dirname, "../../backend/contracts/blocks/fixtures");
 const read = (name: string) =>
   JSON.parse(fs.readFileSync(path.join(FIXTURES, name), "utf8")) as Record<string, unknown>[];
 const invented = [{ label: "An invented example for the click test", url: "https://example.com/", kind: "other" }];
-
-/** Five levels; each level's `focus` is the next level's frame. Items 8, 6, 5, 3 and 2, most with a detail. */
-function deepZoom() {
-  const counts = [8, 6, 5, 3, 2];
-  return {
-    levels: counts.map((n, l) => ({
-      title: `Level ${l + 1}`,
-      ...(l > 0 ? { same_as_above: "The same pattern, smaller." } : {}),
-      items: Array.from({ length: n }, (_, i) => ({
-        id: `i${i + 1}`,
-        label: `Part ${l + 1}.${i + 1}`,
-        ...(i % 2 === 1 ? { detail: `What part ${l + 1}.${i + 1} does.` } : {}),
-        ...(i === 0 ? { note: "the next level zooms in here" } : {}),
-      })),
-      ...(l < counts.length - 1 ? { focus: "i1" } : {}),
-    })),
-  };
-}
 
 type Row = { block: string; width: number; control: string; point: string; hit: string };
 
@@ -111,8 +91,6 @@ test.describe("clickable things in blocks", () => {
       summary: "Click targets, for the end-to-end suite.",
       tags: ["e2e-clicks"],
       sections: [
-        section("zoom", "Memory", read("zoom.valid.json")[0]),
-        section("zoom", "Five levels", deepZoom()),
         section("cluster", "Clusters", read("cluster.valid.json")[0]),
         section("spectrum", "Spectrum", read("spectrum.valid.json")[0]),
         section("spectrum", "Spectrum with long text", read("spectrum.valid.json")[5]),
@@ -127,38 +105,7 @@ test.describe("clickable things in blocks", () => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`/blog/${slug}`);
     await page.addStyleTag({ content: "header { visibility: hidden !important; }" });
-    await expect(page.getByTestId("zoom").first()).toBeVisible({ timeout: 30_000 });
-  }
-
-  /** Zoom to the deepest level, checking every control on every level, then zoom back out through the breadcrumb. */
-  async function zoomLevels(page: Page, zoom: Locator, name: string, rows: Row[]) {
-    const bad: string[] = [];
-    for (let level = 1; ; level++) {
-      await page.waitForTimeout(700); // the grow animation settles
-      bad.push(...(await sweep(page, zoom, `${name} level ${level}`, rows)));
-      const into = zoom.getByRole("button", { name: /^Zoom into / });
-      if (!(await into.count())) break;
-      await into.first().click();
-    }
-    return bad;
-  }
-
-  for (const width of [375, 768, 1024, 1440]) {
-    test(`zoom: every item, chip, breadcrumb and arrow is reachable at ${width} px`, async ({ page }, testInfo) => {
-      await open(page, width);
-      const rows: Row[] = [];
-      const bad: string[] = [];
-      const zooms = page.getByTestId("zoom");
-      bad.push(...(await zoomLevels(page, zooms.nth(0), "memory", rows)));
-      bad.push(...(await zoomLevels(page, zooms.nth(1), "five levels", rows)));
-      console.log(`zoom @${width}\n` + rows.map((r) => `${r.block} | ${r.control} | ${r.hit}`).join("\n"));
-      await testInfo.attach(`zoom-${width}.json`, {
-        body: JSON.stringify(rows, null, 1),
-        contentType: "application/json",
-      });
-      expect(rows.length).toBeGreaterThan(20);
-      expect(bad).toEqual([]);
-    });
+    await expect(page.getByTestId("cluster").first()).toBeVisible({ timeout: 30_000 });
   }
 
   for (const width of [375, 1440]) {
@@ -197,11 +144,6 @@ test.describe("clickable things in blocks", () => {
     // Polled: a block may re-render once it has measured its width, which detaches the element first found.
     const cursorOf = (l: Locator) =>
       expect.poll(() => l.evaluate((el) => getComputedStyle(el).cursor).catch(() => ""), { timeout: 10_000 });
-    const zoom = page.getByTestId("zoom").first();
-    await expect(zoom.getByRole("button", { name: /CPU core/ })).toBeVisible();
-    await cursorOf(zoom.getByRole("button", { name: /CPU core/ })).toBe("pointer"); // a detail button
-    await cursorOf(zoom.getByRole("button", { name: /^Zoom into / }).first()).toBe("pointer");
-    await cursorOf(zoom.getByText("RAM").first().locator("xpath=ancestor::li[1]")).toBe("auto"); // a plain item
     const cluster = page.getByTestId("cluster").first();
     await cluster.scrollIntoViewIfNeeded();
     await cursorOf(cluster.getByTestId("cluster-item").first()).toBe("pointer");
@@ -210,8 +152,5 @@ test.describe("clickable things in blocks", () => {
     await cursorOf(
       tension.locator('[data-testid^="tension-stop-"]:not([data-testid^="tension-stop-label"])').first(),
     ).toBe("pointer");
-    // At the start of the range the "out" arrow is disabled and says so; the "in" arrow is a pointer.
-    await cursorOf(zoom.getByRole("button", { name: "Zoom in one level" })).toBe("pointer");
-    await cursorOf(zoom.getByRole("button", { name: "Zoom out one level" })).toBe("not-allowed");
   });
 });

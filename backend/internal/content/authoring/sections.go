@@ -57,6 +57,14 @@ func Sections(ctx context.Context, q *store.Queries, reg *blocks.Registry, repo 
 	if !valid {
 		return nil, issues, nil
 	}
+	for i := range input {
+		if ids[i] == "" {
+			continue
+		}
+		if stored, ok := keptBroken(ctx, ids[i], input[i].Type, input[i].Payload); ok {
+			input[i].Payload, input[i].KeepBroken = stored, true
+		}
+	}
 	clean, found, err := reg.ValidateSections(input, "sections")
 	if err != nil {
 		return nil, nil, err
@@ -84,7 +92,7 @@ func Sections(ctx context.Context, q *store.Queries, reg *blocks.Registry, repo 
 		if id == "" {
 			id = uuid.NewString()
 		}
-		rows[i] = documents.SectionRow{UUID: id, Type: c.Type, Heading: c.Heading, Payload: c.Payload, Sources: c.Sources}
+		rows[i] = documents.SectionRow{UUID: id, Type: c.Type, Heading: c.Heading, Payload: c.Payload, Sources: c.Sources, Issues: c.Issues}
 	}
 	return rows, nil, nil
 }
@@ -127,7 +135,8 @@ func checkMedia(ctx context.Context, q *store.Queries, clean []blocks.Clean) ([]
 	wanted := map[int]string{}
 	var all []string
 	for i, c := range clean {
-		if c.Type != "media" {
+		if c.Type != "media" || c.Issues != nil { // a broken block is kept as it was, missing image and all
+
 			continue
 		}
 		if p, ok := c.Payload.(map[string]any); ok {

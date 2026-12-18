@@ -1,0 +1,107 @@
+{
+  "levels": [
+    {
+      "focus": "fs",
+      "items": [
+        {
+          "id": "fs",
+          "icon": "disk",
+          "note": "mounted at /",
+          "tone": "accent",
+          "label": "ext4 file system",
+          "detail": "66 million blocks of 4096 bytes and 16.7 million inodes, of which 2% were in use (df -i)."
+        },
+        {
+          "id": "other",
+          "icon": "disk",
+          "note": "read-only, small",
+          "tone": "muted",
+          "label": "Other virtual disks"
+        }
+      ],
+      "title": "The disk",
+      "caption": "Our test machine's disk, /dev/vda, holds one ext4 file system."
+    },
+    {
+      "focus": "tmp",
+      "items": [
+        {
+          "id": "root",
+          "icon": "folder",
+          "note": "inode 2",
+          "label": "/"
+        },
+        {
+          "id": "tmp",
+          "icon": "folder",
+          "note": "inode 24",
+          "tone": "accent",
+          "label": "/tmp"
+        },
+        {
+          "id": "etc",
+          "icon": "folder",
+          "note": "settings",
+          "label": "/etc"
+        },
+        {
+          "id": "bin",
+          "icon": "folder",
+          "note": "programs",
+          "label": "/bin"
+        }
+      ],
+      "title": "The directory tree",
+      "caption": "From the root, directories lead to directories.",
+      "same_as_above": "Again a container of smaller things: a directory is a file listing names."
+    },
+    {
+      "focus": "notes",
+      "items": [
+        {
+          "id": "dot",
+          "note": "this directory",
+          "tone": "muted",
+          "label": "."
+        },
+        {
+          "id": "dotdot",
+          "note": "the parent, /tmp",
+          "tone": "muted",
+          "label": ".."
+        },
+        {
+          "id": "notes",
+          "icon": "file",
+          "note": "inode 1237174",
+          "tone": "accent",
+          "label": "notes.txt"
+        }
+      ],
+      "title": "Inside /tmp/fsdemo",
+      "caption": "A directory is a list of (name, inode number) pairs.",
+      "same_as_above": "A list of entries, each leading one level down."
+    },
+    {
+      "items": [
+        {
+          "id": "meta",
+          "icon": "info",
+          "note": "size 12, mode 0644, owner root, 1 link",
+          "label": "Metadata"
+        },
+        {
+          "id": "blocks",
+          "icon": "disk",
+          "note": "4096 bytes reserved",
+          "tone": "accent",
+          "label": "Pointer to one data block",
+          "detail": "stat reports 8 blocks of 512 bytes: one 4 KiB file system block, even though only 12 bytes are used."
+        }
+      ],
+      "title": "Inode 1237174",
+      "caption": "The inode holds facts about the file and where its bytes are.",
+      "same_as_above": "One object pointing to smaller pieces: the inode points to data blocks."
+    }
+  ]
+}

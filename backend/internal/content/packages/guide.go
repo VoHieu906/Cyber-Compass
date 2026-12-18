@@ -255,7 +255,7 @@ func (s *Service) blockReference() (string, error) {
 func iconReference() string {
 	reg := blocks.Icons()
 	out := []string{"### Icons (the optional `icon` field)", "",
-		"Some blocks take an optional `icon`: `callout`, `steps` items, `comparison` columns, `tree` nodes, `layer-stack` layers, `timeline` events, `zoom` items, `spectrum` markers, `cluster` items, `flow` nodes and `topology` devices. " +
+		"Some blocks take an optional `icon`: `callout`, `steps` items, `comparison` columns, `tree` nodes, `layer-stack` layers, items and scopes, `timeline` events, `spectrum` markers, `cluster` items, `flow` nodes and `topology` devices. " +
 			"The value is one id from the list below; any other id is refused with `unknown_icon` and the closest ids. " +
 			"An icon only helps a reader scan: the text beside it must say the same thing, and a section must still make sense without it. " +
 			"Use one only where it adds a recognisable concept, and use the same id for the same concept everywhere. " +

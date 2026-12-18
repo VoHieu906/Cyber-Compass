@@ -20,7 +20,7 @@ func allTypes() []*Type {
 		{Key: "code", Normalize: normalizeCode},
 		{Key: "diagram", Visual: true},
 		{Key: "media", Visual: true, Normalize: normalizeMedia},
-		{Key: "layer-stack", Visual: true},
+		{Key: "layer-stack", Visual: true, Check: checkLayerStack},
 		{Key: "sequence", Visual: true, Check: checkSequence},
 		{Key: "flow", Visual: true, Check: checkFlow, Hint: hintFlow},
 		{Key: "tree", Visual: true, Check: checkTree},
@@ -30,7 +30,6 @@ func allTypes() []*Type {
 		{Key: "bitfield", Visual: true, Check: checkBitfield},
 		{Key: "calculator", Visual: true, Normalize: normalizeCalculator, Check: checkCalculator},
 		{Key: "step-through", Visual: true},
-		{Key: "zoom", Visual: true, Check: checkZoom},
 		{Key: "spectrum", Visual: true, Check: checkSpectrum},
 		{Key: "tension", Visual: true, Check: checkTension},
 		{Key: "cluster", Visual: true, Check: checkCluster, Hint: hintCluster},
@@ -187,31 +186,6 @@ func mustExist(ref any, ids map[string]int, path string, out *[]httpx.Issue) boo
 	}
 	*out = append(*out, issue(path, "unknown_id", fmt.Sprintf("Unknown id %q.", str(ref))))
 	return false
-}
-
-// checkZoom: ids are unique per level, every level but the last names an item to zoom into, the last
-// names none, and "same as above" has no outer level to refer to on the first.
-func checkZoom(_ *Registry, p map[string]any) []httpx.Issue {
-	var out []httpx.Issue
-	levels := list(p, "levels")
-	for li, l := range levels {
-		level := obj(l)
-		path := fmt.Sprintf("levels.%d", li)
-		ids := collectIDs(list(level, "items"), path+".items", &out)
-		focus, has := level["focus"]
-		switch {
-		case li == len(levels)-1 && has:
-			out = append(out, issue(path+".focus", "focus_on_last", "The last level has nothing to zoom into: remove its focus."))
-		case li < len(levels)-1 && !has:
-			out = append(out, issue(path+".focus", "focus_required", "Name the item this level zooms into."))
-		case has:
-			mustExist(focus, ids, path+".focus", &out)
-		}
-		if _, ok := level["same_as_above"]; ok && li == 0 {
-			out = append(out, issue(path+".same_as_above", "same_as_above_first", "The first level has no outer level to repeat: remove same_as_above."))
-		}
-	}
-	return out
 }
 
 // checkSpectrum: a marker's value is required on linear and log (greater than 0 on log) and refused on

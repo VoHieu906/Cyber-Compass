@@ -178,11 +178,11 @@ func TestLessonSuggestions(t *testing.T) {
 	}
 }
 
-// D91: a zoom block repeats one pattern at several scales, so it has no single architecture shape.
-func TestZoomBlockSuggestsNoShape(t *testing.T) {
+// A block type with no shape, such as the retired zoom (D105) left as a broken block, suggests none.
+func TestABlockWithNoShapeSuggestsNone(t *testing.T) {
 	got := ForLesson("A summary.", []SuggestSection{{UUID: "z", Type: "zoom", Heading: "Memory"}}, nil)
 	if len(got) != 1 || got[0]["type"] != "problem" {
-		t.Errorf("only the problem is suggested for a zoom block: %v", got)
+		t.Errorf("only the problem is suggested: %v", got)
 	}
 }
 

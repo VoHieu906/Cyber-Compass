@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import { Diagram } from "../diagrams/registry";
 import { Timeline } from "./simple-blocks";
@@ -10,9 +10,6 @@ import { VISUAL_BLOCK_TYPES, VisualBlock } from "./visual-block";
 
 const FIXTURES = resolve(__dirname, "../../../../../backend/contracts/blocks/fixtures");
 const load = (name: string): Record<string, unknown>[] => JSON.parse(readFileSync(`${FIXTURES}/${name}`, "utf8"));
-
-// The block loads on demand and pulls in Motion: transform it once, up front, so a busy machine cannot time a test out.
-beforeAll(() => import("./zoom"), 60_000);
 
 describe.each(VISUAL_BLOCK_TYPES)("%s renderer", (type) => {
   it.each(load(`${type}.valid.json`).map((p, i) => [i, p]))("draws valid fixture #%i", async (_i, payload) => {

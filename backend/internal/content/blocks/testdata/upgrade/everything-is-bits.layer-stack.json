@@ -1,0 +1,170 @@
+{
+  "layers": [
+    {
+      "description": "A text file is a row of lines. Pick the first line to look closer.",
+      "id": "level-1",
+      "items": [
+        {
+          "icon": "file",
+          "id": "line1",
+          "label": "Line 1: Xin chào",
+          "tone": "accent"
+        },
+        {
+          "icon": "file",
+          "id": "line2",
+          "label": "Line 2: Hẹn gặp lại"
+        },
+        {
+          "detail": "The end of a line is itself a character, usually the ASCII control code line feed, number 10 (0x0A).",
+          "icon": "arrow-down",
+          "id": "breaks",
+          "label": "Line breaks",
+          "note": "one byte each: 0x0A",
+          "tone": "muted"
+        }
+      ],
+      "name": "A text file",
+      "uses": [
+        "level-2"
+      ],
+      "via": "line1"
+    },
+    {
+      "description": "Eight characters, each with its own Unicode code point.",
+      "id": "level-2",
+      "items": [
+        {
+          "id": "x",
+          "label": "X",
+          "note": "U+0058"
+        },
+        {
+          "id": "i",
+          "label": "i",
+          "note": "U+0069"
+        },
+        {
+          "id": "n",
+          "label": "n",
+          "note": "U+006E"
+        },
+        {
+          "id": "space",
+          "label": "(space)",
+          "note": "U+0020",
+          "tone": "muted"
+        },
+        {
+          "id": "c",
+          "label": "c",
+          "note": "U+0063"
+        },
+        {
+          "id": "h",
+          "label": "h",
+          "note": "U+0068"
+        },
+        {
+          "detail": "Every other character on this line is ASCII and takes one byte. à is not, so UTF-8 needs two bytes for it.",
+          "id": "a-grave",
+          "label": "à",
+          "note": "U+00E0: not in ASCII",
+          "tone": "accent"
+        },
+        {
+          "id": "o",
+          "label": "o",
+          "note": "U+006F"
+        }
+      ],
+      "name": "Line 1, character by character",
+      "repeats": "A row of smaller pieces again: a line is a row of characters.",
+      "uses": [
+        "level-3"
+      ],
+      "via": "a-grave"
+    },
+    {
+      "description": "Code point U+00E0 becomes two bytes.",
+      "id": "level-3",
+      "items": [
+        {
+          "icon": "binary",
+          "id": "byte1",
+          "label": "Byte 1: 0xC3",
+          "note": "starts with 110: the first of two",
+          "tone": "accent"
+        },
+        {
+          "icon": "binary",
+          "id": "byte2",
+          "label": "Byte 2: 0xA0",
+          "note": "starts with 10: a follow-on byte"
+        }
+      ],
+      "name": "The character à in UTF-8",
+      "repeats": "A row of smaller pieces again: a character is a row of bytes.",
+      "uses": [
+        "level-4"
+      ],
+      "via": "byte1"
+    },
+    {
+      "description": "The first three bits are UTF-8's length marker; the other five carry part of the code point.",
+      "id": "level-4",
+      "items": [
+        {
+          "id": "b7",
+          "label": "1",
+          "note": "length marker",
+          "tone": "muted"
+        },
+        {
+          "id": "b6",
+          "label": "1",
+          "note": "length marker",
+          "tone": "muted"
+        },
+        {
+          "id": "b5",
+          "label": "0",
+          "note": "length marker",
+          "tone": "muted"
+        },
+        {
+          "id": "b4",
+          "label": "0",
+          "note": "code point bit",
+          "tone": "accent"
+        },
+        {
+          "id": "b3",
+          "label": "0",
+          "note": "code point bit",
+          "tone": "accent"
+        },
+        {
+          "id": "b2",
+          "label": "0",
+          "note": "code point bit",
+          "tone": "accent"
+        },
+        {
+          "id": "b1",
+          "label": "1",
+          "note": "code point bit",
+          "tone": "accent"
+        },
+        {
+          "id": "b0",
+          "label": "1",
+          "note": "code point bit",
+          "tone": "accent"
+        }
+      ],
+      "name": "Byte 0xC3, bit by bit",
+      "repeats": "The smallest row of all: a byte is a row of eight bits."
+    }
+  ]
+}

@@ -696,7 +696,6 @@ const BLOCK_GROUPS = [
       "timeline",
       "bitfield",
       "step-through",
-      "zoom",
       "spectrum",
       "tension",
       "cluster",

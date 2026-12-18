@@ -1,0 +1,124 @@
+{
+  "layers": [
+    {
+      "description": "Each core has its own small caches; the big one is shared.",
+      "id": "level-1",
+      "items": [
+        {
+          "icon": "cpu",
+          "id": "core",
+          "label": "One core",
+          "note": "registers, L1i, L1d, L2",
+          "tone": "accent"
+        },
+        {
+          "icon": "cpu",
+          "id": "core2",
+          "label": "Another core",
+          "note": "its own L1 and L2"
+        },
+        {
+          "icon": "cache",
+          "id": "l3",
+          "label": "L3 cache",
+          "note": "shared by all cores"
+        },
+        {
+          "icon": "memory",
+          "id": "mem",
+          "label": "Memory controller",
+          "note": "to DRAM, off the chip"
+        }
+      ],
+      "name": "The processor chip",
+      "uses": [
+        "level-2"
+      ],
+      "via": "core"
+    },
+    {
+      "description": "48 KiB, cut into 64 sets.",
+      "id": "level-2",
+      "items": [
+        {
+          "id": "set0",
+          "label": "Set 0",
+          "note": "12 ways"
+        },
+        {
+          "detail": "The index bits of address 0x12345678 are 011001, which is 25. The line can only be in this set.",
+          "id": "set25",
+          "label": "Set 25",
+          "note": "where 0x12345678 must go",
+          "tone": "accent"
+        },
+        {
+          "id": "setmore",
+          "label": "Sets 1 to 63",
+          "note": "12 ways each",
+          "tone": "muted"
+        }
+      ],
+      "name": "One core's L1 data cache",
+      "repeats": "Again a box made of smaller boxes, and part of the address picks which one.",
+      "uses": [
+        "level-3"
+      ],
+      "via": "set25"
+    },
+    {
+      "description": "12 ways; the tags of all 12 are checked at once.",
+      "id": "level-3",
+      "items": [
+        {
+          "id": "w0",
+          "label": "Way 0",
+          "note": "tag 0x0AB01"
+        },
+        {
+          "detail": "The stored tag matches the address's tag, and the valid bit is set, so the line is here.",
+          "id": "w1",
+          "label": "Way 1",
+          "note": "tag 0x12345: a hit!",
+          "tone": "accent"
+        },
+        {
+          "id": "wmore",
+          "label": "Ways 2 to 11",
+          "note": "other tags",
+          "tone": "muted"
+        }
+      ],
+      "name": "One set",
+      "repeats": "Smaller boxes again; this time the tag decides which one.",
+      "uses": [
+        "level-4"
+      ],
+      "via": "w1"
+    },
+    {
+      "description": "64 bytes; the offset picks one of them.",
+      "id": "level-4",
+      "items": [
+        {
+          "id": "valid",
+          "label": "Valid and dirty bits",
+          "note": "bookkeeping"
+        },
+        {
+          "id": "tag",
+          "label": "Tag",
+          "note": "0x12345"
+        },
+        {
+          "id": "data",
+          "label": "Data: 64 bytes",
+          "note": "offset 56 is the byte you asked for",
+          "tone": "accent"
+        }
+      ],
+      "name": "One line",
+      "repeats": "The last split: the offset picks the byte."
+    }
+  ]
+}

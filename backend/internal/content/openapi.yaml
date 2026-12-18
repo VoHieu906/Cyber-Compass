@@ -2355,6 +2355,14 @@ components:
           items:
             type: object
             additionalProperties: true
+        issues:
+          type: array
+          description: >-
+            Only on a broken section (D105): why it was kept as it was (paths relative to the section).
+            Sent back unchanged with the same type and payload, the section stays broken; any change must
+            make it valid. Ignored in a request.
+          items:
+            $ref: "../../api/common.yaml#/components/schemas/Issue"
     ContentLessonCopy:
       description: The lesson's working copy. `architecture` is the F3 architecture or null.
       type: object

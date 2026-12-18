@@ -1,0 +1,120 @@
+{
+  "layers": [
+    {
+      "description": "Our test machine's disk, /dev/vda, holds one ext4 file system.",
+      "id": "level-1",
+      "items": [
+        {
+          "detail": "66 million blocks of 4096 bytes and 16.7 million inodes, of which 2% were in use (df -i).",
+          "icon": "disk",
+          "id": "fs",
+          "label": "ext4 file system",
+          "note": "mounted at /",
+          "tone": "accent"
+        },
+        {
+          "icon": "disk",
+          "id": "other",
+          "label": "Other virtual disks",
+          "note": "read-only, small",
+          "tone": "muted"
+        }
+      ],
+      "name": "The disk",
+      "uses": [
+        "level-2"
+      ],
+      "via": "fs"
+    },
+    {
+      "description": "From the root, directories lead to directories.",
+      "id": "level-2",
+      "items": [
+        {
+          "icon": "folder",
+          "id": "root",
+          "label": "/",
+          "note": "inode 2"
+        },
+        {
+          "icon": "folder",
+          "id": "tmp",
+          "label": "/tmp",
+          "note": "inode 24",
+          "tone": "accent"
+        },
+        {
+          "icon": "folder",
+          "id": "etc",
+          "label": "/etc",
+          "note": "settings"
+        },
+        {
+          "icon": "folder",
+          "id": "bin",
+          "label": "/bin",
+          "note": "programs"
+        }
+      ],
+      "name": "The directory tree",
+      "repeats": "Again a container of smaller things: a directory is a file listing names.",
+      "uses": [
+        "level-3"
+      ],
+      "via": "tmp"
+    },
+    {
+      "description": "A directory is a list of (name, inode number) pairs.",
+      "id": "level-3",
+      "items": [
+        {
+          "id": "dot",
+          "label": ".",
+          "note": "this directory",
+          "tone": "muted"
+        },
+        {
+          "id": "dotdot",
+          "label": "..",
+          "note": "the parent, /tmp",
+          "tone": "muted"
+        },
+        {
+          "icon": "file",
+          "id": "notes",
+          "label": "notes.txt",
+          "note": "inode 1237174",
+          "tone": "accent"
+        }
+      ],
+      "name": "Inside /tmp/fsdemo",
+      "repeats": "A list of entries, each leading one level down.",
+      "uses": [
+        "level-4"
+      ],
+      "via": "notes"
+    },
+    {
+      "description": "The inode holds facts about the file and where its bytes are.",
+      "id": "level-4",
+      "items": [
+        {
+          "icon": "info",
+          "id": "meta",
+          "label": "Metadata",
+          "note": "size 12, mode 0644, owner root, 1 link"
+        },
+        {
+          "detail": "stat reports 8 blocks of 512 bytes: one 4 KiB file system block, even though only 12 bytes are used.",
+          "icon": "disk",
+          "id": "blocks",
+          "label": "Pointer to one data block",
+          "note": "4096 bytes reserved",
+          "tone": "accent"
+        }
+      ],
+      "name": "Inode 1237174",
+      "repeats": "One object pointing to smaller pieces: the inode points to data blocks."
+    }
+  ]
+}

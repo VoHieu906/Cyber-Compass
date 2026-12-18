@@ -14,17 +14,6 @@
         "description": "x"
       },
       {
-        "name": "B"
-      }
-    ]
-  },
-  {
-    "layers": [
-      {
-        "name": "A",
-        "description": "x"
-      },
-      {
         "name": "B",
         "description": "y",
         "note": {
@@ -83,6 +72,1204 @@
       {
         "name": "Bottom",
         "description": "Second."
+      }
+    ]
+  },
+  {
+    "layers": [
+      {
+        "name": "A",
+        "open": "sideways"
+      },
+      {
+        "name": "B"
+      }
+    ]
+  },
+  {
+    "layer_kinds": [
+      {
+        "id": "x",
+        "label": "X",
+        "color": "k9",
+        "style": "base"
+      }
+    ],
+    "layers": [
+      {
+        "name": "A"
+      },
+      {
+        "name": "B"
+      }
+    ]
+  },
+  {
+    "layers": [
+      {
+        "name": "A",
+        "items": [
+          {
+            "id": "Bad Id",
+            "label": "x"
+          }
+        ]
+      },
+      {
+        "name": "B"
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Again"
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      },
+      {
+        "id": "m1",
+        "label": "Again"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l1",
+            "label": "L2",
+            "at": "m2"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "nope"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ]
+      },
+      {
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "top"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ],
+        "uses": [
+          "top"
+        ]
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ],
+        "span": [
+          "m1",
+          "m2",
+          "m9"
+        ]
+      }
+    ]
+  },
+  {
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1"
+          },
+          {
+            "id": "l2",
+            "label": "L2"
+          }
+        ],
+        "span": [
+          "m1"
+        ]
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m9"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ],
+        "span": [
+          "m1"
+        ]
+      }
+    ]
+  },
+  {
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1"
+          },
+          {
+            "id": "l2",
+            "label": "L2"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ],
+        "kind": "nope"
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1",
+            "kind": "nope"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ],
+        "via": "l1"
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ],
+        "via": "l1"
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ],
+        "span": [
+          "m1"
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ]
+      }
+    ],
+    "overlaps": [
+      {
+        "layers": [
+          "top",
+          "low"
+        ],
+        "at": "m2",
+        "label": "X"
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ]
+      }
+    ],
+    "overlaps": [
+      {
+        "layers": [
+          "low",
+          "low"
+        ],
+        "at": "m1",
+        "label": "X"
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ]
+      }
+    ],
+    "overlaps": [
+      {
+        "layers": [
+          "low",
+          "nope"
+        ],
+        "at": "m1",
+        "label": "X"
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ]
+      }
+    ],
+    "overlaps": [
+      {
+        "layers": [
+          "top",
+          "low"
+        ],
+        "at": "m9",
+        "label": "X"
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ]
+      }
+    ],
+    "layer_kinds": [
+      {
+        "id": "a",
+        "label": "A",
+        "color": "k1",
+        "style": "base"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "color": "k1",
+        "style": "built"
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ]
+      }
+    ],
+    "layer_kinds": [
+      {
+        "id": "a",
+        "label": "A",
+        "color": "k1",
+        "style": "base"
+      },
+      {
+        "id": "a",
+        "label": "B",
+        "color": "k2",
+        "style": "built"
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ]
+      }
+    ],
+    "item_kinds": [
+      {
+        "id": "a",
+        "label": "A",
+        "shape": "circle",
+        "color": "k2"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "shape": "circle",
+        "color": "k2"
+      }
+    ]
+  },
+  {
+    "scopes": [
+      {
+        "id": "m1",
+        "label": "M1"
+      },
+      {
+        "id": "m2",
+        "label": "M2"
+      }
+    ],
+    "layers": [
+      {
+        "id": "top",
+        "name": "Top",
+        "uses": [
+          "low"
+        ],
+        "items": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "at": "m1"
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "name": "Low",
+        "items": [
+          {
+            "id": "l1",
+            "label": "L1",
+            "at": "m1"
+          },
+          {
+            "id": "l2",
+            "label": "L2",
+            "at": "m2"
+          }
+        ]
+      }
+    ],
+    "item_kinds": [
+      {
+        "id": "a",
+        "label": "A",
+        "shape": "circle"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "shape": "circle"
       }
     ]
   }

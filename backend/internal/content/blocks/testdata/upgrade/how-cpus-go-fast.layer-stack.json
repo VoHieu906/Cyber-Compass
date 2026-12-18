@@ -1,0 +1,120 @@
+{
+  "layers": [
+    {
+      "description": "Several complete cores share one chip, each running its own instructions.",
+      "id": "level-1",
+      "items": [
+        {
+          "detail": "After Dennard scaling ended, extra transistors went into more cores rather than a faster clock.",
+          "icon": "cpu",
+          "id": "core1",
+          "label": "Core 1",
+          "note": "its own instruction stream",
+          "tone": "accent"
+        },
+        {
+          "icon": "cpu",
+          "id": "core2",
+          "label": "Core 2",
+          "note": "another stream"
+        },
+        {
+          "icon": "cpu",
+          "id": "more",
+          "label": "More cores",
+          "note": "limited by Amdahl's law",
+          "tone": "muted"
+        },
+        {
+          "icon": "cache",
+          "id": "shared",
+          "label": "Shared cache",
+          "note": "chapter 3"
+        }
+      ],
+      "name": "The chip",
+      "uses": [
+        "level-2"
+      ],
+      "via": "core1"
+    },
+    {
+      "description": "Inside a big core, several instructions start in every cycle.",
+      "id": "level-2",
+      "items": [
+        {
+          "icon": "branch",
+          "id": "predictor",
+          "label": "Branch predictor",
+          "note": "guesses the path ahead"
+        },
+        {
+          "detail": "Hennessy and Patterson's example core issues four instructions per clock cycle into a 15-stage pipeline, so up to 60 can be in flight.",
+          "icon": "download",
+          "id": "front",
+          "label": "Fetch and decode",
+          "note": "up to 4 instructions per cycle"
+        },
+        {
+          "detail": "Independent instructions run at the same time, even out of program order; results are still made visible in order.",
+          "icon": "performance",
+          "id": "units",
+          "label": "Execution units",
+          "note": "several ALUs side by side",
+          "tone": "accent"
+        },
+        {
+          "icon": "cache",
+          "id": "l1",
+          "label": "L1 caches",
+          "note": "separate for instructions and data"
+        }
+      ],
+      "name": "One core",
+      "repeats": "Again several units working at once, now on instructions from one program.",
+      "uses": [
+        "level-3"
+      ],
+      "via": "units"
+    },
+    {
+      "description": "Each stage works on a different instruction in the same cycle.",
+      "id": "level-3",
+      "items": [
+        {
+          "icon": "download",
+          "id": "if",
+          "label": "Fetch",
+          "note": "instruction 5"
+        },
+        {
+          "icon": "search",
+          "id": "id",
+          "label": "Decode",
+          "note": "instruction 4"
+        },
+        {
+          "icon": "cpu",
+          "id": "ex",
+          "label": "Execute",
+          "note": "instruction 3",
+          "tone": "accent"
+        },
+        {
+          "icon": "memory",
+          "id": "mem",
+          "label": "Memory",
+          "note": "instruction 2"
+        },
+        {
+          "icon": "upload",
+          "id": "wb",
+          "label": "Write back",
+          "note": "instruction 1"
+        }
+      ],
+      "name": "One pipeline",
+      "repeats": "The same idea once more: different parts busy with different work at the same moment."
+    }
+  ]
+}

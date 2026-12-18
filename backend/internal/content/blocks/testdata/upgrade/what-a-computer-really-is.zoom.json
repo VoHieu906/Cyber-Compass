@@ -1,0 +1,186 @@
+{
+  "levels": [
+    {
+      "focus": "board",
+      "items": [
+        {
+          "id": "screen",
+          "icon": "computer",
+          "note": "output",
+          "label": "Screen"
+        },
+        {
+          "id": "keyboard",
+          "icon": "keyboard",
+          "note": "input",
+          "label": "Keyboard and touchpad"
+        },
+        {
+          "id": "board",
+          "icon": "chip",
+          "note": "where the processor and memory sit",
+          "tone": "accent",
+          "label": "Main board",
+          "detail": "A circuit board that holds the processor and main memory and wires them to every other part."
+        },
+        {
+          "id": "ssd",
+          "icon": "disk",
+          "note": "keeps files with the power off",
+          "label": "SSD",
+          "detail": "Long-term storage. The processor reaches it through a controller and copies data into memory before using it."
+        },
+        {
+          "id": "battery",
+          "icon": "battery",
+          "note": "power",
+          "tone": "muted",
+          "label": "Battery"
+        }
+      ],
+      "title": "A laptop, from the outside in",
+      "caption": "Open the case and you find a handful of big parts. Pick the main board to look closer."
+    },
+    {
+      "focus": "cpu",
+      "items": [
+        {
+          "id": "cpu",
+          "icon": "cpu",
+          "note": "control + datapath",
+          "tone": "accent",
+          "label": "Processor chip",
+          "detail": "A single chip. Modern laptop chips hold several complete processors, called cores."
+        },
+        {
+          "id": "ram",
+          "icon": "memory",
+          "note": "running programs and their data",
+          "label": "Main memory (RAM)",
+          "detail": "Fast, but it loses everything when the power goes off. That is why files live on the SSD."
+        },
+        {
+          "id": "wifi",
+          "icon": "wifi",
+          "note": "input and output",
+          "label": "Wi-Fi chip"
+        },
+        {
+          "id": "usb",
+          "icon": "usb",
+          "note": "connect the devices",
+          "label": "USB and other controllers"
+        }
+      ],
+      "title": "On the main board",
+      "caption": "The board joins the parts that compute, the parts that remember and the parts that connect.",
+      "same_as_above": "Again a few parts joined by wires: one computes, others remember or connect to the world."
+    },
+    {
+      "focus": "core1",
+      "items": [
+        {
+          "id": "core1",
+          "icon": "cpu",
+          "note": "a complete processor",
+          "tone": "accent",
+          "label": "Core 1",
+          "detail": "Each core has its own control and datapath and runs its own stream of instructions. Chapter 5 shows how the operating system shares programs out among the cores."
+        },
+        {
+          "id": "core2",
+          "icon": "cpu",
+          "note": "another complete processor",
+          "label": "Core 2"
+        },
+        {
+          "id": "more",
+          "icon": "cpu",
+          "note": "laptops have several",
+          "tone": "muted",
+          "label": "More cores"
+        },
+        {
+          "id": "cache",
+          "icon": "cache",
+          "note": "small fast memory for all cores",
+          "label": "Shared cache",
+          "detail": "Keeps copies of recently used data from main memory so the cores wait less. Chapter 3 explains how."
+        },
+        {
+          "id": "path",
+          "icon": "exchange",
+          "note": "to the RAM chips",
+          "label": "Path to main memory"
+        }
+      ],
+      "title": "Inside the processor chip",
+      "caption": "One chip, several complete processors called cores, sharing a cache and one path to main memory.",
+      "same_as_above": "The chip repeats the computer's plan in miniature: parts that compute and parts that remember."
+    },
+    {
+      "focus": "alu",
+      "items": [
+        {
+          "id": "control",
+          "icon": "settings",
+          "note": "reads each instruction, directs the rest",
+          "label": "Control",
+          "detail": "Decides, instruction by instruction, what the rest of the core should do next."
+        },
+        {
+          "id": "regs",
+          "icon": "table",
+          "note": "a few tiny, very fast storage slots",
+          "label": "Registers",
+          "detail": "The values the core is working on right now. Lesson 3 looks at them closely."
+        },
+        {
+          "id": "alu",
+          "icon": "performance",
+          "note": "adds, subtracts, compares",
+          "tone": "accent",
+          "label": "ALU",
+          "detail": "The arithmetic logic unit: the part of the datapath that actually computes."
+        },
+        {
+          "id": "l1",
+          "icon": "cache",
+          "note": "the core's own small caches",
+          "label": "L1 caches"
+        }
+      ],
+      "title": "Inside one core",
+      "caption": "The two halves of every processor: control decides, the datapath does.",
+      "same_as_above": "Control and datapath again: the same split as the five classic parts."
+    },
+    {
+      "items": [
+        {
+          "id": "adder",
+          "icon": "binary",
+          "note": "add two binary numbers",
+          "label": "Adder circuits"
+        },
+        {
+          "id": "gates",
+          "icon": "merge",
+          "note": "AND, OR, NOT",
+          "label": "Logic gates",
+          "detail": "Each gate looks at one or two bits and outputs one bit. Lesson 2 shows why bits are enough for everything."
+        },
+        {
+          "id": "transistors",
+          "icon": "power",
+          "note": "billions of tiny on/off switches",
+          "tone": "attn",
+          "label": "Transistors",
+          "detail": "The bottom of the tower: this is where electricity becomes the 0s and 1s every other layer works with."
+        }
+      ],
+      "title": "Inside the ALU",
+      "caption": "Arithmetic built from very simple pieces.",
+      "same_as_above": "Smaller copies of the same idea: simple parts wired together into a bigger part."
+    }
+  ]
+}

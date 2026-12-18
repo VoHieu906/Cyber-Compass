@@ -384,17 +384,6 @@
       "example": "When it breaks",
       "controls": "Controls that protect it"
     },
-    "zoom": {
-      "zoomInto": "Zoom into {label}",
-      "zoomOutTo": "{label}: zoom out to {title}",
-      "outer": "Outer level",
-      "breadcrumb": "Zoom level",
-      "sameAsAbove": "Same pattern",
-      "level": "Level {n}",
-      "target": "Zoom into: {label}",
-      "detailHint": "Pick a box marked <icon></icon> to read more.",
-      "details": "Details"
-    },
     "tension": {
       "label": "Trade-off between {left} and {right}",
       "slider": "Setting",
@@ -1374,15 +1363,11 @@
       "detail": "Detail",
       "detailOptional": "Detail (optional)",
       "addEvent": "Add event",
-      "zoomLevels": "Levels",
       "levelN": "Level {n}",
       "levelTitle": "Level title",
       "levelCaption": "Caption",
       "sameAsAbove": "Same as above",
       "sameAsAboveHint": "What repeats from the outer level. Learners see this line first, so say the pattern in one sentence.",
-      "zoomTarget": "Zoom into",
-      "zoomTargetHint": "The item the next level opens inside.",
-      "zoomItems": "Items",
       "itemN": "Item {n}",
       "itemLabel": "Label",
       "itemNote": "Note",

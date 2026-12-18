@@ -41,11 +41,11 @@ UPDATE lesson_sections SET position = position + 10000 WHERE lesson_id = ?;
 SELECT id FROM lesson_sections WHERE uuid = ?;
 
 -- name: InsertLessonSection :exec
-INSERT INTO lesson_sections (uuid, lesson_id, position, type, heading, payload, sources, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW());
+INSERT INTO lesson_sections (uuid, lesson_id, position, type, heading, payload, sources, issues, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW());
 
 -- name: UpdateLessonSection :exec
-UPDATE lesson_sections SET lesson_id = ?, position = ?, type = ?, heading = ?, payload = ?, sources = ?, updated_at = NOW()
+UPDATE lesson_sections SET lesson_id = ?, position = ?, type = ?, heading = ?, payload = ?, sources = ?, issues = ?, updated_at = NOW()
 WHERE id = ?;
 
 -- name: LessonSectionUUIDs :many
@@ -126,11 +126,11 @@ UPDATE post_sections SET position = position + 10000 WHERE post_id = ?;
 SELECT id FROM post_sections WHERE uuid = ?;
 
 -- name: InsertPostSection :exec
-INSERT INTO post_sections (uuid, post_id, position, type, heading, payload, sources, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW());
+INSERT INTO post_sections (uuid, post_id, position, type, heading, payload, sources, issues, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW());
 
 -- name: UpdatePostSection :exec
-UPDATE post_sections SET post_id = ?, position = ?, type = ?, heading = ?, payload = ?, sources = ?, updated_at = NOW()
+UPDATE post_sections SET post_id = ?, position = ?, type = ?, heading = ?, payload = ?, sources = ?, issues = ?, updated_at = NOW()
 WHERE id = ?;
 
 -- name: PostSectionUUIDs :many

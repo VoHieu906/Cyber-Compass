@@ -25,6 +25,7 @@ Learning content is written in English. The interface around it is translated (E
 | A command or script to copy | **Code** | "Try it yourself" (`dig`) |
 | A screenshot | **Image** (`media`) | — |
 | Ordered layers, each with details | **Layer stack** | The seven OSI layers; TCP/IP's four |
+| Layers built on lower layers, spanning machines, or the same pattern at a smaller scale | **Layer stack** with `scopes` and `uses` | Recursive network layers (RINA); the memory hierarchy |
 | Messages between parties over time | **Sequence** | TCP handshake, DNS resolution, DHCP |
 | A process or decision | **Flow** | Choosing a risk response |
 | A feedback loop: each step moves the next, and the last feeds the first | **Flow** with `layout: "loop"` | TCP slowing down when the network congests |
@@ -35,7 +36,6 @@ Learning content is written in English. The interface around it is translated (E
 | Bits and the fields they make | **Bit field** | An IPv4 address in binary; a /26 |
 | Something the learner calculates themselves | **Calculator** | CIDR in "Subnetting" |
 | A walkthrough where values change step by step | **Step-through** | Encapsulation; a risk score |
-| The same pattern again at a smaller scale | **Zoom** | The memory hierarchy; page tables |
 | Things placed along one scale, such as memory latency | **Spectrum** | Latency from the L1 cache to a disk seek; privilege rings |
 | A trade-off: gaining one thing costs another, with settings in between | **Tension** | A short or long CPU time slice; isolation against overhead |
 | Things grouped by what they have in common, some in two groups | **Cluster** | ATT&CK techniques by tactic; assets by trust level |
@@ -55,7 +55,7 @@ Limits are enforced when you save; the editor shows them in each block's **Field
 - Text format: blank line between paragraphs; `- ` for bullets; `1. ` for numbered lists; `**bold**`; `` `code` ``; `[link text](https://…)`. Only `https://` links are accepted, and they open in a new tab. No HTML: it is shown as text.
 - Callout tones: **info** for context, **tip** for a memory aid or shortcut, **warning** for an attack or a common mistake, **recap** ("In other words") right after a long or dense block to say the same thing another way (an analogy, why it matters, the attacker's or defender's view; 2 to 4 sentences, never a copy of its opening), and **fun-fact** for a memorable association (an analogy needs no source; an anecdote or "the inventor got the idea from…" story is a factual claim and needs one, and a popular legend is called a legend). At most one or two of each per lesson, never a fun fact in the middle of a procedure.
 - **Sources** (D68): any section can list what backs its facts (label, link, kind: paper, rfc, docs, article, book, community, other, and an optional note), shown to readers in a collapsed "Sources" list under the section. Prefer primary sources (RFCs, official docs); label forum threads as community; never invent one, and write "needs verification" in the note when unsure. In the editor it is the Sources list on each block; in content files a named `'sources' => [...]` element on the section. The lesson's `resources` list stays as further reading.
-- **Icons (F13, D96).** `callout`, `steps`, `comparison`, `tree`, `layer-stack`, `timeline`, `zoom`, `spectrum`, `cluster`, `flow` and `topology` take an optional `icon`: one id from the registry, written as text (`icon: lock`). In `steps` an item is a string or `{text, icon}`; in `comparison` a column is a string or `{label, icon}`. Pick icons in the editor (the Icons page lists them all, with search) or copy an id from the generated list in `content-format/AI_AUTHORING_GUIDE.md`. Use an icon where it names a recognisable concept and the same id for the same concept everywhere; the text beside it must say the same thing. An unknown id is refused with the closest ids. Two icons are accepted but not drawn, and an import warns (`icon_not_drawn`): a `flow` decision node, and a `cluster` item drawn as three circles.
+- **Icons (F13, D96).** `callout`, `steps`, `comparison`, `tree`, `layer-stack` (layers, items and scopes), `timeline`, `spectrum`, `cluster`, `flow` and `topology` take an optional `icon`: one id from the registry, written as text (`icon: lock`). In `steps` an item is a string or `{text, icon}`; in `comparison` a column is a string or `{label, icon}`. Pick icons in the editor (the Icons page lists them all, with search) or copy an id from the generated list in `content-format/AI_AUTHORING_GUIDE.md`. Use an icon where it names a recognisable concept and the same id for the same concept everywhere; the text beside it must say the same thing. An unknown id is refused with the closest ids. Two icons are accepted but not drawn, and an import warns (`icon_not_drawn`): a `flow` decision node, and a `cluster` item drawn as three circles.
 - Headings become the lesson's "On this page" list, so make them short and specific ("TCP and UDP", not "More details").
 
 ### Code and commands (F15, D98)
@@ -72,6 +72,14 @@ A `bash` block whose first line starts with `$ ` is read as a session, like `con
 
 Layers top to bottom in display order (OSI: 7 first). Give each a `tag` (the number), a `name`, an optional `meta` shown on its tab (the data unit), a one or two sentence `description`, optional `tags` (examples, labelled by `tags_label`), optional `facts`, and an optional `note` (warning tone works well for "attack at this layer").
 
+**Recursive layers (F20, D105).** The same block also draws layers that sit on several machines and are built on lower layers, and knowledge that repeats one pattern at smaller scales (it replaced the `zoom` block).
+
+- `scopes` (up to 6): the columns of the stage, such as machines or zones (`id`, `label`, optional `icon`). Without scopes there is one full-width column.
+- On a layer: an `id` (needed only when something refers to the layer), `span` (the scopes it covers; all when left out), `uses` (the ids of the lower layers it is built on), `items` (up to 8: `id`, `label`, `at` = the scope it sits in, optional `kind`, `note`, `detail`, `tone`, `icon`), `via` (the item of this layer that is built from the layers it uses, such as the cache a zoom-in opens), `repeats` (what this layer repeats from its neighbour in the chain: write it, it is the point of the block) and `open` (`start`, `end` or `both`: the layer continues beyond the drawn machines).
+- **Depth is never written:** a layer that uses nothing has depth 1, otherwise one more than the deepest layer it uses. Higher depths are drawn on top. Without `uses`, layers are shown in the order you write them, top first, as a plain stack.
+- Lines between items are drawn for you: an item at a scope connects to the items at the same scope in the layers its layer uses (without scopes, the `via` item connects to the whole layer below). Two layers **overlap** at a scope when a layer above uses both of them there; the learner can select the overlap. Add an entry to `overlaps` (`layers`, `at`, `label`, `detail`) only to explain one.
+- `layer_kinds` (up to 4: `id`, `label`, `color` k1 to k6, `style` base, built or side) and `item_kinds` (up to 6: `id`, `label`, `shape` circle, diamond, square, hexagon or triangle, optional `color`, `description`) make repetition visible: layers of one kind share a tint and border, items share a shape. An item takes its layer kind's colour unless its kind sets one (a relay takes the colour of the layers it joins). No two layer kinds share a colour; no two item kinds share both shape and colour.
+- `pattern` (optional) says in one sentence what repeats at every depth.
 ### Sequence
 
 2 to 5 `actors` with short ids and names, then the `messages` in order. Keep `label` to one word (`SYN`, `Query`) and `detail` very short (`seq=100`, `A?`): message text must fit between neighbouring actors, so long details overlap other lines with four or five actors. Put the explanation in `explanation`. `states` (optional) shows each actor's state after the message, such as TCP states.
@@ -106,10 +114,6 @@ Pick the `tool` (`cidr`, `chmod` or `password-entropy`) and an optional starting
 ### Step-through
 
 2 to 20 steps, each with a `title`, `text`, optional `parts` (a row of labelled boxes, such as headers wrapping data) and optional `state` (label and value pairs). Use **the same state labels in every step**: values that change from the previous step are highlighted, which is the point of the block.
-
-### Zoom
-
-2 to 5 `levels`, each a small diagram of 2 to 8 `items` (a short `label`, an optional `note` of a few words, an optional `detail` and a `tone`). Every level but the last names in `focus` the item the next level zooms into; the last level has no `focus`. From the second level on, `same_as_above` says what repeats from the outer level ("each level is a small, fast store in front of a bigger, slower one"): that line is the point of the block, so write it. Use it only when the structure really repeats; for a hierarchy that does not (a DNS tree), use a tree, and for one level of layers, a layer stack. Item ids are unique within a level, not across levels.
 
 ### Spectrum
 

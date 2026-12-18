@@ -44,6 +44,269 @@
     ]
   },
   {
+    "pattern": "Every layer is the same kind of thing: IPC processes that relay for the layer above.",
+    "scopes": [
+      {
+        "id": "edge-1",
+        "label": "Edge router",
+        "icon": "router"
+      },
+      {
+        "id": "core",
+        "label": "Internal AS router",
+        "icon": "router"
+      },
+      {
+        "id": "edge-2",
+        "label": "Edge router",
+        "icon": "router"
+      }
+    ],
+    "layer_kinds": [
+      {
+        "id": "link",
+        "label": "Link layer",
+        "color": "k1",
+        "style": "base"
+      },
+      {
+        "id": "built",
+        "label": "Built layer",
+        "color": "k2",
+        "style": "built"
+      },
+      {
+        "id": "edge",
+        "label": "Neighbour layer",
+        "color": "k3",
+        "style": "side"
+      }
+    ],
+    "item_kinds": [
+      {
+        "id": "ipcp",
+        "label": "IPC process",
+        "shape": "circle"
+      },
+      {
+        "id": "relay",
+        "label": "Relay",
+        "shape": "diamond",
+        "color": "k1",
+        "description": "Passes traffic between the two layers below it."
+      }
+    ],
+    "layers": [
+      {
+        "id": "f",
+        "tag": "F",
+        "name": "Layer F",
+        "kind": "built",
+        "description": "The top layer: it runs between the two edge routers over C, D and E.",
+        "uses": [
+          "c",
+          "d",
+          "e"
+        ],
+        "items": [
+          {
+            "id": "f1",
+            "label": "F1",
+            "at": "edge-1",
+            "kind": "ipcp"
+          },
+          {
+            "id": "f2",
+            "label": "F2",
+            "at": "edge-2",
+            "kind": "ipcp"
+          }
+        ]
+      },
+      {
+        "id": "d",
+        "tag": "D",
+        "name": "Layer D",
+        "kind": "built",
+        "description": "Spans the three routers and is built on A and B.",
+        "uses": [
+          "a",
+          "b"
+        ],
+        "repeats": "The same IPC processes as A and B, one depth higher.",
+        "items": [
+          {
+            "id": "d2",
+            "label": "D2",
+            "at": "edge-1",
+            "kind": "ipcp"
+          },
+          {
+            "id": "d1",
+            "label": "D1",
+            "at": "core",
+            "kind": "relay",
+            "detail": "Sits on A2 and B1: traffic from A is passed on in B."
+          },
+          {
+            "id": "d3",
+            "label": "D3",
+            "at": "edge-2",
+            "kind": "ipcp"
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "tag": "C",
+        "name": "Layer C",
+        "kind": "edge",
+        "open": "start",
+        "uses": [],
+        "description": "Exists on the left edge router and leads to a neighbouring network.",
+        "items": [
+          {
+            "id": "c1",
+            "label": "C1",
+            "at": "edge-1",
+            "kind": "ipcp"
+          }
+        ]
+      },
+      {
+        "id": "e",
+        "tag": "E",
+        "name": "Layer E",
+        "kind": "edge",
+        "open": "end",
+        "uses": [],
+        "description": "Exists on the right edge router and leads to a neighbouring network.",
+        "items": [
+          {
+            "id": "e1",
+            "label": "E1",
+            "at": "edge-2",
+            "kind": "ipcp"
+          }
+        ]
+      },
+      {
+        "id": "a",
+        "tag": "A",
+        "name": "Layer A",
+        "kind": "link",
+        "span": [
+          "edge-1",
+          "core"
+        ],
+        "description": "Over the wire between the left edge router and the internal router.",
+        "items": [
+          {
+            "id": "a1",
+            "label": "A1",
+            "at": "edge-1",
+            "kind": "ipcp"
+          },
+          {
+            "id": "a2",
+            "label": "A2",
+            "at": "core",
+            "kind": "ipcp"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "tag": "B",
+        "name": "Layer B",
+        "kind": "link",
+        "span": [
+          "core",
+          "edge-2"
+        ],
+        "description": "Over the wire between the internal router and the right edge router.",
+        "items": [
+          {
+            "id": "b1",
+            "label": "B1",
+            "at": "core",
+            "kind": "ipcp"
+          },
+          {
+            "id": "b2",
+            "label": "B2",
+            "at": "edge-2",
+            "kind": "ipcp"
+          }
+        ]
+      }
+    ],
+    "overlaps": [
+      {
+        "layers": [
+          "a",
+          "b"
+        ],
+        "at": "core",
+        "label": "Relay point",
+        "detail": "D1 uses A and B here: a layer above joins the two below."
+      }
+    ]
+  },
+  {
+    "layers": [
+      {
+        "id": "level-1",
+        "name": "The processor chip",
+        "description": "Each core has its own small caches.",
+        "uses": [
+          "level-2"
+        ],
+        "via": "core",
+        "items": [
+          {
+            "id": "core",
+            "label": "One core",
+            "tone": "accent",
+            "icon": "cpu"
+          },
+          {
+            "id": "l3",
+            "label": "L3 cache"
+          }
+        ]
+      },
+      {
+        "id": "level-2",
+        "name": "One core's L1 data cache",
+        "repeats": "Again a box made of smaller boxes.",
+        "items": [
+          {
+            "id": "set0",
+            "label": "Set 0"
+          },
+          {
+            "id": "set25",
+            "label": "Set 25",
+            "note": "where the address goes",
+            "detail": "The index bits pick this set."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "layers": [
+      {
+        "name": "No description"
+      },
+      {
+        "name": "Also none",
+        "tone": "muted"
+      }
+    ]
+  },
+  {
     "layers": [
       {
         "name": "Top",

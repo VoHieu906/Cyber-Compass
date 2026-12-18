@@ -450,7 +450,11 @@ func editorSections(snap Snapshot) []any {
 		if _, ok := payload.(map[string]any); !ok {
 			payload = Obj{} // an empty list is stored as written; the editor holds an object
 		}
-		out[i] = Obj{"id": m["uuid"], "type": m["type"], "heading": m["heading"], "payload": payload, "sources": m["sources"]}
+		sec := Obj{"id": m["uuid"], "type": m["type"], "heading": m["heading"], "payload": payload, "sources": m["sources"]}
+		if m["issues"] != nil {
+			sec["issues"] = m["issues"]
+		}
+		out[i] = sec
 	}
 	return out
 }

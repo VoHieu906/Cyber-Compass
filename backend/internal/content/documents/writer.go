@@ -20,6 +20,8 @@ type SectionRow struct {
 	Heading *string
 	Payload any
 	Sources any
+	// Issues mark a broken section kept as it was (D105); nil for a valid one.
+	Issues []httpx.Issue
 }
 
 // WriteLessonSections replaces a lesson's live sections with rows, in order. Sections are upserted
@@ -37,7 +39,7 @@ func WriteLessonSections(ctx context.Context, q *store.Queries, lessonID uint64,
 	keep := map[string]bool{}
 	for i, r := range rows {
 		keep[r.UUID] = true
-		payload, sources, err := encode(r)
+		payload, sources, issues, err := encode(r)
 		if err != nil {
 			return err
 		}
@@ -46,12 +48,12 @@ func WriteLessonSections(ctx context.Context, q *store.Queries, lessonID uint64,
 		case errors.Is(err, sql.ErrNoRows):
 			err = q.InsertLessonSection(ctx, store.InsertLessonSectionParams{
 				Uuid: r.UUID, LessonID: lessonID, Position: uint16(i + 1), Type: r.Type, //nolint:gosec // at most 150 sections
-				Heading: nullHeading(r.Heading), Payload: payload, Sources: sources,
+				Heading: nullHeading(r.Heading), Payload: payload, Sources: sources, Issues: issues,
 			})
 		case err == nil:
 			err = q.UpdateLessonSection(ctx, store.UpdateLessonSectionParams{
 				LessonID: lessonID, Position: uint16(i + 1), Type: r.Type, //nolint:gosec // see above
-				Heading: nullHeading(r.Heading), Payload: payload, Sources: sources, ID: id,
+				Heading: nullHeading(r.Heading), Payload: payload, Sources: sources, Issues: issues, ID: id,
 			})
 		}
 		if err != nil {
@@ -80,7 +82,7 @@ func WritePostSections(ctx context.Context, q *store.Queries, postID uint64, row
 	keep := map[string]bool{}
 	for i, r := range rows {
 		keep[r.UUID] = true
-		payload, sources, err := encode(r)
+		payload, sources, issues, err := encode(r)
 		if err != nil {
 			return err
 		}
@@ -89,12 +91,12 @@ func WritePostSections(ctx context.Context, q *store.Queries, postID uint64, row
 		case errors.Is(err, sql.ErrNoRows):
 			err = q.InsertPostSection(ctx, store.InsertPostSectionParams{
 				Uuid: r.UUID, PostID: postID, Position: uint16(i + 1), Type: r.Type, //nolint:gosec // at most 150 sections
-				Heading: nullHeading(r.Heading), Payload: payload, Sources: sources,
+				Heading: nullHeading(r.Heading), Payload: payload, Sources: sources, Issues: issues,
 			})
 		case err == nil:
 			err = q.UpdatePostSection(ctx, store.UpdatePostSectionParams{
 				PostID: postID, Position: uint16(i + 1), Type: r.Type, //nolint:gosec // see above
-				Heading: nullHeading(r.Heading), Payload: payload, Sources: sources, ID: id,
+				Heading: nullHeading(r.Heading), Payload: payload, Sources: sources, Issues: issues, ID: id,
 			})
 		}
 		if err != nil {
@@ -151,16 +153,21 @@ func refuseRemovingReferenced(ctx context.Context, q *store.Queries, lessonID ui
 		"These sections teach exercise questions and cannot be removed: "+strings.Join(parts, "; ")+". Change the exercise first.")
 }
 
-func encode(r SectionRow) (payload, sources []byte, err error) {
+func encode(r SectionRow) (payload, sources, issues []byte, err error) {
 	if payload, err = marshal(r.Payload); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	if r.Sources != nil {
 		if sources, err = marshal(r.Sources); err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 	}
-	return payload, sources, nil
+	if len(r.Issues) > 0 {
+		if issues, err = marshal(r.Issues); err != nil {
+			return nil, nil, nil, err
+		}
+	}
+	return payload, sources, issues, nil
 }
 
 func marshal(v any) ([]byte, error) {

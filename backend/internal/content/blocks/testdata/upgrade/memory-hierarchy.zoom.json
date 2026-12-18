@@ -1,0 +1,111 @@
+{
+  "levels": [
+    {
+      "focus": "core",
+      "items": [
+        {
+          "id": "core",
+          "icon": "cpu",
+          "note": "registers, L1i, L1d, L2",
+          "tone": "accent",
+          "label": "One core"
+        },
+        {
+          "id": "core2",
+          "icon": "cpu",
+          "note": "its own L1 and L2",
+          "label": "Another core"
+        },
+        {
+          "id": "l3",
+          "icon": "cache",
+          "note": "shared by all cores",
+          "label": "L3 cache"
+        },
+        {
+          "id": "mem",
+          "icon": "memory",
+          "note": "to DRAM, off the chip",
+          "label": "Memory controller"
+        }
+      ],
+      "title": "The processor chip",
+      "caption": "Each core has its own small caches; the big one is shared."
+    },
+    {
+      "focus": "set25",
+      "items": [
+        {
+          "id": "set0",
+          "note": "12 ways",
+          "label": "Set 0"
+        },
+        {
+          "id": "set25",
+          "note": "where 0x12345678 must go",
+          "tone": "accent",
+          "label": "Set 25",
+          "detail": "The index bits of address 0x12345678 are 011001, which is 25. The line can only be in this set."
+        },
+        {
+          "id": "setmore",
+          "note": "12 ways each",
+          "tone": "muted",
+          "label": "Sets 1 to 63"
+        }
+      ],
+      "title": "One core's L1 data cache",
+      "caption": "48 KiB, cut into 64 sets.",
+      "same_as_above": "Again a box made of smaller boxes, and part of the address picks which one."
+    },
+    {
+      "focus": "w1",
+      "items": [
+        {
+          "id": "w0",
+          "note": "tag 0x0AB01",
+          "label": "Way 0"
+        },
+        {
+          "id": "w1",
+          "note": "tag 0x12345: a hit!",
+          "tone": "accent",
+          "label": "Way 1",
+          "detail": "The stored tag matches the address's tag, and the valid bit is set, so the line is here."
+        },
+        {
+          "id": "wmore",
+          "note": "other tags",
+          "tone": "muted",
+          "label": "Ways 2 to 11"
+        }
+      ],
+      "title": "One set",
+      "caption": "12 ways; the tags of all 12 are checked at once.",
+      "same_as_above": "Smaller boxes again; this time the tag decides which one."
+    },
+    {
+      "items": [
+        {
+          "id": "valid",
+          "note": "bookkeeping",
+          "label": "Valid and dirty bits"
+        },
+        {
+          "id": "tag",
+          "note": "0x12345",
+          "label": "Tag"
+        },
+        {
+          "id": "data",
+          "note": "offset 56 is the byte you asked for",
+          "tone": "accent",
+          "label": "Data: 64 bytes"
+        }
+      ],
+      "title": "One line",
+      "caption": "64 bytes; the offset picks one of them.",
+      "same_as_above": "The last split: the offset picks the byte."
+    }
+  ]
+}

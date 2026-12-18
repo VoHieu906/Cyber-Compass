@@ -96,29 +96,182 @@ export const diagramSchema = z
     }
   });
 
-export const layerStackSchema = z.strictObject({
-  tags_label: text(40).optional(),
-  layers: z
-    .array(
-      z.strictObject({
-        tag: text(8).optional(),
-        icon: icon.optional(),
-        name: text(60),
-        meta: text(40).optional(),
-        description: text(600),
-        facts: z
-          .array(z.strictObject({ label: text(40), value: text(160) }))
-          .max(6)
-          .optional(),
-        tags: z.array(text(40)).max(12).optional(),
-        note: z
-          .strictObject({ tone: z.enum(["info", "tip", "warning"]), label: text(60).optional(), text: text(400) })
-          .optional(),
-      }),
-    )
-    .min(2)
-    .max(12),
-});
+const slot = z.enum(["k1", "k2", "k3", "k4", "k5", "k6"]);
+/** An issue with the server's code (`params.code`), so contract.test.ts can hold both sides to the same cases. */
+function coded(ctx: Ctx, path: Path, code: string, message: string) {
+  ctx.addIssue({ code: "custom", path, message, params: { code } });
+}
+
+export const layerStackSchema = z
+  .strictObject({
+    scopes: z
+      .array(z.strictObject({ id, label: text(40), icon: icon.optional() }))
+      .min(1)
+      .max(6)
+      .optional(),
+    pattern: text(200).optional(),
+    tags_label: text(40).optional(),
+    layer_kinds: z
+      .array(z.strictObject({ id, label: text(40), color: slot, style: z.enum(["base", "built", "side"]) }))
+      .min(1)
+      .max(4)
+      .optional(),
+    item_kinds: z
+      .array(
+        z.strictObject({
+          id,
+          label: text(40),
+          shape: z.enum(["circle", "diamond", "square", "hexagon", "triangle"]),
+          color: slot.optional(),
+          description: text(200).optional(),
+        }),
+      )
+      .min(1)
+      .max(6)
+      .optional(),
+    layers: z
+      .array(
+        z.strictObject({
+          id: id.optional(),
+          tag: text(8).optional(),
+          icon: icon.optional(),
+          name: text(80),
+          meta: text(40).optional(),
+          tone: tone.optional(),
+          description: text(600).optional(),
+          facts: z
+            .array(z.strictObject({ label: text(40), value: text(160) }))
+            .max(6)
+            .optional(),
+          tags: z.array(text(40)).max(12).optional(),
+          note: z
+            .strictObject({ tone: z.enum(["info", "tip", "warning"]), label: text(60).optional(), text: text(400) })
+            .optional(),
+          kind: id.optional(),
+          span: z.array(id).min(1).max(6).optional(),
+          uses: z.array(id).max(12).optional(),
+          via: id.optional(),
+          repeats: text(200).optional(),
+          open: z.enum(["start", "end", "both"]).optional(),
+          items: z
+            .array(
+              z.strictObject({
+                id,
+                label: text(40),
+                at: id.optional(),
+                kind: id.optional(),
+                note: text(80).optional(),
+                detail: text(400).optional(),
+                tone: tone.optional(),
+                icon: icon.optional(),
+              }),
+            )
+            .min(1)
+            .max(8)
+            .optional(),
+        }),
+      )
+      .min(2)
+      .max(12),
+    overlaps: z
+      .array(
+        z.strictObject({
+          layers: z.tuple([id, id]),
+          at: id,
+          label: text(40),
+          detail: text(400).optional(),
+        }),
+      )
+      .min(1)
+      .max(8)
+      .optional(),
+  })
+  .superRefine((p, ctx) => {
+    // The same rules as the server's checkLayerStack (D105); layer-stack.cases.json holds both to the same codes.
+    const ids = (list: { id: string }[] | undefined, path: Path) => {
+      const seen = new Set<string>();
+      (list ?? []).forEach((x, i) => {
+        if (seen.has(x.id)) coded(ctx, [...path, i, "id"], "duplicate_id", `Duplicate id "${x.id}".`);
+        seen.add(x.id);
+      });
+      return seen;
+    };
+    const exists = (ref: string, known: Set<string>, path: Path) => {
+      if (known.has(ref)) return true;
+      coded(ctx, path, "unknown_id", `Unknown id "${ref}".`);
+      return false;
+    };
+    const scopes = ids(p.scopes, ["scopes"]);
+    const layerKinds = ids(p.layer_kinds, ["layer_kinds"]);
+    const itemKinds = ids(p.item_kinds, ["item_kinds"]);
+    const colours = new Set<string>();
+    p.layer_kinds?.forEach((k, i) => {
+      if (colours.has(k.color)) coded(ctx, ["layer_kinds", i, "color"], "duplicate_color", "Another layer kind has this colour.");
+      colours.add(k.color);
+    });
+    const markers = new Set<string>();
+    p.item_kinds?.forEach((k, i) => {
+      const m = `${k.shape}/${k.color ?? ""}`;
+      if (markers.has(m)) coded(ctx, ["item_kinds", i], "duplicate_marker", "Another item kind has the same shape and colour.");
+      markers.add(m);
+    });
+    const layerIds = new Map<string, number>();
+    p.layers.forEach((l, i) => {
+      if (l.id === undefined) return;
+      if (layerIds.has(l.id)) coded(ctx, ["layers", i, "id"], "duplicate_id", `Duplicate id "${l.id}".`);
+      else layerIds.set(l.id, i);
+    });
+    const known = new Set(layerIds.keys());
+    const spans = p.layers.map((l, i) => {
+      if (l.kind !== undefined) exists(l.kind, layerKinds, ["layers", i, "kind"]);
+      if (l.span === undefined) return null;
+      return new Set(l.span.filter((s, j) => exists(s, scopes, ["layers", i, "span", j])));
+    });
+    p.layers.forEach((l, i) => {
+      const uses = l.uses ?? [];
+      uses.forEach((u, j) => exists(u, known, ["layers", i, "uses", j]));
+      const items = ids(l.items, ["layers", i, "items"]);
+      if (l.via !== undefined) {
+        if (uses.length === 0)
+          coded(ctx, ["layers", i, "via"], "via_without_uses", "via names an item built from used layers, but the layer uses none.");
+        else exists(l.via, items, ["layers", i, "via"]);
+      }
+      l.items?.forEach((it, j) => {
+        if (it.kind !== undefined) exists(it.kind, itemKinds, ["layers", i, "items", j, "kind"]);
+        const span = spans[i];
+        if (it.at !== undefined && exists(it.at, scopes, ["layers", i, "items", j, "at"]) && span && !span.has(it.at))
+          coded(ctx, ["layers", i, "items", j, "at"], "at_outside_span", "This item sits at a scope its layer does not span.");
+      });
+    });
+    p.layers.forEach((_, start) => {
+      const seen = new Set<number>();
+      const stack = [start];
+      while (stack.length > 0) {
+        const n = stack.pop()!;
+        for (const u of p.layers[n].uses ?? []) {
+          const next = layerIds.get(u);
+          if (next === undefined || seen.has(next)) continue;
+          if (next === start) {
+            coded(ctx, ["layers", start, "uses"], "uses_cycle", "This layer is built, through uses, on itself.");
+            return;
+          }
+          seen.add(next);
+          stack.push(next);
+        }
+      }
+    });
+    p.overlaps?.forEach((o, i) => {
+      const ok = o.layers.map((ref, j) => exists(ref, known, ["overlaps", i, "layers", j])).every(Boolean);
+      const atKnown = exists(o.at, scopes, ["overlaps", i, "at"]);
+      if (!ok) return;
+      if (o.layers[0] === o.layers[1]) {
+        coded(ctx, ["overlaps", i, "layers"], "overlap_not_shared", "An overlap names two different layers.");
+        return;
+      }
+      if (atKnown && o.layers.some((ref) => spans[layerIds.get(ref)!]?.has(o.at) === false))
+        coded(ctx, ["overlaps", i, "at"], "overlap_not_shared", "Both layers must span this scope to overlap here.");
+    });
+  });
 
 export const sequenceSchema = z
   .strictObject({
@@ -426,59 +579,6 @@ export const timelineSchema = z.strictObject({
     .min(2)
     .max(20),
 });
-
-export const zoomSchema = z
-  .strictObject({
-    levels: z
-      .array(
-        z.strictObject({
-          title: text(80),
-          caption: text(300).optional(),
-          same_as_above: text(200).optional(),
-          items: z
-            .array(
-              z.strictObject({
-                id,
-                label: text(40),
-                note: text(80).optional(),
-                detail: text(400).optional(),
-                tone: tone.optional(),
-                icon: icon.optional(),
-              }),
-            )
-            .min(2)
-            .max(8),
-          focus: id.optional(),
-        }),
-      )
-      .min(2)
-      .max(5),
-  })
-  .superRefine((p, ctx) => {
-    // The same rules as the server's checkZoom: a target on every level but the last, none on the last.
-    p.levels.forEach((level, i) => {
-      const ids = collectIds(level.items, ["levels", i, "items"], ctx);
-      const last = i === p.levels.length - 1;
-      if (last && level.focus !== undefined) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["levels", i, "focus"],
-          message: "The last level has nothing to zoom into.",
-        });
-      } else if (!last && level.focus === undefined) {
-        ctx.addIssue({ code: "custom", path: ["levels", i, "focus"], message: "Name the item this level zooms into." });
-      } else if (level.focus !== undefined) {
-        mustExist(level.focus, ids, ["levels", i, "focus"], ctx);
-      }
-      if (i === 0 && level.same_as_above !== undefined) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["levels", i, "same_as_above"],
-          message: "The first level has no outer level to repeat.",
-        });
-      }
-    });
-  });
 
 const spectrumNumber = z.number().min(-1e12).max(1e12);
 
@@ -799,7 +899,6 @@ export const blockSchemas = {
   bitfield: bitfieldSchema,
   calculator: calculatorSchema,
   "step-through": stepThroughSchema,
-  zoom: zoomSchema,
   spectrum: spectrumSchema,
   tension: tensionSchema,
   cluster: clusterSchema,
@@ -818,7 +917,6 @@ export type Timeline = z.infer<typeof timelineSchema>;
 export type Bitfield = z.infer<typeof bitfieldSchema>;
 export type Calculator = z.infer<typeof calculatorSchema>;
 export type StepThrough = z.infer<typeof stepThroughSchema>;
-export type Zoom = z.infer<typeof zoomSchema>;
 export type Spectrum = z.infer<typeof spectrumSchema>;
 export type Tension = z.infer<typeof tensionSchema>;
 export type Cluster = z.infer<typeof clusterSchema>;

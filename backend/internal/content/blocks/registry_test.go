@@ -89,3 +89,33 @@ func TestScriptedThreeDCanBeTurnedOff(t *testing.T) {
 		t.Fatalf("got %v", issues)
 	}
 }
+
+// A section marked KeepBroken that fails its type or payload checks is kept exactly as sent, with
+// its issues (paths relative to the section) instead of refusing the list; heading and sources
+// problems still refuse, and a KeepBroken section that is valid is stored clean (D105).
+func TestKeepBroken(t *testing.T) {
+	r := New(true)
+	bad := map[string]any{"text": "  x  ", "extra": 1}
+	clean, issues, err := r.ValidateSections([]Section{
+		{Type: "prose", Payload: map[string]any{"text": "ok"}},
+		{Type: "callout", Payload: bad, KeepBroken: true},
+		{Type: "zoom", Payload: map[string]any{"levels": []any{}}, KeepBroken: true},
+		{Type: "prose", Payload: map[string]any{"text": " fine "}, KeepBroken: true},
+	}, "sections")
+	if err != nil || len(issues) > 0 {
+		t.Fatal(issues, err)
+	}
+	if clean[0].Issues != nil || clean[3].Issues != nil || clean[3].Payload.(map[string]any)["text"] != "fine" {
+		t.Errorf("valid sections: %+v %+v", clean[0], clean[3])
+	}
+	if p := clean[1].Payload.(map[string]any); p["text"] != "  x  " || p["tone"] != nil || len(clean[1].Issues) == 0 || !strings.HasPrefix(clean[1].Issues[0].Path, "payload") {
+		t.Errorf("broken callout not kept as sent: %+v", clean[1])
+	}
+	if clean[2].Type != "zoom" || len(clean[2].Issues) != 1 || clean[2].Issues[0].Path != "type" {
+		t.Errorf("unknown type: %+v", clean[2])
+	}
+	_, issues, _ = r.ValidateSections([]Section{{Type: "prose", Heading: strings.Repeat("h", 200), Payload: map[string]any{}, KeepBroken: true}}, "sections")
+	if len(issues) != 1 || issues[0].Path != "sections.0.heading" {
+		t.Errorf("a heading problem must still refuse: %v", issues)
+	}
+}

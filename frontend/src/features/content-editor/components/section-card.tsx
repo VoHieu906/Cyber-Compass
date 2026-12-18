@@ -272,7 +272,6 @@ function Body({
       );
     case "comparison":
     case "timeline":
-    case "zoom":
     case "spectrum":
     case "tension":
     case "cluster":

@@ -3066,6 +3066,8 @@ export interface components {
             heading: string | null;
             /** Format: uuid */
             id: string;
+            /** @description Only on a broken section (D105): why it was kept as it was (paths relative to the section). Sent back unchanged with the same type and payload, the section stays broken; any change must make it valid. Ignored in a request. */
+            issues?: components["schemas"]["Issue"][];
             payload: {
                 [key: string]: unknown;
             };
@@ -3566,7 +3568,7 @@ export interface components {
             resources: {
                 [key: string]: unknown;
             }[];
-            /** @description Block sections (shape in backend/contracts/blocks). */
+            /** @description Block sections (shape in backend/contracts/blocks). A section the platform kept as it was, because it no longer validates, carries `broken: true` (D105); show a placeholder, never its payload. */
             sections: {
                 [key: string]: unknown;
             }[];
@@ -3762,7 +3764,7 @@ export interface components {
             version: number;
         };
         Post: components["schemas"]["PostSummary"] & {
-            /** @description Block sections (shape in backend/contracts/blocks). */
+            /** @description Block sections (shape in backend/contracts/blocks). A section the platform kept as it was, because it no longer validates, carries `broken: true` (D105); show a placeholder, never its payload. */
             sections: {
                 [key: string]: unknown;
             }[];

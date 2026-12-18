@@ -23,7 +23,6 @@ import {
   timelineSchema,
   topologySchema,
   treeSchema,
-  zoomSchema,
   type Flow as FlowData,
 } from "./schemas";
 import { Sequence } from "./sequence";
@@ -42,13 +41,11 @@ function Flow({ data }: { data: FlowData }) {
   return data.layout === "loop" ? <FlowLoop data={data} /> : <FlowGraph data={data} />;
 }
 const Tree = dynamic(() => import("./graph-blocks").then((m) => m.Tree), { loading: GraphLoading });
-// Zoom carries Motion; load it only for lessons that use it.
 // Spectrum is on demand too: it carries the axis and label layout.
 const Spectrum = dynamic(() => import("./spectrum").then((m) => m.Spectrum), { loading: GraphLoading });
 // Tension is on demand too: it carries Motion for the balance.
 const Tension = dynamic(() => import("./tension").then((m) => m.Tension), { loading: GraphLoading });
 const Cluster = dynamic(() => import("./cluster").then((m) => m.Cluster), { loading: GraphLoading });
-const Zoom = dynamic(() => import("./zoom").then((m) => m.Zoom), { loading: GraphLoading });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each entry pairs a schema with the component for its output
 type Entry = { schema: ZodType; Component: ComponentType<{ data: any }> };
@@ -64,7 +61,6 @@ const visualBlocks: Record<string, Entry> = {
   bitfield: { schema: bitfieldSchema, Component: Bitfield },
   calculator: { schema: calculatorSchema, Component: Calculator },
   "step-through": { schema: stepThroughSchema, Component: StepThrough },
-  zoom: { schema: zoomSchema, Component: Zoom },
   spectrum: { schema: spectrumSchema, Component: Spectrum },
   tension: { schema: tensionSchema, Component: Tension },
   cluster: { schema: clusterSchema, Component: Cluster },

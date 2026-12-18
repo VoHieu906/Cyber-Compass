@@ -180,7 +180,11 @@ func (w *Workflow) SaveIn(ctx context.Context, q *store.Queries, actor, id uint6
 	if lockOf(draft) != lock {
 		return conflict(w.Repo.Name())
 	}
-	snap, issues, err := w.Copy.Validate(ctx, q, doc, input)
+	cur, err := w.current(ctx, q, doc, draft)
+	if err != nil {
+		return err
+	}
+	snap, issues, err := w.Copy.Validate(WithStored(ctx, cur), q, doc, input)
 	if err != nil || len(issues) > 0 {
 		return orValidation(err, issues)
 	}
@@ -207,7 +211,7 @@ func (w *Workflow) Publish(ctx context.Context, actor, id uint64, lock uint32, n
 		if err != nil {
 			return err
 		}
-		snap, issues, err := w.Copy.Validate(ctx, q, doc, ToInput(cur))
+		snap, issues, err := w.Copy.Validate(WithStored(ctx, cur), q, doc, ToInput(cur))
 		if err != nil || len(issues) > 0 {
 			return orValidation(err, issues)
 		}
@@ -259,7 +263,7 @@ func (w *Workflow) Restore(ctx context.Context, actor, id uint64, lock uint32, v
 		if err != nil {
 			return err
 		}
-		snap, issues, err := w.Copy.Validate(ctx, q, doc, ToInput(rev))
+		snap, issues, err := w.Copy.Validate(WithStored(ctx, rev), q, doc, ToInput(rev))
 		if err != nil || len(issues) > 0 {
 			return orValidation(err, issues)
 		}
@@ -337,7 +341,11 @@ func SectionsToSnapshot(rows []documents.SectionRow) []any {
 		if r.Heading != nil {
 			heading = *r.Heading
 		}
-		out[i] = map[string]any{"uuid": r.UUID, "type": r.Type, "heading": heading, "payload": r.Payload, "sources": r.Sources}
+		sec := map[string]any{"uuid": r.UUID, "type": r.Type, "heading": heading, "payload": r.Payload, "sources": r.Sources}
+		if len(r.Issues) > 0 {
+			sec["issues"] = r.Issues
+		}
+		out[i] = sec
 	}
 	return out
 }
@@ -354,9 +362,29 @@ func SnapshotSections(snap Snapshot) []documents.SectionRow {
 		if h, ok := m["heading"].(string); ok {
 			r.Heading = &h
 		}
+		r.Issues = snapshotIssues(m["issues"])
 		rows[i] = r
 	}
 	return rows
+}
+
+// snapshotIssues reads a section's stored issues (JSON-native in a snapshot, typed when fresh).
+func snapshotIssues(v any) []httpx.Issue {
+	switch x := v.(type) {
+	case nil:
+		return nil
+	case []httpx.Issue:
+		return x
+	}
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return nil
+	}
+	var out []httpx.Issue
+	if json.Unmarshal(raw, &out) != nil {
+		return nil
+	}
+	return out
 }
 
 // Changes is what a revision changed against the version before (computed on read).

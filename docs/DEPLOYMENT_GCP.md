@@ -388,7 +388,7 @@ infrastructure/gcp/scripts/deploy.sh
 [`deploy.sh`](../infrastructure/gcp/scripts/deploy.sh) prints each step as it goes:
 
 1. Logs Docker in to Artifact Registry. Builds both production images for `linux/amd64`, tagged with the commit, and pushes them. `NEXT_PUBLIC_API_URL=https://api.<domain>` is built into the web image.
-2. Runs the **release job**, `cybercompass:release`: the production preflight, the migrations, the content import, the course map check and the lab replay. If the preflight finds an unsafe setting, the job stops before anything changes, and so does the script.
+2. Runs the **release job**, `cybercompass:release`: the production preflight, the migrations, the upgrade of stored blocks (`content:upgrade-blocks`: retired block types converted, sections that no longer validate kept and marked broken, D105; its report is in the job's log), the content import, the course map check and the lab replay. If the preflight finds an unsafe setting, the job stops before anything changes, and so does the script.
 3. Deploys `cybercompass-api` and `cybercompass-web`. Both have ingress `internal-and-cloud-load-balancing`, so only the load balancer reaches them.
 4. Deploys the worker pool `cybercompass-worker`: one instance with the queue worker (0.75 vCPU, 384 MiB, `--grace=8s`) and the scheduler (0.25 vCPU, 128 MiB).
 

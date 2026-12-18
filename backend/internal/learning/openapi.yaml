@@ -256,7 +256,7 @@ components:
             $ref: "#/components/schemas/LessonLink"
         sections:
           type: array
-          description: Block sections (shape in backend/contracts/blocks).
+          description: "Block sections (shape in backend/contracts/blocks). A section the platform kept as it was, because it no longer validates, carries `broken: true` (D105); show a placeholder, never its payload."
           items:
             type: object
             additionalProperties: true

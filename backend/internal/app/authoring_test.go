@@ -144,7 +144,7 @@ func TestBlockTypesAndCourses(t *testing.T) {
 	c, _ := adminOf(t, w)
 	_, body := get(t, c, "/api/v1/admin/content/block-types")
 	types := list(body["data"])
-	if len(types) != 23 {
+	if len(types) != 22 { // zoom retired (D105)
 		t.Fatalf("%d block types", len(types))
 	}
 	for _, it := range types {
@@ -708,7 +708,7 @@ func TestTheLessonListCountsTheWorkingCopy(t *testing.T) {
 			timeline = obj{"type": "timeline", "heading": "When", "payload": b["example"]}
 		}
 	}
-	if !visual["zoom"] || !visual["timeline"] || visual["prose"] || visual["callout"] || visual["knowledge-check"] {
+	if !visual["layer-stack"] || !visual["timeline"] || visual["prose"] || visual["callout"] || visual["knowledge-check"] {
 		t.Fatalf("the registry's visual flags: %v", visual)
 	}
 	row := func(id uint64, slug string) obj {

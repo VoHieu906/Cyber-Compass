@@ -1013,8 +1013,11 @@ type ContentRevision struct {
 
 // ContentSection A section as the editor holds it and as it is stored in a snapshot (`id` is its stable UUID).
 type ContentSection struct {
-	Heading nullable.Nullable[string]           `json:"heading"`
-	Id      openapi_types.UUID                  `json:"id"`
+	Heading nullable.Nullable[string] `json:"heading"`
+	Id      openapi_types.UUID        `json:"id"`
+
+	// Issues Only on a broken section (D105): why it was kept as it was (paths relative to the section). Sent back unchanged with the same type and payload, the section stays broken; any change must make it valid. Ignored in a request.
+	Issues  *[]externalRef0.Issue               `json:"issues,omitempty"`
 	Payload map[string]any                      `json:"payload"`
 	Sources nullable.Nullable[[]map[string]any] `json:"sources"`
 	Type    string                              `json:"type"`
