@@ -51,26 +51,17 @@ type upgraded struct {
 // upgradeSection decides what happens to one stored section. A converted block must validate in
 // full, otherwise the original stays, marked broken with why (D105).
 func upgradeSection(reg *blocks.Registry, typ string, payload any, stored []httpx.Issue) upgraded {
-	newType, newPayload, changed := blocks.Upgrade(typ, payload)
-	clean, _, err := reg.ValidateSections([]blocks.Section{{Type: newType, Payload: newPayload, KeepBroken: true}}, "s")
-	var issues []httpx.Issue
-	switch {
-	case err != nil:
+	newType, newPayload, issues, changed, err := reg.UpgradeSection(typ, payload)
+	if err != nil {
 		issues = []httpx.Issue{{Path: "payload", Code: "invalid", Message: err.Error()}}
-	case len(clean) == 1:
-		issues = clean[0].Issues
 	}
 	switch {
 	case len(issues) == 0 && changed:
-		return upgraded{outcome: outcomeConverted, typ: newType, payload: clean[0].Payload, write: true}
+		return upgraded{outcome: outcomeConverted, typ: newType, payload: newPayload, write: true}
 	case len(issues) == 0 && stored != nil:
 		return upgraded{outcome: outcomeCleared, typ: typ, write: true}
 	case len(issues) == 0:
 		return upgraded{outcome: outcomeSame, typ: typ}
-	}
-	if changed {
-		issues = append([]httpx.Issue{{Path: "type", Code: "conversion_failed", Params: map[string]any{"to": newType},
-			Message: fmt.Sprintf("This %s block could not be converted to %s; the issues below are those of the converted block.", typ, newType)}}, issues...)
 	}
 	return upgraded{outcome: outcomeBroken, typ: typ, issues: issues, write: !sameIssues(stored, issues)}
 }

@@ -285,6 +285,7 @@ func (s *Service) planJob(ctx context.Context, run *Run, j job) error {
 			dp.Unchanged = len(c.Fields) == 0 && c.Sections == (authoring.SectionChanges{})
 		}
 		s.warnSections(rep, entries, snapshot)
+		rep.BrokenBlocks = append(rep.BrokenBlocks, brokenBlocks(j, slug, input, snapshot, entries, fields)...)
 	}
 	if !exists && j.typ == "lesson" {
 		rep.warn(j.slugAt, "new_lesson", "A new lesson joins no roadmap topic (D62): learners reach it from the course page only, until a topic lists it.")
@@ -780,6 +781,29 @@ func packagePath(path string, entries []entry, j job, fields [][2]string) string
 	return join(prefix, strings.Join(parts, "."))
 }
 
+// brokenBlocks lists the sections of a planned snapshot that are kept broken (D105), with their
+// issues moved to package paths and enriched like any issue.
+func brokenBlocks(j job, slug string, input map[string]any, snapshot authoring.Snapshot, entries []entry, fields [][2]string) []BrokenBlock {
+	var out []BrokenBlock
+	for i, row := range authoring.SnapshotSections(snapshot) {
+		if len(row.Issues) == 0 || i >= len(entries) {
+			continue
+		}
+		at := fmt.Sprintf("sections.%d", i)
+		found := make([]httpx.Issue, len(row.Issues))
+		for k, is := range row.Issues {
+			is.Path = join(at, is.Path)
+			found[k] = is
+		}
+		found = documents.Enrich(input, found, nil)
+		for k := range found {
+			found[k].Path = packagePath(found[k].Path, entries, j, fields)
+		}
+		out = append(out, BrokenBlock{Document: j.typ + ":" + slug, Index: i, Key: entries[i].key, Path: strings.TrimSuffix(packagePath(at, entries, j, fields), "."), Type: row.Type, Issues: found})
+	}
+	return out
+}
+
 // ---- results ----
 
 // changes lists what happens to each section, and counts it for the audit entry.
@@ -856,6 +880,9 @@ func (s *Service) warnSections(rep *Report, entries []entry, snapshot authoring.
 			continue
 		}
 		m, _ := after[i].(map[string]any)
+		if m["issues"] != nil {
+			continue // a broken block is listed in broken_blocks; hints about its payload would only repeat that
+		}
 		typ := stringOf(m["type"])
 		src, _ := m["sources"].([]any)
 		if s.reg.StatesFacts(typ, m["payload"]) && len(src) == 0 {

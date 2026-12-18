@@ -72,3 +72,36 @@ describe("the report of a lab package", () => {
     expect(screen.getByRole("button", { name: /Copy errors/ })).toBeInTheDocument();
   });
 });
+
+describe("blocks imported as broken (D105)", () => {
+  it("lists each with its issues, keeps the package valid, and downloads the list as JSON", async () => {
+    const report: PackageReport = {
+      ...lab(),
+      documents: [],
+      broken_blocks: [
+        {
+          document: "lesson:osi-model",
+          index: 2,
+          key: "old-zoom",
+          path: "operations.0.section",
+          type: "zoom",
+          issues: [{ path: "operations.0.section.type", code: "conversion_failed", message: "This zoom block could not be converted." }],
+        },
+      ],
+    };
+    const create = vi.fn(() => "blob:x");
+    const revoke = vi.fn();
+    Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    renderWithProviders(<ReportView report={report} />);
+
+    const region = screen.getByRole("region", { name: "1 block will be imported as broken" });
+    expect(within(region).getByText("lesson:osi-model, block 3 (zoom)")).toBeInTheDocument();
+    expect(within(region).getByText("This zoom block could not be converted.")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    within(region).getByRole("button", { name: "Download the list (JSON)" }).click();
+    expect(create).toHaveBeenCalledOnce();
+    expect(click).toHaveBeenCalledOnce();
+    expect(revoke).toHaveBeenCalledWith("blob:x");
+  });
+});

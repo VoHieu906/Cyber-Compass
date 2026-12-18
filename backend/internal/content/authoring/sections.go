@@ -65,11 +65,31 @@ func Sections(ctx context.Context, q *store.Queries, reg *blocks.Registry, repo 
 			input[i].Payload, input[i].KeepBroken = stored, true
 		}
 	}
+	failed := map[int][]httpx.Issue{} // imported legacy blocks that did not convert, and why
+	if importing(ctx) {
+		for i := range input {
+			typ, payload, why, changed, err := reg.UpgradeSection(input[i].Type, input[i].Payload)
+			if err != nil {
+				return nil, nil, err
+			}
+			if changed {
+				input[i].Type, input[i].Payload = typ, payload
+			} else if len(why) > 0 && why[0].Code == "conversion_failed" {
+				failed[i] = why
+			}
+			input[i].KeepBroken = true
+		}
+	}
 	clean, found, err := reg.ValidateSections(input, "sections")
 	if err != nil {
 		return nil, nil, err
 	}
 	issues = append(issues, found...)
+	for i, why := range failed {
+		if clean != nil {
+			clean[i].Issues = why
+		}
+	}
 
 	idIssues, err := checkIDs(ctx, q, repo, doc, ids)
 	if err != nil {

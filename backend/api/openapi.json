@@ -2295,6 +2295,48 @@
       "ContentPackageReport": {
         "additionalProperties": false,
         "properties": {
+          "broken_blocks": {
+            "description": "Blocks the import keeps as broken in the drafts (D105): an unknown type, a payload that fails, or a legacy block that does not convert. They do not make the package invalid. Absent when there are none.\n",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "document": {
+                  "description": "`lesson:\u003cslug\u003e` or `post:\u003cslug\u003e`.",
+                  "type": "string"
+                },
+                "index": {
+                  "description": "0-based place in the document's sections after the import.",
+                  "type": "integer"
+                },
+                "issues": {
+                  "items": {
+                    "$ref": "#/components/schemas/Issue"
+                  },
+                  "type": "array"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "path": {
+                  "description": "Where the block is in the package.",
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "document",
+                "index",
+                "key",
+                "path",
+                "type",
+                "issues"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "course": {
             "additionalProperties": false,
             "description": "What a course package does to the course itself; null for every other kind.",

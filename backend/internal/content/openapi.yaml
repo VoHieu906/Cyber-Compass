@@ -1718,6 +1718,33 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ContentPackageDocument"
+        broken_blocks:
+          type: array
+          description: >
+            Blocks the import keeps as broken in the drafts (D105): an unknown type, a payload that fails, or a
+            legacy block that does not convert. They do not make the package invalid. Absent when there are none.
+          items:
+            type: object
+            additionalProperties: false
+            required: [document, index, key, path, type, issues]
+            properties:
+              document:
+                type: string
+                description: "`lesson:<slug>` or `post:<slug>`."
+              index:
+                type: integer
+                description: 0-based place in the document's sections after the import.
+              key:
+                type: string
+              path:
+                type: string
+                description: Where the block is in the package.
+              type:
+                type: string
+              issues:
+                type: array
+                items:
+                  $ref: "../../api/common.yaml#/components/schemas/Issue"
     ContentPackageDocument:
       type: object
       additionalProperties: false

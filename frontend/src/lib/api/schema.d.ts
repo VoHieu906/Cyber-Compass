@@ -2956,6 +2956,18 @@ export interface components {
             type: "lesson" | "post" | "lab";
         };
         ContentPackageReport: {
+            /** @description Blocks the import keeps as broken in the drafts (D105): an unknown type, a payload that fails, or a legacy block that does not convert. They do not make the package invalid. Absent when there are none. */
+            broken_blocks?: {
+                /** @description `lesson:<slug>` or `post:<slug>`. */
+                document: string;
+                /** @description 0-based place in the document's sections after the import. */
+                index: number;
+                issues: components["schemas"]["Issue"][];
+                key: string;
+                /** @description Where the block is in the package. */
+                path: string;
+                type: string;
+            }[];
             /** @description What a course package does to the course itself; null for every other kind. */
             course: {
                 /**

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Check, Copy } from "lucide-react";
+import { AlertTriangle, Check, Copy, Download } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
@@ -8,7 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { chatbotErrorText } from "../chatbot-text";
-import type { CourseReport, PackageReport, ReportDocument, SectionChange } from "../types";
+import type { BrokenBlockReport, CourseReport, PackageReport, ReportDocument, SectionChange } from "../types";
 
 const CHANGE_STYLE: Record<Exclude<SectionChange["change"], "kept">, string> = {
   added: "border-[color-mix(in_oklab,var(--color-ok)_45%,var(--color-rule))] text-ok",
@@ -60,12 +60,63 @@ export function ReportView({ report, linked = false }: { report: PackageReport; 
         </details>
       ) : null}
 
+      {report.broken_blocks?.length ? <BrokenBlocks blocks={report.broken_blocks} /> : null}
+
       {report.course && report.course.action !== "none" ? <CourseChanges course={report.course} /> : null}
 
       {report.documents.map((doc) => (
         <DocumentChanges key={`${doc.type}:${doc.slug}`} doc={doc} linked={linked} />
       ))}
     </div>
+  );
+}
+
+/**
+ * Blocks the import keeps as broken (D105): the package is still valid, learners see a placeholder
+ * until an admin fixes each one in the editor. The list downloads as JSON for the chatbot or a ticket.
+ */
+function BrokenBlocks({ blocks }: { blocks: BrokenBlockReport[] }) {
+  const t = useTranslations("content.packages");
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ broken_blocks: blocks }, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "broken-blocks.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <section
+      aria-label={t("broken.title", { count: blocks.length })}
+      className="flex flex-col gap-2 rounded-control border border-dashed border-attn bg-attn-soft p-3"
+    >
+      <p className="flex items-center gap-1.5 font-medium text-ink">
+        <AlertTriangle aria-hidden className="size-4 shrink-0 text-attn" />
+        {t("broken.title", { count: blocks.length })}
+      </p>
+      <p className="text-ink">{t("broken.hint")}</p>
+      <ul className="flex max-h-56 flex-col gap-2 overflow-y-auto rounded-control border border-rule bg-paper p-3">
+        {blocks.map((b) => (
+          <li key={b.path} className="flex flex-col gap-0.5">
+            <span className="text-ink">
+              {t("broken.block", { document: b.document, index: b.index + 1, type: b.type })}
+            </span>
+            {b.issues.map((issue, i) => (
+              <span key={i} className="flex flex-col pl-3">
+                <code className="measured text-xs text-muted">{issue.path}</code>
+                <span className="text-ink">{issue.message}</span>
+              </span>
+            ))}
+          </li>
+        ))}
+      </ul>
+      <div>
+        <Button variant="secondary" size="sm" onClick={download}>
+          <Download aria-hidden />
+          {t("broken.download")}
+        </Button>
+      </div>
+    </section>
   );
 }
 

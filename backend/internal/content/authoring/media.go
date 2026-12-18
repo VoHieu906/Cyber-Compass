@@ -62,6 +62,20 @@ func keptBroken(ctx context.Context, id, typ string, payload any) (any, bool) {
 	return s["payload"], true
 }
 
+// WithImport marks a context in which every section may be kept broken (D105): package import. A
+// legacy block that converts is stored converted; any block whose type or payload fails is stored
+// exactly as sent, with its issues. Headings, sources and ids still refuse.
+func WithImport(ctx context.Context) context.Context {
+	return context.WithValue(ctx, importKey{}, true)
+}
+
+func importing(ctx context.Context) bool {
+	on, _ := ctx.Value(importKey{}).(bool)
+	return on
+}
+
+type importKey struct{}
+
 // WithPendingMedia tells validation that these media ids will exist when the work in ctx is
 // written: a package's image files are stored by the import, after the planner has checked the
 // sections that name them.

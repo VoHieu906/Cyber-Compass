@@ -392,6 +392,8 @@ Without a zip, write everything inline in the JSON.
 
 <!-- shared: errors -->
 
+**A block that fails is imported as broken, not refused (D105).** An unknown block type, a payload that breaks its schema or rules, or an old `zoom` block that does not convert does not make the package invalid: the block is stored in the draft exactly as you wrote it, the report lists it under `broken_blocks` with the same path, code, expected and found as any issue, and learners see a placeholder until it is fixed. Treat every `broken_blocks` entry as an error to fix: send a corrected package, or fix the block in the editor. An old `zoom` block that converts is imported as a `layer-stack`. Headings, sources, keys and every other field are still refused as before.
+
 <!-- generated: limits -->
 
 ## 8. Before you answer

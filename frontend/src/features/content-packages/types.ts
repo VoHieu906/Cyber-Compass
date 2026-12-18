@@ -45,6 +45,18 @@ export type PackageReport = {
   documents: ReportDocument[];
   /** What a course package does to the course itself; null for other kinds. */
   course?: CourseReport | null;
+  /** Blocks that fail validation and are imported as broken into the draft (D105); they do not make the package invalid. */
+  broken_blocks?: BrokenBlockReport[];
+};
+
+/** A block imported as broken: where it is in the package and in its document, and why (paths are package paths). */
+export type BrokenBlockReport = {
+  document: string;
+  index: number;
+  key: string;
+  path: string;
+  type: string;
+  issues: PackageIssue[];
 };
 
 export type CourseReport = {

@@ -896,6 +896,21 @@ type ContentPackageDocumentType string
 
 // ContentPackageReport defines model for ContentPackageReport.
 type ContentPackageReport struct {
+	// BrokenBlocks Blocks the import keeps as broken in the drafts (D105): an unknown type, a payload that fails, or a legacy block that does not convert. They do not make the package invalid. Absent when there are none.
+	BrokenBlocks *[]struct {
+		// Document `lesson:<slug>` or `post:<slug>`.
+		Document string `json:"document"`
+
+		// Index 0-based place in the document's sections after the import.
+		Index  int                  `json:"index"`
+		Issues []externalRef0.Issue `json:"issues"`
+		Key    string               `json:"key"`
+
+		// Path Where the block is in the package.
+		Path string `json:"path"`
+		Type string `json:"type"`
+	} `json:"broken_blocks,omitempty"`
+
 	// Course What a course package does to the course itself; null for every other kind.
 	Course nullable.Nullable[struct {
 		// Action `create` makes a new unpublished course; `update` changes its metadata; `skipped` leaves a published course's metadata alone (a warning says so); `none` when the package carries no `course` object.
