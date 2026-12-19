@@ -133,7 +133,8 @@ type job struct {
 }
 
 // Run claims and runs jobs until ctx ends. It then stops claiming, waits for the running jobs up
-// to Grace, and cancels their contexts (their leases expire and another worker retries them).
+// to Grace, and cancels their contexts (their leases expire and another worker retries them). A job
+// that ignores the cancellation is abandoned after abandonAfter.
 // Polling backs off from 200 ms to 3 s while the queue is empty.
 func (w *Worker) Run(ctx context.Context) error {
 	w.defaults()
@@ -181,10 +182,18 @@ func (w *Worker) Run(ctx context.Context) error {
 	case <-time.After(w.Grace):
 		w.Logger.Warn("queue: shutdown grace ended, cancelling running jobs", "grace", w.Grace)
 		cancelJobs()
-		<-done
+		select {
+		case <-done:
+		case <-time.After(abandonAfter):
+			// The job's lease expires and another worker retries it; an old worker must not live on.
+			w.Logger.Error("queue: a running job ignored cancellation, abandoning it", "after", abandonAfter)
+		}
 	}
 	return nil
 }
+
+// abandonAfter is how long Run waits for cancelled jobs before it returns without them.
+var abandonAfter = 5 * time.Second
 
 // Drain claims and runs everything that is due now, once, and waits for it. Tests and one-off
 // commands use it; Run is the long-lived loop.
