@@ -573,12 +573,11 @@
       "carries": "Mang",
       "builtOn": "Xây trên",
       "usedBy": "Được dùng bởi",
-      "openLabel": "Vượt ra ngoài hình",
-      "open": {
-        "start": "Còn tiếp tục trước phạm vi đầu tiên được vẽ.",
-        "end": "Còn tiếp tục sau phạm vi cuối cùng được vẽ.",
-        "both": "Còn tiếp tục ra ngoài các phạm vi được vẽ, ở cả hai phía."
-      },
+      "continuesOutside": "{name} tiếp tục ra ngoài hình vẽ.",
+      "continuesOutsideTo": "{name} tiếp tục ra ngoài hình vẽ: {label}",
+      "openDefault": "tiếp tục ra ngoài",
+      "openLegend": "Tiếp tục ra ngoài hình vẽ",
+      "openLegendHint": "phía đó không có viền",
       "appearsIn": "(trong {names})",
       "byDepth": "Các lớp, tầng sâu nhất trước",
       "viewport": "Sơ đồ: kéo để di chuyển, hoặc giữ Shift và dùng phím mũi tên; giữ Ctrl (⌘ trên Mac) và lăn chuột, hoặc nhấn + và −, để phóng to thu nhỏ; 0 để vừa khung; nhấp đúp vào chỗ trống để đưa về giữa.",
@@ -1592,6 +1591,8 @@
         "kind": "Loại",
         "none": "Không có",
         "open": "Tiếp tục ra ngoài hình",
+        "openText": "Nhãn ở phía mở",
+        "openTextHint": "Tối đa 32 ký tự, hiện cạnh mũi tên. Để trống: “tiếp tục ra ngoài”.",
         "opens": {
           "start": "Trước phạm vi đầu tiên",
           "end": "Sau phạm vi cuối cùng",
@@ -2955,6 +2956,7 @@
       "uses_cycle": "Lớp này, qua các lớp khác, lại xây trên chính nó.",
       "at_outside_span": "Mục này nằm ở phạm vi mà lớp của nó không trải tới.",
       "via_without_uses": "Hãy chọn các lớp mà lớp này xây trên trước khi chọn mục được xây từ chúng.",
+      "open_label_without_open": "Hãy chọn phía mở trước khi đặt nhãn cho nó.",
       "overlap_not_shared": "Cả hai lớp phải trải tới phạm vi này mới dùng chung được.",
       "conversion_failed": "Không chuyển được khối này sang định dạng mới; người học thấy phần giữ chỗ cho đến khi khối được sửa."
     }

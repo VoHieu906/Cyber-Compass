@@ -176,6 +176,7 @@
         "name": "Layer C",
         "kind": "edge",
         "open": "start",
+        "open_label": "to neighbour network",
         "span": [
           "edge-1"
         ],

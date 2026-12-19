@@ -210,6 +210,22 @@ test.describe("layer-stack block", () => {
               .map((e) => `${e.textContent} ${e.scrollWidth}>${e.clientWidth}`),
           );
         expect(cut).toEqual([]);
+        // Review 6: C and E are open; their fill reaches the drawing's edge, with the chevron and label inside the band.
+        const open = await stage.evaluate((root) => {
+          const world = root.querySelector('[data-testid="layer-wires"]')!.getBoundingClientRect();
+          const box = (sel: string) => root.querySelector(sel)!.getBoundingClientRect();
+          const inside = (k: string, side: string) => {
+            const b = box(`[data-layer="${k}"]`);
+            const m = box(`[data-layer="${k}"] [data-open="${side}"]`);
+            return m.left >= b.left - 0.5 && m.right <= b.right + 0.5 && m.bottom <= b.bottom + 0.5 && m.width > 0;
+          };
+          return {
+            start: Math.round(box('[data-layer="c"]').left - world.left),
+            end: Math.round(world.right - box('[data-layer="e"]').right),
+            inside: inside("c", "start") && inside("e", "end"),
+          };
+        });
+        expect(open).toEqual({ start: 0, end: 0, inside: true });
         await reviewShot(stage, `rina-${name}`);
 
         // Keyboard only: Tab to the first band, move down to D and right to its relay D1, select it.

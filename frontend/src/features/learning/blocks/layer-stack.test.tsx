@@ -264,6 +264,34 @@ describe("recursive layer-stack (D105)", () => {
     expect(screen.getByRole("button", { name: /^Built on \(default line\)/ })).toBeInTheDocument();
   });
 
+  it("draws an open side as a solid fill with no border, a chevron and its label (review 6)", async () => {
+    const user = await drawRina();
+    for (const [key, side, label] of [
+      ["c", "start", "to neighbour network"],
+      ["e", "end", "continues outside"],
+    ] as const) {
+      const edge = band(key).querySelector("[data-band-edge]")!.getAttribute("d")!;
+      const w = Number(band(key).querySelector("svg")!.getAttribute("width"));
+      // Only the top and bottom edges reach the open side: no stroke runs down it.
+      const x = side === "start" ? 0 : w;
+      expect(edge).not.toMatch(new RegExp(`M${x} [\\d.]+L${x} `));
+      expect(edge).not.toMatch(new RegExp(`L${x} [\\d.]+Q`));
+      expect(edge).toMatch(side === "start" ? /^M0 1L/ : new RegExp(`L${w} 1M`));
+      const mark = band(key).querySelector(`[data-open="${side}"]`)!;
+      expect(mark).toHaveTextContent(label);
+      expect(mark.querySelector("svg")).not.toBeNull();
+    }
+    expect(screen.getByText("Continues outside the drawing")).toBeInTheDocument();
+    expect(screen.getByTestId("layer-stack-text")).toHaveTextContent(
+      "Layer C continues outside the drawing: to neighbour network",
+    );
+    expect(screen.getByTestId("layer-stack-text")).toHaveTextContent("Layer E continues outside the drawing.");
+    await user.click(within(band("c")).getByRole("button", { name: /Layer C/ }));
+    expect(screen.getByTestId("layer-popover")).toHaveTextContent(
+      "Layer C continues outside the drawing: to neighbour network",
+    );
+  });
+
   it("lists kinds, then layers by depth, in the text version", async () => {
     await drawRina();
     const text = screen.getByTestId("layer-stack-text");

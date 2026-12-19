@@ -10,7 +10,7 @@ import type { Connector, LaidLayer, Layout } from "./layer-stack-layout";
  *
  * Spacing is review 4's plus 30 % (owner, review 5): gutters 37 → 48, rows 74 → 96, band padding 16 → 21 (header
  * top 12 → 16, header gap 10 → 13, bottom 16 → 21), chips 9 → 12, parallel lanes 14 → 18, outline inset 8 → 10,
- * the open-end stub 22 → 28. Chips are 10 % bigger (text 17 → 19 px, line 22 → 24, padding 7/12 → 8/13, marker
+ * the outline inset. Chips are 10 % bigger (text 17 → 19 px, line 22 → 24, padding 7/12 → 8/13, marker
  * 12 → 13 px).
  */
 export const SPACE = {
@@ -26,8 +26,13 @@ export const SPACE = {
   scopeHead: 40,
   colMin: 128,
   inset: 10,
-  stub: 28,
 } as const;
+
+/**
+ * An open side (owner, review 6): the band's fill runs on to the drawing's edge, with no border on that side, and a
+ * row under its chips shows a chevron pointing out and the layer's `open_label` (13 px text, 18 px row).
+ */
+export const OPEN = { h: 18, chevron: 14, gap: 6, font: 13, margin: 8 } as const;
 /** Minimum clearances at 100 % (owner, review 4 plus 30 %): parallel lines, labels and badges, lines beside bands. */
 export const CLEAR = { parallel: 16, label: 10, edge: 10 } as const;
 /** Ports on one chip edge stay this far apart; an arrow's tip stops this short of its chip (owner, review 5). */
@@ -54,8 +59,12 @@ export interface BandBox extends Rect {
   key: string;
   /** The header text (tag, name, depth): labels keep their distance from it. */
   header: Rect;
-  /** Where the header's text is drawn (the name, the depth): no line crosses it. */
+  /** Where the band's text is drawn (the name, the depth, an open side's label): no line crosses it. */
   texts: Rect[];
+  /** The column span the band's chips and header are laid out in; an open side's fill reaches past it. */
+  body: Rect;
+  /** Each open side: where its chevron (and, on one side, its label) is drawn. */
+  opens: (Rect & { side: "start" | "end"; text?: string })[];
   nameLines: string[];
 }
 export interface ChipBox extends Rect {
@@ -94,6 +103,8 @@ export interface Geometry {
 export interface GeometryOptions {
   /** The depth label shown in a band header ("depth 3"), for its width. */
   depthText: (n: number) => string;
+  /** An open side's label when the layer has no `open_label` ("continues outside"). */
+  openText?: string;
   /** Without scopes, items wrap to this width (the stage at 100 %). */
   maxWidth?: number;
 }
@@ -169,9 +180,11 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
   const headers = new Map(
     layout.layers.map((l) => {
       const nameLines = wrapLabel(l.layer.name, 26, 2);
-      const open =
-        (l.layer.open === "start" || l.layer.open === "both" ? SPACE.stub : 0) +
-        (l.layer.open === "end" || l.layer.open === "both" ? SPACE.stub : 0);
+      const openText = l.layer.open ? (l.layer.open_label ?? opts.openText ?? "continues outside") : "";
+      // The open row: a chevron at each open side, the label beside one of them.
+      const openW = l.layer.open
+        ? (l.layer.open === "both" ? 2 : 1) * (OPEN.chevron + OPEN.gap) + plain(openText, OPEN.font)
+        : 0;
       const name =
         (l.layer.tag ? bold(l.layer.tag, FONT.band) + 8 : 0) +
         (l.layer.icon ? 22 : 0) +
@@ -184,10 +197,11 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
           name,
           depth,
           stacked: false,
-          w: 2 * SPACE.bandPad + open + name + 16 + depth,
-          narrow: 2 * SPACE.bandPad + open + Math.max(name, depth),
+          w: 2 * SPACE.bandPad + Math.max(name + 16 + depth, openW),
+          narrow: 2 * SPACE.bandPad + Math.max(name, depth, openW),
           h: 24 * nameLines.length,
           nameLines,
+          openText,
         },
       ];
     }),
@@ -314,7 +328,8 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
   const bandH = (l: LaidLayer) => {
     const head = headers.get(l.key)!.h;
     const ch = inner.get(l.key)!.h;
-    return SPACE.headerTop + head + (ch ? SPACE.headerGap + ch : 0) + SPACE.bandBottom;
+    const open = l.layer.open ? SPACE.headerGap + OPEN.h : 0;
+    return SPACE.headerTop + head + (ch ? SPACE.headerGap + ch : 0) + open + SPACE.bandBottom;
   };
   const rowH = rows.map((r) => Math.max(...r.map(bandH)));
   const rowTop: number[] = [];
@@ -328,31 +343,69 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
   const gapBottom = (k: number) =>
     k + 1 < rows.length ? rowTop[k + 1] : gapTop(k) + SPACE.rowGap + (gapExtra.get(k) ?? 0);
 
+  const bodyOf = (l: LaidLayer): Rect => {
+    const bx = colX[l.cols[0]];
+    return { x: bx, y: rowTop[rowOf.get(l.key)!], w: colX[l.cols[1]] + cw[l.cols[1]] - bx, h: rowH[rowOf.get(l.key)!] };
+  };
   const bands: BandBox[] = layout.layers.map((l) => {
     const r = rowOf.get(l.key)!;
-    const bx = colX[l.cols[0]];
-    const bw = colX[l.cols[1]] + cw[l.cols[1]] - bx;
+    const body = bodyOf(l);
     const hd = headers.get(l.key)!;
     const openStart = l.layer.open === "start" || l.layer.open === "both";
     const openEnd = l.layer.open === "end" || l.layer.open === "both";
-    const hx = bx + SPACE.bandPad + (openStart ? SPACE.stub : 0);
-    const hw = bx + bw - SPACE.bandPad - (openEnd ? SPACE.stub : 0) - hx;
+    // An open side reaches the drawing's edge; facing another band in its row it stops a quarter of the gutter out,
+    // leaving the gutter's middle lane clear.
+    const row = layout.layers.filter((o) => o !== l && rowOf.get(o.key) === r).map(bodyOf);
+    const x0 = openStart
+      ? Math.max(0, ...row.filter((o) => o.x < body.x).map(() => body.x - SPACE.gutter / 4))
+      : body.x;
+    const x1 = openEnd
+      ? Math.min(worldW, ...row.filter((o) => o.x > body.x).map(() => body.x + body.w + SPACE.gutter / 4))
+      : body.x + body.w;
+    const hx = body.x + SPACE.bandPad;
+    const hw = body.w - 2 * SPACE.bandPad;
     const hy = rowTop[r] + SPACE.headerTop;
     const lines = 24 * hd.nameLines.length;
+    const oy = body.y + body.h - SPACE.bandBottom - OPEN.h;
+    const labelW = plain(hd.openText, OPEN.font);
+    const mark = OPEN.chevron + OPEN.gap;
+    // The label sits by the end side's chevron when the end is open, else by the start's.
+    const opens: BandBox["opens"] = [];
+    if (openStart)
+      opens.push({
+        side: "start",
+        x: x0 + OPEN.margin,
+        y: oy,
+        w: openEnd ? OPEN.chevron : mark + labelW,
+        h: OPEN.h,
+        ...(openEnd ? {} : { text: hd.openText }),
+      });
+    if (openEnd)
+      opens.push({
+        side: "end",
+        x: x1 - OPEN.margin - mark - labelW,
+        y: oy,
+        w: mark + labelW,
+        h: OPEN.h,
+        text: hd.openText,
+      });
     return {
       key: l.key,
-      x: bx,
+      x: x0,
       y: rowTop[r],
-      w: bw,
+      w: x1 - x0,
       h: rowH[r],
       header: { x: hx, y: hy, w: hw, h: hd.h },
-      // The name at the left; the depth at the right, or under the name when the band is narrow.
+      // The name at the left; the depth at the right, or under the name when the band is narrow; the open row.
       texts: [
         { x: hx, y: hy, w: Math.min(hd.name, hw), h: lines },
         hd.stacked
           ? { x: hx, y: hy + lines, w: hd.depth, h: 18 }
           : { x: hx + hw - hd.depth, y: hy, w: hd.depth, h: lines },
+        ...opens.map(({ x, y, w, h }) => ({ x, y, w, h })),
       ],
+      body,
+      opens,
       nameLines: hd.nameLines,
     };
   });
@@ -365,7 +418,7 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
       chips.push({
         layer: l.key,
         item: p.id,
-        x: b.x + p.dx,
+        x: b.body.x + p.dx,
         y: top + p.dy,
         w: p.w,
         h: p.h,
@@ -385,9 +438,10 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
   const gutterFree = (gi: number, r1: number, r2: number) =>
     !bands.some((b) => {
       const r = rowOf.get(b.key)!;
-      const left = gi === 0 ? -Infinity : colX[gi - 1] + cw[gi - 1];
-      const right = gi === C ? Infinity : colX[gi];
-      return r >= r1 && r <= r2 && b.x < left && b.x + b.w > right;
+      // The outer gutters end at the drawing's edge, where an open band's fill may reach.
+      const left = gi === 0 ? 0 : colX[gi - 1] + cw[gi - 1];
+      const right = gi === C ? worldW : colX[gi];
+      return r >= r1 && r <= r2 && b.x <= left && b.x + b.w >= right;
     });
   const gutterMid = (gi: number) => (gi === 0 ? gut[0] / 2 : gi === C ? worldW - gut[C] / 2 : colX[gi] - gut[gi] / 2);
 
@@ -443,14 +497,18 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
       dir === "down"
         ? [
             Math.max(...row.map((c) => c.y + c.h)),
-            Math.min(by, ...mates.filter((c) => c.y >= chip.y + chip.h).map((c) => c.y)),
+            Math.min(
+              by,
+              ...mates.filter((c) => c.y >= chip.y + chip.h).map((c) => c.y),
+              ...b.texts.filter((t) => t.y >= chip.y + chip.h).map((t) => t.y),
+            ),
           ]
         : [
             chip.y,
             Math.max(
               by,
               ...mates.filter((c) => c.y + c.h <= chip.y).map((c) => c.y + c.h),
-              ...b.texts.map((t) => t.y + t.h),
+              ...b.texts.filter((t) => t.y + t.h <= chip.y).map((t) => t.y + t.h),
             ),
           ];
     const ly = Math.round((near[0] + near[1]) / 2);
@@ -973,8 +1031,11 @@ export function problems(layout: Layout, g: Geometry): string[] {
           segHitsRect(a, b, chip, 0)
         )
           out.push(`${name(r.index)} crosses chip ${chip.item}`);
+      // Never over a band's text; over a header strip only of a band the line starts or ends in (owner, review 6).
       for (const band of g.bands)
         if (band.texts.some((t) => segHitsRect(a, b, t, 0)))
+          out.push(`${name(r.index)} crosses the text of ${band.key}`);
+        else if (!ends.includes(band.key) && segHitsRect(a, b, band.header, 0))
           out.push(`${name(r.index)} crosses the header of ${band.key}`);
       if (a[0] === b[0])
         for (const band of g.bands) {

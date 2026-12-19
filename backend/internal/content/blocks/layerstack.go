@@ -69,6 +69,9 @@ func checkLayerStack(_ *Registry, p map[string]any) []httpx.Issue {
 		for j, u := range uses {
 			mustExist(u, layerIDs, fmt.Sprintf("%s.uses.%d", path, j), &out)
 		}
+		if _, ok := layer["open_label"]; ok && layer["open"] == nil {
+			out = append(out, issue(path+".open_label", "open_label_without_open", "open_label is shown at the layer's open side, but the layer has none: set open or remove open_label."))
+		}
 		items := list(layer, "items")
 		ids := collectIDs(items, path+".items", &out)
 		if via, ok := layer["via"]; ok {

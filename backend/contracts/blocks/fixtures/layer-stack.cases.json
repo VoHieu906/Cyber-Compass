@@ -1687,5 +1687,40 @@
         }
       ]
     }
+  },
+  {
+    "name": "open label without open",
+    "path": "layers.0.open_label",
+    "code": "open_label_without_open",
+    "payload": {
+      "layers": [
+        {
+          "id": "a",
+          "name": "A",
+          "description": "Top.",
+          "open_label": "to the neighbour",
+          "items": [
+            {
+              "id": "a1",
+              "label": "A1"
+            }
+          ],
+          "uses": [
+            "b"
+          ]
+        },
+        {
+          "id": "b",
+          "name": "B",
+          "description": "Bottom.",
+          "items": [
+            {
+              "id": "b1",
+              "label": "B1"
+            }
+          ]
+        }
+      ]
+    }
   }
 ]

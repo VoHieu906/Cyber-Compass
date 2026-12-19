@@ -160,6 +160,7 @@ export const layerStackSchema = z
           via: id.optional(),
           repeats: text(200).optional(),
           open: z.enum(["start", "end", "both"]).optional(),
+          open_label: text(32).optional(),
           items: z
             .array(
               z.strictObject({
@@ -252,6 +253,8 @@ export const layerStackSchema = z
     p.layers.forEach((l, i) => {
       const uses = l.uses ?? [];
       uses.forEach((u, j) => exists(u, known, ["layers", i, "uses", j]));
+      if (l.open_label !== undefined && l.open === undefined)
+        coded(ctx, ["layers", i, "open_label"], "open_label_without_open", "open_label needs an open side.");
       const items = ids(l.items, ["layers", i, "items"]);
       if (l.via !== undefined) {
         if (uses.length === 0)

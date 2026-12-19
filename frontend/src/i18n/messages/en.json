@@ -573,12 +573,11 @@
       "carries": "Carries",
       "builtOn": "Built on",
       "usedBy": "Used by",
-      "openLabel": "Beyond this picture",
-      "open": {
-        "start": "Continues past the first scope drawn.",
-        "end": "Continues past the last scope drawn.",
-        "both": "Continues past the scopes drawn, on both sides."
-      },
+      "continuesOutside": "{name} continues outside the drawing.",
+      "continuesOutsideTo": "{name} continues outside the drawing: {label}",
+      "openDefault": "continues outside",
+      "openLegend": "Continues outside the drawing",
+      "openLegendHint": "no border on that side",
       "appearsIn": "(in {names})",
       "byDepth": "Layers, deepest first",
       "viewport": "Diagram: drag to move it; Shift and the arrow keys move it too; hold Ctrl (⌘ on a Mac) and use the wheel, or press + and −, to zoom; 0 fits it; a double-click on the empty canvas centres it.",
@@ -1592,6 +1591,8 @@
         "kind": "Kind",
         "none": "None",
         "open": "Continues beyond the picture",
+        "openText": "Label at the open side",
+        "openTextHint": "Up to 32 characters, shown beside the chevron. Empty: “continues outside”.",
         "opens": {
           "start": "Before the first scope",
           "end": "After the last scope",
@@ -2955,6 +2956,7 @@
       "uses_cycle": "This layer is built, through other layers, on itself.",
       "at_outside_span": "This item sits at a scope its layer does not span.",
       "via_without_uses": "Pick the layers this one is built on before the item built from them.",
+      "open_label_without_open": "Choose the open side before its label.",
       "overlap_not_shared": "Both layers must span this scope to share it.",
       "conversion_failed": "This block could not be converted to the new format; learners see a placeholder until it is fixed."
     }

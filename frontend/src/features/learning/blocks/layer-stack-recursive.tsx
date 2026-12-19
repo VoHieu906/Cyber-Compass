@@ -1,6 +1,6 @@
 "use client";
 
-import { Expand, Layers, Minus, Plus, RotateCw, Shrink } from "lucide-react";
+import { ChevronsLeft, ChevronsRight, Expand, Layers, Minus, Plus, RotateCw, Shrink } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   useCallback,
@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { usePanZoom } from "@/lib/view/use-pan-zoom";
 import { ItemHeader } from "./item-header";
 import { LayerDetails } from "./layer-stack";
-import { FONT, geometry, SPACE, type Geometry, type Pt } from "./layer-stack-geometry";
+import { FONT, geometry, type Geometry, type Pt } from "./layer-stack-geometry";
 import {
   layoutLayerStack,
   type Connector,
@@ -120,10 +120,16 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
     return () => ro.disconnect();
   }, [expanded]);
   const depthSample = t("depth", { n: 9 });
+  const openDefault = t("openDefault");
   const wrapWidth = box.w ? Math.max(320, Math.round(box.w / 40) * 40) : 720;
   const geo = useMemo(
-    () => geometry(layout, { depthText: (n) => depthSample.replace("9", String(n)), maxWidth: wrapWidth }),
-    [layout, depthSample, wrapWidth],
+    () =>
+      geometry(layout, {
+        depthText: (n) => depthSample.replace("9", String(n)),
+        openText: openDefault,
+        maxWidth: wrapWidth,
+      }),
+    [layout, depthSample, openDefault, wrapWidth],
   );
   const cap = expanded ? 1.5 : 1;
   const fitScale = Math.min(cap, Math.max(FLOOR, (box.w - 2 * PAD) / geo.w));
@@ -997,25 +1003,25 @@ function Band({
           openEnd={openEnd}
         />
       </svg>
-      {/* An open end: the band stops and its edges run on as a short dashed stub, with "…" (flat, no fade). */}
-      {openStart ? (
-        <span
-          aria-hidden
-          className="absolute top-1/2 left-0 -translate-y-1/2 text-center text-base font-bold"
-          style={{ width: SPACE.stub, color: solid(l.color) ?? "var(--layer-neutral)" }}
-        >
-          …
-        </span>
-      ) : null}
-      {openEnd ? (
-        <span
-          aria-hidden
-          className="absolute top-1/2 right-0 -translate-y-1/2 text-center text-base font-bold"
-          style={{ width: SPACE.stub, color: solid(l.color) ?? "var(--layer-neutral)" }}
-        >
-          …
-        </span>
-      ) : null}
+      {/* An open side: a chevron pointing out of the drawing, and the layer's open label beside one of them. */}
+      {g.opens.map((o) => {
+        const Chevron = o.side === "start" ? ChevronsLeft : ChevronsRight;
+        return (
+          <span
+            key={o.side}
+            data-open={o.side}
+            aria-hidden
+            className={cn(
+              "absolute flex items-center gap-[6px] text-[13px] leading-[18px] font-semibold",
+              o.side === "end" && "flex-row-reverse",
+            )}
+            style={{ left: o.x - g.x, top: o.y - g.y, height: o.h, color: ink ?? "var(--color-ink-2)" }}
+          >
+            <Chevron className="size-[14px] shrink-0" strokeWidth={2.5} />
+            {o.text ? <span className="measured whitespace-nowrap">{o.text}</span> : null}
+          </span>
+        );
+      })}
       <button
         ref={register(l.key)}
         type="button"
@@ -1142,9 +1148,16 @@ function itemTone(tone?: string) {
   }
 }
 
+/** "Layer C continues outside the drawing: to neighbour network", for the popover and the text version. */
+function continuesOutside(t: ReturnType<typeof useTranslations<"learn.layers">>, layer: LayerStack["layers"][number]) {
+  return layer.open_label
+    ? t("continuesOutsideTo", { name: layer.name, label: layer.open_label })
+    : t("continuesOutside", { name: layer.name });
+}
+
 /**
  * A band: its fill and its 2 px edge in its kind's solid colour; the dash pattern shows its style (D105). An open
- * side has no edge: the band stops SPACE.stub short of it and its top and bottom edges run on as a short dashed stub.
+ * side (review 6) has no edge: the fill runs on to it unbroken and only the top and bottom edges reach it.
  */
 function BandEdge({
   w,
@@ -1172,32 +1185,18 @@ function BandEdge({
   if (!openStart && !openEnd)
     return <rect x={1} y={1} width={Math.max(0, w - 2)} height={Math.max(0, h - 2)} rx={5} fill={fill} {...edge} />;
   const r = 5;
-  const [x0, x1, y0, y1] = [openStart ? SPACE.stub : 1, openEnd ? w - SPACE.stub : w - 1, 1, h - 1];
-  // The closed sides are rounded; an open side is a straight cut with no stroke.
-  const left = openStart
-    ? `M${x0} ${y1}L${x0} ${y0}`
+  const [x0, x1, y0, y1] = [openStart ? 0 : 1, openEnd ? w : w - 1, 1, h - 1];
+  // The closed sides are rounded; an open side is the fill's straight end, with no stroke.
+  const start = openStart
+    ? ""
     : `M${x0 + r} ${y1}Q${x0} ${y1} ${x0} ${y1 - r}L${x0} ${y0 + r}Q${x0} ${y0} ${x0 + r} ${y0}`;
-  const right = openEnd
-    ? `L${x1} ${y0}L${x1} ${y1}`
-    : `L${x1 - r} ${y0}Q${x1} ${y0} ${x1} ${y0 + r}L${x1} ${y1 - r}Q${x1} ${y1} ${x1 - r} ${y1}`;
-  const body = `${left}${right}Z`;
-  const top = `M${openStart ? x0 : x0 + r} ${y0}L${openEnd ? x1 : x1 - r} ${y0}`;
-  const bottom = `M${openStart ? x0 : x0 + r} ${y1}L${openEnd ? x1 : x1 - r} ${y1}`;
-  const sides = `${openStart ? "" : `M${x0 + r} ${y1}Q${x0} ${y1} ${x0} ${y1 - r}L${x0} ${y0 + r}Q${x0} ${y0} ${x0 + r} ${y0}`}${
-    openEnd ? "" : `M${x1 - r} ${y0}Q${x1} ${y0} ${x1} ${y0 + r}L${x1} ${y1 - r}Q${x1} ${y1} ${x1 - r} ${y1}`
-  }`;
-  const stub = (from: number, to: number) => `M${from} ${y0}L${to} ${y0}M${from} ${y1}L${to} ${y1}`;
+  const end = openEnd ? "" : `M${x1 - r} ${y0}Q${x1} ${y0} ${x1} ${y0 + r}L${x1} ${y1 - r}Q${x1} ${y1} ${x1 - r} ${y1}`;
+  const [a, b] = [openStart ? x0 : x0 + r, openEnd ? x1 : x1 - r];
+  const body = `M${a} ${y0}L${b} ${y0}${openEnd ? `L${x1} ${y1}` : `Q${x1} ${y0} ${x1} ${y0 + r}L${x1} ${y1 - r}Q${x1} ${y1} ${b} ${y1}`}L${a} ${y1}${openStart ? `L${x0} ${y0}` : `Q${x0} ${y1} ${x0} ${y1 - r}L${x0} ${y0 + r}Q${x0} ${y0} ${a} ${y0}`}Z`;
   return (
     <>
       <path d={body} fill={fill} />
-      <path d={`${top}${bottom}${sides}`} fill="none" {...edge} />
-      <path
-        d={`${openStart ? stub(1, x0) : ""}${openEnd ? stub(x1, w - 1) : ""}`}
-        fill="none"
-        stroke={color}
-        strokeWidth={2}
-        strokeDasharray="3 4"
-      />
+      <path data-band-edge="" d={`M${a} ${y0}L${b} ${y0}M${a} ${y1}L${b} ${y1}${start}${end}`} fill="none" {...edge} />
     </>
   );
 }
@@ -1266,7 +1265,8 @@ function KindLegend({
 }) {
   const t = useTranslations("learn.layers");
   const links = !!data.link_kinds || (!!data.links && derived);
-  if (!data.layer_kinds && !data.item_kinds && !shared && !links) return null;
+  const open = data.layers.some((l) => l.open);
+  if (!data.layer_kinds && !data.item_kinds && !shared && !open && !links) return null;
   const row = (p: Pin, swatch: ReactNode, label: string, extra?: string) => {
     const on = pin?.group === p.group && pin.id === p.id;
     return (
@@ -1320,31 +1320,52 @@ function KindLegend({
               ),
             )
           : null}
-        {shared ? (
+        {shared || open ? (
           <div className="flex flex-col gap-1">
             <p className="font-medium text-ink">{t("whereMeet")}</p>
-            <p className="flex items-center gap-2 px-2 py-1">
-              <svg aria-hidden width={44} height={22} className="shrink-0">
-                <rect
-                  x={1.5}
-                  y={1.5}
-                  width={41}
-                  height={19}
-                  rx={6}
-                  fill="color-mix(in oklab, var(--layer-shared) 8%, transparent)"
-                  stroke="var(--layer-shared)"
-                  strokeWidth={2}
-                  strokeDasharray="10 3 2 3"
-                />
-                <text x={22} y={15} textAnchor="middle" fontSize={11} fontWeight={700} fill="var(--color-ink)">
-                  ∩
-                </text>
-              </svg>
-              <span>
-                {t("sharedPoint")}
-                <span className="text-muted"> · {t("sharedPointHint")}</span>
-              </span>
-            </p>
+            {shared ? (
+              <p className="flex items-center gap-2 px-2 py-1">
+                <svg aria-hidden width={44} height={22} className="shrink-0">
+                  <rect
+                    x={1.5}
+                    y={1.5}
+                    width={41}
+                    height={19}
+                    rx={6}
+                    fill="color-mix(in oklab, var(--layer-shared) 8%, transparent)"
+                    stroke="var(--layer-shared)"
+                    strokeWidth={2}
+                    strokeDasharray="10 3 2 3"
+                  />
+                  <text x={22} y={15} textAnchor="middle" fontSize={11} fontWeight={700} fill="var(--color-ink)">
+                    ∩
+                  </text>
+                </svg>
+                <span>
+                  {t("sharedPoint")}
+                  <span className="text-muted"> · {t("sharedPointHint")}</span>
+                </span>
+              </p>
+            ) : null}
+            {open ? (
+              <p className="flex items-center gap-2 px-2 py-1">
+                <svg aria-hidden width={44} height={22} className="shrink-0 overflow-visible">
+                  <BandEdge w={44} h={22} style="solid" color="var(--layer-neutral)" fill={neutral(1)} openEnd />
+                  <path
+                    d="M26 7l4 4-4 4M32 7l4 4-4 4"
+                    fill="none"
+                    stroke="var(--color-ink-2)"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span>
+                  {t("openLegend")}
+                  <span className="text-muted"> · {t("openLegendHint")}</span>
+                </span>
+              </p>
+            ) : null}
           </div>
         ) : null}
         {data.item_kinds
@@ -1517,9 +1538,9 @@ function Details({
       <dl className="grid gap-2 text-sm">
         {l.layer.uses?.length ? <Fact label={t("builtOn")}>{names(l.layer.uses)}</Fact> : null}
         {by.length ? <Fact label={t("usedBy")}>{names(by)}</Fact> : null}
-        {l.layer.open ? <Fact label={t("openLabel")}>{t(`open.${l.layer.open}`)}</Fact> : null}
         {l.layer.repeats ? <Fact label={`↻ ${t("repeats")}`}>{l.layer.repeats}</Fact> : null}
       </dl>
+      {l.layer.open ? <p className="text-sm">{continuesOutside(t, l.layer)}</p> : null}
     </>
   );
 }
@@ -1622,7 +1643,7 @@ function LayerTextVersion({
                     {t("where")}: {l.layer.span.map(scopeLabel).join(", ")}
                   </p>
                 ) : null}
-                {l.layer.open ? <p>{t(`open.${l.layer.open}`)}</p> : null}
+                {l.layer.open ? <p>{continuesOutside(t, l.layer)}</p> : null}
                 {l.layer.repeats ? <p>↻ {l.layer.repeats}</p> : null}
                 {l.layer.items?.length ? (
                   <ul className="list-disc pl-5">

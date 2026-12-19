@@ -51,6 +51,20 @@ describe("LayerStackEditor (D105)", () => {
     expect(layerStackSchema.safeParse(p).success).toBe(true);
   });
 
+  it("asks for an open side's label only once the side is open, and drops it with the side (review 6)", async () => {
+    const user = userEvent.setup({ delay: null });
+    renderWithProviders(<Harness start={{ layers: [{ name: "Bottom" }, { name: "Top" }] }} />);
+    const top = () => screen.getByRole("group", { name: "Top" });
+    expect(within(top()).queryByLabelText(/Label at the open side/)).toBeNull();
+    await user.selectOptions(within(top()).getByLabelText("Continues beyond the picture"), "end");
+    await user.type(within(top()).getByLabelText(/Label at the open side/), "to the next network");
+    expect(current().layers[1]).toMatchObject({ open: "end", open_label: "to the next network" });
+    expect(layerStackSchema.safeParse(current()).success).toBe(true);
+    await user.selectOptions(within(top()).getByLabelText("Continues beyond the picture"), "");
+    expect(current().layers[1].open).toBeUndefined();
+    expect(current().layers[1].open_label).toBeUndefined();
+  });
+
   it("removing a scope takes it out of every span, item and shared point", async () => {
     const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness start={rina} />);

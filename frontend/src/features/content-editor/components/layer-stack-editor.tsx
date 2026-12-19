@@ -351,8 +351,20 @@ function LayerStackForm({ type, at, payload, errors, replacePayload }: Props) {
                     { value: "", label: t("none") },
                     ...(["start", "end", "both"] as const).map((o) => ({ value: o, label: t(`opens.${o}`) })),
                   ]}
-                  onChange={(v) => setLayer(i, { open: (v || undefined) as Layer["open"] })}
+                  onChange={(v) =>
+                    setLayer(i, { open: (v || undefined) as Layer["open"], open_label: v ? l.open_label : undefined })
+                  }
                 />
+                {l.open ? (
+                  <InputRow
+                    label={t("openText")}
+                    optional
+                    hint={t("openTextHint")}
+                    value={l.open_label ?? ""}
+                    error={err(`${lp}.open_label`)}
+                    onChange={(v) => setLayer(i, { open_label: v })}
+                  />
+                ) : null}
                 {l.uses?.length ? (
                   <SelectRow
                     label={t("via")}

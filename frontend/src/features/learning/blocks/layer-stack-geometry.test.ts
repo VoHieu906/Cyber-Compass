@@ -63,8 +63,50 @@ describe("layer-stack geometry (D106)", () => {
   it("keeps detours short (a regression number for RINA)", () => {
     // The sum of every line's length beyond its shortest right-angled path, at 100 %. Lower is better: a change
     // that raises it routes some line the long way round.
-    // 956 since review 5 (spacing +30 %, chips +10 %, lines end on their chips).
-    expect(draw(rina).g.detour).toBeLessThanOrEqual(956);
+    // 956 since review 5 (spacing +30 %, chips +10 %, lines end on their chips); 1036 since review 6 (C and E are
+    // wider to hold their open label, and their fill reaches the drawing's edge, closing the outer gutter in their row).
+    expect(draw(rina).g.detour).toBeLessThanOrEqual(1036);
+  });
+
+  it("runs an open side's fill to the drawing's edge with its label inside the band (review 6)", () => {
+    for (const [, d, maxWidth] of [
+      ["RINA", rina, undefined],
+      ["RINA", rina, 320],
+    ] as const) {
+      const { layout, g } = draw(d, maxWidth);
+      const c = g.bands.find((b) => b.key === "c")!;
+      const e = g.bands.find((b) => b.key === "e")!;
+      expect(c.x).toBe(0);
+      expect(e.x + e.w).toBe(g.w);
+      // The body (where chips and the header sit) stays in its scope column.
+      expect(c.body.x).toBeGreaterThan(0);
+      expect(e.body.x + e.body.w).toBeLessThan(g.w);
+      expect(c.opens).toEqual([expect.objectContaining({ side: "start", text: "to neighbour network" })]);
+      expect(e.opens).toEqual([expect.objectContaining({ side: "end", text: "continues outside" })]);
+      // Each label lies wholly inside its band and the drawing, and no line crosses it (problems() checks band text).
+      for (const b of [c, e])
+        for (const o of b.opens) {
+          expect(o.x).toBeGreaterThanOrEqual(b.x);
+          expect(o.x + o.w).toBeLessThanOrEqual(b.x + b.w);
+          expect(o.y + o.h).toBeLessThanOrEqual(b.y + b.h);
+          expect(b.texts).toContainEqual({ x: o.x, y: o.y, w: o.w, h: o.h });
+        }
+      expect(problems(layout, g)).toEqual([]);
+    }
+  });
+
+  it("keeps every line off the header strip of a band it neither starts nor ends in (review 6)", () => {
+    const { layout, g } = draw(rina);
+    const f1 = g.routes.find((r) => layout.connectors[r.index].from.item === "f1")!;
+    const a = g.bands.find((b) => b.key === "a")!;
+    // A line moved onto A's header strip, between its name and its depth, is reported.
+    const y = a.header.y + a.header.h / 2;
+    const moved = {
+      ...f1,
+      pts: [...f1.pts, [a.header.x + a.header.w / 2 - 20, y], [a.header.x + a.header.w / 2 + 20, y]] as typeof f1.pts,
+    };
+    const off = { ...g, routes: g.routes.map((r) => (r === f1 ? moved : r)) };
+    expect(problems(layout, off).some((p) => p.includes("crosses the header of a"))).toBe(true);
   });
 
   it("centres each item in its scope column and snaps every coordinate to a whole pixel", () => {
