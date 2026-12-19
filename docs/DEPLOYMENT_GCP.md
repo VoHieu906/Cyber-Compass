@@ -495,7 +495,7 @@ gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" --role=roles/iam
   --member="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}"
 ```
 
-In GitHub, under **Settings, Environments**, create `production` with yourself as the required reviewer. Add these environment variables (not secrets; they are ids): `GCP_PROJECT_ID`, `GCP_PROJECT_NUMBER`, `GCP_REGION` (if not `asia-southeast1`), `DOMAIN`, `MAIL_HOST`, `MAIL_USERNAME`, `DB_PRIVATE_IP`, `LB_IP`, and `TRUSTED_PROXIES` if step 14 made you change it (the workflow uses the default list otherwise). Then copy [`templates/github/deploy.yml`](../infrastructure/gcp/templates/github/deploy.yml) to `.github/workflows/deploy-gcp.yml`. **Use either this workflow or the AWS one, not both.**
+In GitHub, under **Settings, Environments**, create `production` with yourself as the required reviewer. Add these environment variables (not secrets; they are ids): `GCP_PROJECT_ID`, `GCP_PROJECT_NUMBER`, `GCP_REGION` (if not `asia-southeast1`), `DOMAIN`, `MAIL_HOST`, `MAIL_USERNAME`, `DB_PRIVATE_IP`, `LB_IP`, and `TRUSTED_PROXIES` if step 14 made you change it (the workflow uses the default list otherwise). Then copy [`templates/github/deploy.yml`](../infrastructure/gcp/templates/github/deploy.yml) to `.github/workflows/deploy-gcp.yml`.
 
 ## Updates and rollback
 
