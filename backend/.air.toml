@@ -6,6 +6,9 @@ tmp_dir = "/tmp/air"
 [build]
 cmd = "go build -o /tmp/air/cybercompass ./cmd/cybercompass"
 entrypoint = ["/tmp/air/cybercompass", "serve"]
+# air runs the command through `sh -c`; `exec` makes the app air's direct child, so the interrupt,
+# kill_delay and the final SIGKILL reach it and an old process never outlives a rebuild.
+full_bin = "exec /tmp/air/cybercompass serve"
 include_ext = ["go", "sql", "yaml", "json", "tmpl"]
 # Folders that never change the binary: test code, tools, uploads, guides.
 exclude_dir = ["tmp", "testdata", "test", "tools", "storage", "resources", "docker"]

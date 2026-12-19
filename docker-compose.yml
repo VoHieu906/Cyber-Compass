@@ -38,6 +38,8 @@ services:
       context: ./backend
       target: development
     image: cybercompass-api:dev
+    # air is PID 1 and does not reap orphans (killed `go build` children): tini does.
+    init: true
     # The Go server reads its configuration from the environment only.
     env_file: backend/.env
     environment:
@@ -61,6 +63,7 @@ services:
   # a graceful stop.
   worker:
     image: cybercompass-api:dev
+    init: true
     env_file: backend/.env
     environment:
       APP_ENV: local
@@ -88,6 +91,7 @@ services:
   # The scheduler (F8 Phase 6): hourly reminders and pruning, the queue metrics line. One instance.
   scheduler:
     image: cybercompass-api:dev
+    init: true
     env_file: backend/.env
     environment:
       APP_ENV: local
