@@ -14,7 +14,7 @@ import { AddButton, JsonVisualEditor, Layout, ListError, useClientIssues } from 
 
 /*
  * The one editor of the layer-stack block (F20, D105): scopes, layer and item kinds, layers (span, uses, via,
- * kind, items, facts, examples, note) and shared points, beside the learner's own renderer. Every id is generated
+ * kind, items, facts, examples, note), shared points, and connections with their kinds (D107), beside the learner's own renderer. Every id is generated
  * and every reference is a picker, so an author never types an id. "Edit as JSON" switches to the raw payload for
  * anything the form leaves out; both edit the same payload.
  */
@@ -23,6 +23,8 @@ type Payload = Record<string, unknown>;
 type Data = Partial<LayerStack>;
 type Layer = LayerStack["layers"][number];
 type Item = NonNullable<Layer["items"]>[number];
+type Link = NonNullable<LayerStack["links"]>[number];
+type LinkKind = NonNullable<LayerStack["link_kinds"]>[number];
 type Props = {
   type: string;
   at: string;
@@ -36,6 +38,8 @@ type Props = {
 const SLOTS = ["k1", "k2", "k3", "k4", "k5", "k6"] as const;
 const SHAPES = ["circle", "diamond", "square", "hexagon", "triangle"] as const;
 const TONES = ["plain", "accent", "attn", "muted"] as const;
+const LINE_STYLES = ["solid", "dashed", "dotted", "bold"] as const;
+const ARROWS = ["end", "start", "both", "none"] as const;
 
 /** Drops optional keys left empty, so the payload stays the shape an author would write by hand. */
 function tidy<T extends object>(o: T): T {
@@ -75,6 +79,8 @@ function LayerStackForm({ type, at, payload, errors, replacePayload }: Props) {
   const itemKinds = d.item_kinds ?? [];
   const layers = d.layers ?? [];
   const overlaps = d.overlaps ?? [];
+  const linkKinds = d.link_kinds ?? [];
+  const links = d.links ?? [];
   const err = (path: string) => errorAt(errors, `${p}.${path}`);
   const set = (patch: Data) => replacePayload(tidy({ ...payload, ...patch }) as Payload);
   const setLayer = (i: number, patch: Partial<Layer>) =>
@@ -88,6 +94,14 @@ function LayerStackForm({ type, at, payload, errors, replacePayload }: Props) {
     return { list: list.map((l, j) => (j === i ? { ...l, id } : l)), id };
   };
   const layerName = (l: Layer, i: number) => l.name || t("layerN", { n: i + 1 });
+  // A connection names items by id; removing an item removes its connections.
+  const linksWithout = (gone: string[]) => links.filter((k) => !gone.includes(k.from) && !gone.includes(k.to));
+  const itemOptions = layers.flatMap((l, li) =>
+    (l.items ?? []).map((it, ii) => ({ value: it.id, label: `${layerName(l, li)} · ${it.label || tv("itemN", { n: ii + 1 })}` })),
+  );
+  const setLink = (i: number, patch: Partial<Link>) => set({ links: links.map((k, j) => (j === i ? tidy({ ...k, ...patch }) : k)) });
+  const setLinkKind = (i: number, patch: Partial<LinkKind>) =>
+    set({ link_kinds: linkKinds.map((k, j) => (j === i ? tidy({ ...k, ...patch }) : k)) });
 
   const removeScope = (i: number) => {
     const id = scopes[i].id;
@@ -108,6 +122,7 @@ function LayerStackForm({ type, at, payload, errors, replacePayload }: Props) {
     set({
       layers: layers.filter((_, j) => j !== i).map((l) => (id && l.uses ? { ...l, uses: l.uses.filter((u) => u !== id) } : l)),
       overlaps: overlaps.filter((o) => !id || !o.layers.includes(id)),
+      links: linksWithout((layers[i].items ?? []).map((it) => it.id)),
     });
   };
   const toggleUses = (i: number, target: number) => {
@@ -382,7 +397,12 @@ function LayerStackForm({ type, at, payload, errors, replacePayload }: Props) {
                       count={items.length}
                       onMove={(to) => setLayer(i, { items: moveItem(items, ii, to) })}
                       onRemove={() =>
-                        setLayer(i, { items: items.filter((_, j) => j !== ii), via: l.via === it.id ? undefined : l.via })
+                        set({
+                          layers: layers.map((x, j) =>
+                            j === i ? tidy({ ...x, items: items.filter((_, k) => k !== ii), via: x.via === it.id ? undefined : x.via }) : x,
+                          ),
+                          links: linksWithout([it.id]),
+                        })
                       }
                       error={<ListError errors={errors} path={`${p}.${ip}`} />}
                     >
@@ -486,6 +506,116 @@ function LayerStackForm({ type, at, payload, errors, replacePayload }: Props) {
           ) : null}
         </Group>
       ) : null}
+
+      <Group title={t("linkKinds")} hint={t("linkKindsHint")}>
+        {linkKinds.map((k, i) => (
+          <Row
+            key={k.id}
+            title={t("linkKindN", { n: i + 1 })}
+            index={i}
+            count={linkKinds.length}
+            onMove={(to) => set({ link_kinds: moveItem(linkKinds, i, to) })}
+            onRemove={() =>
+              set({
+                link_kinds: linkKinds.filter((_, j) => j !== i),
+                links: links.map((x) => (x.kind === k.id ? tidy({ ...x, kind: undefined }) : x)),
+              })
+            }
+            error={<ListError errors={errors} path={`${p}.link_kinds.${i}`} />}
+          >
+            <div className="grid gap-2 sm:grid-cols-3">
+              <InputRow label={tv("itemLabel")} value={k.label} error={err(`link_kinds.${i}.label`)} onChange={(v) => setLinkKind(i, { label: v })} />
+              <SelectRow
+                label={t("lineStyle")}
+                value={k.style}
+                error={err(`link_kinds.${i}.style`)}
+                options={LINE_STYLES.map((s) => ({ value: s, label: t(`lineStyles.${s}`) }))}
+                onChange={(v) => setLinkKind(i, { style: v as LinkKind["style"] })}
+              />
+              <SelectRow
+                label={t("colour")}
+                value={k.color ?? ""}
+                error={err(`link_kinds.${i}.color`)}
+                options={[{ value: "", label: t("none") }, ...SLOTS.map((s) => ({ value: s, label: t(`colours.${s}`) }))]}
+                onChange={(v) => setLinkKind(i, { color: (v || undefined) as LinkKind["color"] })}
+              />
+            </div>
+          </Row>
+        ))}
+        <ListError errors={errors} path={`${p}.link_kinds`} />
+        {linkKinds.length < 6 ? (
+          <AddButton
+            label={t("addLinkKind")}
+            onClick={() =>
+              set({
+                link_kinds: [
+                  ...linkKinds,
+                  { id: freeId(linkKinds.map((k) => k.id), "link-kind"), label: "", style: LINE_STYLES[linkKinds.length % 4] },
+                ],
+              })
+            }
+          />
+        ) : null}
+      </Group>
+
+      <Group title={t("links")} hint={t("linksHint")}>
+        {links.map((k, i) => {
+          const lp = `links.${i}`;
+          return (
+            <Row
+              key={i}
+              title={t("linkN", { n: i + 1 })}
+              index={i}
+              count={links.length}
+              onMove={(to) => set({ links: moveItem(links, i, to) })}
+              onRemove={() => set({ links: links.filter((_, j) => j !== i) })}
+              error={<ListError errors={errors} path={`${p}.${lp}`} />}
+            >
+              <div className="grid gap-2 sm:grid-cols-2">
+                <SelectRow label={t("from")} value={k.from} error={err(`${lp}.from`)} options={itemOptions} onChange={(v) => setLink(i, { from: v })} />
+                <SelectRow label={t("to")} value={k.to} error={err(`${lp}.to`)} options={itemOptions} onChange={(v) => setLink(i, { to: v })} />
+              </div>
+              <div className="grid gap-2 sm:grid-cols-3">
+                <SelectRow
+                  label={t("lineStyle")}
+                  value={k.style}
+                  options={LINE_STYLES.map((s) => ({ value: s, label: t(`lineStyles.${s}`) }))}
+                  onChange={(v) => setLink(i, { style: v as Link["style"] })}
+                />
+                <SelectRow
+                  label={t("arrow")}
+                  value={k.arrow}
+                  options={ARROWS.map((a) => ({ value: a, label: t(`arrows.${a}`) }))}
+                  onChange={(v) => setLink(i, { arrow: v as Link["arrow"] })}
+                />
+                {linkKinds.length ? (
+                  <SelectRow
+                    label={t("kind")}
+                    value={k.kind ?? ""}
+                    error={err(`${lp}.kind`)}
+                    options={[{ value: "", label: t("none") }, ...linkKinds.map((x) => ({ value: x.id, label: x.label || x.id }))]}
+                    onChange={(v) => {
+                      const kind = linkKinds.find((x) => x.id === v);
+                      // Picking a kind takes its line style, so the legend and the line agree.
+                      setLink(i, { kind: v || undefined, ...(kind ? { style: kind.style } : {}) });
+                    }}
+                  />
+                ) : null}
+              </div>
+              <InputRow label={t("linkLabel")} optional value={k.label ?? ""} error={err(`${lp}.label`)} onChange={(v) => setLink(i, { label: v })} />
+            </Row>
+          );
+        })}
+        <ListError errors={errors} path={`${p}.links`} />
+        {links.length < 24 && itemOptions.length >= 2 ? (
+          <AddButton
+            label={t("addLink")}
+            onClick={() =>
+              set({ links: [...links, { from: itemOptions[0].value, to: itemOptions[1].value, style: "solid", arrow: "end" }] })
+            }
+          />
+        ) : null}
+      </Group>
 
       <InputRow
         label={t("tagsLabel")}

@@ -7,6 +7,7 @@ import { renderWithProviders } from "@/test/render";
 import valid from "../../../../../backend/contracts/blocks/fixtures/layer-stack.valid.json";
 import { LayerStackEditor } from "./layer-stack-editor";
 
+// The RINA form is large: in jsdom a change re-renders it in seconds under a loaded full run, hence 60 s timeouts.
 // The stage loads on demand and the preview renders it: transform it once, up front.
 beforeAll(() => import("../../learning/blocks/layer-stack-recursive"), 60_000);
 
@@ -72,6 +73,30 @@ describe("LayerStackEditor (D105)", () => {
     expect(current().layers.find((l: { id: string }) => l.id === "f").uses).toEqual(["d", "e"]);
   });
 
+  it("adds a connection between two items; a kind brings its line style (D107)", async () => {
+    const user = userEvent.setup({ delay: null });
+    renderWithProviders(<Harness start={rina} />);
+    await user.click(screen.getByRole("button", { name: "Add connection" }));
+    const row = screen.getByRole("group", { name: "Connection 7" });
+    await user.selectOptions(within(row).getByLabelText("From"), "e1");
+    await user.selectOptions(within(row).getByLabelText("To"), "b2");
+    await user.selectOptions(within(row).getByLabelText("Kind"), "relay");
+    const p = current();
+    expect(p.links[6]).toEqual({ from: "e1", to: "b2", style: "bold", arrow: "end", kind: "relay" });
+    expect(layerStackSchema.safeParse(p).success).toBe(true);
+  }, 60_000);
+
+  it("removing an item takes away its connections", async () => {
+    const user = userEvent.setup({ delay: null });
+    renderWithProviders(<Harness start={rina} />);
+    // Role queries over the whole RINA form are slow in jsdom: find the item's row by its label's value.
+    const d1 = screen.getByDisplayValue("D1").closest("fieldset")!;
+    await user.click(within(d1).getAllByRole("button", { name: /Remove/ })[0]);
+    const p = current();
+    expect(p.links.some((k: { from: string }) => k.from === "d1")).toBe(false);
+    expect(p.links).toHaveLength(4);
+  }, 60_000);
+
   it("switches to JSON and back on the same payload", async () => {
     const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness start={rina} />);
@@ -79,7 +104,7 @@ describe("LayerStackEditor (D105)", () => {
     expect(screen.getByRole("button", { name: "Edit as a form" })).toHaveAttribute("aria-pressed", "true");
     await user.click(screen.getByRole("button", { name: "Edit as a form" }));
     expect(screen.getByRole("group", { name: "Layer F" })).toBeInTheDocument();
-  }, 15_000);
+  }, 60_000);
 });
 
 describe("a broken section in the editor (D105)", () => {
