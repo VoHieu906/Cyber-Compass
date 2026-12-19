@@ -25,7 +25,9 @@ test.describe("layer stacks in lessons (review screenshots)", () => {
       await page.setViewportSize({ width: 1280, height: 900 });
       await signIn(page, account("lesson"));
       const api = process.env.E2E_API_URL ?? "http://localhost:8000";
-      const found = await page.request.get(`${api}/api/v1/lessons/${slug}`, { headers: { Accept: "application/json" } });
+      const found = await page.request.get(`${api}/api/v1/lessons/${slug}`, {
+        headers: { Accept: "application/json" },
+      });
       test.skip(found.status() === 404, `${slug} is not in this database`);
       await page.goto(`/learn/${slug}`);
       await page.addStyleTag({ content: "header { visibility: hidden !important; }" });
@@ -36,6 +38,17 @@ test.describe("layer stacks in lessons (review screenshots)", () => {
       await page.waitForTimeout(500);
       // A whole section: the heading and the block.
       const section = page.locator("section").filter({ has: block });
+      if (block === stage) {
+        // The geometry sizes every chip and header from its text: nothing is cut off.
+        const cut = await stage
+          .locator("[data-layer] .truncate")
+          .evaluateAll((els) =>
+            els
+              .filter((e) => e.scrollWidth > e.clientWidth + 0.5)
+              .map((e) => `${e.textContent} ${e.scrollWidth}>${e.clientWidth}`),
+          );
+        expect(cut).toEqual([]);
+      }
       await reviewShot(section.first(), `lesson-${slug}`);
     });
   }

@@ -511,6 +511,15 @@ test.describe("layer-stack block", () => {
         for (const stage of await stages.all()) {
           await settle(stage);
           expect(await textOverlaps(stage)).toEqual([]);
+          // The geometry sizes every chip and header from its text ("Memory controller" too): nothing is cut off.
+          const cut = await stage
+            .locator("[data-layer] .truncate")
+            .evaluateAll((els) =>
+              els
+                .filter((e) => e.scrollWidth > e.clientWidth + 0.5)
+                .map((e) => `${e.textContent} ${e.scrollWidth}>${e.clientWidth}`),
+            );
+          expect(cut).toEqual([]);
           await stage.getByRole("button", { name: "Peel the layers" }).click();
           expect(await textOverlaps(stage)).toEqual([]);
           await stage.locator("[data-layer] button").first().click();

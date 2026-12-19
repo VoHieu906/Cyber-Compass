@@ -56,17 +56,21 @@ const PAD = 8;
 const CONTROLS_H = 52;
 const DERIVED = "__uses";
 const BORDER = { base: "solid", built: "dashed", side: "dotted" } as const;
-const WIDTH: Record<LineStyle, number> = { solid: 1.5, dashed: 1.5, dotted: 2, bold: 3 };
+// Review 4 (DESIGN_SYSTEM §7): 2 px lines, 3.5 px bold; dashes and dots long enough to read at Fit (dots need round caps).
+const WIDTH: Record<LineStyle, number> = { solid: 2, dashed: 2, dotted: 2.5, bold: 3.5 };
 const DASH: Record<LineStyle, string | undefined> = {
   solid: undefined,
-  dashed: "7 5",
-  dotted: "1.5 4",
+  dashed: "9 6",
+  dotted: "0.5 6",
   bold: undefined,
 };
+/** A band border's dash pattern, drawn as an SVG stroke so it reads at Fit (a CSS dashed border is too fine). */
+const BAND_DASH = { solid: undefined, dashed: "10 6", dotted: "0.5 6" } as const;
 const solid = (s?: Slot) => (s ? `var(--kind-${s})` : undefined);
-const tint = (s: Slot) => `color-mix(in oklab, var(--kind-${s}) 12%, var(--color-paper-2))`;
-// Without kinds the bands stay neutral, one step stronger per depth.
-const neutral = (depth: number) => `color-mix(in oklab, var(--color-ink) ${3 + 3 * depth}%, var(--color-paper-2))`;
+const tint = (s: Slot) => `var(--kind-${s}-fill)`;
+// Without kinds the bands stay neutral, 3 % stronger per depth below 1, at most 9 % (4.5:1 for lines, kind-contrast).
+const neutral = (depth: number) =>
+  `color-mix(in oklab, var(--layer-neutral) ${3 * Math.min(3, Math.max(0, depth - 1))}%, var(--layer-neutral-fill))`;
 const keyOfSel = (s: Sel) =>
   s.kind === "overlap"
     ? `o:${s.index}`
@@ -134,9 +138,16 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
     const off = (e: PointerEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setArmed(false);
     };
-    document.addEventListener("pointerdown", off);
-    return () => document.removeEventListener("pointerdown", off);
+    // Capture phase: a handler elsewhere that stops propagation must not keep the stage armed.
+    document.addEventListener("pointerdown", off, true);
+    return () => document.removeEventListener("pointerdown", off, true);
   }, [armed]);
+  // Expanding or collapsing starts the inline view disarmed again: a tap inside the expanded view never arms it.
+  const [wasExpanded, setWasExpanded] = useState(!!expanded);
+  if (wasExpanded !== !!expanded) {
+    setWasExpanded(!!expanded);
+    setArmed(false);
+  }
   const { ref: stageRef, ...pz } = usePanZoom({
     world,
     viewport,
@@ -144,7 +155,7 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
     cap,
     pad: PAD,
     touchPan: armed || !!expanded,
-    onTouchTap: () => setArmed(true),
+    onTouchTap: expanded ? undefined : () => setArmed(true),
   });
 
   const itemKinds = new Map((data.item_kinds ?? []).map((k) => [k.id, k]));
@@ -340,7 +351,7 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
       keepLayer(layout.byKey.get(c.to.layer)!) &&
       (legend?.group !== "link" || ofLinkPin(c));
     const strong = lit(r.index);
-    const stroke = solid(c.color) ?? "var(--color-muted)";
+    const stroke = solid(c.color) ?? "var(--layer-line)";
     const w = WIDTH[c.style] + (strong ? 1 : 0);
     const d = roundedPath(r.pts);
     // Heads follow from and to; the route runs from its upper end, so "to" is its last point unless the link points up.
@@ -372,6 +383,7 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
           stroke={stroke}
           strokeWidth={w}
           strokeDasharray={DASH[c.style]}
+          strokeLinecap={c.style === "dotted" ? "round" : undefined}
           strokeLinejoin="round"
         />
         {heads}
@@ -430,7 +442,7 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
       )}
       // A double-click on the empty canvas recentres at the same zoom (Fit and 0 reset everything).
       onDoubleClick={(e) => {
-        if ((e.target as Element).closest("button, [data-selects], [role=toolbar]")) return;
+        if ((e.target as Element).closest("button, [data-selects], [data-layer], [role=toolbar]")) return;
         setSmooth(!reduce);
         pz.centre();
       }}
@@ -460,7 +472,7 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
                   left: c.x,
                   width: c.w,
                   height: geo.h,
-                  background: "color-mix(in oklab, var(--color-ink) 3%, transparent)",
+                  background: "var(--layer-scope)",
                 }}
               />
             ))
@@ -535,8 +547,8 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
                 width={o.rect.w}
                 height={o.rect.h}
                 rx={12}
-                fill="color-mix(in oklab, var(--color-ink-2) 7%, transparent)"
-                stroke="var(--color-ink-2)"
+                fill="color-mix(in oklab, var(--layer-shared) 8%, transparent)"
+                stroke="var(--layer-shared)"
                 strokeWidth={on ? 3 : 2}
                 strokeDasharray="10 3 2 3"
                 opacity={quietOutlines && !on ? 0.35 : 1}
@@ -556,7 +568,7 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
             onClick={() => select({ kind: "overlap", index: o.index })}
             onMouseEnter={() => setHover({ kind: "overlap", index: o.index })}
             onMouseLeave={() => setHover(null)}
-            className="absolute z-30 truncate rounded-full border-2 border-ink-2 bg-paper-2 px-2 text-xs leading-[18px] font-semibold text-ink"
+            className="absolute z-30 truncate rounded-full border-2 border-[var(--layer-shared)] bg-[var(--layer-shared)] px-2 text-xs leading-[18px] font-semibold text-[var(--layer-on)]"
             style={{
               left: o.badge.x,
               top: o.badge.y,
@@ -583,10 +595,11 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
                   onMouseEnter={() => setHover({ kind: "link", index: r.index })}
                   onMouseLeave={() => setHover(null)}
                   className={cn(
-                    "absolute z-30 flex cursor-pointer items-center justify-center truncate rounded-[6px] bg-paper-2 px-1.5 text-[13px] font-semibold text-ink",
-                    strong && "outline-2 outline-ink",
+                    "absolute z-30 flex cursor-pointer items-center justify-center truncate rounded-[6px] px-1.5 text-[13px] font-semibold text-[var(--layer-on)]",
+                    strong && "outline-2 outline-offset-1 outline-ink",
                   )}
                   style={{
+                    background: solid(c.color) ?? "var(--layer-line)",
                     left: r.label.x,
                     top: r.label.y,
                     width: r.label.w,
@@ -651,16 +664,20 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
     </div>
   );
   // Below the stage, never over the toolbar; kept in place (only hidden) after a zoom so nothing below moves.
-  const dragHint =
-    armed && !expanded ? (
-      <p aria-live="polite" className="-mt-2 text-xs text-muted print:hidden">
-        {t("armed")}
+  // The live region is always there, so a screen reader hears the "armed" text when it appears.
+  const showArmed = armed && !expanded;
+  const dragHint = (
+    <>
+      <p aria-live="polite" className={showArmed ? "-mt-2 text-xs text-muted print:hidden" : "sr-only"}>
+        {showArmed ? t("armed") : ""}
       </p>
-    ) : fitOverflows ? (
-      <p className={cn("-mt-2 text-xs text-muted print:hidden", !(pz.overflowing && pz.fitted) && "invisible")}>
-        {t("dragMore")}
-      </p>
-    ) : null;
+      {!showArmed && fitOverflows ? (
+        <p className={cn("-mt-2 text-xs text-muted print:hidden", !(pz.overflowing && pz.fitted) && "invisible")}>
+          {t("dragMore")}
+        </p>
+      ) : null}
+    </>
+  );
 
   const hasDerived = layout.connectors.some((c) => c.link === undefined);
   return (
@@ -833,7 +850,7 @@ function Head({ tip, from, color, width }: { tip: Pt; from: Pt; color: string; w
       points={`${tip[0]},${tip[1]} ${back[0] + px * s},${back[1] + py * s} ${back[0] - px * s},${back[1] - py * s}`}
       fill={color}
       stroke="var(--color-paper-2)"
-      strokeWidth={1.5}
+      strokeWidth={2}
       paintOrder="stroke"
     />
   );
@@ -955,12 +972,14 @@ function Band({
         height: g.h,
         opacity: keep ? 1 : DIM,
         background: l.color ? tint(l.color) : neutral(l.depth),
-        border: `1.5px ${BORDER[l.style ?? "base"]} ${l.color ? solid(l.color) : "var(--color-rule-2)"}`,
-        boxShadow: heavy ? `0 0 0 1px ${l.color ? solid(l.color) : "var(--color-ink-2)"}` : undefined,
+        boxShadow: heavy ? `0 0 0 1px ${l.color ? solid(l.color) : "var(--layer-neutral)"}` : undefined,
         maskImage: mask,
         WebkitMaskImage: mask,
       }}
     >
+      <svg aria-hidden className="pointer-events-none absolute inset-0 overflow-visible" width={g.w} height={g.h}>
+        <BandEdge w={g.w} h={g.h} style={BORDER[l.style ?? "base"]} color={solid(l.color) ?? "var(--layer-neutral)"} />
+      </svg>
       {openStart ? (
         <span
           aria-hidden
@@ -1040,9 +1059,16 @@ function Band({
             onMouseLeave={() => onHover(null)}
             onFocus={() => onHover(s)}
             onBlur={() => onHover(null)}
-            style={{ left: c.x - g.x, top: c.y - g.y, width: c.w, height: c.h, opacity: keepItem(item) ? 1 : DIM }}
+            style={{
+              left: c.x - g.x,
+              top: c.y - g.y,
+              width: c.w,
+              height: c.h,
+              opacity: keepItem(item) ? 1 : DIM,
+              borderColor: solid(color),
+            }}
             className={cn(
-              "absolute inline-flex items-center gap-[7px] rounded-chip border bg-paper-2 px-[12px] text-left text-[17px] leading-[22px] font-semibold text-ink select-none",
+              "absolute inline-flex items-center gap-[7px] rounded-chip border bg-[var(--layer-chip)] px-[12px] text-left text-[17px] leading-[22px] font-semibold text-ink select-none",
               "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus",
               color || ik ? "border-rule-2" : itemTone(item.tone),
               hov && !sel && "shadow-[0_0_0_1px_var(--color-ink)]",
@@ -1098,10 +1124,40 @@ function itemTone(tone?: string) {
   }
 }
 
+/** A band's 2 px edge in its kind's solid colour; the dash pattern shows its style (D105). */
+function BandEdge({
+  w,
+  h,
+  style,
+  color,
+  fill = "none",
+}: {
+  w: number;
+  h: number;
+  style: keyof typeof BAND_DASH;
+  color: string;
+  fill?: string;
+}) {
+  return (
+    <rect
+      x={1}
+      y={1}
+      width={Math.max(0, w - 2)}
+      height={Math.max(0, h - 2)}
+      rx={5}
+      fill={fill}
+      stroke={color}
+      strokeWidth={2}
+      strokeDasharray={BAND_DASH[style]}
+      strokeLinecap={style === "dotted" ? "round" : undefined}
+    />
+  );
+}
+
 /** An item kind's marker: a filled shape with a 2px ring in the panel colour, so it reads on any band tint. */
 export function KindShape({ shape, color, size = 12 }: { shape: string; color?: Slot; size?: number }) {
   const fill = solid(color) ?? "var(--color-ink-2)";
-  const ring = { stroke: "var(--color-paper-2)", strokeWidth: 2, paintOrder: "stroke" } as const;
+  const ring = { stroke: "var(--layer-chip)", strokeWidth: 2, paintOrder: "stroke" } as const;
   const h = size / 2;
   const shapes: Record<string, ReactNode> = {
     circle: <circle cx={h} cy={h} r={h - 1} fill={fill} {...ring} />,
@@ -1127,7 +1183,7 @@ export function KindShape({ shape, color, size = 12 }: { shape: string; color?: 
 
 /** Legend swatches are 44 × 22 px with a 2 px edge, so every pattern (a dotted border too) shows. */
 function LineSwatch({ style, color }: { style: LineStyle; color?: Slot }) {
-  const stroke = solid(color) ?? "var(--color-muted)";
+  const stroke = solid(color) ?? "var(--layer-line)";
   return (
     <svg aria-hidden width={44} height={22} className="shrink-0">
       <line
@@ -1136,8 +1192,9 @@ function LineSwatch({ style, color }: { style: LineStyle; color?: Slot }) {
         x2={33}
         y2={11}
         stroke={stroke}
-        strokeWidth={WIDTH[style] + 0.5}
+        strokeWidth={WIDTH[style]}
         strokeDasharray={DASH[style]}
+        strokeLinecap={style === "dotted" ? "round" : undefined}
       />
       <polygon points="42,11 33,6 33,16" fill={stroke} />
     </svg>
@@ -1206,11 +1263,9 @@ function KindLegend({
               data.layer_kinds.map((k) =>
                 row(
                   { group: "layer", id: k.id },
-                  <span
-                    aria-hidden
-                    className="h-[22px] w-11 shrink-0 rounded-chip"
-                    style={{ background: tint(k.color), border: `2px ${BORDER[k.style]} ${solid(k.color)}` }}
-                  />,
+                  <svg aria-hidden width={44} height={22} className="shrink-0">
+                    <BandEdge w={44} h={22} style={BORDER[k.style]} color={solid(k.color)!} fill={tint(k.color)} />
+                  </svg>,
                   k.label,
                   t(`style.${k.style}`),
                 ),
@@ -1228,8 +1283,8 @@ function KindLegend({
                   width={41}
                   height={19}
                   rx={6}
-                  fill="color-mix(in oklab, var(--color-ink-2) 7%, transparent)"
-                  stroke="var(--color-ink-2)"
+                  fill="color-mix(in oklab, var(--layer-shared) 8%, transparent)"
+                  stroke="var(--layer-shared)"
                   strokeWidth={2}
                   strokeDasharray="10 3 2 3"
                 />

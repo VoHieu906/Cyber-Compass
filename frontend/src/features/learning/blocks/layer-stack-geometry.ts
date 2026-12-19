@@ -88,12 +88,24 @@ export interface GeometryOptions {
 }
 
 // Per character class, in em: a flat average under-sizes short labels of capitals and digits ("D2", measured
-// 27 px at 17 px semibold against 21 estimated), which the chip then cut off.
+// 27 px at 17 px semibold against 21 estimated), which the chip then cut off. m and w are wider still ("Memory").
 const em = (text: string) =>
   [...text].reduce(
     (n, ch) =>
       n +
-      (/[A-Z]/.test(ch) ? 0.74 : /\d/.test(ch) ? 0.68 : /[a-z]/.test(ch) ? 0.56 : ch === " " ? 0.3 : 0.9),
+      (/[MW]/.test(ch)
+        ? 0.92
+        : /[mw]/.test(ch)
+          ? 0.86
+          : /[A-Z]/.test(ch)
+            ? 0.74
+            : /\d/.test(ch)
+              ? 0.68
+              : /[a-z]/.test(ch)
+                ? 0.56
+                : ch === " "
+                  ? 0.3
+                  : 0.9),
     0,
   );
 const bold = (text: string, size: number) => Math.ceil(em(text) * size * 1.12);

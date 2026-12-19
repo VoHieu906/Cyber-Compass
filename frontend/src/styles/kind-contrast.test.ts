@@ -3,17 +3,32 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * The layer and item kind colours k1..k6 (F20, D105), read from tokens.css in both themes:
- * - each solid stays inside sRGB and reaches 3:1 (WCAG 1.4.11) against paper, paper-2, paper-3 and its own tint
- *   (12% of the solid over paper-2, mixed in OKLab as `color-mix(in oklab …)` does);
- * - each -ink stop reaches 4.5:1 on that tint (label text);
- * - every pair of solids stays at least MIN_DELTA apart in OKLab, as seen with normal vision and as simulated for
- *   deuteranopia, protanopia and tritanopia (Machado, Oliveira and Fernandes 2009, severity 1, on linear sRGB).
- *   0.10 is five times the OKLab just-noticeable difference (about 0.02). The brown first proposed for k6 fell to
- *   0.021 from amber under tritanopia and was replaced (owner, 2026-12-18).
+ * The layer-stack palette (F20 review 4, DESIGN_SYSTEM §7), read from tokens.css in both themes. Each theme has its
+ * own values; the rules are the same:
+ * - borders and connectors (--kind-kN, --layer-line, --layer-neutral) reach 4.5:1 on the canvas (paper-2) and on
+ *   every band fill they can cross;
+ * - a band fill is at least FILL_DL lighter or darker (OKLCH L) than the canvas and the scope column, with chroma of
+ *   at least FILL_C, so a band never sinks into its ground; the scope column is within SCOPE_DL of the canvas and
+ *   quieter than every band (background only);
+ * - every pair of solids stays SOLID_APART apart in OKLab with normal vision and SOLID_APART_CVD with simulated
+ *   deuteranopia, protanopia and tritanopia (Machado, Oliveira and Fernandes 2009, severity 1, on linear sRGB), and
+ *   every pair of fills FILL_APART (FILL_APART_CVD simulated). The OKLab just-noticeable difference is about 0.02.
+ *   4.5:1 on every fill pins the solids to a narrow lightness range, so 0.10 for colour-blind readers is out of
+ *   reach with saturated solids; the kinds also differ by border style, shape and line style (review 4);
+ * - every solid has chroma of at least SOLID_C, so it reads as a colour, not black or white;
+ * - text reaches 4.5:1: the kind ink on its fill, ink on a chip, --layer-on on every connector pill and ∩ badge;
+ * - the shared-point outline (--layer-shared) reaches 4.5:1 on the canvas and 3:1 on every fill;
+ * - a chip (--layer-chip) is at least FILL_DL from every fill in OKLCH L.
  */
 const css = fs.readFileSync(path.resolve(__dirname, "tokens.css"), "utf8");
-const MIN_DELTA = 0.1;
+const SOLID_APART = 0.1;
+const SOLID_APART_CVD = 0.08;
+const SOLID_C = 0.06;
+const FILL_APART = 0.05;
+const FILL_APART_CVD = 0.025;
+const FILL_DL = 0.08;
+const FILL_C = 0.04;
+const SCOPE_DL = 0.04;
 const SLOTS = ["k1", "k2", "k3", "k4", "k5", "k6"];
 
 function block(selector: string): string {
@@ -52,10 +67,6 @@ function linearToLab([r, g, b]: Vec): Vec {
   ];
 }
 const linear = (value: string) => labToLinear(lab(oklch(value)));
-const mix = (a: string, b: string, t: number) => {
-  const [x, y] = [lab(oklch(a)), lab(oklch(b))];
-  return labToLinear(x.map((v, i) => v * t + y[i] * (1 - t)) as Vec);
-};
 const luminance = (c: Vec) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const contrast = (a: Vec, b: Vec) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
@@ -98,46 +109,89 @@ function worstPair(solids: Vec[], m: number[][]): [number, string] {
   return worst;
 }
 
-describe("layer and item kind colours", () => {
+describe("layer-stack palette", () => {
   for (const [theme, own] of [
     ["light", tokens(":root")],
     ["dark", { ...tokens(":root"), ...tokens(".dark") }],
   ] as const) {
-    it(`reach 3:1 on every paper and their own tint, with 4.5:1 labels, in the ${theme} theme`, () => {
-      const papers = ["color-paper", "color-paper-2", "color-paper-3"].map((p) => linear(own[p]));
-      for (const k of SLOTS) {
-        const solid = linear(own[`kind-${k}`]);
-        expect(Math.min(...solid), `${theme} ${k} is out of gamut`).toBeGreaterThan(-0.0005);
-        expect(Math.max(...solid), `${theme} ${k} is out of gamut`).toBeLessThan(1.0005);
-        for (const p of papers) expect(contrast(solid, p), `${theme} ${k} on paper`).toBeGreaterThanOrEqual(3);
-        const tint = mix(own[`kind-${k}`], own["color-paper-2"], 0.12);
-        expect(contrast(solid, tint), `${theme} ${k} on its tint`).toBeGreaterThanOrEqual(3);
-        expect(contrast(linear(own[`kind-${k}-ink`]), tint), `${theme} ${k} label`).toBeGreaterThanOrEqual(4.5);
+    const canvas = own["color-paper-2"];
+    const fills = [...SLOTS.map((k) => own[`kind-${k}-fill`]), own["layer-neutral-fill"]];
+    const L = (v: string) => oklch(v)[0];
+
+    it(`draws borders and connectors at 4.5:1 on the canvas and every fill in the ${theme} theme`, () => {
+      for (const t of [...SLOTS.map((k) => `kind-${k}`), "layer-line", "layer-neutral"]) {
+        const c = linear(own[t]);
+        if (t.startsWith("kind-")) expect(oklch(own[t])[1], `${theme} ${t} chroma`).toBeGreaterThanOrEqual(SOLID_C);
+        expect(Math.min(...c), `${theme} ${t} is out of gamut`).toBeGreaterThan(-0.0005);
+        expect(Math.max(...c), `${theme} ${t} is out of gamut`).toBeLessThan(1.0005);
+        for (const [i, g] of [canvas, ...fills].entries())
+          expect(contrast(c, linear(g)), `${theme} ${t} on ground ${i}`).toBeGreaterThanOrEqual(4.5);
       }
     });
 
-    // The shared-point outline (D106): ink-2 at 2 px over a 7% ink-2 wash, drawn across the scope column and two
-    // bands, so over every band tint and paper-2. Its legend swatch uses the same stroke and wash.
-    it(`draw the shared-point outline at 3:1 over every band and its own wash in the ${theme} theme`, () => {
-      const stroke = linear(own["color-ink-2"]);
-      const under = [
-        linear(own["color-paper-2"]),
-        ...SLOTS.map((k) => mix(own[`kind-${k}`], own["color-paper-2"], 0.12)),
-      ];
-      for (const [i, g] of under.entries()) {
-        const washed = linearToLab(g).map((v, j) => v * 0.93 + lab(oklch(own["color-ink-2"]))[j] * 0.07) as Vec;
-        expect(contrast(stroke, g), `${theme} outline on ground ${i}`).toBeGreaterThanOrEqual(3);
-        expect(contrast(stroke, labToLinear(washed)), `${theme} outline on its wash ${i}`).toBeGreaterThanOrEqual(3);
+    it(`keeps every band fill apart from the canvas and the scope column in the ${theme} theme`, () => {
+      const scope = own["layer-scope"];
+      expect(Math.abs(L(scope) - L(canvas)), `${theme} scope column too loud`).toBeLessThanOrEqual(SCOPE_DL);
+      for (const k of [...SLOTS.map((k) => `kind-${k}-fill`), "layer-neutral-fill"]) {
+        const f = own[k];
+        expect(Math.abs(L(f) - L(canvas)), `${theme} ${k} fill vs canvas`).toBeGreaterThanOrEqual(FILL_DL - 1e-9);
+        expect(Math.abs(L(f) - L(scope)), `${theme} ${k} fill vs scope`).toBeGreaterThanOrEqual(FILL_DL - 1e-9);
+        if (k !== "layer-neutral-fill") expect(oklch(f)[1], `${theme} ${k} fill chroma`).toBeGreaterThanOrEqual(FILL_C);
+        expect(contrast(linear(scope), linear(canvas))).toBeLessThan(contrast(linear(f), linear(canvas)));
+      }
+    });
+
+    // Bands without kinds darken (light) or lighten (dark) by 3 % of --layer-neutral per depth below 1, at most
+    // 9 % (depth 4 and below); their edge and the lines still reach 4.5:1 there.
+    it(`keeps the deepest neutral band readable in the ${theme} theme`, () => {
+      const [a, b] = [lab(oklch(own["layer-neutral"])), lab(oklch(own["layer-neutral-fill"]))];
+      const deep = labToLinear(a.map((v, i) => v * 0.09 + b[i] * 0.91) as Vec);
+      for (const t of [...SLOTS.map((k) => `kind-${k}`), "layer-line", "layer-neutral"])
+        expect(contrast(linear(own[t]), deep), `${theme} ${t} on the deepest neutral band`).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it(`reads all text at 4.5:1 in the ${theme} theme`, () => {
+      const on = linear(own["layer-on"]);
+      for (const k of SLOTS) {
+        const fill = linear(own[`kind-${k}-fill`]);
+        expect(contrast(linear(own[`kind-${k}-ink`]), fill), `${theme} ${k} label`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(on, linear(own[`kind-${k}`])), `${theme} pill on ${k}`).toBeGreaterThanOrEqual(4.5);
+      }
+      for (const t of ["layer-line", "layer-shared"])
+        expect(contrast(on, linear(own[t])), `${theme} text on ${t}`).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrast(linear(own["color-ink"]), linear(own["layer-chip"])),
+        `${theme} chip text`,
+      ).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it(`draws the shared-point outline and keeps chips apart from their band in the ${theme} theme`, () => {
+      const shared = linear(own["layer-shared"]);
+      expect(contrast(shared, linear(canvas)), `${theme} outline on canvas`).toBeGreaterThanOrEqual(4.5);
+      for (const [i, f] of fills.entries()) {
+        expect(contrast(shared, linear(f)), `${theme} outline on fill ${i}`).toBeGreaterThanOrEqual(3);
+        expect(Math.abs(L(own["layer-chip"]) - L(f)), `${theme} chip vs fill ${i}`).toBeGreaterThanOrEqual(
+          FILL_DL - 1e-9,
+        );
       }
     });
 
     for (const [vision, m] of Object.entries(VISION)) {
-      it(`stay apart pairwise with ${vision} in the ${theme} theme`, () => {
+      it(`keeps solids and fills apart pairwise with ${vision} in the ${theme} theme`, () => {
         const [d, pair] = worstPair(
           SLOTS.map((k) => linear(own[`kind-${k}`])),
           m,
         );
-        expect(d, `${theme} ${vision}: ${pair} too close`).toBeGreaterThanOrEqual(MIN_DELTA);
+        expect(d, `${theme} ${vision}: solids ${pair} too close`).toBeGreaterThanOrEqual(
+          vision === "normal" ? SOLID_APART : SOLID_APART_CVD,
+        );
+        const [f, fpair] = worstPair(
+          SLOTS.map((k) => linear(own[`kind-${k}-fill`])),
+          m,
+        );
+        expect(f, `${theme} ${vision}: fills ${fpair} too close`).toBeGreaterThanOrEqual(
+          vision === "normal" ? FILL_APART : FILL_APART_CVD,
+        );
       });
     }
   }
