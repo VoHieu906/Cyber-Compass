@@ -2,7 +2,7 @@
 
 import { AlertTriangle, Link2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useIssueText } from "@/lib/api/use-issue-text";
 import type { Issue } from "@/lib/api/client";
 import { controlClasses } from "@/components/ui/input";
@@ -62,6 +62,10 @@ export function SectionCard({
   const headingError = errorAt(errors, `${at}.heading`);
   const blockErrors = errorsUnder(errors, at);
   const hasErrors = Object.keys(blockErrors).length > 0;
+  // The stored issues describe the payload as loaded or last saved: once the block is edited they are history.
+  const [stored, setStored] = useState({ issues: section.issues, json: JSON.stringify(payload) });
+  if (stored.issues !== section.issues) setStored({ issues: section.issues, json: JSON.stringify(payload) });
+  const edited = !!section.issues?.length && JSON.stringify(payload) !== stored.json;
 
   return (
     <li
@@ -95,7 +99,7 @@ export function SectionCard({
         </p>
       ) : null}
 
-      {section.issues?.length ? <BrokenNote issues={section.issues} /> : null}
+      {section.issues?.length ? <BrokenNote issues={section.issues} edited={edited} /> : null}
 
       {errorAt(errors, `${at}.type`) ? <p className="text-sm text-bad">{errorAt(errors, `${at}.type`)}</p> : null}
 
@@ -345,7 +349,7 @@ function Body({
 }
 
 /** A block the server keeps although it no longer validates (D105): what learners see, and why. */
-function BrokenNote({ issues }: { issues: Issue[] }) {
+function BrokenNote({ issues, edited }: { issues: Issue[]; edited: boolean }) {
   const t = useTranslations("content.editor");
   const { text } = useIssueText();
   return (
@@ -353,7 +357,7 @@ function BrokenNote({ issues }: { issues: Issue[] }) {
       <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-attn" />
       <div className="flex min-w-0 flex-col gap-1.5">
         <p className="font-medium">{t("brokenTitle")}</p>
-        <p>{t("brokenHint")}</p>
+        <p>{edited ? t("brokenEdited") : t("brokenHint")}</p>
         <ul className="flex flex-col gap-1">
           {issues.map((issue, i) => (
             <li key={i} className="flex flex-wrap gap-x-2">

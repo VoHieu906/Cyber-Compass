@@ -57,14 +57,18 @@ describe("LayerStackEditor (D105)", () => {
     const p = current();
     expect(p.scopes.map((s: { id: string }) => s.id)).toEqual(["edge-1", "edge-2"]);
     expect(p.layers.find((l: { id: string }) => l.id === "a").span).toEqual(["edge-1"]);
-    expect(p.layers.find((l: { id: string }) => l.id === "d").items.find((i: { id: string }) => i.id === "d1").at).toBeUndefined();
+    expect(
+      p.layers.find((l: { id: string }) => l.id === "d").items.find((i: { id: string }) => i.id === "d1").at,
+    ).toBeUndefined();
     expect(p.overlaps).toBeUndefined();
   });
 
   it("removing a layer takes it out of what uses it", async () => {
     const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness start={rina} />);
-    await user.click(within(screen.getByRole("group", { name: "Layer C" })).getAllByRole("button", { name: /Remove/ })[0]);
+    await user.click(
+      within(screen.getByRole("group", { name: "Layer C" })).getAllByRole("button", { name: /Remove/ })[0],
+    );
     expect(current().layers.find((l: { id: string }) => l.id === "f").uses).toEqual(["d", "e"]);
   });
 
@@ -131,5 +135,46 @@ describe("a broken section in the editor (D105)", () => {
     expect(screen.queryByRole("button", { name: "Edit as JSON" })).toBeNull();
     const values = screen.getAllByRole("textbox").map((el) => (el as HTMLTextAreaElement).value);
     expect(values.some((v) => v.includes('"layers"') && v.includes("null"))).toBe(true);
+  }, 15_000);
+
+  it("says the stored problems are history once the broken block is edited", async () => {
+    const { SectionCard } = await import("./section-card");
+    const issues = [{ path: "payload.layers.0", code: "type", message: "x" }];
+    function Harness() {
+      const [text, setText] = useState("Before");
+      return (
+        <>
+          <button type="button" onClick={() => setText(text === "Before" ? "After" : "Before")}>
+            toggle
+          </button>
+          <SectionCard
+            section={
+              {
+                id: "33333333-3333-4333-8333-333333333333",
+                type: "callout",
+                heading: "Edited",
+                issues,
+                payload: { tone: "note", text },
+              } as never
+            }
+            index={0}
+            count={1}
+            blockType={undefined}
+            errors={{}}
+            onChange={() => {}}
+            onMove={() => {}}
+            onRemove={() => {}}
+            onJsonValidity={() => {}}
+          />
+        </>
+      );
+    }
+    const user = userEvent.setup({ delay: null });
+    renderWithProviders(<Harness />);
+    expect(screen.getByRole("note")).not.toHaveTextContent("You changed this block");
+    await user.click(screen.getByRole("button", { name: "toggle" }));
+    expect(screen.getByRole("note")).toHaveTextContent("You changed this block since it was loaded");
+    await user.click(screen.getByRole("button", { name: "toggle" }));
+    expect(screen.getByRole("note")).not.toHaveTextContent("You changed this block");
   }, 15_000);
 });
