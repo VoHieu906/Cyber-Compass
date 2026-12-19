@@ -107,7 +107,11 @@ test.describe("clickable things in blocks", () => {
         section("spectrum", "Spectrum with long text", read("spectrum.valid.json")[5]),
         section("tension", "Tension", read("tension.valid.json")[0]),
         section("flow", "Loop", (read("flow.example-3.json") as unknown as { payload: unknown }).payload),
-        section("layer-stack", "Recursive layers", read("layer-stack.valid.json").find((p) => "scopes" in p)),
+        section(
+          "layer-stack",
+          "Recursive layers",
+          read("layer-stack.valid.json").find((p) => "scopes" in p),
+        ),
       ],
     });
     await admin.close();
@@ -165,11 +169,19 @@ test.describe("clickable things in blocks", () => {
     await cursorOf(
       tension.locator('[data-testid^="tension-stop-"]:not([data-testid^="tension-stop-label"])').first(),
     ).toBe("pointer");
-    // The layer stack: a band and an item are buttons (pointer); the shared-point outline is the mouse shortcut
-    // beside its "Shared points" buttons, so it carries the pointer too (D97).
+    // The layer stack: a band and an item are buttons (pointer); the shared-point outlines and the wires take no
+    // pointer at all (the "Shared points" buttons select a point), so nothing over the stage steals a click.
     const layers = page.getByTestId("layer-stack-stage");
     await layers.scrollIntoViewIfNeeded();
     await cursorOf(layers.locator("[data-layer] button").first()).toBe("pointer");
-    await cursorOf(layers.locator("rect.cursor-pointer").first()).toBe("pointer");
+    for (const id of ["layer-outlines", "layer-wires"])
+      await expect
+        .poll(() =>
+          layers
+            .getByTestId(id)
+            .first()
+            .evaluate((el) => getComputedStyle(el).pointerEvents),
+        )
+        .toBe("none");
   });
 });
