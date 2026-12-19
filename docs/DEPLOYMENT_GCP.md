@@ -26,6 +26,7 @@ The architecture is in [ARCHITECTURE §8](ARCHITECTURE.md) (D104). GCP is the on
 - [Step 13. Monitoring and alerts](#step-13-monitoring-and-alerts)
 - [Step 14. Check it works (and the blocking checks)](#step-14-check-it-works-and-the-blocking-checks)
 - [Step 15. Deploying from GitHub](#step-15-deploying-from-github)
+- [Deploying F20 (recursive layers)](#deploying-f20-recursive-layers)
 - [Test uploads locally before deploying](#test-uploads-locally-before-deploying)
 - [Updates and rollback](#updates-and-rollback)
 - [Pausing to save money](#pausing-to-save-money)
@@ -497,6 +498,40 @@ gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" --role=roles/iam
 ```
 
 In GitHub, under **Settings, Environments**, create `production` with yourself as the required reviewer. Add these environment variables (not secrets; they are ids): `GCP_PROJECT_ID`, `GCP_PROJECT_NUMBER`, `GCP_REGION` (if not `asia-southeast1`), `DOMAIN`, `MAIL_HOST`, `MAIL_USERNAME`, `DB_PRIVATE_IP`, `LB_IP`, and `TRUSTED_PROXIES` if step 14 made you change it (the workflow uses the default list otherwise). Then copy [`templates/github/deploy.yml`](../infrastructure/gcp/templates/github/deploy.yml) to `.github/workflows/deploy-gcp.yml`.
+
+## Deploying F20 (recursive layers)
+
+F20 adds a migration (`issues` on `lesson_sections` and `post_sections`) and rewrites stored blocks: `content:upgrade-blocks` converts every `zoom` block to `layer-stack` and keeps any section that no longer validates as a marked broken block (D105). The release job runs both, but do it in this order the first time, from the repository root with `source infrastructure/gcp/config.sh`:
+
+1. **Back up the database.** An on-demand Cloud SQL backup (kept until you delete it):
+
+   ```bash
+   gcloud sql backups create --instance="$SQL_INSTANCE" --description="before F20"
+   gcloud sql backups list --instance="$SQL_INSTANCE" --limit=1      # STATUS: SUCCESSFUL
+   ```
+
+   (Or an export to a bucket with `gcloud sql export sql`.) To go back: `gcloud sql backups restore <id> --restore-instance="$SQL_INSTANCE"`.
+
+2. **Dry run against production first.** The release job still has the old image, which has no `content:upgrade-blocks`, and the dry run reads the new `issues` column, so push the new api image, point the job at it, run the migration (additive: the running old version keeps working), then the dry run. Its report goes to the job's log:
+
+   ```bash
+   api_image="${REGISTRY}/api:${IMAGE_TAG}"
+   gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+   docker build --platform linux/amd64 --target production -t "$api_image" backend && docker push "$api_image"
+   gcloud run jobs update "${APP}-release" --region="$REGION" --image="$api_image"
+   gcloud run jobs execute "${APP}-release" --region="$REGION" --args=migrate --wait
+   gcloud run jobs execute "${APP}-release" --region="$REGION" --args=content:upgrade-blocks,--dry-run,--report,/dev/stdout --wait
+   gcloud logging read 'resource.type="cloud_run_job" AND resource.labels.job_name="'"${APP}"'-release"' --limit 200 --freshness 15m --format='value(textPayload)'
+   ```
+
+   Read the report: **expected, the zoom blocks converted and 0 broken** ("Dry run, nothing changed: N converted, 0 broken, 0 cleared.", after one line per section, then the JSON report). If anything shows as broken, stop and send the report before deploying; nothing has changed yet except the additive migration.
+
+3. **Deploy:** `infrastructure/gcp/scripts/deploy.sh` (step 12). Its release job runs `cybercompass:release`: the migrations (already applied, so nothing), `content:upgrade-blocks` for real, the content import and the checks; then the services roll.
+
+4. **Check on the live site:**
+   - one converted lesson (for example the lesson `memory-hierarchy` in Computer Architecture 101): the former zoom block shows as a layer stack, with no "this block could not be shown" placeholder;
+   - a recursive layer stack such as the RINA picture: bands, lines, the popover, and the open sides reaching the drawing's edge;
+   - a package import as admin: upload a package in the browser, apply it, export and download (the content package row of step 14).
 
 ## Test uploads locally before deploying
 
