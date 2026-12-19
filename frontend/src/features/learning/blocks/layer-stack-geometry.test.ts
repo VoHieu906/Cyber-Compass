@@ -63,9 +63,9 @@ describe("layer-stack geometry (D106)", () => {
   it("keeps detours short (a regression number for RINA)", () => {
     // The sum of every line's length beyond its shortest right-angled path, at 100 %. Lower is better: a change
     // that raises it routes some line the long way round.
-    // 956 since review 5 (spacing +30 %, chips +10 %, lines end on their chips); 1036 since review 6 (C and E are
+    // 956 since review 5 (spacing +30 %, chips +10 %, lines end on their chips); 1068 since review 6 (C and E are
     // wider to hold their open label, and their fill reaches the drawing's edge, closing the outer gutter in their row).
-    expect(draw(rina).g.detour).toBeLessThanOrEqual(1036);
+    expect(draw(rina).g.detour).toBeLessThanOrEqual(1068);
   });
 
   it("runs an open side's fill to the drawing's edge with its label inside the band (review 6)", () => {

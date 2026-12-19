@@ -183,7 +183,7 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
       const openText = l.layer.open ? (l.layer.open_label ?? opts.openText ?? "continues outside") : "";
       // The open row: a chevron at each open side, the label beside one of them.
       const openW = l.layer.open
-        ? (l.layer.open === "both" ? 2 : 1) * (OPEN.chevron + OPEN.gap) + plain(openText, OPEN.font)
+        ? (l.layer.open === "both" ? 2 : 1) * (OPEN.chevron + OPEN.gap) + bold(openText, OPEN.font)
         : 0;
       const name =
         (l.layer.tag ? bold(l.layer.tag, FONT.band) + 8 : 0) +
@@ -367,7 +367,7 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
     const hy = rowTop[r] + SPACE.headerTop;
     const lines = 24 * hd.nameLines.length;
     const oy = body.y + body.h - SPACE.bandBottom - OPEN.h;
-    const labelW = plain(hd.openText, OPEN.font);
+    const labelW = bold(hd.openText, OPEN.font);
     const mark = OPEN.chevron + OPEN.gap;
     // The label sits by the end side's chevron when the end is open, else by the start's.
     const opens: BandBox["opens"] = [];

@@ -1018,7 +1018,7 @@ function Band({
             style={{ left: o.x - g.x, top: o.y - g.y, height: o.h, color: ink ?? "var(--color-ink-2)" }}
           >
             <Chevron className="size-[14px] shrink-0" strokeWidth={2.5} />
-            {o.text ? <span className="measured whitespace-nowrap">{o.text}</span> : null}
+            {o.text ? <span className="whitespace-nowrap">{o.text}</span> : null}
           </span>
         );
       })}
