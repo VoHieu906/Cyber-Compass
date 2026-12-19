@@ -581,7 +581,7 @@
       },
       "appearsIn": "(in {names})",
       "byDepth": "Layers, deepest first",
-      "viewport": "Diagram: drag to move it; hold Ctrl (⌘ on a Mac) and use the wheel, or press + and −, to zoom; 0 fits it.",
+      "viewport": "Diagram: drag to move it; Shift and the arrow keys move it too; hold Ctrl (⌘ on a Mac) and use the wheel, or press + and −, to zoom; 0 fits it; a double-click on the empty canvas centres it.",
       "view": "Diagram view",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
@@ -616,7 +616,8 @@
       "fromTo": "From → to",
       "lineStyle": "Line",
       "usesLine": "{from} is built on {to}",
-      "linkText": "{name}, {style}"
+      "linkText": "{name}, {style}",
+      "armed": "Drag to move · tap outside to scroll"
     },
     "brokenBlock": "This part of the page can't be shown right now. The rest of the page is fine."
   },

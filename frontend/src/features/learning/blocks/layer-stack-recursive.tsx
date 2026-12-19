@@ -126,7 +126,26 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
   const vpH = expanded ? box.h : Math.round(geo.h * fitScale + 2 * PAD + CONTROLS_H);
   const world = useMemo(() => ({ w: geo.w, h: geo.h }), [geo]);
   const viewport = useMemo(() => ({ w: box.w || geo.w, h: vpH - CONTROLS_H }), [box.w, geo.w, vpH]);
-  const { ref: stageRef, ...pz } = usePanZoom({ world, viewport, floor: FLOOR, cap, pad: PAD });
+  // Touch (review 4): one finger scrolls the page over an inline stage until the learner taps it once ("armed");
+  // a press anywhere outside disarms it. The expanded view always pans.
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const off = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setArmed(false);
+    };
+    document.addEventListener("pointerdown", off);
+    return () => document.removeEventListener("pointerdown", off);
+  }, [armed]);
+  const { ref: stageRef, ...pz } = usePanZoom({
+    world,
+    viewport,
+    floor: FLOOR,
+    cap,
+    pad: PAD,
+    touchPan: armed || !!expanded,
+    onTouchTap: () => setArmed(true),
+  });
 
   const itemKinds = new Map((data.item_kinds ?? []).map((k) => [k.id, k]));
   const layerKinds = new Map((data.layer_kinds ?? []).map((k) => [k.id, k]));
@@ -227,6 +246,7 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
     reveal(el);
   };
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.shiftKey && PAN_KEYS[e.key]) return;
     if (e.key === "Escape") {
       if (!selected && !pin && !hover) return;
       e.preventDefault();
@@ -250,6 +270,14 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
   // + and − zoom, 0 fits, while focus is anywhere in the stage.
   function onZoomKey(e: KeyboardEvent<HTMLDivElement>) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // Shift + arrows pan the view; plain arrows move the selection (onKeyDown).
+    const pan = e.shiftKey ? PAN_KEYS[e.key] : undefined;
+    if (pan) {
+      e.preventDefault();
+      setSmooth(!reduce);
+      pz.panBy(pan[0] * PAN_STEP, pan[1] * PAN_STEP);
+      return;
+    }
     const act =
       e.key === "+" || e.key === "="
         ? pz.zoomIn
@@ -396,8 +424,16 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
         "relative overflow-hidden rounded-control border border-rule bg-paper-2 select-none print:overflow-visible",
         // Print draws the world unscaled, so the stage takes its full height there.
         "h-(--vp-h) print:h-(--print-h)",
-        pz.overflowing ? "cursor-grab touch-none active:cursor-grabbing" : "touch-pan-y",
+        // The empty canvas drags at every zoom; chips, lines and badges keep the pointer cursor.
+        "cursor-grab active:cursor-grabbing",
+        armed || expanded ? "touch-none" : "touch-pan-y",
       )}
+      // A double-click on the empty canvas recentres at the same zoom (Fit and 0 reset everything).
+      onDoubleClick={(e) => {
+        if ((e.target as Element).closest("button, [data-selects], [role=toolbar]")) return;
+        setSmooth(!reduce);
+        pz.centre();
+      }}
       style={{ "--vp-h": `${vpH}px`, "--print-h": `${geo.h}px` } as CSSProperties}
     >
       <div
@@ -615,11 +651,16 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
     </div>
   );
   // Below the stage, never over the toolbar; kept in place (only hidden) after a zoom so nothing below moves.
-  const dragHint = fitOverflows ? (
-    <p className={cn("-mt-2 text-xs text-muted print:hidden", !(pz.overflowing && pz.fitted) && "invisible")}>
-      {t("dragMore")}
-    </p>
-  ) : null;
+  const dragHint =
+    armed && !expanded ? (
+      <p aria-live="polite" className="-mt-2 text-xs text-muted print:hidden">
+        {t("armed")}
+      </p>
+    ) : fitOverflows ? (
+      <p className={cn("-mt-2 text-xs text-muted print:hidden", !(pz.overflowing && pz.fitted) && "invisible")}>
+        {t("dragMore")}
+      </p>
+    ) : null;
 
   const hasDerived = layout.connectors.some((c) => c.link === undefined);
   return (
@@ -743,6 +784,14 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
     </div>
   );
 }
+
+const PAN_STEP = 48;
+const PAN_KEYS: Record<string, [number, number]> = {
+  ArrowLeft: [1, 0],
+  ArrowRight: [-1, 0],
+  ArrowUp: [0, 1],
+  ArrowDown: [0, -1],
+};
 
 const ARROW_TEXT = { end: "→", start: "←", both: "↔", none: "–" } as const;
 

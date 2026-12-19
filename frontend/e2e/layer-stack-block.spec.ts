@@ -134,6 +134,22 @@ async function geometry(stage: Locator) {
 
 // The bands are placed absolutely in a transformed world (D106), so the group that holds them has no box of its own:
 // tests wait for it to be attached and for the viewport to be visible.
+/** Waits until the page has stopped scrolling (smooth scrolling, a touch fling). */
+async function still(page: Page) {
+  let last = -1;
+  await expect
+    .poll(
+      async () => {
+        const y = await page.evaluate(() => window.scrollY);
+        const same = y === last;
+        last = y;
+        return same;
+      },
+      { intervals: [150], timeout: 10_000 },
+    )
+    .toBe(true);
+}
+
 async function settle(block: Locator) {
   await expect(block.getByTestId("layer-viewport").first()).toBeVisible();
   await block.page().addStyleTag({ content: "header { visibility: hidden !important; }" });
@@ -186,11 +202,13 @@ test.describe("layer-stack block", () => {
         expect(order).toEqual(["f", "d", "c", "e", "a", "b"]);
         expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
         // The geometry sizes every chip and header from its text: nothing is cut off.
-        const cut = await stage.locator("[data-layer] .truncate").evaluateAll((els) =>
-          els
-            .filter((e) => e.scrollWidth > e.clientWidth + 0.5)
-            .map((e) => `${e.textContent} ${e.scrollWidth}>${e.clientWidth}`),
-        );
+        const cut = await stage
+          .locator("[data-layer] .truncate")
+          .evaluateAll((els) =>
+            els
+              .filter((e) => e.scrollWidth > e.clientWidth + 0.5)
+              .map((e) => `${e.textContent} ${e.scrollWidth}>${e.clientWidth}`),
+          );
         expect(cut).toEqual([]);
         await reviewShot(stage, `rina-${name}`);
 
@@ -369,6 +387,117 @@ test.describe("layer-stack block", () => {
     await page.keyboard.press("0");
     await expect(level).toHaveText(start!);
     await reviewShot(stage, "rina-1280-light-zoomed");
+  });
+
+  test("drags at Fit, 50 % and 200 %, and a quarter of the drawing always stays in view (review 4)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`/blog/${slug}`);
+    const stage = page.getByTestId("layer-stack-stage").first();
+    await expect(stage.getByRole("group", { name: /6 layers in 3 depths/ })).toBeAttached({ timeout: 30_000 });
+    await settle(stage);
+    const viewport = stage.getByTestId("layer-viewport");
+    const band = stage.locator('[data-layer="f"]');
+    const level = stage.getByLabel(/^Zoom \d+%$/);
+    const dragBy = async (dx: number, dy: number) => {
+      await viewport.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      await still(page);
+      const v = (await viewport.boundingBox())!;
+      // The empty canvas in the left padding, at the middle of the window: the stage may be taller than the window.
+      const [x, y] = [v.x + 6, page.viewportSize()!.height / 2];
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx, y + dy, { steps: 6 });
+      await page.mouse.up();
+    };
+    expect(await viewport.evaluate((el) => getComputedStyle(el).cursor)).toBe("grab");
+    for (const zoom of ["Fit", "50%", "200%"]) {
+      if (zoom === "50%") for (let i = 0; i < 6; i++) await stage.getByRole("button", { name: "Zoom out" }).click();
+      if (zoom === "200%") {
+        await stage.getByRole("button", { name: "Show at 100%" }).click();
+        for (let i = 0; i < 3; i++) await stage.getByRole("button", { name: "Zoom in" }).click();
+      }
+      await page.waitForTimeout(250);
+      // Measured against the viewport: dragBy may scroll the page first.
+      const rel = async () => {
+        const [b, v] = [(await band.boundingBox())!, (await viewport.boundingBox())!];
+        return { x: b.x - v.x, y: b.y - v.y };
+      };
+      const before = await rel();
+      await dragBy(40, 30);
+      const after = await rel();
+      expect(Math.round(after.x - before.x), `drag at ${zoom}`).toBe(40);
+      expect(Math.round(after.y - before.y), `drag at ${zoom}`).toBe(30);
+    }
+    await expect(level).toHaveText("195%");
+    // A drag that ends on a chip does not select it.
+    const chip = stage.locator("button[data-item]").first();
+    const c = (await chip.boundingBox())!;
+    await page.mouse.move(c.x + c.width / 2 + 60, c.y + c.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2, { steps: 6 });
+    await page.mouse.up();
+    await expect(stage.getByTestId("layer-popover")).toHaveCount(0);
+    // However far it is dragged, part of the drawing stays inside the viewport.
+    await dragBy(-3000, -3000);
+    const v = (await viewport.boundingBox())!;
+    const w = (await viewport.locator("> div").first().boundingBox())!;
+    expect(w.x + w.width - v.x).toBeGreaterThanOrEqual(Math.min(w.width, Math.max(w.width / 4, 120)) - 1);
+    expect(w.y + w.height - v.y).toBeGreaterThanOrEqual(Math.min(w.height, Math.max(w.height / 4, 120)) - 1);
+    await stage.getByRole("button", { name: "Fit the diagram to the width" }).click();
+  });
+
+  test("on touch, one finger scrolls the page over the inline stage until it is tapped (review 4)", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 760 } });
+    const page = await context.newPage();
+    await page.goto(`/blog/${slug}`);
+    const stage = page.getByTestId("layer-stack-stage").first();
+    await expect(stage.getByRole("group", { name: /6 layers in 3 depths/ })).toBeAttached({ timeout: 30_000 });
+    await settle(stage);
+    const viewport = stage.getByTestId("layer-viewport");
+    const band = stage.locator('[data-layer="f"]');
+    const cdp = await context.newCDPSession(page);
+    const swipe = async (dx: number, dy: number) => {
+      const v = (await viewport.boundingBox())!;
+      // The middle of the part of the stage on screen (it may be taller than the window).
+      const top = Math.max(v.y, 0);
+      const x = v.x + v.width / 2;
+      const y = (top + Math.min(v.y + v.height, page.viewportSize()!.height)) / 2;
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      for (let i = 1; i <= 8; i++)
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x: x + (dx * i) / 8, y: y + (dy * i) / 8 }],
+        });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      // A swipe flings the page: wait until it stops before measuring or touching again.
+      await still(page);
+    };
+    const y0 = await page.evaluate(() => window.scrollY);
+    const b0 = (await band.boundingBox())!;
+    await swipe(0, -200);
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(y0 + 50);
+    const b1 = (await band.boundingBox())!;
+    // The page moved, not the drawing inside the stage.
+    expect(Math.round(b1.x)).toBe(Math.round(b0.x));
+
+    // One tap arms the stage: now one finger pans the drawing, and a hint says how to scroll again.
+    await viewport.tap({ position: { x: 4, y: 4 } });
+    await still(page);
+    await expect(stage.getByText("Drag to move · tap outside to scroll")).toBeVisible();
+    const y1 = await page.evaluate(() => window.scrollY);
+    const b2 = (await band.boundingBox())!;
+    await swipe(-60, -60);
+    const b3 = (await band.boundingBox())!;
+    expect(Math.round(b3.x - b2.x)).toBe(-60);
+    expect(await page.evaluate(() => window.scrollY)).toBe(y1);
+    // A tap outside the stage (the next section's heading) gives one finger back to the page.
+    await page.getByRole("heading", { name: "The memory hierarchy" }).tap();
+    await expect(stage.getByText("Drag to move · tap outside to scroll")).toHaveCount(0);
+    await context.close();
   });
 
   for (const width of [320, 768, 1280]) {

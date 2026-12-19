@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
@@ -170,6 +170,92 @@ describe("recursive layer-stack (D105)", () => {
     expect(level()).toBe("80%");
     await user.click(screen.getByRole("button", { name: "Fit the diagram to the width" }));
     expect(level()).toBe(start);
+  });
+
+  describe("pan at any zoom (review 4)", () => {
+    const world = () => document.querySelector<HTMLElement>("[data-testid=layer-viewport] > div")!;
+    const at = () => {
+      const m = /translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(([\d.]+)\)/.exec(world().style.transform)!;
+      return { x: Number(m[1]), y: Number(m[2]), s: Number(m[3]) };
+    };
+    const drag = async (dx: number, dy: number, pointerType = "mouse") => {
+      const vp = screen.getByTestId("layer-viewport");
+      const base = { pointerId: 1, pointerType, button: 0 };
+      fireEvent.pointerDown(vp, { ...base, clientX: 100, clientY: 100 });
+      fireEvent.pointerMove(vp, { ...base, clientX: 100 + dx, clientY: 100 + dy });
+      fireEvent.pointerUp(vp, { ...base, clientX: 100 + dx, clientY: 100 + dy });
+      // The click that ends a drag is swallowed until the next task; a real click never comes sooner.
+      await new Promise((r) => setTimeout(r, 0));
+    };
+
+    it("drags with the mouse at Fit, at 50 % and at 200 %", async () => {
+      const user = await drawRina();
+      for (const zoom of ["fit", "50", "200"]) {
+        if (zoom === "50") for (let i = 0; i < 6; i++) await user.click(screen.getByRole("button", { name: "Zoom out" }));
+        if (zoom === "200") {
+          await user.click(screen.getByRole("button", { name: "Show at 100%" }));
+          for (let i = 0; i < 3; i++) await user.click(screen.getByRole("button", { name: "Zoom in" }));
+        }
+        const before = at();
+        await drag(30, 20);
+        const after = at();
+        expect(after.x - before.x, `drag at ${zoom}`).toBeCloseTo(30, 6);
+        expect(after.y - before.y, `drag at ${zoom}`).toBeCloseTo(20, 6);
+        expect(after.s).toBe(before.s);
+      }
+      expect(at().s).toBeCloseTo(1.95, 2);
+    });
+
+    it("keeps a quarter of the drawing (or 120 px) in view however far it is dragged", async () => {
+      await drawRina();
+      await drag(-100_000, -100_000);
+      const { x, y, s } = at();
+      const [w, h] = [parseFloat(world().style.width), parseFloat(world().style.height)];
+      // A quarter of each side (or 120 px) stays inside the viewport.
+      expect(x + w * s).toBeCloseTo(Math.max((w * s) / 4, 120), 6);
+      expect(y + h * s).toBeCloseTo(Math.max((h * s) / 4, 120), 6);
+    });
+
+    it("recentres on a double-click on the empty canvas, and pans with Shift + arrows", async () => {
+      // Real boxes, so focusing a chip inside the viewport does not pan (jsdom's are all zero).
+      const rect = (x: number, y: number, w: number, h: number) =>
+        ({ x, y, left: x, top: y, width: w, height: h, right: x + w, bottom: y + h, toJSON: () => ({}) }) as DOMRect;
+      const spy = vi
+        .spyOn(Element.prototype, "getBoundingClientRect")
+        .mockImplementation(function (this: Element) {
+          return this.getAttribute("data-testid") === "layer-viewport" ? rect(0, 0, 1000, 1000) : rect(300, 300, 80, 30);
+        });
+      const user = await drawRina();
+      const start = at();
+      await drag(80, 0);
+      fireEvent.doubleClick(world());
+      // Centred at the same zoom: the drawing fits the width, so the centre is where Fit put it.
+      expect(at().x).toBeCloseTo(start.x, 0);
+      expect(at().s).toBe(start.s);
+      within(band("f")).getByRole("button", { name: /Layer F/ }).focus();
+      const focused = at();
+      await user.keyboard("{Shift>}{ArrowLeft}{/Shift}");
+      expect(at().x).toBeCloseTo(focused.x + 48, 0);
+      // Arrows without Shift still move the selection.
+      await user.keyboard("{ArrowDown}");
+      expect(within(band("d")).getByRole("button", { name: /Layer D/ })).toHaveFocus();
+      spy.mockRestore();
+    });
+
+    it("leaves one finger to the page until the stage is tapped, then pans and says how to scroll again", async () => {
+      await drawRina();
+      const start = at();
+      await drag(40, 0, "touch");
+      expect(at()).toEqual(start);
+      expect(screen.getByTestId("layer-viewport")).toHaveClass("touch-pan-y");
+      await drag(0, 0, "touch");
+      expect(screen.getByText("Drag to move · tap outside to scroll")).toBeInTheDocument();
+      expect(screen.getByTestId("layer-viewport")).toHaveClass("touch-none");
+      await drag(40, 0, "touch");
+      expect(at().x).toBeCloseTo(start.x + 40, 0);
+      fireEvent.pointerDown(document.body);
+      expect(screen.queryByText("Drag to move · tap outside to scroll")).toBeNull();
+    });
   });
 
   it("groups the legend: shared points are where layers meet, not an item kind", async () => {

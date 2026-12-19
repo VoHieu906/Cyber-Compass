@@ -28,18 +28,33 @@ export function zoomAt(v: View, factor: number, px: number, py: number): View {
  */
 export function fitView(world: Size, vp: Size, floor: number, cap: number, pad = 0): View {
   const s = clamp(Math.min(cap, (vp.w - 2 * pad) / world.w), Math.min(floor, cap), cap);
-  const x = world.w * s + 2 * pad <= vp.w ? (vp.w - world.w * s) / 2 : pad;
-  return clampPan({ s, x, y: pad }, world, vp, pad);
+  const axis = (size: number, room: number) => (size + 2 * pad <= room ? (room - size) / 2 : pad);
+  return { s, x: axis(world.w * s, vp.w), y: axis(world.h * s, vp.h) };
 }
 
-/** Keeps the drawing in view: centred on an axis where it fits, otherwise no empty margin past either edge. */
-export function clampPan(v: View, world: Size, vp: Size, pad = 0): View {
-  const axis = (pos: number, size: number, room: number) =>
-    size + 2 * pad <= room ? (room - size) / 2 : clamp(pos, room - size - pad, pad);
+/** How much of a drawing `size` px long must stay in view: a quarter of it, at least 120 px, all of it if smaller. */
+export function keepVisible(size: number): number {
+  return Math.min(size, Math.max(size / 4, 120));
+}
+
+/**
+ * Soft bounds (review 4): the drawing moves freely at any zoom, but `keepVisible` of it always stays inside the
+ * viewport on each axis, so it can never be lost.
+ */
+export function clampPan(v: View, world: Size, vp: Size): View {
+  const axis = (pos: number, size: number, room: number) => {
+    const keep = keepVisible(size);
+    return clamp(pos, keep - size, room - keep);
+  };
   return { s: v.s, x: axis(v.x, world.w * v.s, vp.w), y: axis(v.y, world.h * v.s, vp.h) };
 }
 
-/** Whether the drawing is larger than the viewport at this view, so a one-finger drag pans instead of scrolling. */
+/** The same zoom, centred on both axes (double-click on the empty canvas). */
+export function centreView(v: View, world: Size, vp: Size): View {
+  return { s: v.s, x: (vp.w - world.w * v.s) / 2, y: (vp.h - world.h * v.s) / 2 };
+}
+
+/** Whether the drawing is larger than the viewport at this view (the "Drag to see more" hint at Fit). */
 export function overflows(v: View, world: Size, vp: Size): boolean {
   return world.w * v.s > vp.w + 1 || world.h * v.s > vp.h + 1;
 }

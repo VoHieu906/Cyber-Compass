@@ -581,7 +581,7 @@
       },
       "appearsIn": "(trong {names})",
       "byDepth": "Các lớp, tầng sâu nhất trước",
-      "viewport": "Sơ đồ: kéo để di chuyển; giữ Ctrl (⌘ trên Mac) và lăn chuột, hoặc nhấn + và −, để phóng to thu nhỏ; 0 để vừa khung.",
+      "viewport": "Sơ đồ: kéo để di chuyển, hoặc giữ Shift và dùng phím mũi tên; giữ Ctrl (⌘ trên Mac) và lăn chuột, hoặc nhấn + và −, để phóng to thu nhỏ; 0 để vừa khung; nhấp đúp vào chỗ trống để đưa về giữa.",
       "view": "Khung nhìn sơ đồ",
       "zoomIn": "Phóng to",
       "zoomOut": "Thu nhỏ",
@@ -616,7 +616,8 @@
       "fromTo": "Từ → đến",
       "lineStyle": "Nét",
       "usesLine": "{from} dựa trên {to}",
-      "linkText": "{name}, {style}"
+      "linkText": "{name}, {style}",
+      "armed": "Kéo để di chuyển · chạm ra ngoài để cuộn trang"
     },
     "brokenBlock": "Phần này của trang tạm thời không hiển thị được. Phần còn lại của trang vẫn bình thường."
   },

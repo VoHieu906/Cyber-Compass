@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampPan, fitView, overflows, zoomAt, ZOOM } from "./pan-zoom";
+import { centreView, clampPan, fitView, keepVisible, overflows, zoomAt, ZOOM } from "./pan-zoom";
 import { placePopover } from "./popover";
 
 describe("pan and zoom (D106)", () => {
@@ -34,11 +34,27 @@ describe("pan and zoom (D106)", () => {
     expect(overflows(phone, { w: 660, h: 900 }, { w: 340, h: 900 })).toBe(true);
   });
 
-  it("never pans the drawing out of view", () => {
+  it("pans freely within soft bounds: a quarter of the drawing, or 120 px, always stays in view (review 4)", () => {
     const world = { w: 1000, h: 300 };
     const vp = { w: 400, h: 300 };
-    expect(clampPan({ s: 1, x: 200, y: 0 }, world, vp).x).toBe(0);
-    expect(clampPan({ s: 1, x: -900, y: 0 }, world, vp).x).toBe(-600);
+    // A drawing may move past the edges: no "must fill the viewport" clamp any more.
+    expect(clampPan({ s: 1, x: 100, y: 0 }, world, vp).x).toBe(100);
+    // 25 % of 1000 px = 250 px must stay inside the 400 px viewport.
+    expect(keepVisible(1000)).toBe(250);
+    expect(clampPan({ s: 1, x: 900, y: 0 }, world, vp).x).toBe(150);
+    expect(clampPan({ s: 1, x: -2000, y: 0 }, world, vp).x).toBe(-750);
+    // A small drawing (or one zoomed out to 50 %) keeps at least 120 px, or all of itself when smaller.
+    expect(keepVisible(300)).toBe(120);
+    expect(keepVisible(80)).toBe(80);
+    const half = clampPan({ s: 0.5, x: -5000, y: 5000 }, world, vp);
+    // At 50 % the drawing is 500 px wide, so 125 px (25 %) stays in view; 150 px tall, so 120 px stays.
+    expect(half.x + world.w * 0.5).toBe(125);
+    expect(vp.h - half.y).toBe(120);
+  });
+
+  it("recentres at the same zoom", () => {
+    const c = centreView({ s: 2, x: -37, y: 81 }, { w: 300, h: 100 }, { w: 400, h: 300 });
+    expect(c).toEqual({ s: 2, x: -100, y: 50 });
   });
 });
 
