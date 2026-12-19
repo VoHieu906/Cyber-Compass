@@ -10,8 +10,8 @@ import { expect, pageOverflow, signIn, test } from "./support/test";
  * The recursive layer stack (F20, D105) in the reader. An e2e post carries the owner's RINA picture (the
  * block's own fixture), the memory hierarchy as the converter writes it from the old zoom block, and a plain
  * stack as stored before F20. Checked at a desktop and a phone width in both themes: the bands by depth, a
- * keyboard selection that fills the panel, peeling, the plain stack keeping its tabs, and no sideways scroll
- * of the page. With E2E_REVIEW_SHOTS set it also keeps screenshots, including the RINA stage under simulated
+ * keyboard selection that opens the anchored popover (D106), peeling, the plain stack keeping its tabs, pan and
+ * zoom, and no sideways scroll of the page with the popover open anywhere. With E2E_REVIEW_SHOTS set it also keeps screenshots, including the RINA stage under simulated
  * deuteranopia, protanopia and tritanopia (Machado et al. 2009, the matrices of kind-contrast.test.ts).
  * The post belongs to the block specs' admin and goes with the purge.
  */
@@ -78,12 +78,22 @@ async function textOverlaps(root: Locator): Promise<string[]> {
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const text = n.textContent?.trim();
       const host = n.parentElement;
-      if (!text || !host || host.closest(".sr-only, [hidden], details:not([open]) > :not(summary)")) continue;
+      // The popover may cover the drawing (D106); text clipped out of the pan-and-zoom viewport is not seen.
+      if (!text || !host || host.closest(".sr-only, [hidden], details:not([open]) > :not(summary), [role=dialog]"))
+        continue;
+      const clip = host.closest("[data-testid=layer-viewport]")?.getBoundingClientRect();
       const range = document.createRange();
       range.selectNodeContents(n);
-      for (const r of range.getClientRects()) if (r.width > 1 && r.height > 1) boxes.push({ r, label: text, node: n });
+      for (const r of range.getClientRects()) {
+        if (r.width <= 1 || r.height <= 1) continue;
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        if (clip && (cx < clip.left || cx > clip.right || cy < clip.top || cy > clip.bottom)) continue;
+        boxes.push({ r, label: text, node: n });
+      }
     }
     for (const b of el.querySelectorAll<HTMLElement>("button[aria-label]")) {
+      if (b.closest("[role=dialog]")) continue;
       const r = b.getBoundingClientRect();
       if (r.width > 1) boxes.push({ r, label: `[${b.getAttribute("aria-label")}]`, node: b });
     }
@@ -103,16 +113,29 @@ async function textOverlaps(root: Locator): Promise<string[]> {
 
 /** Every band's box and every wire's path, to compare before and after an interaction. */
 async function geometry(stage: Locator) {
-  return stage.evaluate((el) => ({
-    bands: [...el.querySelectorAll<HTMLElement>("[data-layer]")].map((b) => {
-      const r = b.getBoundingClientRect();
-      return [b.dataset.layer, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(" ");
-    }),
-    wires: [...el.querySelectorAll("[data-wire] path")].map((p) => p.getAttribute("d")),
-  }));
+  // Relative to the viewport, so a page scroll from hover() is not a move.
+  return stage.evaluate((el) => {
+    const o = el.querySelector("[data-testid=layer-viewport]")!.getBoundingClientRect();
+    return {
+      bands: [...el.querySelectorAll<HTMLElement>("[data-layer]")].map((b) => {
+        const r = b.getBoundingClientRect();
+        return [
+          b.dataset.layer,
+          Math.round(r.x - o.x),
+          Math.round(r.y - o.y),
+          Math.round(r.width),
+          Math.round(r.height),
+        ].join(" ");
+      }),
+      wires: [...el.querySelectorAll("[data-wire] path")].map((p) => p.getAttribute("d")),
+    };
+  });
 }
 
+// The bands are placed absolutely in a transformed world (D106), so the group that holds them has no box of its own:
+// tests wait for it to be attached and for the viewport to be visible.
 async function settle(block: Locator) {
+  await expect(block.getByTestId("layer-viewport").first()).toBeVisible();
   await block.page().addStyleTag({ content: "header { visibility: hidden !important; }" });
   await expect(async () => block.scrollIntoViewIfNeeded({ timeout: 2_000 })).toPass({ timeout: 15_000 });
   await block.page().waitForTimeout(400);
@@ -155,13 +178,20 @@ test.describe("layer-stack block", () => {
         await expect(page.locator("html")).toHaveClass(theme === "dark" ? /dark/ : /^(?!.*dark)/);
 
         const stage = page.getByTestId("layer-stack-stage").first();
-        await expect(stage.getByRole("group", { name: /6 layers in 3 depths/ })).toBeVisible({ timeout: 30_000 });
+        await expect(stage.getByRole("group", { name: /6 layers in 3 depths/ })).toBeAttached({ timeout: 30_000 });
         await settle(stage);
         const order = await stage
           .locator("[data-layer]")
           .evaluateAll((els) => els.map((e) => e.getAttribute("data-layer")));
         expect(order).toEqual(["f", "d", "c", "e", "a", "b"]);
         expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
+        // The geometry sizes every chip and header from its text: nothing is cut off.
+        const cut = await stage.locator("[data-layer] .truncate").evaluateAll((els) =>
+          els
+            .filter((e) => e.scrollWidth > e.clientWidth + 0.5)
+            .map((e) => `${e.textContent} ${e.scrollWidth}>${e.clientWidth}`),
+        );
+        expect(cut).toEqual([]);
         await reviewShot(stage, `rina-${name}`);
 
         // Keyboard only: Tab to the first band, move down to D and right to its relay D1, select it.
@@ -172,12 +202,13 @@ test.describe("layer-stack block", () => {
         await page.keyboard.press("ArrowRight");
         await page.keyboard.press("ArrowRight");
         await page.keyboard.press("Enter");
-        const panel = stage.getByTestId("layer-panel");
-        await expect(panel).toContainText("Sits on");
-        await expect(panel).toContainText("A2, B1");
+        const popover = stage.getByTestId("layer-popover");
+        await expect(popover).toContainText("Sits on");
+        await expect(popover).toContainText("A2 (relay), B1 (relay)");
         await reviewShot(stage, `rina-${name}-d1-selected`);
         await page.keyboard.press("Escape");
-        await expect(panel).toHaveCount(0);
+        await expect(popover).toHaveCount(0);
+        await expect(stage.locator('[data-layer="d"]').getByRole("button", { name: /D1/ })).toBeFocused();
 
         await stage.getByRole("button", { name: "Peel the layers" }).click();
         await expect(stage.getByText("Step 1 of 3: Layer F")).toBeVisible();
@@ -193,7 +224,7 @@ test.describe("layer-stack block", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`/blog/${slug}`);
     const stage = page.getByTestId("layer-stack-stage").first();
-    await expect(stage.getByRole("group", { name: /6 layers in 3 depths/ })).toBeVisible({ timeout: 30_000 });
+    await expect(stage.getByRole("group", { name: /6 layers in 3 depths/ })).toBeAttached({ timeout: 30_000 });
     await settle(stage);
     for (const vision of Object.keys(VISION)) {
       await simulate(page, vision);
@@ -207,13 +238,13 @@ test.describe("layer-stack block", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`/blog/${slug}`);
     const memoryStage = page.getByTestId("layer-stack-stage").nth(1);
-    await expect(memoryStage.getByRole("group", { name: /4 layers in 4 depths/ })).toBeVisible({ timeout: 30_000 });
+    await expect(memoryStage.getByRole("group", { name: /4 layers in 4 depths/ })).toBeAttached({ timeout: 30_000 });
     await settle(memoryStage);
     await memoryStage
       .locator('[data-layer="level-2"]')
       .getByRole("button", { name: /L1 data cache/ })
       .click();
-    await expect(memoryStage.getByTestId("layer-panel")).toContainText("↻ Repeats");
+    await expect(memoryStage.getByTestId("layer-popover")).toContainText("↻ Repeats");
     await reviewShot(memoryStage, "converted-memory-hierarchy-post");
     // The line from the focus item leaves its band's edge, never crossing a chip: the band is drawn over it.
     await expect(
@@ -234,7 +265,7 @@ test.describe("layer-stack block", () => {
       [1, /4 layers in 4 depths/],
     ] as const) {
       const stage = page.getByTestId("layer-stack-stage").nth(n);
-      await expect(stage.getByRole("group", { name })).toBeVisible({ timeout: 30_000 });
+      await expect(stage.getByRole("group", { name })).toBeAttached({ timeout: 30_000 });
       await settle(stage);
       // The lines are one layer under the bands and never take the pointer.
       const wires = stage.getByTestId("layer-wires");
@@ -267,43 +298,77 @@ test.describe("layer-stack block", () => {
     }
   });
 
-  test("the panel exists only while something is selected, is as tall as the stage, and stacks below on a phone", async ({
-    page,
-  }) => {
+  // The popover on an item at the left edge (F1), the middle (D1) and the right edge (F2): never a sideways
+  // scrollbar, never over its own anchor, and Escape gives focus back (D106).
+  for (const width of [320, 768, 1280]) {
+    test(`the popover opens anywhere without a sideways scroll at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/blog/${slug}`);
+      const stage = page.getByTestId("layer-stack-stage").first();
+      await expect(stage.getByRole("group", { name: /6 layers in 3 depths/ })).toBeAttached({ timeout: 30_000 });
+      await settle(stage);
+      const popover = stage.getByTestId("layer-popover");
+      for (const [band, item] of [
+        ["f", /F1/],
+        ["d", /D1/],
+        ["f", /F2/],
+      ] as const) {
+        const anchor = stage.locator(`[data-layer="${band}"]`).getByRole("button", { name: item });
+        await anchor.scrollIntoViewIfNeeded();
+        // On a phone the item may sit outside the panned view: the keyboard brings it in.
+        await anchor.focus();
+        await page.keyboard.press("Enter");
+        await expect(popover).toBeVisible();
+        await expect(popover).toHaveAttribute("role", "dialog");
+        await expect(popover).toHaveAttribute("data-side", width < 640 ? "sheet" : /^(right|left|top|bottom)$/);
+        expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
+        if (width >= 640) {
+          const a = (await anchor.boundingBox())!;
+          const b = (await popover.boundingBox())!;
+          const cover =
+            Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 0 &&
+            Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 0;
+          expect(cover, `popover covers ${item}`).toBe(false);
+        }
+        await page.keyboard.press("Escape");
+        await expect(popover).toHaveCount(0);
+        await expect(anchor).toBeFocused();
+      }
+    });
+  }
+
+  test("a plain wheel scrolls the page; Ctrl + wheel and the keys zoom (D106)", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`/blog/${slug}`);
     const stage = page.getByTestId("layer-stack-stage").first();
-    const group = stage.getByRole("group", { name: /6 layers in 3 depths/ });
-    await expect(group).toBeVisible({ timeout: 30_000 });
+    await expect(stage.getByRole("group", { name: /6 layers in 3 depths/ })).toBeAttached({ timeout: 30_000 });
     await settle(stage);
-    const panel = stage.getByTestId("layer-panel");
-    await expect(panel).toHaveCount(0);
-    const full = (await group.boundingBox())!;
-    const d = stage.locator('[data-layer="d"]').getByRole("button", { name: /Layer D/ });
-    await d.click();
-    await expect(panel).toBeVisible();
-    await page.waitForTimeout(400);
-    const column = stage.locator("> div > div").first();
-    const heights = async () => [(await column.boundingBox())!.height, (await panel.boundingBox())!.height];
-    const [colH, panelH] = await heights();
-    expect(Math.abs(colH - panelH)).toBeLessThanOrEqual(1);
-    expect((await group.boundingBox())!.width).toBeLessThan(full.width);
-    // Another selection with other text: neither the stage nor the panel changes height.
-    await stage.locator('[data-layer="f"]').getByRole("button", { name: /F1/ }).click();
-    await page.waitForTimeout(400);
-    expect(await heights()).toEqual([colH, panelH]);
-    // Selecting it again closes the panel and the stage takes the full width back.
-    await stage.locator('[data-layer="f"]').getByRole("button", { name: /F1/ }).click();
-    await expect(panel).toHaveCount(0);
-    await expect.poll(async () => Math.round((await group.boundingBox())!.width)).toBe(Math.round(full.width));
+    const viewport = stage.getByTestId("layer-viewport");
+    const level = stage.getByLabel(/^Zoom \d+%$/);
+    const start = await level.textContent();
+    const box = (await viewport.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3);
+    const y0 = await page.evaluate(() => window.scrollY);
+    await page.mouse.wheel(0, 300);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(y0);
+    await expect(level).toHaveText(start!);
 
-    await page.setViewportSize({ width: 360, height: 740 });
-    await settle(stage);
-    await d.click();
-    await expect(panel).toBeVisible();
-    expect((await panel.boundingBox())!.y).toBeGreaterThan(
-      (await group.boundingBox())!.y + (await group.boundingBox())!.height,
-    );
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, -200);
+    await page.keyboard.up("Control");
+    await expect(level).not.toHaveText(start!);
+
+    await stage
+      .locator('[data-layer="f"]')
+      .getByRole("button", { name: /Layer F/ })
+      .focus();
+    await page.keyboard.press("0");
+    await expect(level).toHaveText(start!);
+    await page.keyboard.press("+");
+    await expect(level).not.toHaveText(start!);
+    await page.keyboard.press("0");
+    await expect(level).toHaveText(start!);
+    await reviewShot(stage, "rina-1280-light-zoomed");
   });
 
   for (const width of [320, 768, 1280]) {

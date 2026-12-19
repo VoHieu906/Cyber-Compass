@@ -22,7 +22,13 @@ type Row = { block: string; width: number; control: string; point: string; hit: 
 
 /** The control at the centre and just inside the left and right edges: is it what the pointer would reach? */
 async function covered(page: Page, control: Locator): Promise<string[]> {
-  await control.scrollIntoViewIfNeeded();
+  // Inside the layer stack's pan-and-zoom view (D106) a control out of sight is reached by focusing it, which pans
+  // the view to it. In the middle of the window, so a fixed control at the edge (the compass) never covers it.
+  if (await control.evaluate((el) => !!el.closest("[data-testid=layer-viewport]"))) {
+    await control.focus();
+    await control.page().waitForTimeout(50);
+  }
+  await control.evaluate((el) => el.scrollIntoView({ block: "center", inline: "nearest" }));
   return control.evaluate((el) => {
     const r = el.getBoundingClientRect();
     // A control wider than a block that scrolls sideways (the layer stack's stage on a phone) is clipped by
