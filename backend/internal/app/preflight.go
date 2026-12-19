@@ -6,10 +6,15 @@ import (
 	"log/slog"
 	"net/netip"
 	"net/url"
+	"regexp"
 	"strings"
 
 	"cybercompass/internal/platform/config"
 )
+
+// releaseVersion is a SemVer 2.0.0 version (build metadata allowed); a "-dev" pre-release is a
+// development build and never a release.
+var releaseVersion = regexp.MustCompile(`^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$`)
 
 // Finding is one unsafe setting the preflight found: the variable and what is wrong with it.
 type Finding struct{ Setting, Problem string }
@@ -41,8 +46,8 @@ func Preflight(c config.Config) []Finding {
 			bad("CORS_ALLOWED_ORIGINS", fmt.Sprintf("%q must be an https:// origin, never a wildcard", o))
 		}
 	}
-	if c.Version == "" || c.Version == "dev" {
-		bad("APP_VERSION", "must name the release (the image tag), so logs and /api/v1/health say what runs")
+	if !releaseVersion.MatchString(c.Version) || strings.Contains(c.Version, "-dev") {
+		bad("VERSION", fmt.Sprintf("%q is not a release: build the image with APP_VERSION from the VERSION file (deploy.sh does)", c.Version))
 	}
 
 	if !c.Session.Secure {

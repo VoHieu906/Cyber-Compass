@@ -1733,7 +1733,7 @@ export interface paths {
         };
         /**
          * Service health
-         * @description Reports the API's status, whether the database answers and the deployed version. Always 200 while the API is up; `status` is `degraded` when the database is down.
+         * @description Reports the API's status, whether the database answers and the build that runs: the version from the repository's VERSION file, the git commit and the build time, stamped into the binary at build time (`unknown` where the build had none). Public, and nothing in it is a secret or describes the environment. Always 200 while the API is up; `status` is `degraded` when the database is down.
          */
         get: operations["getHealth"];
         put?: never;
@@ -3292,10 +3292,24 @@ export interface components {
             };
         };
         Health: {
+            /**
+             * @description The build time, RFC 3339 in UTC, or `unknown`; a development build reports its commit's time.
+             * @example 2026-12-20T09:30:00Z
+             */
+            built_at: string;
             /** @enum {string} */
             database: "ok" | "down";
+            /**
+             * @description The git commit's short SHA, or `unknown`.
+             * @example 5ccf9c3
+             */
+            sha: string;
             /** @enum {string} */
             status: "ok" | "degraded";
+            /**
+             * @description SemVer; a development build is `<VERSION>-dev+<sha>`.
+             * @example 1.1.0
+             */
             version: string;
         };
         Hit: {

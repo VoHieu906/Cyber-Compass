@@ -23,8 +23,15 @@ FROM base AS build
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
+# The release stamp (platform/buildinfo): APP_VERSION is the repository's VERSION file, GIT_SHA the
+# commit; deploy.sh passes both. Without them the build still succeeds, and the preflight refuses
+# to release it.
+ARG APP_VERSION=dev
+ARG GIT_SHA=unknown
 # nodynamic: gen2brain/webp would otherwise link purego and need a dynamic loader, which distroless/static lacks.
-RUN CGO_ENABLED=0 go build -tags nodynamic -trimpath -ldflags "-s -w" -o /out/cybercompass ./cmd/cybercompass
+RUN p=cybercompass/internal/platform/buildinfo && CGO_ENABLED=0 go build -tags nodynamic -trimpath \
+    -ldflags "-s -w -X $p.Version=${APP_VERSION} -X $p.Commit=${GIT_SHA} -X $p.BuildTime=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    -o /out/cybercompass ./cmd/cybercompass
 
 ############################################
 FROM gcr.io/distroless/static-debian12:nonroot AS production

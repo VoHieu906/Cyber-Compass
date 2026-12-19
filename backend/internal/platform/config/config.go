@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"cybercompass/internal/platform/buildinfo"
 )
 
 // Environments the application knows. Production enables the strict cookie and header rules.
@@ -21,15 +23,6 @@ const (
 	EnvStaging    = "staging"
 	EnvProduction = "production"
 )
-
-// Version is APP_VERSION alone, for `cybercompass version`, which runs without the rest of the
-// configuration.
-func Version(getenv func(string) string) string {
-	if v := getenv("APP_VERSION"); v != "" {
-		return v
-	}
-	return "dev"
-}
 
 // CheckEnv fails safe: APP_ENV has no default, and a value that is not one of the four
 // environments stops the binary (owner decision, plan J.6). main calls it before every subcommand
@@ -47,7 +40,7 @@ func CheckEnv(v string) error {
 type Config struct {
 	Env     string // APP_ENV
 	URL     string // APP_URL: the API's own public address
-	Version string // APP_VERSION, reported by /api/v1/health
+	Version string // buildinfo.Version, stamped at build time (the repository's VERSION file)
 
 	FrontendURL string // FRONTEND_URL
 	// Deadlines of the scheduler's tasks, in seconds (SCHEDULER_<TASK>_TIMEOUT_SECONDS).
@@ -135,7 +128,7 @@ func Load(getenv func(string) string) (Config, error) {
 	c := Config{
 		Env:         getenv("APP_ENV"),
 		URL:         strings.TrimRight(r.str("APP_URL", "http://localhost:8000"), "/"),
-		Version:     r.str("APP_VERSION", "dev"),
+		Version:     buildinfo.Version,
 		FrontendURL: strings.TrimRight(r.str("FRONTEND_URL", "http://localhost:3000"), "/"),
 		Scheduler: SchedulerTimeouts{
 			Reminders: time.Duration(r.int("SCHEDULER_REMINDERS_TIMEOUT_SECONDS", 600)) * time.Second,

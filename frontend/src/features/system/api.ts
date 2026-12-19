@@ -4,6 +4,8 @@ export type HealthStatus = {
   status: "ok" | "degraded";
   database: "ok" | "down";
   version: string;
+  sha: string;
+  built_at: string;
 };
 
 export function getHealth(signal?: AbortSignal): Promise<HealthStatus> {

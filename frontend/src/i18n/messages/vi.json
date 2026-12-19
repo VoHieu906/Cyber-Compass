@@ -43,7 +43,8 @@
   },
   "footer": {
     "tagline": "Học an ninh mạng theo cách của bạn.",
-    "project": "Đồ án môn công nghệ phần mềm."
+    "project": "Đồ án môn công nghệ phần mềm.",
+    "build": "Bản dựng {sha}, ngày {date}"
   },
   "designSystem": {
     "title": "Hệ thống thiết kế",
@@ -877,6 +878,17 @@
     },
     "icons": {
       "title": "Biểu tượng"
+    },
+    "about": {
+      "title": "Giới thiệu",
+      "part": "Thành phần",
+      "frontend": "Giao diện",
+      "api": "API",
+      "version": "Phiên bản",
+      "sha": "Commit",
+      "builtAt": "Thời điểm dựng (UTC)",
+      "mismatch": "Giao diện và API là hai bản dựng khác nhau. Có thể một lần triển khai chưa xong: hãy kiểm tra cả hai dịch vụ chạy cùng một bản phát hành.",
+      "apiUnavailable": "Không đọc được bản dựng của API."
     }
   },
   "content": {

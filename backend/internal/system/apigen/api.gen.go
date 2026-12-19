@@ -53,9 +53,22 @@ func (e HealthStatus) Valid() bool {
 
 // Health defines model for Health.
 type Health struct {
+	// BuiltAt The build time, RFC 3339 in UTC, or `unknown`; a development build reports its commit's time.
+	//
+	// Example: 2026-12-20T09:30:00Z
+	BuiltAt  string         `json:"built_at"`
 	Database HealthDatabase `json:"database"`
-	Status   HealthStatus   `json:"status"`
-	Version  string         `json:"version"`
+
+	// Sha The git commit's short SHA, or `unknown`.
+	//
+	// Example: 5ccf9c3
+	Sha    string       `json:"sha"`
+	Status HealthStatus `json:"status"`
+
+	// Version SemVer; a development build is `<VERSION>-dev+<sha>`.
+	//
+	// Example: 1.1.0
+	Version string `json:"version"`
 }
 
 // HealthDatabase defines model for Health.Database.

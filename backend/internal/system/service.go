@@ -8,16 +8,19 @@ import (
 )
 
 type Service struct {
-	db      Database
-	version string
+	db    Database
+	build Build
 }
 
-func NewService(db Database, version string) *Service { return &Service{db: db, version: version} }
+// Build is what the binary was stamped with (platform/buildinfo): public, never a secret.
+type Build struct{ Version, Commit, BuiltAt string }
 
-// Health is the service's own view of its dependencies.
+func NewService(db Database, build Build) *Service { return &Service{db: db, build: build} }
+
+// Health is the service's own view of its dependencies and of the build that runs.
 type Health struct {
 	DatabaseUp bool
-	Version    string
+	Build
 }
 
 // Health reports whether the database answers within two seconds. A failure is logged and reported
@@ -29,5 +32,5 @@ func (s *Service) Health(ctx context.Context) Health {
 	if err != nil {
 		slog.WarnContext(ctx, "health: database unreachable", "error", err)
 	}
-	return Health{DatabaseUp: err == nil, Version: s.version}
+	return Health{DatabaseUp: err == nil, Build: s.build}
 }

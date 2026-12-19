@@ -38,10 +38,16 @@ if [ -z "${ROLLBACK_TAG:-}" ]; then
   step "Log Docker in to Artifact Registry (${REGION}-docker.pkg.dev)"
   gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
 
-  step "Build the images for linux/amd64, tagged ${IMAGE_TAG}"
-  docker build --platform linux/amd64 --target production -t "${api_image}" backend
+  # The release stamp both images report (footer, admin About, /api/v1/health): VERSION and the commit.
+  app_version="$(tr -d ' \r\n' < VERSION)"
+  git_sha="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+  step "Build the images for linux/amd64, tagged ${IMAGE_TAG} (version ${app_version}, commit ${git_sha})"
   docker build --platform linux/amd64 --target production \
-    --build-arg "NEXT_PUBLIC_API_URL=https://api.${DOMAIN}" -t "${web_image}" frontend
+    --build-arg "APP_VERSION=${app_version}" --build-arg "GIT_SHA=${git_sha}" -t "${api_image}" backend
+  docker build --platform linux/amd64 --target production \
+    --build-arg "NEXT_PUBLIC_API_URL=https://api.${DOMAIN}" \
+    --build-arg "NEXT_PUBLIC_APP_VERSION=${app_version}" --build-arg "NEXT_PUBLIC_GIT_SHA=${git_sha}" \
+    -t "${web_image}" frontend
 
   step "Push them"
   docker push "${api_image}"

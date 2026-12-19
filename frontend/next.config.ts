@@ -1,9 +1,39 @@
+import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
+// The build stamp shown in the footer and the admin About panel (src/lib/app-version.ts). A release
+// image gets NEXT_PUBLIC_APP_VERSION and NEXT_PUBLIC_GIT_SHA from deploy.sh; any other build is
+// stamped <VERSION>-dev+<sha> from the repository, like the API's dev builds
+// (backend/docker/ldflags.sh), so it is never mistaken for a release. Nothing here fails a build.
+function run(command: string): string {
+  try {
+    return execSync(command, { stdio: ["ignore", "pipe", "ignore"] })
+      .toString()
+      .trim();
+  } catch {
+    return "";
+  }
+}
+function readVersionFile(): string {
+  try {
+    return readFileSync("../VERSION", "utf8").trim();
+  } catch {
+    return "";
+  }
+}
+const gitSha = process.env.NEXT_PUBLIC_GIT_SHA || run("git rev-parse --short HEAD") || "unknown";
+const appVersion = process.env.NEXT_PUBLIC_APP_VERSION || `${readVersionFile() || "unknown"}-dev+${gitSha}`;
+
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_APP_VERSION: appVersion,
+    NEXT_PUBLIC_GIT_SHA: gitSha,
+    NEXT_PUBLIC_BUILD_TIME: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+  },
   // Self-contained server bundle for the Docker image (see frontend/Dockerfile).
   output: "standalone",
   // The e2e run builds into its own folder so it never shares .next with a developer's `next dev` (playwright.config.ts).

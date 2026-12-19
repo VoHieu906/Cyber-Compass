@@ -24,6 +24,7 @@ import (
 	"cybercompass/internal/notifications"
 	"cybercompass/internal/platform/apispec"
 	pauth "cybercompass/internal/platform/auth"
+	"cybercompass/internal/platform/buildinfo"
 	"cybercompass/internal/platform/config"
 	"cybercompass/internal/platform/httpx"
 	"cybercompass/internal/platform/httpx/middleware"
@@ -80,7 +81,7 @@ func (a *App) Router() (http.Handler, error) {
 		httpx.WriteProblem(w, httpx.NewProblem(http.StatusMethodNotAllowed))
 	})
 
-	system.Mount(r, system.NewService(a.DB, a.Config.Version))
+	system.Mount(r, system.NewService(a.DB, system.Build{Version: a.Config.Version, Commit: buildinfo.Commit, BuiltAt: buildinfo.BuildTime}))
 	auth.Mount(r, svc.Auth, a.Config.Session)
 	profile.Mount(r, svc.Profile, a.Config.Session)
 	catalog.Mount(r, svc.Catalog)

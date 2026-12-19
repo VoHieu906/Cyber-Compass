@@ -44,5 +44,5 @@ export TRUSTED_PROXIES="169.254.0.0/16,35.191.0.0/16,130.211.0.0/22,${LB_IP}/32"
 
 # --- Per deployment -------------------------------------------------------------------------
 # A rollback names an older tag (ROLLBACK_TAG=<tag> scripts/deploy.sh); every script that sources
-# this file then sees that tag, so APP_VERSION names what really runs.
+# this file then sees that tag. The version the app reports is stamped into the image itself (VERSION).
 export IMAGE_TAG=${ROLLBACK_TAG:-$(git rev-parse --short HEAD 2>/dev/null || echo manual)}

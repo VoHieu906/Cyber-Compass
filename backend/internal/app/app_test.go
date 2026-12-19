@@ -14,6 +14,7 @@ import (
 
 	"cybercompass/api"
 	"cybercompass/internal/platform/apispec"
+	"cybercompass/internal/platform/buildinfo"
 	"cybercompass/internal/platform/config"
 	"cybercompass/internal/platform/httpx"
 	"cybercompass/internal/platform/ratelimit"
@@ -23,7 +24,7 @@ import (
 func router(t *testing.T, env string) http.Handler {
 	t.Helper()
 	cfg, err := config.Load(func(k string) string {
-		return map[string]string{"APP_ENV": env, "APP_VERSION": "test", "CORS_ALLOWED_ORIGINS": "http://localhost:3000"}[k]
+		return map[string]string{"APP_ENV": env, "CORS_ALLOWED_ORIGINS": "http://localhost:3000"}[k]
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -58,7 +59,11 @@ func problemCode(t *testing.T, rec *httptest.ResponseRecorder) string {
 	return p.Code
 }
 
+// The health report carries what the build stamped into the binary (-ldflags -X).
 func TestUpAndHealth(t *testing.T) {
+	v, c, b := buildinfo.Version, buildinfo.Commit, buildinfo.BuildTime
+	t.Cleanup(func() { buildinfo.Version, buildinfo.Commit, buildinfo.BuildTime = v, c, b })
+	buildinfo.Version, buildinfo.Commit, buildinfo.BuildTime = "1.1.0", "abc1234", "2026-12-20T09:30:00Z"
 	h := router(t, config.EnvTesting)
 	if rec := do(h, "GET", "/up", nil); rec.Code != http.StatusOK {
 		t.Fatalf("/up: %d", rec.Code)
@@ -68,7 +73,8 @@ func TestUpAndHealth(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || rec.Code != http.StatusOK {
 		t.Fatalf("%d %s", rec.Code, rec.Body.String())
 	}
-	if body.Data["status"] != "ok" || body.Data["database"] != "ok" || body.Data["version"] != "test" {
+	if body.Data["status"] != "ok" || body.Data["database"] != "ok" || body.Data["version"] != "1.1.0" ||
+		body.Data["sha"] != "abc1234" || body.Data["built_at"] != "2026-12-20T09:30:00Z" {
 		t.Fatalf("got %v", body.Data)
 	}
 	if rec.Header().Get("X-Content-Type-Options") != "nosniff" {
