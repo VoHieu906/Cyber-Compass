@@ -3293,7 +3293,7 @@ export interface components {
         };
         Health: {
             /**
-             * @description The build time, RFC 3339 in UTC, or `unknown`.
+             * @description The build time, RFC 3339 in UTC, or `unknown`; a development build reports its commit's time.
              * @example 2026-12-20T09:30:00Z
              */
             built_at: string;
@@ -3307,7 +3307,7 @@ export interface components {
             /** @enum {string} */
             status: "ok" | "degraded";
             /**
-             * @description SemVer; a development build is `<VERSION>-dev+<sha>`, with `.dirty` for uncommitted changes.
+             * @description SemVer; a development build is `<VERSION>-dev+<sha>`.
              * @example 1.1.0
              */
             version: string;

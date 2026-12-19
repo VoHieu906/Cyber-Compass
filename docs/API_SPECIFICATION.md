@@ -90,7 +90,7 @@ Passwords: 8 to 128 characters, at least one letter and one number.
 | | Method | Path | Status |
 |---|---|---|---|
 | 🔓 | GET | `/up`: 200 while the process serves HTTP; touches no dependency (load balancer and container checks) | ✅ Phase 0 |
-| 🔓 | GET | `/api/v1/health`: `{data: {status ok\|degraded, database ok\|down, version, sha, built_at}}`, always 200 while the API is up. `version` is the repository's `VERSION` (SemVer; a development build is `<VERSION>-dev+<sha>`, `.dirty` with uncommitted changes), `sha` the commit's short SHA and `built_at` the build time (RFC 3339, UTC), stamped into the binary at build time (`platform/buildinfo`, D109); `unknown` where the build had none. No secret and nothing about the environment | ✅ Phase 0, sha and built_at F22 |
+| 🔓 | GET | `/api/v1/health`: `{data: {status ok\|degraded, database ok\|down, version, sha, built_at}}`, always 200 while the API is up. `version` is the repository's `VERSION` (SemVer; a development build is `<VERSION>-dev+<sha>`), `sha` the commit's short SHA and `built_at` the build time (RFC 3339, UTC; a development build gives its commit's time), stamped into the binary at build time (`platform/buildinfo`, D109); `unknown` where the build had none. No secret and nothing about the environment | ✅ Phase 0, sha and built_at F22 |
 
 ### Profile and preferences
 

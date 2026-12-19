@@ -58,7 +58,7 @@ components:
           enum: [ok, down]
         version:
           type: string
-          description: SemVer; a development build is `<VERSION>-dev+<sha>`, with `.dirty` for uncommitted changes.
+          description: SemVer; a development build is `<VERSION>-dev+<sha>`.
           example: 1.1.0
         sha:
           type: string
@@ -66,5 +66,5 @@ components:
           example: 5ccf9c3
         built_at:
           type: string
-          description: The build time, RFC 3339 in UTC, or `unknown`.
+          description: The build time, RFC 3339 in UTC, or `unknown`; a development build reports its commit's time.
           example: "2026-12-20T09:30:00Z"

@@ -50,7 +50,7 @@ func TestThePreflightRefusesABuildWithoutAReleaseVersion(t *testing.T) {
 	}
 	for v, ok := range map[string]bool{
 		"1.1.0": true, "2.0.0-rc.1": true, "10.20.30+abc1234": true,
-		"dev": false, "": false, "unknown": false, "1.1.0-dev+abc1234": false, "1.1.0-dev+abc1234.dirty": false,
+		"dev": false, "": false, "unknown": false, "1.1.0-dev+abc1234": false,
 		"v1.1.0": false, "1.1": false, "01.1.0": false,
 	} {
 		cfg.Version = v

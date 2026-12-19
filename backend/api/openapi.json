@@ -3619,7 +3619,7 @@
         "additionalProperties": false,
         "properties": {
           "built_at": {
-            "description": "The build time, RFC 3339 in UTC, or `unknown`.",
+            "description": "The build time, RFC 3339 in UTC, or `unknown`; a development build reports its commit's time.",
             "example": "2026-12-20T09:30:00Z",
             "type": "string"
           },
@@ -3643,7 +3643,7 @@
             "type": "string"
           },
           "version": {
-            "description": "SemVer; a development build is `\u003cVERSION\u003e-dev+\u003csha\u003e`, with `.dirty` for uncommitted changes.",
+            "description": "SemVer; a development build is `\u003cVERSION\u003e-dev+\u003csha\u003e`.",
             "example": "1.1.0",
             "type": "string"
           }

@@ -7,7 +7,7 @@ const version = readFileSync("../VERSION", "utf8").trim();
 test("the footer shows the app version and its build on keyboard focus", async ({ page }) => {
   await page.goto("/");
   const stamp = page.getByTestId("app-version");
-  await expect(stamp).toHaveText(new RegExp(`^v${version.replaceAll(".", "\\.")}(-dev\\+\\w+(\\.dirty)?)?$`));
+  await expect(stamp).toHaveText(new RegExp(`^v${version.replaceAll(".", "\\.")}(-dev\\+\\w+)?$`));
   await stamp.focus();
   await expect(page.getByRole("tooltip")).toHaveText(/^Build (\w+), \d{4}-\d{2}-\d{2}$/);
   await page.keyboard.press("Escape");

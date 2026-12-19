@@ -7,7 +7,7 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 // The build stamp shown in the footer and the admin About panel (src/lib/app-version.ts). A release
 // image gets NEXT_PUBLIC_APP_VERSION and NEXT_PUBLIC_GIT_SHA from deploy.sh; any other build is
-// stamped <VERSION>-dev+<sha>[.dirty] from the repository, like the API's dev builds
+// stamped <VERSION>-dev+<sha> from the repository, like the API's dev builds
 // (backend/docker/ldflags.sh), so it is never mistaken for a release. Nothing here fails a build.
 function run(command: string): string {
   try {
@@ -26,9 +26,7 @@ function readVersionFile(): string {
   }
 }
 const gitSha = process.env.NEXT_PUBLIC_GIT_SHA || run("git rev-parse --short HEAD") || "unknown";
-const appVersion =
-  process.env.NEXT_PUBLIC_APP_VERSION ||
-  `${readVersionFile() || "unknown"}-dev+${gitSha}${run("git status --porcelain --untracked-files=no") ? ".dirty" : ""}`;
+const appVersion = process.env.NEXT_PUBLIC_APP_VERSION || `${readVersionFile() || "unknown"}-dev+${gitSha}`;
 
 const nextConfig: NextConfig = {
   env: {
