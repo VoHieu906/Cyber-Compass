@@ -4,9 +4,9 @@ import { publishPost } from "./support/blog";
 import { expect, signIn, test } from "./support/test";
 
 /**
- * The step arrows do not move (F14 Part H, D97). Every block that uses `StepFrame` (step-through, sequence;
- * the layer stack's Peel joins in F20 Part B) is clicked through with deliberately uneven steps; after each
- * change has settled, both arrows must be within 1 px of where they were at the start, at 375, 768 and
+ * The step arrows do not move (F14 Part H, D97). Every block that uses `StepFrame` (step-through, sequence; the
+ * layer stack's Peel has its own bar above the stage since the F20 review) is clicked through with deliberately uneven
+ * steps; after each change has settled, both arrows must be within 1 px of where they were at the start, at 375, 768 and
  * 1440 px, and the page must not have scrolled (so "the same place on the screen" is what is measured).
  */
 const sources = [{ label: "An invented example for the arrow test", url: "https://example.com/", kind: "other" }];

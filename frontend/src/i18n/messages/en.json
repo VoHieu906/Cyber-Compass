@@ -375,7 +375,6 @@
       "previousStep": "Previous step",
       "nextStep": "Next step",
       "restart": "Start over",
-      "level": "Depth {current} of {total}",
       "levels": "Peel controls",
       "previousLevel": "Put back one layer",
       "nextLevel": "Peel off one layer",
@@ -549,6 +548,7 @@
       "depth": "depth {n}",
       "peel": "Peel the layers",
       "peelStop": "Show all layers",
+      "peelStep": "Step {current} of {total}: {names}",
       "shared": "Shared points",
       "overlapName": "{a} and {b} at {scope}",
       "involved": "Layers involved",
@@ -564,6 +564,7 @@
         "side": "dotted border: a side layer"
       },
       "repeatMarker": "repeats in {count, plural, one {# depth} other {# depths}} below",
+      "opensInto": "opens into {name}",
       "repeats": "Repeats",
       "sameRole": "Same role as {names}",
       "inLayer": "In",
@@ -1302,6 +1303,7 @@
       "addSource": "Add source",
       "brokenTitle": "Learners see a placeholder here",
       "brokenHint": "This block no longer passes its checks, so it is kept as it was and learners see \"This part of the page can't be shown\". Fix it and save to show it again.",
+      "brokenEdited": "You changed this block since it was loaded. The problems below were found in the stored version; your changes are checked when you save.",
       "publishBroken": "{count, plural, one {# block} other {# blocks}} cannot be shown to learners: they see a placeholder there until fixed. You can still publish.",
       "brokenBlockLink": "Block {index} ({type})"
     },

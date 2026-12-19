@@ -375,7 +375,6 @@
       "previousStep": "Bước trước",
       "nextStep": "Bước tiếp",
       "restart": "Bắt đầu lại",
-      "level": "Tầng {current} / {total}",
       "levels": "Điều khiển bóc lớp",
       "previousLevel": "Đặt lại một lớp",
       "nextLevel": "Bóc một lớp",
@@ -549,6 +548,7 @@
       "depth": "tầng {n}",
       "peel": "Bóc từng lớp",
       "peelStop": "Hiện tất cả các lớp",
+      "peelStep": "Bước {current} / {total}: {names}",
       "shared": "Điểm dùng chung",
       "overlapName": "{a} và {b} tại {scope}",
       "involved": "Các lớp liên quan",
@@ -564,6 +564,7 @@
         "side": "viền chấm: lớp bên cạnh"
       },
       "repeatMarker": "lặp lại ở {count, plural, other {# tầng}} bên dưới",
+      "opensInto": "mở ra {name}",
       "repeats": "Lặp lại",
       "sameRole": "Cùng vai trò với {names}",
       "inLayer": "Thuộc",
@@ -1302,6 +1303,7 @@
       "addSource": "Thêm nguồn",
       "brokenTitle": "Người học thấy phần giữ chỗ ở đây",
       "brokenHint": "Khối này không còn qua được các kiểm tra, nên được giữ nguyên và người học thấy \"Phần này của trang tạm thời không hiển thị được\". Hãy sửa và lưu để hiện lại.",
+      "brokenEdited": "Bạn đã sửa khối này sau khi tải. Các lỗi dưới đây thuộc bản đã lưu; thay đổi của bạn sẽ được kiểm tra khi lưu.",
       "publishBroken": "{count, plural, other {# khối}} không hiển thị được cho người học: họ thấy phần giữ chỗ cho đến khi được sửa. Bạn vẫn có thể xuất bản.",
       "brokenBlockLink": "Khối {index} ({type})"
     },

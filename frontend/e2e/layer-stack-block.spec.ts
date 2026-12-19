@@ -67,6 +67,51 @@ async function simulate(page: Page, vision: string | null) {
   );
 }
 
+/**
+ * Pairs of text (or icon buttons) inside `root` whose boxes overlap by more than a pixel each way. Text is measured
+ * by its own line boxes (a Range), so a wide button around short text does not count.
+ */
+async function textOverlaps(root: Locator): Promise<string[]> {
+  return root.evaluate((el) => {
+    const boxes: { r: DOMRect; label: string; node: Node }[] = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = n.textContent?.trim();
+      const host = n.parentElement;
+      if (!text || !host || host.closest(".sr-only, [hidden], details:not([open]) > :not(summary)")) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      for (const r of range.getClientRects()) if (r.width > 1 && r.height > 1) boxes.push({ r, label: text, node: n });
+    }
+    for (const b of el.querySelectorAll<HTMLElement>("button[aria-label]")) {
+      const r = b.getBoundingClientRect();
+      if (r.width > 1) boxes.push({ r, label: `[${b.getAttribute("aria-label")}]`, node: b });
+    }
+    const out: string[] = [];
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i];
+        const b = boxes[j];
+        if (a.node === b.node || a.node.contains(b.node) || b.node.contains(a.node)) continue;
+        const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+        const y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+        if (x > 1 && y > 1) out.push(`${a.label} × ${b.label}`);
+      }
+    return out;
+  });
+}
+
+/** Every band's box and every wire's path, to compare before and after an interaction. */
+async function geometry(stage: Locator) {
+  return stage.evaluate((el) => ({
+    bands: [...el.querySelectorAll<HTMLElement>("[data-layer]")].map((b) => {
+      const r = b.getBoundingClientRect();
+      return [b.dataset.layer, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(" ");
+    }),
+    wires: [...el.querySelectorAll("[data-wire] path")].map((p) => p.getAttribute("d")),
+  }));
+}
+
 async function settle(block: Locator) {
   await block.page().addStyleTag({ content: "header { visibility: hidden !important; }" });
   await expect(async () => block.scrollIntoViewIfNeeded({ timeout: 2_000 })).toPass({ timeout: 15_000 });
@@ -132,12 +177,13 @@ test.describe("layer-stack block", () => {
         await expect(panel).toContainText("A2, B1");
         await reviewShot(stage, `rina-${name}-d1-selected`);
         await page.keyboard.press("Escape");
-        await expect(panel).toContainText("Layer F");
+        await expect(panel).toHaveCount(0);
 
         await stage.getByRole("button", { name: "Peel the layers" }).click();
-        await expect(stage.getByText("Depth 1 of 3")).toBeVisible();
+        await expect(stage.getByText("Step 1 of 3: Layer F")).toBeVisible();
         await stage.getByRole("button", { name: "Peel off one layer" }).click();
-        await expect(panel).toContainText("Layer D");
+        await expect(stage.getByText("Step 2 of 3: Layer D")).toBeVisible();
+        expect(await textOverlaps(stage)).toEqual([]);
         await reviewShot(stage, `rina-${name}-peeled`);
       });
     }
@@ -169,9 +215,115 @@ test.describe("layer-stack block", () => {
       .click();
     await expect(memoryStage.getByTestId("layer-panel")).toContainText("↻ Repeats");
     await reviewShot(memoryStage, "converted-memory-hierarchy-post");
+    // The line from the focus item leaves its band's edge, never crossing a chip: the band is drawn over it.
+    await expect(
+      memoryStage.locator('[data-layer="level-1"]').getByRole("button", { name: /One core.*opens into/ }),
+    ).toBeVisible();
 
     const plainSection = page.locator("section").filter({ has: page.getByRole("heading", { name: "A plain stack" }) });
     await expect(plainSection.getByRole("tab")).toHaveCount(2);
     await expect(plainSection.getByTestId("layer-stack-stage")).toHaveCount(0);
   });
+
+  test("hovering across chips, bands and lines never moves a band or a line (dark, 1280 px)", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto(`/blog/${slug}`);
+    for (const [n, name] of [
+      [0, /6 layers in 3 depths/],
+      [1, /4 layers in 4 depths/],
+    ] as const) {
+      const stage = page.getByTestId("layer-stack-stage").nth(n);
+      await expect(stage.getByRole("group", { name })).toBeVisible({ timeout: 30_000 });
+      await settle(stage);
+      // The lines are one layer under the bands and never take the pointer.
+      const wires = stage.getByTestId("layer-wires");
+      expect(await wires.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
+      expect(await stage.getByTestId("layer-outlines").evaluate((el) => getComputedStyle(el).pointerEvents)).toBe(
+        "none",
+      );
+      const before = await geometry(stage);
+      expect(before.wires.length).toBeGreaterThan(0);
+      // Sweep the pointer over every chip and band header, then along every line.
+      for (const target of await stage.locator("[data-layer] button").all()) {
+        await target.hover();
+        expect(await geometry(stage)).toEqual(before);
+      }
+      const points = await stage.locator("[data-wire] path").evaluateAll((paths) =>
+        paths.flatMap((p) => {
+          const path = p as SVGPathElement;
+          const len = path.getTotalLength();
+          const m = path.getScreenCTM()!;
+          return [0.25, 0.5, 0.75].map((f) => {
+            const pt = path.getPointAtLength(len * f);
+            return { x: m.a * pt.x + m.e, y: m.d * pt.y + m.f };
+          });
+        }),
+      );
+      for (const pt of points) {
+        await page.mouse.move(pt.x, pt.y, { steps: 3 });
+        expect(await geometry(stage)).toEqual(before);
+      }
+    }
+  });
+
+  test("the panel exists only while something is selected, is as tall as the stage, and stacks below on a phone", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`/blog/${slug}`);
+    const stage = page.getByTestId("layer-stack-stage").first();
+    const group = stage.getByRole("group", { name: /6 layers in 3 depths/ });
+    await expect(group).toBeVisible({ timeout: 30_000 });
+    await settle(stage);
+    const panel = stage.getByTestId("layer-panel");
+    await expect(panel).toHaveCount(0);
+    const full = (await group.boundingBox())!;
+    const d = stage.locator('[data-layer="d"]').getByRole("button", { name: /Layer D/ });
+    await d.click();
+    await expect(panel).toBeVisible();
+    await page.waitForTimeout(400);
+    const column = stage.locator("> div > div").first();
+    const heights = async () => [(await column.boundingBox())!.height, (await panel.boundingBox())!.height];
+    const [colH, panelH] = await heights();
+    expect(Math.abs(colH - panelH)).toBeLessThanOrEqual(1);
+    expect((await group.boundingBox())!.width).toBeLessThan(full.width);
+    // Another selection with other text: neither the stage nor the panel changes height.
+    await stage.locator('[data-layer="f"]').getByRole("button", { name: /F1/ }).click();
+    await page.waitForTimeout(400);
+    expect(await heights()).toEqual([colH, panelH]);
+    // Selecting it again closes the panel and the stage takes the full width back.
+    await stage.locator('[data-layer="f"]').getByRole("button", { name: /F1/ }).click();
+    await expect(panel).toHaveCount(0);
+    await expect.poll(async () => Math.round((await group.boundingBox())!.width)).toBe(Math.round(full.width));
+
+    await page.setViewportSize({ width: 360, height: 740 });
+    await settle(stage);
+    await d.click();
+    await expect(panel).toBeVisible();
+    expect((await panel.boundingBox())!.y).toBeGreaterThan(
+      (await group.boundingBox())!.y + (await group.boundingBox())!.height,
+    );
+  });
+
+  for (const width of [320, 768, 1280]) {
+    for (const theme of ["light", "dark"] as const) {
+      test(`no text overlaps in any layer stack at ${width} px, ${theme} theme`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.emulateMedia({ colorScheme: theme });
+        await page.goto(`/blog/${slug}`);
+        const stages = page.getByTestId("layer-stack-stage");
+        await expect(stages).toHaveCount(2, { timeout: 30_000 });
+        for (const stage of await stages.all()) {
+          await settle(stage);
+          expect(await textOverlaps(stage)).toEqual([]);
+          await stage.getByRole("button", { name: "Peel the layers" }).click();
+          expect(await textOverlaps(stage)).toEqual([]);
+          await stage.locator("[data-layer] button").first().click();
+          expect(await textOverlaps(stage)).toEqual([]);
+          await reviewShot(stage, `overlap-${width}-${theme}-${await stage.locator("[data-layer]").count()}`);
+        }
+      });
+    }
+  }
 });

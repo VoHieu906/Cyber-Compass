@@ -1,9 +1,10 @@
 "use client";
 
-import { Layers, RotateCw } from "lucide-react";
+import { ArrowDown, ChevronLeft, ChevronRight, Layers, RotateCcw, RotateCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -14,26 +15,26 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import { BlockIcon } from "@/lib/icons/block-icon";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import { ItemHeader } from "./item-header";
 import { LayerDetails } from "./layer-stack";
 import { layoutLayerStack, type LaidLayer, type Layout, type Overlap, type Slot } from "./layer-stack-layout";
 import type { LayerStack } from "./schemas";
-import { StepFrame } from "./stepper";
 import { TextVersion } from "./text-version";
 
 /**
- * The recursive layer-stack (F20, D105). Left, the stage: scopes as dashed machine frames, bands placed by depth
- * (deepest on top), items inside their band at their scope, lines from each item down to what it sits on, and the
- * shared points dashed in ink-2. Right (below under @xl), a sticky panel for the selected layer, item or shared
- * point. Hover or focus picks a layer out with everything it uses; a legend row (one pinned at a time) picks out a
- * kind. Dimming is opacity plus a heavier outline on what stays, never a colour change.
+ * The recursive layer-stack (F20, D105). The stage: scopes as dashed machine frames, bands placed by depth
+ * (deepest on top), items inside their band at their scope, lines from each item down to what it sits on (one layer
+ * under the bands, routed through the gaps, never taking the pointer), and the shared points dashed in ink-2. A panel
+ * for the selected layer, item or shared point exists only while something is selected: beside the stage under
+ * @xl, as tall as it and scrolling inside, otherwise below it. Hover or focus picks a layer out with everything it
+ * uses; a legend row (one pinned at a time) picks out a kind. Dimming is opacity plus a ring on what stays: nothing
+ * that hover changes moves a box, so the lines are measured only when the layout really changes.
  */
 type Item = NonNullable<LaidLayer["layer"]["items"]>[number];
 type Sel =
-  | { kind: "layer"; layer: string }
-  | { kind: "item"; layer: string; item: string }
-  | { kind: "overlap"; index: number };
+  { kind: "layer"; layer: string } | { kind: "item"; layer: string; item: string } | { kind: "overlap"; index: number };
 type Pin = { group: "layer" | "item"; id: string };
 
 const DIM = 0.15;
@@ -42,7 +43,8 @@ const solid = (s?: Slot) => (s ? `var(--kind-${s})` : undefined);
 const tint = (s: Slot) => `color-mix(in oklab, var(--kind-${s}) 12%, var(--color-paper-2))`;
 // Without kinds the bands stay neutral, one step stronger per depth.
 const neutral = (depth: number) => `color-mix(in oklab, var(--color-ink) ${3 + 3 * depth}%, var(--color-paper-2))`;
-const keyOfSel = (s: Sel) => (s.kind === "overlap" ? `o:${s.index}` : s.kind === "item" ? `${s.layer}/${s.item}` : s.layer);
+const keyOfSel = (s: Sel) =>
+  s.kind === "overlap" ? `o:${s.index}` : s.kind === "item" ? `${s.layer}/${s.item}` : s.layer;
 
 export function RecursiveLayerStack({ data }: { data: LayerStack }) {
   const t = useTranslations("learn.layers");
@@ -50,25 +52,41 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
   const order = useMemo(() => layout.rows.flat(), [layout]);
   const top = order[0];
 
-  const [selected, setSelected] = useState<Sel>({ kind: "layer", layer: top.key });
-  // A chosen selection picks its layers out; the default one (the top layer) does not.
-  const [chosen, setChosen] = useState(false);
+  const [selected, setSelected] = useState<Sel | null>(null);
+  // While the panel closes with motion on, it keeps showing the last selection until the width has shrunk.
+  const [lingering, setLingering] = useState<Sel | null>(null);
+  const reduce = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [hover, setHover] = useState<Sel | null>(null);
   const [legendHover, setLegendHover] = useState<Pin | null>(null);
   const [pin, setPin] = useState<Pin | null>(null);
   const [peel, setPeel] = useState<number | null>(null);
   const [active, setActive] = useState(top.key);
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closePanel = () => {
+    if (!selected) return;
+    // Focus inside the panel would be lost when it goes: it returns to the stage's current stop.
+    if (panelRef.current?.contains(document.activeElement)) refs.current.get(active)?.focus();
+    setLingering(reduce ? null : selected);
+    setSelected(null);
+  };
+  // Selecting what is already selected clears it, as Escape does.
   const select = (s: Sel) => {
+    if (selected && keyOfSel(selected) === keyOfSel(s)) return closePanel();
+    setLingering(null);
     setSelected(s);
-    setChosen(true);
   };
   const clear = () => {
-    setSelected({ kind: "layer", layer: top.key });
-    setChosen(false);
+    closePanel();
     setPin(null);
     setHover(null);
   };
+  useEffect(() => {
+    if (!lingering) return;
+    // A fallback for when the width does not animate (no transitionend).
+    const id = setTimeout(() => setLingering(null), 400);
+    return () => clearTimeout(id);
+  }, [lingering]);
 
   const itemKinds = new Map((data.item_kinds ?? []).map((k) => [k.id, k]));
   const layerKinds = new Map((data.layer_kinds ?? []).map((k) => [k.id, k]));
@@ -78,7 +96,7 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
 
   // What stays at full strength: a peeled stack, then a legend row, then hover or focus, then a chosen selection.
   const legend = legendHover ?? pin;
-  const emphasis = hover ?? (chosen ? selected : null);
+  const emphasis = hover ?? selected;
   const peelDepth = peel === null ? null : layout.depthMax - peel;
   const keepLayer = (l: LaidLayer): boolean => {
     if (peelDepth !== null) return l.depth <= peelDepth;
@@ -110,7 +128,7 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
   };
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key === "Escape") {
-      if (!chosen && !pin && !hover) return;
+      if (!selected && !pin && !hover) return;
       e.preventDefault();
       clear();
       return;
@@ -132,58 +150,53 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
 
   const { stageRef, lines, overlaps: outlines, size } = useGeometry(layout, refs);
 
-  const front = emphasis ?? (selected.kind === "overlap" ? selected : null);
-  const inFront = (i: number) => {
+  const front = emphasis;
+  const lit = (i: number) => {
     const w = layout.connectors[i];
     if (front?.kind === "item")
       return (
-        (w.from.layer === front.layer && w.from.item === front.item) || (w.to.layer === front.layer && w.to.item === front.item)
+        (w.from.layer === front.layer && w.from.item === front.item) ||
+        (w.to.layer === front.layer && w.to.item === front.item)
       );
     return front?.kind === "layer" && w.from.layer === front.layer;
   };
-  const wires = (top: boolean) => (
-    <>
-      {lines.map((g, i) => {
-        if (!g || inFront(i) !== top) return null;
-        const w = layout.connectors[i];
-        const on = keepLayer(layout.byKey.get(w.from.layer)!) && keepLayer(layout.byKey.get(w.to.layer)!);
-        const stroke = solid(w.color) ?? "var(--color-muted)";
-        return (
-          <g key={i} opacity={on ? 1 : DIM} className="motion-safe:transition-opacity">
-            {/* On top, a halo in the panel colour lets the line read as passing over what it crosses. */}
-            {top ? <line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke="var(--color-paper-2)" strokeWidth={4.5} strokeLinecap="round" /> : null}
-            <line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke={stroke} strokeWidth={top ? 2 : 1.5} />
-            <circle cx={g.x2} cy={g.y2} r={2.5} fill={stroke} />
-          </g>
-        );
-      })}
-      {outlines.map((g, i) => {
-        const lit = front?.kind === "overlap" && front.index === i;
-        if (!g || lit !== top) return null;
-        const o = layout.overlaps[i];
-        const quiet = !!legend || peelDepth !== null || (!!emphasis && !lit);
-        return (
-          <rect
-            key={i}
-            data-overlap={`${o.layers.join("+")}@${o.at}`}
-            x={g.x}
-            y={g.y}
-            width={g.w}
-            height={g.h}
-            rx={8}
-            fill="none"
-            stroke="var(--color-ink-2)"
-            strokeWidth={lit ? 2.25 : 1.5}
-            strokeDasharray="5 4"
-            opacity={quiet ? 0.4 : 1}
-            // A mouse shortcut beside the real control (the "Shared points" buttons), so it carries the pointer (D97).
-            className={top ? undefined : "cursor-pointer"}
-            onClick={top ? undefined : () => select({ kind: "overlap", index: i })}
-          />
-        );
-      })}
-    </>
-  );
+  // One layer under the bands: a highlight changes only opacity and stroke width, never a path or the order.
+  const wires = lines.map((g, i) => {
+    if (!g) return null;
+    const w = layout.connectors[i];
+    const on = keepLayer(layout.byKey.get(w.from.layer)!) && keepLayer(layout.byKey.get(w.to.layer)!);
+    const stroke = solid(w.color) ?? "var(--color-muted)";
+    const strong = lit(i);
+    return (
+      <g key={i} data-wire={i} opacity={on ? 1 : DIM} className="motion-safe:transition-opacity">
+        <path d={g.d} fill="none" stroke={stroke} strokeWidth={strong ? 2.5 : 1.5} strokeLinejoin="round" />
+        <polygon points={`${g.x2 - 4},${g.y2 - 6} ${g.x2 + 4},${g.y2 - 6} ${g.x2},${g.y2}`} fill={stroke} />
+      </g>
+    );
+  });
+  const outlineRects = outlines.map((g, i) => {
+    if (!g) return null;
+    const o = layout.overlaps[i];
+    const on = front?.kind === "overlap" && front.index === i;
+    const quiet = !!legend || peelDepth !== null || (!!emphasis && !on);
+    return (
+      <rect
+        key={i}
+        data-overlap={`${o.layers.join("+")}@${o.at}`}
+        x={g.x}
+        y={g.y}
+        width={g.w}
+        height={g.h}
+        rx={8}
+        fill="none"
+        stroke="var(--color-ink-2)"
+        strokeWidth={on ? 2.25 : 1.5}
+        strokeDasharray="5 4"
+        opacity={quiet ? 0.4 : 1}
+        className="motion-safe:transition-opacity"
+      />
+    );
+  });
 
   const stage = (
     // Narrow containers (a phone) get narrower columns and edges, so three scopes fit without scrolling.
@@ -191,6 +204,16 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
       className="relative overflow-x-auto px-[var(--edge)] py-2 [--col-min:5.5rem] [--edge:0.75rem] @xl:[--col-min:8.5rem] @xl:[--edge:1.5rem]"
       ref={stageRef}
     >
+      {/* Under the bands (z-10): a line is hidden where it passes behind a band, so it never crosses a chip. */}
+      <svg
+        aria-hidden
+        data-testid="layer-wires"
+        className="pointer-events-none absolute inset-0 z-0 size-full overflow-visible"
+        width={size.w}
+        height={size.h}
+      >
+        {wires}
+      </svg>
       <div
         role="group"
         aria-label={t("stage", { count: layout.layers.length, depths: layout.depthMax })}
@@ -241,12 +264,15 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
           )),
         )}
       </div>
-      {/* Wires run behind the bands; those of what is hovered or selected run on top instead. */}
-      <svg aria-hidden className="absolute inset-0 size-full overflow-visible" width={size.w} height={size.h}>
-        {wires(false)}
-      </svg>
-      <svg aria-hidden className="pointer-events-none absolute inset-0 z-20 size-full overflow-visible" width={size.w} height={size.h}>
-        {wires(true)}
+      {/* The shared-point outlines frame bands, so they draw over them; they never take the pointer either. */}
+      <svg
+        aria-hidden
+        data-testid="layer-outlines"
+        className="pointer-events-none absolute inset-0 z-20 size-full overflow-visible"
+        width={size.w}
+        height={size.h}
+      >
+        {outlineRects}
       </svg>
     </div>
   );
@@ -263,7 +289,16 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
           <span>{data.pattern}</span>
         </p>
       ) : null}
-      <div className="grid gap-4 @xl:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
+      <div
+        className={cn(
+          "grid gap-y-4 @xl:grid-cols-[minmax(0,1fr)_minmax(0,0fr)] @xl:gap-x-0",
+          "motion-safe:transition-[grid-template-columns,column-gap] motion-safe:duration-[var(--dur-short)]",
+          selected && "@xl:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] @xl:gap-x-4",
+        )}
+        onTransitionEnd={(e) => {
+          if (e.target === e.currentTarget && e.propertyName === "grid-template-columns") setLingering(null);
+        }}
+      >
         <div className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted">{t("hint")}</p>
@@ -272,33 +307,26 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
                 variant="secondary"
                 size="sm"
                 aria-pressed={peel !== null}
-                onClick={() => {
-                  if (peel !== null) return setPeel(null);
-                  setPeel(0);
-                  setSelected({ kind: "layer", layer: top.key });
-                }}
+                onClick={() => setPeel(peel === null ? 0 : null)}
               >
                 <Layers aria-hidden />
                 {peel === null ? t("peel") : t("peelStop")}
               </Button>
             ) : null}
           </div>
-          {peel === null ? (
-            stage
-          ) : (
-            <StepFrame
-              unit="level"
-              current={peel}
+          {peel !== null ? (
+            <PeelBar
+              step={peel}
               total={layout.depthMax}
-              onChange={(step) => {
-                setPeel(step);
-                const first = order.find((l) => l.depth === layout.depthMax - step);
-                if (first) setSelected({ kind: "layer", layer: first.key });
+              names={order.filter((l) => l.depth === layout.depthMax - peel).map((l) => l.layer.name)}
+              onChange={setPeel}
+              onRestart={() => {
+                setPeel(0);
+                clear();
               }}
-            >
-              {stage}
-            </StepFrame>
-          )}
+            />
+          ) : null}
+          {stage}
           {layout.overlaps.length ? (
             <div className="flex flex-col gap-1.5 text-sm">
               <p className="text-muted">{t("shared")}</p>
@@ -307,7 +335,7 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
                   <li key={i}>
                     <button
                       type="button"
-                      aria-pressed={selected.kind === "overlap" && selected.index === i}
+                      aria-pressed={selected?.kind === "overlap" && selected.index === i}
                       onClick={() => select({ kind: "overlap", index: i })}
                       onMouseEnter={() => setHover({ kind: "overlap", index: i })}
                       onMouseLeave={() => setHover(null)}
@@ -319,31 +347,37 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
                         "aria-pressed:bg-paper-3 aria-pressed:font-medium",
                       )}
                     >
-                      {o.label ?? t("overlapName", { a: nameOf(o.layers[0]), b: nameOf(o.layers[1]), scope: scopeLabel(o.at) })}
+                      {o.label ??
+                        t("overlapName", { a: nameOf(o.layers[0]), b: nameOf(o.layers[1]), scope: scopeLabel(o.at) })}
                     </button>
                   </li>
                 ))}
               </ul>
             </div>
           ) : null}
-          <KindLegend
-            data={data}
-            pin={pin}
-            onPin={setPin}
-            onHover={setLegendHover}
-          />
+          <KindLegend data={data} pin={pin} onPin={setPin} onHover={setLegendHover} />
         </div>
-        <Panel
-          selected={selected}
-          layout={layout}
-          data={data}
-          nameOf={nameOf}
-          itemOf={itemOf}
-          scopeLabel={scopeLabel}
-          itemKinds={itemKinds}
-          layerKinds={layerKinds}
-        />
+        {(selected ?? lingering) ? (
+          // As tall as the stage column under @xl (the panel scrolls inside), so opening it or changing its text
+          // never changes the block's height.
+          <div className="relative min-w-0 @xl:overflow-hidden">
+            <Panel
+              ref={panelRef}
+              selected={(selected ?? lingering)!}
+              layout={layout}
+              data={data}
+              nameOf={nameOf}
+              itemOf={itemOf}
+              scopeLabel={scopeLabel}
+              itemKinds={itemKinds}
+              layerKinds={layerKinds}
+            />
+          </div>
+        ) : null}
       </div>
+      <p className="sr-only" aria-live="polite">
+        {selected ? titleOf(selected, layout, nameOf, itemOf, scopeLabel, t) : ""}
+      </p>
       <LayerTextVersion data={data} layout={layout} nameOf={nameOf} scopeLabel={scopeLabel} />
     </div>
   );
@@ -369,7 +403,7 @@ function Band({
   layout: Layout;
   keep: boolean;
   heavy: boolean;
-  selected: Sel;
+  selected: Sel | null;
   active: string;
   sibling?: { kind?: string; key: string };
   keepItem: (i: Item) => boolean;
@@ -393,7 +427,9 @@ function Band({
     background: l.color ? tint(l.color) : neutral(l.depth),
     borderColor: l.color ? solid(l.color) : "var(--color-rule-2)",
     borderStyle: style,
-    borderWidth: heavy ? 2.25 : 1.5,
+    borderWidth: 1.5,
+    // The emphasis is a ring outside the border: it never changes the band's box, so nothing reflows on hover.
+    boxShadow: heavy ? `0 0 0 1px ${l.color ? solid(l.color) : "var(--color-ink-2)"}` : undefined,
     opacity: keep ? 1 : DIM,
     marginLeft: openStart ? "calc(-1 * var(--edge))" : undefined,
     marginRight: openEnd ? "calc(-1 * var(--edge))" : undefined,
@@ -403,7 +439,7 @@ function Band({
     WebkitMaskImage: mask,
   };
   const ink = l.color ? `var(--kind-${l.color}-ink)` : undefined;
-  const isSel = selected.kind === "layer" && selected.layer === l.key;
+  const isSel = selected?.kind === "layer" && selected.layer === l.key;
   const register = (key: string) => (el: HTMLElement | null) =>
     void (el ? refs.current.set(key, el) : refs.current.delete(key));
   const items = l.layer.items ?? [];
@@ -417,7 +453,9 @@ function Band({
     const ik = item.kind ? itemKinds.get(item.kind) : undefined;
     const color = layout.itemColor(l, item);
     const rep = layout.repeats.get(key);
-    const sel = selected.kind === "item" && selected.layer === l.key && selected.item === item.id;
+    // Without scopes, the item a layer opens into (zoom's focus) is marked, and its line runs to that layer.
+    const opens = !scoped && l.layer.via === item.id ? l.layer.uses?.[0] : undefined;
+    const sel = selected?.kind === "item" && selected.layer === l.key && selected.item === item.id;
     const s: Sel = { kind: "item", layer: l.key, item: item.id };
     return (
       <button
@@ -438,7 +476,11 @@ function Band({
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
           color || ik ? "border-rule" : itemTone(item.tone),
           sel && "border-ink-2 shadow-[0_0_0_1.5px_var(--color-ink-2)]",
-          sibling?.kind && item.kind === sibling.kind && sibling.key !== key && !sel && "outline-2 outline-offset-1 outline-ink-2 outline-dashed",
+          sibling?.kind &&
+            item.kind === sibling.kind &&
+            sibling.key !== key &&
+            !sel &&
+            "outline-2 outline-offset-1 outline-ink-2 outline-dashed",
         )}
       >
         <ItemHeader
@@ -450,10 +492,22 @@ function Band({
             ) : null
           }
           marker={
-            rep ? (
-              <span className="measured text-xs text-muted">
-                <span aria-hidden>↻{rep.count}</span>
-                <span className="sr-only">{t("repeatMarker", { count: rep.count })}</span>
+            rep || opens ? (
+              <span className="measured inline-flex items-center gap-1 text-xs text-muted">
+                {rep ? (
+                  <>
+                    <span aria-hidden>↻{rep.count}</span>
+                    <span className="sr-only">{t("repeatMarker", { count: rep.count })}</span>
+                  </>
+                ) : null}
+                {opens ? (
+                  <>
+                    <ArrowDown aria-hidden className="size-3.5" style={{ color: solid(color) }} />
+                    <span className="sr-only">
+                      {t("opensInto", { name: layout.byKey.get(opens)?.layer.name ?? opens })}
+                    </span>
+                  </>
+                ) : null}
               </span>
             ) : null
           }
@@ -471,7 +525,7 @@ function Band({
       data-depth={l.depth}
       style={bandStyle}
       className={cn(
-        "relative z-10 flex min-w-0 flex-col gap-2 rounded-control p-2.5 motion-safe:transition-[opacity,border-width] motion-safe:duration-[var(--dur-short)]",
+        "relative z-10 flex min-w-0 flex-col gap-2 rounded-control p-2.5 motion-safe:transition-[opacity,box-shadow] motion-safe:duration-[var(--dur-short)]",
         scoped && "grid grid-cols-subgrid",
       )}
     >
@@ -494,7 +548,7 @@ function Band({
       >
         {l.layer.tag ? <span className="measured shrink-0 font-medium">{l.layer.tag}</span> : null}
         <ItemHeader
-          className={cn("min-w-[9ch] flex-1 font-title text-sm", isSel && "underline decoration-2 underline-offset-4")}
+          className={cn("min-w-[9ch] flex-1 text-sm font-title", isSel && "underline decoration-2 underline-offset-4")}
           icon={l.layer.icon ? <BlockIcon id={l.layer.icon} className="size-4" /> : null}
         >
           {l.layer.name}
@@ -645,6 +699,7 @@ function KindLegend({
 }
 
 function Panel({
+  ref,
   selected,
   layout,
   data,
@@ -654,6 +709,7 @@ function Panel({
   itemKinds,
   layerKinds,
 }: {
+  ref?: React.Ref<HTMLDivElement>;
   selected: Sel;
   layout: Layout;
   data: LayerStack;
@@ -671,7 +727,7 @@ function Panel({
     const o: Overlap = layout.overlaps[selected.index];
     body = (
       <>
-        <h3 className="font-title text-[length:var(--text-lg)]">
+        <h3 className="text-[length:var(--text-lg)] font-title">
           {o.label ?? t("overlapName", { a: nameOf(o.layers[0]), b: nameOf(o.layers[1]), scope: scopeLabel(o.at) })}
         </h3>
         {o.detail ? <p className="text-ink-2">{o.detail}</p> : null}
@@ -689,10 +745,11 @@ function Panel({
     const rep = layout.repeats.get(`${l.key}/${item.id}`);
     const down = layout.connectors.filter((c) => c.from.layer === l.key && c.from.item === item.id);
     const up = layout.connectors.filter((c) => c.to.layer === l.key && c.to.item === item.id);
-    const label = (c: { layer: string; item?: string }) => (c.item ? (itemOf(c.layer, c.item)?.label ?? c.item) : nameOf(c.layer));
+    const label = (c: { layer: string; item?: string }) =>
+      c.item ? (itemOf(c.layer, c.item)?.label ?? c.item) : nameOf(c.layer);
     body = (
       <>
-        <h3 className="font-title text-[length:var(--text-lg)]">
+        <h3 className="text-[length:var(--text-lg)] font-title">
           <ItemHeader icon={ik ? <KindShape shape={ik.shape} color={layout.itemColor(l, item)} size={14} /> : null}>
             {item.label}
           </ItemHeader>
@@ -728,11 +785,14 @@ function Panel({
       <>
         <div className="flex items-baseline gap-3">
           {l.layer.tag ? (
-            <span className="measured text-[length:var(--text-2xl)] leading-none" style={{ color: l.color ? `var(--kind-${l.color}-ink)` : "var(--color-accent)" }}>
+            <span
+              className="measured text-[length:var(--text-2xl)] leading-none"
+              style={{ color: l.color ? `var(--kind-${l.color}-ink)` : "var(--color-accent)" }}
+            >
               {l.layer.tag}
             </span>
           ) : null}
-          <h3 className="font-title text-[length:var(--text-lg)]">
+          <h3 className="text-[length:var(--text-lg)] font-title">
             <ItemHeader icon={l.layer.icon ? <BlockIcon id={l.layer.icon} className="size-5 text-accent" /> : null}>
               {l.layer.name}
             </ItemHeader>
@@ -755,13 +815,74 @@ function Panel({
   }
   return (
     <div
-      aria-live="polite"
+      ref={ref}
       data-testid="layer-panel"
-      className="flex flex-col gap-4 self-start rounded-control border border-rule bg-paper-3 p-5 @xl:sticky @xl:top-[calc(var(--header-height)+1rem)]"
+      className="flex flex-col gap-4 rounded-control border border-rule bg-paper-3 p-5 @xl:absolute @xl:inset-0 @xl:overflow-y-auto"
     >
       {body}
     </div>
   );
+}
+
+/** The Peel controls, above the stage and never over a band: previous, "Step n of m: <the top layer>", next. */
+function PeelBar({
+  step,
+  total,
+  names,
+  onChange,
+  onRestart,
+}: {
+  step: number;
+  total: number;
+  names: string[];
+  onChange: (step: number) => void;
+  onRestart: () => void;
+}) {
+  const t = useTranslations("learn");
+  return (
+    <div role="group" aria-label={t("diagrams.levels")} className="flex flex-wrap items-center gap-2">
+      <Button
+        variant="secondary"
+        size="sm"
+        aria-label={t("diagrams.previousLevel")}
+        disabled={step === 0}
+        onClick={() => onChange(step - 1)}
+      >
+        <ChevronLeft aria-hidden />
+      </Button>
+      <p aria-live="polite" className="min-w-0 flex-1 text-sm text-ink">
+        {t("layers.peelStep", { current: step + 1, total, names: names.join(", ") })}
+      </p>
+      <Button
+        variant="secondary"
+        size="sm"
+        aria-label={t("diagrams.nextLevel")}
+        disabled={step >= total - 1}
+        onClick={() => onChange(step + 1)}
+      >
+        <ChevronRight aria-hidden />
+      </Button>
+      <Button variant="secondary" size="sm" disabled={step === 0} onClick={onRestart}>
+        <RotateCcw aria-hidden />
+        {t("diagrams.restartLevels")}
+      </Button>
+    </div>
+  );
+}
+
+/** The selection's name, for the live region that announces it. */
+function titleOf(
+  s: Sel,
+  layout: Layout,
+  nameOf: (k: string) => string,
+  itemOf: (l: string, i: string) => Item | undefined,
+  scopeLabel: (id?: string) => string,
+  t: ReturnType<typeof useTranslations<"learn.layers">>,
+) {
+  if (s.kind === "layer") return nameOf(s.layer);
+  if (s.kind === "item") return itemOf(s.layer, s.item)?.label ?? s.item;
+  const o = layout.overlaps[s.index];
+  return o.label ?? t("overlapName", { a: nameOf(o.layers[0]), b: nameOf(o.layers[1]), scope: scopeLabel(o.at) });
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -809,11 +930,14 @@ function LayerTextVersion({
             <h4 className="font-medium">{t("itemKinds")}</h4>
             <ul className="list-disc pl-5">
               {data.item_kinds.map((k) => {
-                const where = layout.layers.filter((l) => l.layer.items?.some((i) => i.kind === k.id)).map((l) => l.layer.name);
+                const where = layout.layers
+                  .filter((l) => l.layer.items?.some((i) => i.kind === k.id))
+                  .map((l) => l.layer.name);
                 return (
                   <li key={k.id}>
                     {k.label}
-                    {k.description ? `: ${k.description}` : ""} {where.length ? t("appearsIn", { names: where.join(", ") }) : ""}
+                    {k.description ? `: ${k.description}` : ""}{" "}
+                    {where.length ? t("appearsIn", { names: where.join(", ") }) : ""}
                   </li>
                 );
               })}
@@ -830,9 +954,15 @@ function LayerTextVersion({
                   {l.layer.kind ? `, ${layerKind.get(l.layer.kind)}` : ""})
                   {l.layer.description ? `: ${l.layer.description}` : ""}
                 </p>
-                {l.layer.uses?.length ? <p>{t("builtOn")}: {l.layer.uses.map(nameOf).join(", ")}</p> : null}
+                {l.layer.uses?.length ? (
+                  <p>
+                    {t("builtOn")}: {l.layer.uses.map(nameOf).join(", ")}
+                  </p>
+                ) : null}
                 {l.layer.span && layout.scopes.length ? (
-                  <p>{t("where")}: {l.layer.span.map(scopeLabel).join(", ")}</p>
+                  <p>
+                    {t("where")}: {l.layer.span.map(scopeLabel).join(", ")}
+                  </p>
                 ) : null}
                 {l.layer.open ? <p>{t(`open.${l.layer.open}`)}</p> : null}
                 {l.layer.repeats ? <p>↻ {l.layer.repeats}</p> : null}
@@ -872,10 +1002,14 @@ function LayerTextVersion({
   );
 }
 
-type Line = { x1: number; y1: number; x2: number; y2: number } | null;
+type Line = { d: string; x2: number; y2: number } | null;
 type Box = { x: number; y: number; w: number; h: number } | null;
 
-/** Measures the stage after layout and on every resize: connector ends and shared-point outlines, in stage pixels. */
+/**
+ * Measures the stage after layout and on every resize (never on hover): connector paths and shared-point outlines,
+ * in stage pixels. A connector leaves the bottom edge of its band under its item, takes its own lane in the gap
+ * below that band, and ends with an arrowhead on the top edge of the band it sits on, above its target item.
+ */
 function useGeometry(layout: Layout, refs: React.RefObject<Map<string, HTMLElement>>) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [geo, setGeo] = useState<{ lines: Line[]; overlaps: Box[]; size: { w: number; h: number } }>({
@@ -891,19 +1025,46 @@ function useGeometry(layout: Layout, refs: React.RefObject<Map<string, HTMLEleme
       const r = refs.current.get(key)?.getBoundingClientRect();
       return r ? { x: r.left - base.left + stage.scrollLeft, y: r.top - base.top, w: r.width, h: r.height } : null;
     };
+    const tops = layout.layers.map((l) => box(`band:${l.key}`)?.y).filter((y): y is number => y !== undefined);
     const fan = new Map<string, number>();
-    const lines: Line[] = layout.connectors.map((c) => {
+    const ends = layout.connectors.map((c) => {
       const fromKey = `${c.from.layer}/${c.from.item ?? ""}`;
       const n = layout.connectors.filter((x) => `${x.from.layer}/${x.from.item ?? ""}` === fromKey).length;
       const k = fan.get(fromKey) ?? 0;
       fan.set(fromKey, k + 1);
-      const from = box(c.from.item ? `${c.from.layer}/${c.from.item}` : `band:${c.from.layer}`);
-      const to = box(c.to.item ? `${c.to.layer}/${c.to.item}` : `band:${c.to.layer}`);
-      if (!from || !to) return null;
-      // A band end lines up under its item where it can, so a line to a whole band stays vertical.
-      const x1 = from.x + from.w / 2 + (k - (n - 1) / 2) * Math.min(10, from.w / (n + 1));
-      const x2 = c.to.item ? to.x + to.w / 2 : Math.min(Math.max(x1, to.x + 12), to.x + to.w - 12);
-      return { x1, y1: from.y + from.h, x2, y2: to.y };
+      const fromBand = box(`band:${c.from.layer}`);
+      const toBand = box(`band:${c.to.layer}`);
+      const item = c.from.item ? box(`${c.from.layer}/${c.from.item}`) : null;
+      const target = c.to.item ? box(`${c.to.layer}/${c.to.item}`) : null;
+      if (!fromBand || !toBand || (c.from.item && !item) || (c.to.item && !target)) return null;
+      const src = item ?? fromBand;
+      const x1 = src.x + src.w / 2 + (k - (n - 1) / 2) * Math.min(10, src.w / (n + 1));
+      // A line to a whole band stays vertical where the band is below it.
+      const x2 = target ? target.x + target.w / 2 : Math.min(Math.max(x1, toBand.x + 12), toBand.x + toBand.w - 12);
+      const y1 = fromBand.y + fromBand.h;
+      const gapEnd = Math.min(toBand.y, ...tops.filter((y) => y > y1 + 1));
+      return { x1, y1, x2, y2: toBand.y, gapEnd };
+    });
+    // Lanes: the bends that share a gap get evenly spaced heights in it, left to right.
+    const gaps = new Map<number, number[]>();
+    ends.forEach((e, i) => {
+      if (!e || Math.abs(e.x1 - e.x2) < 1) return;
+      const key = Math.round(e.y1);
+      gaps.set(key, [...(gaps.get(key) ?? []), i]);
+    });
+    const lane = new Map<number, number>();
+    for (const list of gaps.values()) {
+      list.sort((a, b) => ends[a]!.x1 - ends[b]!.x1);
+      list.forEach((i, n) => {
+        const e = ends[i]!;
+        lane.set(i, e.y1 + ((e.gapEnd - 6 - e.y1) * (n + 1)) / (list.length + 1));
+      });
+    }
+    const lines: Line[] = ends.map((e, i) => {
+      if (!e) return null;
+      const bend = lane.get(i);
+      const d = bend === undefined ? `M${e.x1} ${e.y1}V${e.y2}` : `M${e.x1} ${e.y1}V${bend}H${e.x2}V${e.y2}`;
+      return { d, x2: e.x2, y2: e.y2 };
     });
     const overlaps: Box[] = layout.overlaps.map((o) => {
       const col = box(`scope:${o.at}`);

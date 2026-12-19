@@ -63,9 +63,7 @@ export interface Layout {
 /** A layer-stack as it was before F20: drawn by the plain tabbed stack, unchanged. */
 export function isPlainStack(d: LayerStack): boolean {
   if (d.scopes || d.layer_kinds || d.item_kinds || d.overlaps || d.pattern) return false;
-  return d.layers.every(
-    (l) => !l.items && !l.uses?.length && !l.via && !l.kind && !l.span && !l.repeats && !l.open,
-  );
+  return d.layers.every((l) => !l.items && !l.uses?.length && !l.via && !l.kind && !l.span && !l.repeats && !l.open);
 }
 
 export function layoutLayerStack(d: LayerStack): Layout {
@@ -136,13 +134,24 @@ export function layoutLayerStack(d: LayerStack): Layout {
           const below = (u.layer.items ?? []).filter((x) => x.at === item.at);
           if (below.length)
             for (const b of below)
-              connectors.push({ from: { layer: l.key, item: item.id }, to: { layer: u.key, item: b.id }, color: itemColor(u, b) });
+              connectors.push({
+                from: { layer: l.key, item: item.id },
+                to: { layer: u.key, item: b.id },
+                color: itemColor(u, b),
+              });
           else connectors.push({ from: { layer: l.key, item: item.id }, to: { layer: u.key }, color: u.color });
         }
       }
     } else {
       // Without scopes the `via` item (zoom's focus) is built from the whole band below.
-      for (const u of used) connectors.push({ from: { layer: l.key, item: l.layer.via }, to: { layer: u.key }, color: u.color });
+      // The line takes the colour of the item it leaves, so the part each layer opens is linked to the one below.
+      const via = l.layer.items?.find((i) => i.id === l.layer.via);
+      for (const u of used)
+        connectors.push({
+          from: { layer: l.key, item: l.layer.via },
+          to: { layer: u.key },
+          color: (via && itemColor(l, via)) || u.color,
+        });
     }
   }
 
@@ -167,7 +176,13 @@ export function layoutLayerStack(d: LayerStack): Layout {
   for (const o of d.overlaps ?? []) {
     const k = pairKey(o.layers[0], o.layers[1], o.at);
     const auto = overlaps.get(k);
-    overlaps.set(k, { layers: [...o.layers].sort() as [string, string], at: o.at, via: auto?.via, label: o.label, detail: o.detail });
+    overlaps.set(k, {
+      layers: [...o.layers].sort() as [string, string],
+      at: o.at,
+      via: auto?.via,
+      label: o.label,
+      detail: o.detail,
+    });
   }
 
   const repeats = new Map<string, Repeat>();
@@ -198,5 +213,17 @@ export function layoutLayerStack(d: LayerStack): Layout {
     return out;
   };
 
-  return { scopes, columns, depthMax, layers, rows, overlaps: [...overlaps.values()], connectors, repeats, byKey, reach, itemColor };
+  return {
+    scopes,
+    columns,
+    depthMax,
+    layers,
+    rows,
+    overlaps: [...overlaps.values()],
+    connectors,
+    repeats,
+    byKey,
+    reach,
+    itemColor,
+  };
 }

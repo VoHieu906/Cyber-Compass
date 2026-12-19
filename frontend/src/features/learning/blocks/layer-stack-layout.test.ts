@@ -61,6 +61,14 @@ describe("layoutLayerStack: a converted zoom block", () => {
     ]);
     expect(l.overlaps).toEqual([]);
   });
+
+  it("colours the line from the focus item like that item, so the part a layer opens is linked to the layer below", () => {
+    const kinded = structuredClone(memory) as typeof memory & { item_kinds?: unknown };
+    kinded.item_kinds = [{ id: "path", label: "On the path to the byte", shape: "diamond", color: "k1" }];
+    (kinded.layers[0].items[0] as Record<string, unknown>).kind = "path";
+    const k = layoutLayerStack(parse(kinded));
+    expect(k.connectors.map((c) => c.color)).toEqual(["k1", undefined, undefined]);
+  });
 });
 
 describe("isPlainStack", () => {
