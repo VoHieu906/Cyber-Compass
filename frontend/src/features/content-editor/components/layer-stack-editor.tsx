@@ -100,8 +100,14 @@ function LayerStackForm({ type, at, payload, errors, replacePayload }: Props) {
     (l.items ?? []).map((it, ii) => ({ value: it.id, label: `${layerName(l, li)} · ${it.label || tv("itemN", { n: ii + 1 })}` })),
   );
   const setLink = (i: number, patch: Partial<Link>) => set({ links: links.map((k, j) => (j === i ? tidy({ ...k, ...patch }) : k)) });
+  // A kind's new line style restyles its links, so the legend and the lines agree.
   const setLinkKind = (i: number, patch: Partial<LinkKind>) =>
-    set({ link_kinds: linkKinds.map((k, j) => (j === i ? tidy({ ...k, ...patch }) : k)) });
+    set({
+      link_kinds: linkKinds.map((k, j) => (j === i ? tidy({ ...k, ...patch }) : k)),
+      ...(patch.style
+        ? { links: links.map((x) => (x.kind === linkKinds[i].id ? { ...x, style: patch.style! } : x)) }
+        : {}),
+    });
 
   const removeScope = (i: number) => {
     const id = scopes[i].id;

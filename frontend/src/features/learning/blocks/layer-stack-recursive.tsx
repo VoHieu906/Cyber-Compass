@@ -583,6 +583,8 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
       <div
         role="toolbar"
         aria-label={t("view")}
+        // Zooming keeps the popover open: it follows its anchor (D106).
+        data-selects=""
         className="absolute right-2 bottom-2 z-40 flex items-center gap-0.5 rounded-control border border-rule-2 bg-paper p-1 shadow-[var(--shadow-overlay)] print:hidden"
         onPointerDown={(e) => e.stopPropagation()}
       >
@@ -669,7 +671,7 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
           }}
         />
       ) : null}
-      <div ref={boxRef} aria-label={t("viewport")} className="min-w-0">
+      <div ref={boxRef} role="group" aria-label={t("viewport")} className="min-w-0">
         {stage}
       </div>
       {dragHint}

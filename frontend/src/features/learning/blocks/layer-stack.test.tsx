@@ -136,6 +136,24 @@ describe("recursive layer-stack (D105)", () => {
     expect(opacity("a")).toBe("0.15");
   });
 
+  it("Escape closes a popover opened from a list and focus goes back to its button; zooming keeps it open", async () => {
+    const user = await drawRina();
+    const list = screen.getAllByText("Connections", { selector: "p" })[0].parentElement!;
+    const relay = within(list).getAllByRole("button", { name: /relay/ })[0];
+    await user.click(relay);
+    expect(screen.getByTestId("layer-popover")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Zoom in" }));
+    expect(screen.getByTestId("layer-popover")).toBeInTheDocument();
+    await user.click(within(screen.getByTestId("layer-popover")).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByTestId("layer-popover")).toBeNull());
+    expect(relay).toHaveFocus();
+    await user.click(relay);
+    expect(screen.getByTestId("layer-popover")).toBeInTheDocument();
+    relay.focus();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByTestId("layer-popover")).toBeNull());
+  });
+
   it("zooms with the toolbar and the keys, never with a plain wheel (D106)", async () => {
     const user = await drawRina();
     const level = () => screen.getByLabelText(/^Zoom \d+%$/).textContent;

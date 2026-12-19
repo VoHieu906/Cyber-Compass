@@ -40,7 +40,10 @@ export function usePanZoom({
 
   const apply = useCallback(
     (v: View, isFit = false) => {
-      setView(clampPan(v, world, viewport, pad));
+      const next = clampPan(v, world, viewport, pad);
+      // Set at once: several wheel events in one frame each build on the last.
+      viewRef.current = next;
+      setView(next);
       setFitted(isFit);
     },
     [world, viewport, pad],
@@ -51,7 +54,9 @@ export function usePanZoom({
     [apply, viewport],
   );
   const toFit = useCallback(() => {
-    setView(fit());
+    const next = fit();
+    viewRef.current = next;
+    setView(next);
     setFitted(true);
   }, [fit]);
   const toActual = useCallback(() => zoomBy(1 / viewRef.current.s), [zoomBy]);
@@ -127,7 +132,10 @@ export function usePanZoom({
   };
   const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => {
     pointers.current.delete(e.pointerId);
-    if (pointers.current.size === 0) gesture.current = null;
+    if (pointers.current.size > 0) return;
+    gesture.current = null;
+    // The click that ends a drag comes right after; a pinch has none, so the next tap must not be swallowed.
+    setTimeout(() => (dragged.current = false), 0);
   };
   // Swallows the click that ends a drag, before it reaches a chip.
   const onClickCapture = (e: React.MouseEvent) => {

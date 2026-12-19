@@ -186,9 +186,11 @@ export function layoutLayerStack(d: LayerStack): Layout {
     const a = owner.get(link.from);
     const b = owner.get(link.to);
     if (!a || !b) return;
+    // Only a derived line is replaced: two authored links between the same items (opposite directions) both stay.
     const same = (c: Connector) =>
-      (c.from.item === link.from && c.from.layer === a.key && c.to.item === link.to && c.to.layer === b.key) ||
-      (c.from.item === link.to && c.from.layer === b.key && c.to.item === link.from && c.to.layer === a.key);
+      c.link === undefined &&
+      ((c.from.item === link.from && c.from.layer === a.key && c.to.item === link.to && c.to.layer === b.key) ||
+        (c.from.item === link.to && c.from.layer === b.key && c.to.item === link.from && c.to.layer === a.key));
     const at = connectors.findIndex(same);
     const lower = a.depth < b.depth ? { l: a, id: link.from } : { l: b, id: link.to };
     const lowerItem = lower.l.layer.items?.find((i) => i.id === lower.id);

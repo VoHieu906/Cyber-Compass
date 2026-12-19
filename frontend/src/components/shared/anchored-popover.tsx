@@ -37,9 +37,17 @@ export function AnchoredPopover({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Focus goes back to what opened the popover (a chip, or a list button when the anchor cannot take focus).
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }, []);
   const [place, setPlace] = useState<(Placement & { sheet: false }) | { sheet: true } | null>(null);
   const close = useCallback(() => {
-    if (ref.current?.contains(document.activeElement)) anchor()?.focus({ preventScroll: true });
+    if (ref.current?.contains(document.activeElement)) {
+      const back = opener.current?.isConnected && opener.current !== document.body ? opener.current : anchor();
+      back?.focus({ preventScroll: true });
+    }
     onClose();
   }, [anchor, onClose]);
 
@@ -85,8 +93,16 @@ export function AnchoredPopover({
       if (!t || ref.current?.contains(t) || t.closest("[data-selects]")) return;
       close();
     };
+    // Escape closes it wherever focus is (a list button outside the stage too), unless something else took the key.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) close();
+    };
     document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("click", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
   }, [close]);
 
   const sheet = place?.sheet === true;

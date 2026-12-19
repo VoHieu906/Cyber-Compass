@@ -86,6 +86,21 @@ describe("LayerStackEditor (D105)", () => {
     expect(layerStackSchema.safeParse(p).success).toBe(true);
   }, 60_000);
 
+  it("a connection kind's new line style restyles its connections", async () => {
+    const user = userEvent.setup({ delay: null });
+    renderWithProviders(<Harness start={rina} />);
+    const kind = screen
+      .getAllByDisplayValue("Relay")
+      .map((el) => el.closest("fieldset")!)
+      .find((f) => f.getAttribute("aria-label")?.startsWith("Connection kind"))!;
+    await user.selectOptions(within(kind).getByLabelText("Line"), "dotted");
+    const p = current();
+    expect(p.links.filter((k: { kind?: string }) => k.kind === "relay").map((k: { style: string }) => k.style)).toEqual([
+      "dotted",
+      "dotted",
+    ]);
+  }, 60_000);
+
   it("removing an item takes away its connections", async () => {
     const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness start={rina} />);

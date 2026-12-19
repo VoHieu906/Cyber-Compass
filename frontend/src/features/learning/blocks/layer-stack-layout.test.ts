@@ -84,3 +84,19 @@ describe("isPlainStack", () => {
     expect(l.rows.map((r) => r.map((x) => x.index))).toEqual([[0], [1]]);
   });
 });
+
+describe("layoutLayerStack: links (D107)", () => {
+  it("keeps two links between the same items in opposite directions; only a derived line is replaced", () => {
+    const both = parse({
+      ...rina,
+      links: [
+        { from: "f1", to: "c1", style: "dashed", arrow: "end", label: "down" },
+        { from: "c1", to: "f1", style: "dotted", arrow: "end", label: "up" },
+      ],
+    });
+    const mine = layoutLayerStack(both).connectors.filter((c) => c.link !== undefined);
+    expect(mine.map((c) => c.label)).toEqual(["down", "up"]);
+    // f1 → c1 is also a derived line, which the first link replaces; the second is a line of its own.
+    expect(mine.map((c) => c.uses)).toEqual([true, false]);
+  });
+});
