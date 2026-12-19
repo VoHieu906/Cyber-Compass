@@ -176,6 +176,17 @@ describe("layer-stack palette", () => {
       }
     });
 
+    // The ∩ badge (review 5): a solid neutral pill, its text at 4.5:1 and its edge at 3:1 against everything it sits
+    // on (the canvas and every fill; the pill's own fill is the badge's ground, not its edge's).
+    it(`draws the shared-point badge readable in the ${theme} theme`, () => {
+      const pill = linear(own["layer-badge"]);
+      const edge = linear(own["layer-badge-edge"]);
+      expect(contrast(linear(own["layer-badge-ink"]), pill), `${theme} badge text`).toBeGreaterThanOrEqual(4.5);
+      for (const [i, g] of [canvas, ...fills].entries())
+        expect(contrast(edge, linear(g)), `${theme} badge edge on ground ${i}`).toBeGreaterThanOrEqual(3);
+      expect(oklch(own["layer-badge"])[1], `${theme} badge stays neutral`).toBeLessThanOrEqual(0.02);
+    });
+
     for (const [vision, m] of Object.entries(VISION)) {
       it(`keeps solids and fills apart pairwise with ${vision} in the ${theme} theme`, () => {
         const [d, pair] = worstPair(

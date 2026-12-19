@@ -8,28 +8,37 @@ import type { Connector, LaidLayer, Layout } from "./layer-stack-layout";
  * below can be proved by tests. When a clearance cannot be met the gap or gutter concerned is widened and the whole
  * drawing is laid out again; Fit then scales it.
  *
- * Spacing is the review-3 mockup's plus 15 % (owner, 2026-12-19): gutters 32 → 37, rows 64 → 74, band padding
- * 14 → 16, chips 8 → 9, parallel lanes 12 → 14.
+ * Spacing is review 4's plus 30 % (owner, review 5): gutters 37 → 48, rows 74 → 96, band padding 16 → 21 (header
+ * top 12 → 16, header gap 10 → 13, bottom 16 → 21), chips 9 → 12, parallel lanes 14 → 18, outline inset 8 → 10,
+ * the open-end stub 22 → 28. Chips are 10 % bigger (text 17 → 19 px, line 22 → 24, padding 7/12 → 8/13, marker
+ * 12 → 13 px).
  */
 export const SPACE = {
-  gutter: 37,
-  rowGap: 74,
-  bandPad: 16,
-  chipGap: 9,
-  lane: 14,
-  headerTop: 12,
-  headerGap: 10,
-  bandBottom: 16,
+  gutter: 48,
+  rowGap: 96,
+  bandPad: 21,
+  chipGap: 12,
+  lane: 18,
+  headerTop: 16,
+  headerGap: 13,
+  bandBottom: 21,
   topGap: 18,
   scopeHead: 40,
   colMin: 128,
-  inset: 8,
-  fade: 22,
+  inset: 10,
+  stub: 28,
 } as const;
-/** Minimum clearances at 100 % (owner, 2026-12-19). */
-export const CLEAR = { parallel: 12, label: 8, edge: 8 } as const;
-export const FONT = { chip: 17, band: 17, depth: 13, scope: 14, label: 13 } as const;
-const CHIP_LINE = 22;
+/** Minimum clearances at 100 % (owner, review 4 plus 30 %): parallel lines, labels and badges, lines beside bands. */
+export const CLEAR = { parallel: 16, label: 10, edge: 10 } as const;
+/** Ports on one chip edge stay this far apart; an arrow's tip stops this short of its chip (owner, review 5). */
+export const PORT = { apart: 10, tip: 2 } as const;
+/** Inside a band a line keeps this far from other chips (and CLEAR.label from the header text). */
+const IN_BAND = 6;
+/** A line inside a band, or ending on a band's edge, stays this far from the band's sides. */
+const EDGE_MARGIN = 10;
+export const FONT = { chip: 19, band: 17, depth: 13, scope: 14, label: 13, marker: 15 } as const;
+/** A chip: 24 px lines, 8 px above and below, 13 px at the sides, a 1 px border, a 13 px marker and an 8 px gap. */
+export const CHIP = { line: 24, padY: 8, padX: 13, border: 1, shape: 13, shapeGap: 8 } as const;
 const LABEL_H = 20;
 const BADGE_H = 22;
 
@@ -45,6 +54,8 @@ export interface BandBox extends Rect {
   key: string;
   /** The header text (tag, name, depth): labels keep their distance from it. */
   header: Rect;
+  /** Where the header's text is drawn (the name, the depth): no line crosses it. */
+  texts: Rect[];
   nameLines: string[];
 }
 export interface ChipBox extends Rect {
@@ -140,8 +151,11 @@ function chipOf(layout: Layout, l: LaidLayer, item: NonNullable<LaidLayer["layer
   const lines = wrapLabel(item.label, 18, 2);
   const icon = !!(item.kind || layout.itemColor(l, item) || item.icon);
   const w =
-    26 + (icon ? 19 : 0) + Math.max(...lines.map((t) => bold(t, FONT.chip))) + (marker ? 6 + plain(marker, 14) : 0);
-  return { w, h: 14 + CHIP_LINE * lines.length, lines, marker, item };
+    2 * (CHIP.padX + CHIP.border) +
+    (icon ? CHIP.shape + CHIP.shapeGap : 0) +
+    Math.max(...lines.map((t) => bold(t, FONT.chip))) +
+    (marker ? 7 + plain(marker, FONT.marker) : 0);
+  return { w, h: 2 * (CHIP.padY + CHIP.border) + CHIP.line * lines.length, lines, marker, item };
 }
 
 function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, number>, gutExtra: Map<number, number>) {
@@ -156,8 +170,8 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
     layout.layers.map((l) => {
       const nameLines = wrapLabel(l.layer.name, 26, 2);
       const open =
-        (l.layer.open === "start" || l.layer.open === "both" ? SPACE.fade : 0) +
-        (l.layer.open === "end" || l.layer.open === "both" ? SPACE.fade : 0);
+        (l.layer.open === "start" || l.layer.open === "both" ? SPACE.stub : 0) +
+        (l.layer.open === "end" || l.layer.open === "both" ? SPACE.stub : 0);
       const name =
         (l.layer.tag ? bold(l.layer.tag, FONT.band) + 8 : 0) +
         (l.layer.icon ? 22 : 0) +
@@ -167,6 +181,8 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
       return [
         l.key,
         {
+          name,
+          depth,
           stacked: false,
           w: 2 * SPACE.bandPad + open + name + 16 + depth,
           narrow: 2 * SPACE.bandPad + open + Math.max(name, depth),
@@ -176,7 +192,34 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
       ];
     }),
   );
-  const chipsOf = new Map(layout.layers.map((l) => [l.key, (l.layer.items ?? []).map((i) => chipOf(layout, l, i))]));
+  // A chip is wide enough to hold the lines on each of its edges CLEAR.parallel apart (the upper end of a line on the
+  // bottom edge, the lower end on the top edge, a level line on both bottoms).
+  const onEdge = new Map<string, number>();
+  for (const c of layout.connectors) {
+    const [ra, rb] = [rowOf.get(c.from.layer)!, rowOf.get(c.to.layer)!];
+    for (const [e, other] of [
+      [c.from, rb],
+      [c.to, ra],
+    ] as const) {
+      if (!e.item) continue;
+      const k = `${rowOf.get(e.layer)! > other ? "t" : "b"}:${e.layer}/${e.item}`;
+      onEdge.set(k, (onEdge.get(k) ?? 0) + 1);
+    }
+  }
+  const linesAt = new Map<string, number>();
+  for (const [k, n] of onEdge) {
+    const key = k.slice(2);
+    linesAt.set(key, Math.max(linesAt.get(key) ?? 0, n));
+  }
+  const chipsOf = new Map(
+    layout.layers.map((l) => [
+      l.key,
+      (l.layer.items ?? []).map((i) => {
+        const c = chipOf(layout, l, i);
+        return { ...c, w: Math.max(c.w, ((linesAt.get(`${l.key}/${i.id}`) ?? 0) + 1) * CLEAR.parallel) };
+      }),
+    ]),
+  );
   const groupW = (cs: { w: number }[]) => cs.reduce((s, c) => s + c.w, 0) + SPACE.chipGap * Math.max(0, cs.length - 1);
 
   // Column widths from their content.
@@ -204,7 +247,9 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
   } else {
     for (const l of layout.layers) {
       const natural = groupW(chipsOf.get(l.key)!) + 2 * SPACE.bandPad;
-      cw[0] = Math.max(cw[0], headers.get(l.key)!.narrow, Math.min(natural, maxW));
+      // Never narrower than its widest chip: a line inside the band needs the padding beside it.
+      const widest = Math.max(0, ...chipsOf.get(l.key)!.map((c) => c.w)) + 2 * SPACE.bandPad;
+      cw[0] = Math.max(cw[0], headers.get(l.key)!.narrow, Math.min(natural, maxW), widest);
     }
   }
   const colX: number[] = [];
@@ -290,19 +335,24 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
     const hd = headers.get(l.key)!;
     const openStart = l.layer.open === "start" || l.layer.open === "both";
     const openEnd = l.layer.open === "end" || l.layer.open === "both";
-    const hx = bx + SPACE.bandPad + (openStart ? SPACE.fade : 0);
+    const hx = bx + SPACE.bandPad + (openStart ? SPACE.stub : 0);
+    const hw = bx + bw - SPACE.bandPad - (openEnd ? SPACE.stub : 0) - hx;
+    const hy = rowTop[r] + SPACE.headerTop;
+    const lines = 24 * hd.nameLines.length;
     return {
       key: l.key,
       x: bx,
       y: rowTop[r],
       w: bw,
       h: rowH[r],
-      header: {
-        x: hx,
-        y: rowTop[r] + SPACE.headerTop,
-        w: bx + bw - SPACE.bandPad - (openEnd ? SPACE.fade : 0) - hx,
-        h: hd.h,
-      },
+      header: { x: hx, y: hy, w: hw, h: hd.h },
+      // The name at the left; the depth at the right, or under the name when the band is narrow.
+      texts: [
+        { x: hx, y: hy, w: Math.min(hd.name, hw), h: lines },
+        hd.stacked
+          ? { x: hx, y: hy + lines, w: hd.depth, h: 18 }
+          : { x: hx + hw - hd.depth, y: hy, w: hd.depth, h: lines },
+      ],
       nameLines: hd.nameLines,
     };
   });
@@ -343,9 +393,9 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
 
   type End = { layer: string; item?: string; row: number };
   const endOf = (e: Connector["from"]): End => ({ ...e, row: rowOf.get(e.layer)! });
-  // Ports: the lines leaving (bottom) or reaching (top) one item spread on lanes, ordered by the other end.
+  const chipAt = (e: End) => (e.item ? chipOfKey.get(`${e.layer}/${e.item}`) : undefined);
   const centreOf = (e: End) => {
-    const c = e.item ? chipOfKey.get(`${e.layer}/${e.item}`) : undefined;
+    const c = chipAt(e);
     const b = bandOf.get(e.layer)!;
     return c ? c.x + c.w / 2 : b.x + b.w / 2;
   };
@@ -353,83 +403,222 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
     const a = endOf(c.from);
     const b = endOf(c.to);
     const flip = a.row > b.row;
-    return { index, up: flip ? b : a, down: flip ? a : b };
+    // An end with an arrowhead stops PORT.tip short of its chip (the renderer draws heads at to/from by `arrow`).
+    const headAt = { from: c.arrow === "start" || c.arrow === "both", to: c.arrow === "end" || c.arrow === "both" };
+    return {
+      index,
+      up: flip ? b : a,
+      down: flip ? a : b,
+      upHead: flip ? headAt.to : headAt.from,
+      downHead: flip ? headAt.from : headAt.to,
+    };
   });
-  const portX = new Map<string, number>();
-  const ports = new Map<string, { i: number; other: number }[]>();
-  const portKey = (e: End, side: string) => `${side}:${e.layer}/${e.item ?? ""}`;
-  for (const c of conns) {
-    const sameRow = c.up.row === c.down.row;
-    const pk = [portKey(c.up, "b"), portKey(c.down, sameRow ? "b" : "t")];
-    ports.set(pk[0], [...(ports.get(pk[0]) ?? []), { i: c.index, other: centreOf(c.down) }]);
-    ports.set(pk[1], [...(ports.get(pk[1]) ?? []), { i: c.index, other: centreOf(c.up) }]);
-  }
+
+  // Inside a band a line runs from its chip's edge to the band's edge, clear of the other chips and the header text.
+  const inBand = (layer: string) => chips.filter((c) => c.layer === layer);
+  const vClear = (layer: string, x: number, y0: number, y1: number, own: ChipBox) => {
+    const [lo, hi] = [Math.min(y0, y1), Math.max(y0, y1)];
+    return (
+      !inBand(layer).some((c) => c !== own && segHitsRect([x, lo], [x, hi], c, IN_BAND)) &&
+      !bandOf.get(layer)!.texts.some((t) => segHitsRect([x, lo], [x, hi], t, CLEAR.label))
+    );
+  };
+  /** The path from a chip's bottom (down) or top (up) edge at x to the band's edge, chip end first. */
+  const escape = (chip: ChipBox, x: number, dir: "down" | "up"): Pt[] => {
+    const b = bandOf.get(chip.layer)!;
+    const cy = dir === "down" ? chip.y + chip.h : chip.y;
+    const by = dir === "down" ? b.y + b.h : b.y;
+    if (vClear(chip.layer, x, cy, by, chip))
+      return [
+        [x, cy],
+        [x, by],
+      ];
+    // A short jog in the free space next to the chip (the gap to the next chip row, or under the header), then on to
+    // the nearest column that is clear to the band's edge.
+    // The lane is the middle of the free band beside the chip's row: under its tallest chip and over the next row
+    // (or the band's edge), or over the row and under the header text or the row above.
+    const mates = inBand(chip.layer);
+    const row = mates.filter((c) => Math.abs(c.y - chip.y) < 1);
+    const near =
+      dir === "down"
+        ? [
+            Math.max(...row.map((c) => c.y + c.h)),
+            Math.min(by, ...mates.filter((c) => c.y >= chip.y + chip.h).map((c) => c.y)),
+          ]
+        : [
+            chip.y,
+            Math.max(
+              by,
+              ...mates.filter((c) => c.y + c.h <= chip.y).map((c) => c.y + c.h),
+              ...b.texts.map((t) => t.y + t.h),
+            ),
+          ];
+    const ly = Math.round((near[0] + near[1]) / 2);
+    let best: number | undefined;
+    for (let d = 1; d < b.w && best === undefined; d++)
+      for (const xc of [x - d, x + d]) {
+        if (xc < b.x + EDGE_MARGIN || xc > b.x + b.w - EDGE_MARGIN) continue;
+        const lane = !inBand(chip.layer).some((c) => c !== chip && segHitsRect([x, ly], [xc, ly], c, IN_BAND - 1));
+        if (lane && vClear(chip.layer, xc, ly, by, chip)) {
+          best = xc;
+          break;
+        }
+      }
+    if (best === undefined)
+      return [
+        [x, cy],
+        [x, by],
+      ];
+    return [
+      [x, cy],
+      [x, ly],
+      [best, ly],
+      [best, by],
+    ];
+  };
+
+  // Ports: the lines on one chip edge are spread evenly along it, ordered by the other end (no crossings), at least
+  // PORT.apart apart; a top edge under the header keeps its ports where they can rise to the band's top unbroken.
+  type Port = { i: number; other: number; x: number };
+  const ports = new Map<string, Port[]>();
+  const portKey = (e: End, side: "b" | "t") => `${side}:${e.layer}/${e.item ?? ""}`;
+  const sideOf = (c: (typeof conns)[number], end: "up" | "down") =>
+    end === "up" || c.up.row === c.down.row ? "b" : "t";
+  for (const c of conns)
+    for (const end of ["up", "down"] as const) {
+      const e = c[end];
+      const k = portKey(e, sideOf(c, end));
+      const other = centreOf(end === "up" ? c.down : c.up);
+      ports.set(k, [...(ports.get(k) ?? []), { i: c.index, other, x: 0 }]);
+    }
+  const spread = (list: Port[], lo: number, hi: number) =>
+    list.forEach((p, n) => (p.x = Math.round(lo + ((hi - lo) * (n + 1)) / (list.length + 1))));
   for (const [k, list] of ports) {
-    list.sort((p, q) => p.other - q.other);
-    const [, rest] = k.split(":");
+    list.sort((p, q) => p.other - q.other || p.i - q.i);
+    const [side, rest] = k.split(":");
     const [layer, item] = rest.split("/");
-    const e = { layer, item: item || undefined, row: rowOf.get(layer)! };
-    const centre = centreOf(e);
+    const b = bandOf.get(layer)!;
     const chip = item ? chipOfKey.get(`${layer}/${item}`) : undefined;
-    list.forEach((p, n) => {
-      let px = centre + (n - (list.length - 1) / 2) * SPACE.lane;
-      if (!chip)
-        px = Math.min(Math.max(p.other, bandOf.get(layer)!.x + 16), bandOf.get(layer)!.x + bandOf.get(layer)!.w - 16);
-      portX.set(`${k}#${p.i}`, Math.round(px));
-    });
+    if (!chip) {
+      // A whole band (a layer-level relation): at the band's edge, under or over the other end, as before.
+      list.forEach((p) => (p.x = Math.round(Math.min(Math.max(p.other, b.x + EDGE_MARGIN), b.x + b.w - EDGE_MARGIN))));
+      continue;
+    }
+    spread(list, chip.x, chip.x + chip.w);
+    // The longest stretch of the edge that runs clear to the band's edge (past the header text and the other chips).
+    const [cy, by] = side === "t" ? [chip.y, b.y] : [chip.y + chip.h, b.y + b.h];
+    let run: [number, number] | undefined;
+    let start: number | undefined;
+    for (let x = chip.x + 6; x <= chip.x + chip.w - 6 + 1; x++) {
+      const ok = x <= chip.x + chip.w - 6 && vClear(layer, x, cy, by, chip);
+      if (ok && start === undefined) start = x;
+      if (!ok && start !== undefined) {
+        if (!run || x - 1 - start > run[1] - run[0]) run = [start, x - 1];
+        start = undefined;
+      }
+    }
+    // spread() leaves (len + 1) steps over the range: re-spread only where that keeps PORT.apart.
+    const needed = list.length < 2 ? 0 : (list.length + 1) * PORT.apart - 2;
+    if (run && run[1] - run[0] >= needed && list.some((p) => p.x < run[0] || p.x > run[1]))
+      spread(list, run[0] - 1, run[1] + 1);
+  }
+  const portOf = (c: (typeof conns)[number], end: "up" | "down") =>
+    ports.get(portKey(c[end], sideOf(c, end)))!.find((p) => p.i === c.index)!;
+  // One column, one straight line: when both ends are items in different rows, a port slides (keeping its order and
+  // spacing on its edge) under or over the other so the line runs straight, if nothing is in the way.
+  const slides = (c: (typeof conns)[number], end: "up" | "down", x: number) => {
+    const list = ports.get(portKey(c[end], sideOf(c, end)))!;
+    const chip = chipAt(c[end])!;
+    const n = list.findIndex((p) => p.i === c.index);
+    return (
+      x >= chip.x + 6 &&
+      x <= chip.x + chip.w - 6 &&
+      (n === 0 || list[n - 1].x <= x - CLEAR.parallel) &&
+      (n === list.length - 1 || list[n + 1].x >= x + CLEAR.parallel)
+    );
+  };
+  for (const c of conns) {
+    const ca = chipAt(c.up);
+    const cb = chipAt(c.down);
+    if (!ca || !cb || c.up.row === c.down.row) continue;
+    const pa = portOf(c, "up");
+    const pb = portOf(c, "down");
+    if (pa.x === pb.x) continue;
+    for (const [x, move] of [
+      [pb.x, "up"],
+      [pa.x, "down"],
+    ] as const) {
+      const ok =
+        slides(c, move, x) &&
+        vClear(c.up.layer, x, ca.y + ca.h, ub(c).y + ub(c).h, ca) &&
+        vClear(c.down.layer, x, cb.y, db(c).y, cb) &&
+        !blocked(x, c.up.row + 1, c.down.row - 1, [c.up.layer, c.down.layer]);
+      if (ok) {
+        (move === "up" ? pa : pb).x = x;
+        break;
+      }
+    }
+  }
+  function ub(c: (typeof conns)[number]) {
+    return bandOf.get(c.up.layer)!;
+  }
+  function db(c: (typeof conns)[number]) {
+    return bandOf.get(c.down.layer)!;
   }
 
+  // The part of each line inside its two end bands, chip end first (a whole band's end is just its edge point).
+  const inside = (c: (typeof conns)[number], end: "up" | "down"): Pt[] => {
+    const e = c[end];
+    const chip = chipAt(e);
+    const side = sideOf(c, end);
+    const b = bandOf.get(e.layer)!;
+    const x = portOf(c, end).x;
+    if (!chip) return [[x, side === "b" ? b.y + b.h : b.y]];
+    const path = escape(chip, x, side === "b" ? "down" : "up");
+    // An arrowhead's tip stops short of the chip; a plain end starts on its border.
+    if (end === "up" ? c.upHead : c.downHead)
+      path[0] = [path[0][0], path[0][1] + (side === "b" ? PORT.tip : -PORT.tip)];
+    return path;
+  };
+
+  const innerOf = new Map<number, { up: Pt[]; down: Pt[] }>();
   const plans: Plan[] = conns.map((c) => {
     const ends = [c.up.layer, c.down.layer];
-    const ub = bandOf.get(c.up.layer)!;
-    const db = bandOf.get(c.down.layer)!;
-    const xa0 = portX.get(`${portKey(c.up, "b")}#${c.index}`)!;
-    if (c.up.row === c.down.row) {
-      const xa = xa0;
+    const up = inside(c, "up");
+    const down = inside(c, "down");
+    // A whole band's end sits under or over where the line leaves the other band, so a jog never makes a dogleg.
+    const clampTo = (layer: string, x: number) => {
+      const b = bandOf.get(layer)!;
+      return Math.round(Math.min(Math.max(x, b.x + EDGE_MARGIN), b.x + b.w - EDGE_MARGIN));
+    };
+    if (!c.down.item && c.up.item) down[0] = [clampTo(c.down.layer, up[up.length - 1][0]), down[0][1]];
+    if (!c.up.item && c.down.item) up[0] = [clampTo(c.up.layer, down[down.length - 1][0]), up[0][1]];
+    innerOf.set(c.index, { up, down });
+    const [xa, ya] = up[up.length - 1];
+    const [xb, yb] = down[down.length - 1];
+    if (c.up.row === c.down.row)
       // Two items in one row: down from both into the gap under the row, joined there.
-      const xb = portX.get(`${portKey(c.down, "b")}#${c.index}`)!;
-      const yb = ub.y + ub.h;
       return {
         index: c.index,
         under: false,
         pts: [
-          [xa, yb],
+          [xa, ya],
           [xa, { gap: c.up.row }],
           [xb, { gap: c.up.row }],
-          [xb, db.y + db.h],
+          [xb, yb],
         ],
       };
-    }
-    let xa = xa0;
-    let xb = portX.get(`${portKey(c.down, "t")}#${c.index}`)!;
-    const chipB = c.down.item ? chipOfKey.get(`${c.down.layer}/${c.down.item}`) : undefined;
-    const chipA = c.up.item ? chipOfKey.get(`${c.up.layer}/${c.up.item}`) : undefined;
-    if (!c.down.item) xb = Math.min(Math.max(xa, db.x + 16), db.x + db.w - 16);
-    const ya = ub.y + ub.h;
-    const yb = db.y;
     const ru = c.up.row;
     const rl = c.down.row;
-    // One column, one straight line: an end follows the other's lane when that lane is over its item.
-    const straight =
-      xa === xb
-        ? xa
-        : chipB && xa >= chipB.x + 6 && xa <= chipB.x + chipB.w - 6
-          ? xa
-          : chipA && xb >= chipA.x + 6 && xb <= chipA.x + chipA.w - 6
-            ? xb
-            : null;
-    if (straight !== null && !blocked(straight, ru + 1, rl - 1, ends))
+    if (xa === xb && !blocked(xa, ru + 1, rl - 1, ends))
       return {
         index: c.index,
         under: false,
         pts: [
-          [straight, ya],
-          [straight, yb],
+          [xa, ya],
+          [xb, yb],
         ],
       };
-    if (!c.down.item) xb = Math.min(Math.max(xa, db.x + 16), db.x + db.w - 16);
-    xa = Math.round(xa);
-    xb = Math.round(xb);
     for (let k = ru; k < rl; k++)
       if (!blocked(xa, ru + 1, k, ends) && !blocked(xb, k + 1, rl - 1, ends))
         return {
@@ -561,7 +750,7 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
       hLane.set(s.key, j);
     }
     laneCount.set(k, lanes.length);
-    const need = 2 * 12 + (lanes.length - 1) * SPACE.lane;
+    const need = 2 * CLEAR.parallel + (lanes.length - 1) * SPACE.lane;
     if (gapBottom(k) - gapTop(k) < need) needs.set(k, need - (gapBottom(k) - gapTop(k)));
   }
   const laneY = (k: number, j: number) => {
@@ -580,6 +769,10 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
       }
       return [px, py];
     });
+    const ins = innerOf.get(p.index)!;
+    // The band-edge points join the in-band parts; points on one straight run collapse into one segment.
+    const whole = tidy([...ins.up, ...pts.slice(1, -1), ...[...ins.down].reverse()]);
+    pts.splice(0, pts.length, ...whole);
     const breaks: Pt[] = [];
     if (p.under)
       segments(pts).forEach(([a, b]) => {
@@ -721,6 +914,20 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
   return { geo, needs, gutterNeeds };
 }
 
+/** Drops repeated points and the middle of three points on one horizontal or vertical run. */
+function tidy(pts: Pt[]): Pt[] {
+  const out: Pt[] = [];
+  for (const p of pts) {
+    const last = out[out.length - 1];
+    if (last && last[0] === p[0] && last[1] === p[1]) continue;
+    const prev = out[out.length - 2];
+    if (prev && last && ((prev[0] === last[0] && last[0] === p[0]) || (prev[1] === last[1] && last[1] === p[1])))
+      out[out.length - 1] = p;
+    else out.push(p);
+  }
+  return out;
+}
+
 function box(cx: number, cy: number, w: number, h: number): Rect {
   return { x: Math.round(cx - w / 2), y: Math.round(cy - h / 2), w: Math.round(w), h };
 }
@@ -766,6 +973,9 @@ export function problems(layout: Layout, g: Geometry): string[] {
           segHitsRect(a, b, chip, 0)
         )
           out.push(`${name(r.index)} crosses chip ${chip.item}`);
+      for (const band of g.bands)
+        if (band.texts.some((t) => segHitsRect(a, b, t, 0)))
+          out.push(`${name(r.index)} crosses the header of ${band.key}`);
       if (a[0] === b[0])
         for (const band of g.bands) {
           if (ends.includes(band.key)) continue;
@@ -775,6 +985,41 @@ export function problems(layout: Layout, g: Geometry): string[] {
           if (beside && d < CLEAR.edge) out.push(`${name(r.index)} runs ${d}px from band ${band.key}`);
         }
     }
+  }
+  // Item ends: a plain end on its chip's border, an arrowhead's tip PORT.tip short of it; ports on one edge apart.
+  const onEdge = new Map<string, number[]>();
+  for (const r of g.routes) {
+    const c = layout.connectors[r.index];
+    const flip = g.bands.find((b) => b.key === c.from.layer)!.y > g.bands.find((b) => b.key === c.to.layer)!.y;
+    const ends = [
+      {
+        e: flip ? c.to : c.from,
+        p: r.pts[0],
+        head: flip ? c.arrow === "end" || c.arrow === "both" : c.arrow === "start" || c.arrow === "both",
+      },
+      {
+        e: flip ? c.from : c.to,
+        p: r.pts[r.pts.length - 1],
+        head: flip ? c.arrow === "start" || c.arrow === "both" : c.arrow === "end" || c.arrow === "both",
+      },
+    ];
+    const level = g.bands.find((b) => b.key === c.from.layer)!.y === g.bands.find((b) => b.key === c.to.layer)!.y;
+    for (const [n, { e, p, head }] of ends.entries()) {
+      if (!e.item) continue;
+      const chip = g.chips.find((x) => x.layer === e.layer && x.item === e.item)!;
+      // The upper end leaves from its chip's bottom, the lower end arrives at its top (a level line: both bottoms);
+      // the gap is signed, so an end inside the chip or on the wrong edge is caught.
+      const side = n === 1 && !level ? "t" : "b";
+      const gap = side === "t" ? chip.y - p[1] : p[1] - chip.y - chip.h;
+      const within = p[0] >= chip.x && p[0] <= chip.x + chip.w;
+      if (!within || gap !== (head ? PORT.tip : 0)) out.push(`${name(r.index)} ends ${gap}px from ${e.item}`);
+      const k = `${side}:${e.layer}/${e.item}`;
+      onEdge.set(k, [...(onEdge.get(k) ?? []), p[0]]);
+    }
+  }
+  for (const [k, xs] of onEdge) {
+    xs.sort((m, n) => m - n);
+    xs.slice(1).forEach((x, i) => x - xs[i] < PORT.apart && out.push(`ports on ${k} are ${x - xs[i]}px apart`));
   }
   // Parallel segments of different lines.
   const segs = g.routes.flatMap((r) => segments(r.pts).map((s) => ({ r: r.index, s })));

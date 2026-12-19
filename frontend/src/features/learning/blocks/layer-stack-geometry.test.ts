@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { CLEAR, geometry, problems, segments } from "./layer-stack-geometry";
+import { CLEAR, geometry, PORT, problems, segments } from "./layer-stack-geometry";
 import { layoutLayerStack } from "./layer-stack-layout";
 import { layerStackSchema, type LayerStack } from "./schemas";
 
@@ -42,9 +42,11 @@ describe("layer-stack geometry (D106)", () => {
       ["d1", "a2"],
     ])
       expect(route(a, b).pts).toHaveLength(2);
-    // A line with a band in the way goes round it through a gutter: two horizontal segments, both in gaps.
+    // A line with a band in the way goes round it through a gutter: two horizontal segments in gaps (A1 sits under
+    // its band's name, so the line also steps aside inside band A to reach it).
     const around = route("d2", "a1");
-    expect(segments(around.pts).filter(([p, q]) => p[1] === q[1])).toHaveLength(2);
+    const inBands = (y: number) => g.bands.some((b) => y > b.y && y < b.y + b.h);
+    expect(segments(around.pts).filter(([p, q]) => p[1] === q[1] && !inBands(p[1]))).toHaveLength(2);
   });
 
   it("draws one connector per relation, a link replacing the derived line", () => {
@@ -61,8 +63,8 @@ describe("layer-stack geometry (D106)", () => {
   it("keeps detours short (a regression number for RINA)", () => {
     // The sum of every line's length beyond its shortest right-angled path, at 100 %. Lower is better: a change
     // that raises it routes some line the long way round.
-    // 988 since chips are sized per character class (wider capitals and digits: no label is cut off).
-    expect(draw(rina).g.detour).toBeLessThanOrEqual(988);
+    // 956 since review 5 (spacing +30 %, chips +10 %, lines end on their chips).
+    expect(draw(rina).g.detour).toBeLessThanOrEqual(956);
   });
 
   it("centres each item in its scope column and snaps every coordinate to a whole pixel", () => {
@@ -92,11 +94,99 @@ describe("layer-stack geometry (D106)", () => {
     }
   });
 
+  it.each([["RINA", rina] as const, ...lessons])("starts and ends every item line on its chip in %s", (_, d) => {
+    const { layout, g } = draw(d);
+    let ends = 0;
+    for (const r of g.routes) {
+      const c = layout.connectors[r.index];
+      const fromTop = g.bands.find((b) => b.key === c.from.layer)!.y <= g.bands.find((b) => b.key === c.to.layer)!.y;
+      const [first, last] = [r.pts[0], r.pts[r.pts.length - 1]];
+      const pairs = [
+        { e: fromTop ? c.from : c.to, p: first, head: fromTop ? ["start", "both"] : ["end", "both"] },
+        { e: fromTop ? c.to : c.from, p: last, head: fromTop ? ["end", "both"] : ["start", "both"] },
+      ];
+      const level = g.bands.find((b) => b.key === c.from.layer)!.y === g.bands.find((b) => b.key === c.to.layer)!.y;
+      for (const [n, { e, p, head }] of pairs.entries()) {
+        if (!e.item) continue;
+        ends++;
+        const chip = g.chips.find((x) => x.layer === e.layer && x.item === e.item)!;
+        // Signed: the upper end below its chip's bottom edge, the lower end above its top edge (level: both bottoms).
+        const gap = n === 1 && !level ? chip.y - p[1] : p[1] - (chip.y + chip.h);
+        expect(p[0]).toBeGreaterThanOrEqual(chip.x);
+        expect(p[0]).toBeLessThanOrEqual(chip.x + chip.w);
+        // A plain end is on the chip's border; an arrow's tip stops 2 px short (the owner allows 2 to 3).
+        expect(gap).toBe(head.includes(c.arrow) ? PORT.tip : 0);
+      }
+      // No line crosses a chip that is not one of its ends (problems() also checks it, with the header text).
+      for (const chip of g.chips)
+        if (
+          !(chip.item === c.from.item && chip.layer === c.from.layer) &&
+          !(chip.item === c.to.item && chip.layer === c.to.layer)
+        )
+          for (const [a, b] of segments(r.pts))
+            expect(
+              a[0] === b[0]
+                ? a[0] > chip.x &&
+                    a[0] < chip.x + chip.w &&
+                    Math.max(a[1], b[1]) > chip.y &&
+                    Math.min(a[1], b[1]) < chip.y + chip.h
+                : a[1] > chip.y &&
+                    a[1] < chip.y + chip.h &&
+                    Math.max(a[0], b[0]) > chip.x &&
+                    Math.min(a[0], b[0]) < chip.x + chip.w,
+            ).toBe(false);
+    }
+    expect(ends).toBeGreaterThan(0);
+  });
+
+  it("spreads the lines on one chip edge at least 10 px apart", () => {
+    const { g } = draw(rina);
+    const at = new Map<string, number[]>();
+    for (const r of g.routes)
+      for (const p of [r.pts[0], r.pts[r.pts.length - 1]]) {
+        const chip = g.chips.find(
+          (c) =>
+            p[0] >= c.x &&
+            p[0] <= c.x + c.w &&
+            (Math.abs(p[1] - c.y) <= PORT.tip || Math.abs(p[1] - c.y - c.h) <= PORT.tip),
+        );
+        if (!chip) continue;
+        const k = `${chip.layer}/${chip.item}/${Math.abs(p[1] - chip.y) <= PORT.tip ? "t" : "b"}`;
+        at.set(k, [...(at.get(k) ?? []), p[0]]);
+      }
+    const d1 = at.get("d/d1/b")!;
+    expect(d1.length).toBe(2);
+    for (const xs of at.values()) {
+      xs.sort((m, n) => m - n);
+      for (let i = 1; i < xs.length; i++) expect(xs[i] - xs[i - 1]).toBeGreaterThanOrEqual(PORT.apart);
+    }
+  });
+
+  it("widens a short chip so many lines still land on it apart", () => {
+    const tops = ["t1", "t2", "t3", "t4", "t5", "t6"];
+    const d = layerStackSchema.parse({
+      layers: [
+        { id: "top", name: "Top", description: "Six items.", items: tops.map((id) => ({ id, label: id })) },
+        { id: "low", name: "Low", description: "One short item.", items: [{ id: "x", label: "x" }] },
+      ],
+      links: tops.map((from) => ({ from, to: "x", style: "solid", arrow: "end" })),
+    });
+    const { layout, g } = draw(d);
+    expect(problems(layout, g)).toEqual([]);
+    const x = g.chips.find((c) => c.item === "x")!;
+    expect(x.w).toBeGreaterThanOrEqual((tops.length + 1) * CLEAR.parallel);
+  });
+
   it("finds the clearance problems it promises to avoid", () => {
     const { layout, g } = draw(rina);
     const [a, b] = g.routes.filter((r) => r.pts.length === 2);
     const near = { ...b, pts: b.pts.map(([, y]) => [a.pts[0][0] + CLEAR.parallel - 1, y]) as typeof b.pts };
     const broken = { ...g, routes: g.routes.map((r) => (r === b ? near : r)) };
     expect(problems(layout, broken).some((p) => p.includes("apart"))).toBe(true);
+    // A line that stops at its band's edge instead of on its chip.
+    const f1 = g.routes.find((r) => layout.connectors[r.index].from.item === "f1" && r.pts.length === 2)!;
+    const short = { ...f1, pts: [f1.pts[0], [f1.pts[1][0], f1.pts[1][1] - 40]] as typeof f1.pts };
+    const off = { ...g, routes: g.routes.map((r) => (r === f1 ? short : r)) };
+    expect(problems(layout, off).some((p) => p.includes("ends"))).toBe(true);
   });
 });

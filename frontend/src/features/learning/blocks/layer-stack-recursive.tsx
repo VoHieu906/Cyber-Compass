@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -21,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { usePanZoom } from "@/lib/view/use-pan-zoom";
 import { ItemHeader } from "./item-header";
 import { LayerDetails } from "./layer-stack";
-import { geometry, type Geometry, type Pt } from "./layer-stack-geometry";
+import { FONT, geometry, SPACE, type Geometry, type Pt } from "./layer-stack-geometry";
 import {
   layoutLayerStack,
   type Connector,
@@ -50,8 +51,8 @@ type Sel =
 type Pin = { group: "layer" | "item" | "link"; id: string };
 
 const DIM = 0.15;
-/** The diagram's text is 17 px at 100 %, so Fit never goes below the 16 px body size (D106, owner option a). */
-const FLOOR = 16 / 17;
+/** Chip text is 19 px at 100 % (review 5), so Fit never goes below the 16 px body size (D106, owner option a). */
+const FLOOR = 16 / FONT.chip;
 const PAD = 8;
 const CONTROLS_H = 52;
 const DERIVED = "__uses";
@@ -88,6 +89,7 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
   const rowOf = useMemo(() => new Map(layout.rows.flatMap((r, i) => r.map((l) => [l.key, i] as const))), [layout]);
 
   const [selected, setSelected] = useState<Sel | null>(null);
+  const hitClip = `hit${useId().replace(/[^\w-]/g, "")}`;
   const [hover, setHover] = useState<Sel | null>(null);
   const [legendHover, setLegendHover] = useState<Pin | null>(null);
   const [pin, setPin] = useState<Pin | null>(null);
@@ -364,19 +366,19 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
     };
     if (c.arrow === "end" || c.arrow === "both") heads.push(head(atTo));
     if (c.arrow === "start" || c.arrow === "both") heads.push(head(atTo === "last" ? "first" : "last"));
+    // A dot sits beside its end, along the line, so it never covers the chip's border.
     if (c.arrow === "none")
-      for (const p of [r.pts[0], r.pts[r.pts.length - 1]])
-        heads.push(<circle key={p.join()} cx={p[0]} cy={p[1]} r={3.5} fill={stroke} />);
+      for (const [p, q] of [
+        [r.pts[0], r.pts[1]],
+        [r.pts[r.pts.length - 1], r.pts[r.pts.length - 2]],
+      ]) {
+        const len = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+        const [cx, cy] = [p[0] + ((q[0] - p[0]) * 3.5) / len, p[1] + ((q[1] - p[1]) * 3.5) / len];
+        heads.push(<circle key={p.join()} cx={cx} cy={cy} r={3.5} fill={stroke} />);
+      }
     return (
       <g key={r.index} data-wire={r.index} opacity={on ? 1 : DIM} className="motion-safe:transition-opacity">
-        <path
-          d={d}
-          fill="none"
-          stroke="var(--color-paper-2)"
-          strokeWidth={w + 4}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        />
+        <path d={d} fill="none" stroke="var(--color-paper-2)" strokeWidth={w + 4} strokeLinejoin="round" />
         <path
           d={d}
           fill="none"
@@ -398,13 +400,15 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
             strokeWidth={1.5}
           />
         ))}
-        {/* A wide invisible stroke takes the pointer; the drawn line never does. */}
+        {/* A wide invisible stroke takes the pointer; the drawn line never does. 12 px: inside a band a line keeps 6 px
+            from other chips, so the stroke never reaches over one. */}
         <path
           d={d}
           data-selects=""
           fill="none"
           stroke="transparent"
-          strokeWidth={14}
+          strokeWidth={12}
+          clipPath={`url(#${hitClip})`}
           pointerEvents="stroke"
           className="cursor-pointer"
           onMouseEnter={() => setHover({ kind: "link", index: r.index })}
@@ -490,15 +494,6 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
             </p>
           );
         })}
-        <svg
-          aria-hidden
-          data-testid="layer-wires"
-          className="pointer-events-none absolute top-0 left-0 overflow-visible"
-          width={geo.w}
-          height={geo.h}
-        >
-          {routes}
-        </svg>
         <div
           role="group"
           aria-label={t("stage", { count: layout.layers.length, depths: layout.depthMax })}
@@ -528,6 +523,28 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
             );
           })}
         </div>
+        {/* Lines run from chip to chip, so they sit over the band fills; the geometry keeps them off every chip and
+            header text (review 5). */}
+        <svg
+          aria-hidden
+          data-testid="layer-wires"
+          className="pointer-events-none absolute top-0 left-0 z-[15] overflow-visible"
+          width={geo.w}
+          height={geo.h}
+        >
+          {/* The hit strokes are cut out of the band headers, so a click on a header always selects its layer. */}
+          <defs>
+            <clipPath id={hitClip} clipPathUnits="userSpaceOnUse">
+              <path
+                clipRule="evenodd"
+                d={`M-9999 -9999H99999V99999H-9999Z${geo.bands
+                  .map((b) => `M${b.header.x} ${b.header.y}h${b.header.w}v${b.header.h}h${-b.header.w}Z`)
+                  .join("")}`}
+              />
+            </clipPath>
+          </defs>
+          {routes}
+        </svg>
         <svg
           aria-hidden
           data-testid="layer-outlines"
@@ -568,13 +585,13 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
             onClick={() => select({ kind: "overlap", index: o.index })}
             onMouseEnter={() => setHover({ kind: "overlap", index: o.index })}
             onMouseLeave={() => setHover(null)}
-            className="absolute z-30 truncate rounded-full border-2 border-[var(--layer-shared)] bg-[var(--layer-shared)] px-2 text-xs leading-[18px] font-semibold text-[var(--layer-on)]"
+            className="absolute z-30 truncate rounded-full border-2 border-[var(--layer-badge-edge)] bg-[var(--layer-badge)] px-2 text-xs leading-[18px] font-semibold text-[var(--layer-badge-ink)]"
             style={{
               left: o.badge.x,
               top: o.badge.y,
               width: o.badge.w,
               height: o.badge.h,
-              opacity: quietOutlines ? 0.4 : 1,
+              // A badge is a label: it stays readable while the outline itself quietens.
             }}
           >
             {o.badge.text}
@@ -949,11 +966,6 @@ function Band({
   const t = useTranslations("learn.layers");
   const openStart = l.layer.open === "start" || l.layer.open === "both";
   const openEnd = l.layer.open === "end" || l.layer.open === "both";
-  const fade = 28;
-  const mask =
-    openStart || openEnd
-      ? `linear-gradient(to right, ${openStart ? `transparent, black ${fade}px` : "black"}, ${openEnd ? `black calc(100% - ${fade}px), transparent` : "black"})`
-      : undefined;
   const ink = l.color ? `var(--kind-${l.color}-ink)` : undefined;
   const isSel = selected?.kind === "layer" && selected.layer === l.key;
   const stacked = g.header.h > 24 * g.nameLines.length;
@@ -971,31 +983,37 @@ function Band({
         width: g.w,
         height: g.h,
         opacity: keep ? 1 : DIM,
-        background: l.color ? tint(l.color) : neutral(l.depth),
         boxShadow: heavy ? `0 0 0 1px ${l.color ? solid(l.color) : "var(--layer-neutral)"}` : undefined,
-        maskImage: mask,
-        WebkitMaskImage: mask,
       }}
     >
       <svg aria-hidden className="pointer-events-none absolute inset-0 overflow-visible" width={g.w} height={g.h}>
-        <BandEdge w={g.w} h={g.h} style={BORDER[l.style ?? "base"]} color={solid(l.color) ?? "var(--layer-neutral)"} />
+        <BandEdge
+          w={g.w}
+          h={g.h}
+          style={BORDER[l.style ?? "base"]}
+          color={solid(l.color) ?? "var(--layer-neutral)"}
+          fill={l.color ? tint(l.color) : neutral(l.depth)}
+          openStart={openStart}
+          openEnd={openEnd}
+        />
       </svg>
+      {/* An open end: the band stops and its edges run on as a short dashed stub, with "…" (flat, no fade). */}
       {openStart ? (
         <span
           aria-hidden
-          className="absolute top-1/2 left-1.5 -translate-y-1/2 text-base font-bold"
-          style={{ color: solid(l.color) }}
+          className="absolute top-1/2 left-0 -translate-y-1/2 text-center text-base font-bold"
+          style={{ width: SPACE.stub, color: solid(l.color) ?? "var(--layer-neutral)" }}
         >
-          ‹…
+          …
         </span>
       ) : null}
       {openEnd ? (
         <span
           aria-hidden
-          className="absolute top-1/2 right-1.5 -translate-y-1/2 text-base font-bold"
-          style={{ color: solid(l.color) }}
+          className="absolute top-1/2 right-0 -translate-y-1/2 text-center text-base font-bold"
+          style={{ width: SPACE.stub, color: solid(l.color) ?? "var(--layer-neutral)" }}
         >
-          …›
+          …
         </span>
       ) : null}
       <button
@@ -1068,7 +1086,7 @@ function Band({
               borderColor: solid(color),
             }}
             className={cn(
-              "absolute inline-flex items-center gap-[7px] rounded-chip border bg-[var(--layer-chip)] px-[12px] text-left text-[17px] leading-[22px] font-semibold text-ink select-none",
+              "absolute inline-flex items-center gap-[8px] rounded-chip border bg-[var(--layer-chip)] px-[13px] text-left text-[19px] leading-[24px] font-semibold text-ink select-none",
               "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus",
               color || ik ? "border-rule-2" : itemTone(item.tone),
               hov && !sel && "shadow-[0_0_0_1px_var(--color-ink)]",
@@ -1094,7 +1112,7 @@ function Band({
               ))}
             </span>
             {c.marker ? (
-              <span className="measured shrink-0 text-sm font-normal text-muted">
+              <span className="measured shrink-0 text-[15px] font-normal text-muted">
                 <span aria-hidden>{c.marker}</span>
                 {rep ? <span className="sr-only">{t("repeatMarker", { count: rep.count })}</span> : null}
                 {opens ? (
@@ -1124,38 +1142,68 @@ function itemTone(tone?: string) {
   }
 }
 
-/** A band's 2 px edge in its kind's solid colour; the dash pattern shows its style (D105). */
+/**
+ * A band: its fill and its 2 px edge in its kind's solid colour; the dash pattern shows its style (D105). An open
+ * side has no edge: the band stops SPACE.stub short of it and its top and bottom edges run on as a short dashed stub.
+ */
 function BandEdge({
   w,
   h,
   style,
   color,
   fill = "none",
+  openStart = false,
+  openEnd = false,
 }: {
   w: number;
   h: number;
   style: keyof typeof BAND_DASH;
   color: string;
   fill?: string;
+  openStart?: boolean;
+  openEnd?: boolean;
 }) {
+  const edge = {
+    stroke: color,
+    strokeWidth: 2,
+    strokeDasharray: BAND_DASH[style],
+    strokeLinecap: style === "dotted" ? ("round" as const) : undefined,
+  };
+  if (!openStart && !openEnd)
+    return <rect x={1} y={1} width={Math.max(0, w - 2)} height={Math.max(0, h - 2)} rx={5} fill={fill} {...edge} />;
+  const r = 5;
+  const [x0, x1, y0, y1] = [openStart ? SPACE.stub : 1, openEnd ? w - SPACE.stub : w - 1, 1, h - 1];
+  // The closed sides are rounded; an open side is a straight cut with no stroke.
+  const left = openStart
+    ? `M${x0} ${y1}L${x0} ${y0}`
+    : `M${x0 + r} ${y1}Q${x0} ${y1} ${x0} ${y1 - r}L${x0} ${y0 + r}Q${x0} ${y0} ${x0 + r} ${y0}`;
+  const right = openEnd
+    ? `L${x1} ${y0}L${x1} ${y1}`
+    : `L${x1 - r} ${y0}Q${x1} ${y0} ${x1} ${y0 + r}L${x1} ${y1 - r}Q${x1} ${y1} ${x1 - r} ${y1}`;
+  const body = `${left}${right}Z`;
+  const top = `M${openStart ? x0 : x0 + r} ${y0}L${openEnd ? x1 : x1 - r} ${y0}`;
+  const bottom = `M${openStart ? x0 : x0 + r} ${y1}L${openEnd ? x1 : x1 - r} ${y1}`;
+  const sides = `${openStart ? "" : `M${x0 + r} ${y1}Q${x0} ${y1} ${x0} ${y1 - r}L${x0} ${y0 + r}Q${x0} ${y0} ${x0 + r} ${y0}`}${
+    openEnd ? "" : `M${x1 - r} ${y0}Q${x1} ${y0} ${x1} ${y0 + r}L${x1} ${y1 - r}Q${x1} ${y1} ${x1 - r} ${y1}`
+  }`;
+  const stub = (from: number, to: number) => `M${from} ${y0}L${to} ${y0}M${from} ${y1}L${to} ${y1}`;
   return (
-    <rect
-      x={1}
-      y={1}
-      width={Math.max(0, w - 2)}
-      height={Math.max(0, h - 2)}
-      rx={5}
-      fill={fill}
-      stroke={color}
-      strokeWidth={2}
-      strokeDasharray={BAND_DASH[style]}
-      strokeLinecap={style === "dotted" ? "round" : undefined}
-    />
+    <>
+      <path d={body} fill={fill} />
+      <path d={`${top}${bottom}${sides}`} fill="none" {...edge} />
+      <path
+        d={`${openStart ? stub(1, x0) : ""}${openEnd ? stub(x1, w - 1) : ""}`}
+        fill="none"
+        stroke={color}
+        strokeWidth={2}
+        strokeDasharray="3 4"
+      />
+    </>
   );
 }
 
 /** An item kind's marker: a filled shape with a 2px ring in the panel colour, so it reads on any band tint. */
-export function KindShape({ shape, color, size = 12 }: { shape: string; color?: Slot; size?: number }) {
+export function KindShape({ shape, color, size = 13 }: { shape: string; color?: Slot; size?: number }) {
   const fill = solid(color) ?? "var(--color-ink-2)";
   const ring = { stroke: "var(--layer-chip)", strokeWidth: 2, paintOrder: "stroke" } as const;
   const h = size / 2;
