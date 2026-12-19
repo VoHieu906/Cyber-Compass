@@ -1,5 +1,5 @@
-# Environment of the api service, both worker pool containers and the release job (D104): the
-# same values as infrastructure/aws/templates/ecs/task-api.json, with GCP's mail and storage.
+# Environment of the api service, both worker pool containers and the release job (D104), with GCP's mail
+# and storage.
 # Secrets are not here: deploy.sh passes them with --set-secrets from Secret Manager.
 # Reference: backend/.env.production.gcp.example.
 APP_ENV: production

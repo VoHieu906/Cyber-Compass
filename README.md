@@ -43,7 +43,7 @@ _Screenshots are added as features ship._
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, TanStack Query, next-intl, next-themes, Motion, Lucide. Graphs (lesson diagrams, roadmap, knowledge map) are static SVG laid out with dagre; dashboard charts are our own SVG components in `lib/charts` (D32). API types are generated from the OpenAPI contract (`npm run api:types`). |
 | Backend | Go 1.27, one binary (`cybercompass serve`, `migrate`, …), chi, oapi-codegen (OpenAPI 3 contract per module), MySQL 8.4 with goose migrations; distroless production image |
 | Testing | Vitest + Testing Library (frontend), `go test` on MySQL with a database per package (backend), Playwright end-to-end suite (`frontend/e2e`) |
-| Infrastructure | Docker, AWS ECS Fargate, ECR, RDS MySQL, S3, CloudFront, ALB, Secrets Manager, CloudWatch |
+| Infrastructure | Docker, Google Cloud: Cloud Run, Artifact Registry, Cloud SQL for MySQL, Cloud Storage, Cloud CDN, a global load balancer, Secret Manager, Cloud Logging and Monitoring |
 
 ## Architecture
 
@@ -52,7 +52,7 @@ flowchart LR
   B[Browser] -->|HTTPS| W[Next.js web]
   B -->|"/api/v1 (cookie session)"| A[Go API]
   A --> D[(MySQL)]
-  A --> S[(S3)]
+  A --> S[(Object storage)]
   Q[Queue worker] --> D
 ```
 
@@ -64,7 +64,7 @@ The frontend and backend are independent apps that communicate only through the 
 CyberCompass/
 ├── frontend/            Next.js app (own package.json, Dockerfile)
 ├── backend/             Go API (own go.mod, Dockerfile); shared JSON contracts in backend/contracts
-├── infrastructure/      Docker support files and the AWS configuration
+├── infrastructure/      Docker support files and the GCP configuration
 ├── docs/                Architecture, schema, API, design system, roadmap, the migration plan
 ├── docker-compose.yml   Local environment: mysql, mailpit, api (worker and scheduler return in F8 Phases 2 and 6)
 └── .env.example         Compose variables
@@ -129,16 +129,7 @@ docker build --target production -t cybercompass-api backend
 docker build --target production --build-arg NEXT_PUBLIC_API_URL=https://api.example.com -t cybercompass-web frontend
 ```
 
-The API image is a static Go binary on distroless (no shell; the container health check is `cybercompass healthcheck`). Migrations never run on container start. Every production variable is listed in `backend/.env.production.example` and `frontend/.env.production.example`. The release command, the worker and the scheduler return with their F8 phases.
-
-**Run the production images locally** (beside the development stack; SeaweedFS stands in for S3, Mailpit for SES):
-
-```bash
-export PROD_INTERNAL_API_TOKEN="$(openssl rand -hex 24)" PROD_S3_SECRET="$(openssl rand -hex 16)"
-docker compose -f docker-compose.prod.yml up -d --build
-docker compose -f docker-compose.prod.yml exec api cybercompass migrate
-# app http://localhost:3100, API http://localhost:8100, mail http://localhost:8125
-```
+The API image is a static Go binary on distroless (no shell; the container health check is `cybercompass healthcheck`). Migrations never run on container start. Every production variable is listed in `backend/.env.production.gcp.example` and `frontend/.env.production.example`. The release command, the worker and the scheduler return with their F8 phases.
 
 ## Principles
 
@@ -158,9 +149,9 @@ Out of scope: real sandboxed VMs or containers for labs (the architecture leaves
 - [Design system](docs/DESIGN_SYSTEM.md)
 - [Implementation roadmap](docs/IMPLEMENTATION_ROADMAP.md)
 
-## AWS deployment
+## Deployment (Google Cloud)
 
-ECS Fargate services for `web`, `api` and `worker` (the queue worker and the scheduler in one task) behind an Application Load Balancer, with RDS MySQL, a private S3 bucket and CloudFront, SES, Secrets Manager and CloudWatch; about $125 a month awake and $38 asleep. The layout and its decisions: [ARCHITECTURE.md §8](docs/ARCHITECTURE.md#8-deployment-architecture-aws). The step-by-step guide, with every AWS CLI command and what it costs: [docs/DEPLOYMENT_AWS.md](docs/DEPLOYMENT_AWS.md), using the templates and scripts in [infrastructure/aws/](infrastructure/aws/). The guide is written and checked locally; the owner runs the deployment on their own schedule (it has not been run yet).
+Cloud Run services for `web` and `api`, a worker pool holding the queue worker and the scheduler, and a release job, behind one global load balancer, with Cloud SQL for MySQL, private Cloud Storage buckets (through their S3-compatible API) with Cloud CDN, an SMTP provider, Secret Manager and Cloud Logging. The layout and its decisions: [ARCHITECTURE.md §8](docs/ARCHITECTURE.md#8-deployment-architecture-gcp). The step-by-step guide, with every command and what it costs: [docs/DEPLOYMENT_GCP.md](docs/DEPLOYMENT_GCP.md), using [infrastructure/gcp/](infrastructure/gcp/). The owner runs the deployment.
 
 ## Contributors
 

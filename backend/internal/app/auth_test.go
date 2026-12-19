@@ -764,7 +764,7 @@ func TestBehindATrustedProxyTheRightmostUntrustedEntryIsTheClient(t *testing.T) 
 	w := newWorld(t, map[string]string{"TRUSTED_PROXIES": "10.200.0.0/16"})
 	email := w.register(newClient(t, w.h), "Behind")
 	alb := "10.200.0.5"
-	// The forged left entry changes every time; the ALB appended the same real client.
+	// The forged left entry changes every time; the load balancer appended the same real client.
 	for i := range 5 {
 		if code := loginFrom(w, alb, fmt.Sprintf("1.1.1.%d, 203.0.113.50", i+1), email, "wrong password 1"); code != 422 {
 			t.Fatalf("attempt %d: %d", i+1, code)
@@ -773,7 +773,7 @@ func TestBehindATrustedProxyTheRightmostUntrustedEntryIsTheClient(t *testing.T) 
 	if code := loginFrom(w, alb, "9.9.9.9, 203.0.113.50", email, password); code != 429 {
 		t.Fatalf("the real client is locked whatever the forged entries: %d", code)
 	}
-	// Another real client behind the same ALB is not locked.
+	// Another real client behind the same load balancer is not locked.
 	if code := loginFrom(w, alb, "9.9.9.9, 203.0.113.51", email, password); code != 200 {
 		t.Fatalf("another client: %d", code)
 	}

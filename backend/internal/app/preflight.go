@@ -58,12 +58,11 @@ func Preflight(c config.Config) []Finding {
 		bad("INTERNAL_API_TOKEN", "must be a secret of at least 32 characters, the same on the api and the web service")
 	}
 	if len(c.TrustedProxies) == 0 {
-		bad("TRUSTED_PROXIES", "must list the load balancer's addresses (its subnets on AWS, the ranges in DEPLOYMENT_GCP on GCP), or every client shares one address and the per-address limits count them as one")
+		bad("TRUSTED_PROXIES", "must list the load balancer's addresses (the ranges in DEPLOYMENT_GCP), or every client shares one address and the per-address limits count them as one")
 	}
 
 	switch c.Mail.Mailer {
-	case "ses":
-	case "smtp": // an external provider (GCP, D104), never a catcher such as Mailpit
+	case "smtp": // an external provider (D104), never a catcher such as Mailpit
 		if h := strings.ToLower(c.Mail.Host); h == "" || !strings.Contains(h, ".") || isIP(h) || localName(h) {
 			bad("MAIL_HOST", "must be the mail provider's host name (not localhost, an address or a local catcher such as mailpit)")
 		}
@@ -74,7 +73,7 @@ func Preflight(c config.Config) []Finding {
 			bad("MAIL_USERNAME", "MAIL_USERNAME and MAIL_PASSWORD must be set: the provider needs them, and the password is sent only over TLS, so a server without STARTTLS gets nothing")
 		}
 	default:
-		bad("MAIL_MAILER", `must be "ses" or "smtp" with a real provider (mail sent to a log never reaches a learner)`)
+		bad("MAIL_MAILER", `must be "smtp" with a real provider (mail sent to a log never reaches a learner)`)
 	}
 	if c.Mail.FromAddress == "" {
 		bad("MAIL_FROM_ADDRESS", "must be an address the mail service may send from")
@@ -84,9 +83,7 @@ func Preflight(c config.Config) []Finding {
 		bad("UPLOADS_DISK", `must be "s3" with AWS_BUCKET set: a container disk is lost with the task`)
 	}
 	https("AWS_URL", c.S3.PublicURL)
-	if c.S3.Endpoint != "" { // an S3-compatible store such as Cloud Storage (D104); empty is AWS itself
-		https("AWS_ENDPOINT", c.S3.Endpoint)
-	}
+	https("AWS_ENDPOINT", c.S3.Endpoint) // Cloud Storage's S3-compatible XML API (D104)
 	if c.S3.PublicEndpoint != "" {
 		https("AWS_PUBLIC_ENDPOINT", c.S3.PublicEndpoint)
 	}
@@ -104,7 +101,7 @@ func Preflight(c config.Config) []Finding {
 		bad("DEMO_USER_PASSWORD", "the demo accounts must never be configured in production (also DEMO_ADMIN_PASSWORD)")
 	}
 	if c.LogFormat != "json" {
-		bad("LOG_FORMAT", `must be "json" (CloudWatch and Cloud Logging parse it)`)
+		bad("LOG_FORMAT", `must be "json" (Cloud Logging parses it)`)
 	}
 	if c.LogLevel < slog.LevelInfo {
 		bad("LOG_LEVEL", "must be info or higher: debug logs hold request detail")

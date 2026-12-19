@@ -12,7 +12,7 @@ export type CspOptions = {
   dev: boolean;
   /** Origin of the API (fetches, avatars on the local disk). */
   apiOrigin: string;
-  /** Origin that serves uploads in production (CloudFront in front of S3, D41), if separate. */
+  /** Origin that serves uploads in production (the CDN in front of the uploads bucket), if separate. */
   mediaOrigin?: string;
   /** The transfers bucket: the browser PUTs package parts to presigned URLs there (ARCHITECTURE §6.10). */
   transfersOrigin?: string;

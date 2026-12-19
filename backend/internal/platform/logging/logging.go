@@ -1,4 +1,4 @@
-// Package logging builds the process logger: JSON on stderr for CloudWatch, text for local reading.
+// Package logging builds the process logger: JSON on stderr for Cloud Logging, text for local reading.
 package logging
 
 import (

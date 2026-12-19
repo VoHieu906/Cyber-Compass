@@ -2,7 +2,7 @@
 # CyberCompass web: Next.js standalone server.
 # Targets:
 #   development: source bind-mounted by docker-compose, `next dev`.
-#   production:  minimal runtime image for ECS Fargate.
+#   production:  minimal runtime image for Cloud Run.
 
 ARG NODE_VERSION=22
 

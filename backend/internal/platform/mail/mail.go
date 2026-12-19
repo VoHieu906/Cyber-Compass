@@ -1,5 +1,5 @@
 // Package mail sends email. A Mailer sends one Message: SMTP
-// for Mailpit locally, SES v2 in production, a log line for a deployment without mail. Mail is
+// for Mailpit locally and a mail provider in production, a log line for a deployment without mail. Mail is
 // always sent from a queued job (the mail.send kind, Handler), never inside a request, so a request
 // never waits on a mail server. Renderer builds the messages from embedded templates and the
 // embedded en and vi strings.
@@ -45,8 +45,6 @@ func New(ctx context.Context, cfg config.Mail, logger *slog.Logger) (Mailer, err
 	switch cfg.Mailer {
 	case "smtp":
 		return &SMTP{Addr: net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port)), Username: cfg.Username, Password: cfg.Password, From: from}, nil
-	case "ses":
-		return NewSES(ctx, cfg.Region, from)
 	case "log":
 		return &Log{Logger: logger}, nil
 	}

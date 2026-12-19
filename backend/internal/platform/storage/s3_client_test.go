@@ -59,9 +59,6 @@ func exercise(t *testing.T, endpoint string, pathStyle bool) (*recorder, []strin
 	t.Helper()
 	rec := &recorder{}
 	region := "auto"
-	if endpoint == "" {
-		region = "ap-southeast-1"
-	}
 	// The production constructors load the default configuration; so does the test, with the network,
 	// the credentials and the retries swapped out.
 	cfg, err := awsconfig.LoadDefaultConfig(context.Background(), awsconfig.WithRegion(region), awsconfig.WithHTTPClient(rec),
@@ -136,24 +133,7 @@ func TestCloudStorageRequestsLeaveAcceptEncodingUnsignedAndSendNoDefaultChecksum
 	}
 }
 
-// AWS keeps the SDK's defaults: Accept-Encoding signed, default checksums on uploads.
-func TestAWSRequestsKeepTheSDKDefaults(t *testing.T) {
-	rec, _ := exercise(t, "", false)
-	put := rec.reqs[0]
-	if put.Method != http.MethodPut || !strings.HasSuffix(put.URL.Host, ".amazonaws.com") {
-		t.Fatalf("the first request is the upload to AWS: %s %s", put.Method, put.URL)
-	}
-	if !sendsChecksum(put) {
-		t.Errorf("AWS uploads keep the default checksum: %v", put.Header)
-	}
-	for _, req := range rec.reqs {
-		if !strings.Contains(signedHeaders(req), "accept-encoding") {
-			t.Errorf("%s %s: AWS signing is unchanged (Accept-Encoding signed): %q", req.Method, req.URL, signedHeaders(req))
-		}
-	}
-}
-
-// Another S3-compatible store (SeaweedFS locally) gets checksums only when required, and its
+// Any S3-compatible store other than Cloud Storage (SeaweedFS, MinIO) gets checksums only when required, and its
 // signing is unchanged: only Cloud Storage rewrites Accept-Encoding.
 func TestOtherEndpointsSendNoDefaultChecksumsButSignAsBefore(t *testing.T) {
 	rec, _ := exercise(t, "http://s3:8333", true)
@@ -172,7 +152,7 @@ func TestIsCloudStorage(t *testing.T) {
 		"https://storage.googleapis.com":              true,
 		"https://STORAGE.googleapis.com/":             true,
 		"http://s3:8333":                              false,
-		"https://s3.amazonaws.com":                    false,
+		"https://s3.example.com":                      false,
 		"https://storage.googleapis.com.evil.example": false,
 	} {
 		if got := isCloudStorage(endpoint); got != want {

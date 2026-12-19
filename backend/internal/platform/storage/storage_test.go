@@ -127,10 +127,10 @@ func TestPublicURL(t *testing.T) {
 		c    config.S3
 		want string
 	}{
-		"cloudfront":   {config.S3{Bucket: "b", Region: "ap-southeast-1", PublicURL: "https://d1.cloudfront.net"}, "https://d1.cloudfront.net"},
-		"aws bucket":   {config.S3{Bucket: "b", Region: "ap-southeast-1"}, "https://b.s3.ap-southeast-1.amazonaws.com"},
-		"path style":   {config.S3{Bucket: "b", Endpoint: "http://seaweed:8333", PathStyle: true}, "http://seaweed:8333/b"},
-		"virtual host": {config.S3{Bucket: "b", Endpoint: "http://seaweed:8333"}, "http://b.seaweed:8333"},
+		"cdn":           {config.S3{Bucket: "b", Endpoint: "https://storage.googleapis.com", PublicURL: "https://media.example.com"}, "https://media.example.com"},
+		"cloud storage": {config.S3{Bucket: "b", Endpoint: "https://storage.googleapis.com"}, "https://b.storage.googleapis.com"},
+		"path style":    {config.S3{Bucket: "b", Endpoint: "http://seaweed:8333", PathStyle: true}, "http://seaweed:8333/b"},
+		"virtual host":  {config.S3{Bucket: "b", Endpoint: "http://seaweed:8333"}, "http://b.seaweed:8333"},
 	} {
 		if got := publicURL(tc.c); got != tc.want {
 			t.Errorf("%s: %s, want %s", name, got, tc.want)

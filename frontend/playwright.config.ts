@@ -15,6 +15,12 @@ const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 const channel = process.env.E2E_CHANNEL ?? "msedge";
 const browser = channel ? { channel } : {};
 
+// E2E_STORAGE=1: the stack runs on local storage (the compose `storage` profile); the CSP lets the browser
+// load uploads from it and PUT package parts to it (e2e/storage.spec.ts, DEPLOYMENT_GCP "Test uploads locally").
+const storageCsp: Record<string, string> = process.env.E2E_STORAGE
+  ? { CSP_MEDIA_ORIGIN: "http://localhost:9000", CSP_TRANSFERS_ORIGIN: "http://localhost:9000" }
+  : {};
+
 export default defineConfig({
   testDir: "./e2e",
   globalSetup: "./e2e/support/global-setup.ts",
@@ -47,8 +53,8 @@ export default defineConfig({
     },
   ],
   // /login needs no API data, so the app counts as up while the home page (the catalog) still waits for its phase of the Go migration.
-  // Another stack (E2E_BASE_URL, e.g. docker-compose.prod.yml on :3100) is already running.
+  // Another stack (E2E_BASE_URL, e.g. a dev server on :3000) is already running.
   webServer: process.env.E2E_BASE_URL
     ? undefined
-    : { command: "npm run build && npx next start -p 3100", env: { NEXT_DIST_DIR: ".next-e2e" }, url: `${baseURL}/login`, reuseExistingServer: false, timeout: 300_000 },
+    : { command: "npm run build && npx next start -p 3100", env: { NEXT_DIST_DIR: ".next-e2e", ...storageCsp }, url: `${baseURL}/login`, reuseExistingServer: false, timeout: 300_000 },
 });

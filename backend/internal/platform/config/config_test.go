@@ -55,6 +55,24 @@ func TestValidationErrors(t *testing.T) {
 	}
 }
 
+// An s3 disk names its S3-compatible endpoint: there is no default store behind an empty one. The mailer is
+// smtp or log; ses was removed with AWS (D108).
+func TestS3DisksNeedAnEndpointAndSESIsGone(t *testing.T) {
+	base := map[string]string{"APP_ENV": "local", "UPLOADS_DISK": "s3", "AWS_BUCKET": "u", "TRANSFERS_DISK": "s3", "AWS_TRANSFERS_BUCKET": "t"}
+	_, err := Load(env(base))
+	if err == nil || !strings.Contains(err.Error(), "UPLOADS_DISK=s3 needs AWS_ENDPOINT") || !strings.Contains(err.Error(), "TRANSFERS_DISK=s3 needs AWS_ENDPOINT") {
+		t.Fatalf("got %v", err)
+	}
+	base["AWS_ENDPOINT"] = "https://storage.googleapis.com"
+	if _, err := Load(env(base)); err != nil {
+		t.Fatal(err)
+	}
+	base["MAIL_MAILER"] = "ses"
+	if _, err := Load(env(base)); err == nil || !strings.Contains(err.Error(), "MAIL_MAILER must be smtp or log") {
+		t.Fatalf("got %v", err)
+	}
+}
+
 func TestSessionSettings(t *testing.T) {
 	c, err := Load(func(k string) string {
 		return map[string]string{"APP_ENV": "production", "SESSION_REMEMBER_DAYS": "7", "SESSION_DOMAIN": "example.org"}[k]

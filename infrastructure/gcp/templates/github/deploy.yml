@@ -1,5 +1,4 @@
-# Continuous deployment to GCP (D104; the AWS twin is infrastructure/aws/templates/github/deploy.yml,
-# D47). INACTIVE DRAFT: GitHub runs only files in .github/workflows/. Copy it there once the
+# Continuous deployment to GCP (D104). INACTIVE DRAFT: GitHub runs only files in .github/workflows/. Copy it there once the
 # workload identity pool and the deployment service account exist (docs/DEPLOYMENT_GCP.md, step 15).
 # Use one of the two drafts, not both: they would both deploy on every green CI run.
 #

@@ -4,7 +4,7 @@ import type { Transfer } from "./types";
 
 /**
  * Uploads a package file in parts (D70). On S3 each part goes straight from the browser to its
- * presigned URL, so no package bytes pass the API, the load balancer or the WAF; the bucket's CORS
+ * presigned URL, so no package bytes pass the API or the load balancer; the bucket's CORS
  * exposes the ETag that completing the upload needs. Locally the API takes the parts.
  * Parts go one after another: progress stays honest and a large file never holds many parts in memory.
  */

@@ -127,7 +127,7 @@ func TestTrustProxy(t *testing.T) {
 	h := TrustProxy(trusted)(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { got = ClientIP(r) }))
 	cases := []struct{ name, remote, xff, want string }{
 		{"no header", "10.0.0.2:5000", "", "10.0.0.2"},
-		{"the ALB appended the client", "10.0.0.2:5000", "203.0.113.7", "203.0.113.7"},
+		{"the load balancer appended the client", "10.0.0.2:5000", "203.0.113.7", "203.0.113.7"},
 		{"the client forged an entry on the left", "10.0.0.2:5000", "1.2.3.4, 203.0.113.7", "203.0.113.7"},
 		{"a second trusted proxy is skipped", "10.0.0.2:5000", "203.0.113.7, 10.0.0.9", "203.0.113.7"},
 		{"the client forged a trusted address on the left", "10.0.0.2:5000", "10.0.0.50, 203.0.113.7", "203.0.113.7"},

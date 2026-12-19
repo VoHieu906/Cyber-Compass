@@ -13,7 +13,7 @@ import (
 	"cybercompass/internal/platform/queue"
 )
 
-// Mailer builds the mailer the configuration names (SMTP, SES or the log).
+// Mailer builds the mailer the configuration names (SMTP or the log).
 func (a *App) Mailer(ctx context.Context) (mail.Mailer, error) {
 	return mail.New(ctx, a.Config.Mail, a.Logger)
 }

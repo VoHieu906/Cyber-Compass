@@ -391,13 +391,13 @@ Posts are read by anyone; their sections are the lesson blocks, serialized exact
 | 🛡 | DELETE | `/admin/content/posts/{id}`. 204 only if never published; else 409 (archive it) | ✅ |
 | 🛡 | GET | `/admin/content/posts/{id}/revisions` · POST `/admin/content/posts/{id}/revisions/{version}/restore` (lock_version), as for lessons | ✅ |
 
-Covers and `media` blocks use the existing `/admin/content/media` upload. The admin routes sit under `/admin/content/`, so they share the lesson routes' WAF exclusion (D50) and their exemption from `TrimStrings`. Audit actions: `post.created`, `post.published`, `post.draft_discarded`, `post.archived`, `post.unarchived`, `post.deleted`, `post.revision_restored` (subject type `post`).
+Covers and `media` blocks use the existing `/admin/content/media` upload. The admin routes sit under `/admin/content/`, so they share the lesson routes' exemption from `TrimStrings`. Audit actions: `post.created`, `post.published`, `post.draft_discarded`, `post.archived`, `post.unarchived`, `post.deleted`, `post.revision_restored` (subject type `post`).
 
 **Go (F8 Phase 10b):** the Blog admin rows and the media row above are served by `internal/content` under ARCHITECTURE §6.7. Differences: lists answer `meta {page, per_page, total, last_page}` (E4); errors are problem details with issues keyed by body path (E18; new codes `not_archived`, `duplicate` (a tag), `min_length` (alt), `max_size`, `image`, `image_dimensions`); a stale lock is 409 `conflict`; `unarchive` on a post that is not archived is 422 `not_archived`; the media upload answers 201 `{data}`, reports every problem together (`image` and `alt`) and uses the `uploads` limit; `cover` in the editor view is the resolved `{id, url, alt, width, height}` or null, and `cover: ""` in a draft is 422 `format` (send null); a discard with no draft writes no audit entry.
 
 ### Content packages (F6, D67, D70)
 
-All under `/admin/content/` (admin only: `adminSession`, `x-rate-limit: admin`; the D50 WAF exclusion applies and admin content is stored as written, never trimmed). A transfer belongs to the admin who started it; another admin's is a 404.
+All under `/admin/content/` (admin only: `adminSession`, `x-rate-limit: admin`; admin content is stored as written, never trimmed). A transfer belongs to the admin who started it; another admin's is a 404.
 
 | | Method | Path | Notes |
 |---|---|---|---|
@@ -438,5 +438,5 @@ All under `/admin/content/` (admin only: `adminSession`, `x-rate-limit: admin`; 
 - Policies scope every user-owned record. Another user's record returns 404, not 403. Admin routes are the exception by design: a learner gets 403 on every `/admin/*` route (AdminAccessTest checks all of them, read from the router).
 - Admins never see password hashes, remember tokens or reset tokens, and the audit log strips them from `changes`.
 - Global search uses `Lesson::scopeVisibleToLearners`, `Post::scopeVisibleToReaders` and only published courses and careers, so drafts, archived lessons and posts and unpublished courses never leak through it (tested).
-- Uploads are validated by MIME type and dimensions, stored under random names, and served from S3 or CloudFront. User-supplied SVG is never served.
+- Uploads are validated by MIME type and dimensions, stored under random names, and served from the private bucket through the CDN (or `/storage` in development). User-supplied SVG is never served.
 - Lesson content is structured JSON rendered by React components. There is no `dangerouslySetInnerHTML` with user or content HTML.

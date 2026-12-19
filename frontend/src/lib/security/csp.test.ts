@@ -32,13 +32,13 @@ describe("content security policy", () => {
         nonce: "n",
         dev: false,
         apiOrigin: "https://api.example.org",
-        transfersOrigin: "https://t.s3.ap-southeast-1.amazonaws.com",
+        transfersOrigin: "https://t.storage.googleapis.com",
       }),
     );
     expect(policy["connect-src"]).toBe(
-      "connect-src 'self' https://api.example.org https://t.s3.ap-southeast-1.amazonaws.com",
+      "connect-src 'self' https://api.example.org https://t.storage.googleapis.com",
     );
-    expect(policy["img-src"]).not.toContain("amazonaws");
+    expect(policy["img-src"]).not.toContain("storage.googleapis.com");
   });
 
   it("upgrades insecure requests only when the API itself is on HTTPS", () => {

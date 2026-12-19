@@ -10,13 +10,12 @@ import (
 	"cybercompass/internal/platform/config"
 )
 
-// TestS3AgainstARealStore runs the S3 disk against an S3-compatible server (SeaweedFS of the local
-// production stack, docker-compose.prod.yml) when S3_TEST_ENDPOINT names it; it is skipped
-// otherwise. AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY must be the stack's keys, and the bucket
-// is `uploads`:
+// TestS3AgainstARealStore runs the S3 disk against an S3-compatible server (a local SeaweedFS or MinIO,
+// or a Cloud Storage bucket with an HMAC key) when S3_TEST_ENDPOINT names it; it is skipped otherwise.
+// AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY must be the store's keys, and the bucket is `uploads`:
 //
-//	S3_TEST_ENDPOINT=http://host.docker.internal:9000 AWS_ACCESS_KEY_ID=cybercompass \
-//	AWS_SECRET_ACCESS_KEY=<PROD_S3_SECRET> go test ./internal/platform/storage -run Real -v
+//	S3_TEST_ENDPOINT=http://host.docker.internal:9000 AWS_ACCESS_KEY_ID=<key> \
+//	AWS_SECRET_ACCESS_KEY=<secret> go test ./internal/platform/storage -run Real -v
 func TestS3AgainstARealStore(t *testing.T) {
 	endpoint := os.Getenv("S3_TEST_ENDPOINT")
 	if endpoint == "" {
