@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Puts the demo to sleep between presentations (as D49, on GCP: D104): the load balancer answers
+# Puts the demo to sleep between presentations (D104): the load balancer answers
 # every request with the one-page "asleep" site, the worker pool goes to zero instances and the
 # database stops. The api and web services need nothing: with no traffic they scale to zero.
 # Asleep it costs about $25 a month (the load balancer's forwarding rule and storage keep billing);
 # docs/DEPLOYMENT_GCP.md, "Pausing", has the cheaper long-break option.
 #   source infrastructure/gcp/config.sh && infrastructure/gcp/scripts/sleep.sh
-# Unlike RDS, a stopped Cloud SQL instance stays stopped until it is started again.
+# A stopped Cloud SQL instance stays stopped until it is started again.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=/dev/null

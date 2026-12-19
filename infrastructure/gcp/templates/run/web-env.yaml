@@ -1,9 +1,9 @@
-# Environment of the web service (D104), as infrastructure/aws/templates/ecs/task-web.json.
+# Environment of the web service (D104).
 # INTERNAL_API_TOKEN comes from Secret Manager (deploy.sh). Reference: frontend/.env.production.example.
 INTERNAL_API_URL: "https://api.${DOMAIN}"
 CSP_MEDIA_ORIGIN: "https://media.${DOMAIN}"
 # The transfers bucket's own host (virtual-hosted style): the browser PUTs package parts there.
 CSP_TRANSFERS_ORIGIN: "https://${TRANSFERS_BUCKET}.storage.googleapis.com"
 SITE_URL: "https://app.${DOMAIN}"
-# Report-only first, as on AWS (D42); switch to "false" once the browser checks pass.
+# Report-only first (D42); switch to "false" once the browser checks pass.
 CSP_REPORT_ONLY: "true"

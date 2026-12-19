@@ -28,18 +28,18 @@ type s3API interface {
 }
 
 // CacheControl is sent with every upload: names are random or content-addressed and never reused,
-// so a file can be cached for good (CloudFront, D41).
+// so a file can be cached for good by the CDN.
 const CacheControl = "public, max-age=31536000, immutable"
 
-// S3 stores files in a bucket. It never sends an ACL or a visibility option: a private bucket with
-// ACLs disabled (the AWS default, D41) refuses them, and CloudFront reads the bucket instead.
+// S3 stores files in a bucket through its S3-compatible API. It never sends an ACL or a visibility option: a
+// private bucket with uniform access refuses them, and the CDN reads the bucket instead.
 type S3 struct {
 	client  s3API
 	bucket  string
 	baseURL string
 }
 
-// NewS3 connects with the AWS default credential chain (the task role in production).
+// NewS3 connects with the SDK's default credential chain (AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY).
 func NewS3(ctx context.Context, c config.S3) (*S3, error) {
 	cfg, err := awsconfig.LoadDefaultConfig(ctx, awsconfig.WithRegion(c.Region))
 	if err != nil {
@@ -48,16 +48,13 @@ func NewS3(ctx context.Context, c config.S3) (*S3, error) {
 	return &S3{client: newClient(cfg, c.Endpoint, c.PathStyle), bucket: c.Bucket, baseURL: publicURL(c)}, nil
 }
 
-// newClient is the one S3 client of both disks. On AWS (no endpoint) it is the SDK's default. Any
-// other endpoint gets checksums only where an operation requires them: the SDK's default CRC32
-// trailers and aws-chunked bodies are refused by Cloud Storage and some other S3-compatible stores
-// (D104). Cloud Storage also keeps Accept-Encoding out of the signature (unsignAcceptEncoding).
+// newClient is the one S3 client of both disks, on the configured endpoint (required, config.validate). It
+// sends checksums only where an operation requires them: the SDK's default CRC32 trailers and aws-chunked
+// bodies are refused by Cloud Storage and some other S3-compatible stores (D104). Cloud Storage also keeps
+// Accept-Encoding out of the signature (unsignAcceptEncoding).
 func newClient(cfg aws.Config, endpoint string, pathStyle bool) *s3.Client {
 	return s3.NewFromConfig(cfg, func(o *s3.Options) {
 		o.UsePathStyle = pathStyle
-		if endpoint == "" {
-			return
-		}
 		o.BaseEndpoint = aws.String(endpoint)
 		o.RequestChecksumCalculation = aws.RequestChecksumCalculationWhenRequired
 		o.ResponseChecksumValidation = aws.ResponseChecksumValidationWhenRequired
@@ -106,21 +103,19 @@ func unsignAcceptEncoding(stack *middleware.Stack) error {
 	return stack.Finalize.Insert(restore, "Signing", middleware.After)
 }
 
-// publicURL is where browsers load files: AWS_URL (CloudFront) when set, else the bucket.
+// publicURL is where browsers load files: AWS_URL (the CDN) when set, else the bucket on the endpoint.
 func publicURL(c config.S3) string {
 	switch {
 	case c.PublicURL != "":
 		return c.PublicURL
-	case c.Endpoint != "" && c.PathStyle:
+	case c.PathStyle:
 		return c.Endpoint + "/" + c.Bucket
-	case c.Endpoint != "":
-		u, err := url.Parse(c.Endpoint)
-		if err != nil {
-			return c.Endpoint
-		}
-		return u.Scheme + "://" + c.Bucket + "." + u.Host
 	}
-	return "https://" + c.Bucket + ".s3." + c.Region + ".amazonaws.com"
+	u, err := url.Parse(c.Endpoint)
+	if err != nil {
+		return c.Endpoint
+	}
+	return u.Scheme + "://" + c.Bucket + "." + u.Host
 }
 
 func key(name string) (string, error) {

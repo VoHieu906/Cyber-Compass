@@ -13,17 +13,22 @@ import (
 // SECURITY_REVIEW S2: a production configuration is refused for each unsafe setting, and one that
 // is safe passes. Nothing here touches a database.
 
+// productionEnv is a safe GCP configuration (D104): mail through an external SMTP provider on 587, files in
+// Cloud Storage through its S3-compatible API.
 func productionEnv() map[string]string {
 	return map[string]string{
 		"APP_ENV": "production", "APP_URL": "https://api.example.com", "APP_VERSION": "2026.12.1",
 		"FRONTEND_URL": "https://app.example.com", "CORS_ALLOWED_ORIGINS": "https://app.example.com",
-		"TRUSTED_PROXIES": "10.0.0.0/16", "LOG_FORMAT": "json", "LOG_LEVEL": "info",
+		"TRUSTED_PROXIES": "169.254.0.0/16,35.191.0.0/16,130.211.0.0/22,203.0.113.10/32",
+		"LOG_FORMAT":      "json", "LOG_LEVEL": "info",
 		"DB_HOST": "db.internal", "DB_PASSWORD": "a-real-secret",
 		"UPLOADS_DISK": "s3", "AWS_BUCKET": "uploads", "AWS_URL": "https://media.example.com",
+		"AWS_DEFAULT_REGION": "auto", "AWS_ENDPOINT": "https://storage.googleapis.com",
 		"TRANSFERS_DISK": "s3", "AWS_TRANSFERS_BUCKET": "transfers",
 		"SESSION_DOMAIN": "example.com", "SESSION_SECURE_COOKIE": "true",
 		"INTERNAL_API_TOKEN": strings.Repeat("t", 40),
-		"MAIL_MAILER":        "ses", "MAIL_FROM_ADDRESS": "no-reply@example.com",
+		"MAIL_MAILER":        "smtp", "MAIL_HOST": "smtp.provider.example", "MAIL_PORT": "587",
+		"MAIL_USERNAME": "apikey", "MAIL_PASSWORD": "provider-secret", "MAIL_FROM_ADDRESS": "no-reply@example.com",
 	}
 }
 
@@ -82,27 +87,6 @@ func TestEachUnsafeSettingIsFoundByTheNameOfItsVariable(t *testing.T) {
 	}
 }
 
-// A GCP configuration (D104): mail through an external SMTP provider on 587, files in Cloud Storage
-// through its S3-compatible API. The AWS configuration above still passes unchanged.
-func gcpEnv() map[string]string {
-	env := productionEnv()
-	for k, v := range map[string]string{
-		"MAIL_MAILER": "smtp", "MAIL_HOST": "smtp.provider.example", "MAIL_PORT": "587",
-		"MAIL_USERNAME": "apikey", "MAIL_PASSWORD": "provider-secret",
-		"AWS_DEFAULT_REGION": "auto", "AWS_ENDPOINT": "https://storage.googleapis.com",
-		"TRUSTED_PROXIES": "169.254.0.0/16,35.191.0.0/16,130.211.0.0/22,203.0.113.10/32",
-	} {
-		env[k] = v
-	}
-	return env
-}
-
-func TestASafeGCPConfigurationWithSMTPPassesThePreflight(t *testing.T) {
-	if f := preflightOf(t, gcpEnv()); len(f) != 0 {
-		t.Fatalf("findings: %v", f)
-	}
-}
-
 func TestEachUnsafeSMTPOrEndpointSettingIsFound(t *testing.T) {
 	cases := []struct {
 		setting string
@@ -125,7 +109,7 @@ func TestEachUnsafeSMTPOrEndpointSettingIsFound(t *testing.T) {
 		{"AWS_PUBLIC_ENDPOINT", map[string]string{"AWS_PUBLIC_ENDPOINT": "http://storage.googleapis.com"}},
 	}
 	for _, c := range cases {
-		env := gcpEnv()
+		env := productionEnv()
 		for k, v := range c.change {
 			env[k] = v
 		}
@@ -146,8 +130,8 @@ func TestThePreflightChecksNothingOutsideProduction(t *testing.T) {
 	}
 }
 
-// A variable the configuration reads is either in each production example (set or commented out)
-// or listed as not used there: .env.production.example is AWS, .env.production.gcp.example is GCP (D104).
+// A variable the configuration reads is either in the production example (set or commented out) or listed
+// as not used there.
 func TestEveryConfigVariableIsInTheProductionExample(t *testing.T) {
 	always := map[string]bool{
 		"DEMO_ADMIN_PASSWORD": true, "DEMO_USER_PASSWORD": true, // demo accounts: never in production
@@ -156,10 +140,7 @@ func TestEveryConfigVariableIsInTheProductionExample(t *testing.T) {
 		"AWS_PUBLIC_ENDPOINT":   true, "AWS_USE_PATH_STYLE_ENDPOINT": true, // a local S3 seen at another address (SeaweedFS)
 	}
 	unused := map[string]map[string]bool{
-		".env.production.example": { // AWS: S3 itself and SES
-			"AWS_ENDPOINT": true, "MAIL_HOST": true, "MAIL_PORT": true, "MAIL_USERNAME": true, "MAIL_PASSWORD": true,
-		},
-		".env.production.gcp.example": {}, // GCP: Cloud Storage through AWS_ENDPOINT, mail through SMTP
+		".env.production.gcp.example": {}, // Cloud Storage through AWS_ENDPOINT, mail through SMTP (D104)
 	}
 	src, err := os.ReadFile("../platform/config/config.go")
 	if err != nil {

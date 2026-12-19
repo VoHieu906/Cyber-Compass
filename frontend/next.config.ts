@@ -26,7 +26,7 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
-          // Browsers ignore HSTS over plain HTTP, so this is harmless locally and binding on AWS.
+          // Browsers ignore HSTS over plain HTTP, so this is harmless locally and binding in production.
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
         ],
       },

@@ -3,8 +3,8 @@ import { expect, signIn, test } from "./support/test";
 
 /**
  * An upload end to end (Phase 7 Part F): the avatar goes through the API's re-encoding to the
- * uploads disk (the local `public` disk in development, S3 on AWS and MinIO in the local
- * production stack) and comes back as an image the browser can load under the CSP. The photo is
+ * uploads disk (the local `public` disk in development, Cloud Storage through its S3 API in
+ * production) and comes back as an image the browser can load under the CSP. The photo is
  * removed at the end, so the run leaves no file behind.
  */
 // The dashboard behind the sign-in belongs to a later phase of the Go migration: its reads may 404.

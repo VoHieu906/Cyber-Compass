@@ -8,7 +8,7 @@ import { ApiError, type Problem } from "./client";
  * the API has an internal address (INTERNAL_API_URL), which may differ from the URL the
  * browser uses. No cookies are forwarded: these calls only read public data.
  *
- * INTERNAL_API_TOKEN (server-only, never NEXT_PUBLIC_) identifies these reads to the API: on AWS
+ * INTERNAL_API_TOKEN (server-only, never NEXT_PUBLIC_) identifies these reads to the API: in production
  * they all come from this server's one address, which must not use up the per-address limit
  * (docs/SECURITY_REVIEW.md S8).
  */

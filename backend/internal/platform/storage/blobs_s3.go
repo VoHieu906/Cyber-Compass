@@ -38,7 +38,7 @@ type S3Blobs struct {
 	bucket  string
 }
 
-// NewS3Blobs connects with the AWS default credential chain; c.Bucket names the transfers bucket.
+// NewS3Blobs connects with the SDK's default credential chain; c.Bucket names the transfers bucket.
 func NewS3Blobs(ctx context.Context, c config.S3) (*S3Blobs, error) {
 	cfg, err := awsconfig.LoadDefaultConfig(ctx, awsconfig.WithRegion(c.Region))
 	if err != nil {

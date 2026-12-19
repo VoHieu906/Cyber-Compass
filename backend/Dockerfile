@@ -3,7 +3,7 @@
 # Targets:
 #   development: the Go toolchain and air; the source is bind-mounted by docker-compose and rebuilt
 #                on change. `cybercompass <command>` runs the current source through `go run`.
-#   production:  a static binary on distroless (no shell, non-root), for ECS (D89).
+#   production:  a static binary on distroless (no shell, non-root), for Cloud Run (D89, D104).
 
 ARG GO_VERSION=1.27
 

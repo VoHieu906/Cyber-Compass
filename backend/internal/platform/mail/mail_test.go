@@ -12,8 +12,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aws/aws-sdk-go-v2/service/sesv2"
-
 	"cybercompass/internal/platform/i18n"
 )
 
@@ -247,30 +245,6 @@ func TestSMTPRefusesAnInjectedSubjectBeforeConnecting(t *testing.T) {
 	s := &SMTP{Addr: "127.0.0.1:1", From: mail.Address{Address: "a@example.test"}}
 	if err := s.Send(context.Background(), Message{To: "a@example.test", Subject: "x\nBcc: y@example.test", Text: "t"}); err == nil || strings.Contains(err.Error(), "connect") {
 		t.Fatalf("got %v", err)
-	}
-}
-
-type fakeSES struct{ in *sesv2.SendEmailInput }
-
-func (f *fakeSES) SendEmail(_ context.Context, in *sesv2.SendEmailInput, _ ...func(*sesv2.Options)) (*sesv2.SendEmailOutput, error) {
-	f.in = in
-	return &sesv2.SendEmailOutput{}, nil
-}
-
-func TestSESRequestShape(t *testing.T) {
-	f := &fakeSES{}
-	s := &SES{client: f, from: mail.Address{Name: "CyberCompass", Address: "no-reply@example.test"}}
-	if err := s.Send(context.Background(), Message{To: "linh@example.test", Subject: "Đặt lại", Text: "t", HTML: "<p>h</p>"}); err != nil {
-		t.Fatal(err)
-	}
-	in := f.in
-	if *in.FromEmailAddress != `"CyberCompass" <no-reply@example.test>` || in.Destination.ToAddresses[0] != "linh@example.test" ||
-		*in.Content.Simple.Subject.Data != "Đặt lại" || *in.Content.Simple.Subject.Charset != "UTF-8" ||
-		*in.Content.Simple.Body.Text.Data != "t" || *in.Content.Simple.Body.Html.Data != "<p>h</p>" {
-		t.Fatalf("%+v", in)
-	}
-	if err := s.Send(context.Background(), Message{To: "bad", Subject: "s", Text: "t"}); err == nil {
-		t.Error("SES refuses what SMTP refuses")
 	}
 }
 

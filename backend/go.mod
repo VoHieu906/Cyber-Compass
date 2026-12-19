@@ -6,7 +6,6 @@ require (
 	github.com/aws/aws-sdk-go-v2 v1.48.2
 	github.com/aws/aws-sdk-go-v2/config v1.33.23
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.117.0
-	github.com/aws/aws-sdk-go-v2/service/sesv2 v1.80.2
 	github.com/aws/smithy-go v1.28.11
 	github.com/gen2brain/webp v0.6.4
 	github.com/getkin/kin-openapi v0.153.0

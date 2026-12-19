@@ -2,7 +2,7 @@
 
 This guide takes you from no Google Cloud account to CyberCompass running at `https://app.<domain>`, and back to nothing. It assumes you have never used GCP. Every command is given in order. Run them yourself: nothing in this repository creates cloud resources on its own.
 
-The architecture is the AWS one ([ARCHITECTURE §8](ARCHITECTURE.md)), mapped piece by piece in **§8.1 (D104)**. The AWS guide, [DEPLOYMENT_AWS.md](DEPLOYMENT_AWS.md), stays valid; use one or the other.
+The architecture is in [ARCHITECTURE §8](ARCHITECTURE.md) (D104). GCP is the only deployment target: the AWS setup was removed (D108) and is kept only at the git tag `pre-remove-aws`.
 
 > **What has been checked and what has not.** The scripts in [`infrastructure/gcp/`](../infrastructure/gcp/README.md) were run end to end against stand-in `gcloud` and `docker` commands. The rendered environment passes the production image's own preflight. The flags were checked against Google's reference pages in December 2026. **Nothing here has run against a real GCP project yet.** If a command fails, read its message: it usually names the flag or permission that is wrong. Then fix this guide in the same pull request.
 
@@ -32,7 +32,7 @@ The architecture is the AWS one ([ARCHITECTURE §8](ARCHITECTURE.md)), mapped pi
 - [Trusted proxies (`TRUSTED_PROXIES`)](#trusted-proxies-trusted_proxies)
 - [Environment variables](#environment-variables)
 - [Logs](#logs)
-- [Where GCP differs from AWS](#where-gcp-differs-from-aws)
+- [Design notes](#design-notes)
 - [Future work](#future-work)
 
 ## What you will build
@@ -537,7 +537,7 @@ infrastructure/gcp/scripts/wake.sh      # about 5 to 10 minutes, mostly the data
 - sets the worker pool to 0 instances;
 - stops the database (its data stays).
 
-The api and web services need nothing: with no traffic they cost nothing. Asleep it costs about **$25 a month**: the forwarding rules (~$18) plus storage. Unlike RDS, a stopped Cloud SQL instance stays stopped until you start it.
+The api and web services need nothing: with no traffic they cost nothing. Asleep it costs about **$25 a month**: the forwarding rules (~$18) plus storage. A stopped Cloud SQL instance stays stopped until you start it.
 
 **Long breaks (about $13 a month).** After `sleep.sh`, also delete the two forwarding rules. The address, certificate and everything else stay:
 
@@ -594,9 +594,9 @@ Trusting these is safe only because the services accept traffic from the load ba
 
 ## Environment variables
 
-Every backend variable, its value and whether it is a secret: [`backend/.env.production.gcp.example`](../backend/.env.production.gcp.example). For the web app: [`frontend/.env.production.example`](../frontend/.env.production.example), with the GCP line for `CSP_TRANSFERS_ORIGIN`.
+Every backend variable, its value and whether it is a secret: [`backend/.env.production.gcp.example`](../backend/.env.production.gcp.example). For the web app: [`frontend/.env.production.example`](../frontend/.env.production.example), with `CSP_TRANSFERS_ORIGIN` on the transfers bucket's Cloud Storage host.
 
-- **Plain values** live in [`templates/run/api-env.yaml`](../infrastructure/gcp/templates/run/api-env.yaml) (api, both worker pool containers, release job) and [`web-env.yaml`](../infrastructure/gcp/templates/run/web-env.yaml), filled from `config.sh`. A new backend variable goes into `api-env.yaml`, the AWS task templates and both production examples; a test checks the examples.
+- **Plain values** live in [`templates/run/api-env.yaml`](../infrastructure/gcp/templates/run/api-env.yaml) (api, both worker pool containers, release job) and [`web-env.yaml`](../infrastructure/gcp/templates/run/web-env.yaml), filled from `config.sh`. A new backend variable goes into `api-env.yaml` and `backend/.env.production.gcp.example`; a test checks the example.
 - **Secrets** (`DB_PASSWORD`, `INTERNAL_API_TOKEN`, `MAIL_PASSWORD`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) are in Secret Manager (step 7). `deploy.sh` passes them with `--set-secrets`.
 - **Cloud Storage** is reached through its S3-compatible API: `AWS_ENDPOINT=https://storage.googleapis.com`, `AWS_DEFAULT_REGION=auto`, virtual-hosted URLs.
   - The client sends checksums only where an operation needs them, and keeps `Accept-Encoding` out of the request signature (D104).
@@ -616,19 +616,19 @@ gcloud beta run services logs tail "${APP}-api" --region="$REGION"              
 
 The app's JSON carries `level`, not Cloud Logging's `severity`, so filter on `jsonPayload.level`. The console shows its entries with severity "Default".
 
-## Where GCP differs from AWS
+## Design notes
 
-ARCHITECTURE §8.1 has the full table. In short:
+ARCHITECTURE §8 has the full table. In short:
 
-- **A storage key exists.** Cloud Storage is reached with an HMAC key (step 7), not a role.
-- **A mail password exists.** Mail goes through an SMTP provider, not SES.
-- **Shutdown is fast.** Cloud Run gives about 10 seconds after SIGTERM, not 120, so the worker runs with an 8-second grace. A mail or notification job cut off is retried. A content package step is failed with a clear message and run again by the admin. An import is one transaction, so nothing partial remains.
-- **No origin secret header.** The Cloud Run ingress setting replaces CloudFront's secret header, so there is no `origin-app` host.
-- **WAF:** Cloud Armor is not set up (AWS had a WAF trial, D50).
+- **A storage key exists.** Cloud Storage is reached through its S3-compatible API with an HMAC key (step 7).
+- **A mail password exists.** Mail goes through an SMTP provider on port 587.
+- **Shutdown is fast.** Cloud Run gives about 10 seconds after SIGTERM, so the worker runs with an 8-second grace. A mail or notification job cut off is retried. A content package step is failed with a clear message and run again by the admin. An import is one transaction, so nothing partial remains.
+- **No origin secret header.** The Cloud Run ingress setting lets nothing reach a service except through the load balancer, so there is no `origin-app` host.
+- **WAF:** Cloud Armor is not set up.
 
 ## Future work
 
-- **Cloud Armor** in front of the load balancer (a policy and a few rules, about $5 to $10 a month), as the AWS WAF trial (D50).
+- **Cloud Armor** in front of the load balancer (a policy and a few rules, about $5 to $10 a month), first in preview mode.
 - **Infrastructure as code** (Terraform): the same resources, created and destroyed by one command.
 - **A highly available Cloud SQL instance** (about twice the database cost) and a dedicated-core tier when the shared core runs short.
 - **Map `level` to `severity`** in the JSON logs, so the console colours entries by severity.

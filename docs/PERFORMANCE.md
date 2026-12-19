@@ -32,7 +32,7 @@ Phase 7 Part D: what was measured, the budgets that now guard it, and what was c
 | `GET /posts` (F2; never carries sections) | 5 | 7 |
 | `GET /posts/{slug}`, a 150-block post (F2) | 5 | 7 |
 
-The post budgets live in `backend/internal/app/posts_test.go` (they need five 150-block posts, which the seeded content does not have). The same test caps the size: the list stays under 10 KB, and a 150-block post of about 9 000 words is about 150 KB of JSON, sent compressed (compression is applied in front of the API, by CloudFront; the Go API itself is not measured gzipped).
+The post budgets live in `backend/internal/app/posts_test.go` (they need five 150-block posts, which the seeded content does not have). The same test caps the size: the list stays under 10 KB, and a 150-block post of about 9 000 words is about 150 KB of JSON, meant to be sent compressed in front of the API (the Go API itself does not compress; on GCP `api.` has no Cloud CDN, so whether the load balancer compresses it is to be checked on the first deploy).
 
 **Growth check.** After the learner completes six more lessons (which also writes activities, course progress, notifications and milestones through the real listeners), every endpoint runs exactly the same number of queries. Relations are loaded in batches (`where ... in (...)`), never per row.
 
@@ -99,7 +99,7 @@ Measured on CI after the change in §5, which took zod off the public pages and 
 
 - **Uploads** are re-encoded to WebP by the API (avatars 256 px square, lesson images at most 1600 px wide), so no image larger than needed is ever stored or served.
 - **Lesson images** render with their width and height (no layout shift) and `loading="lazy"`. Course thumbnails reserve their space with `aspect-ratio`. The admin media picker's grid now loads lazily (§5).
-- **`public/`** holds no raster images. The only large static file is the 3D runtime (`public/sandbox/scene3d/frame.js`, 935 KB, about 180 KB with brotli), loaded only by pages with a 3D block. Its name is fixed, so it is served with revalidation rather than as immutable; on AWS, CloudFront compresses it and answers revalidations from its edge (Part G).
+- **`public/`** holds no raster images. The only large static file is the 3D runtime (`public/sandbox/scene3d/frame.js`, 935 KB, about 180 KB with brotli), loaded only by pages with a 3D block. Its name is fixed, so it is served with revalidation rather than as immutable; on GCP, Cloud CDN on `app.` answers revalidations from its edge (compression there is to be checked on the first deploy).
 
 ## 5. Changes made in Part D
 

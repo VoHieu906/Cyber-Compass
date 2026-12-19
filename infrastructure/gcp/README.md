@@ -1,6 +1,6 @@
 # infrastructure/gcp
 
-Everything needed to run CyberCompass on Google Cloud, as `gcloud` commands and templates (D104), beside [infrastructure/aws](../aws/README.md), which stays as it is. The step-by-step guide that uses these files is [docs/DEPLOYMENT_GCP.md](../../docs/DEPLOYMENT_GCP.md); start there. ARCHITECTURE §8.1 maps every AWS piece to its GCP one.
+Everything needed to run CyberCompass on Google Cloud, as `gcloud` commands and templates (D104). The step-by-step guide that uses these files is [docs/DEPLOYMENT_GCP.md](../../docs/DEPLOYMENT_GCP.md); start there. ARCHITECTURE §8 describes the architecture.
 
 | Path | What it is |
 |---|---|

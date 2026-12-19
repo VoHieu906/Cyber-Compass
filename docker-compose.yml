@@ -1,7 +1,7 @@
 # Local development environment.
 #   docker compose up -d         start everything
 #   docker compose exec api cybercompass migrate
-# Production runs the same image (target: production) on AWS ECS; see docs/ARCHITECTURE.md §8.
+# Production runs the same image (target: production) on GCP Cloud Run; see docs/ARCHITECTURE.md §8.
 
 name: cybercompass
 

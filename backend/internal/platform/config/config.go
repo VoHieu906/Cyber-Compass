@@ -88,28 +88,28 @@ type Config struct {
 
 // Mail chooses how email leaves the server (F8 Phase 2b). Mail is always sent from a queued job.
 type Mail struct {
-	Mailer      string // MAIL_MAILER: smtp (Mailpit locally), ses (production) or log
+	Mailer      string // MAIL_MAILER: smtp (Mailpit locally, a provider on 587 in production) or log
 	Host        string // MAIL_HOST
 	Port        int    // MAIL_PORT
 	Username    string // MAIL_USERNAME
 	Password    string // MAIL_PASSWORD
 	FromAddress string // MAIL_FROM_ADDRESS
 	FromName    string // MAIL_FROM_NAME
-	Region      string // AWS_DEFAULT_REGION, for ses
 }
 
-// S3 locates the uploads bucket when UPLOADS_DISK=s3. Credentials come from the AWS default chain
-// (the task role in production, AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY for a local S3).
+// S3 locates the uploads bucket when UPLOADS_DISK=s3, on an S3-compatible store (Cloud Storage's XML API in
+// production, D104). The AWS_* names are the S3 SDK's: AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY hold the
+// store's key (an HMAC key on Cloud Storage), read by the SDK's default credential chain.
 type S3 struct {
 	Bucket   string // AWS_BUCKET
 	Region   string // AWS_DEFAULT_REGION
-	Endpoint string // AWS_ENDPOINT: a local S3 such as SeaweedFS; empty for AWS
+	Endpoint string // AWS_ENDPOINT: the store's S3 endpoint (https://storage.googleapis.com); required for an s3 disk
 	// PublicEndpoint (AWS_PUBLIC_ENDPOINT) is the S3 address browsers can reach, when it differs from
 	// Endpoint (a local S3 reached as http://s3:8333 inside Docker but http://localhost:9000 outside).
-	// Presigned transfer URLs are built on it. Empty on AWS.
+	// Presigned transfer URLs are built on it. Empty when browsers reach Endpoint itself.
 	PublicEndpoint string
 	PathStyle      bool   // AWS_USE_PATH_STYLE_ENDPOINT
-	PublicURL      string // AWS_URL: where browsers load files from (CloudFront); empty derives it from the bucket
+	PublicURL      string // AWS_URL: where browsers load files from (the CDN); empty derives it from the bucket
 }
 
 // Session is the opaque session cookie (D.1).
@@ -157,7 +157,6 @@ func Load(getenv func(string) string) (Config, error) {
 			Password:    r.nullable("MAIL_PASSWORD", ""),
 			FromAddress: r.nullable("MAIL_FROM_ADDRESS", "no-reply@cybercompass.test"),
 			FromName:    r.nullable("MAIL_FROM_NAME", "CyberCompass"),
-			Region:      r.str("AWS_DEFAULT_REGION", "ap-southeast-1"),
 		},
 		S3: S3{
 			Bucket:         r.str("AWS_BUCKET", ""),
@@ -215,6 +214,9 @@ func (c Config) validate() error {
 		if c.S3.Bucket == "" {
 			errs = append(errs, errors.New("UPLOADS_DISK=s3 needs AWS_BUCKET"))
 		}
+		if c.S3.Endpoint == "" {
+			errs = append(errs, errors.New("UPLOADS_DISK=s3 needs AWS_ENDPOINT (https://storage.googleapis.com on GCP)"))
+		}
 	default:
 		errs = append(errs, fmt.Errorf("UPLOADS_DISK must be public or s3, not %q", c.UploadsDisk))
 	}
@@ -224,13 +226,16 @@ func (c Config) validate() error {
 		if c.TransfersBucket == "" {
 			errs = append(errs, errors.New("TRANSFERS_DISK=s3 needs AWS_TRANSFERS_BUCKET"))
 		}
+		if c.S3.Endpoint == "" {
+			errs = append(errs, errors.New("TRANSFERS_DISK=s3 needs AWS_ENDPOINT (https://storage.googleapis.com on GCP)"))
+		}
 	default:
 		errs = append(errs, fmt.Errorf("TRANSFERS_DISK must be local or s3, not %q", c.TransfersDisk))
 	}
 	switch c.Mail.Mailer {
-	case "smtp", "ses", "log":
+	case "smtp", "log":
 	default:
-		errs = append(errs, fmt.Errorf("MAIL_MAILER must be smtp, ses or log, not %q", c.Mail.Mailer))
+		errs = append(errs, fmt.Errorf("MAIL_MAILER must be smtp or log, not %q", c.Mail.Mailer))
 	}
 	if c.Session.Lifetime < time.Minute || c.Session.RememberDays < 1 {
 		errs = append(errs, errors.New("SESSION_LIFETIME (minutes) and SESSION_REMEMBER_DAYS must be positive"))

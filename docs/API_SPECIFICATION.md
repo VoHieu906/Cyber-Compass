@@ -438,5 +438,5 @@ All under `/admin/content/` (admin only: `adminSession`, `x-rate-limit: admin`; 
 - Policies scope every user-owned record. Another user's record returns 404, not 403. Admin routes are the exception by design: a learner gets 403 on every `/admin/*` route (AdminAccessTest checks all of them, read from the router).
 - Admins never see password hashes, remember tokens or reset tokens, and the audit log strips them from `changes`.
 - Global search uses `Lesson::scopeVisibleToLearners`, `Post::scopeVisibleToReaders` and only published courses and careers, so drafts, archived lessons and posts and unpublished courses never leak through it (tested).
-- Uploads are validated by MIME type and dimensions, stored under random names, and served from S3 or CloudFront. User-supplied SVG is never served.
+- Uploads are validated by MIME type and dimensions, stored under random names, and served from the private bucket through the CDN (or `/storage` in development). User-supplied SVG is never served.
 - Lesson content is structured JSON rendered by React components. There is no `dangerouslySetInnerHTML` with user or content HTML.

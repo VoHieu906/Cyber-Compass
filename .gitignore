@@ -24,9 +24,10 @@ Thumbs.db
 *.log
 !.env.production.example
 
-# AWS: the filled-in settings (account values, the CloudFront origin secret) and rendered templates
-infrastructure/aws/config.sh
-infrastructure/aws/build/
+# AWS was removed (D108); if infrastructure/aws/ is restored from the pre-remove-aws tag, its filled-in
+# settings (account values, secrets) must never be committed.
+infrastructure/aws/
+# GCP: the filled-in settings and rendered templates
 infrastructure/gcp/config.sh
 infrastructure/gcp/build/
 

@@ -24,7 +24,7 @@ const (
 )
 
 // BulkDeadline is how long a whole batch may run (D103). 50 lessons take about a second on the dev stack; 25 s is under
-// every timeout in front of the API (the ALB idle timeout is 60 s, CloudFront waits 30 s) and only ever ends a stuck batch.
+// every timeout in front of the API (the load balancer and the CDN wait 30 s at the least) and only ever ends a stuck batch.
 var BulkDeadline = 25 * time.Second
 
 // NotAttempted is the code of an item the deadline cut off.

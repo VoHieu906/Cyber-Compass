@@ -82,7 +82,7 @@ func AccessLog(logger *slog.Logger) func(http.Handler) http.Handler {
 type clientIPKey struct{}
 
 // TrustProxy records the client address. X-Forwarded-For is read only when the direct peer is one
-// of the trusted proxies (the ALB's CIDRs, TRUSTED_PROXIES). Then the client is the rightmost
+// of the trusted proxies (the load balancer's ranges, TRUSTED_PROXIES). Then the client is the rightmost
 // entry that is not itself a trusted proxy: the one the nearest untrusted hop appended. Entries to
 // its left are whatever the client sent and are never used. From any other peer the header is
 // ignored and the client is the connection's address (SECURITY_REVIEW S9). An entry that is not an

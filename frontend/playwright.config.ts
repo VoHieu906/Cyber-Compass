@@ -47,7 +47,7 @@ export default defineConfig({
     },
   ],
   // /login needs no API data, so the app counts as up while the home page (the catalog) still waits for its phase of the Go migration.
-  // Another stack (E2E_BASE_URL, e.g. docker-compose.prod.yml on :3100) is already running.
+  // Another stack (E2E_BASE_URL, e.g. a dev server on :3000) is already running.
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : { command: "npm run build && npx next start -p 3100", env: { NEXT_DIST_DIR: ".next-e2e" }, url: `${baseURL}/login`, reuseExistingServer: false, timeout: 300_000 },
