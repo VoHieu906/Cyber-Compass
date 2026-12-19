@@ -2,9 +2,9 @@
 
 Where the project stands and what the next session needs to know: the current state, every open item, and the conventions that the next feature depends on. The detail is in the docs it points to. Start with the reading order in the root [CLAUDE.md](../CLAUDE.md).
 
-## Current state (2026-12-12)
+## Current state (2026-12-13)
 
-- **Everything on the roadmap is delivered** (Phases 1 to 7 and F1 to F17, [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md)). The backend is Go only (one binary, `cybercompass`; modules in `backend/internal`; the PHP version is at the git tag `php-final`). The whole Playwright suite passes, also against `docker-compose.prod.yml`, and the release path is `cybercompass cybercompass:release`. **Next: the first AWS deployment** ([DEPLOYMENT_AWS.md](DEPLOYMENT_AWS.md)), run by the owner (D54); its checklist is "Deferred until first deployment" in the roadmap.
+- **Everything on the roadmap is delivered** (Phases 1 to 7 and F1 to F17, [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md)). The backend is Go only (one binary, `cybercompass`; modules in `backend/internal`; the PHP version is at the git tag `php-final`). The whole Playwright suite passes, also against `docker-compose.prod.yml`, and the release path is `cybercompass cybercompass:release`. **Next: the first deployment, on AWS ([DEPLOYMENT_AWS.md](DEPLOYMENT_AWS.md)) or GCP ([DEPLOYMENT_GCP.md](DEPLOYMENT_GCP.md))**, run by the owner (D54); its checklist is "Deferred until first deployment" in the roadmap.
 - **Where the rules are:** the module rows in [CLAUDE.md §3](../CLAUDE.md) say what each module owns and what a later change must do; the business rules are ARCHITECTURE §6 and §7. A rule that is missing is written into the docs first, then its tests.
 - **Content** is YAML in `backend/content/` with a schema per file type in `backend/contracts/content/`. `docker compose exec api cybercompass content:import` loads it (also `db:seed`); `content:export <slug>` writes a course back. The golden test `backend/test/golden` keeps the imported rows stable: `go test ./test/golden -update` regenerates it when a change is intended (review the diff). **After pulling content or schema changes, run `content:import` on a dev database before the e2e suite** (for example `assessment_questions.code_language` stays null until then and `e2e/assessment-options.spec.ts` fails on missing colours).
 - **Latest gate (2026-12-12, after F17):** `tsc` and ESLint clean; Vitest 1,266 passed in 96 files; Go tests ok in every package; Playwright 112 passed on the production build. Playwright's accounts are fixed roles (`e2e/support/accounts.ts`; the last is `assessmentOptions`, the twentieth learner, `--learners=20`); a new spec that signs in gets its own.
@@ -13,13 +13,18 @@ Where the project stands and what the next session needs to know: the current st
 - **F17 reader polish (2026-12-12), merged:** recap label (`callout-text.ts`, hint `label_repeated`), spectrum cards with full text (`cardSize`, measured content height, `ResizeObserver`), titles one weight step bolder (`font-title`, D100; +4 font files and +36 KB on every page) and colouring of code that is not shell (`code-syntax.ts`, D101). Gotcha: after editing `globals.css` the Next dev server can serve stale CSS until a second edit; run the Playwright suite against the production build (the dev server doubles API calls and trips the rate limiter).
 - **F18 Lessons list (2026-12-12), merged (Part B `6e24502`, Part A `5258305`):** a list row counts the working copy and sends `live` only when it differs; `blocks.Type.Visual` is the one list of visual blocks (D102). The Lessons list has bulk select and actions (D103): `POST /admin/content/lessons/bulk` (`authoring.Service.BulkLessons` over `Publish`, `Archive`, `DiscardDraft`, `Delete`; max 50; a 25 s `BulkDeadline`, items not reached are `not_attempted`; per-lesson result and audit), `lock_version` on list rows, `features/content-editor/bulk.ts` (selection, which rows an action fits, chunked run), `components/bulk-ui.tsx` (bar, dialog, result; the bar sets `scroll-padding-bottom` so focus stays clear of it), `e2e/lessons-bulk.spec.ts` as `bulkAdmin` (e2e users are `--admins=8`). Open items: bulk actions on posts; bulk export; a hidden selected row keeps the lock it had when ticked and conflicts per item if it changed elsewhere; one bulk request is one `admin` rate-limit hit (accepted in D103).
 
+- **F19 GCP deployment (2026-12-13), branch `feature/gcp-deploy`, awaiting the owner's review:** the same architecture on GCP (ARCHITECTURE §8.1, D104). Code: `storage.newClient` (checksums only when required for any `AWS_ENDPOINT`; `Accept-Encoding` left unsigned for `storage.googleapis.com` only), the preflight accepting SMTP on 587 to a real provider, the transfer failure message after a restart. `infrastructure/gcp/` (scripts and templates, `config.sh` git-ignored), `backend/.env.production.gcp.example`, the guide. AWS stays as it was. The AWS queue alarm fix was merged into main separately (PR #1, `31ee5b4`).
+
 ## Open items
 
 Everything unfinished, undecided, flaky or known to be missing. Delete an item when it is fixed; add new ones here, not in a feature report.
 
 **Deployment (owner)**
 
-1. The first AWS deployment itself, and the unchecked items under "Deferred until first deployment" in the roadmap (real S3 CORS upload, the 413 check, WAF Count-mode trials, the release task's duration).
+1. The first deployment itself (AWS or GCP), and the unchecked items under "Deferred until first deployment" in the roadmap (AWS: real S3 CORS upload, the 413 check, WAF Count-mode trials, the release task's duration; GCP: the list under F19).
+   - **GCP, blocking before any real user signs up:** `TRUSTED_PROXIES` checked on real GCP (DEPLOYMENT_GCP step 14). Also unverified until then: the worker pool's CPU split between two containers, the Cloud CDN service account name for private buckets, the S3 signing fix against the real Cloud Storage, the cost figures (worker pool rate derived, Cloud SQL from a third party).
+   - **GCP limits:** only `storage.googleapis.com` gets the unsigned `Accept-Encoding` (a regional or Private Service Connect endpoint would fail with 403); Cloud Run stops the worker within about 10 s, so a content package step running during a deploy fails with "the server restarted" and must be run again; no Cloud Armor yet; the JSON logs carry `level`, not Cloud Logging's `severity`.
+   - **AWS queue alarms** (fixed on main, PR #1, `31ee5b4`): the CloudWatch filters now read `$.msg`, `$.pending` and `$.failed`. On an AWS account that already has them, run `create-alarms.sh` again.
 
 **Possible bugs and flaky tests**
 
@@ -76,7 +81,7 @@ Everything unfinished, undecided, flaky or known to be missing. Delete an item w
 | UI system | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) |
 | Backend commands and module rules | [backend/CLAUDE.md](../backend/CLAUDE.md) |
 | Next.js version notes | [frontend/AGENTS.md](../frontend/AGENTS.md) |
-| Deployment | [DEPLOYMENT_AWS.md](DEPLOYMENT_AWS.md) |
+| Deployment | [DEPLOYMENT_AWS.md](DEPLOYMENT_AWS.md), [DEPLOYMENT_GCP.md](DEPLOYMENT_GCP.md) |
 
 ## Conventions to keep
 

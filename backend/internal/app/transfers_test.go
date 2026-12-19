@@ -264,8 +264,7 @@ func TestAJSONTransferRunsFromUploadToADraftAndIsAuditedOnce(t *testing.T) {
 func TestAZipBringsTextFilesAndImagesAndRefusesTheRest(t *testing.T) {
 	w := authoringWorld(t)
 	admin, _ := adminOf(t, w)
-	_, _, courseSlug := firstChapter(t, w)
-	chapter, _, _ := firstChapter(t, w)
+	chapter, _, courseSlug := firstChapter(t, w)
 	var chapterTitle string
 	if err := w.db.QueryRow(`SELECT title FROM course_chapters WHERE id = ?`, chapter).Scan(&chapterTitle); err != nil {
 		t.Fatal(err)
@@ -718,6 +717,93 @@ func TestARetriedApplyAfterACrashAnswersAlreadyAppliedAndChangesNothing(t *testi
 	}
 	if tr := transferOf(t, admin, id); tr["status"] != "applied" {
 		t.Errorf("still applied: %v", tr)
+	}
+}
+
+// A worker shutting down cancels a running apply (the queue's grace; on Cloud Run about 10 s, D104).
+// The apply is cut off at its last write, inside the import's transaction: nothing of it may remain,
+// and the transfer is failed so the admin can apply again (the job has one try, so no retry runs it).
+func TestAnApplyCutOffByShutdownLeavesNoContent(t *testing.T) {
+	w := authoringWorld(t)
+	admin, _ := adminOf(t, w)
+	chapter, _, courseSlug := firstChapter(t, w)
+	var chapterTitle string
+	if err := w.db.QueryRow(`SELECT title FROM course_chapters WHERE id = ?`, chapter).Scan(&chapterTitle); err != nil {
+		t.Fatal(err)
+	}
+	slug := newSlug()
+	pkg := pkgJSON(t, obj{"format": "cybercompass.content", "format_version": 1, "kind": "lesson", "generator": "test",
+		"target": obj{"course": courseSlug, "chapter": chapterTitle},
+		"document": obj{"slug": slug, "title": "Cut", "summary": "S", "minutes": 5, "objectives": []any{"Do it"}, "takeaways": []any{}, "resources": []any{},
+			"sections": []any{obj{"type": "prose", "heading": "First", "payload": obj{"text": "One."}}}}})
+	id := upload(t, admin, "lesson.ccpkg.json", pkg)
+	w.drain()
+	audits := w.count(`SELECT COUNT(*) FROM admin_audit_logs WHERE action = 'lesson.package_imported'`)
+	if rec := admin.do("POST", fmt.Sprintf("%s/%d/apply", trBase, id), obj{}); rec.Code != 202 {
+		t.Fatalf("apply: %d", rec.Code)
+	}
+
+	// The import's last statement marks the transfer applied; holding that row stops it there, after
+	// the lesson, its draft and its audit entry were written in the same transaction.
+	hold, err := w.db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = hold.Rollback() })
+	if _, err := hold.Exec(`SELECT id FROM content_transfers WHERE id = ? FOR UPDATE`, id); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	svc, _ := w.app.Services()
+	done := make(chan error, 1)
+	go func() {
+		done <- svc.Transfers.Handlers()[transfers.JobApply](ctx, json.RawMessage(fmt.Sprintf(`{"id":%d}`, id)))
+	}()
+
+	// A dirty read sees the lesson once the apply wrote it inside its open transaction: only then is
+	// the cut-off a cut-off mid-import (and not a cancel before it started).
+	peek, err := w.db.Conn(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = peek.Close() }()
+	if _, err := peek.ExecContext(context.Background(), `SET SESSION TRANSACTION ISOLATION LEVEL READ UNCOMMITTED`); err != nil {
+		t.Fatal(err)
+	}
+	for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		var n int
+		if err := peek.QueryRowContext(context.Background(), `SELECT COUNT(*) FROM lessons WHERE slug = ?`, slug).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		if n == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the apply never wrote its lesson")
+		}
+	}
+	cancel() // the shutdown grace ends
+	// The step then records its failure on the transfer row, so the row is let go shortly after.
+	time.AfterFunc(500*time.Millisecond, func() { _ = hold.Rollback() })
+	if err := <-done; err != nil {
+		t.Fatalf("a step reports its own failure: %v", err)
+	}
+	_ = hold.Rollback()
+
+	if n := w.count(`SELECT COUNT(*) FROM lessons WHERE slug = ?`, slug); n != 0 {
+		t.Errorf("the lesson of a cut-off apply must not exist: %d", n)
+	}
+	if n := w.count(`SELECT COUNT(*) FROM admin_audit_logs WHERE action = 'lesson.package_imported'`); n != audits {
+		t.Errorf("no audit entry for an import that did not happen: %d, was %d", n, audits)
+	}
+	tr := transferOf(t, admin, id)
+	if tr["status"] != "failed" || !strings.Contains(str(tr["error"]), "restarted") || strings.Contains(str(tr["error"]), "longer than") {
+		t.Fatalf("the transfer is failed with the restart as its reason (not a timeout), so it can be applied again: %v", tr)
+	}
+	w.drain() // the queued job finds the transfer no longer applying and does nothing
+	if n := w.count(`SELECT COUNT(*) FROM lessons WHERE slug = ?`, slug); n != 0 {
+		t.Errorf("the queued job must not apply it after all: %d", n)
 	}
 }
 

@@ -1,0 +1,8 @@
+[
+  {
+    "origin": ["https://app.${DOMAIN}"],
+    "method": ["PUT", "GET"],
+    "responseHeader": ["ETag", "Content-Type"],
+    "maxAgeSeconds": 3600
+  }
+]

@@ -12,6 +12,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/smithy-go/middleware"
+	smithyhttp "github.com/aws/smithy-go/transport/http"
 
 	"cybercompass/internal/platform/config"
 )
@@ -43,13 +45,65 @@ func NewS3(ctx context.Context, c config.S3) (*S3, error) {
 	if err != nil {
 		return nil, fmt.Errorf("storage: aws configuration: %w", err)
 	}
-	client := s3.NewFromConfig(cfg, func(o *s3.Options) {
-		if c.Endpoint != "" {
-			o.BaseEndpoint = aws.String(c.Endpoint)
+	return &S3{client: newClient(cfg, c.Endpoint, c.PathStyle), bucket: c.Bucket, baseURL: publicURL(c)}, nil
+}
+
+// newClient is the one S3 client of both disks. On AWS (no endpoint) it is the SDK's default. Any
+// other endpoint gets checksums only where an operation requires them: the SDK's default CRC32
+// trailers and aws-chunked bodies are refused by Cloud Storage and some other S3-compatible stores
+// (D104). Cloud Storage also keeps Accept-Encoding out of the signature (unsignAcceptEncoding).
+func newClient(cfg aws.Config, endpoint string, pathStyle bool) *s3.Client {
+	return s3.NewFromConfig(cfg, func(o *s3.Options) {
+		o.UsePathStyle = pathStyle
+		if endpoint == "" {
+			return
 		}
-		o.UsePathStyle = c.PathStyle
+		o.BaseEndpoint = aws.String(endpoint)
+		o.RequestChecksumCalculation = aws.RequestChecksumCalculationWhenRequired
+		o.ResponseChecksumValidation = aws.ResponseChecksumValidationWhenRequired
+		if isCloudStorage(endpoint) {
+			o.APIOptions = append(o.APIOptions, unsignAcceptEncoding)
+		}
 	})
-	return &S3{client: client, bucket: c.Bucket, baseURL: publicURL(c)}, nil
+}
+
+// isCloudStorage reports whether the endpoint is Cloud Storage's XML API.
+func isCloudStorage(endpoint string) bool {
+	u, err := url.Parse(endpoint)
+	return err == nil && strings.EqualFold(u.Hostname(), "storage.googleapis.com")
+}
+
+// unsignAcceptEncoding keeps Accept-Encoding out of the SigV4 signature but still sends it. The SDK
+// sets "Accept-Encoding: identity" before signing, and Google's front end rewrites it before Cloud
+// Storage checks the signature, so every signed request would fail with 403 SignatureDoesNotMatch
+// (aws/aws-sdk-go-v2#1816). The header is taken off just before Signing and put back just after. A
+// presign stack has no Signing step (and no such header): it is left alone.
+func unsignAcceptEncoding(stack *middleware.Stack) error {
+	if _, ok := stack.Finalize.Get("Signing"); !ok {
+		return nil
+	}
+	var held []string // one stack per call, so this is per request
+	take := middleware.FinalizeMiddlewareFunc("cybercompass:TakeAcceptEncoding",
+		func(ctx context.Context, in middleware.FinalizeInput, next middleware.FinalizeHandler) (middleware.FinalizeOutput, middleware.Metadata, error) {
+			if req, ok := in.Request.(*smithyhttp.Request); ok {
+				held = req.Header.Values("Accept-Encoding")
+				req.Header.Del("Accept-Encoding")
+			}
+			return next.HandleFinalize(ctx, in)
+		})
+	restore := middleware.FinalizeMiddlewareFunc("cybercompass:RestoreAcceptEncoding",
+		func(ctx context.Context, in middleware.FinalizeInput, next middleware.FinalizeHandler) (middleware.FinalizeOutput, middleware.Metadata, error) {
+			if req, ok := in.Request.(*smithyhttp.Request); ok {
+				for _, v := range held {
+					req.Header.Add("Accept-Encoding", v)
+				}
+			}
+			return next.HandleFinalize(ctx, in)
+		})
+	if err := stack.Finalize.Insert(take, "Signing", middleware.Before); err != nil {
+		return err
+	}
+	return stack.Finalize.Insert(restore, "Signing", middleware.After)
 }
 
 // publicURL is where browsers load files: AWS_URL (CloudFront) when set, else the bucket.

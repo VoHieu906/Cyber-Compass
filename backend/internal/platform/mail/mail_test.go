@@ -191,6 +191,58 @@ func TestSMTPSendsAMultipartUTF8Message(t *testing.T) {
 	}
 }
 
+// Production SMTP (an external provider on 587, D104) always has a username and password (the
+// preflight requires them), and the password is never sent over a connection that did not upgrade
+// to TLS: a server that does not offer STARTTLS (or a man in the middle that strips it) gets no AUTH.
+func TestSMTPNeverSendsThePasswordWithoutTLS(t *testing.T) {
+	// 127.0.0.2 is not "localhost" to net/smtp, which exempts only localhost from the TLS rule.
+	ln, err := net.Listen("tcp", "127.0.0.2:0")
+	if err != nil {
+		t.Skipf("no second loopback address here: %v", err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	sawAuth := make(chan bool, 1)
+	go func() {
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer func() { _ = c.Close() }()
+		rd, wr := bufio.NewReader(c), func(s string) { _, _ = io.WriteString(c, s+"\r\n") }
+		wr("220 fake ESMTP")
+		auth := false
+		defer func() { sawAuth <- auth }()
+		for {
+			line, err := rd.ReadString('\n')
+			if err != nil {
+				return
+			}
+			switch strings.ToUpper(strings.SplitN(strings.TrimSpace(line), " ", 2)[0]) {
+			case "EHLO", "HELO":
+				wr("250-fake")
+				wr("250 AUTH PLAIN LOGIN") // AUTH offered, STARTTLS not
+			case "AUTH":
+				auth = true
+				wr("235 ok")
+			case "QUIT":
+				wr("221 bye")
+				return
+			default:
+				wr("250 ok")
+			}
+		}
+	}()
+	s := &SMTP{Addr: ln.Addr().String(), Username: "apikey", Password: "provider-secret", From: mail.Address{Address: "no-reply@example.com"}}
+	err = s.Send(context.Background(), Message{To: "a@example.test", Subject: "s", Text: "t"})
+	if err == nil || !strings.Contains(err.Error(), "unencrypted") {
+		t.Fatalf("the send must stop before AUTH on a plain connection: %v", err)
+	}
+	_ = ln.Close()
+	if <-sawAuth {
+		t.Error("the server must never see AUTH (the password) without TLS")
+	}
+}
+
 func TestSMTPRefusesAnInjectedSubjectBeforeConnecting(t *testing.T) {
 	s := &SMTP{Addr: "127.0.0.1:1", From: mail.Address{Address: "a@example.test"}}
 	if err := s.Send(context.Background(), Message{To: "a@example.test", Subject: "x\nBcc: y@example.test", Text: "t"}); err == nil || strings.Contains(err.Error(), "connect") {
