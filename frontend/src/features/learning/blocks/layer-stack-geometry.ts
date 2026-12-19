@@ -32,7 +32,7 @@ export const SPACE = {
  * An open side (owner, review 6): the band's fill runs on to the drawing's edge, with no border on that side, and a
  * row under its chips shows a chevron pointing out and the layer's `open_label` (13 px text, 18 px row).
  */
-export const OPEN = { h: 18, chevron: 14, gap: 6, font: 13, margin: 8 } as const;
+export const OPEN = { h: 18, chevron: 14, font: 13, margin: 8 } as const;
 /** Minimum clearances at 100 % (owner, review 4 plus 30 %): parallel lines, labels and badges, lines beside bands. */
 export const CLEAR = { parallel: 16, label: 10, edge: 10 } as const;
 /** Ports on one chip edge stay this far apart; an arrow's tip stops this short of its chip (owner, review 5). */
@@ -181,10 +181,8 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
     layout.layers.map((l) => {
       const nameLines = wrapLabel(l.layer.name, 26, 2);
       const openText = l.layer.open ? (l.layer.open_label ?? opts.openText ?? "continues outside") : "";
-      // The open row: a chevron at each open side, the label beside one of them.
-      const openW = l.layer.open
-        ? (l.layer.open === "both" ? 2 : 1) * (OPEN.chevron + OPEN.gap) + bold(openText, OPEN.font)
-        : 0;
+      // The open label sits inside the body, so the body is at least as wide as it (the chevrons lie outside it).
+      const openW = l.layer.open ? bold(openText, OPEN.font) : 0;
       const name =
         (l.layer.tag ? bold(l.layer.tag, FONT.band) + 8 : 0) +
         (l.layer.icon ? 22 : 0) +
@@ -368,24 +366,17 @@ function build(layout: Layout, opts: GeometryOptions, gapExtra: Map<number, numb
     const lines = 24 * hd.nameLines.length;
     const oy = body.y + body.h - SPACE.bandBottom - OPEN.h;
     const labelW = bold(hd.openText, OPEN.font);
-    const mark = OPEN.chevron + OPEN.gap;
-    // The label sits by the end side's chevron when the end is open, else by the start's.
+    // A chevron at each open end of the fill, pointing out; the label inside the body (clear of any outline drawn
+    // around the scope column), at the end side's padding when the end is open, else at the start's.
     const opens: BandBox["opens"] = [];
-    if (openStart)
+    if (openStart) opens.push({ side: "start", x: x0 + OPEN.margin, y: oy, w: OPEN.chevron, h: OPEN.h });
+    if (openEnd) opens.push({ side: "end", x: x1 - OPEN.margin - OPEN.chevron, y: oy, w: OPEN.chevron, h: OPEN.h });
+    if (hd.openText)
       opens.push({
-        side: "start",
-        x: x0 + OPEN.margin,
+        side: openEnd ? "end" : "start",
+        x: openEnd ? body.x + body.w - SPACE.bandPad - labelW : body.x + SPACE.bandPad,
         y: oy,
-        w: openEnd ? OPEN.chevron : mark + labelW,
-        h: OPEN.h,
-        ...(openEnd ? {} : { text: hd.openText }),
-      });
-    if (openEnd)
-      opens.push({
-        side: "end",
-        x: x1 - OPEN.margin - mark - labelW,
-        y: oy,
-        w: mark + labelW,
+        w: labelW,
         h: OPEN.h,
         text: hd.openText,
       });

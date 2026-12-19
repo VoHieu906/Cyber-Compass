@@ -277,9 +277,8 @@ describe("recursive layer-stack (D105)", () => {
       expect(edge).not.toMatch(new RegExp(`M${x} [\\d.]+L${x} `));
       expect(edge).not.toMatch(new RegExp(`L${x} [\\d.]+Q`));
       expect(edge).toMatch(side === "start" ? /^M0 1L/ : new RegExp(`L${w} 1M`));
-      const mark = band(key).querySelector(`[data-open="${side}"]`)!;
-      expect(mark).toHaveTextContent(label);
-      expect(mark.querySelector("svg")).not.toBeNull();
+      expect(band(key).querySelector(`[data-open="${side}"] svg`)).not.toBeNull();
+      expect(band(key).querySelector(`[data-open-label="${side}"]`)).toHaveTextContent(label);
     }
     expect(screen.getByText("Continues outside the drawing")).toBeInTheDocument();
     expect(screen.getByTestId("layer-stack-text")).toHaveTextContent(

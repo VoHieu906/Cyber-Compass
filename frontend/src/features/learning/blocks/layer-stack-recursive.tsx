@@ -1003,22 +1003,23 @@ function Band({
           openEnd={openEnd}
         />
       </svg>
-      {/* An open side: a chevron pointing out of the drawing, and the layer's open label beside one of them. */}
+      {/* An open side: a chevron at the fill's open end, pointing out of the drawing; the label inside the body. */}
       {g.opens.map((o) => {
         const Chevron = o.side === "start" ? ChevronsLeft : ChevronsRight;
-        return (
+        const at = { left: o.x - g.x, top: o.y - g.y, height: o.h, color: ink ?? "var(--color-ink-2)" };
+        return o.text ? (
           <span
-            key={o.side}
-            data-open={o.side}
+            key={`${o.side}-label`}
+            data-open-label={o.side}
             aria-hidden
-            className={cn(
-              "absolute flex items-center gap-[6px] text-[13px] leading-[18px] font-semibold",
-              o.side === "end" && "flex-row-reverse",
-            )}
-            style={{ left: o.x - g.x, top: o.y - g.y, height: o.h, color: ink ?? "var(--color-ink-2)" }}
+            className="absolute text-[13px] leading-[18px] font-semibold whitespace-nowrap"
+            style={at}
           >
+            {o.text}
+          </span>
+        ) : (
+          <span key={o.side} data-open={o.side} aria-hidden className="absolute flex items-center" style={at}>
             <Chevron className="size-[14px] shrink-0" strokeWidth={2.5} />
-            {o.text ? <span className="whitespace-nowrap">{o.text}</span> : null}
           </span>
         );
       })}

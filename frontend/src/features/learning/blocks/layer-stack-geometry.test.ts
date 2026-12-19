@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { CLEAR, geometry, PORT, problems, segments } from "./layer-stack-geometry";
+import { CLEAR, geometry, OPEN, PORT, problems, segments } from "./layer-stack-geometry";
 import { layoutLayerStack } from "./layer-stack-layout";
 import { layerStackSchema, type LayerStack } from "./schemas";
 
@@ -63,9 +63,9 @@ describe("layer-stack geometry (D106)", () => {
   it("keeps detours short (a regression number for RINA)", () => {
     // The sum of every line's length beyond its shortest right-angled path, at 100 %. Lower is better: a change
     // that raises it routes some line the long way round.
-    // 956 since review 5 (spacing +30 %, chips +10 %, lines end on their chips); 1068 since review 6 (C and E are
+    // 956 since review 5 (spacing +30 %, chips +10 %, lines end on their chips); 1006 since review 6 (C and E are
     // wider to hold their open label, and their fill reaches the drawing's edge, closing the outer gutter in their row).
-    expect(draw(rina).g.detour).toBeLessThanOrEqual(1068);
+    expect(draw(rina).g.detour).toBeLessThanOrEqual(1006);
   });
 
   it("runs an open side's fill to the drawing's edge with its label inside the band (review 6)", () => {
@@ -81,14 +81,22 @@ describe("layer-stack geometry (D106)", () => {
       // The body (where chips and the header sit) stays in its scope column.
       expect(c.body.x).toBeGreaterThan(0);
       expect(e.body.x + e.body.w).toBeLessThan(g.w);
-      expect(c.opens).toEqual([expect.objectContaining({ side: "start", text: "to neighbour network" })]);
-      expect(e.opens).toEqual([expect.objectContaining({ side: "end", text: "continues outside" })]);
-      // Each label lies wholly inside its band and the drawing, and no line crosses it (problems() checks band text).
+      // A chevron at the fill's open end; the label inside the body, clear of the outline around the scope column.
+      expect(c.opens).toEqual([
+        expect.objectContaining({ side: "start", x: c.x + OPEN.margin, w: OPEN.chevron }),
+        expect.objectContaining({ side: "start", text: "to neighbour network" }),
+      ]);
+      expect(e.opens).toEqual([
+        expect.objectContaining({ side: "end", x: e.x + e.w - OPEN.margin - OPEN.chevron, w: OPEN.chevron }),
+        expect.objectContaining({ side: "end", text: "continues outside" }),
+      ]);
       for (const b of [c, e])
         for (const o of b.opens) {
-          expect(o.x).toBeGreaterThanOrEqual(b.x);
-          expect(o.x + o.w).toBeLessThanOrEqual(b.x + b.w);
+          const within = o.text ? b.body : b;
+          expect(o.x).toBeGreaterThanOrEqual(within.x);
+          expect(o.x + o.w).toBeLessThanOrEqual(within.x + within.w);
           expect(o.y + o.h).toBeLessThanOrEqual(b.y + b.h);
+          // No line crosses it (problems() checks band text).
           expect(b.texts).toContainEqual({ x: o.x, y: o.y, w: o.w, h: o.h });
         }
       expect(problems(layout, g)).toEqual([]);

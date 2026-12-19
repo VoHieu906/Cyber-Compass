@@ -216,8 +216,10 @@ test.describe("layer-stack block", () => {
           const box = (sel: string) => root.querySelector(sel)!.getBoundingClientRect();
           const inside = (k: string, side: string) => {
             const b = box(`[data-layer="${k}"]`);
-            const m = box(`[data-layer="${k}"] [data-open="${side}"]`);
-            return m.left >= b.left - 0.5 && m.right <= b.right + 0.5 && m.bottom <= b.bottom + 0.5 && m.width > 0;
+            return [`[data-open="${side}"]`, `[data-open-label="${side}"]`].every((sel) => {
+              const m = box(`[data-layer="${k}"] ${sel}`);
+              return m.left >= b.left - 0.5 && m.right <= b.right + 0.5 && m.bottom <= b.bottom + 0.5 && m.width > 0;
+            });
           };
           return {
             start: Math.round(box('[data-layer="c"]').left - world.left),
