@@ -163,7 +163,7 @@ func newWorld(t *testing.T, env map[string]string) *world {
 // newWorldOn is a world over the given database (the content tests use one with the curriculum).
 func newWorldOn(t *testing.T, env map[string]string, db *sql.DB) *world {
 	t.Helper()
-	vars := map[string]string{"APP_ENV": "testing", "APP_VERSION": "test", "CORS_ALLOWED_ORIGINS": "http://localhost:3000"}
+	vars := map[string]string{"APP_ENV": "testing", "CORS_ALLOWED_ORIGINS": "http://localhost:3000"}
 	for k, v := range env {
 		vars[k] = v
 	}

@@ -4,7 +4,6 @@
 # Reference: backend/.env.production.gcp.example.
 APP_ENV: production
 APP_URL: "https://api.${DOMAIN}"
-APP_VERSION: "${IMAGE_TAG}"
 FRONTEND_URL: "https://app.${DOMAIN}"
 LOG_LEVEL: info
 LOG_FORMAT: json

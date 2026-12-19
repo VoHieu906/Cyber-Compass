@@ -17,7 +17,7 @@ import (
 // Cloud Storage through its S3-compatible API.
 func productionEnv() map[string]string {
 	return map[string]string{
-		"APP_ENV": "production", "APP_URL": "https://api.example.com", "APP_VERSION": "2026.12.1",
+		"APP_ENV": "production", "APP_URL": "https://api.example.com",
 		"FRONTEND_URL": "https://app.example.com", "CORS_ALLOWED_ORIGINS": "https://app.example.com",
 		"TRUSTED_PROXIES": "169.254.0.0/16,35.191.0.0/16,130.211.0.0/22,203.0.113.10/32",
 		"LOG_FORMAT":      "json", "LOG_LEVEL": "info",
@@ -38,7 +38,30 @@ func preflightOf(t *testing.T, env map[string]string) []Finding {
 	if err != nil {
 		t.Fatalf("config: %v", err)
 	}
+	cfg.Version = "1.1.0" // the stamp a release build carries (a test binary is unstamped)
 	return Preflight(cfg)
+}
+
+// A binary not stamped with a release version from VERSION is refused (deploy.sh passes it).
+func TestThePreflightRefusesABuildWithoutAReleaseVersion(t *testing.T) {
+	cfg, err := config.Load(func(k string) string { return productionEnv()[k] })
+	if err != nil {
+		t.Fatal(err)
+	}
+	for v, ok := range map[string]bool{
+		"1.1.0": true, "2.0.0-rc.1": true, "10.20.30+abc1234": true,
+		"dev": false, "": false, "unknown": false, "1.1.0-dev+abc1234": false, "1.1.0-dev+abc1234.dirty": false,
+		"v1.1.0": false, "1.1": false, "01.1.0": false,
+	} {
+		cfg.Version = v
+		refused := false
+		for _, f := range Preflight(cfg) {
+			refused = refused || f.Setting == "VERSION"
+		}
+		if refused == ok {
+			t.Errorf("version %q: refused %v", v, refused)
+		}
+	}
 }
 
 func TestASafeProductionConfigurationPassesThePreflight(t *testing.T) {
@@ -47,6 +70,7 @@ func TestASafeProductionConfigurationPassesThePreflight(t *testing.T) {
 	}
 	var out bytes.Buffer
 	cfg, _ := config.Load(func(k string) string { return productionEnv()[k] })
+	cfg.Version = "1.1.0"
 	if err := RunPreflight(cfg, &out); err != nil || !strings.Contains(out.String(), "Preflight passed") {
 		t.Errorf("%v %q", err, out.String())
 	}
@@ -57,7 +81,6 @@ func TestEachUnsafeSettingIsFoundByTheNameOfItsVariable(t *testing.T) {
 		"APP_URL":               {"APP_URL": "http://api.example.com"},
 		"FRONTEND_URL":          {"FRONTEND_URL": "http://app.example.com"},
 		"CORS_ALLOWED_ORIGINS":  {"CORS_ALLOWED_ORIGINS": "http://app.example.com"},
-		"APP_VERSION":           {"APP_VERSION": "dev"},
 		"SESSION_SECURE_COOKIE": {"SESSION_SECURE_COOKIE": "false"},
 		"SESSION_DOMAIN":        {"SESSION_DOMAIN": ""},
 		"INTERNAL_API_TOKEN":    {"INTERNAL_API_TOKEN": "short"},

@@ -43,7 +43,8 @@
   },
   "footer": {
     "tagline": "Personalized cybersecurity learning.",
-    "project": "Academic software engineering project."
+    "project": "Academic software engineering project.",
+    "build": "Build {sha}, {date}"
   },
   "designSystem": {
     "title": "Design system",
@@ -877,6 +878,17 @@
     },
     "icons": {
       "title": "Icons"
+    },
+    "about": {
+      "title": "About",
+      "part": "Part",
+      "frontend": "Frontend",
+      "api": "API",
+      "version": "Version",
+      "sha": "Commit",
+      "builtAt": "Built (UTC)",
+      "mismatch": "The frontend and the API are different builds. A deploy may be half finished: check that both services run the same release.",
+      "apiUnavailable": "The API's build could not be read."
     }
   },
   "content": {

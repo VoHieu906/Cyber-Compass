@@ -4,7 +4,8 @@ root = "."
 tmp_dir = "/tmp/air"
 
 [build]
-cmd = "go build -o /tmp/air/cybercompass ./cmd/cybercompass"
+# docker/ldflags.sh stamps the dev version (VERSION-dev+sha) into platform/buildinfo.
+cmd = 'go build -ldflags "$(sh docker/ldflags.sh)" -o /tmp/air/cybercompass ./cmd/cybercompass'
 entrypoint = ["/tmp/air/cybercompass", "serve"]
 # air runs the command through `sh -c`; `exec` makes the app air's direct child, so the interrupt,
 # kill_delay and the final SIGKILL reach it and an old process never outlives a rebuild.

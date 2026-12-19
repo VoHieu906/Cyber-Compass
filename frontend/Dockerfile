@@ -26,6 +26,11 @@ FROM base AS build
 # NEXT_PUBLIC_* values are inlined into the client bundle at build time.
 ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+# The release stamp (VERSION and the commit; deploy.sh passes both). Without them the build still
+# succeeds and reports "unknown"; next.config.ts adds the build time.
+ARG NEXT_PUBLIC_APP_VERSION=unknown
+ARG NEXT_PUBLIC_GIT_SHA=unknown
+ENV NEXT_PUBLIC_APP_VERSION=${NEXT_PUBLIC_APP_VERSION} NEXT_PUBLIC_GIT_SHA=${NEXT_PUBLIC_GIT_SHA}
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build

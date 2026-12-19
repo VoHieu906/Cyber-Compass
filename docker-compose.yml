@@ -55,6 +55,8 @@ services:
       MAIL_PORT: 1025
     volumes:
       - ./backend:/src
+      # Read-only, for VERSION and git: docker/ldflags.sh stamps dev builds as VERSION-dev+sha.
+      - .:/repo:ro
       # Module and build caches stay on the Linux side of Docker Desktop (fast, kept across rebuilds).
       - go-mod:/go/pkg/mod
       - go-build:/root/.cache/go-build
@@ -89,6 +91,7 @@ services:
     stop_grace_period: 120s
     volumes:
       - ./backend:/src
+      - .:/repo:ro
       - go-mod:/go/pkg/mod
       - go-build:/root/.cache/go-build
     depends_on:
@@ -115,6 +118,7 @@ services:
     command: ["air", "-c", ".air.scheduler.toml"]
     volumes:
       - ./backend:/src
+      - .:/repo:ro
       - go-mod:/go/pkg/mod
       - go-build:/root/.cache/go-build
     depends_on:

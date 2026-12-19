@@ -13,15 +13,16 @@ type downDB struct{}
 func (downDB) PingContext(context.Context) error { return errors.New("connection refused") }
 
 func TestHealthReportsTheDatabase(t *testing.T) {
-	up := NewService(testkit.NewDB(t), "1.2.3").Health(context.Background())
-	if !up.DatabaseUp || up.Version != "1.2.3" {
+	build := Build{Version: "1.2.3", Commit: "abc1234", BuiltAt: "2026-12-20T09:30:00Z"}
+	up := NewService(testkit.NewDB(t), build).Health(context.Background())
+	if !up.DatabaseUp || up.Build != build {
 		t.Fatalf("got %+v", up)
 	}
-	if v := healthView(up); v.Status != "ok" || v.Database != "ok" {
+	if v := healthView(up); v.Status != "ok" || v.Database != "ok" || v.Version != "1.2.3" || v.Sha != "abc1234" || v.BuiltAt != build.BuiltAt {
 		t.Fatalf("view %+v", v)
 	}
 
-	down := NewService(downDB{}, "1.2.3").Health(context.Background())
+	down := NewService(downDB{}, build).Health(context.Background())
 	if down.DatabaseUp {
 		t.Fatal("a failing ping reported up")
 	}

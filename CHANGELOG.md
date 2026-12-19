@@ -1,0 +1,51 @@
+# Changelog
+
+What changed in each release of CyberCompass, for the people who use, teach with or run it. The
+format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html): see "Releasing" in
+[docs/DEPLOYMENT_GCP.md](docs/DEPLOYMENT_GCP.md).
+
+## [1.1.0] - 2026-12-20
+
+### Added
+
+- **Recursive layer diagrams.** One `layer-stack` block now draws both plain layer stacks and
+  recursive layers: layers that span several scopes, layers built on lower layers, and links
+  between their items. A side that continues past the drawing is marked "continues outside".
+- **Pan and zoom for large layer diagrams.** The recursive stage can be dragged, zoomed and
+  recentred with a mouse, touch or the keyboard. An item's details open in a popover next to it.
+- **Warnings for broken blocks.** A block that no longer passes its checks is kept with its
+  problems listed, never dropped. Learners see a short placeholder in its place, and admins see a
+  count and a filter in the lesson and post lists.
+- **Lossless package import.** A package with a broken block still imports: the block comes in as
+  broken and is listed in the import report, so nothing is lost and an admin can fix it in the
+  editor.
+- **The version on every page.** The footer shows the release version, with its commit and build
+  date on hover or keyboard focus. The admin overview has an About panel that compares the
+  frontend's build with the API's and warns when they differ.
+
+### Changed
+
+- **The `zoom` block is replaced by `layer-stack`.** Existing lessons are converted automatically
+  when this release is deployed, and so are packages that still use `zoom` when they are imported.
+
+### Fixed
+
+- **Background workers after a code change.** In development, a rebuild no longer leaves the old
+  API, worker or scheduler process running beside the new one.
+
+### Removed
+
+- **The AWS deployment.** Google Cloud is now the only deployment target. Uploads and package
+  transfers keep using Cloud Storage through its S3-compatible API, and they can be tested locally
+  before a deploy.
+
+## [1.0.0] - 2026-12-19
+
+### Added
+
+- First deployment on Google Cloud: learning paths, lessons, assessments, labs, the blog and the
+  admin console, live for the first time.
+
+[1.1.0]: https://github.com/VoHieu906/Cyber-Compass/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/VoHieu906/Cyber-Compass/releases/tag/v1.0.0

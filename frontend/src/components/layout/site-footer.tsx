@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { AppVersion } from "./app-version";
 import { Wordmark } from "./wordmark";
 
 export async function SiteFooter() {
@@ -10,7 +11,10 @@ export async function SiteFooter() {
           <Wordmark label={t("common.brand")} />
           <p className="text-sm">{t("footer.tagline")}</p>
         </div>
-        <p className="text-sm">{t("footer.project")}</p>
+        <div className="flex flex-col gap-1 sm:items-end">
+          <p className="text-sm">{t("footer.project")}</p>
+          <AppVersion />
+        </div>
       </div>
     </footer>
   );

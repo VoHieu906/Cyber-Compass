@@ -26,6 +26,7 @@ import (
 	"cybercompass/internal/app"
 	"cybercompass/internal/content"
 	"cybercompass/internal/platform/apispec"
+	"cybercompass/internal/platform/buildinfo"
 	"cybercompass/internal/platform/config"
 	"cybercompass/internal/platform/db"
 	"cybercompass/internal/platform/logging"
@@ -239,7 +240,7 @@ func bundle(_ context.Context, args []string) error {
 }
 
 func version(context.Context, []string) error {
-	fmt.Printf("cybercompass %s (%s)\n", config.Version(os.Getenv), runtime.Version())
+	fmt.Printf("cybercompass %s (%s, built %s; %s)\n", buildinfo.Version, buildinfo.Commit, buildinfo.BuildTime, runtime.Version())
 	return nil
 }
 
@@ -707,6 +708,6 @@ func release(ctx context.Context, args []string) error {
 			return fmt.Errorf("%s: %w", s.name, err)
 		}
 	}
-	fmt.Println("Release complete.")
+	fmt.Printf("Release %s (%s) complete.\n", buildinfo.Version, buildinfo.Commit)
 	return nil
 }

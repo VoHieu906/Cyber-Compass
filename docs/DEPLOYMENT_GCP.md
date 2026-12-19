@@ -26,6 +26,7 @@ The architecture is in [ARCHITECTURE §8](ARCHITECTURE.md) (D104). GCP is the on
 - [Step 13. Monitoring and alerts](#step-13-monitoring-and-alerts)
 - [Step 14. Check it works (and the blocking checks)](#step-14-check-it-works-and-the-blocking-checks)
 - [Step 15. Deploying from GitHub](#step-15-deploying-from-github)
+- [Releasing](#releasing)
 - [Deploying F20 (recursive layers)](#deploying-f20-recursive-layers)
 - [Test uploads locally before deploying](#test-uploads-locally-before-deploying)
 - [Updates and rollback](#updates-and-rollback)
@@ -439,7 +440,7 @@ No data means no alert, so nothing fires while the demo is asleep. For graphs, u
 
 | Check | How | Expected |
 |---|---|---|
-| Health | `curl -s https://api.$DOMAIN/api/v1/health` | API and database `ok`, `version` is the deployed tag |
+| Health | `curl -s https://api.$DOMAIN/api/v1/health` | API and database `ok`, `version` is the release in `VERSION` and `sha` the deployed commit; the site's footer shows the same `v<version>` |
 | TLS and redirect | `curl -sI http://app.$DOMAIN` | `301` to `https://app.<domain>/` |
 | Services cannot be skipped | `curl -s -o /dev/null -w '%{http_code}\n' "$(gcloud run services describe ${APP}-api --region=$REGION --format='value(status.url)')/up"` | `404` or `403`, never `200` (ingress refuses the direct `run.app` address) |
 | Buckets are private | `curl -s -o /dev/null -w '%{http_code}\n' https://storage.googleapis.com/$UPLOADS_BUCKET/` | `403` or `401` |
@@ -499,7 +500,18 @@ gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" --role=roles/iam
 
 In GitHub, under **Settings, Environments**, create `production` with yourself as the required reviewer. Add these environment variables (not secrets; they are ids): `GCP_PROJECT_ID`, `GCP_PROJECT_NUMBER`, `GCP_REGION` (if not `asia-southeast1`), `DOMAIN`, `MAIL_HOST`, `MAIL_USERNAME`, `DB_PRIVATE_IP`, `LB_IP`, and `TRUSTED_PROXIES` if step 14 made you change it (the workflow uses the default list otherwise). Then copy [`templates/github/deploy.yml`](../infrastructure/gcp/templates/github/deploy.yml) to `.github/workflows/deploy-gcp.yml`.
 
+## Releasing
+
+Every deployment carries a version (Semantic Versioning, D109). The repository's `VERSION` file is the only place the number is written; `deploy.sh` stamps it and the commit into both images, so the footer, the admin About panel and `/api/v1/health` all show it, and the release job's preflight refuses an image without a release version.
+
+1. **Bump `VERSION`** on the feature branch: patch (`1.1.1`) for fixes only, minor (`1.2.0`) for backward-compatible features, major (`2.0.0`) for a breaking change to content files, packages or the API.
+2. **Update [CHANGELOG.md](../CHANGELOG.md)**: a `## [x.y.z] - <date>` entry written for readers of the project (what changed for them, not a commit list) and its compare link. A Vitest check fails when `VERSION` is not valid SemVer or has no entry.
+3. **Merge, then tag the merge commit** on main: `git tag -a vx.y.z -m "CyberCompass x.y.z" <merge commit>` and `git push origin vx.y.z`.
+4. **Deploy from that commit** with a clean tree (`git checkout vx.y.z`, then `deploy.sh`). Check that `/api/v1/health` reports `x.y.z` and the commit, and that the admin About panel shows no "different builds" warning.
+
 ## Deploying F20 (recursive layers)
+
+F20 ships as **1.1.0**. Before step 1, follow [Releasing](#releasing): `VERSION` says `1.1.0`, CHANGELOG has its entry, the tag `v1.1.0` is on the merge commit and you deploy from it (`git checkout v1.1.0`).
 
 F20 adds a migration (`issues` on `lesson_sections` and `post_sections`) and rewrites stored blocks: `content:upgrade-blocks` converts every `zoom` block to `layer-stack` and keeps any section that no longer validates as a marked broken block (D105). The release job runs both, but do it in this order the first time, from the repository root with `source infrastructure/gcp/config.sh`:
 
@@ -517,7 +529,9 @@ F20 adds a migration (`issues` on `lesson_sections` and `post_sections`) and rew
    ```bash
    api_image="${REGISTRY}/api:${IMAGE_TAG}"
    gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
-   docker build --platform linux/amd64 --target production -t "$api_image" backend && docker push "$api_image"
+   docker build --platform linux/amd64 --target production -t "$api_image" \
+     --build-arg APP_VERSION="$(tr -d ' \r\n' < VERSION)" --build-arg GIT_SHA="$(git rev-parse --short HEAD)" backend
+   docker push "$api_image"
    gcloud run jobs update "${APP}-release" --region="$REGION" --image="$api_image"
    gcloud run jobs execute "${APP}-release" --region="$REGION" --args=migrate --wait
    gcloud run jobs execute "${APP}-release" --region="$REGION" --args=content:upgrade-blocks,--dry-run,--report,/dev/stdout --wait
@@ -531,7 +545,8 @@ F20 adds a migration (`issues` on `lesson_sections` and `post_sections`) and rew
 4. **Check on the live site:**
    - one converted lesson (for example the lesson `memory-hierarchy` in Computer Architecture 101): the former zoom block shows as a layer stack, with no "this block could not be shown" placeholder;
    - a recursive layer stack such as the RINA picture: bands, lines, the popover, and the open sides reaching the drawing's edge;
-   - a package import as admin: upload a package in the browser, apply it, export and download (the content package row of step 14).
+   - a package import as admin: upload a package in the browser, apply it, export and download (the content package row of step 14);
+   - the version: the footer shows `v1.1.0`, `/api/v1/health` reports `"version":"1.1.0"` with the tagged commit, and the admin overview's About panel shows no "different builds" warning.
 
 ## Test uploads locally before deploying
 
