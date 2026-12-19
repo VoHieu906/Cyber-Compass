@@ -443,7 +443,7 @@ func TestLessonSuggestionsAndCheckGraphs(t *testing.T) {
 
 func TestASavedMapBelongsToTheDatabaseUntilForced(t *testing.T) {
 	db := testkit.NewExtraDB(t, "coursegraph")
-	w := newWorldOn(t, map[string]string{}, db)
+	w := newWorldOn(t, map[string]string{"UPLOADS_ROOT": t.TempDir()}, db) // the import writes the course images
 	if err := w.app.ImportContent(context.Background(), contentfiles.FS, false, io.Discard); err != nil {
 		t.Fatal(err)
 	}
