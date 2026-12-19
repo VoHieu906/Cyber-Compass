@@ -152,6 +152,42 @@
         }
       }
     },
+    "link_kinds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "description": "Kinds of link for the legend: a label, a line style and an optional colour slot.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "style"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "style": {
+            "enum": [
+              "solid",
+              "dashed",
+              "dotted",
+              "bold"
+            ]
+          },
+          "color": {
+            "$ref": "#/$defs/slot"
+          }
+        }
+      }
+    },
     "layers": {
       "type": "array",
       "minItems": 2,
@@ -378,6 +414,57 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 400
+          }
+        }
+      }
+    },
+    "links": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 24,
+      "description": "Explicit connections between two items (from and to are item ids that only one layer has). One between two items a uses line already joins replaces that line.",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "style",
+          "arrow"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "from": {
+            "$ref": "#/$defs/id"
+          },
+          "to": {
+            "$ref": "#/$defs/id"
+          },
+          "style": {
+            "enum": [
+              "solid",
+              "dashed",
+              "dotted",
+              "bold"
+            ]
+          },
+          "arrow": {
+            "enum": [
+              "end",
+              "start",
+              "both",
+              "none"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "kind": {
+            "$ref": "#/$defs/id"
           }
         }
       }

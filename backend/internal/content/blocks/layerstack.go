@@ -10,7 +10,9 @@ import (
 // unique (layers, scopes, kinds; items per layer), every reference resolves, `uses` has no cycle,
 // an item sits inside its layer's span, an explained overlap names two layers that share its scope,
 // and kinds stay tellable apart (no two layer kinds on one colour, no two item kinds with the same
-// shape and colour). Layers without an id are fine until something refers to them.
+// shape and colour, no two link kinds with the same style and colour). A link (D107) joins two items
+// named by an id only one layer has, at most once per direction. Layers without an id are fine
+// until something refers to them.
 func checkLayerStack(_ *Registry, p map[string]any) []httpx.Issue {
 	var out []httpx.Issue
 	scopes := collectIDs(list(p, "scopes"), "scopes", &out)
@@ -115,6 +117,63 @@ func checkLayerStack(_ *Registry, p map[string]any) []httpx.Issue {
 				break
 			}
 		}
+	}
+	out = append(out, checkLinks(p, layers)...)
+	return out
+}
+
+// checkLinks: link kinds are unique and tellable apart; a link's ends are item ids that exactly one
+// layer has (item ids are unique per layer only), differ from each other, and a pair is linked at
+// most once in one direction (D107).
+func checkLinks(p map[string]any, layers []any) []httpx.Issue {
+	var out []httpx.Issue
+	linkKinds := collectIDs(list(p, "link_kinds"), "link_kinds", &out)
+	looks := map[string]bool{}
+	for i, k := range list(p, "link_kinds") {
+		m := str(obj(k)["style"]) + "/" + str(obj(k)["color"])
+		if looks[m] {
+			out = append(out, issue(fmt.Sprintf("link_kinds.%d", i), "duplicate_marker", "Another link kind has the same style and colour: change one of them."))
+		}
+		looks[m] = true
+	}
+	owners := map[string]int{}
+	for _, l := range layers {
+		for _, it := range list(obj(l), "items") {
+			owners[str(obj(it)["id"])]++
+		}
+	}
+	end := func(ref any, path string) bool {
+		switch owners[str(ref)] {
+		case 0:
+			out = append(out, issue(path, "unknown_id", fmt.Sprintf("Unknown item id %q.", str(ref))))
+			return false
+		case 1:
+			return true
+		default:
+			out = append(out, issue(path, "ambiguous_id", fmt.Sprintf("More than one layer has an item %q: give the item a unique id to link it.", str(ref))))
+			return false
+		}
+	}
+	pairs := map[string]bool{}
+	for i, l := range list(p, "links") {
+		link := obj(l)
+		path := fmt.Sprintf("links.%d", i)
+		if k, ok := link["kind"]; ok {
+			mustExist(k, linkKinds, path+".kind", &out)
+		}
+		from, to := end(link["from"], path+".from"), end(link["to"], path+".to")
+		if !from || !to {
+			continue
+		}
+		if str(link["from"]) == str(link["to"]) {
+			out = append(out, issue(path+".to", "link_to_itself", "A link joins two different items."))
+			continue
+		}
+		pair := str(link["from"]) + ">" + str(link["to"])
+		if pairs[pair] {
+			out = append(out, issue(path, "duplicate_link", "These two items are already linked in this direction: keep one link."))
+		}
+		pairs[pair] = true
 	}
 	return out
 }

@@ -288,6 +288,7 @@ Layers top to bottom in display order (OSI: 7 first). Give each a `tag` (the num
 - Lines between items are drawn for you: an item at a scope connects to the items at the same scope in the layers its layer uses (without scopes, the `via` item connects to the whole layer below). Two layers **overlap** at a scope when a layer above uses both of them there; the learner can select the overlap. Add an entry to `overlaps` (`layers`, `at`, `label`, `detail`) only to explain one.
 - `layer_kinds` (up to 4: `id`, `label`, `color` k1 to k6, `style` base, built or side) and `item_kinds` (up to 6: `id`, `label`, `shape` circle, diamond, square, hexagon or triangle, optional `color`, `description`) make repetition visible: layers of one kind share a tint and border, items share a shape. An item takes its layer kind's colour unless its kind sets one (a relay takes the colour of the layers it joins). No two layer kinds share a colour; no two item kinds share both shape and colour.
 - `pattern` (optional) says in one sentence what repeats at every depth.
+- **Connections (D107).** `links` (up to 24) draw a line you choose between two items: `from` and `to` are item ids (an item id must then be unique across the whole block, or the link is refused as `ambiguous_id`), `style` (`solid`, `dashed`, `dotted` or `bold`), `arrow` (`end`, `start`, `both` or `none`), an optional `label` (up to 40 characters, such as `flow allocation`) and an optional `kind`. `link_kinds` (up to 6: `id`, `label`, `style`, optional `color` k1 to k6) name the kinds in the legend; give a link the same `style` as its kind. A link replaces the line drawn for you between the same two items. A link to itself and two links with the same `from` and `to` are refused. Use links only for a relation the drawn lines do not show; label each one.
 #### Sequence
 
 2 to 5 `actors` with short ids and names, then the `messages` in order. Keep `label` to one word (`SYN`, `Query`) and `detail` very short (`seq=100`, `A?`): message text must fit between neighbouring actors, so long details overlap other lines with four or five actors. Put the explanation in `explanation`. `states` (optional) shows each actor's state after the message, such as TCP states.
@@ -964,6 +965,42 @@ Schema:
         }
       }
     },
+    "link_kinds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "description": "Kinds of link for the legend: a label, a line style and an optional colour slot.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "style"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "style": {
+            "enum": [
+              "solid",
+              "dashed",
+              "dotted",
+              "bold"
+            ]
+          },
+          "color": {
+            "$ref": "#/$defs/slot"
+          }
+        }
+      }
+    },
     "layers": {
       "type": "array",
       "minItems": 2,
@@ -1193,6 +1230,57 @@ Schema:
           }
         }
       }
+    },
+    "links": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 24,
+      "description": "Explicit connections between two items (from and to are item ids that only one layer has). One between two items a uses line already joins replaces that line.",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "style",
+          "arrow"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "from": {
+            "$ref": "#/$defs/id"
+          },
+          "to": {
+            "$ref": "#/$defs/id"
+          },
+          "style": {
+            "enum": [
+              "solid",
+              "dashed",
+              "dotted",
+              "bold"
+            ]
+          },
+          "arrow": {
+            "enum": [
+              "end",
+              "start",
+              "both",
+              "none"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "kind": {
+            "$ref": "#/$defs/id"
+          }
+        }
+      }
     }
   }
 }
@@ -1278,6 +1366,20 @@ Another example section. Recursive layers that span machines, after ETSI GR NGP 
         "shape": "diamond",
         "color": "k1",
         "description": "Passes traffic between the two layers below it."
+      }
+    ],
+    "link_kinds": [
+      {
+        "id": "flow",
+        "label": "Flow allocation",
+        "style": "dashed",
+        "color": "k2"
+      },
+      {
+        "id": "relay",
+        "label": "Relay",
+        "style": "bold",
+        "color": "k1"
       }
     ],
     "layers": [
@@ -1440,6 +1542,56 @@ Another example section. Recursive layers that span machines, after ETSI GR NGP 
         "at": "core",
         "label": "Relay point",
         "detail": "D1 uses A and B here: a layer above joins the two below."
+      }
+    ],
+    "links": [
+      {
+        "from": "f1",
+        "to": "c1",
+        "style": "dashed",
+        "arrow": "end",
+        "label": "flow allocation",
+        "kind": "flow"
+      },
+      {
+        "from": "f1",
+        "to": "d2",
+        "style": "dashed",
+        "arrow": "end",
+        "label": "flow allocation",
+        "kind": "flow"
+      },
+      {
+        "from": "f2",
+        "to": "d3",
+        "style": "dashed",
+        "arrow": "end",
+        "label": "flow allocation",
+        "kind": "flow"
+      },
+      {
+        "from": "f2",
+        "to": "e1",
+        "style": "dashed",
+        "arrow": "end",
+        "label": "flow allocation",
+        "kind": "flow"
+      },
+      {
+        "from": "d1",
+        "to": "a2",
+        "style": "bold",
+        "arrow": "both",
+        "label": "relay",
+        "kind": "relay"
+      },
+      {
+        "from": "d1",
+        "to": "b1",
+        "style": "bold",
+        "arrow": "both",
+        "label": "relay",
+        "kind": "relay"
       }
     ]
   },

@@ -102,6 +102,8 @@ function coded(ctx: Ctx, path: Path, code: string, message: string) {
   ctx.addIssue({ code: "custom", path, message, params: { code } });
 }
 
+const linkStyle = z.enum(["solid", "dashed", "dotted", "bold"]);
+
 export const layerStackSchema = z
   .strictObject({
     scopes: z
@@ -126,6 +128,11 @@ export const layerStackSchema = z
           description: text(200).optional(),
         }),
       )
+      .min(1)
+      .max(6)
+      .optional(),
+    link_kinds: z
+      .array(z.strictObject({ id, label: text(40), style: linkStyle, color: slot.optional() }))
       .min(1)
       .max(6)
       .optional(),
@@ -185,9 +192,24 @@ export const layerStackSchema = z
       .min(1)
       .max(8)
       .optional(),
+    links: z
+      .array(
+        z.strictObject({
+          id: id.optional(),
+          from: id,
+          to: id,
+          style: linkStyle,
+          arrow: z.enum(["end", "start", "both", "none"]),
+          label: text(40).optional(),
+          kind: id.optional(),
+        }),
+      )
+      .min(1)
+      .max(24)
+      .optional(),
   })
   .superRefine((p, ctx) => {
-    // The same rules as the server's checkLayerStack (D105); layer-stack.cases.json holds both to the same codes.
+    // The same rules as the server's checkLayerStack (D105, links D107); layer-stack.cases.json holds both to the same codes.
     const ids = (list: { id: string }[] | undefined, path: Path) => {
       const seen = new Set<string>();
       (list ?? []).forEach((x, i) => {
@@ -270,6 +292,31 @@ export const layerStackSchema = z
       }
       if (atKnown && o.layers.some((ref) => spans[layerIds.get(ref)!]?.has(o.at) === false))
         coded(ctx, ["overlaps", i, "at"], "overlap_not_shared", "Both layers must span this scope to overlap here.");
+    });
+    const linkKinds = ids(p.link_kinds, ["link_kinds"]);
+    const looks = new Set<string>();
+    p.link_kinds?.forEach((k, i) => {
+      const m = `${k.style}/${k.color ?? ""}`;
+      if (looks.has(m)) coded(ctx, ["link_kinds", i], "duplicate_marker", "Another link kind has the same style and colour.");
+      looks.add(m);
+    });
+    const owners = new Map<string, number>();
+    for (const l of p.layers) for (const it of l.items ?? []) owners.set(it.id, (owners.get(it.id) ?? 0) + 1);
+    const end = (ref: string, path: Path) => {
+      const n = owners.get(ref) ?? 0;
+      if (n === 1) return true;
+      if (n === 0) coded(ctx, path, "unknown_id", `Unknown item id "${ref}".`);
+      else coded(ctx, path, "ambiguous_id", `More than one layer has an item "${ref}".`);
+      return false;
+    };
+    const pairs = new Set<string>();
+    p.links?.forEach((l, i) => {
+      if (l.kind !== undefined) exists(l.kind, linkKinds, ["links", i, "kind"]);
+      const ok = [end(l.from, ["links", i, "from"]), end(l.to, ["links", i, "to"])].every(Boolean);
+      if (!ok) return;
+      if (l.from === l.to) return coded(ctx, ["links", i, "to"], "link_to_itself", "A link joins two different items.");
+      if (pairs.has(`${l.from}>${l.to}`)) coded(ctx, ["links", i], "duplicate_link", "These two items are already linked this way.");
+      pairs.add(`${l.from}>${l.to}`);
     });
   });
 

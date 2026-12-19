@@ -96,6 +96,20 @@
         "description": "Passes traffic between the two layers below it."
       }
     ],
+    "link_kinds": [
+      {
+        "id": "flow",
+        "label": "Flow allocation",
+        "style": "dashed",
+        "color": "k2"
+      },
+      {
+        "id": "relay",
+        "label": "Relay",
+        "style": "bold",
+        "color": "k1"
+      }
+    ],
     "layers": [
       {
         "id": "f",
@@ -162,7 +176,9 @@
         "name": "Layer C",
         "kind": "edge",
         "open": "start",
-        "span": ["edge-1"],
+        "span": [
+          "edge-1"
+        ],
         "uses": [],
         "description": "Exists on the left edge router and leads to a neighbouring network.",
         "items": [
@@ -180,7 +196,9 @@
         "name": "Layer E",
         "kind": "edge",
         "open": "end",
-        "span": ["edge-2"],
+        "span": [
+          "edge-2"
+        ],
         "uses": [],
         "description": "Exists on the right edge router and leads to a neighbouring network.",
         "items": [
@@ -252,6 +270,56 @@
         "at": "core",
         "label": "Relay point",
         "detail": "D1 uses A and B here: a layer above joins the two below."
+      }
+    ],
+    "links": [
+      {
+        "from": "f1",
+        "to": "c1",
+        "style": "dashed",
+        "arrow": "end",
+        "label": "flow allocation",
+        "kind": "flow"
+      },
+      {
+        "from": "f1",
+        "to": "d2",
+        "style": "dashed",
+        "arrow": "end",
+        "label": "flow allocation",
+        "kind": "flow"
+      },
+      {
+        "from": "f2",
+        "to": "d3",
+        "style": "dashed",
+        "arrow": "end",
+        "label": "flow allocation",
+        "kind": "flow"
+      },
+      {
+        "from": "f2",
+        "to": "e1",
+        "style": "dashed",
+        "arrow": "end",
+        "label": "flow allocation",
+        "kind": "flow"
+      },
+      {
+        "from": "d1",
+        "to": "a2",
+        "style": "bold",
+        "arrow": "both",
+        "label": "relay",
+        "kind": "relay"
+      },
+      {
+        "from": "d1",
+        "to": "b1",
+        "style": "bold",
+        "arrow": "both",
+        "label": "relay",
+        "kind": "relay"
       }
     ]
   },
