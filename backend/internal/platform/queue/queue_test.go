@@ -256,6 +256,35 @@ func TestShutdownWaitsForRunningJobsThenCancelsThem(t *testing.T) {
 	}
 }
 
+// A job that ignores its context must not keep an old worker alive after a rebuild or a deploy:
+// past the grace and the abandon wait the worker returns, and the job's lease expires for a retry.
+func TestShutdownAbandonsAJobThatIgnoresCancellation(t *testing.T) {
+	db := testkit.NewDB(t)
+	clean(t, db)
+	defer func(d time.Duration) { abandonAfter = d }(abandonAfter)
+	abandonAfter = 100 * time.Millisecond
+	_ = Enqueue(context.Background(), db, "deaf", nil)
+
+	started, never := make(chan struct{}), make(chan struct{})
+	defer close(never)
+	w := worker(db, map[string]Handler{"deaf": func(context.Context, json.RawMessage) error {
+		close(started)
+		<-never
+		return nil
+	}})
+	w.Grace = 100 * time.Millisecond
+	ctx, stop := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { _ = w.Run(ctx); close(done) }()
+	<-started
+	stop()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the worker waited for ever on a job that ignores cancellation")
+	}
+}
+
 func TestMetrics(t *testing.T) {
 	db := testkit.NewDB(t)
 	clean(t, db)
