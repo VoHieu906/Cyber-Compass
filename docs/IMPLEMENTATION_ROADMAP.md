@@ -174,6 +174,15 @@ The owner asked for panning at every zoom and a stronger palette. Backup branch 
 - **Found and fixed:** chips cut "Memory" (m and w were estimated at lower-case width; the lessons spec now fails on any cut label); bands without kinds darkened 6 % per depth and looked heavy (now 3 % per depth below 1, at most 9 %); from the independent review: neutral fills untested and too close to the scope column, collapsing left the inline stage armed, the outside-press listener and the live region, three doc numbers, double-click on a band.
 - **Gate:** `go test ./...` (all packages ok), `go vet`, golangci-lint 0 issues, `content:format-guide -check` current; tsc, ESLint, Vitest **1,403 passed in 102 files**; e2e on the owner's dev stack (`npm run e2e`, production build on :3100, Edge) **123 passed, 6 skipped, 0 failed**.
 
+### Review 5 (2026-12-19)
+
+Backup branch `backup/f20-review5` at `c92d654`.
+
+- **More space, bigger chips.** Spacing +30 % (gutter 48, row gap 96, band padding 21, chip gap 12, lane 18; clearances 16/10/10); chips +10 % (19 px text, 24 px lines, padding 8/13, 13 px shape; Fit floor 16/19). The cut-label check still passes everywhere.
+- **Lines end on items.** An item end starts on its chip's edge and an arrow's tip stops 2 px short of its chip; ports spread along the edge, ordered, at least 10 px apart; inside a band a line keeps off other chips and header text, stepping aside in the free strip next to its chip when it must. Layer-level ends stay on the band edge. Lines are drawn over band fills. New geometry tests: item ends on their chips for RINA and the five lessons, no line over a chip, ports 10 px apart; `problems()` also checks header text. RINA detour 956.
+- **Small fixes:** the ∩ badge is a solid bright neutral pill (`--layer-badge*`, tested at 4.5:1 text and 3:1 edge) and never dims; open band ends are a flat dashed stub with "…" (no gradient).
+- **Gate:** `go test ./...` (all packages ok), `go vet`, golangci-lint 0 issues, `content:format-guide -check` current; tsc, ESLint, Vitest **1,413 passed in 102 files**; e2e on the owner's dev stack (`npm run e2e`, production build on :3100, Edge) **123 passed, 6 skipped, 0 failed**. An independent review found no critical issue; its findings were fixed before the gate (chips widen to fit their lines, the halo no longer paints over chip borders, a 12 px hit stroke cut out of the band headers, signed end checks).
+
 ## Feature plan: F21 Reuse identical images on zip import
 
 **Why:** exporting a course as `.ccpkg.zip` and importing it back gives every image a new media id. `zipexport.go` writes each image as `media/<uuid>.webp` with the stored bytes, and `packages/media.go` derives the id from the zip path plus the bytes (`documents.FileMediaUUID`). The lessons then differ only in media ids, so every lesson gets a draft and the images are stored twice (F20 round trip: 19 drafts). **Owner decision (2026-12-19):** reuse an existing image when its content hash (SHA-256) is identical; only new content gets a new id.
