@@ -33,6 +33,11 @@ func (s *Service) Preview(ctx context.Context, sections []documents.SectionRow) 
 				return nil, err
 			}
 		}
+		if len(sec.Issues) > 0 {
+			if r.Issues, err = json.Marshal(sec.Issues); err != nil {
+				return nil, err
+			}
+		}
 		rows[i] = r
 	}
 	return s.forReaders(ctx, store.New(s.db), rows)

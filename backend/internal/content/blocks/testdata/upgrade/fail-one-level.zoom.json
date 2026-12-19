@@ -1,0 +1,17 @@
+{
+  "levels": [
+    {
+      "title": "A",
+      "items": [
+        {
+          "id": "a",
+          "label": "A"
+        },
+        {
+          "id": "b",
+          "label": "B"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,903 @@
+{
+  "what-a-computer-really-is": {
+    "layers": [
+      {
+        "description": "Open the case and you find a handful of big parts. Pick the main board to look closer.",
+        "id": "level-1",
+        "items": [
+          {
+            "icon": "computer",
+            "id": "screen",
+            "label": "Screen",
+            "note": "output",
+            "kind": "connect"
+          },
+          {
+            "icon": "keyboard",
+            "id": "keyboard",
+            "label": "Keyboard and touchpad",
+            "note": "input",
+            "kind": "connect"
+          },
+          {
+            "detail": "A circuit board that holds the processor and main memory and wires them to every other part.",
+            "icon": "chip",
+            "id": "board",
+            "label": "Main board",
+            "note": "where the processor and memory sit",
+            "tone": "accent"
+          },
+          {
+            "detail": "Long-term storage. The processor reaches it through a controller and copies data into memory before using it.",
+            "icon": "disk",
+            "id": "ssd",
+            "label": "SSD",
+            "note": "keeps files with the power off",
+            "kind": "remember"
+          },
+          {
+            "icon": "battery",
+            "id": "battery",
+            "label": "Battery",
+            "note": "power",
+            "tone": "muted"
+          }
+        ],
+        "name": "A laptop, from the outside in",
+        "uses": [
+          "level-2"
+        ],
+        "via": "board"
+      },
+      {
+        "description": "The board joins the parts that compute, the parts that remember and the parts that connect.",
+        "id": "level-2",
+        "items": [
+          {
+            "detail": "A single chip. Modern laptop chips hold several complete processors, called cores.",
+            "icon": "cpu",
+            "id": "cpu",
+            "label": "Processor chip",
+            "note": "control + datapath",
+            "tone": "accent",
+            "kind": "compute"
+          },
+          {
+            "detail": "Fast, but it loses everything when the power goes off. That is why files live on the SSD.",
+            "icon": "memory",
+            "id": "ram",
+            "label": "Main memory (RAM)",
+            "note": "running programs and their data",
+            "kind": "remember"
+          },
+          {
+            "icon": "wifi",
+            "id": "wifi",
+            "label": "Wi-Fi chip",
+            "note": "input and output",
+            "kind": "connect"
+          },
+          {
+            "icon": "usb",
+            "id": "usb",
+            "label": "USB and other controllers",
+            "note": "connect the devices",
+            "kind": "connect"
+          }
+        ],
+        "name": "On the main board",
+        "repeats": "Again a few parts joined by wires: one computes, others remember or connect to the world.",
+        "uses": [
+          "level-3"
+        ],
+        "via": "cpu"
+      },
+      {
+        "description": "One chip, several complete processors called cores, sharing a cache and one path to main memory.",
+        "id": "level-3",
+        "items": [
+          {
+            "detail": "Each core has its own control and datapath and runs its own stream of instructions. Chapter 5 shows how the operating system shares programs out among the cores.",
+            "icon": "cpu",
+            "id": "core1",
+            "label": "Core 1",
+            "note": "a complete processor",
+            "tone": "accent",
+            "kind": "compute"
+          },
+          {
+            "icon": "cpu",
+            "id": "core2",
+            "label": "Core 2",
+            "note": "another complete processor",
+            "kind": "compute"
+          },
+          {
+            "icon": "cpu",
+            "id": "more",
+            "label": "More cores",
+            "note": "laptops have several",
+            "tone": "muted",
+            "kind": "compute"
+          },
+          {
+            "detail": "Keeps copies of recently used data from main memory so the cores wait less. Chapter 3 explains how.",
+            "icon": "cache",
+            "id": "cache",
+            "label": "Shared cache",
+            "note": "small fast memory for all cores",
+            "kind": "remember"
+          },
+          {
+            "icon": "exchange",
+            "id": "path",
+            "label": "Path to main memory",
+            "note": "to the RAM chips",
+            "kind": "connect"
+          }
+        ],
+        "name": "Inside the processor chip",
+        "repeats": "The chip repeats the computer's plan in miniature: parts that compute and parts that remember.",
+        "uses": [
+          "level-4"
+        ],
+        "via": "core1"
+      },
+      {
+        "description": "The two halves of every processor: control decides, the datapath does.",
+        "id": "level-4",
+        "items": [
+          {
+            "detail": "Decides, instruction by instruction, what the rest of the core should do next.",
+            "icon": "settings",
+            "id": "control",
+            "label": "Control",
+            "note": "reads each instruction, directs the rest",
+            "kind": "compute"
+          },
+          {
+            "detail": "The values the core is working on right now. Lesson 3 looks at them closely.",
+            "icon": "table",
+            "id": "regs",
+            "label": "Registers",
+            "note": "a few tiny, very fast storage slots",
+            "kind": "remember"
+          },
+          {
+            "detail": "The arithmetic logic unit: the part of the datapath that actually computes.",
+            "icon": "performance",
+            "id": "alu",
+            "label": "ALU",
+            "note": "adds, subtracts, compares",
+            "tone": "accent",
+            "kind": "compute"
+          },
+          {
+            "icon": "cache",
+            "id": "l1",
+            "label": "L1 caches",
+            "note": "the core's own small caches",
+            "kind": "remember"
+          }
+        ],
+        "name": "Inside one core",
+        "repeats": "Control and datapath again: the same split as the five classic parts.",
+        "uses": [
+          "level-5"
+        ],
+        "via": "alu"
+      },
+      {
+        "description": "Arithmetic built from very simple pieces.",
+        "id": "level-5",
+        "items": [
+          {
+            "icon": "binary",
+            "id": "adder",
+            "label": "Adder circuits",
+            "note": "add two binary numbers",
+            "kind": "compute"
+          },
+          {
+            "detail": "Each gate looks at one or two bits and outputs one bit. Lesson 2 shows why bits are enough for everything.",
+            "icon": "merge",
+            "id": "gates",
+            "label": "Logic gates",
+            "note": "AND, OR, NOT"
+          },
+          {
+            "detail": "The bottom of the tower: this is where electricity becomes the 0s and 1s every other layer works with.",
+            "icon": "power",
+            "id": "transistors",
+            "label": "Transistors",
+            "note": "billions of tiny on/off switches",
+            "tone": "attn"
+          }
+        ],
+        "name": "Inside the ALU",
+        "repeats": "Smaller copies of the same idea: simple parts wired together into a bigger part."
+      }
+    ],
+    "pattern": "Parts that compute, parts that remember and parts that connect, at every depth.",
+    "item_kinds": [
+      {
+        "id": "compute",
+        "label": "Computes",
+        "shape": "diamond",
+        "color": "k1"
+      },
+      {
+        "id": "remember",
+        "label": "Remembers",
+        "shape": "square",
+        "color": "k2"
+      },
+      {
+        "id": "connect",
+        "label": "Connects",
+        "shape": "triangle",
+        "color": "k3",
+        "description": "Input, output, or a path between parts."
+      }
+    ]
+  },
+  "everything-is-bits": {
+    "layers": [
+      {
+        "description": "A text file is a row of lines. Pick the first line to look closer.",
+        "id": "level-1",
+        "items": [
+          {
+            "icon": "file",
+            "id": "line1",
+            "label": "Line 1: Xin chào",
+            "tone": "accent",
+            "kind": "path"
+          },
+          {
+            "icon": "file",
+            "id": "line2",
+            "label": "Line 2: Hẹn gặp lại",
+            "kind": "piece"
+          },
+          {
+            "detail": "The end of a line is itself a character, usually the ASCII control code line feed, number 10 (0x0A).",
+            "icon": "arrow-down",
+            "id": "breaks",
+            "label": "Line breaks",
+            "note": "one byte each: 0x0A",
+            "tone": "muted"
+          }
+        ],
+        "name": "A text file",
+        "uses": [
+          "level-2"
+        ],
+        "via": "line1"
+      },
+      {
+        "description": "Eight characters, each with its own Unicode code point.",
+        "id": "level-2",
+        "items": [
+          {
+            "id": "x",
+            "label": "X",
+            "note": "U+0058",
+            "kind": "piece"
+          },
+          {
+            "id": "i",
+            "label": "i",
+            "note": "U+0069",
+            "kind": "piece"
+          },
+          {
+            "id": "n",
+            "label": "n",
+            "note": "U+006E",
+            "kind": "piece"
+          },
+          {
+            "id": "space",
+            "label": "(space)",
+            "note": "U+0020",
+            "tone": "muted",
+            "kind": "piece"
+          },
+          {
+            "id": "c",
+            "label": "c",
+            "note": "U+0063",
+            "kind": "piece"
+          },
+          {
+            "id": "h",
+            "label": "h",
+            "note": "U+0068",
+            "kind": "piece"
+          },
+          {
+            "detail": "Every other character on this line is ASCII and takes one byte. à is not, so UTF-8 needs two bytes for it.",
+            "id": "a-grave",
+            "label": "à",
+            "note": "U+00E0: not in ASCII",
+            "tone": "accent",
+            "kind": "path"
+          },
+          {
+            "id": "o",
+            "label": "o",
+            "note": "U+006F",
+            "kind": "piece"
+          }
+        ],
+        "name": "Line 1, character by character",
+        "repeats": "A row of smaller pieces again: a line is a row of characters.",
+        "uses": [
+          "level-3"
+        ],
+        "via": "a-grave"
+      },
+      {
+        "description": "Code point U+00E0 becomes two bytes.",
+        "id": "level-3",
+        "items": [
+          {
+            "icon": "binary",
+            "id": "byte1",
+            "label": "Byte 1: 0xC3",
+            "note": "starts with 110: the first of two",
+            "tone": "accent",
+            "kind": "path"
+          },
+          {
+            "icon": "binary",
+            "id": "byte2",
+            "label": "Byte 2: 0xA0",
+            "note": "starts with 10: a follow-on byte",
+            "kind": "piece"
+          }
+        ],
+        "name": "The character à in UTF-8",
+        "repeats": "A row of smaller pieces again: a character is a row of bytes.",
+        "uses": [
+          "level-4"
+        ],
+        "via": "byte1"
+      },
+      {
+        "description": "The first three bits are UTF-8's length marker; the other five carry part of the code point.",
+        "id": "level-4",
+        "items": [
+          {
+            "id": "b7",
+            "label": "1",
+            "note": "length marker",
+            "tone": "muted",
+            "kind": "marker"
+          },
+          {
+            "id": "b6",
+            "label": "1",
+            "note": "length marker",
+            "tone": "muted",
+            "kind": "marker"
+          },
+          {
+            "id": "b5",
+            "label": "0",
+            "note": "length marker",
+            "tone": "muted",
+            "kind": "marker"
+          },
+          {
+            "id": "b4",
+            "label": "0",
+            "note": "code point bit",
+            "tone": "accent",
+            "kind": "codebit"
+          },
+          {
+            "id": "b3",
+            "label": "0",
+            "note": "code point bit",
+            "tone": "accent",
+            "kind": "codebit"
+          },
+          {
+            "id": "b2",
+            "label": "0",
+            "note": "code point bit",
+            "tone": "accent",
+            "kind": "codebit"
+          },
+          {
+            "id": "b1",
+            "label": "1",
+            "note": "code point bit",
+            "tone": "accent",
+            "kind": "codebit"
+          },
+          {
+            "id": "b0",
+            "label": "1",
+            "note": "code point bit",
+            "tone": "accent",
+            "kind": "codebit"
+          }
+        ],
+        "name": "Byte 0xC3, bit by bit",
+        "repeats": "The smallest row of all: a byte is a row of eight bits."
+      }
+    ],
+    "pattern": "A row of smaller pieces, at every depth.",
+    "item_kinds": [
+      {
+        "id": "path",
+        "shape": "diamond",
+        "color": "k1",
+        "label": "The piece we split next",
+        "description": "The layer below shows it as a row of smaller pieces."
+      },
+      {
+        "id": "piece",
+        "label": "Another piece in the row",
+        "shape": "circle",
+        "color": "k2"
+      },
+      {
+        "id": "marker",
+        "label": "UTF-8 length marker",
+        "shape": "square",
+        "color": "k3"
+      },
+      {
+        "id": "codebit",
+        "label": "Code point bit",
+        "shape": "triangle",
+        "color": "k4"
+      }
+    ]
+  },
+  "how-cpus-go-fast": {
+    "layers": [
+      {
+        "description": "Several complete cores share one chip, each running its own instructions.",
+        "id": "level-1",
+        "items": [
+          {
+            "detail": "After Dennard scaling ended, extra transistors went into more cores rather than a faster clock.",
+            "icon": "cpu",
+            "id": "core1",
+            "label": "Core 1",
+            "note": "its own instruction stream",
+            "tone": "accent",
+            "kind": "path"
+          },
+          {
+            "icon": "cpu",
+            "id": "core2",
+            "label": "Core 2",
+            "note": "another stream",
+            "kind": "busy"
+          },
+          {
+            "icon": "cpu",
+            "id": "more",
+            "label": "More cores",
+            "note": "limited by Amdahl's law",
+            "tone": "muted",
+            "kind": "busy"
+          },
+          {
+            "icon": "cache",
+            "id": "shared",
+            "label": "Shared cache",
+            "note": "chapter 3"
+          }
+        ],
+        "name": "The chip",
+        "uses": [
+          "level-2"
+        ],
+        "via": "core1"
+      },
+      {
+        "description": "Inside a big core, several instructions start in every cycle.",
+        "id": "level-2",
+        "items": [
+          {
+            "icon": "branch",
+            "id": "predictor",
+            "label": "Branch predictor",
+            "note": "guesses the path ahead"
+          },
+          {
+            "detail": "Hennessy and Patterson's example core issues four instructions per clock cycle into a 15-stage pipeline, so up to 60 can be in flight.",
+            "icon": "download",
+            "id": "front",
+            "label": "Fetch and decode",
+            "note": "up to 4 instructions per cycle"
+          },
+          {
+            "detail": "Independent instructions run at the same time, even out of program order; results are still made visible in order.",
+            "icon": "performance",
+            "id": "units",
+            "label": "Execution units",
+            "note": "several ALUs side by side",
+            "tone": "accent",
+            "kind": "path"
+          },
+          {
+            "icon": "cache",
+            "id": "l1",
+            "label": "L1 caches",
+            "note": "separate for instructions and data"
+          }
+        ],
+        "name": "One core",
+        "repeats": "Again several units working at once, now on instructions from one program.",
+        "uses": [
+          "level-3"
+        ],
+        "via": "units"
+      },
+      {
+        "description": "Each stage works on a different instruction in the same cycle.",
+        "id": "level-3",
+        "items": [
+          {
+            "icon": "download",
+            "id": "if",
+            "label": "Fetch",
+            "note": "instruction 5",
+            "kind": "busy"
+          },
+          {
+            "icon": "search",
+            "id": "id",
+            "label": "Decode",
+            "note": "instruction 4",
+            "kind": "busy"
+          },
+          {
+            "icon": "cpu",
+            "id": "ex",
+            "label": "Execute",
+            "note": "instruction 3",
+            "tone": "accent",
+            "kind": "busy"
+          },
+          {
+            "icon": "memory",
+            "id": "mem",
+            "label": "Memory",
+            "note": "instruction 2",
+            "kind": "busy"
+          },
+          {
+            "icon": "upload",
+            "id": "wb",
+            "label": "Write back",
+            "note": "instruction 1",
+            "kind": "busy"
+          }
+        ],
+        "name": "One pipeline",
+        "repeats": "The same idea once more: different parts busy with different work at the same moment."
+      }
+    ],
+    "pattern": "Several parts busy at the same moment, at every depth.",
+    "item_kinds": [
+      {
+        "id": "path",
+        "shape": "diamond",
+        "color": "k1",
+        "label": "The part we open next",
+        "description": "The layer below shows what is inside it."
+      },
+      {
+        "id": "busy",
+        "label": "Busy at the same moment",
+        "shape": "circle",
+        "color": "k2",
+        "description": "Works at the same time as the others at its depth."
+      }
+    ]
+  },
+  "memory-hierarchy": {
+    "layers": [
+      {
+        "description": "Each core has its own small caches; the big one is shared.",
+        "id": "level-1",
+        "items": [
+          {
+            "icon": "cpu",
+            "id": "core",
+            "label": "One core",
+            "note": "registers, L1i, L1d, L2",
+            "tone": "accent",
+            "kind": "path"
+          },
+          {
+            "icon": "cpu",
+            "id": "core2",
+            "label": "Another core",
+            "note": "its own L1 and L2",
+            "kind": "other"
+          },
+          {
+            "icon": "cache",
+            "id": "l3",
+            "label": "L3 cache",
+            "note": "shared by all cores"
+          },
+          {
+            "icon": "memory",
+            "id": "mem",
+            "label": "Memory controller",
+            "note": "to DRAM, off the chip"
+          }
+        ],
+        "name": "The processor chip",
+        "uses": [
+          "level-2"
+        ],
+        "via": "core"
+      },
+      {
+        "description": "48 KiB, cut into 64 sets.",
+        "id": "level-2",
+        "items": [
+          {
+            "id": "set0",
+            "label": "Set 0",
+            "note": "12 ways",
+            "kind": "other"
+          },
+          {
+            "detail": "The index bits of address 0x12345678 are 011001, which is 25. The line can only be in this set.",
+            "id": "set25",
+            "label": "Set 25",
+            "note": "where 0x12345678 must go",
+            "tone": "accent",
+            "kind": "path"
+          },
+          {
+            "id": "setmore",
+            "label": "Sets 1 to 63",
+            "note": "12 ways each",
+            "tone": "muted",
+            "kind": "other"
+          }
+        ],
+        "name": "One core's L1 data cache",
+        "repeats": "Again a box made of smaller boxes, and part of the address picks which one.",
+        "uses": [
+          "level-3"
+        ],
+        "via": "set25"
+      },
+      {
+        "description": "12 ways; the tags of all 12 are checked at once.",
+        "id": "level-3",
+        "items": [
+          {
+            "id": "w0",
+            "label": "Way 0",
+            "note": "tag 0x0AB01",
+            "kind": "other"
+          },
+          {
+            "detail": "The stored tag matches the address's tag, and the valid bit is set, so the line is here.",
+            "id": "w1",
+            "label": "Way 1",
+            "note": "tag 0x12345: a hit!",
+            "tone": "accent",
+            "kind": "path"
+          },
+          {
+            "id": "wmore",
+            "label": "Ways 2 to 11",
+            "note": "other tags",
+            "tone": "muted",
+            "kind": "other"
+          }
+        ],
+        "name": "One set",
+        "repeats": "Smaller boxes again; this time the tag decides which one.",
+        "uses": [
+          "level-4"
+        ],
+        "via": "w1"
+      },
+      {
+        "description": "64 bytes; the offset picks one of them.",
+        "id": "level-4",
+        "items": [
+          {
+            "id": "valid",
+            "label": "Valid and dirty bits",
+            "note": "bookkeeping"
+          },
+          {
+            "id": "tag",
+            "label": "Tag",
+            "note": "0x12345"
+          },
+          {
+            "id": "data",
+            "label": "Data: 64 bytes",
+            "note": "offset 56 is the byte you asked for",
+            "tone": "accent",
+            "kind": "path"
+          }
+        ],
+        "name": "One line",
+        "repeats": "The last split: the offset picks the byte."
+      }
+    ],
+    "pattern": "A box made of smaller boxes, at every depth.",
+    "item_kinds": [
+      {
+        "id": "path",
+        "shape": "diamond",
+        "color": "k1",
+        "label": "On the path to the byte",
+        "description": "The layer below shows what is inside it; at the last depth, the byte itself."
+      },
+      {
+        "id": "other",
+        "label": "Another box at this depth",
+        "shape": "circle",
+        "color": "k2"
+      }
+    ]
+  },
+  "inside-a-file-system": {
+    "layers": [
+      {
+        "description": "Our test machine's disk, /dev/vda, holds one ext4 file system.",
+        "id": "level-1",
+        "items": [
+          {
+            "detail": "66 million blocks of 4096 bytes and 16.7 million inodes, of which 2% were in use (df -i).",
+            "icon": "disk",
+            "id": "fs",
+            "label": "ext4 file system",
+            "note": "mounted at /",
+            "tone": "accent",
+            "kind": "path"
+          },
+          {
+            "icon": "disk",
+            "id": "other",
+            "label": "Other virtual disks",
+            "note": "read-only, small",
+            "tone": "muted",
+            "kind": "other"
+          }
+        ],
+        "name": "The disk",
+        "uses": [
+          "level-2"
+        ],
+        "via": "fs"
+      },
+      {
+        "description": "From the root, directories lead to directories.",
+        "id": "level-2",
+        "items": [
+          {
+            "icon": "folder",
+            "id": "root",
+            "label": "/",
+            "note": "inode 2",
+            "kind": "other"
+          },
+          {
+            "icon": "folder",
+            "id": "tmp",
+            "label": "/tmp",
+            "note": "inode 24",
+            "tone": "accent",
+            "kind": "path"
+          },
+          {
+            "icon": "folder",
+            "id": "etc",
+            "label": "/etc",
+            "note": "settings",
+            "kind": "other"
+          },
+          {
+            "icon": "folder",
+            "id": "bin",
+            "label": "/bin",
+            "note": "programs",
+            "kind": "other"
+          }
+        ],
+        "name": "The directory tree",
+        "repeats": "Again a container of smaller things: a directory is a file listing names.",
+        "uses": [
+          "level-3"
+        ],
+        "via": "tmp"
+      },
+      {
+        "description": "A directory is a list of (name, inode number) pairs.",
+        "id": "level-3",
+        "items": [
+          {
+            "id": "dot",
+            "label": ".",
+            "note": "this directory",
+            "tone": "muted",
+            "kind": "other"
+          },
+          {
+            "id": "dotdot",
+            "label": "..",
+            "note": "the parent, /tmp",
+            "tone": "muted",
+            "kind": "other"
+          },
+          {
+            "icon": "file",
+            "id": "notes",
+            "label": "notes.txt",
+            "note": "inode 1237174",
+            "tone": "accent",
+            "kind": "path"
+          }
+        ],
+        "name": "Inside /tmp/fsdemo",
+        "repeats": "A list of entries, each leading one level down.",
+        "uses": [
+          "level-4"
+        ],
+        "via": "notes"
+      },
+      {
+        "description": "The inode holds facts about the file and where its bytes are.",
+        "id": "level-4",
+        "items": [
+          {
+            "icon": "info",
+            "id": "meta",
+            "label": "Metadata",
+            "note": "size 12, mode 0644, owner root, 1 link"
+          },
+          {
+            "detail": "stat reports 8 blocks of 512 bytes: one 4 KiB file system block, even though only 12 bytes are used.",
+            "icon": "disk",
+            "id": "blocks",
+            "label": "Pointer to one data block",
+            "note": "4096 bytes reserved",
+            "tone": "accent",
+            "kind": "path"
+          }
+        ],
+        "name": "Inode 1237174",
+        "repeats": "One object pointing to smaller pieces: the inode points to data blocks."
+      }
+    ],
+    "pattern": "A container of smaller things, each leading one level down.",
+    "item_kinds": [
+      {
+        "id": "path",
+        "shape": "diamond",
+        "color": "k1",
+        "label": "On the way to the bytes of notes.txt",
+        "description": "The layer below shows what is inside it."
+      },
+      {
+        "id": "other",
+        "label": "Another entry at this depth",
+        "shape": "circle",
+        "color": "k2"
+      }
+    ]
+  }
+}

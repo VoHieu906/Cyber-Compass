@@ -30,7 +30,7 @@ afterEach(() => vi.clearAllMocks());
 
 const pictures = (el: HTMLElement) => el.querySelectorAll("[data-icon]");
 
-describe.each(["timeline", "comparison", "layer-stack", "tree", "flow", "cluster", "topology", "zoom"])(
+describe.each(["timeline", "comparison", "layer-stack", "tree", "flow", "cluster", "topology"])(
   "%s with an icon",
   (type) => {
     it("adds decorative pictures and no text", async () => {

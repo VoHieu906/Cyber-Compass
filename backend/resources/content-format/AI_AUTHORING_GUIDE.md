@@ -232,6 +232,7 @@ Learning content is written in English. The interface around it is translated (E
 | A command or script to copy | **Code** | "Try it yourself" (`dig`) |
 | A screenshot | **Image** (`media`) | — |
 | Ordered layers, each with details | **Layer stack** | The seven OSI layers; TCP/IP's four |
+| Layers built on lower layers, spanning machines, or the same pattern at a smaller scale | **Layer stack** with `scopes` and `uses` | Recursive network layers (RINA); the memory hierarchy |
 | Messages between parties over time | **Sequence** | TCP handshake, DNS resolution, DHCP |
 | A process or decision | **Flow** | Choosing a risk response |
 | A feedback loop: each step moves the next, and the last feeds the first | **Flow** with `layout: "loop"` | TCP slowing down when the network congests |
@@ -242,7 +243,6 @@ Learning content is written in English. The interface around it is translated (E
 | Bits and the fields they make | **Bit field** | An IPv4 address in binary; a /26 |
 | Something the learner calculates themselves | **Calculator** | CIDR in "Subnetting" |
 | A walkthrough where values change step by step | **Step-through** | Encapsulation; a risk score |
-| The same pattern again at a smaller scale | **Zoom** | The memory hierarchy; page tables |
 | Things placed along one scale, such as memory latency | **Spectrum** | Latency from the L1 cache to a disk seek; privilege rings |
 | A trade-off: gaining one thing costs another, with settings in between | **Tension** | A short or long CPU time slice; isolation against overhead |
 | Things grouped by what they have in common, some in two groups | **Cluster** | ATT&CK techniques by tactic; assets by trust level |
@@ -263,7 +263,7 @@ Limits are enforced when you save; the editor shows them in each block's **Field
 - Text format: blank line between paragraphs; `- ` for bullets; `1. ` for numbered lists; `**bold**`; `` `code` ``; `[link text](https://…)`. Only `https://` links are accepted, and they open in a new tab. No HTML: it is shown as text.
 - Callout tones: **info** for context, **tip** for a memory aid or shortcut, **warning** for an attack or a common mistake, **recap** ("In other words") right after a long or dense block to say the same thing another way (an analogy, why it matters, the attacker's or defender's view; 2 to 4 sentences, never a copy of its opening), and **fun-fact** for a memorable association (an analogy needs no source; an anecdote or "the inventor got the idea from…" story is a factual claim and needs one, and a popular legend is called a legend). At most one or two of each per lesson, never a fun fact in the middle of a procedure.
 - **Sources** (D68): any section can list what backs its facts (label, link, kind: paper, rfc, docs, article, book, community, other, and an optional note), shown to readers in a collapsed "Sources" list under the section. Prefer primary sources (RFCs, official docs); label forum threads as community; never invent one, and write "needs verification" in the note when unsure. In the editor it is the Sources list on each block; in content files a named `'sources' => [...]` element on the section. The lesson's `resources` list stays as further reading.
-- **Icons (F13, D96).** `callout`, `steps`, `comparison`, `tree`, `layer-stack`, `timeline`, `zoom`, `spectrum`, `cluster`, `flow` and `topology` take an optional `icon`: one id from the registry, written as text (`icon: lock`). In `steps` an item is a string or `{text, icon}`; in `comparison` a column is a string or `{label, icon}`. Pick icons in the editor (the Icons page lists them all, with search) or copy an id from the generated list in `content-format/AI_AUTHORING_GUIDE.md`. Use an icon where it names a recognisable concept and the same id for the same concept everywhere; the text beside it must say the same thing. An unknown id is refused with the closest ids. Two icons are accepted but not drawn, and an import warns (`icon_not_drawn`): a `flow` decision node, and a `cluster` item drawn as three circles.
+- **Icons (F13, D96).** `callout`, `steps`, `comparison`, `tree`, `layer-stack` (layers, items and scopes), `timeline`, `spectrum`, `cluster`, `flow` and `topology` take an optional `icon`: one id from the registry, written as text (`icon: lock`). In `steps` an item is a string or `{text, icon}`; in `comparison` a column is a string or `{label, icon}`. Pick icons in the editor (the Icons page lists them all, with search) or copy an id from the generated list in `content-format/AI_AUTHORING_GUIDE.md`. Use an icon where it names a recognisable concept and the same id for the same concept everywhere; the text beside it must say the same thing. An unknown id is refused with the closest ids. Two icons are accepted but not drawn, and an import warns (`icon_not_drawn`): a `flow` decision node, and a `cluster` item drawn as three circles.
 - Headings become the lesson's "On this page" list, so make them short and specific ("TCP and UDP", not "More details").
 
 #### Code and commands (F15, D98)
@@ -280,6 +280,15 @@ A `bash` block whose first line starts with `$ ` is read as a session, like `con
 
 Layers top to bottom in display order (OSI: 7 first). Give each a `tag` (the number), a `name`, an optional `meta` shown on its tab (the data unit), a one or two sentence `description`, optional `tags` (examples, labelled by `tags_label`), optional `facts`, and an optional `note` (warning tone works well for "attack at this layer").
 
+**Recursive layers (F20, D105).** The same block also draws layers that sit on several machines and are built on lower layers, and knowledge that repeats one pattern at smaller scales (it replaced the `zoom` block).
+
+- `scopes` (up to 6): the columns of the stage, such as machines or zones (`id`, `label`, optional `icon`). Without scopes there is one full-width column.
+- On a layer: an `id` (needed only when something refers to the layer), `span` (the scopes it covers; all when left out), `uses` (the ids of the lower layers it is built on), `items` (up to 8: `id`, `label`, `at` = the scope it sits in, optional `kind`, `note`, `detail`, `tone`, `icon`), `via` (the item of this layer that is built from the layers it uses, such as the cache a zoom-in opens), `repeats` (what this layer repeats from its neighbour in the chain: write it, it is the point of the block) and `open` (`start`, `end` or `both`: the layer continues beyond the drawn machines; its fill runs to the drawing's edge with no border there and an outward chevron) with an optional `open_label` beside the chevron (up to 32 characters, such as "to neighbour network"; without it, "continues outside"; only with `open`).
+- **Depth is never written:** a layer that uses nothing has depth 1, otherwise one more than the deepest layer it uses. Higher depths are drawn on top. Without `uses`, layers are shown in the order you write them, top first, as a plain stack.
+- Lines between items are drawn for you: an item at a scope connects to the items at the same scope in the layers its layer uses (without scopes, the `via` item connects to the whole layer below). Two layers **overlap** at a scope when a layer above uses both of them there; the learner can select the overlap. Add an entry to `overlaps` (`layers`, `at`, `label`, `detail`) only to explain one.
+- `layer_kinds` (up to 4: `id`, `label`, `color` k1 to k6, `style` base, built or side) and `item_kinds` (up to 6: `id`, `label`, `shape` circle, diamond, square, hexagon or triangle, optional `color`, `description`) make repetition visible: layers of one kind share a tint and border, items share a shape. An item takes its layer kind's colour unless its kind sets one (a relay takes the colour of the layers it joins). No two layer kinds share a colour; no two item kinds share both shape and colour.
+- `pattern` (optional) says in one sentence what repeats at every depth.
+- **Connections (D107).** `links` (up to 24) draw a line you choose between two items: `from` and `to` are item ids (an item id must then be unique across the whole block, or the link is refused as `ambiguous_id`), `style` (`solid`, `dashed`, `dotted` or `bold`), `arrow` (`end`, `start`, `both` or `none`), an optional `label` (up to 40 characters, such as `flow allocation`) and an optional `kind`. `link_kinds` (up to 6: `id`, `label`, `style`, optional `color` k1 to k6) name the kinds in the legend; give a link the same `style` as its kind. A link replaces the line drawn for you between the same two items. A link to itself and two links with the same `from` and `to` are refused. Use links only for a relation the drawn lines do not show; label each one.
 #### Sequence
 
 2 to 5 `actors` with short ids and names, then the `messages` in order. Keep `label` to one word (`SYN`, `Query`) and `detail` very short (`seq=100`, `A?`): message text must fit between neighbouring actors, so long details overlap other lines with four or five actors. Put the explanation in `explanation`. `states` (optional) shows each actor's state after the message, such as TCP states.
@@ -314,10 +323,6 @@ Pick the `tool` (`cidr`, `chmod` or `password-entropy`) and an optional starting
 #### Step-through
 
 2 to 20 steps, each with a `title`, `text`, optional `parts` (a row of labelled boxes, such as headers wrapping data) and optional `state` (label and value pairs). Use **the same state labels in every step**: values that change from the previous step are highlighted, which is the point of the block.
-
-#### Zoom
-
-2 to 5 `levels`, each a small diagram of 2 to 8 `items` (a short `label`, an optional `note` of a few words, an optional `detail` and a `tone`). Every level but the last names in `focus` the item the next level zooms into; the last level has no `focus`. From the second level on, `same_as_above` says what repeats from the outer level ("each level is a small, fast store in front of a bigger, slower one"): that line is the point of the block, so write it. Use it only when the structure really repeats; for a hierarchy that does not (a DNS tree), use a tree, and for one level of layers, a layer stack. Item ids are unique within a level, not across levels.
 
 #### Spectrum
 
@@ -409,6 +414,8 @@ The administrator can copy these lines and send them back to you. When they do, 
 
 Nothing you write goes live. An imported package lands in a **draft**; a person reviews it and publishes it.
 
+**A block that fails is imported as broken, not refused (D105).** An unknown block type, a payload that breaks its schema or rules, or an old `zoom` block that does not convert does not make the package invalid: the block is stored in the draft exactly as you wrote it, the report lists it under `broken_blocks` with the same path, code, expected and found as any issue, and learners see a placeholder until it is fixed. Treat every `broken_blocks` entry as an error to fix: send a corrected package, or fix the block in the editor. An old `zoom` block that converts is imported as a `layer-stack`. Headings, sources, keys and every other field are still refused as before.
+
 ## 7. Limits
 
 | What | Limit |
@@ -453,7 +460,7 @@ Every block type the platform accepts, generated from its registry. A payload mu
 | `code` | Code | no | A command, script, log or config file, shown verbatim with a copy button. |
 | `diagram` | Bespoke diagram | yes: cite sources | A purpose-built interactive diagram, chosen by key, drawing data from the lesson. |
 | `media` | Image | no | An uploaded screenshot or figure with alt text and an optional caption. |
-| `layer-stack` | Layer stack | yes: cite sources | Ordered layers (OSI, TCP/IP, defence in depth); learners select a layer for its details. |
+| `layer-stack` | Layer stack | yes: cite sources | Layers stacked by height: a plain stack (OSI, TCP/IP, defence in depth) or recursive layers that span machines and are built on lower layers (RINA, nested caches); learners select a layer, item or overlap for its details. |
 | `sequence` | Sequence | yes: cite sources | Messages between two to five actors, stepped through one at a time. |
 | `flow` | Flow | yes: cite sources | A process or decision flow of steps and choices, laid out automatically. |
 | `tree` | Tree | yes: cite sources | A hierarchy with one root, such as the DNS hierarchy or a folder structure. |
@@ -463,7 +470,6 @@ Every block type the platform accepts, generated from its registry. A payload mu
 | `bitfield` | Bit field | yes: cite sources | Bits split into labelled fields, such as an IPv4 address and its mask. |
 | `calculator` | Calculator | no | A tool learners try themselves: subnet (CIDR), chmod permissions or password strength. |
 | `step-through` | Step-through | yes: cite sources | An annotated walkthrough with parts and values that change from step to step. |
-| `zoom` | Zoom | yes: cite sources | The same pattern at smaller and smaller scales (memory hierarchy, page tables, nested directories); learners zoom in level by level. |
 | `spectrum` | Spectrum | yes: cite sources | Things placed along one scale (linear, log across orders of magnitude, or ordinal), with bands; learners select two markers to compare them. |
 | `tension` | Tension | yes: cite sources | A trade-off between two sides: learners move a slider through named settings and watch a balance tilt, with what each side gains and loses. |
 | `cluster` | Cluster | yes: cite sources | Things grouped by what they have in common (ATT&CK techniques by tactic, assets by trust level, weaknesses by class); an item can sit in two groups, and security identifiers link to their official page. |
@@ -471,7 +477,7 @@ Every block type the platform accepts, generated from its registry. A payload mu
 | `scene-3d` | 3D scene | no | An interactive 3D scene built from shapes, labels, links with moving packets, animations and guided steps. |
 | `script-3d` | 3D script | no | Three.js code for 3D content a scene cannot express, run in an isolated sandbox. |
 
-**Visual blocks** (the ones the admin lists count as visuals): `diagram`, `media`, `layer-stack`, `sequence`, `flow`, `tree`, `topology`, `comparison`, `timeline`, `bitfield`, `calculator`, `step-through`, `zoom`, `spectrum`, `tension`, `cluster`, `scene-3d`, `script-3d`. All other types are text, code or practice.
+**Visual blocks** (the ones the admin lists count as visuals): `diagram`, `media`, `layer-stack`, `sequence`, `flow`, `tree`, `topology`, `comparison`, `timeline`, `bitfield`, `calculator`, `step-through`, `spectrum`, `tension`, `cluster`, `scene-3d`, `script-3d`. All other types are text, code or practice.
 
 ### `prose`: Text
 
@@ -802,24 +808,198 @@ Example section:
 
 ### `layer-stack`: Layer stack
 
-Ordered layers (OSI, TCP/IP, defence in depth); learners select a layer for its details. **States facts:** yes: cite sources.
+Layers stacked by height: a plain stack (OSI, TCP/IP, defence in depth) or recursive layers that span machines and are built on lower layers (RINA, nested caches); learners select a layer, item or overlap for its details. **States facts:** yes: cite sources.
 
 Schema:
 
 ```json
 {
   "title": "layer-stack",
-  "description": "Ordered layers, top of the stack first (OSI, TCP/IP, defence in depth). Learners select a layer to read its details. Mirrors frontend/src/features/learning/blocks/schemas.ts.",
+  "description": "Layers stacked by height (OSI, defence in depth, recursive layers such as RINA DIFs). A layer may span some of the block's scopes (machines, zones) and be built on lower layers (`uses`); depth is computed from `uses` (a layer that uses nothing has depth 1), never written. Without scopes, kinds or `uses` it is a plain stack, top of the stack first. Superset of the stored layer-stack: every older payload stays valid. Mirrors frontend/src/features/learning/blocks/schemas.ts; the rules a schema cannot express are in blocks.checkLayerStack.",
   "type": "object",
   "required": [
     "layers"
   ],
   "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "slot": {
+      "enum": [
+        "k1",
+        "k2",
+        "k3",
+        "k4",
+        "k5",
+        "k6"
+      ],
+      "description": "A colour slot of the categorical palette (DESIGN_SYSTEM.md)."
+    },
+    "tone": {
+      "enum": [
+        "accent",
+        "attn",
+        "muted",
+        "plain"
+      ]
+    }
+  },
   "properties": {
+    "scopes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "description": "Columns of the stage (machines, nodes, zones). Absent: one implicit full-width scope.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "icon": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+            "maxLength": 32,
+            "description": "Icon id from the icon registry."
+          }
+        }
+      }
+    },
+    "pattern": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "What repeats at every depth."
+    },
     "tags_label": {
       "type": "string",
       "minLength": 1,
       "maxLength": 40
+    },
+    "layer_kinds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "color",
+          "style"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "color": {
+            "$ref": "#/$defs/slot"
+          },
+          "style": {
+            "enum": [
+              "base",
+              "built",
+              "side"
+            ],
+            "description": "Border: base solid, built dashed, side dotted."
+          }
+        }
+      }
+    },
+    "item_kinds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "shape"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "shape": {
+            "enum": [
+              "circle",
+              "diamond",
+              "square",
+              "hexagon",
+              "triangle"
+            ]
+          },
+          "color": {
+            "$ref": "#/$defs/slot"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "link_kinds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "description": "Kinds of link for the legend: a label, a line style and an optional colour slot.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "style"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "style": {
+            "enum": [
+              "solid",
+              "dashed",
+              "dotted",
+              "bold"
+            ]
+          },
+          "color": {
+            "$ref": "#/$defs/slot"
+          }
+        }
+      }
     },
     "layers": {
       "type": "array",
@@ -828,11 +1008,13 @@ Schema:
       "items": {
         "type": "object",
         "required": [
-          "name",
-          "description"
+          "name"
         ],
         "additionalProperties": false,
         "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
           "tag": {
             "type": "string",
             "minLength": 1,
@@ -847,12 +1029,15 @@ Schema:
           "name": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 60
+            "maxLength": 80
           },
           "meta": {
             "type": "string",
             "minLength": 1,
             "maxLength": 40
+          },
+          "tone": {
+            "$ref": "#/$defs/tone"
           },
           "description": {
             "type": "string",
@@ -918,6 +1103,187 @@ Schema:
                 "maxLength": 400
               }
             }
+          },
+          "kind": {
+            "$ref": "#/$defs/id"
+          },
+          "span": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": {
+              "$ref": "#/$defs/id"
+            },
+            "description": "Scopes the layer covers. Absent: all."
+          },
+          "uses": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "$ref": "#/$defs/id"
+            },
+            "description": "Lower layers this layer is built on (their ids)."
+          },
+          "via": {
+            "$ref": "#/$defs/id",
+            "description": "The item of this layer that is built from the layers it uses (a zoom level's focus)."
+          },
+          "repeats": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "What this layer repeats from the layers next to it in the uses chain."
+          },
+          "open": {
+            "enum": [
+              "start",
+              "end",
+              "both"
+            ],
+            "description": "The layer continues beyond the drawn scopes, at the start, the end or both."
+          },
+          "open_label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "Shown inside the band at its open side, beside an outward chevron (\"to neighbour network\"). Absent: \"continues outside\". Only with open."
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "label"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/id"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "at": {
+                  "$ref": "#/$defs/id"
+                },
+                "kind": {
+                  "$ref": "#/$defs/id"
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "detail": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 400
+                },
+                "tone": {
+                  "$ref": "#/$defs/tone"
+                },
+                "icon": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+                  "maxLength": 32,
+                  "description": "Icon id from the icon registry."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "overlaps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "description": "Explanations of places where two layers share a scope. Overlaps are also found without them.",
+      "items": {
+        "type": "object",
+        "required": [
+          "layers",
+          "at",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "layers": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "at": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        }
+      }
+    },
+    "links": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 24,
+      "description": "Explicit connections between two items (from and to are item ids that only one layer has). One between two items a uses line already joins replaces that line.",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "style",
+          "arrow"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "from": {
+            "$ref": "#/$defs/id"
+          },
+          "to": {
+            "$ref": "#/$defs/id"
+          },
+          "style": {
+            "enum": [
+              "solid",
+              "dashed",
+              "dotted",
+              "bold"
+            ]
+          },
+          "arrow": {
+            "enum": [
+              "end",
+              "start",
+              "both",
+              "none"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "kind": {
+            "$ref": "#/$defs/id"
           }
         }
       }
@@ -945,6 +1311,304 @@ Example section:
       }
     ]
   }
+}
+```
+
+Another example section. Recursive layers that span machines, after ETSI GR NGP 009 clause 5.3: each layer is a set of IPC processes over its own scope, and a process in a higher layer relays between two lower ones. Layers A and B cover one link each; D is built on both and relays at the internal router; C and E continue past the edge routers (open); F is built on C, D and E. Depth is computed from uses, never written.
+
+```json
+{
+  "key": "example-layer-stack-2",
+  "type": "layer-stack",
+  "heading": "Recursive layers across three routers (RINA)",
+  "payload": {
+    "pattern": "Every layer is the same kind of thing: IPC processes that relay for the layer above.",
+    "scopes": [
+      {
+        "id": "edge-1",
+        "label": "Edge router",
+        "icon": "router"
+      },
+      {
+        "id": "core",
+        "label": "Internal AS router",
+        "icon": "router"
+      },
+      {
+        "id": "edge-2",
+        "label": "Edge router",
+        "icon": "router"
+      }
+    ],
+    "layer_kinds": [
+      {
+        "id": "link",
+        "label": "Link layer",
+        "color": "k1",
+        "style": "base"
+      },
+      {
+        "id": "built",
+        "label": "Built layer",
+        "color": "k2",
+        "style": "built"
+      },
+      {
+        "id": "edge",
+        "label": "Neighbour layer",
+        "color": "k3",
+        "style": "side"
+      }
+    ],
+    "item_kinds": [
+      {
+        "id": "ipcp",
+        "label": "IPC process",
+        "shape": "circle"
+      },
+      {
+        "id": "relay",
+        "label": "Relay",
+        "shape": "diamond",
+        "color": "k1",
+        "description": "Passes traffic between the two layers below it."
+      }
+    ],
+    "link_kinds": [
+      {
+        "id": "flow",
+        "label": "Flow allocation",
+        "style": "dashed",
+        "color": "k2"
+      },
+      {
+        "id": "relay",
+        "label": "Relay",
+        "style": "bold",
+        "color": "k1"
+      }
+    ],
+    "layers": [
+      {
+        "id": "f",
+        "tag": "F",
+        "name": "Layer F",
+        "kind": "built",
+        "description": "The top layer: it runs between the two edge routers over C, D and E.",
+        "uses": [
+          "c",
+          "d",
+          "e"
+        ],
+        "items": [
+          {
+            "id": "f1",
+            "label": "F1",
+            "at": "edge-1",
+            "kind": "ipcp"
+          },
+          {
+            "id": "f2",
+            "label": "F2",
+            "at": "edge-2",
+            "kind": "ipcp"
+          }
+        ]
+      },
+      {
+        "id": "d",
+        "tag": "D",
+        "name": "Layer D",
+        "kind": "built",
+        "description": "Spans the three routers and is built on A and B.",
+        "uses": [
+          "a",
+          "b"
+        ],
+        "repeats": "The same IPC processes as A and B, one depth higher.",
+        "items": [
+          {
+            "id": "d2",
+            "label": "D2",
+            "at": "edge-1",
+            "kind": "ipcp"
+          },
+          {
+            "id": "d1",
+            "label": "D1",
+            "at": "core",
+            "kind": "relay",
+            "detail": "Sits on A2 and B1: traffic from A is passed on in B."
+          },
+          {
+            "id": "d3",
+            "label": "D3",
+            "at": "edge-2",
+            "kind": "ipcp"
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "tag": "C",
+        "name": "Layer C",
+        "kind": "edge",
+        "open": "start",
+        "span": [
+          "edge-1"
+        ],
+        "uses": [],
+        "description": "Exists on the left edge router and leads to a neighbouring network.",
+        "items": [
+          {
+            "id": "c1",
+            "label": "C1",
+            "at": "edge-1",
+            "kind": "ipcp"
+          }
+        ]
+      },
+      {
+        "id": "e",
+        "tag": "E",
+        "name": "Layer E",
+        "kind": "edge",
+        "open": "end",
+        "span": [
+          "edge-2"
+        ],
+        "uses": [],
+        "description": "Exists on the right edge router and leads to a neighbouring network.",
+        "items": [
+          {
+            "id": "e1",
+            "label": "E1",
+            "at": "edge-2",
+            "kind": "ipcp"
+          }
+        ]
+      },
+      {
+        "id": "a",
+        "tag": "A",
+        "name": "Layer A",
+        "kind": "link",
+        "span": [
+          "edge-1",
+          "core"
+        ],
+        "description": "Over the wire between the left edge router and the internal router.",
+        "items": [
+          {
+            "id": "a1",
+            "label": "A1",
+            "at": "edge-1",
+            "kind": "ipcp"
+          },
+          {
+            "id": "a2",
+            "label": "A2",
+            "at": "core",
+            "kind": "ipcp"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "tag": "B",
+        "name": "Layer B",
+        "kind": "link",
+        "span": [
+          "core",
+          "edge-2"
+        ],
+        "description": "Over the wire between the internal router and the right edge router.",
+        "items": [
+          {
+            "id": "b1",
+            "label": "B1",
+            "at": "core",
+            "kind": "ipcp"
+          },
+          {
+            "id": "b2",
+            "label": "B2",
+            "at": "edge-2",
+            "kind": "ipcp"
+          }
+        ]
+      }
+    ],
+    "overlaps": [
+      {
+        "layers": [
+          "a",
+          "b"
+        ],
+        "at": "core",
+        "label": "Relay point",
+        "detail": "D1 uses A and B here: a layer above joins the two below."
+      }
+    ],
+    "links": [
+      {
+        "from": "f1",
+        "to": "c1",
+        "style": "dashed",
+        "arrow": "end",
+        "label": "flow allocation",
+        "kind": "flow"
+      },
+      {
+        "from": "f1",
+        "to": "d2",
+        "style": "dashed",
+        "arrow": "end",
+        "label": "flow allocation",
+        "kind": "flow"
+      },
+      {
+        "from": "f2",
+        "to": "d3",
+        "style": "dashed",
+        "arrow": "end",
+        "label": "flow allocation",
+        "kind": "flow"
+      },
+      {
+        "from": "f2",
+        "to": "e1",
+        "style": "dashed",
+        "arrow": "end",
+        "label": "flow allocation",
+        "kind": "flow"
+      },
+      {
+        "from": "d1",
+        "to": "a2",
+        "style": "bold",
+        "arrow": "both",
+        "label": "relay",
+        "kind": "relay"
+      },
+      {
+        "from": "d1",
+        "to": "b1",
+        "style": "bold",
+        "arrow": "both",
+        "label": "relay",
+        "kind": "relay"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "label": "ETSI GR NGP 009 V1.1.1 (2019-02), An example of a non-IP network protocol architecture based on RINA design principles, clause 5.3",
+      "url": "https://www.etsi.org/deliver/etsi_gr/NGP/001_099/009/01.01.01_60/gr_NGP009v010101p.pdf",
+      "kind": "docs",
+      "note": "Read 2026-12-19. Clause 5.3: DIFs are composed of IPC processes that collaborate over a certain scope; higher-layer IPCPs using their flows form a recursive structure."
+    }
+  ]
 }
 ```
 
@@ -2136,215 +2800,6 @@ Example section:
       {
         "title": "Two",
         "text": "Second."
-      }
-    ]
-  }
-}
-```
-
-### `zoom`: Zoom
-
-The same pattern at smaller and smaller scales (memory hierarchy, page tables, nested directories); learners zoom in level by level. **States facts:** yes: cite sources.
-
-Schema:
-
-```json
-{
-  "title": "zoom",
-  "description": "Knowledge that repeats the same shape at smaller scales (memory hierarchy, page tables, nested directories). Two to five levels of two to eight items; every level but the last names the item the next level zooms into (`focus`). From level 2 on, `same_as_above` says what repeats. Mirrors frontend/src/features/learning/blocks/schemas.ts.",
-  "type": "object",
-  "required": [
-    "levels"
-  ],
-  "additionalProperties": false,
-  "$defs": {
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
-    }
-  },
-  "properties": {
-    "levels": {
-      "type": "array",
-      "minItems": 2,
-      "maxItems": 5,
-      "items": {
-        "type": "object",
-        "required": [
-          "title",
-          "items"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "title": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "caption": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300
-          },
-          "same_as_above": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200,
-            "description": "What repeats from the outer level. Not allowed on the first level."
-          },
-          "items": {
-            "type": "array",
-            "minItems": 2,
-            "maxItems": 8,
-            "items": {
-              "type": "object",
-              "required": [
-                "id",
-                "label"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "id": {
-                  "$ref": "#/$defs/id"
-                },
-                "label": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 40
-                },
-                "note": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 80
-                },
-                "detail": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 400
-                },
-                "tone": {
-                  "enum": [
-                    "accent",
-                    "attn",
-                    "muted",
-                    "plain"
-                  ]
-                },
-                "icon": {
-                  "type": "string",
-                  "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
-                  "maxLength": 32,
-                  "description": "Icon id from the icon registry."
-                }
-              }
-            }
-          },
-          "focus": {
-            "$ref": "#/$defs/id",
-            "description": "The item this level zooms into. Required on every level except the last, which must not have one."
-          }
-        }
-      }
-    }
-  }
-}
-```
-
-Example section:
-
-```json
-{
-  "key": "example-zoom",
-  "type": "zoom",
-  "heading": "Zoom",
-  "payload": {
-    "levels": [
-      {
-        "title": "From the CPU core to the disk",
-        "caption": "Four places data can live, from fastest to slowest.",
-        "items": [
-          {
-            "id": "core",
-            "label": "CPU core",
-            "note": "under 1 ns",
-            "tone": "accent",
-            "detail": "Registers sit inside the core; it can only compute on data that has reached them."
-          },
-          {
-            "id": "caches",
-            "label": "L1 to L3 caches",
-            "note": "1 to 40 ns",
-            "detail": "Small memories on the processor chip that keep copies of recently used data."
-          },
-          {
-            "id": "ram",
-            "label": "RAM",
-            "note": "about 80 ns"
-          },
-          {
-            "id": "disk",
-            "label": "SSD or disk",
-            "note": "about 100 µs",
-            "tone": "muted"
-          }
-        ],
-        "focus": "caches"
-      },
-      {
-        "title": "Inside the caches",
-        "caption": "Three caches, each in front of the next one.",
-        "same_as_above": "Each level is a small, fast store in front of a bigger, slower one.",
-        "items": [
-          {
-            "id": "l1",
-            "label": "L1",
-            "note": "tens of KB per core",
-            "tone": "accent"
-          },
-          {
-            "id": "l2",
-            "label": "L2",
-            "note": "hundreds of KB to a few MB"
-          },
-          {
-            "id": "l3",
-            "label": "L3",
-            "note": "shared by all cores",
-            "detail": "The last cache before RAM. A miss here costs a trip to main memory."
-          },
-          {
-            "id": "ram",
-            "label": "RAM",
-            "tone": "muted"
-          }
-        ],
-        "focus": "l3"
-      },
-      {
-        "title": "Inside one cache",
-        "caption": "A cache holds copies of lines of memory, and decides what to keep.",
-        "same_as_above": "A small, fast store in front of a bigger, slower one: a miss is passed one level down.",
-        "items": [
-          {
-            "id": "hit",
-            "label": "Hit",
-            "note": "served from here",
-            "tone": "accent"
-          },
-          {
-            "id": "miss",
-            "label": "Miss",
-            "note": "ask the next level",
-            "tone": "attn",
-            "detail": "The line is fetched from the level below and a copy is kept here for next time."
-          },
-          {
-            "id": "evict",
-            "label": "Evict",
-            "note": "make room",
-            "tone": "muted"
-          }
-        ]
       }
     ]
   }
@@ -3636,7 +4091,7 @@ Schema:
 
 ### Icons (the optional `icon` field)
 
-Some blocks take an optional `icon`: `callout`, `steps` items, `comparison` columns, `tree` nodes, `layer-stack` layers, `timeline` events, `zoom` items, `spectrum` markers, `cluster` items, `flow` nodes and `topology` devices. The value is one id from the list below; any other id is refused with `unknown_icon` and the closest ids. An icon only helps a reader scan: the text beside it must say the same thing, and a section must still make sense without it. Use one only where it adds a recognisable concept, and use the same id for the same concept everywhere. In `steps`, an item is either a string or `{"text": "...", "icon": "terminal"}`; in `comparison`, a column is either a string or `{"label": "TCP", "icon": "link"}`. In `topology` and `cluster`, `icon` replaces the picture that `kind` would give. There are no brand logos. Two icons are accepted but not drawn, and an import warns (`icon_not_drawn`, never an error): on a `flow` node of kind `decision` (a diamond has no room), and on a `cluster` item when there are exactly three groups drawn as circles (their chips carry no picture; two groups and cards show it).
+Some blocks take an optional `icon`: `callout`, `steps` items, `comparison` columns, `tree` nodes, `layer-stack` layers, items and scopes, `timeline` events, `spectrum` markers, `cluster` items, `flow` nodes and `topology` devices. The value is one id from the list below; any other id is refused with `unknown_icon` and the closest ids. An icon only helps a reader scan: the text beside it must say the same thing, and a section must still make sense without it. Use one only where it adds a recognisable concept, and use the same id for the same concept everywhere. In `steps`, an item is either a string or `{"text": "...", "icon": "terminal"}`; in `comparison`, a column is either a string or `{"label": "TCP", "icon": "link"}`. In `topology` and `cluster`, `icon` replaces the picture that `kind` would give. There are no brand logos. Two icons are accepted but not drawn, and an import warns (`icon_not_drawn`, never an error): on a `flow` node of kind `decision` (a diamond has no room), and on a `cluster` item when there are exactly three groups drawn as circles (their chips carry no picture; two groups and cards show it).
 
 - **Hardware:** `cpu` (CPU), `memory` (Memory (RAM)), `disk` (Disk), `chip` (Chip), `server` (Server), `computer` (Computer), `laptop` (Laptop), `phone` (Phone), `keyboard` (Keyboard), `mouse` (Mouse), `printer` (Printer), `usb` (USB drive), `battery` (Battery), `power` (Power), `camera` (Camera)
 - **Networking:** `router` (Router), `network` (Network), `wifi` (Wi-Fi), `cable` (Cable), `port` (Port), `globe` (Internet), `antenna` (Antenna), `bluetooth` (Bluetooth), `signal` (Signal), `link` (Link), `packet` (Packet), `vpn` (VPN)

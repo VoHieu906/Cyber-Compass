@@ -29,7 +29,7 @@ import { useAdminCourses, useCreateLesson, useLessons } from "../hooks";
 import { DEFAULT_LESSON_QUERY, lessonQueryToSearch, parseLessonQuery, slugify } from "../query-state";
 import { LESSON_SORTS, type AdminLessonListItem, type LessonQuery } from "../types";
 import { BulkBar, BulkDialog, BulkResult, useBulk } from "./bulk-ui";
-import { LessonStatusBadge, UnpublishedChip } from "./labels";
+import { BrokenChip, LessonStatusBadge, UnpublishedChip } from "./labels";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -65,7 +65,7 @@ export function LessonsView() {
   const visible = useMemo(() => page?.data.map(snap) ?? [], [page]);
   const selection = useMemo(() => refresh(stored, visible), [stored, visible]);
   const bulk = useBulk(selection, setSelection, visible);
-  const filtered = Boolean(query.q.trim() || query.course || query.status || query.drafts);
+  const filtered = Boolean(query.q.trim() || query.course || query.status || query.drafts || query.broken);
 
   return (
     <div className="flex flex-col gap-6">
@@ -159,6 +159,12 @@ export function LessonsView() {
             label={t("onlyDrafts")}
             checked={query.drafts}
             onChange={(e) => update({ drafts: e.target.checked })}
+            className="col-span-2 h-10"
+          />
+          <Checkbox
+            label={t("onlyBroken")}
+            checked={query.broken}
+            onChange={(e) => update({ broken: e.target.checked })}
             className="col-span-2 h-10"
           />
         </div>
@@ -348,6 +354,7 @@ function LessonTable({
                 <div className="flex flex-wrap items-center gap-2">
                   <LessonStatusBadge status={l.status} />
                   {l.has_unpublished_changes ? <UnpublishedChip /> : null}
+                  {l.broken_count > 0 ? <BrokenChip count={l.broken_count} /> : null}
                 </div>
               </td>
               <td className="measured px-3 py-3 text-right text-muted max-md:p-0 max-md:text-left max-md:text-xs">

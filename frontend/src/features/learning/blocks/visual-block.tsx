@@ -1,10 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useTranslations } from "next-intl";
 import type { ComponentType } from "react";
 import type { ZodType } from "zod";
-import { Alert } from "@/components/ui/alert";
+import { BrokenBlock } from "./broken-block";
 import { Calculator } from "./calculator";
 import { KnowledgeCheck } from "./knowledge-check";
 import { LayerStack } from "./layer-stack";
@@ -23,7 +22,6 @@ import {
   timelineSchema,
   topologySchema,
   treeSchema,
-  zoomSchema,
   type Flow as FlowData,
 } from "./schemas";
 import { Sequence } from "./sequence";
@@ -42,13 +40,11 @@ function Flow({ data }: { data: FlowData }) {
   return data.layout === "loop" ? <FlowLoop data={data} /> : <FlowGraph data={data} />;
 }
 const Tree = dynamic(() => import("./graph-blocks").then((m) => m.Tree), { loading: GraphLoading });
-// Zoom carries Motion; load it only for lessons that use it.
 // Spectrum is on demand too: it carries the axis and label layout.
 const Spectrum = dynamic(() => import("./spectrum").then((m) => m.Spectrum), { loading: GraphLoading });
 // Tension is on demand too: it carries Motion for the balance.
 const Tension = dynamic(() => import("./tension").then((m) => m.Tension), { loading: GraphLoading });
 const Cluster = dynamic(() => import("./cluster").then((m) => m.Cluster), { loading: GraphLoading });
-const Zoom = dynamic(() => import("./zoom").then((m) => m.Zoom), { loading: GraphLoading });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each entry pairs a schema with the component for its output
 type Entry = { schema: ZodType; Component: ComponentType<{ data: any }> };
@@ -64,7 +60,6 @@ const visualBlocks: Record<string, Entry> = {
   bitfield: { schema: bitfieldSchema, Component: Bitfield },
   calculator: { schema: calculatorSchema, Component: Calculator },
   "step-through": { schema: stepThroughSchema, Component: StepThrough },
-  zoom: { schema: zoomSchema, Component: Zoom },
   spectrum: { schema: spectrumSchema, Component: Spectrum },
   tension: { schema: tensionSchema, Component: Tension },
   cluster: { schema: clusterSchema, Component: Cluster },
@@ -79,14 +74,13 @@ export function isVisualBlock(type: string): boolean {
 
 /**
  * Renders a generic block after checking its payload against the shared contract. A payload
- * that fails (an older client meeting newer content, say) shows a notice instead of breaking
- * the lesson. The editor's live preview uses the same component.
+ * that fails (an older client meeting newer content, say) shows the broken-block placeholder (D105)
+ * instead of breaking the lesson. The editor's live preview uses the same component.
  */
 export function VisualBlock({ type, payload }: { type: string; payload: unknown }) {
-  const t = useTranslations("learn");
   const entry = visualBlocks[type];
   const parsed = entry?.schema.safeParse(payload);
-  if (!entry || !parsed?.success) return <Alert tone="info">{t("diagramUnavailable")}</Alert>;
+  if (!entry || !parsed?.success) return <BrokenBlock />;
   const { Component } = entry;
   return <Component data={parsed.data} />;
 }

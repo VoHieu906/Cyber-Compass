@@ -15,14 +15,16 @@
 #   export PROD_INTERNAL_API_TOKEN="$(openssl rand -hex 24)" PROD_S3_SECRET="$(openssl rand -hex 16)"
 #   docker compose -f docker-compose.prod.yml up -d --build
 #   docker compose -f docker-compose.prod.yml exec api cybercompass migrate
+#   docker compose -f docker-compose.prod.yml exec api cybercompass content:upgrade-blocks
 #   docker compose -f docker-compose.prod.yml exec api cybercompass content:import
 #   docker compose -f docker-compose.prod.yml exec api cybercompass cybercompass:preflight   (lists the HTTPS, local S3 and Mailpit checks as FAIL here: expected)
 #   open http://localhost:3100 (API http://localhost:8100, mail http://localhost:8125)
 #   docker compose -f docker-compose.prod.yml down -v      removes it, data included
 #
 # The API image is the Go binary on distroless. On AWS the release task runs
-# `cybercompass cybercompass:release` (preflight, migrate, content import, course map and lab checks); here the
-# plain HTTP address makes the preflight refuse, so migrate and content:import are run by hand.
+# `cybercompass cybercompass:release` (preflight, migrate, block upgrade, content import, course map and lab checks);
+# here the plain HTTP address makes the preflight refuse, so migrate, content:upgrade-blocks and content:import
+# are run by hand.
 
 name: cybercompass-prod
 

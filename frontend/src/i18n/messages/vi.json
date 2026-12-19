@@ -369,31 +369,18 @@
       "recap": "Nói cách khác",
       "fun-fact": "Chuyện thú vị"
     },
-    "diagramUnavailable": "Sơ đồ này không khả dụng.",
     "diagrams": {
       "step": "Bước {current} / {total}",
       "steps": "Điều khiển các bước",
       "previousStep": "Bước trước",
       "nextStep": "Bước tiếp",
       "restart": "Bắt đầu lại",
-      "level": "Cấp {current} / {total}",
-      "levels": "Điều khiển thu phóng",
-      "previousLevel": "Thu nhỏ một cấp",
-      "nextLevel": "Phóng to một cấp",
-      "restartLevels": "Về cấp 1",
+      "levels": "Điều khiển bóc lớp",
+      "previousLevel": "Đặt lại một lớp",
+      "nextLevel": "Bóc một lớp",
+      "restartLevels": "Về lớp trên cùng",
       "example": "Khi bị phá vỡ",
       "controls": "Biện pháp bảo vệ"
-    },
-    "zoom": {
-      "zoomInto": "Phóng to vào {label}",
-      "zoomOutTo": "{label}: thu nhỏ về {title}",
-      "outer": "Cấp bên ngoài",
-      "breadcrumb": "Cấp thu phóng",
-      "sameAsAbove": "Cùng khuôn mẫu",
-      "level": "Cấp {n}",
-      "target": "Phóng to vào: {label}",
-      "detailHint": "Chọn ô có dấu <icon></icon> để xem thêm.",
-      "details": "Chi tiết"
     },
     "tension": {
       "label": "Đánh đổi giữa {left} và {right}",
@@ -554,7 +541,84 @@
       "book": "Sách",
       "community": "Thảo luận cộng đồng",
       "other": "Khác"
-    }
+    },
+    "layers": {
+      "stage": "{count} lớp trong {depths, plural, other {# tầng}}, tầng sâu nhất ở trên",
+      "hint": "Chọn một tầng, một mục hoặc một đường nối để đọc thêm. Phím mũi tên để di chuyển; Escape để bỏ chọn.",
+      "depth": "tầng {n}",
+      "peel": "Bóc từng lớp",
+      "peelStop": "Hiện tất cả các lớp",
+      "peelStep": "Bước {current} / {total}: {names}",
+      "shared": "Điểm dùng chung",
+      "overlapName": "{a} và {b} tại {scope}",
+      "involved": "Các lớp liên quan",
+      "where": "Ở đâu",
+      "joinedBy": "Được nối bởi",
+      "legendHint": "Chọn một loại để làm nổi bật; chọn lại hoặc nhấn Escape để bỏ.",
+      "layerKinds": "Loại lớp",
+      "itemKinds": "Loại mục",
+      "itemKindLayerColour": "theo màu của lớp chứa nó",
+      "style": {
+        "base": "viền liền: lớp nền",
+        "built": "viền gạch: xây trên các lớp bên dưới",
+        "side": "viền chấm: lớp bên cạnh"
+      },
+      "repeatMarker": "lặp lại ở {count, plural, other {# tầng}} bên dưới",
+      "opensInto": "mở ra {name}",
+      "repeats": "Lặp lại",
+      "sameRole": "Cùng vai trò với {names}",
+      "inLayer": "Thuộc",
+      "kind": "Loại",
+      "sitsOn": "Nằm trên",
+      "carries": "Mang",
+      "builtOn": "Xây trên",
+      "usedBy": "Được dùng bởi",
+      "continuesOutside": "{name} tiếp tục ra ngoài hình vẽ.",
+      "continuesOutsideTo": "{name} tiếp tục ra ngoài hình vẽ: {label}",
+      "openDefault": "tiếp tục ra ngoài",
+      "openLegend": "Tiếp tục ra ngoài hình vẽ",
+      "openLegendHint": "phía đó không có viền",
+      "appearsIn": "(trong {names})",
+      "byDepth": "Các lớp, tầng sâu nhất trước",
+      "viewport": "Sơ đồ: kéo để di chuyển, hoặc giữ Shift và dùng phím mũi tên; giữ Ctrl (⌘ trên Mac) và lăn chuột, hoặc nhấn + và −, để phóng to thu nhỏ; 0 để vừa khung; nhấp đúp vào chỗ trống để đưa về giữa.",
+      "view": "Khung nhìn sơ đồ",
+      "zoomIn": "Phóng to",
+      "zoomOut": "Thu nhỏ",
+      "zoomLevel": "Thu phóng {pct}%",
+      "fit": "Vừa khung",
+      "fitLabel": "Thu phóng sơ đồ cho vừa chiều ngang",
+      "actualLabel": "Hiển thị 100%",
+      "expand": "Mở sơ đồ ở khung lớn",
+      "collapse": "Đóng khung lớn",
+      "largeView": "Sơ đồ ở khung lớn",
+      "dragMore": "Kéo để xem thêm →",
+      "close": "Đóng",
+      "connections": "Đường nối",
+      "connection": "Đường nối",
+      "linkName": "{from} {arrow} {to}",
+      "linkDefault": "Dựa trên (đường mặc định)",
+      "whereMeet": "Nơi các tầng gặp nhau",
+      "sharedPoint": "Điểm chung",
+      "sharedPointHint": "hai tầng ở cùng một nơi, được một tầng phía trên dùng chung",
+      "linkStyle": {
+        "solid": "nét liền",
+        "dashed": "nét đứt",
+        "dotted": "nét chấm",
+        "bold": "nét đậm"
+      },
+      "arrow": {
+        "end": "mũi tên ở cuối",
+        "start": "mũi tên ở đầu",
+        "both": "mũi tên ở hai đầu",
+        "none": "không có mũi tên"
+      },
+      "fromTo": "Từ → đến",
+      "lineStyle": "Nét",
+      "usesLine": "{from} dựa trên {to}",
+      "linkText": "{name}, {style}",
+      "armed": "Kéo để di chuyển · chạm ra ngoài để cuộn trang"
+    },
+    "brokenBlock": "Phần này của trang tạm thời không hiển thị được. Phần còn lại của trang vẫn bình thường."
   },
   "careers": {
     "title": "Nghề nghiệp",
@@ -820,7 +884,8 @@
       "draft": "Bản nháp",
       "published": "Đã xuất bản",
       "archived": "Đã lưu trữ",
-      "unpublished": "Có thay đổi chưa xuất bản"
+      "unpublished": "Có thay đổi chưa xuất bản",
+      "broken": "{count} khối bị lỗi"
     },
     "bulk": {
       "region": "Thao tác hàng loạt",
@@ -953,7 +1018,8 @@
         "slug": "Địa chỉ",
         "slugHint": "Học viên sẽ mở bài ở /learn/{slug}. Không thể đổi sau lần xuất bản đầu tiên.",
         "create": "Tạo và chỉnh sửa"
-      }
+      },
+      "onlyBroken": "Chỉ bài học có khối bị lỗi"
     },
     "courses": {
       "title": "Khóa học",
@@ -1085,7 +1151,9 @@
             "placement": "Chấp nhận cả {count} vị trí"
           }
         }
-      }
+      },
+      "courseBroken": "{count} khối trong khóa học này không hợp lệ. Học viên thấy một ô thay thế ở vị trí đó.",
+      "courseBrokenLink": "Xem các bài học này"
     },
     "editor": {
       "pageTitle": "Sửa bài học",
@@ -1268,7 +1336,12 @@
       "sourceUrl": "Liên kết",
       "sourceKind": "Loại",
       "sourceNote": "Ghi chú",
-      "addSource": "Thêm nguồn"
+      "addSource": "Thêm nguồn",
+      "brokenTitle": "Người học thấy phần giữ chỗ ở đây",
+      "brokenHint": "Khối này không còn qua được các kiểm tra, nên được giữ nguyên và người học thấy \"Phần này của trang tạm thời không hiển thị được\". Hãy sửa và lưu để hiện lại.",
+      "brokenEdited": "Bạn đã sửa khối này sau khi tải. Các lỗi dưới đây thuộc bản đã lưu; thay đổi của bạn sẽ được kiểm tra khi lưu.",
+      "publishBroken": "{count, plural, other {# khối}} không hiển thị được cho người học: họ thấy phần giữ chỗ cho đến khi được sửa. Bạn vẫn có thể xuất bản.",
+      "brokenBlockLink": "Khối {index} ({type})"
     },
     "media": {
       "image": "Hình ảnh",
@@ -1374,15 +1447,6 @@
       "detail": "Chi tiết",
       "detailOptional": "Chi tiết (không bắt buộc)",
       "addEvent": "Thêm sự kiện",
-      "zoomLevels": "Các cấp",
-      "levelN": "Cấp {n}",
-      "levelTitle": "Tiêu đề cấp",
-      "levelCaption": "Chú thích",
-      "sameAsAbove": "Giống cấp trên",
-      "sameAsAboveHint": "Điều lặp lại từ cấp bên ngoài. Người học thấy dòng này đầu tiên, nên hãy nói quy luật trong một câu.",
-      "zoomTarget": "Phóng to vào",
-      "zoomTargetHint": "Mục mà cấp tiếp theo mở ra bên trong.",
-      "zoomItems": "Các mục",
       "itemN": "Mục {n}",
       "itemLabel": "Nhãn",
       "itemNote": "Ghi chú",
@@ -1394,7 +1458,6 @@
         "attn": "Chú ý",
         "muted": "Nhạt"
       },
-      "addLevel": "Thêm cấp",
       "addItem": "Thêm mục",
       "spectrumScale": "Thang đo",
       "spectrumScales": {
@@ -1474,7 +1537,124 @@
       "addOption": "Thêm lựa chọn",
       "explanation": "Giải thích",
       "explanationHint": "Hiện sau khi người học kiểm tra đáp án, dù đúng hay sai.",
-      "addQuestion": "Thêm câu hỏi"
+      "addQuestion": "Thêm câu hỏi",
+      "layers": {
+        "jsonMode": "Sửa dạng JSON",
+        "formMode": "Sửa dạng biểu mẫu",
+        "pattern": "Điều lặp lại ở mọi tầng",
+        "patternHint": "Không bắt buộc. Một câu hiện phía trên hình, ví dụ \"Mỗi lớp đều là các tiến trình IPC chuyển tiếp cho lớp bên trên.\"",
+        "scopes": "Phạm vi",
+        "scopesHint": "Không bắt buộc: các máy hoặc nơi mà các lớp chạy qua, vẽ thành cột từ trái sang phải. Không có phạm vi thì các lớp xếp chồng hết chiều ngang.",
+        "scopeN": "Phạm vi {n}",
+        "addScope": "Thêm phạm vi",
+        "layerKinds": "Loại lớp",
+        "layerKindsHint": "Không bắt buộc: tối đa bốn loại, mỗi loại một màu và một kiểu viền. Một dải lấy màu theo loại của lớp.",
+        "layerKindN": "Loại lớp {n}",
+        "addLayerKind": "Thêm loại lớp",
+        "colour": "Màu",
+        "colours": {
+          "k1": "Xanh dương",
+          "k2": "Hổ phách",
+          "k3": "Tím",
+          "k4": "Xanh mòng két",
+          "k5": "Hồng tím",
+          "k6": "Ô liu"
+        },
+        "border": "Viền",
+        "borders": {
+          "base": "Liền: lớp nền",
+          "built": "Gạch: xây trên các lớp dưới",
+          "side": "Chấm: lớp bên cạnh"
+        },
+        "itemKinds": "Loại mục",
+        "itemKindsHint": "Không bắt buộc: tối đa sáu loại mục, mỗi loại một hình. Loại mục không có màu thì lấy màu của lớp.",
+        "itemKindN": "Loại mục {n}",
+        "addItemKind": "Thêm loại mục",
+        "shape": "Hình",
+        "shapes": {
+          "circle": "Tròn",
+          "diamond": "Thoi",
+          "square": "Vuông",
+          "hexagon": "Lục giác",
+          "triangle": "Tam giác"
+        },
+        "layerColour": "Màu của lớp",
+        "kindDescription": "Loại mục này làm gì",
+        "layers": "Các lớp",
+        "layersHint": "Lớp không xây trên lớp nào nằm ở tầng 1; lớp xây trên các lớp khác nằm cao hơn tầng sâu nhất trong số đó một tầng. Hình đặt tầng sâu nhất lên trên.",
+        "layerN": "Lớp {n}",
+        "addLayer": "Thêm lớp",
+        "tag": "Nhãn",
+        "name": "Tên",
+        "meta": "Ghi chú bên",
+        "description": "Mô tả",
+        "kind": "Loại",
+        "none": "Không có",
+        "open": "Tiếp tục ra ngoài hình",
+        "openText": "Nhãn ở phía mở",
+        "openTextHint": "Tối đa 32 ký tự, hiện cạnh mũi tên. Để trống: “tiếp tục ra ngoài”.",
+        "opens": {
+          "start": "Trước phạm vi đầu tiên",
+          "end": "Sau phạm vi cuối cùng",
+          "both": "Cả hai phía"
+        },
+        "via": "Xây từ mục",
+        "span": "Trải trên",
+        "spanHint": "Không chọn: mọi phạm vi.",
+        "uses": "Xây trên",
+        "usesHint": "Các lớp tạo nên lớp này hoặc lớp này chạy trên.",
+        "repeats": "Lặp lại",
+        "repeatsHint": "Điều lặp lại từ lớp bên dưới, trong một câu.",
+        "items": "Các mục",
+        "at": "Ở đâu",
+        "overlaps": "Điểm dùng chung",
+        "overlapsHint": "Điểm dùng chung tự được tìm ra ở nơi một lớp dùng hai lớp tại cùng một phạm vi. Chỉ thêm ở đây để đặt tên, giải thích, hoặc đánh dấu điểm khác.",
+        "overlapN": "Điểm dùng chung {n}",
+        "addOverlap": "Thêm điểm dùng chung",
+        "firstLayer": "Lớp thứ nhất",
+        "secondLayer": "Lớp thứ hai",
+        "tagsLabel": "Tiêu đề của các ví dụ",
+        "more": "Dữ kiện, ví dụ và ghi chú",
+        "factLabel": "Dữ kiện",
+        "factValue": "Giá trị",
+        "factN": "Dữ kiện {n}",
+        "addFact": "Thêm dữ kiện",
+        "examples": "Ví dụ",
+        "examplesHint": "Ngăn cách bằng dấu phẩy.",
+        "noteTone": "Ghi chú",
+        "noteTones": {
+          "info": "Thông tin",
+          "tip": "Mẹo",
+          "warning": "Cảnh báo"
+        },
+        "noteLabel": "Tiêu đề ghi chú",
+        "noteText": "Nội dung ghi chú",
+        "linkKinds": "Loại kết nối",
+        "linkKindsHint": "Không bắt buộc: tối đa sáu loại kết nối, mỗi loại một kiểu nét và một màu. Chúng hiện trong chú giải, mục Kết nối.",
+        "linkKindN": "Loại kết nối {n}",
+        "addLinkKind": "Thêm loại kết nối",
+        "links": "Kết nối",
+        "linksHint": "Không bắt buộc: một đường nối giữa hai mục bạn chọn, có kiểu nét, mũi tên và nhãn riêng. Nó thay cho đường được vẽ sẵn giữa cùng hai mục đó.",
+        "linkN": "Kết nối {n}",
+        "addLink": "Thêm kết nối",
+        "from": "Từ",
+        "to": "Đến",
+        "lineStyle": "Nét",
+        "lineStyles": {
+          "solid": "Liền",
+          "dashed": "Gạch",
+          "dotted": "Chấm",
+          "bold": "Đậm"
+        },
+        "arrow": "Mũi tên",
+        "arrows": {
+          "end": "Ở cuối",
+          "start": "Ở đầu",
+          "both": "Hai đầu",
+          "none": "Không (chấm tròn)"
+        },
+        "linkLabel": "Nhãn"
+      }
     },
     "packages": {
       "import": "Nhập",
@@ -1601,7 +1781,13 @@
         "solutions": "Lời giải tham chiếu và mồi nhử"
       },
       "labBreaking": "Phát hành bản nháp này sẽ thay đổi nền tảng của tiến độ người học: các lượt làm đang dở sẽ bắt đầu lại, và bạn xác nhận điều đó khi phát hành.",
-      "labDraftOnly": "Nhập chỉ ghi một bản nháp. Các lời giải tham chiếu đã được chạy lại và hoàn thành lab; không có gì phát hành cho đến khi bạn phát hành."
+      "labDraftOnly": "Nhập chỉ ghi một bản nháp. Các lời giải tham chiếu đã được chạy lại và hoàn thành lab; không có gì phát hành cho đến khi bạn phát hành.",
+      "broken": {
+        "title": "{count} khối sẽ được nhập ở trạng thái lỗi",
+        "hint": "Gói vẫn hợp lệ. Mỗi khối lỗi được giữ nguyên như đã viết; học viên thấy một ô thay thế cho đến khi khối được sửa trong trình soạn thảo.",
+        "block": "{document}, khối {index} ({type})",
+        "download": "Tải danh sách (JSON)"
+      }
     },
     "icons": {
       "title": "Chọn biểu tượng",
@@ -1997,7 +2183,8 @@
         "slug": "Địa chỉ",
         "slugHint": "Bài viết sẽ ở /blog/{slug}. Chữ thường nối bằng dấu gạch ngang.",
         "create": "Tạo và soạn"
-      }
+      },
+      "onlyBroken": "Chỉ bài viết có khối bị lỗi"
     }
   },
   "labs": {
@@ -2761,7 +2948,17 @@
       "max_size": "Tệp lớn hơn {max_kb} KB.",
       "image": "Hãy dùng ảnh JPEG, PNG hoặc WebP.",
       "image_dimensions": "Ảnh phải có mỗi cạnh từ {min} đến {max} điểm ảnh.",
-      "invalid_reset_token": "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Hãy yêu cầu liên kết mới."
+      "invalid_reset_token": "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Hãy yêu cầu liên kết mới.",
+      "duplicate_id": "Mã này được dùng hai lần trong khối.",
+      "unknown_id": "Mục này trỏ tới thứ khối không có.",
+      "duplicate_color": "Một loại lớp khác đã dùng màu này.",
+      "duplicate_marker": "Một loại mục khác có cùng hình và màu.",
+      "uses_cycle": "Lớp này, qua các lớp khác, lại xây trên chính nó.",
+      "at_outside_span": "Mục này nằm ở phạm vi mà lớp của nó không trải tới.",
+      "via_without_uses": "Hãy chọn các lớp mà lớp này xây trên trước khi chọn mục được xây từ chúng.",
+      "open_label_without_open": "Hãy chọn phía mở trước khi đặt nhãn cho nó.",
+      "overlap_not_shared": "Cả hai lớp phải trải tới phạm vi này mới dùng chung được.",
+      "conversion_failed": "Không chuyển được khối này sang định dạng mới; người học thấy phần giữ chỗ cho đến khi khối được sửa."
     }
   }
 }

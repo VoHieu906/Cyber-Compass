@@ -64,6 +64,7 @@ func (s *Service) CheckSource(ctx context.Context, src Source) (*Report, error) 
 }
 
 func (s *Service) plan(ctx context.Context, q *store.Queries, lock bool, src Source) (*Report, *Run, error) {
+	ctx = authoring.WithImport(ctx) // block problems are kept as broken blocks, not refused (D105)
 	rep := &Report{}
 	var env *Envelope
 	var issues []httpx.Issue
@@ -142,6 +143,7 @@ func (s *Service) Import(ctx context.Context, actor uint64, data []byte, expecte
 func (s *Service) ImportSource(ctx context.Context, actor uint64, src Source, expected map[string]uint32, commit func(ctx context.Context, tx *sql.Tx, rep *Report) error) (*Report, error) {
 	var rep *Report
 	var written []string
+	ctx = authoring.WithImport(ctx) // the drafts keep the broken blocks the plan reported (D105)
 	err := authoring.InTx(ctx, s.db, func(q *store.Queries, tx *sql.Tx) error {
 		written = nil
 		r, run, err := s.plan(ctx, q, true, src)

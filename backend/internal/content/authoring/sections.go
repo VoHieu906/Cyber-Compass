@@ -57,11 +57,45 @@ func Sections(ctx context.Context, q *store.Queries, reg *blocks.Registry, repo 
 	if !valid {
 		return nil, issues, nil
 	}
+	for i := range input {
+		if ids[i] == "" {
+			continue
+		}
+		if stored, ok := keptBroken(ctx, ids[i], input[i].Type, input[i].Payload); ok {
+			input[i].Payload, input[i].KeepBroken = stored, true
+		}
+	}
+	// Legacy blocks that did not convert, and why. An import converts what it can and keeps the rest;
+	// the editor only carries a stored broken one over, and must keep its conversion_failed reason
+	// rather than the bare "unknown type" a plain validation would give (D105).
+	failed := map[int][]httpx.Issue{}
+	importing := importing(ctx)
+	for i := range input {
+		if !importing && !input[i].KeepBroken {
+			continue
+		}
+		typ, payload, why, changed, err := reg.UpgradeSection(input[i].Type, input[i].Payload)
+		if err != nil {
+			return nil, nil, err
+		}
+		switch {
+		case changed && importing:
+			input[i].Type, input[i].Payload = typ, payload
+		case !changed && len(why) > 0 && why[0].Code == "conversion_failed":
+			failed[i] = why
+		}
+		input[i].KeepBroken = true
+	}
 	clean, found, err := reg.ValidateSections(input, "sections")
 	if err != nil {
 		return nil, nil, err
 	}
 	issues = append(issues, found...)
+	for i, why := range failed {
+		if clean != nil {
+			clean[i].Issues = why
+		}
+	}
 
 	idIssues, err := checkIDs(ctx, q, repo, doc, ids)
 	if err != nil {
@@ -84,7 +118,7 @@ func Sections(ctx context.Context, q *store.Queries, reg *blocks.Registry, repo 
 		if id == "" {
 			id = uuid.NewString()
 		}
-		rows[i] = documents.SectionRow{UUID: id, Type: c.Type, Heading: c.Heading, Payload: c.Payload, Sources: c.Sources}
+		rows[i] = documents.SectionRow{UUID: id, Type: c.Type, Heading: c.Heading, Payload: c.Payload, Sources: c.Sources, Issues: c.Issues}
 	}
 	return rows, nil, nil
 }
@@ -127,7 +161,8 @@ func checkMedia(ctx context.Context, q *store.Queries, clean []blocks.Clean) ([]
 	wanted := map[int]string{}
 	var all []string
 	for i, c := range clean {
-		if c.Type != "media" {
+		if c.Type != "media" || c.Issues != nil { // a broken block is kept as it was, missing image and all
+
 			continue
 		}
 		if p, ok := c.Payload.(map[string]any); ok {

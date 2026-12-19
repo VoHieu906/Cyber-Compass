@@ -1180,6 +1180,10 @@
       "ContentChapter": {
         "additionalProperties": false,
         "properties": {
+          "broken_count": {
+            "description": "The lessons' broken blocks added up.",
+            "type": "integer"
+          },
           "id": {
             "type": "integer"
           },
@@ -1200,7 +1204,8 @@
           "id",
           "title",
           "position",
-          "lessons"
+          "lessons",
+          "broken_count"
         ],
         "type": "object"
       },
@@ -1219,6 +1224,10 @@
       "ContentCourse": {
         "additionalProperties": false,
         "properties": {
+          "broken_count": {
+            "description": "The chapters' broken blocks added up.",
+            "type": "integer"
+          },
           "chapters": {
             "items": {
               "$ref": "#/components/schemas/ContentChapter"
@@ -1243,7 +1252,8 @@
           "slug",
           "title",
           "is_published",
-          "chapters"
+          "chapters",
+          "broken_count"
         ],
         "type": "object"
       },
@@ -1505,6 +1515,10 @@
       "ContentCourseLesson": {
         "additionalProperties": false,
         "properties": {
+          "broken_count": {
+            "description": "Blocks of the working copy kept although they no longer validate (D105); learners see a placeholder for each.",
+            "type": "integer"
+          },
           "has_unpublished_changes": {
             "type": "boolean"
           },
@@ -1530,7 +1544,8 @@
           "title",
           "status",
           "has_unpublished_changes",
-          "position"
+          "position",
+          "broken_count"
         ],
         "type": "object"
       },
@@ -1955,6 +1970,10 @@
       "ContentLessonListItem": {
         "additionalProperties": false,
         "properties": {
+          "broken_count": {
+            "description": "Blocks of the same copy kept although they no longer validate (D105).",
+            "type": "integer"
+          },
           "chapter": {
             "additionalProperties": false,
             "properties": {
@@ -2049,6 +2068,7 @@
           "position",
           "section_count",
           "visual_count",
+          "broken_count",
           "live",
           "lock_version",
           "published_at",
@@ -2275,6 +2295,48 @@
       "ContentPackageReport": {
         "additionalProperties": false,
         "properties": {
+          "broken_blocks": {
+            "description": "Blocks the import keeps as broken in the drafts (D105): an unknown type, a payload that fails, or a legacy block that does not convert. They do not make the package invalid. Absent when there are none.\n",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "document": {
+                  "description": "`lesson:\u003cslug\u003e` or `post:\u003cslug\u003e`.",
+                  "type": "string"
+                },
+                "index": {
+                  "description": "0-based place in the document's sections after the import.",
+                  "type": "integer"
+                },
+                "issues": {
+                  "items": {
+                    "$ref": "#/components/schemas/Issue"
+                  },
+                  "type": "array"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "path": {
+                  "description": "Where the block is in the package.",
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "document",
+                "index",
+                "key",
+                "path",
+                "type",
+                "issues"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "course": {
             "additionalProperties": false,
             "description": "What a course package does to the course itself; null for every other kind.",
@@ -2584,6 +2646,10 @@
       "ContentPostListItem": {
         "additionalProperties": false,
         "properties": {
+          "broken_count": {
+            "description": "Blocks of the working copy kept although they no longer validate (D105).",
+            "type": "integer"
+          },
           "has_unpublished_changes": {
             "type": "boolean"
           },
@@ -2634,6 +2700,7 @@
           "has_unpublished_changes",
           "tags",
           "section_count",
+          "broken_count",
           "live",
           "published_at",
           "last_edited_at",
@@ -2732,6 +2799,13 @@
           "id": {
             "format": "uuid",
             "type": "string"
+          },
+          "issues": {
+            "description": "Only on a broken section (D105): why it was kept as it was (paths relative to the section). Sent back unchanged with the same type and payload, the section stays broken; any change must make it valid. Ignored in a request.",
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "type": "array"
           },
           "payload": {
             "additionalProperties": true,
@@ -4717,7 +4791,7 @@
             "type": "array"
           },
           "sections": {
-            "description": "Block sections (shape in backend/contracts/blocks).",
+            "description": "Block sections (shape in backend/contracts/blocks). A section the platform kept as it was, because it no longer validates, carries `broken: true` (D105); show a placeholder, never its payload.",
             "items": {
               "additionalProperties": true,
               "type": "object"
@@ -5557,7 +5631,7 @@
           {
             "properties": {
               "sections": {
-                "description": "Block sections (shape in backend/contracts/blocks).",
+                "description": "Block sections (shape in backend/contracts/blocks). A section the platform kept as it was, because it no longer validates, carries `broken: true` (D105); show a placeholder, never its payload.",
                 "items": {
                   "additionalProperties": true,
                   "type": "object"
@@ -8421,6 +8495,10 @@
             "schema": {
               "additionalProperties": false,
               "properties": {
+                "broken": {
+                  "description": "true: only those whose working copy has a block kept although it no longer validates (D105).",
+                  "type": "boolean"
+                },
                 "chapter": {
                   "minimum": 1,
                   "type": "integer"
@@ -9215,6 +9293,10 @@
             "schema": {
               "additionalProperties": false,
               "properties": {
+                "broken": {
+                  "description": "true: only those whose working copy has a block kept although it no longer validates (D105).",
+                  "type": "boolean"
+                },
                 "has_draft": {
                   "type": "boolean"
                 },

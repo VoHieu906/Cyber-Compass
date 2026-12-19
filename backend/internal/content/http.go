@@ -173,6 +173,7 @@ func (h *Handler) ListContentLessons(ctx context.Context, req apigen.ListContent
 			p.Status = string(*f.Status)
 		}
 		p.HasDraft = f.HasDraft
+		p.Broken = f.Broken != nil && *f.Broken
 	}
 	if req.Params.Sort != nil {
 		p.Sort = string(*req.Params.Sort)

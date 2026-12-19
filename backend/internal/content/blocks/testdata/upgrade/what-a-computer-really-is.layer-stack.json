@@ -1,0 +1,203 @@
+{
+  "layers": [
+    {
+      "description": "Open the case and you find a handful of big parts. Pick the main board to look closer.",
+      "id": "level-1",
+      "items": [
+        {
+          "icon": "computer",
+          "id": "screen",
+          "label": "Screen",
+          "note": "output"
+        },
+        {
+          "icon": "keyboard",
+          "id": "keyboard",
+          "label": "Keyboard and touchpad",
+          "note": "input"
+        },
+        {
+          "detail": "A circuit board that holds the processor and main memory and wires them to every other part.",
+          "icon": "chip",
+          "id": "board",
+          "label": "Main board",
+          "note": "where the processor and memory sit",
+          "tone": "accent"
+        },
+        {
+          "detail": "Long-term storage. The processor reaches it through a controller and copies data into memory before using it.",
+          "icon": "disk",
+          "id": "ssd",
+          "label": "SSD",
+          "note": "keeps files with the power off"
+        },
+        {
+          "icon": "battery",
+          "id": "battery",
+          "label": "Battery",
+          "note": "power",
+          "tone": "muted"
+        }
+      ],
+      "name": "A laptop, from the outside in",
+      "uses": [
+        "level-2"
+      ],
+      "via": "board"
+    },
+    {
+      "description": "The board joins the parts that compute, the parts that remember and the parts that connect.",
+      "id": "level-2",
+      "items": [
+        {
+          "detail": "A single chip. Modern laptop chips hold several complete processors, called cores.",
+          "icon": "cpu",
+          "id": "cpu",
+          "label": "Processor chip",
+          "note": "control + datapath",
+          "tone": "accent"
+        },
+        {
+          "detail": "Fast, but it loses everything when the power goes off. That is why files live on the SSD.",
+          "icon": "memory",
+          "id": "ram",
+          "label": "Main memory (RAM)",
+          "note": "running programs and their data"
+        },
+        {
+          "icon": "wifi",
+          "id": "wifi",
+          "label": "Wi-Fi chip",
+          "note": "input and output"
+        },
+        {
+          "icon": "usb",
+          "id": "usb",
+          "label": "USB and other controllers",
+          "note": "connect the devices"
+        }
+      ],
+      "name": "On the main board",
+      "repeats": "Again a few parts joined by wires: one computes, others remember or connect to the world.",
+      "uses": [
+        "level-3"
+      ],
+      "via": "cpu"
+    },
+    {
+      "description": "One chip, several complete processors called cores, sharing a cache and one path to main memory.",
+      "id": "level-3",
+      "items": [
+        {
+          "detail": "Each core has its own control and datapath and runs its own stream of instructions. Chapter 5 shows how the operating system shares programs out among the cores.",
+          "icon": "cpu",
+          "id": "core1",
+          "label": "Core 1",
+          "note": "a complete processor",
+          "tone": "accent"
+        },
+        {
+          "icon": "cpu",
+          "id": "core2",
+          "label": "Core 2",
+          "note": "another complete processor"
+        },
+        {
+          "icon": "cpu",
+          "id": "more",
+          "label": "More cores",
+          "note": "laptops have several",
+          "tone": "muted"
+        },
+        {
+          "detail": "Keeps copies of recently used data from main memory so the cores wait less. Chapter 3 explains how.",
+          "icon": "cache",
+          "id": "cache",
+          "label": "Shared cache",
+          "note": "small fast memory for all cores"
+        },
+        {
+          "icon": "exchange",
+          "id": "path",
+          "label": "Path to main memory",
+          "note": "to the RAM chips"
+        }
+      ],
+      "name": "Inside the processor chip",
+      "repeats": "The chip repeats the computer's plan in miniature: parts that compute and parts that remember.",
+      "uses": [
+        "level-4"
+      ],
+      "via": "core1"
+    },
+    {
+      "description": "The two halves of every processor: control decides, the datapath does.",
+      "id": "level-4",
+      "items": [
+        {
+          "detail": "Decides, instruction by instruction, what the rest of the core should do next.",
+          "icon": "settings",
+          "id": "control",
+          "label": "Control",
+          "note": "reads each instruction, directs the rest"
+        },
+        {
+          "detail": "The values the core is working on right now. Lesson 3 looks at them closely.",
+          "icon": "table",
+          "id": "regs",
+          "label": "Registers",
+          "note": "a few tiny, very fast storage slots"
+        },
+        {
+          "detail": "The arithmetic logic unit: the part of the datapath that actually computes.",
+          "icon": "performance",
+          "id": "alu",
+          "label": "ALU",
+          "note": "adds, subtracts, compares",
+          "tone": "accent"
+        },
+        {
+          "icon": "cache",
+          "id": "l1",
+          "label": "L1 caches",
+          "note": "the core's own small caches"
+        }
+      ],
+      "name": "Inside one core",
+      "repeats": "Control and datapath again: the same split as the five classic parts.",
+      "uses": [
+        "level-5"
+      ],
+      "via": "alu"
+    },
+    {
+      "description": "Arithmetic built from very simple pieces.",
+      "id": "level-5",
+      "items": [
+        {
+          "icon": "binary",
+          "id": "adder",
+          "label": "Adder circuits",
+          "note": "add two binary numbers"
+        },
+        {
+          "detail": "Each gate looks at one or two bits and outputs one bit. Lesson 2 shows why bits are enough for everything.",
+          "icon": "merge",
+          "id": "gates",
+          "label": "Logic gates",
+          "note": "AND, OR, NOT"
+        },
+        {
+          "detail": "The bottom of the tower: this is where electricity becomes the 0s and 1s every other layer works with.",
+          "icon": "power",
+          "id": "transistors",
+          "label": "Transistors",
+          "note": "billions of tiny on/off switches",
+          "tone": "attn"
+        }
+      ],
+      "name": "Inside the ALU",
+      "repeats": "Smaller copies of the same idea: simple parts wired together into a bigger part."
+    }
+  ]
+}

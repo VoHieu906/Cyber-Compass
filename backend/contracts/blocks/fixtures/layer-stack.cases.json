@@ -1,0 +1,1726 @@
+[
+  {
+    "name": "duplicate layer id",
+    "path": "layers.2.id",
+    "code": "duplicate_id",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Again"
+        }
+      ]
+    }
+  },
+  {
+    "name": "duplicate scope id",
+    "path": "scopes.2.id",
+    "code": "duplicate_id",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        },
+        {
+          "id": "m1",
+          "label": "Again"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "duplicate item id in a layer",
+    "path": "layers.1.items.1.id",
+    "code": "duplicate_id",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l1",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "uses an unknown layer",
+    "path": "layers.0.uses.0",
+    "code": "unknown_id",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "nope"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "uses a layer that has no id",
+    "path": "layers.0.uses.0",
+    "code": "unknown_id",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "uses itself",
+    "path": "layers.0.uses",
+    "code": "uses_cycle",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "top"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "uses in a cycle",
+    "path": "layers.0.uses",
+    "code": "uses_cycle",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ],
+          "uses": [
+            "top"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "span names an unknown scope",
+    "path": "layers.1.span.2",
+    "code": "unknown_id",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ],
+          "span": [
+            "m1",
+            "m2",
+            "m9"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "span without scopes",
+    "path": "layers.1.span.0",
+    "code": "unknown_id",
+    "payload": {
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1"
+            },
+            {
+              "id": "l2",
+              "label": "L2"
+            }
+          ],
+          "span": [
+            "m1"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "item at an unknown scope",
+    "path": "layers.1.items.0.at",
+    "code": "unknown_id",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m9"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "item at outside its layer's span",
+    "path": "layers.1.items.1.at",
+    "code": "at_outside_span",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ],
+          "span": [
+            "m1"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "item at without scopes",
+    "path": "layers.0.items.0.at",
+    "code": "unknown_id",
+    "payload": {
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1"
+            },
+            {
+              "id": "l2",
+              "label": "L2"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "unknown layer kind",
+    "path": "layers.0.kind",
+    "code": "unknown_id",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ],
+          "kind": "nope"
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "unknown item kind",
+    "path": "layers.0.items.0.kind",
+    "code": "unknown_id",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1",
+              "kind": "nope"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "via names an item of another layer",
+    "path": "layers.0.via",
+    "code": "unknown_id",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ],
+          "via": "l1"
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "via without uses",
+    "path": "layers.1.via",
+    "code": "via_without_uses",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ],
+          "via": "l1"
+        }
+      ]
+    }
+  },
+  {
+    "name": "overlap at a scope one layer does not span",
+    "path": "overlaps.0.at",
+    "code": "overlap_not_shared",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ],
+          "span": [
+            "m1"
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "layers": [
+            "top",
+            "low"
+          ],
+          "at": "m2",
+          "label": "X"
+        }
+      ]
+    }
+  },
+  {
+    "name": "overlap of a layer with itself",
+    "path": "overlaps.0.layers",
+    "code": "overlap_not_shared",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "layers": [
+            "low",
+            "low"
+          ],
+          "at": "m1",
+          "label": "X"
+        }
+      ]
+    }
+  },
+  {
+    "name": "overlap names an unknown layer",
+    "path": "overlaps.0.layers.1",
+    "code": "unknown_id",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "layers": [
+            "low",
+            "nope"
+          ],
+          "at": "m1",
+          "label": "X"
+        }
+      ]
+    }
+  },
+  {
+    "name": "overlap at an unknown scope",
+    "path": "overlaps.0.at",
+    "code": "unknown_id",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "layers": [
+            "top",
+            "low"
+          ],
+          "at": "m9",
+          "label": "X"
+        }
+      ]
+    }
+  },
+  {
+    "name": "two layer kinds share a colour",
+    "path": "layer_kinds.1.color",
+    "code": "duplicate_color",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ],
+      "layer_kinds": [
+        {
+          "id": "a",
+          "label": "A",
+          "color": "k1",
+          "style": "base"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "color": "k1",
+          "style": "built"
+        }
+      ]
+    }
+  },
+  {
+    "name": "duplicate layer kind id",
+    "path": "layer_kinds.1.id",
+    "code": "duplicate_id",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ],
+      "layer_kinds": [
+        {
+          "id": "a",
+          "label": "A",
+          "color": "k1",
+          "style": "base"
+        },
+        {
+          "id": "a",
+          "label": "B",
+          "color": "k2",
+          "style": "built"
+        }
+      ]
+    }
+  },
+  {
+    "name": "two item kinds share shape and colour",
+    "path": "item_kinds.1",
+    "code": "duplicate_marker",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ],
+      "item_kinds": [
+        {
+          "id": "a",
+          "label": "A",
+          "shape": "circle",
+          "color": "k2"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "shape": "circle",
+          "color": "k2"
+        }
+      ]
+    }
+  },
+  {
+    "name": "two item kinds share shape and both inherit",
+    "path": "item_kinds.1",
+    "code": "duplicate_marker",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ],
+      "item_kinds": [
+        {
+          "id": "a",
+          "label": "A",
+          "shape": "circle"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "shape": "circle"
+        }
+      ]
+    }
+  },
+  {
+    "name": "link from an unknown item",
+    "path": "links.0.from",
+    "code": "unknown_id",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "nope",
+          "to": "l1",
+          "style": "solid",
+          "arrow": "end"
+        }
+      ]
+    }
+  },
+  {
+    "name": "link to an item two layers have",
+    "path": "links.0.to",
+    "code": "ambiguous_id",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            },
+            {
+              "id": "x",
+              "label": "X",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "x",
+              "label": "Also X",
+              "at": "m1"
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "t1",
+          "to": "x",
+          "style": "solid",
+          "arrow": "end"
+        }
+      ]
+    }
+  },
+  {
+    "name": "link from an item to itself",
+    "path": "links.0.to",
+    "code": "link_to_itself",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "t1",
+          "to": "t1",
+          "style": "solid",
+          "arrow": "end"
+        }
+      ]
+    }
+  },
+  {
+    "name": "the same link twice in one direction",
+    "path": "links.1",
+    "code": "duplicate_link",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "t1",
+          "to": "l1",
+          "style": "solid",
+          "arrow": "end"
+        },
+        {
+          "from": "t1",
+          "to": "l1",
+          "style": "dashed",
+          "arrow": "end"
+        }
+      ]
+    }
+  },
+  {
+    "name": "link of an unknown kind",
+    "path": "links.0.kind",
+    "code": "unknown_id",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "t1",
+          "to": "l1",
+          "style": "solid",
+          "arrow": "end",
+          "kind": "nope"
+        }
+      ]
+    }
+  },
+  {
+    "name": "duplicate link kind id",
+    "path": "link_kinds.1.id",
+    "code": "duplicate_id",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ],
+      "link_kinds": [
+        {
+          "id": "a",
+          "label": "A",
+          "style": "solid"
+        },
+        {
+          "id": "a",
+          "label": "B",
+          "style": "dashed"
+        }
+      ]
+    }
+  },
+  {
+    "name": "two link kinds share style and colour",
+    "path": "link_kinds.1",
+    "code": "duplicate_marker",
+    "payload": {
+      "scopes": [
+        {
+          "id": "m1",
+          "label": "M1"
+        },
+        {
+          "id": "m2",
+          "label": "M2"
+        }
+      ],
+      "layers": [
+        {
+          "id": "top",
+          "name": "Top",
+          "uses": [
+            "low"
+          ],
+          "items": [
+            {
+              "id": "t1",
+              "label": "T1",
+              "at": "m1"
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "items": [
+            {
+              "id": "l1",
+              "label": "L1",
+              "at": "m1"
+            },
+            {
+              "id": "l2",
+              "label": "L2",
+              "at": "m2"
+            }
+          ]
+        }
+      ],
+      "link_kinds": [
+        {
+          "id": "a",
+          "label": "A",
+          "style": "dashed",
+          "color": "k1"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "style": "dashed",
+          "color": "k1"
+        }
+      ]
+    }
+  },
+  {
+    "name": "open label without open",
+    "path": "layers.0.open_label",
+    "code": "open_label_without_open",
+    "payload": {
+      "layers": [
+        {
+          "id": "a",
+          "name": "A",
+          "description": "Top.",
+          "open_label": "to the neighbour",
+          "items": [
+            {
+              "id": "a1",
+              "label": "A1"
+            }
+          ],
+          "uses": [
+            "b"
+          ]
+        },
+        {
+          "id": "b",
+          "name": "B",
+          "description": "Bottom.",
+          "items": [
+            {
+              "id": "b1",
+              "label": "B1"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

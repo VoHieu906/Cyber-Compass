@@ -1,9 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { renderWithProviders } from "@/test/render";
 import { ItemHeader } from "./item-header";
-import type { Zoom as ZoomData } from "./schemas";
-import { Zoom } from "./zoom";
 
 describe("item header", () => {
   it("puts the icon, the label and the marker in their own columns, in that order", () => {
@@ -28,39 +25,5 @@ describe("item header", () => {
   it("draws only the columns it is given", () => {
     const { container } = render(<ItemHeader>Just a label</ItemHeader>);
     expect([...container.querySelectorAll("[data-slot]")].map((e) => e.getAttribute("data-slot"))).toEqual(["label"]);
-  });
-
-  it("is used by a zoom item: the icon is outside the label, the marker is a sibling after it", () => {
-    const data: ZoomData = {
-      levels: [
-        {
-          title: "Level",
-          focus: "a",
-          items: [
-            { id: "a", label: "A long label that will wrap in a narrow box", icon: "cpu", note: "n" },
-            { id: "b", label: "Second", detail: "More" },
-          ],
-        },
-        {
-          title: "Inner",
-          items: [
-            { id: "c", label: "C" },
-            { id: "d", label: "D" },
-          ],
-        },
-      ],
-    } as ZoomData;
-    renderWithProviders(<Zoom data={data} />);
-    const zoomBtn = screen.getByRole("button", { name: /Zoom into/ });
-    const slots = [...zoomBtn.querySelectorAll("[data-slot]")].map((e) => e.getAttribute("data-slot"));
-    expect(slots).toEqual(["icon", "label", "marker"]);
-    expect(
-      within(zoomBtn.querySelector('[data-slot="label"]') as HTMLElement).queryByTestId("detail-marker"),
-    ).toBeNull();
-    const detail = screen.getByRole("button", { name: /Second/ });
-    expect([...detail.querySelectorAll("[data-slot]")].map((e) => e.getAttribute("data-slot"))).toEqual([
-      "label",
-      "marker",
-    ]);
   });
 });

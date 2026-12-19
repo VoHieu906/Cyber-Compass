@@ -1,0 +1,292 @@
+{
+  "heading": "Recursive layers across three routers (RINA)",
+  "note": "Recursive layers that span machines, after ETSI GR NGP 009 clause 5.3: each layer is a set of IPC processes over its own scope, and a process in a higher layer relays between two lower ones. Layers A and B cover one link each; D is built on both and relays at the internal router; C and E continue past the edge routers (open); F is built on C, D and E. Depth is computed from uses, never written.",
+  "payload": {
+    "pattern": "Every layer is the same kind of thing: IPC processes that relay for the layer above.",
+    "scopes": [
+      {
+        "id": "edge-1",
+        "label": "Edge router",
+        "icon": "router"
+      },
+      {
+        "id": "core",
+        "label": "Internal AS router",
+        "icon": "router"
+      },
+      {
+        "id": "edge-2",
+        "label": "Edge router",
+        "icon": "router"
+      }
+    ],
+    "layer_kinds": [
+      {
+        "id": "link",
+        "label": "Link layer",
+        "color": "k1",
+        "style": "base"
+      },
+      {
+        "id": "built",
+        "label": "Built layer",
+        "color": "k2",
+        "style": "built"
+      },
+      {
+        "id": "edge",
+        "label": "Neighbour layer",
+        "color": "k3",
+        "style": "side"
+      }
+    ],
+    "item_kinds": [
+      {
+        "id": "ipcp",
+        "label": "IPC process",
+        "shape": "circle"
+      },
+      {
+        "id": "relay",
+        "label": "Relay",
+        "shape": "diamond",
+        "color": "k1",
+        "description": "Passes traffic between the two layers below it."
+      }
+    ],
+    "link_kinds": [
+      {
+        "id": "flow",
+        "label": "Flow allocation",
+        "style": "dashed",
+        "color": "k2"
+      },
+      {
+        "id": "relay",
+        "label": "Relay",
+        "style": "bold",
+        "color": "k1"
+      }
+    ],
+    "layers": [
+      {
+        "id": "f",
+        "tag": "F",
+        "name": "Layer F",
+        "kind": "built",
+        "description": "The top layer: it runs between the two edge routers over C, D and E.",
+        "uses": [
+          "c",
+          "d",
+          "e"
+        ],
+        "items": [
+          {
+            "id": "f1",
+            "label": "F1",
+            "at": "edge-1",
+            "kind": "ipcp"
+          },
+          {
+            "id": "f2",
+            "label": "F2",
+            "at": "edge-2",
+            "kind": "ipcp"
+          }
+        ]
+      },
+      {
+        "id": "d",
+        "tag": "D",
+        "name": "Layer D",
+        "kind": "built",
+        "description": "Spans the three routers and is built on A and B.",
+        "uses": [
+          "a",
+          "b"
+        ],
+        "repeats": "The same IPC processes as A and B, one depth higher.",
+        "items": [
+          {
+            "id": "d2",
+            "label": "D2",
+            "at": "edge-1",
+            "kind": "ipcp"
+          },
+          {
+            "id": "d1",
+            "label": "D1",
+            "at": "core",
+            "kind": "relay",
+            "detail": "Sits on A2 and B1: traffic from A is passed on in B."
+          },
+          {
+            "id": "d3",
+            "label": "D3",
+            "at": "edge-2",
+            "kind": "ipcp"
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "tag": "C",
+        "name": "Layer C",
+        "kind": "edge",
+        "open": "start",
+        "span": [
+          "edge-1"
+        ],
+        "uses": [],
+        "description": "Exists on the left edge router and leads to a neighbouring network.",
+        "items": [
+          {
+            "id": "c1",
+            "label": "C1",
+            "at": "edge-1",
+            "kind": "ipcp"
+          }
+        ]
+      },
+      {
+        "id": "e",
+        "tag": "E",
+        "name": "Layer E",
+        "kind": "edge",
+        "open": "end",
+        "span": [
+          "edge-2"
+        ],
+        "uses": [],
+        "description": "Exists on the right edge router and leads to a neighbouring network.",
+        "items": [
+          {
+            "id": "e1",
+            "label": "E1",
+            "at": "edge-2",
+            "kind": "ipcp"
+          }
+        ]
+      },
+      {
+        "id": "a",
+        "tag": "A",
+        "name": "Layer A",
+        "kind": "link",
+        "span": [
+          "edge-1",
+          "core"
+        ],
+        "description": "Over the wire between the left edge router and the internal router.",
+        "items": [
+          {
+            "id": "a1",
+            "label": "A1",
+            "at": "edge-1",
+            "kind": "ipcp"
+          },
+          {
+            "id": "a2",
+            "label": "A2",
+            "at": "core",
+            "kind": "ipcp"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "tag": "B",
+        "name": "Layer B",
+        "kind": "link",
+        "span": [
+          "core",
+          "edge-2"
+        ],
+        "description": "Over the wire between the internal router and the right edge router.",
+        "items": [
+          {
+            "id": "b1",
+            "label": "B1",
+            "at": "core",
+            "kind": "ipcp"
+          },
+          {
+            "id": "b2",
+            "label": "B2",
+            "at": "edge-2",
+            "kind": "ipcp"
+          }
+        ]
+      }
+    ],
+    "overlaps": [
+      {
+        "layers": [
+          "a",
+          "b"
+        ],
+        "at": "core",
+        "label": "Relay point",
+        "detail": "D1 uses A and B here: a layer above joins the two below."
+      }
+    ],
+    "links": [
+      {
+        "from": "f1",
+        "to": "c1",
+        "style": "dashed",
+        "arrow": "end",
+        "label": "flow allocation",
+        "kind": "flow"
+      },
+      {
+        "from": "f1",
+        "to": "d2",
+        "style": "dashed",
+        "arrow": "end",
+        "label": "flow allocation",
+        "kind": "flow"
+      },
+      {
+        "from": "f2",
+        "to": "d3",
+        "style": "dashed",
+        "arrow": "end",
+        "label": "flow allocation",
+        "kind": "flow"
+      },
+      {
+        "from": "f2",
+        "to": "e1",
+        "style": "dashed",
+        "arrow": "end",
+        "label": "flow allocation",
+        "kind": "flow"
+      },
+      {
+        "from": "d1",
+        "to": "a2",
+        "style": "bold",
+        "arrow": "both",
+        "label": "relay",
+        "kind": "relay"
+      },
+      {
+        "from": "d1",
+        "to": "b1",
+        "style": "bold",
+        "arrow": "both",
+        "label": "relay",
+        "kind": "relay"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "label": "ETSI GR NGP 009 V1.1.1 (2019-02), An example of a non-IP network protocol architecture based on RINA design principles, clause 5.3",
+      "url": "https://www.etsi.org/deliver/etsi_gr/NGP/001_099/009/01.01.01_60/gr_NGP009v010101p.pdf",
+      "kind": "docs",
+      "note": "Read 2026-12-19. Clause 5.3: DIFs are composed of IPC processes that collaborate over a certain scope; higher-layer IPCPs using their flows form a recursive structure."
+    }
+  ]
+}

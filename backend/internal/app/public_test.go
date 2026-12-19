@@ -83,25 +83,25 @@ func TestCourseListPagesFiltersSortsAndSearches(t *testing.T) {
 
 	code, body := get(t, c, "/api/v1/courses")
 	meta := body["meta"].(obj)
-	if code != 200 || len(list(body["data"])) != 6 || meta["per_page"].(float64) != 6 || meta["total"].(float64) != 8 || meta["last_page"].(float64) != 2 || meta["page"].(float64) != 1 {
+	if code != 200 || len(list(body["data"])) != 6 || meta["per_page"].(float64) != 6 || meta["total"].(float64) != 9 || meta["last_page"].(float64) != 2 || meta["page"].(float64) != 1 {
 		t.Fatalf("%d %v", code, meta)
 	}
 	if _, has := list(body["data"])[0].(obj)["is_favorited"]; has {
 		t.Fatal("a guest gets no is_favorited")
 	}
 	// Newest first: the course published last leads.
-	if first := slugs(list(body["data"]))[0]; first != "system-hardening" {
+	if first := slugs(list(body["data"]))[0]; first != "computer-architecture-101" {
 		t.Fatalf("newest first: %s", first)
 	}
 	_, p2 := get(t, c, "/api/v1/courses?page=2")
-	if len(list(p2["data"])) != 2 {
+	if len(list(p2["data"])) != 3 {
 		t.Fatalf("page 2: %v", p2["meta"])
 	}
 
 	_, asc := get(t, c, "/api/v1/courses?sort=title&per_page=50")
 	_, desc := get(t, c, "/api/v1/courses?sort=-title&per_page=50")
 	a, d := slugs(list(asc["data"])), slugs(list(desc["data"]))
-	if a[0] != "applied-cryptography" || d[0] != "web-security-foundations" || len(a) != 8 {
+	if a[0] != "applied-cryptography" || d[0] != "web-security-foundations" || len(a) != 9 {
 		t.Fatalf("%v %v", a, d)
 	}
 
@@ -188,7 +188,7 @@ func TestCourseDetailShowsOnlyWhatLearnersMaySee(t *testing.T) {
 		t.Fatalf("unpublished: %d", got)
 	}
 	_, listing := get(t, c, "/api/v1/courses?per_page=50")
-	if len(list(listing["data"])) != 7 {
+	if len(list(listing["data"])) != 8 {
 		t.Fatal("an unpublished course is not listed")
 	}
 }

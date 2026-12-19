@@ -214,6 +214,12 @@ func printReport(w io.Writer, rep *packages.Report, asJSON bool, okText string) 
 		for _, wn := range rep.Warnings {
 			fmt.Fprintf(w, "warning %s [%s]: %s\n", wn.Path, wn.Code, wn.Message)
 		}
+		for _, b := range rep.BrokenBlocks { // kept as broken in the draft (D105): listed, never refused
+			fmt.Fprintf(w, "broken %s block %d (%s) at %s:\n", b.Document, b.Index+1, b.Type, b.Path)
+			for _, is := range b.Issues {
+				fmt.Fprintf(w, "  %s [%s]: %s\n", is.Path, is.Code, is.Message)
+			}
+		}
 		if rep.Valid {
 			for _, d := range rep.Documents {
 				fmt.Fprintf(w, "%s %s: %s\n", d.Type, d.Slug, okText)

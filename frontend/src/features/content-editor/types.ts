@@ -1,3 +1,4 @@
+import type { Issue } from "@/lib/api/client";
 /** Content authoring API shapes (backend app/Modules/Content/Http/Resources). */
 
 import type { LessonSection, SectionSource } from "@/features/learning/types";
@@ -39,6 +40,8 @@ export type EditorSection = {
   heading: string | null;
   payload: Record<string, unknown>;
   sources?: SectionSource[] | null;
+  /** Set by the server on a block it keeps although it no longer validates (D105); never sent by the editor's own changes. */
+  issues?: Issue[];
 };
 
 export type Resource = { label: string; url: string };
@@ -135,13 +138,15 @@ export type AdminPostListItem = {
   has_unpublished_changes: boolean;
   tags: string[];
   section_count: number;
+  /** Sections of the working copy that failed validation and are kept (D105). */
+  broken_count: number;
   live: { section_count: number; visual_count: number } | null;
   published_at: string | null;
   last_edited_at: string | null;
   last_edited_by: string | null;
 };
 
-export type PostQuery = { q: string; status: LessonStatus | ""; page: number };
+export type PostQuery = { q: string; status: LessonStatus | ""; broken: boolean; page: number };
 
 export type AdminLessonListItem = {
   id: number;
@@ -154,6 +159,8 @@ export type AdminLessonListItem = {
   position: number;
   section_count: number;
   visual_count: number;
+  /** Sections of the working copy that failed validation and are kept (D105). */
+  broken_count: number;
   /** The published counts, only when they differ from the working copy's (D102). */
   live: { section_count: number; visual_count: number } | null;
   /** The draft's lock, 0 without a draft: what a bulk publish sends (D103). */
@@ -179,10 +186,12 @@ export type AdminCourse = {
   slug: string;
   title: string;
   is_published: boolean;
+  broken_count: number;
   chapters: {
     id: number;
     title: string;
     position: number;
+    broken_count: number;
     lessons: {
       id: number;
       slug: string;
@@ -190,6 +199,7 @@ export type AdminCourse = {
       status: LessonStatus;
       has_unpublished_changes: boolean;
       position: number;
+      broken_count: number;
     }[];
   }[];
 };
@@ -226,6 +236,8 @@ export type LessonQuery = {
   course: number | null;
   status: LessonStatus | "";
   drafts: boolean;
+  /** Only lessons whose working copy keeps a broken block (D105). */
+  broken: boolean;
   sort: LessonSort;
   page: number;
 };

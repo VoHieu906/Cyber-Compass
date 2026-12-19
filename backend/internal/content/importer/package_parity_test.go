@@ -27,7 +27,7 @@ func TestYAMLLessonAndItsPackageFormPassTheSameBlockSchemas(t *testing.T) {
 		for _, ch := range course.Chapters {
 			for _, l := range ch.Lessons {
 				lessons++
-				sameInBothForms(t, reg, l.Slug, l.Sections)
+				sameInBothForms(t, reg, l.Slug, withoutImages(l.Sections))
 			}
 		}
 	}
@@ -35,13 +35,7 @@ func TestYAMLLessonAndItsPackageFormPassTheSameBlockSchemas(t *testing.T) {
 		t.Fatal("no lessons found")
 	}
 	for _, p := range c.posts {
-		var plain []sectionFile
-		for _, s := range p.Sections {
-			if s.Type != "media" { // a post's image is a file the importer resolves before validation
-				plain = append(plain, s)
-			}
-		}
-		sameInBothForms(t, reg, p.Slug, plain)
+		sameInBothForms(t, reg, p.Slug, withoutImages(p.Sections))
 	}
 	if len(c.posts) == 0 {
 		t.Fatal("no posts found")
@@ -121,4 +115,16 @@ func sameInBothForms(t *testing.T, reg *blocks.Registry, slug string, sections [
 	if diff := cmp.Diff(normalize(t, yamlClean), normalize(t, pkgClean)); diff != "" {
 		t.Fatalf("%s: the two forms normalize differently:\n%s", slug, diff)
 	}
+}
+
+// withoutImages drops media blocks: a content file names its image as a file, which the importer resolves to a
+// media id before validation, so the YAML form of an image block never passes the block schema as written.
+func withoutImages(in []sectionFile) []sectionFile {
+	var out []sectionFile
+	for _, s := range in {
+		if s.Type != "media" {
+			out = append(out, s)
+		}
+	}
+	return out
 }

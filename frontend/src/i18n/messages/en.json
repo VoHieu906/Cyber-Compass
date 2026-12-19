@@ -369,31 +369,18 @@
       "recap": "In other words",
       "fun-fact": "Fun fact"
     },
-    "diagramUnavailable": "This diagram isn't available.",
     "diagrams": {
       "step": "Step {current} of {total}",
       "steps": "Step controls",
       "previousStep": "Previous step",
       "nextStep": "Next step",
       "restart": "Start over",
-      "level": "Level {current} of {total}",
-      "levels": "Zoom controls",
-      "previousLevel": "Zoom out one level",
-      "nextLevel": "Zoom in one level",
-      "restartLevels": "Back to level 1",
+      "levels": "Peel controls",
+      "previousLevel": "Put back one layer",
+      "nextLevel": "Peel off one layer",
+      "restartLevels": "Back to the top layer",
       "example": "When it breaks",
       "controls": "Controls that protect it"
-    },
-    "zoom": {
-      "zoomInto": "Zoom into {label}",
-      "zoomOutTo": "{label}: zoom out to {title}",
-      "outer": "Outer level",
-      "breadcrumb": "Zoom level",
-      "sameAsAbove": "Same pattern",
-      "level": "Level {n}",
-      "target": "Zoom into: {label}",
-      "detailHint": "Pick a box marked <icon></icon> to read more.",
-      "details": "Details"
     },
     "tension": {
       "label": "Trade-off between {left} and {right}",
@@ -554,7 +541,84 @@
       "book": "Book",
       "community": "Community thread",
       "other": "Other"
-    }
+    },
+    "layers": {
+      "stage": "{count} layers in {depths, plural, one {# depth} other {# depths}}, deepest on top",
+      "hint": "Select a layer, an item or a line to read more. Arrow keys move between them; Escape clears.",
+      "depth": "depth {n}",
+      "peel": "Peel the layers",
+      "peelStop": "Show all layers",
+      "peelStep": "Step {current} of {total}: {names}",
+      "shared": "Shared points",
+      "overlapName": "{a} and {b} at {scope}",
+      "involved": "Layers involved",
+      "where": "Where",
+      "joinedBy": "Joined by",
+      "legendHint": "Select a kind to pick it out; select it again or press Escape to clear.",
+      "layerKinds": "Layer kinds",
+      "itemKinds": "Item kinds",
+      "itemKindLayerColour": "in its layer's colour",
+      "style": {
+        "base": "solid border: a base layer",
+        "built": "dashed border: built on layers below",
+        "side": "dotted border: a side layer"
+      },
+      "repeatMarker": "repeats in {count, plural, one {# depth} other {# depths}} below",
+      "opensInto": "opens into {name}",
+      "repeats": "Repeats",
+      "sameRole": "Same role as {names}",
+      "inLayer": "In",
+      "kind": "Kind",
+      "sitsOn": "Sits on",
+      "carries": "Carries",
+      "builtOn": "Built on",
+      "usedBy": "Used by",
+      "continuesOutside": "{name} continues outside the drawing.",
+      "continuesOutsideTo": "{name} continues outside the drawing: {label}",
+      "openDefault": "continues outside",
+      "openLegend": "Continues outside the drawing",
+      "openLegendHint": "no border on that side",
+      "appearsIn": "(in {names})",
+      "byDepth": "Layers, deepest first",
+      "viewport": "Diagram: drag to move it; Shift and the arrow keys move it too; hold Ctrl (⌘ on a Mac) and use the wheel, or press + and −, to zoom; 0 fits it; a double-click on the empty canvas centres it.",
+      "view": "Diagram view",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomLevel": "Zoom {pct}%",
+      "fit": "Fit",
+      "fitLabel": "Fit the diagram to the width",
+      "actualLabel": "Show at 100%",
+      "expand": "Open the diagram in a large view",
+      "collapse": "Close the large view",
+      "largeView": "Large view of the diagram",
+      "dragMore": "Drag to see more →",
+      "close": "Close",
+      "connections": "Connections",
+      "connection": "Connection",
+      "linkName": "{from} {arrow} {to}",
+      "linkDefault": "Built on (default line)",
+      "whereMeet": "Where layers meet",
+      "sharedPoint": "Shared point",
+      "sharedPointHint": "two layers at the same place, used together by a layer above",
+      "linkStyle": {
+        "solid": "solid line",
+        "dashed": "dashed line",
+        "dotted": "dotted line",
+        "bold": "bold line"
+      },
+      "arrow": {
+        "end": "arrow at the end",
+        "start": "arrow at the start",
+        "both": "arrows at both ends",
+        "none": "no arrow"
+      },
+      "fromTo": "From → to",
+      "lineStyle": "Line",
+      "usesLine": "{from} is built on {to}",
+      "linkText": "{name}, {style}",
+      "armed": "Drag to move · tap outside to scroll"
+    },
+    "brokenBlock": "This part of the page can't be shown right now. The rest of the page is fine."
   },
   "careers": {
     "title": "Careers",
@@ -820,7 +884,8 @@
       "draft": "Draft",
       "published": "Published",
       "archived": "Archived",
-      "unpublished": "Unpublished changes"
+      "unpublished": "Unpublished changes",
+      "broken": "{count, plural, one {# broken block} other {# broken blocks}}"
     },
     "bulk": {
       "region": "Bulk actions",
@@ -953,7 +1018,8 @@
         "slug": "Address",
         "slugHint": "Learners will find it at /learn/{slug}. It can't change after the first publish.",
         "create": "Create and edit"
-      }
+      },
+      "onlyBroken": "Only lessons with broken blocks"
     },
     "courses": {
       "title": "Courses",
@@ -1085,7 +1151,9 @@
             "placement": "Accept all {count} places"
           }
         }
-      }
+      },
+      "courseBroken": "{count, plural, one {# block in this course fails validation} other {# blocks in this course fail validation}}. Learners see a placeholder in its place.",
+      "courseBrokenLink": "Show these lessons"
     },
     "editor": {
       "pageTitle": "Edit lesson",
@@ -1268,7 +1336,12 @@
       "sourceUrl": "Link",
       "sourceKind": "Kind",
       "sourceNote": "Note",
-      "addSource": "Add source"
+      "addSource": "Add source",
+      "brokenTitle": "Learners see a placeholder here",
+      "brokenHint": "This block no longer passes its checks, so it is kept as it was and learners see \"This part of the page can't be shown\". Fix it and save to show it again.",
+      "brokenEdited": "You changed this block since it was loaded. The problems below were found in the stored version; your changes are checked when you save.",
+      "publishBroken": "{count, plural, one {# block} other {# blocks}} cannot be shown to learners: they see a placeholder there until fixed. You can still publish.",
+      "brokenBlockLink": "Block {index} ({type})"
     },
     "media": {
       "image": "Image",
@@ -1374,15 +1447,6 @@
       "detail": "Detail",
       "detailOptional": "Detail (optional)",
       "addEvent": "Add event",
-      "zoomLevels": "Levels",
-      "levelN": "Level {n}",
-      "levelTitle": "Level title",
-      "levelCaption": "Caption",
-      "sameAsAbove": "Same as above",
-      "sameAsAboveHint": "What repeats from the outer level. Learners see this line first, so say the pattern in one sentence.",
-      "zoomTarget": "Zoom into",
-      "zoomTargetHint": "The item the next level opens inside.",
-      "zoomItems": "Items",
       "itemN": "Item {n}",
       "itemLabel": "Label",
       "itemNote": "Note",
@@ -1394,7 +1458,6 @@
         "attn": "Attention",
         "muted": "Muted"
       },
-      "addLevel": "Add level",
       "addItem": "Add item",
       "spectrumScale": "Scale",
       "spectrumScales": {
@@ -1474,7 +1537,124 @@
       "addOption": "Add option",
       "explanation": "Explanation",
       "explanationHint": "Shown after the learner checks their answer, right or wrong.",
-      "addQuestion": "Add question"
+      "addQuestion": "Add question",
+      "layers": {
+        "jsonMode": "Edit as JSON",
+        "formMode": "Edit as a form",
+        "pattern": "What repeats at every depth",
+        "patternHint": "Optional. One sentence shown above the picture, for example \"Every layer is IPC processes relaying for the layer above.\"",
+        "scopes": "Scopes",
+        "scopesHint": "Optional: the machines or places the layers run across, drawn as columns left to right. Without scopes the layers stack full width.",
+        "scopeN": "Scope {n}",
+        "addScope": "Add scope",
+        "layerKinds": "Layer kinds",
+        "layerKindsHint": "Optional: up to four kinds, each with its own colour and border. A band takes its layer's kind colour.",
+        "layerKindN": "Layer kind {n}",
+        "addLayerKind": "Add layer kind",
+        "colour": "Colour",
+        "colours": {
+          "k1": "Blue",
+          "k2": "Amber",
+          "k3": "Violet",
+          "k4": "Teal",
+          "k5": "Magenta",
+          "k6": "Olive"
+        },
+        "border": "Border",
+        "borders": {
+          "base": "Solid: a base layer",
+          "built": "Dashed: built on layers below",
+          "side": "Dotted: a side layer"
+        },
+        "itemKinds": "Item kinds",
+        "itemKindsHint": "Optional: up to six kinds of item, each with a shape. An item kind without a colour takes its layer's.",
+        "itemKindN": "Item kind {n}",
+        "addItemKind": "Add item kind",
+        "shape": "Shape",
+        "shapes": {
+          "circle": "Circle",
+          "diamond": "Diamond",
+          "square": "Square",
+          "hexagon": "Hexagon",
+          "triangle": "Triangle"
+        },
+        "layerColour": "The layer's colour",
+        "kindDescription": "What this kind of item does",
+        "layers": "Layers",
+        "layersHint": "A layer built on nothing sits at depth 1; a layer built on others sits one depth above the deepest of them. The picture puts the deepest on top.",
+        "layerN": "Layer {n}",
+        "addLayer": "Add layer",
+        "tag": "Tag",
+        "name": "Name",
+        "meta": "Side note",
+        "description": "Description",
+        "kind": "Kind",
+        "none": "None",
+        "open": "Continues beyond the picture",
+        "openText": "Label at the open side",
+        "openTextHint": "Up to 32 characters, shown beside the chevron. Empty: “continues outside”.",
+        "opens": {
+          "start": "Before the first scope",
+          "end": "After the last scope",
+          "both": "On both sides"
+        },
+        "via": "Built from item",
+        "span": "Spans",
+        "spanHint": "None ticked: every scope.",
+        "uses": "Built on",
+        "usesHint": "The layers this one is made of or runs over.",
+        "repeats": "Repeats",
+        "repeatsHint": "What repeats from the layer below, in one sentence.",
+        "items": "Items",
+        "at": "Where",
+        "overlaps": "Shared points",
+        "overlapsHint": "Shared points are found by themselves where a layer uses two layers at one scope. Add one here only to name it, explain it, or mark another.",
+        "overlapN": "Shared point {n}",
+        "addOverlap": "Add shared point",
+        "firstLayer": "First layer",
+        "secondLayer": "Second layer",
+        "tagsLabel": "Heading of the examples",
+        "more": "Facts, examples and note",
+        "factLabel": "Fact",
+        "factValue": "Value",
+        "factN": "Fact {n}",
+        "addFact": "Add fact",
+        "examples": "Examples",
+        "examplesHint": "Separated by commas.",
+        "noteTone": "Note",
+        "noteTones": {
+          "info": "Information",
+          "tip": "Tip",
+          "warning": "Warning"
+        },
+        "noteLabel": "Note heading",
+        "noteText": "Note text",
+        "linkKinds": "Connection kinds",
+        "linkKindsHint": "Optional: up to six kinds of connection, each with a line style and a colour. They show in the legend under Connections.",
+        "linkKindN": "Connection kind {n}",
+        "addLinkKind": "Add connection kind",
+        "links": "Connections",
+        "linksHint": "Optional: a line between two items you choose, with its own style, arrow and label. It replaces the line drawn for you between the same two items.",
+        "linkN": "Connection {n}",
+        "addLink": "Add connection",
+        "from": "From",
+        "to": "To",
+        "lineStyle": "Line",
+        "lineStyles": {
+          "solid": "Solid",
+          "dashed": "Dashed",
+          "dotted": "Dotted",
+          "bold": "Bold"
+        },
+        "arrow": "Arrow",
+        "arrows": {
+          "end": "At the end",
+          "start": "At the start",
+          "both": "Both ends",
+          "none": "None (dots)"
+        },
+        "linkLabel": "Label"
+      }
     },
     "packages": {
       "import": "Import",
@@ -1601,7 +1781,13 @@
         "solutions": "Reference solutions and decoys"
       },
       "labBreaking": "Publishing this draft would change what a learner's progress was built from: attempts in progress start over, and you confirm that when you publish.",
-      "labDraftOnly": "Importing writes a draft. The reference solutions were replayed and complete the lab; nothing goes live until you publish."
+      "labDraftOnly": "Importing writes a draft. The reference solutions were replayed and complete the lab; nothing goes live until you publish.",
+      "broken": {
+        "title": "{count, plural, one {# block will be imported as broken} other {# blocks will be imported as broken}}",
+        "hint": "The package is still valid. Each broken block is kept exactly as written; learners see a placeholder until it is fixed in the editor.",
+        "block": "{document}, block {index} ({type})",
+        "download": "Download the list (JSON)"
+      }
     },
     "icons": {
       "title": "Choose an icon",
@@ -1997,7 +2183,8 @@
         "slug": "Address",
         "slugHint": "The post will live at /blog/{slug}. Lowercase words joined by hyphens.",
         "create": "Create and edit"
-      }
+      },
+      "onlyBroken": "Only posts with broken blocks"
     }
   },
   "labs": {
@@ -2761,7 +2948,17 @@
       "max_size": "The file is larger than {max_kb} KB.",
       "image": "Use a JPEG, PNG or WebP image.",
       "image_dimensions": "The image must be between {min} and {max} pixels on each side.",
-      "invalid_reset_token": "This password reset link is not valid or has expired. Request a new one."
+      "invalid_reset_token": "This password reset link is not valid or has expired. Request a new one.",
+      "duplicate_id": "This id is used twice in the block.",
+      "unknown_id": "This points at something the block does not have.",
+      "duplicate_color": "Another layer kind already has this colour.",
+      "duplicate_marker": "Another item kind has the same shape and colour.",
+      "uses_cycle": "This layer is built, through other layers, on itself.",
+      "at_outside_span": "This item sits at a scope its layer does not span.",
+      "via_without_uses": "Pick the layers this one is built on before the item built from them.",
+      "open_label_without_open": "Choose the open side before its label.",
+      "overlap_not_shared": "Both layers must span this scope to share it.",
+      "conversion_failed": "This block could not be converted to the new format; learners see a placeholder until it is fixed."
     }
   }
 }

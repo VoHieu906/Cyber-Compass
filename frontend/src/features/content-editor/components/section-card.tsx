@@ -1,8 +1,10 @@
 "use client";
 
-import { Link2 } from "lucide-react";
+import { AlertTriangle, Link2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId } from "react";
+import { useId, useState } from "react";
+import { useIssueText } from "@/lib/api/use-issue-text";
+import type { Issue } from "@/lib/api/client";
 import { controlClasses } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { errorAt, errorsUnder, type FieldErrors } from "../editor-state";
@@ -15,6 +17,7 @@ import { MediaPicker } from "./media-picker";
 import { calloutTones } from "@/features/learning/blocks/schemas";
 import { isVisualBlock } from "@/features/learning/blocks/visual-block";
 import { SceneEditor, ScriptEditor } from "./scene-editors";
+import { LayerStackEditor } from "./layer-stack-editor";
 import { FORM_VISUAL_EDITORS, JsonVisualEditor } from "./visual-editors";
 
 type Props = {
@@ -59,6 +62,10 @@ export function SectionCard({
   const headingError = errorAt(errors, `${at}.heading`);
   const blockErrors = errorsUnder(errors, at);
   const hasErrors = Object.keys(blockErrors).length > 0;
+  // The stored issues describe the payload as loaded or last saved: once the block is edited they are history.
+  const [stored, setStored] = useState({ issues: section.issues, json: JSON.stringify(payload) });
+  if (stored.issues !== section.issues) setStored({ issues: section.issues, json: JSON.stringify(payload) });
+  const edited = !!section.issues?.length && JSON.stringify(payload) !== stored.json;
 
   return (
     <li
@@ -66,7 +73,9 @@ export function SectionCard({
       className={cn(
         "panel flex scroll-mt-[calc(var(--header-height)+5rem)] flex-col gap-4 p-4 sm:p-5",
         hasErrors && "border-bad",
+        !hasErrors && section.issues?.length && "border-attn",
       )}
+      data-broken={section.issues?.length ? "true" : undefined}
       aria-label={t("blockLabel", { index: index + 1, type: label })}
     >
       <div className="flex items-center justify-between gap-3">
@@ -89,6 +98,8 @@ export function SectionCard({
           <span>{t("usedByExercise", { count: usedBy.length, questions: usedBy.join(", ") })}</span>
         </p>
       ) : null}
+
+      {section.issues?.length ? <BrokenNote issues={section.issues} edited={edited} /> : null}
 
       {errorAt(errors, `${at}.type`) ? <p className="text-sm text-bad">{errorAt(errors, `${at}.type`)}</p> : null}
 
@@ -149,6 +160,21 @@ function Body({
   const p = section.payload;
   const err = (field: string) => errorAt(errors, `${at}.payload.${field}`);
   const payloadError = errorAt(errors, `${at}.payload`);
+
+  // A broken block's payload may have any shape (D105): the form editors trust theirs, so it opens as JSON.
+  if (section.issues?.length && (section.type === "layer-stack" || section.type in FORM_VISUAL_EDITORS)) {
+    return (
+      <JsonVisualEditor
+        type={section.type}
+        at={at}
+        payload={p}
+        errors={errors}
+        replacePayload={replacePayload}
+        blockType={blockType}
+        onJsonValidity={onJsonValidity}
+      />
+    );
+  }
 
   switch (section.type) {
     case "prose":
@@ -270,9 +296,20 @@ function Body({
           />
         </>
       );
+    case "layer-stack":
+      return (
+        <LayerStackEditor
+          type={section.type}
+          at={at}
+          payload={p}
+          errors={errors}
+          replacePayload={replacePayload}
+          blockType={blockType}
+          onJsonValidity={onJsonValidity}
+        />
+      );
     case "comparison":
     case "timeline":
-    case "zoom":
     case "spectrum":
     case "tension":
     case "cluster":
@@ -309,4 +346,27 @@ function Body({
         </>
       );
   }
+}
+
+/** A block the server keeps although it no longer validates (D105): what learners see, and why. */
+function BrokenNote({ issues, edited }: { issues: Issue[]; edited: boolean }) {
+  const t = useTranslations("content.editor");
+  const { text } = useIssueText();
+  return (
+    <div role="note" className="flex gap-2.5 rounded-control border border-attn bg-attn-soft p-3 text-sm text-ink">
+      <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-attn" />
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <p className="font-medium">{t("brokenTitle")}</p>
+        <p>{edited ? t("brokenEdited") : t("brokenHint")}</p>
+        <ul className="flex flex-col gap-1">
+          {issues.map((issue, i) => (
+            <li key={i} className="flex flex-wrap gap-x-2">
+              {issue.path ? <span className="measured text-xs text-muted">{issue.path}</span> : null}
+              <span>{text(issue)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
 }

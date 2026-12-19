@@ -140,9 +140,10 @@ func (s *Service) forReaders(ctx context.Context, q *store.Queries, rows []reade
 	var ids []string
 	out := make([]map[string]any, 0, len(rows))
 	for _, r := range rows {
+		broken := len(r.Issues) > 0 && string(r.Issues) != "null"
 		var payload map[string]any
-		if err := json.Unmarshal(r.Payload, &payload); err != nil || payload == nil {
-			payload = map[string]any{}
+		if broken || json.Unmarshal(r.Payload, &payload) != nil || payload == nil {
+			payload = map[string]any{} // a broken payload follows no schema: readers get none (D105)
 		}
 		var sources any
 		if len(r.Sources) > 0 {
@@ -152,16 +153,20 @@ func (s *Service) forReaders(ctx context.Context, q *store.Queries, rows []reade
 		if r.Heading.Valid {
 			heading = r.Heading.String
 		}
-		if r.Type == "script-3d" && !s.blocks.ScriptedThreeD() {
+		if r.Type == "script-3d" && !broken && !s.blocks.ScriptedThreeD() {
 			delete(payload, "code")
 			payload["disabled"] = true
 		}
-		if r.Type == "media" {
+		if r.Type == "media" && !broken {
 			if id, ok := payload["media"].(string); ok && id != "" {
 				ids = append(ids, id)
 			}
 		}
-		out = append(out, map[string]any{"id": r.Uuid, "type": r.Type, "heading": heading, "payload": payload, "sources": sources})
+		sec := map[string]any{"id": r.Uuid, "type": r.Type, "heading": heading, "payload": payload, "sources": sources}
+		if broken {
+			sec["broken"] = true // the reader shows a placeholder; the issues themselves are admin detail (D105)
+		}
+		out = append(out, sec)
 	}
 	if len(ids) == 0 {
 		return out, nil
@@ -175,7 +180,7 @@ func (s *Service) forReaders(ctx context.Context, q *store.Queries, rows []reade
 		byID[m.Uuid] = m
 	}
 	for _, sec := range out {
-		if sec["type"] != "media" {
+		if sec["type"] != "media" || sec["broken"] == true {
 			continue
 		}
 		payload := sec["payload"].(map[string]any)

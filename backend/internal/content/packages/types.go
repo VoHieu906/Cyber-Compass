@@ -163,6 +163,9 @@ type Report struct {
 	Documents  []DocReport   `json:"documents"`
 	// Course is what a course package does to the course, its chapters and its map (null for other kinds).
 	Course *CourseReport `json:"course"`
+	// BrokenBlocks are the blocks the import keeps as broken in the drafts (D105); they do not make
+	// the package invalid.
+	BrokenBlocks []BrokenBlock `json:"broken_blocks,omitempty"`
 
 	all []httpx.Issue
 }
@@ -190,4 +193,16 @@ func (r *Report) finish() {
 	if r.Documents == nil {
 		r.Documents = []DocReport{}
 	}
+}
+
+// BrokenBlock is a block imported as broken: its document ("lesson:<slug>"), its 0-based place in
+// the document's sections after the import, its key, its place in the package, its type, and why
+// (issues at package paths, with expected, found and an example like any issue).
+type BrokenBlock struct {
+	Document string        `json:"document"`
+	Index    int           `json:"index"`
+	Key      string        `json:"key"`
+	Path     string        `json:"path"`
+	Type     string        `json:"type"`
+	Issues   []httpx.Issue `json:"issues"`
 }

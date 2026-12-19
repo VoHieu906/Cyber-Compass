@@ -2,49 +2,475 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "layer-stack",
   "x-factual": true,
-  "description": "Ordered layers, top of the stack first (OSI, TCP/IP, defence in depth). Learners select a layer to read its details. Mirrors frontend/src/features/learning/blocks/schemas.ts.",
+  "description": "Layers stacked by height (OSI, defence in depth, recursive layers such as RINA DIFs). A layer may span some of the block's scopes (machines, zones) and be built on lower layers (`uses`); depth is computed from `uses` (a layer that uses nothing has depth 1), never written. Without scopes, kinds or `uses` it is a plain stack, top of the stack first. Superset of the stored layer-stack: every older payload stays valid. Mirrors frontend/src/features/learning/blocks/schemas.ts; the rules a schema cannot express are in blocks.checkLayerStack.",
   "type": "object",
-  "required": ["layers"],
+  "required": [
+    "layers"
+  ],
   "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "slot": {
+      "enum": [
+        "k1",
+        "k2",
+        "k3",
+        "k4",
+        "k5",
+        "k6"
+      ],
+      "description": "A colour slot of the categorical palette (DESIGN_SYSTEM.md)."
+    },
+    "tone": {
+      "enum": [
+        "accent",
+        "attn",
+        "muted",
+        "plain"
+      ]
+    }
+  },
   "properties": {
-    "tags_label": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "scopes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "description": "Columns of the stage (machines, nodes, zones). Absent: one implicit full-width scope.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "icon": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+            "maxLength": 32,
+            "description": "Icon id from the icon registry."
+          }
+        }
+      }
+    },
+    "pattern": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "What repeats at every depth."
+    },
+    "tags_label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "layer_kinds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "color",
+          "style"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "color": {
+            "$ref": "#/$defs/slot"
+          },
+          "style": {
+            "enum": [
+              "base",
+              "built",
+              "side"
+            ],
+            "description": "Border: base solid, built dashed, side dotted."
+          }
+        }
+      }
+    },
+    "item_kinds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "shape"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "shape": {
+            "enum": [
+              "circle",
+              "diamond",
+              "square",
+              "hexagon",
+              "triangle"
+            ]
+          },
+          "color": {
+            "$ref": "#/$defs/slot"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "link_kinds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "description": "Kinds of link for the legend: a label, a line style and an optional colour slot.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "style"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "style": {
+            "enum": [
+              "solid",
+              "dashed",
+              "dotted",
+              "bold"
+            ]
+          },
+          "color": {
+            "$ref": "#/$defs/slot"
+          }
+        }
+      }
+    },
     "layers": {
       "type": "array",
       "minItems": 2,
       "maxItems": 12,
       "items": {
         "type": "object",
-        "required": ["name", "description"],
+        "required": [
+          "name"
+        ],
         "additionalProperties": false,
         "properties": {
-          "tag": { "type": "string", "minLength": 1, "maxLength": 8 },
-          "icon": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 32, "description": "Icon id from the icon registry." },
-          "name": { "type": "string", "minLength": 1, "maxLength": 60 },
-          "meta": { "type": "string", "minLength": 1, "maxLength": 40 },
-          "description": { "type": "string", "minLength": 1, "maxLength": 600 },
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "tag": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8
+          },
+          "icon": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+            "maxLength": 32,
+            "description": "Icon id from the icon registry."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "meta": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "tone": {
+            "$ref": "#/$defs/tone"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
           "facts": {
             "type": "array",
             "maxItems": 6,
             "items": {
               "type": "object",
-              "required": ["label", "value"],
+              "required": [
+                "label",
+                "value"
+              ],
               "additionalProperties": false,
               "properties": {
-                "label": { "type": "string", "minLength": 1, "maxLength": 40 },
-                "value": { "type": "string", "minLength": 1, "maxLength": 160 }
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "value": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                }
               }
             }
           },
-          "tags": { "type": "array", "maxItems": 12, "items": { "type": "string", "minLength": 1, "maxLength": 40 } },
+          "tags": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
           "note": {
             "type": "object",
-            "required": ["tone", "text"],
+            "required": [
+              "tone",
+              "text"
+            ],
             "additionalProperties": false,
             "properties": {
-              "tone": { "enum": ["info", "tip", "warning"] },
-              "label": { "type": "string", "minLength": 1, "maxLength": 60 },
-              "text": { "type": "string", "minLength": 1, "maxLength": 400 }
+              "tone": {
+                "enum": [
+                  "info",
+                  "tip",
+                  "warning"
+                ]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              }
             }
+          },
+          "kind": {
+            "$ref": "#/$defs/id"
+          },
+          "span": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": {
+              "$ref": "#/$defs/id"
+            },
+            "description": "Scopes the layer covers. Absent: all."
+          },
+          "uses": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "$ref": "#/$defs/id"
+            },
+            "description": "Lower layers this layer is built on (their ids)."
+          },
+          "via": {
+            "$ref": "#/$defs/id",
+            "description": "The item of this layer that is built from the layers it uses (a zoom level's focus)."
+          },
+          "repeats": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "What this layer repeats from the layers next to it in the uses chain."
+          },
+          "open": {
+            "enum": [
+              "start",
+              "end",
+              "both"
+            ],
+            "description": "The layer continues beyond the drawn scopes, at the start, the end or both."
+          },
+          "open_label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "Shown inside the band at its open side, beside an outward chevron (\"to neighbour network\"). Absent: \"continues outside\". Only with open."
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "label"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/id"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "at": {
+                  "$ref": "#/$defs/id"
+                },
+                "kind": {
+                  "$ref": "#/$defs/id"
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "detail": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 400
+                },
+                "tone": {
+                  "$ref": "#/$defs/tone"
+                },
+                "icon": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+                  "maxLength": 32,
+                  "description": "Icon id from the icon registry."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "overlaps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "description": "Explanations of places where two layers share a scope. Overlaps are also found without them.",
+      "items": {
+        "type": "object",
+        "required": [
+          "layers",
+          "at",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "layers": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "at": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        }
+      }
+    },
+    "links": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 24,
+      "description": "Explicit connections between two items (from and to are item ids that only one layer has). One between two items a uses line already joins replaces that line.",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "style",
+          "arrow"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "from": {
+            "$ref": "#/$defs/id"
+          },
+          "to": {
+            "$ref": "#/$defs/id"
+          },
+          "style": {
+            "enum": [
+              "solid",
+              "dashed",
+              "dotted",
+              "bold"
+            ]
+          },
+          "arrow": {
+            "enum": [
+              "end",
+              "start",
+              "both",
+              "none"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "kind": {
+            "$ref": "#/$defs/id"
           }
         }
       }
@@ -54,9 +480,37 @@
     {
       "tags_label": "Controls",
       "layers": [
-        { "tag": "1", "name": "Policies", "description": "Rules and training that set expectations for everyone.", "tags": ["Acceptable use", "Awareness training"] },
-        { "tag": "2", "name": "Perimeter", "description": "Filters traffic between your network and the internet.", "tags": ["Firewall", "Email filtering"] },
-        { "tag": "3", "name": "Endpoint", "description": "Protects each device even when the perimeter is bypassed.", "tags": ["EDR", "Patching"], "note": { "tone": "tip", "text": "Each layer assumes the one before it can fail." } }
+        {
+          "tag": "1",
+          "name": "Policies",
+          "description": "Rules and training that set expectations for everyone.",
+          "tags": [
+            "Acceptable use",
+            "Awareness training"
+          ]
+        },
+        {
+          "tag": "2",
+          "name": "Perimeter",
+          "description": "Filters traffic between your network and the internet.",
+          "tags": [
+            "Firewall",
+            "Email filtering"
+          ]
+        },
+        {
+          "tag": "3",
+          "name": "Endpoint",
+          "description": "Protects each device even when the perimeter is bypassed.",
+          "tags": [
+            "EDR",
+            "Patching"
+          ],
+          "note": {
+            "tone": "tip",
+            "text": "Each layer assumes the one before it can fail."
+          }
+        }
       ]
     }
   ]

@@ -6,51 +6,48 @@ import { publishPost } from "./support/blog";
 import { expect, signIn, test } from "./support/test";
 
 /**
- * Clickable things in the learning blocks (F14, D97). Two checks over an e2e post that carries a zoom block
- * (the memory-hierarchy fixture and a five-level one with up to eight items), a cluster, a spectrum, a tension
- * and a flow loop:
+ * Clickable things in the learning blocks (F14, D97). Two checks over an e2e post that carries a cluster, a
+ * spectrum, a tension, a flow loop and a recursive layer stack (F20, D105):
  *  1. Nothing covers a control: at the centre and just inside both edges of every button, chip, breadcrumb,
  *     arrow and node, `document.elementFromPoint` returns the control itself or one of its children.
- *  2. The cursor says what a click does: pointer on a zoom detail button, a cluster item, a tension setting and
- *     a step arrow; the default on a plain zoom item.
- * The post belongs to the e2e admin (the zoom spec's account) and goes with the purge.
+ *  2. The cursor says what a click does: pointer on a cluster item and a tension setting.
+ * The post belongs to the e2e admin (the block specs' account) and goes with the purge.
  */
 const FIXTURES = path.resolve(__dirname, "../../backend/contracts/blocks/fixtures");
 const read = (name: string) =>
   JSON.parse(fs.readFileSync(path.join(FIXTURES, name), "utf8")) as Record<string, unknown>[];
 const invented = [{ label: "An invented example for the click test", url: "https://example.com/", kind: "other" }];
 
-/** Five levels; each level's `focus` is the next level's frame. Items 8, 6, 5, 3 and 2, most with a detail. */
-function deepZoom() {
-  const counts = [8, 6, 5, 3, 2];
-  return {
-    levels: counts.map((n, l) => ({
-      title: `Level ${l + 1}`,
-      ...(l > 0 ? { same_as_above: "The same pattern, smaller." } : {}),
-      items: Array.from({ length: n }, (_, i) => ({
-        id: `i${i + 1}`,
-        label: `Part ${l + 1}.${i + 1}`,
-        ...(i % 2 === 1 ? { detail: `What part ${l + 1}.${i + 1} does.` } : {}),
-        ...(i === 0 ? { note: "the next level zooms in here" } : {}),
-      })),
-      ...(l < counts.length - 1 ? { focus: "i1" } : {}),
-    })),
-  };
-}
-
 type Row = { block: string; width: number; control: string; point: string; hit: string };
 
 /** The control at the centre and just inside the left and right edges: is it what the pointer would reach? */
 async function covered(page: Page, control: Locator): Promise<string[]> {
-  await control.scrollIntoViewIfNeeded();
+  // Inside the layer stack's pan-and-zoom view (D106) a control out of sight is reached by focusing it, which pans
+  // the view to it. In the middle of the window, so a fixed control at the edge (the compass) never covers it.
+  if (await control.evaluate((el) => !!el.closest("[data-testid=layer-viewport]"))) {
+    await control.focus();
+    await control.page().waitForTimeout(50);
+  }
+  await control.evaluate((el) => el.scrollIntoView({ block: "center", inline: "nearest" }));
   return control.evaluate((el) => {
     const r = el.getBoundingClientRect();
+    // A control wider than a block that scrolls sideways (the layer stack's stage on a phone) is clipped by
+    // that block, not covered: test the part of it the scroll container shows.
+    let left = r.left;
+    let right = r.right;
+    for (let a = el.parentElement; a; a = a.parentElement) {
+      if (getComputedStyle(a).overflowX === "visible") continue;
+      const box = a.getBoundingClientRect();
+      left = Math.max(left, box.left);
+      right = Math.min(right, box.right);
+    }
+    const width = right - left;
     const y = r.top + r.height / 2;
     const out: string[] = [];
     for (const [name, x] of [
-      ["centre", r.left + r.width / 2],
-      ["left", r.left + Math.min(4, r.width / 4)],
-      ["right", r.right - Math.min(4, r.width / 4)],
+      ["centre", left + width / 2],
+      ["left", left + Math.min(4, width / 4)],
+      ["right", right - Math.min(4, width / 4)],
     ] as const) {
       if (x < 0 || x > innerWidth || y < 0 || y > innerHeight) {
         out.push(`${name}: outside the viewport`);
@@ -111,13 +108,16 @@ test.describe("clickable things in blocks", () => {
       summary: "Click targets, for the end-to-end suite.",
       tags: ["e2e-clicks"],
       sections: [
-        section("zoom", "Memory", read("zoom.valid.json")[0]),
-        section("zoom", "Five levels", deepZoom()),
         section("cluster", "Clusters", read("cluster.valid.json")[0]),
         section("spectrum", "Spectrum", read("spectrum.valid.json")[0]),
         section("spectrum", "Spectrum with long text", read("spectrum.valid.json")[5]),
         section("tension", "Tension", read("tension.valid.json")[0]),
         section("flow", "Loop", (read("flow.example-3.json") as unknown as { payload: unknown }).payload),
+        section(
+          "layer-stack",
+          "Recursive layers",
+          read("layer-stack.valid.json").find((p) => "scopes" in p),
+        ),
       ],
     });
     await admin.close();
@@ -127,42 +127,11 @@ test.describe("clickable things in blocks", () => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`/blog/${slug}`);
     await page.addStyleTag({ content: "header { visibility: hidden !important; }" });
-    await expect(page.getByTestId("zoom").first()).toBeVisible({ timeout: 30_000 });
-  }
-
-  /** Zoom to the deepest level, checking every control on every level, then zoom back out through the breadcrumb. */
-  async function zoomLevels(page: Page, zoom: Locator, name: string, rows: Row[]) {
-    const bad: string[] = [];
-    for (let level = 1; ; level++) {
-      await page.waitForTimeout(700); // the grow animation settles
-      bad.push(...(await sweep(page, zoom, `${name} level ${level}`, rows)));
-      const into = zoom.getByRole("button", { name: /^Zoom into / });
-      if (!(await into.count())) break;
-      await into.first().click();
-    }
-    return bad;
-  }
-
-  for (const width of [375, 768, 1024, 1440]) {
-    test(`zoom: every item, chip, breadcrumb and arrow is reachable at ${width} px`, async ({ page }, testInfo) => {
-      await open(page, width);
-      const rows: Row[] = [];
-      const bad: string[] = [];
-      const zooms = page.getByTestId("zoom");
-      bad.push(...(await zoomLevels(page, zooms.nth(0), "memory", rows)));
-      bad.push(...(await zoomLevels(page, zooms.nth(1), "five levels", rows)));
-      console.log(`zoom @${width}\n` + rows.map((r) => `${r.block} | ${r.control} | ${r.hit}`).join("\n"));
-      await testInfo.attach(`zoom-${width}.json`, {
-        body: JSON.stringify(rows, null, 1),
-        contentType: "application/json",
-      });
-      expect(rows.length).toBeGreaterThan(20);
-      expect(bad).toEqual([]);
-    });
+    await expect(page.getByTestId("cluster").first()).toBeVisible({ timeout: 30_000 });
   }
 
   for (const width of [375, 1440]) {
-    test(`cluster, spectrum, tension and flow loop: every control is reachable at ${width} px`, async ({
+    test(`cluster, spectrum, tension, flow loop and layer stack: every control is reachable at ${width} px`, async ({
       page,
     }, testInfo) => {
       await open(page, width);
@@ -174,6 +143,7 @@ test.describe("clickable things in blocks", () => {
         ["spectrum", "spectrum, long text", 1],
         ["tension", "tension", 0],
         ["loop-block", "flow loop", 0],
+        ["layer-stack-stage", "layer stack", 0],
       ] as const) {
         const block = page.getByTestId(id).nth(nth);
         // A block may re-mount once while it hydrates and measures itself (the cluster does), so retry.
@@ -197,11 +167,6 @@ test.describe("clickable things in blocks", () => {
     // Polled: a block may re-render once it has measured its width, which detaches the element first found.
     const cursorOf = (l: Locator) =>
       expect.poll(() => l.evaluate((el) => getComputedStyle(el).cursor).catch(() => ""), { timeout: 10_000 });
-    const zoom = page.getByTestId("zoom").first();
-    await expect(zoom.getByRole("button", { name: /CPU core/ })).toBeVisible();
-    await cursorOf(zoom.getByRole("button", { name: /CPU core/ })).toBe("pointer"); // a detail button
-    await cursorOf(zoom.getByRole("button", { name: /^Zoom into / }).first()).toBe("pointer");
-    await cursorOf(zoom.getByText("RAM").first().locator("xpath=ancestor::li[1]")).toBe("auto"); // a plain item
     const cluster = page.getByTestId("cluster").first();
     await cluster.scrollIntoViewIfNeeded();
     await cursorOf(cluster.getByTestId("cluster-item").first()).toBe("pointer");
@@ -210,8 +175,19 @@ test.describe("clickable things in blocks", () => {
     await cursorOf(
       tension.locator('[data-testid^="tension-stop-"]:not([data-testid^="tension-stop-label"])').first(),
     ).toBe("pointer");
-    // At the start of the range the "out" arrow is disabled and says so; the "in" arrow is a pointer.
-    await cursorOf(zoom.getByRole("button", { name: "Zoom in one level" })).toBe("pointer");
-    await cursorOf(zoom.getByRole("button", { name: "Zoom out one level" })).toBe("not-allowed");
+    // The layer stack: a band and an item are buttons (pointer); the shared-point outlines and the wires take no
+    // pointer at all (the "Shared points" buttons select a point), so nothing over the stage steals a click.
+    const layers = page.getByTestId("layer-stack-stage");
+    await layers.scrollIntoViewIfNeeded();
+    await cursorOf(layers.locator("[data-layer] button").first()).toBe("pointer");
+    for (const id of ["layer-outlines", "layer-wires"])
+      await expect
+        .poll(() =>
+          layers
+            .getByTestId(id)
+            .first()
+            .evaluate((el) => getComputedStyle(el).pointerEvents),
+        )
+        .toBe("none");
   });
 });

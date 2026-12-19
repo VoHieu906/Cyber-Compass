@@ -55,9 +55,6 @@ function decorate(type: string, payload: Record<string, any>): Record<string, an
     case "timeline":
       mark(p.events);
       break;
-    case "zoom":
-      p.levels.forEach((l: Record<string, any>) => mark(l.items));
-      break;
     case "spectrum":
       mark(p.markers);
       break;
@@ -84,7 +81,6 @@ const BLOCKS: { type: string; heading: string; payload: Record<string, any> }[] 
   { type: "layer-stack", heading: "Layers", payload: first("layer-stack") },
   { type: "flow", heading: "Flow", payload: first("flow", (p) => p.layout !== "loop") },
   { type: "flow", heading: "Flow loop", payload: first("flow", (p) => p.layout === "loop") },
-  { type: "zoom", heading: "Zoom", payload: first("zoom") },
   { type: "spectrum", heading: "Spectrum", payload: first("spectrum") },
   { type: "cluster", heading: "Cluster", payload: read("cluster.valid.json")[1] },
   { type: "topology", heading: "Topology", payload: first("topology") },

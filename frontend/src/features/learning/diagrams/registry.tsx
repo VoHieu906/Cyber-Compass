@@ -1,8 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { Alert } from "@/components/ui/alert";
+import { BrokenBlock } from "../blocks/broken-block";
 import { LayerStack } from "../blocks/layer-stack";
 import { Sequence } from "../blocks/sequence";
 import { CiaTriad } from "./cia-triad";
@@ -33,6 +32,5 @@ function render(key: string, data: unknown): ReactNode | null {
 }
 
 export function Diagram({ diagramKey, data }: { diagramKey: string; data: unknown }) {
-  const t = useTranslations("learn");
-  return render(diagramKey, data) ?? <Alert tone="info">{t("diagramUnavailable")}</Alert>;
+  return render(diagramKey, data) ?? <BrokenBlock />;
 }

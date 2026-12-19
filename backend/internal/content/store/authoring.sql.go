@@ -93,8 +93,11 @@ func (q *Queries) AdminCourse(ctx context.Context, id uint64) (AdminCourseRow, e
 
 const adminCourseLessons = `-- name: AdminCourseLessons :many
 SELECT l.id, l.slug, l.title, l.status, l.position, l.course_chapter_id,
-  EXISTS (SELECT 1 FROM lesson_drafts d WHERE d.lesson_id = l.id) AS has_draft
-FROM lessons l ORDER BY l.course_chapter_id, l.position, l.id
+  d.id IS NOT NULL AS has_draft,
+  -- Sections kept although they no longer validate (D105), in the working copy (D102).
+  CAST((CASE WHEN d.id IS NOT NULL THEN COALESCE(JSON_LENGTH(JSON_EXTRACT(d.snapshot, '$.sections[*].issues')), 0) ELSE (SELECT COUNT(*) FROM lesson_sections s WHERE s.lesson_id = l.id AND s.issues IS NOT NULL) END) AS SIGNED) AS broken_count
+FROM lessons l LEFT JOIN lesson_drafts d ON d.lesson_id = l.id
+ORDER BY l.course_chapter_id, l.position, l.id
 `
 
 type AdminCourseLessonsRow struct {
@@ -105,6 +108,7 @@ type AdminCourseLessonsRow struct {
 	Position        uint16
 	CourseChapterID uint64
 	HasDraft        bool
+	BrokenCount     int64
 }
 
 func (q *Queries) AdminCourseLessons(ctx context.Context) ([]AdminCourseLessonsRow, error) {
@@ -124,6 +128,7 @@ func (q *Queries) AdminCourseLessons(ctx context.Context) ([]AdminCourseLessonsR
 			&i.Position,
 			&i.CourseChapterID,
 			&i.HasDraft,
+			&i.BrokenCount,
 		); err != nil {
 			return nil, err
 		}
@@ -293,6 +298,7 @@ WHERE (? = '' OR l.title LIKE ? OR l.slug LIKE ?)
   AND (? = 0 OR l.course_chapter_id = ?)
   AND (? = '' OR l.status = ?)
   AND (? = -1 OR (d.id IS NOT NULL) = (? = 1))
+  AND (? = 0 OR (CASE WHEN d.id IS NOT NULL THEN COALESCE(JSON_LENGTH(JSON_EXTRACT(d.snapshot, '$.sections[*].issues')), 0) ELSE (SELECT COUNT(*) FROM lesson_sections s WHERE s.lesson_id = l.id AND s.issues IS NOT NULL) END) > 0)
 `
 
 type CountAdminLessonsParams struct {
@@ -302,6 +308,7 @@ type CountAdminLessonsParams struct {
 	Chapter  uint64
 	Status   LessonsStatus
 	HasDraft interface{}
+	Broken   interface{}
 }
 
 func (q *Queries) CountAdminLessons(ctx context.Context, arg CountAdminLessonsParams) (int64, error) {
@@ -317,6 +324,7 @@ func (q *Queries) CountAdminLessons(ctx context.Context, arg CountAdminLessonsPa
 		arg.Status,
 		arg.HasDraft,
 		arg.HasDraft,
+		arg.Broken,
 	)
 	var count int64
 	err := row.Scan(&count)
@@ -329,6 +337,7 @@ LEFT JOIN post_drafts d ON d.post_id = p.id
 WHERE (? = '' OR p.title LIKE ? OR p.slug LIKE ?)
   AND (? = '' OR p.status = ?)
   AND (? = -1 OR (d.id IS NOT NULL) = (? = 1))
+  AND (? = 0 OR (CASE WHEN d.id IS NOT NULL THEN COALESCE(JSON_LENGTH(JSON_EXTRACT(d.snapshot, '$.sections[*].issues')), 0) ELSE (SELECT COUNT(*) FROM post_sections s WHERE s.post_id = p.id AND s.issues IS NOT NULL) END) > 0)
 `
 
 type CountAdminPostsParams struct {
@@ -336,6 +345,7 @@ type CountAdminPostsParams struct {
 	Pattern  string
 	Status   string
 	HasDraft interface{}
+	Broken   interface{}
 }
 
 func (q *Queries) CountAdminPosts(ctx context.Context, arg CountAdminPostsParams) (int64, error) {
@@ -347,6 +357,7 @@ func (q *Queries) CountAdminPosts(ctx context.Context, arg CountAdminPostsParams
 		arg.Status,
 		arg.HasDraft,
 		arg.HasDraft,
+		arg.Broken,
 	)
 	var count int64
 	err := row.Scan(&count)
@@ -1261,7 +1272,8 @@ SELECT l.id, l.slug, l.title, l.status, l.position, l.published_at, l.updated_at
   COALESCE(d.lock_version, 0) AS lock_version,
   COALESCE(du.name, '') AS draft_editor, COALESCE(lu.name, '') AS live_editor,
   COALESCE(CAST(JSON_EXTRACT(d.snapshot, '$.sections[*].type') AS CHAR), '') AS draft_types,
-  COALESCE((SELECT CAST(JSON_ARRAYAGG(s.type) AS CHAR) FROM lesson_sections s WHERE s.lesson_id = l.id), '') AS live_types
+  COALESCE((SELECT CAST(JSON_ARRAYAGG(s.type) AS CHAR) FROM lesson_sections s WHERE s.lesson_id = l.id), '') AS live_types,
+  CAST((CASE WHEN d.id IS NOT NULL THEN COALESCE(JSON_LENGTH(JSON_EXTRACT(d.snapshot, '$.sections[*].issues')), 0) ELSE (SELECT COUNT(*) FROM lesson_sections s WHERE s.lesson_id = l.id AND s.issues IS NOT NULL) END) AS SIGNED) AS broken_count
 FROM lessons l
 JOIN course_chapters ch ON ch.id = l.course_chapter_id
 JOIN courses c ON c.id = ch.course_id
@@ -1273,6 +1285,7 @@ WHERE (? = '' OR l.title LIKE ? OR l.slug LIKE ?)
   AND (? = 0 OR l.course_chapter_id = ?)
   AND (? = '' OR l.status = ?)
   AND (? = -1 OR (d.id IS NOT NULL) = (? = 1))
+  AND (? = 0 OR (CASE WHEN d.id IS NOT NULL THEN COALESCE(JSON_LENGTH(JSON_EXTRACT(d.snapshot, '$.sections[*].issues')), 0) ELSE (SELECT COUNT(*) FROM lesson_sections s WHERE s.lesson_id = l.id AND s.issues IS NOT NULL) END) > 0)
 ORDER BY
   CASE WHEN ? = 'title' THEN l.title END,
   CASE WHEN ? = 'course' THEN c.title END,
@@ -1290,6 +1303,7 @@ type ListAdminLessonsParams struct {
 	Chapter  uint64
 	Status   LessonsStatus
 	HasDraft interface{}
+	Broken   interface{}
 	Sort     interface{}
 	Limit    int32
 	Offset   int32
@@ -1315,6 +1329,7 @@ type ListAdminLessonsRow struct {
 	LiveEditor      string
 	DraftTypes      interface{}
 	LiveTypes       interface{}
+	BrokenCount     int64
 }
 
 func (q *Queries) ListAdminLessons(ctx context.Context, arg ListAdminLessonsParams) ([]ListAdminLessonsRow, error) {
@@ -1330,6 +1345,7 @@ func (q *Queries) ListAdminLessons(ctx context.Context, arg ListAdminLessonsPara
 		arg.Status,
 		arg.HasDraft,
 		arg.HasDraft,
+		arg.Broken,
 		arg.Sort,
 		arg.Sort,
 		arg.Sort,
@@ -1365,6 +1381,7 @@ func (q *Queries) ListAdminLessons(ctx context.Context, arg ListAdminLessonsPara
 			&i.LiveEditor,
 			&i.DraftTypes,
 			&i.LiveTypes,
+			&i.BrokenCount,
 		); err != nil {
 			return nil, err
 		}
@@ -1385,7 +1402,8 @@ SELECT p.id, p.slug, p.title, p.status, p.tags, p.published_at, p.updated_at,
   COALESCE(CAST(JSON_EXTRACT(d.snapshot, '$.tags') AS CHAR), '') AS draft_tags,
   COALESCE(du.name, '') AS draft_editor, COALESCE(lu.name, '') AS live_editor,
   COALESCE(CAST(JSON_EXTRACT(d.snapshot, '$.sections[*].type') AS CHAR), '') AS draft_types,
-  COALESCE((SELECT CAST(JSON_ARRAYAGG(s.type) AS CHAR) FROM post_sections s WHERE s.post_id = p.id), '') AS live_types
+  COALESCE((SELECT CAST(JSON_ARRAYAGG(s.type) AS CHAR) FROM post_sections s WHERE s.post_id = p.id), '') AS live_types,
+  CAST((CASE WHEN d.id IS NOT NULL THEN COALESCE(JSON_LENGTH(JSON_EXTRACT(d.snapshot, '$.sections[*].issues')), 0) ELSE (SELECT COUNT(*) FROM post_sections s WHERE s.post_id = p.id AND s.issues IS NOT NULL) END) AS SIGNED) AS broken_count
 FROM posts p
 LEFT JOIN post_drafts d ON d.post_id = p.id
 LEFT JOIN users du ON du.id = d.updated_by
@@ -1393,6 +1411,7 @@ LEFT JOIN users lu ON lu.id = p.updated_by
 WHERE (? = '' OR p.title LIKE ? OR p.slug LIKE ?)
   AND (? = '' OR p.status = ?)
   AND (? = -1 OR (d.id IS NOT NULL) = (? = 1))
+  AND (? = 0 OR (CASE WHEN d.id IS NOT NULL THEN COALESCE(JSON_LENGTH(JSON_EXTRACT(d.snapshot, '$.sections[*].issues')), 0) ELSE (SELECT COUNT(*) FROM post_sections s WHERE s.post_id = p.id AND s.issues IS NOT NULL) END) > 0)
 ORDER BY COALESCE(d.updated_at, p.updated_at) DESC, p.id
 LIMIT ? OFFSET ?
 `
@@ -1402,6 +1421,7 @@ type ListAdminPostsParams struct {
 	Pattern  string
 	Status   string
 	HasDraft interface{}
+	Broken   interface{}
 	Limit    int32
 	Offset   int32
 }
@@ -1421,6 +1441,7 @@ type ListAdminPostsRow struct {
 	LiveEditor     string
 	DraftTypes     interface{}
 	LiveTypes      interface{}
+	BrokenCount    int64
 }
 
 func (q *Queries) ListAdminPosts(ctx context.Context, arg ListAdminPostsParams) ([]ListAdminPostsRow, error) {
@@ -1432,6 +1453,7 @@ func (q *Queries) ListAdminPosts(ctx context.Context, arg ListAdminPostsParams) 
 		arg.Status,
 		arg.HasDraft,
 		arg.HasDraft,
+		arg.Broken,
 		arg.Limit,
 		arg.Offset,
 	)
@@ -1457,6 +1479,7 @@ func (q *Queries) ListAdminPosts(ctx context.Context, arg ListAdminPostsParams) 
 			&i.LiveEditor,
 			&i.DraftTypes,
 			&i.LiveTypes,
+			&i.BrokenCount,
 		); err != nil {
 			return nil, err
 		}

@@ -3,6 +3,7 @@ package authoring
 import (
 	"context"
 	"database/sql"
+	"reflect"
 
 	"github.com/google/uuid"
 
@@ -22,6 +23,58 @@ const (
 )
 
 type pendingMediaKey struct{}
+
+type storedBrokenKey struct{}
+
+// WithStored tells validation which broken sections the document already holds (D105): the working
+// copy on save and publish, the revision on restore. A section sent back unchanged (same id, type and
+// payload) stays broken instead of refusing the save; a changed one must be valid. The client cannot
+// mark a section broken itself.
+func WithStored(ctx context.Context, snap Snapshot) context.Context {
+	broken := map[string]map[string]any{}
+	list, _ := snap["sections"].([]any)
+	for _, s := range list {
+		if m, ok := s.(map[string]any); ok && m["issues"] != nil {
+			if id, ok := m["uuid"].(string); ok {
+				broken[id] = m
+			}
+		}
+	}
+	return context.WithValue(ctx, storedBrokenKey{}, broken)
+}
+
+// keptBroken finds the stored broken section a sent one is identical to, and returns the stored payload
+// to keep: the editor holds a payload that is not an object as `{}` (editorSections), so that is
+// compared the same way and the original, not the editor's `{}`, is what is stored again.
+func keptBroken(ctx context.Context, id, typ string, payload any) (any, bool) {
+	m, _ := ctx.Value(storedBrokenKey{}).(map[string]map[string]any)
+	s, ok := m[id]
+	if !ok || s["type"] != typ {
+		return nil, false
+	}
+	seen := s["payload"]
+	if _, isMap := seen.(map[string]any); !isMap {
+		seen = map[string]any{}
+	}
+	if !reflect.DeepEqual(seen, payload) {
+		return nil, false
+	}
+	return s["payload"], true
+}
+
+// WithImport marks a context in which every section may be kept broken (D105): package import. A
+// legacy block that converts is stored converted; any block whose type or payload fails is stored
+// exactly as sent, with its issues. Headings, sources and ids still refuse.
+func WithImport(ctx context.Context) context.Context {
+	return context.WithValue(ctx, importKey{}, true)
+}
+
+func importing(ctx context.Context) bool {
+	on, _ := ctx.Value(importKey{}).(bool)
+	return on
+}
+
+type importKey struct{}
 
 // WithPendingMedia tells validation that these media ids will exist when the work in ctx is
 // written: a package's image files are stored by the import, after the planner has checked the

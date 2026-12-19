@@ -7,7 +7,11 @@ export type SourceKind = "paper" | "rfc" | "docs" | "article" | "book" | "commun
 export type SectionSource = { label: string; url: string; kind: SourceKind; note?: string };
 
 /** Every section may list its sources; null (or absent, in older snapshots) when it has none. */
-export type LessonSection = SectionBody & { sources?: SectionSource[] | null };
+/**
+ * `broken` (D105): the platform kept this section as it was because it no longer validates; its payload
+ * follows no schema, so readers show a placeholder instead (the issues are admin detail, never sent here).
+ */
+export type LessonSection = SectionBody & { sources?: SectionSource[] | null; broken?: boolean };
 
 type SectionBody =
   | { id: string; type: "prose"; heading: string | null; payload: { text: string } }
@@ -65,7 +69,6 @@ export type VisualBlockType =
   | "bitfield"
   | "calculator"
   | "step-through"
-  | "zoom"
   | "spectrum"
   | "tension"
   | "cluster"

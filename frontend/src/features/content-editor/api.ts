@@ -72,6 +72,7 @@ export const fetchPosts = (query: PostQuery, signal?: AbortSignal) =>
     query: {
       q: query.q || undefined,
       "filter[status]": query.status || undefined,
+      "filter[broken]": query.broken ? 1 : undefined,
       page: query.page > 1 ? query.page : undefined,
     },
     signal,

@@ -1,5 +1,6 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { LessonStatus } from "../types";
@@ -39,6 +40,17 @@ export function UnpublishedChip() {
       className={cn(chip, "border-[color-mix(in_oklab,var(--color-attn)_45%,var(--color-rule))] bg-attn-soft text-ink")}
     >
       {t("unpublished")}
+    </span>
+  );
+}
+
+/** Blocks kept although they fail validation (D105): the same dashed attn mark as the block itself. */
+export function BrokenChip({ count }: { count: number }) {
+  const t = useTranslations("content.status");
+  return (
+    <span className={cn(chip, "border-dashed border-attn bg-attn-soft text-ink")}>
+      <TriangleAlert aria-hidden className="size-3 text-attn" />
+      {t("broken", { count })}
     </span>
   );
 }

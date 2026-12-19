@@ -34,7 +34,7 @@ type Post struct {
 	EstimatedMinutes int                          `json:"estimated_minutes"`
 	PublishedAt      nullable.Nullable[time.Time] `json:"published_at"`
 
-	// Sections Block sections (shape in backend/contracts/blocks).
+	// Sections Block sections (shape in backend/contracts/blocks). A section the platform kept as it was, because it no longer validates, carries `broken: true` (D105); show a placeholder, never its payload.
 	Sections  []map[string]any             `json:"sections"`
 	Slug      string                       `json:"slug"`
 	Summary   string                       `json:"summary"`

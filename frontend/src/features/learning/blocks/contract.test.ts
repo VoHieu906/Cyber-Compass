@@ -58,3 +58,16 @@ describe("section sources contract", () => {
     expect(sectionSourcesSchema.safeParse(sources).success).toBe(false);
   });
 });
+
+// Rule parity (D105): every layer-stack case is refused by zod with the server's code at the server's path
+// (backend TestLayerStackRules reads the same file).
+describe("layer-stack rule cases", () => {
+  const cases: { name: string; path: string; code: string; payload: unknown }[] = load("layer-stack.cases.json") as never;
+  it.each(cases.map((c) => [c.name, c]))("%s", (_name, c) => {
+    const issues = blockSchemas["layer-stack"].safeParse(c.payload).error?.issues ?? [];
+    const found = issues.map((i) => `${i.path.join(".")} ${(i as { params?: { code?: string } }).params?.code ?? i.code}`);
+    expect(found).toContain(`${c.path} ${c.code}`);
+    // No other rule fires (a cycle names each of its layers, all with the same code).
+    expect(found.filter((f) => !f.endsWith(` ${c.code}`))).toEqual([]);
+  });
+});

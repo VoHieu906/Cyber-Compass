@@ -564,10 +564,12 @@ type ContentBulkResult struct {
 
 // ContentChapter defines model for ContentChapter.
 type ContentChapter struct {
-	Id       int                   `json:"id"`
-	Lessons  []ContentCourseLesson `json:"lessons"`
-	Position int                   `json:"position"`
-	Title    string                `json:"title"`
+	// BrokenCount The lessons' broken blocks added up.
+	BrokenCount int                   `json:"broken_count"`
+	Id          int                   `json:"id"`
+	Lessons     []ContentCourseLesson `json:"lessons"`
+	Position    int                   `json:"position"`
+	Title       string                `json:"title"`
 }
 
 // ContentChapterBody defines model for ContentChapterBody.
@@ -577,6 +579,8 @@ type ContentChapterBody struct {
 
 // ContentCourse defines model for ContentCourse.
 type ContentCourse struct {
+	// BrokenCount The chapters' broken blocks added up.
+	BrokenCount int              `json:"broken_count"`
 	Chapters    []ContentChapter `json:"chapters"`
 	Id          int              `json:"id"`
 	IsPublished bool             `json:"is_published"`
@@ -664,6 +668,8 @@ type ContentCourseGraphEnvelope struct {
 
 // ContentCourseLesson defines model for ContentCourseLesson.
 type ContentCourseLesson struct {
+	// BrokenCount Blocks of the working copy kept although they no longer validate (D105); learners see a placeholder for each.
+	BrokenCount           int           `json:"broken_count"`
 	HasUnpublishedChanges bool          `json:"has_unpublished_changes"`
 	Id                    int           `json:"id"`
 	Position              int           `json:"position"`
@@ -789,7 +795,9 @@ type ContentLessonEnvelope struct {
 
 // ContentLessonListItem defines model for ContentLessonListItem.
 type ContentLessonListItem struct {
-	Chapter struct {
+	// BrokenCount Blocks of the same copy kept although they no longer validate (D105).
+	BrokenCount int `json:"broken_count"`
+	Chapter     struct {
 		Id       int    `json:"id"`
 		Position int    `json:"position"`
 		Title    string `json:"title"`
@@ -888,6 +896,21 @@ type ContentPackageDocumentType string
 
 // ContentPackageReport defines model for ContentPackageReport.
 type ContentPackageReport struct {
+	// BrokenBlocks Blocks the import keeps as broken in the drafts (D105): an unknown type, a payload that fails, or a legacy block that does not convert. They do not make the package invalid. Absent when there are none.
+	BrokenBlocks *[]struct {
+		// Document `lesson:<slug>` or `post:<slug>`.
+		Document string `json:"document"`
+
+		// Index 0-based place in the document's sections after the import.
+		Index  int                  `json:"index"`
+		Issues []externalRef0.Issue `json:"issues"`
+		Key    string               `json:"key"`
+
+		// Path Where the block is in the package.
+		Path string `json:"path"`
+		Type string `json:"type"`
+	} `json:"broken_blocks,omitempty"`
+
 	// Course What a course package does to the course itself; null for every other kind.
 	Course nullable.Nullable[struct {
 		// Action `create` makes a new unpublished course; `update` changes its metadata; `skipped` leaves a published course's metadata alone (a warning says so); `none` when the package carries no `course` object.
@@ -976,6 +999,8 @@ type ContentPostEnvelope struct {
 
 // ContentPostListItem defines model for ContentPostListItem.
 type ContentPostListItem struct {
+	// BrokenCount Blocks of the working copy kept although they no longer validate (D105).
+	BrokenCount           int                          `json:"broken_count"`
 	HasUnpublishedChanges bool                         `json:"has_unpublished_changes"`
 	Id                    int                          `json:"id"`
 	LastEditedAt          nullable.Nullable[time.Time] `json:"last_edited_at"`
@@ -1013,8 +1038,11 @@ type ContentRevision struct {
 
 // ContentSection A section as the editor holds it and as it is stored in a snapshot (`id` is its stable UUID).
 type ContentSection struct {
-	Heading nullable.Nullable[string]           `json:"heading"`
-	Id      openapi_types.UUID                  `json:"id"`
+	Heading nullable.Nullable[string] `json:"heading"`
+	Id      openapi_types.UUID        `json:"id"`
+
+	// Issues Only on a broken section (D105): why it was kept as it was (paths relative to the section). Sent back unchanged with the same type and payload, the section stays broken; any change must make it valid. Ignored in a request.
+	Issues  *[]externalRef0.Issue               `json:"issues,omitempty"`
 	Payload map[string]any                      `json:"payload"`
 	Sources nullable.Nullable[[]map[string]any] `json:"sources"`
 	Type    string                              `json:"type"`
@@ -1146,6 +1174,8 @@ type SetContentCoursePublishedJSONBody struct {
 type ListContentLessonsParams struct {
 	Q      *string `form:"q,omitempty" json:"q,omitempty"`
 	Filter *struct {
+		// Broken true: only those whose working copy has a block kept although it no longer validates (D105).
+		Broken   *bool                                 `json:"broken,omitempty"`
 		Chapter  *int                                  `json:"chapter,omitempty"`
 		Course   *int                                  `json:"course,omitempty"`
 		HasDraft *bool                                 `json:"has_draft,omitempty"`
@@ -1200,6 +1230,8 @@ type CheckContentPackageJSONBody struct {
 type ListContentPostsParams struct {
 	Q      *string `form:"q,omitempty" json:"q,omitempty"`
 	Filter *struct {
+		// Broken true: only those whose working copy has a block kept although it no longer validates (D105).
+		Broken   *bool                               `json:"broken,omitempty"`
 		HasDraft *bool                               `json:"has_draft,omitempty"`
 		Status   *ListContentPostsParamsFilterStatus `json:"status,omitempty"`
 	} `json:"filter,omitempty"`

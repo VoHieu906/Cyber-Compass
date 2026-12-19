@@ -3,9 +3,11 @@
 import { BlockIcon } from "@/lib/icons/block-icon";
 import { AlertTriangle, Info, Lightbulb } from "lucide-react";
 import { useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
 import { cn } from "@/lib/utils";
 import { useTabs } from "../diagrams/use-tabs";
 import { ItemHeader } from "./item-header";
+import { isPlainStack } from "./layer-stack-layout";
 import type { LayerStack as LayerStackData } from "./schemas";
 
 const noteStyle = {
@@ -14,12 +16,21 @@ const noteStyle = {
   warning: { box: "border-attn bg-attn-soft", icon: AlertTriangle, iconClass: "text-attn" },
 } as const;
 
-/** Layers as a vertical stack of tabs, top of the stack first; the selected layer's details beside it. */
+// Scopes, kinds, `uses` and items (F20, D105) need the stage, legend and connectors: their own chunk, loaded on use.
+const RecursiveLayerStack = dynamic(() => import("./layer-stack-recursive").then((m) => m.RecursiveLayerStack), {
+  loading: () => <div className="h-72 rounded-control border border-rule bg-paper-3 motion-safe:animate-pulse" />,
+});
+
+/** A layer-stack as it was before F20 keeps the plain tabbed stack; anything recursive gets the stage (D105). */
 export function LayerStack({ data }: { data: LayerStackData }) {
+  return isPlainStack(data) ? <PlainLayerStack data={data} /> : <RecursiveLayerStack data={data} />;
+}
+
+/** Layers as a vertical stack of tabs, top of the stack first; the selected layer's details beside it. */
+function PlainLayerStack({ data }: { data: LayerStackData }) {
   const t = useTranslations("learn.blocks");
   const tabs = useTabs(data.layers.length, { vertical: true });
   const layer = data.layers[Math.min(tabs.selected, data.layers.length - 1)];
-  const note = layer.note ? noteStyle[layer.note.tone] : null;
 
   return (
     <div className="grid gap-4 @xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -62,44 +73,55 @@ export function LayerStack({ data }: { data: LayerStackData }) {
             </ItemHeader>
           </h3>
         </div>
-        <p className="text-ink-2">{layer.description}</p>
-        {layer.facts?.length || layer.tags?.length ? (
-          <dl className="grid gap-3 text-sm">
-            {layer.facts?.map((f, i) => (
-              <div key={i} className="flex flex-col gap-1">
-                <dt>{f.label}</dt>
-                <dd className="text-ink">{f.value}</dd>
-              </div>
-            ))}
-            {layer.tags?.length ? (
-              <div className="flex flex-col gap-1.5">
-                <dt>{data.tags_label ?? t("examples")}</dt>
-                <dd>
-                  <ul className="flex flex-wrap gap-1.5">
-                    {layer.tags.map((tag, i) => (
-                      <li
-                        key={i}
-                        className="measured rounded-chip border border-rule bg-paper-2 px-1.5 py-0.5 text-ink"
-                      >
-                        {tag}
-                      </li>
-                    ))}
-                  </ul>
-                </dd>
-              </div>
-            ) : null}
-          </dl>
-        ) : null}
-        {layer.note && note ? (
-          <div className={cn("flex gap-2.5 rounded-control border p-3 text-sm", note.box)}>
-            <note.icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", note.iconClass)} />
-            <p className="flex flex-col gap-0.5 text-ink">
-              {layer.note.label ? <span className="font-title">{layer.note.label}</span> : null}
-              <span>{layer.note.text}</span>
-            </p>
-          </div>
-        ) : null}
+        <LayerDetails layer={layer} tagsLabel={data.tags_label} />
       </div>
     </div>
+  );
+}
+
+/** The description, facts, examples and note of one layer: the plain stack's panel and the stage's panel share it. */
+export function LayerDetails({ layer, tagsLabel }: { layer: LayerStackData["layers"][number]; tagsLabel?: string }) {
+  const t = useTranslations("learn.blocks");
+  const note = layer.note ? noteStyle[layer.note.tone] : null;
+  return (
+    <>
+      {layer.description ? <p className="text-ink-2">{layer.description}</p> : null}
+      {layer.facts?.length || layer.tags?.length ? (
+        <dl className="grid gap-3 text-sm">
+          {layer.facts?.map((f, i) => (
+            <div key={i} className="flex flex-col gap-1">
+              <dt>{f.label}</dt>
+              <dd className="text-ink">{f.value}</dd>
+            </div>
+          ))}
+          {layer.tags?.length ? (
+            <div className="flex flex-col gap-1.5">
+              <dt>{tagsLabel ?? t("examples")}</dt>
+              <dd>
+                <ul className="flex flex-wrap gap-1.5">
+                  {layer.tags.map((tag, i) => (
+                    <li
+                      key={i}
+                      className="measured rounded-chip border border-rule bg-paper-2 px-1.5 py-0.5 text-ink"
+                    >
+                      {tag}
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+      ) : null}
+      {layer.note && note ? (
+        <div className={cn("flex gap-2.5 rounded-control border p-3 text-sm", note.box)}>
+          <note.icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", note.iconClass)} />
+          <p className="flex flex-col gap-0.5 text-ink">
+            {layer.note.label ? <span className="font-title">{layer.note.label}</span> : null}
+            <span>{layer.note.text}</span>
+          </p>
+        </div>
+      ) : null}
+    </>
   );
 }

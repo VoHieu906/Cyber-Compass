@@ -2672,6 +2672,8 @@ export interface components {
             ok: boolean;
         };
         ContentChapter: {
+            /** @description The lessons' broken blocks added up. */
+            broken_count: number;
             id: number;
             lessons: components["schemas"]["ContentCourseLesson"][];
             position: number;
@@ -2681,6 +2683,8 @@ export interface components {
             title: string;
         };
         ContentCourse: {
+            /** @description The chapters' broken blocks added up. */
+            broken_count: number;
             chapters: components["schemas"]["ContentChapter"][];
             id: number;
             is_published: boolean;
@@ -2753,6 +2757,8 @@ export interface components {
             data: components["schemas"]["ContentCourseGraph"];
         };
         ContentCourseLesson: {
+            /** @description Blocks of the working copy kept although they no longer validate (D105); learners see a placeholder for each. */
+            broken_count: number;
             has_unpublished_changes: boolean;
             id: number;
             position: number;
@@ -2866,6 +2872,8 @@ export interface components {
             data: components["schemas"]["ContentLesson"];
         };
         ContentLessonListItem: {
+            /** @description Blocks of the same copy kept although they no longer validate (D105). */
+            broken_count: number;
             chapter: {
                 id: number;
                 position: number;
@@ -2948,6 +2956,18 @@ export interface components {
             type: "lesson" | "post" | "lab";
         };
         ContentPackageReport: {
+            /** @description Blocks the import keeps as broken in the drafts (D105): an unknown type, a payload that fails, or a legacy block that does not convert. They do not make the package invalid. Absent when there are none. */
+            broken_blocks?: {
+                /** @description `lesson:<slug>` or `post:<slug>`. */
+                document: string;
+                /** @description 0-based place in the document's sections after the import. */
+                index: number;
+                issues: components["schemas"]["Issue"][];
+                key: string;
+                /** @description Where the block is in the package. */
+                path: string;
+                type: string;
+            }[];
             /** @description What a course package does to the course itself; null for every other kind. */
             course: {
                 /**
@@ -3028,6 +3048,8 @@ export interface components {
             data: components["schemas"]["ContentPost"];
         };
         ContentPostListItem: {
+            /** @description Blocks of the working copy kept although they no longer validate (D105). */
+            broken_count: number;
             has_unpublished_changes: boolean;
             id: number;
             /** Format: date-time */
@@ -3066,6 +3088,8 @@ export interface components {
             heading: string | null;
             /** Format: uuid */
             id: string;
+            /** @description Only on a broken section (D105): why it was kept as it was (paths relative to the section). Sent back unchanged with the same type and payload, the section stays broken; any change must make it valid. Ignored in a request. */
+            issues?: components["schemas"]["Issue"][];
             payload: {
                 [key: string]: unknown;
             };
@@ -3566,7 +3590,7 @@ export interface components {
             resources: {
                 [key: string]: unknown;
             }[];
-            /** @description Block sections (shape in backend/contracts/blocks). */
+            /** @description Block sections (shape in backend/contracts/blocks). A section the platform kept as it was, because it no longer validates, carries `broken: true` (D105); show a placeholder, never its payload. */
             sections: {
                 [key: string]: unknown;
             }[];
@@ -3762,7 +3786,7 @@ export interface components {
             version: number;
         };
         Post: components["schemas"]["PostSummary"] & {
-            /** @description Block sections (shape in backend/contracts/blocks). */
+            /** @description Block sections (shape in backend/contracts/blocks). A section the platform kept as it was, because it no longer validates, carries `broken: true` (D105); show a placeholder, never its payload. */
             sections: {
                 [key: string]: unknown;
             }[];
@@ -5011,6 +5035,8 @@ export interface operations {
             query?: {
                 q?: string;
                 filter?: {
+                    /** @description true: only those whose working copy has a block kept although it no longer validates (D105). */
+                    broken?: boolean;
                     chapter?: number;
                     course?: number;
                     has_draft?: boolean;
@@ -5432,6 +5458,8 @@ export interface operations {
             query?: {
                 q?: string;
                 filter?: {
+                    /** @description true: only those whose working copy has a block kept although it no longer validates (D105). */
+                    broken?: boolean;
                     has_draft?: boolean;
                     /** @enum {string} */
                     status?: "draft" | "published" | "archived";

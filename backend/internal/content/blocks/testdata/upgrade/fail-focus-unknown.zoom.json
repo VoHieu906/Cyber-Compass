@@ -1,0 +1,31 @@
+{
+  "levels": [
+    {
+      "title": "A",
+      "items": [
+        {
+          "id": "a",
+          "label": "A"
+        },
+        {
+          "id": "b",
+          "label": "B"
+        }
+      ],
+      "focus": "zzz"
+    },
+    {
+      "title": "B",
+      "items": [
+        {
+          "id": "c",
+          "label": "C"
+        },
+        {
+          "id": "d",
+          "label": "D"
+        }
+      ]
+    }
+  ]
+}

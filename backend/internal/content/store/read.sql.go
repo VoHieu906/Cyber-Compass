@@ -13,7 +13,7 @@ import (
 )
 
 const lessonSectionsForReader = `-- name: LessonSectionsForReader :many
-SELECT uuid, type, heading, payload, COALESCE(sources, CAST('null' AS JSON)) AS sources FROM lesson_sections WHERE lesson_id = ? ORDER BY position, id
+SELECT uuid, type, heading, payload, COALESCE(sources, CAST('null' AS JSON)) AS sources, COALESCE(issues, CAST('null' AS JSON)) AS issues FROM lesson_sections WHERE lesson_id = ? ORDER BY position, id
 `
 
 type LessonSectionsForReaderRow struct {
@@ -22,6 +22,7 @@ type LessonSectionsForReaderRow struct {
 	Heading sql.NullString
 	Payload json.RawMessage
 	Sources json.RawMessage
+	Issues  json.RawMessage
 }
 
 func (q *Queries) LessonSectionsForReader(ctx context.Context, lessonID uint64) ([]LessonSectionsForReaderRow, error) {
@@ -39,6 +40,7 @@ func (q *Queries) LessonSectionsForReader(ctx context.Context, lessonID uint64) 
 			&i.Heading,
 			&i.Payload,
 			&i.Sources,
+			&i.Issues,
 		); err != nil {
 			return nil, err
 		}
@@ -105,7 +107,7 @@ func (q *Queries) MediaForReader(ctx context.Context, uuids []string) ([]MediaFo
 }
 
 const postSectionsForReader = `-- name: PostSectionsForReader :many
-SELECT uuid, type, heading, payload, COALESCE(sources, CAST('null' AS JSON)) AS sources FROM post_sections WHERE post_id = ? ORDER BY position, id
+SELECT uuid, type, heading, payload, COALESCE(sources, CAST('null' AS JSON)) AS sources, COALESCE(issues, CAST('null' AS JSON)) AS issues FROM post_sections WHERE post_id = ? ORDER BY position, id
 `
 
 type PostSectionsForReaderRow struct {
@@ -114,6 +116,7 @@ type PostSectionsForReaderRow struct {
 	Heading sql.NullString
 	Payload json.RawMessage
 	Sources json.RawMessage
+	Issues  json.RawMessage
 }
 
 func (q *Queries) PostSectionsForReader(ctx context.Context, postID uint64) ([]PostSectionsForReaderRow, error) {
@@ -131,6 +134,7 @@ func (q *Queries) PostSectionsForReader(ctx context.Context, postID uint64) ([]P
 			&i.Heading,
 			&i.Payload,
 			&i.Sources,
+			&i.Issues,
 		); err != nil {
 			return nil, err
 		}

@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -54,6 +55,7 @@ var commands = map[string]command{
 	"content:import-labs":          {"Import only the lab files (labs/*.yaml)", importLabs},
 	"content:check-labs":           {"Replay every lab's reference solutions and decoys through the engines", checkLabs},
 	"content:check-graphs":         {"Validate every course map and lesson architecture", checkGraphs},
+	"content:upgrade-blocks":       {"Convert retired block types (zoom) and mark sections that no longer validate as broken, live, drafts and revisions (--dry-run, --report file)", upgradeBlocks},
 	"content:check-media":          {"List media rows whose file is missing and files with no row (changes nothing)", checkMedia},
 	"db:seed":                      {"Seed the database: the content files and the demo accounts", seed},
 	"cybercompass:make-admin":      {"Promote an existing account to admin (also lifts a suspension)", makeAdmin},
@@ -588,6 +590,49 @@ func checkGraphs(ctx context.Context, args []string) error {
 	return nil
 }
 
+// upgradeBlocks converts retired block types and marks broken sections (D105). Broken sections never
+// fail it: they are kept as they were and listed, so a release goes on and an admin fixes them.
+func upgradeBlocks(ctx context.Context, args []string) error {
+	fset := flag.NewFlagSet("content:upgrade-blocks", flag.ExitOnError)
+	dry := fset.Bool("dry-run", false, "report what would change and change nothing (it still locks the rows it reads until it ends)")
+	reportFile := fset.String("report", "", "also write the full report as JSON to this file")
+	if err := fset.Parse(args); err != nil {
+		return err
+	}
+	a, done, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	content, err := a.Content(ctx)
+	if err != nil {
+		return err
+	}
+	report, err := content.UpgradeBlocks(ctx, *dry)
+	if err != nil {
+		return err
+	}
+	for _, it := range report.Items {
+		fmt.Printf("  %-9s %s %s #%d (%s)\n", it.Outcome, it.Document, it.Where, it.Position, it.Type)
+		for _, is := range it.Issues {
+			fmt.Printf("            %s %s: %s\n", is.Path, is.Code, is.Message)
+		}
+	}
+	verb := "Upgraded"
+	if *dry {
+		verb = "Dry run, nothing changed"
+	}
+	fmt.Printf("%s: %d converted, %d broken, %d cleared.\n", verb, report.Converted, report.Broken, report.Cleared)
+	if *reportFile != "" {
+		b, err := json.MarshalIndent(report, "", "  ")
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(*reportFile, append(b, '\n'), 0o600)
+	}
+	return nil
+}
+
 func checkMedia(ctx context.Context, args []string) error {
 	if err := flag.NewFlagSet("content:check-media", flag.ExitOnError).Parse(args); err != nil {
 		return err
@@ -631,8 +676,9 @@ func preflight(_ context.Context, args []string) error {
 
 // release is what every deployment runs once, as its own task and never on container start (two api
 // tasks would race): the preflight first, so an unsafe configuration stops it before anything
-// changes; then the migrations; then the content (idempotent, admin edits kept); then the health of
-// the course maps (warnings only) and the replay of every lab's solutions and decoys.
+// changes; then the migrations; then the stored blocks upgraded (D105); then the content
+// (idempotent, admin edits kept); then the health of the course maps (warnings only) and the replay
+// of every lab's solutions and decoys.
 func release(ctx context.Context, args []string) error {
 	if err := flag.NewFlagSet("cybercompass:release", flag.ExitOnError).Parse(args); err != nil {
 		return err
@@ -650,6 +696,7 @@ func release(ctx context.Context, args []string) error {
 		args []string
 	}{
 		{"migrate", migrate, nil},
+		{"content:upgrade-blocks", upgradeBlocks, nil},
 		{"content:import", contentImport, nil},
 		{"content:check-graphs", checkGraphs, []string{"--warn-only"}},
 		{"content:check-labs", checkLabs, nil},

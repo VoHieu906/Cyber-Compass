@@ -233,11 +233,6 @@ func TestEveryKindOfMistakeIsReportedPreciselyAndTheImportWritesNothing(t *testi
 		{"unknown operation", pkgJSON(t, withOps(obj{"op": "swap"})), "operations.0.op", "enum", "append"},
 		{"remove an unknown key", pkgJSON(t, withOps(obj{"op": "remove", "key": "nowhere"})), "operations.0.key", "unknown_key", "nowhere"},
 		{"invented uuid", pkgJSON(t, withOps(obj{"op": "remove", "uuid": "11111111-1111-4111-8111-111111111111"})), "operations.0.uuid", "unknown_uuid", "1111"},
-		{"unknown block type", pkgJSON(t, withOps(section(obj{"type": "paragraph", "payload": obj{}}))), "operations.0.section.type", "enum", "prose"},
-		{"payload missing a field", pkgJSON(t, withOps(section(obj{"type": "prose", "payload": obj{}}))), "operations.0.section.payload.text", "required", `"text" field`},
-		{"payload unknown field", pkgJSON(t, withOps(section(obj{"type": "prose", "payload": obj{"text": "x", "body": "y"}}))), "operations.0.section.payload", "unknown_field", "text"},
-		{"payload wrong type", pkgJSON(t, withOps(section(obj{"type": "prose", "payload": obj{"text": 42}}))), "operations.0.section.payload.text", "type", "42"},
-		{"bad enum value", pkgJSON(t, withOps(section(obj{"type": "callout", "payload": obj{"text": "x", "tone": "loud"}}))), "operations.0.section.payload.tone", "enum", `"loud"`},
 		{"heading too long", pkgJSON(t, withOps(section(obj{"type": "prose", "heading": strings.Repeat("h", 400), "payload": obj{"text": "x"}}))), "operations.0.section.heading", "max_length", "400 characters"},
 		{"bad key", pkgJSON(t, withOps(section(obj{"key": "Not A Key", "type": "prose", "payload": obj{"text": "x"}}))), "operations.0.section.key", "pattern", `"Not A Key"`},
 		{"unknown lesson", pkgJSON(t, env(obj{"target": obj{"lesson": "no-such-lesson"}})), "target.lesson", "unknown_lesson", `"no-such-lesson"`},
@@ -278,19 +273,6 @@ func TestEveryKindOfMistakeIsReportedPreciselyAndTheImportWritesNothing(t *testi
 	}
 }
 
-func TestBlockProblemsCarryAnExample(t *testing.T) {
-	w := authoringWorld(t)
-	admin, _ := adminOf(t, w)
-	chapter, _, _ := firstChapter(t, w)
-	slug := newSlug()
-	publishNew(t, admin, chapter, slug)
-	rep := check(t, admin, pkgJSON(t, sectionsPackage(slug, nil, obj{"op": "append", "section": obj{"type": "prose", "payload": obj{}}})))
-	is := issueAtPath(rep, "operations.0.section.payload.text")
-	if is == nil || is["params"].(obj)["example"] == nil || !strings.Contains(str(is["message"]), "Example: ") {
-		t.Fatalf("a missing field comes with a valid example: %v %v", is, rep["issues"])
-	}
-}
-
 func TestMoreThanAHundredIssuesAreCounted(t *testing.T) {
 	w := authoringWorld(t)
 	admin, _ := adminOf(t, w)
@@ -299,7 +281,7 @@ func TestMoreThanAHundredIssuesAreCounted(t *testing.T) {
 	publishNew(t, admin, chapter, slug)
 	var ops []obj
 	for i := 0; i < 55; i++ {
-		ops = append(ops, obj{"op": "append", "section": obj{"type": "prose", "payload": obj{"a": 1}}})
+		ops = append(ops, obj{"op": "append", "section": obj{"type": "prose", "heading": strings.Repeat("h", 400), "payload": obj{"text": "x"}, "sources": "no"}})
 	}
 	rep := check(t, admin, pkgJSON(t, sectionsPackage(slug, nil, ops...)))
 	if n := len(list(rep["issues"])); n != 100 || rep["more_issues"].(float64) < 5 {
