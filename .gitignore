@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 !backend/.env.production*.example
+!backend/.env.storage.example
 *.pem
 *.key
 

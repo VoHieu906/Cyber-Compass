@@ -1,6 +1,7 @@
 # Local development environment.
 #   docker compose up -d         start everything
 #   docker compose exec api cybercompass migrate
+#   docker compose --profile storage up -d   also local S3-compatible storage (see the `storage` service)
 # Production runs the same image (target: production) on GCP Cloud Run; see docs/ARCHITECTURE.md §8.
 
 name: cybercompass
@@ -41,7 +42,11 @@ services:
     # air is PID 1 and does not reap orphans (killed `go build` children): tini does.
     init: true
     # The Go server reads its configuration from the environment only.
-    env_file: backend/.env
+    env_file:
+      - backend/.env
+      # Present only while testing uploads on local storage (the `storage` profile below).
+      - path: backend/.env.storage
+        required: false
     environment:
       APP_ENV: local
       DB_HOST: mysql
@@ -64,7 +69,11 @@ services:
   worker:
     image: cybercompass-api:dev
     init: true
-    env_file: backend/.env
+    env_file:
+      - backend/.env
+      # Present only while testing uploads on local storage (the `storage` profile below).
+      - path: backend/.env.storage
+        required: false
     environment:
       APP_ENV: local
       DB_HOST: mysql
@@ -92,7 +101,11 @@ services:
   scheduler:
     image: cybercompass-api:dev
     init: true
-    env_file: backend/.env
+    env_file:
+      - backend/.env
+      # Present only while testing uploads on local storage (the `storage` profile below).
+      - path: backend/.env.storage
+        required: false
     environment:
       APP_ENV: local
       DB_HOST: mysql
@@ -109,6 +122,47 @@ services:
         condition: service_healthy
       api:
         condition: service_started
+
+  # Opt-in local S3-compatible storage (SeaweedFS, Apache-2.0) for testing uploads before a deploy (D108):
+  # the same path Cloud Storage takes in production (the `s3` disks, presigned multipart PUTs from the
+  # browser under CORS and the CSP). Dev only; never in the production images. To use it:
+  #   cp backend/.env.storage.example backend/.env.storage
+  #   docker compose --profile storage up -d --force-recreate storage storage-setup api worker scheduler
+  # and to stop: delete backend/.env.storage and recreate api, worker and scheduler. DEPLOYMENT_GCP
+  # "Test uploads locally before deploying" has the e2e run. The key below is local only, not a secret.
+  storage:
+    profiles: ["storage"]
+    image: chrislusf/seaweedfs:3.99
+    entrypoint: ["/bin/sh", "-c"]
+    # The app's key may do everything; anonymous readers may read the uploads bucket (Cloud CDN's job on GCP).
+    command:
+      - >
+        printf '{"identities":[{"name":"cybercompass","credentials":[{"accessKey":"cybercompass-local","secretKey":"local-only-secret"}],"actions":["Admin","Read","Write","List","Tagging"]},{"name":"anonymous","actions":["Read:uploads"]}]}' > /tmp/s3.json &&
+        exec weed server -dir=/data -s3 -s3.port=8333 -s3.config=/tmp/s3.json -volume.max=32 -master.volumeSizeLimitMB=128
+    ports:
+      - "127.0.0.1:${FORWARD_STORAGE_PORT:-9000}:8333"
+    volumes:
+      - storage-data:/data
+
+  # Creates the two buckets and the transfers bucket's CORS rule (browser PUTs that read the ETag, like the
+  # GCP bucket's CORS), with signed requests (curl's SigV4, the S3 protocol's signing); then exits.
+  storage-setup:
+    profiles: ["storage"]
+    image: curlimages/curl:8.11.1
+    depends_on:
+      - storage
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        sign() { curl -sf -o /dev/null --aws-sigv4 "aws:amz:auto:s3" --user cybercompass-local:local-only-secret "$$@"; } &&
+        cors='<CORSConfiguration><CORSRule><AllowedOrigin>http://localhost:3000</AllowedOrigin><AllowedOrigin>http://localhost:3100</AllowedOrigin><AllowedMethod>PUT</AllowedMethod><AllowedMethod>GET</AllowedMethod><AllowedHeader>*</AllowedHeader><ExposeHeader>ETag</ExposeHeader><MaxAgeSeconds>3600</MaxAgeSeconds></CORSRule></CORSConfiguration>' &&
+        hash=$$(printf '%s' "$$cors" | sha256sum | cut -d' ' -f1) &&
+        for b in uploads transfers; do
+          until sign -I "http://storage:8333/$$b" || sign -X PUT "http://storage:8333/$$b" -H "x-amz-content-sha256: UNSIGNED-PAYLOAD"; do sleep 2; done;
+        done &&
+        until sign -X PUT "http://storage:8333/transfers?cors" -H "Content-Type: application/xml" -H "x-amz-content-sha256: $$hash" --data-binary "$$cors"; do sleep 2; done &&
+        echo "storage ready: buckets uploads and transfers, CORS on transfers"
+    restart: "no"
 
   # Opt-in: `docker compose --profile web up`. For day-to-day frontend work run `npm run dev`
   # in frontend/ on the host instead: Docker Desktop's file sharing on Windows/macOS delays or
@@ -139,3 +193,4 @@ volumes:
   mysql-data:
   web-node-modules:
   web-next:
+  storage-data:

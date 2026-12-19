@@ -26,6 +26,7 @@ The architecture is in [ARCHITECTURE §8](ARCHITECTURE.md) (D104). GCP is the on
 - [Step 13. Monitoring and alerts](#step-13-monitoring-and-alerts)
 - [Step 14. Check it works (and the blocking checks)](#step-14-check-it-works-and-the-blocking-checks)
 - [Step 15. Deploying from GitHub](#step-15-deploying-from-github)
+- [Test uploads locally before deploying](#test-uploads-locally-before-deploying)
 - [Updates and rollback](#updates-and-rollback)
 - [Pausing to save money](#pausing-to-save-money)
 - [Deleting everything so billing stops](#deleting-everything-so-billing-stops)
@@ -496,6 +497,29 @@ gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" --role=roles/iam
 ```
 
 In GitHub, under **Settings, Environments**, create `production` with yourself as the required reviewer. Add these environment variables (not secrets; they are ids): `GCP_PROJECT_ID`, `GCP_PROJECT_NUMBER`, `GCP_REGION` (if not `asia-southeast1`), `DOMAIN`, `MAIL_HOST`, `MAIL_USERNAME`, `DB_PRIVATE_IP`, `LB_IP`, and `TRUSTED_PROXIES` if step 14 made you change it (the workflow uses the default list otherwise). Then copy [`templates/github/deploy.yml`](../infrastructure/gcp/templates/github/deploy.yml) to `.github/workflows/deploy-gcp.yml`.
+
+## Test uploads locally before deploying
+
+In production, avatars, lesson images and content packages go to Cloud Storage through its S3 API: the API signs presigned URLs, the browser PUTs package parts straight to the bucket (CORS, the CSP's `connect-src`) and loads images from it (`img-src`). The development stack uses a local folder, so none of that runs there. Before deploying a change that touches uploads, transfers, `platform/storage` or the CSP, run the same path against local S3-compatible storage (SeaweedFS, the compose `storage` profile; dev only, never in the production images):
+
+```bash
+cp backend/.env.storage.example backend/.env.storage          # the s3 disks, pointed at the local storage
+docker compose --profile storage up -d --force-recreate storage storage-setup api worker scheduler
+cd frontend
+E2E_STORAGE=1 E2E_CHANNEL=msedge npx playwright test storage content-packages lab-packages uploads
+```
+
+(PowerShell: `$env:E2E_STORAGE=1` before `npx playwright test ...`.) `storage.spec.ts` checks that an avatar is written to the uploads bucket and read back from it, and that a package file goes from the browser to the transfers bucket in a presigned PUT (the ETag readable under CORS) and is read back by the worker; the other three run the full import, export and avatar flows on it. Without `E2E_STORAGE` the spec is skipped.
+
+Go back to the local folder afterwards (the normal suite expects it):
+
+```bash
+rm backend/.env.storage
+docker compose --profile storage stop storage
+docker compose up -d --force-recreate api worker scheduler
+```
+
+What this does not cover: Cloud Storage's own signing quirks (the `Accept-Encoding` header, checked by `s3_client_test.go`), the CDN, and the real bucket's CORS and IAM, which step 14 checks on GCP.
 
 ## Updates and rollback
 
