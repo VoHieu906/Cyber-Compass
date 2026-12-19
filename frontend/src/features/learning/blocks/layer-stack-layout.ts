@@ -30,11 +30,23 @@ export interface Overlap {
   detail?: string;
 }
 
+export type LineStyle = "solid" | "dashed" | "dotted" | "bold";
+export type Arrow = "end" | "start" | "both" | "none";
+
 export interface Connector {
   from: { layer: string; item?: string };
   to: { layer: string; item?: string };
-  /** The lower end's colour: its item kind's, else its layer kind's. */
+  /** A link's kind colour, else the lower end's colour: its item kind's, else its layer kind's. */
   color?: Slot;
+  style: LineStyle;
+  /** Where the heads go, relative to from and to. A derived line points at what it is built on. */
+  arrow: Arrow;
+  /** True when the two ends are joined by `uses` (derived, or a link that replaced the derived line). */
+  uses: boolean;
+  /** The index in `links` when the author wrote it (D107). */
+  link?: number;
+  label?: string;
+  kind?: string;
 }
 
 export interface Repeat {
@@ -62,9 +74,11 @@ export interface Layout {
 
 /** A layer-stack as it was before F20: drawn by the plain tabbed stack, unchanged. */
 export function isPlainStack(d: LayerStack): boolean {
-  if (d.scopes || d.layer_kinds || d.item_kinds || d.overlaps || d.pattern) return false;
+  if (d.scopes || d.layer_kinds || d.item_kinds || d.overlaps || d.pattern || d.links || d.link_kinds) return false;
   return d.layers.every((l) => !l.items && !l.uses?.length && !l.via && !l.kind && !l.span && !l.repeats && !l.open);
 }
+
+const DERIVED = { style: "solid", arrow: "end", uses: true } as const;
 
 export function layoutLayerStack(d: LayerStack): Layout {
   const scopes = d.scopes ?? [];
@@ -138,8 +152,15 @@ export function layoutLayerStack(d: LayerStack): Layout {
                 from: { layer: l.key, item: item.id },
                 to: { layer: u.key, item: b.id },
                 color: itemColor(u, b),
+                ...DERIVED,
               });
-          else connectors.push({ from: { layer: l.key, item: item.id }, to: { layer: u.key }, color: u.color });
+          else
+            connectors.push({
+              from: { layer: l.key, item: item.id },
+              to: { layer: u.key },
+              color: u.color,
+              ...DERIVED,
+            });
         }
       }
     } else {
@@ -151,9 +172,40 @@ export function layoutLayerStack(d: LayerStack): Layout {
           from: { layer: l.key, item: l.layer.via },
           to: { layer: u.key },
           color: (via && itemColor(l, via)) || u.color,
+          ...DERIVED,
         });
     }
   }
+
+  // Links (D107): an item id names the one layer that has it. A link between two items a derived line already joins
+  // replaces that line (either direction), so one relation is always one connector.
+  const owner = new Map<string, LaidLayer>();
+  for (const l of layers) for (const i of l.layer.items ?? []) owner.set(i.id, l);
+  const linkColors = new Map((d.link_kinds ?? []).map((k) => [k.id, k.color as Slot | undefined]));
+  (d.links ?? []).forEach((link, index) => {
+    const a = owner.get(link.from);
+    const b = owner.get(link.to);
+    if (!a || !b) return;
+    const same = (c: Connector) =>
+      (c.from.item === link.from && c.from.layer === a.key && c.to.item === link.to && c.to.layer === b.key) ||
+      (c.from.item === link.to && c.from.layer === b.key && c.to.item === link.from && c.to.layer === a.key);
+    const at = connectors.findIndex(same);
+    const lower = a.depth < b.depth ? { l: a, id: link.from } : { l: b, id: link.to };
+    const lowerItem = lower.l.layer.items?.find((i) => i.id === lower.id);
+    const next: Connector = {
+      from: { layer: a.key, item: link.from },
+      to: { layer: b.key, item: link.to },
+      color: (link.kind && linkColors.get(link.kind)) || (lowerItem && itemColor(lower.l, lowerItem)) || undefined,
+      style: link.style,
+      arrow: link.arrow,
+      uses: at >= 0,
+      link: index,
+      label: link.label,
+      kind: link.kind,
+    };
+    if (at >= 0) connectors[at] = next;
+    else connectors.push(next);
+  });
 
   // Two layers overlap at a scope only where a layer above uses both of them there (owner, 2026-12-18); an author's
   // own overlap keeps its words and may name any two layers that share the scope.

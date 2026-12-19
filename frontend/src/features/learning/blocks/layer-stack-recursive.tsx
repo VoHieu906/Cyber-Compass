@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ChevronLeft, ChevronRight, Layers, RotateCcw, RotateCw } from "lucide-react";
+import { Expand, Layers, Minus, Plus, RotateCw, Shrink } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   useCallback,
@@ -13,118 +13,218 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { AnchoredPopover } from "@/components/shared/anchored-popover";
 import { Button } from "@/components/ui/button";
 import { BlockIcon } from "@/lib/icons/block-icon";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
+import { usePanZoom } from "@/lib/view/use-pan-zoom";
 import { ItemHeader } from "./item-header";
 import { LayerDetails } from "./layer-stack";
-import { layoutLayerStack, type LaidLayer, type Layout, type Overlap, type Slot } from "./layer-stack-layout";
+import { geometry, type Geometry, type Pt } from "./layer-stack-geometry";
+import {
+  layoutLayerStack,
+  type Connector,
+  type LaidLayer,
+  type Layout,
+  type LineStyle,
+  type Slot,
+} from "./layer-stack-layout";
+import { PeelBar } from "./layer-stack-peel";
 import type { LayerStack } from "./schemas";
 import { TextVersion } from "./text-version";
 
 /**
- * The recursive layer-stack (F20, D105). The stage: scopes as dashed machine frames, bands placed by depth
- * (deepest on top), items inside their band at their scope, lines from each item down to what it sits on (one layer
- * under the bands, routed through the gaps, never taking the pointer), and the shared points dashed in ink-2. A panel
- * for the selected layer, item or shared point exists only while something is selected: beside the stage under
- * @xl, as tall as it and scrolling inside, otherwise below it. Hover or focus picks a layer out with everything it
- * uses; a legend row (one pinned at a time) picks out a kind. Dimming is opacity plus a ring on what stays: nothing
- * that hover changes moves a box, so the lines are measured only when the layout really changes.
+ * The recursive layer-stack (F20, D105; review 3, D106 and D107). One drawing in world pixels from
+ * `layer-stack-geometry` (bands, chips, lines, labels, shared points), placed under a single transform that the
+ * learner pans and zooms; nothing is measured from the page, so hover, selection and lines stay right at any zoom.
+ * Details open in a popover anchored to what is selected, which never changes the layout. Hover or focus picks a
+ * thing out with what it is built on; a legend row (one pinned at a time) picks out a kind.
  */
 type Item = NonNullable<LaidLayer["layer"]["items"]>[number];
 type Sel =
-  { kind: "layer"; layer: string } | { kind: "item"; layer: string; item: string } | { kind: "overlap"; index: number };
-type Pin = { group: "layer" | "item"; id: string };
+  | { kind: "layer"; layer: string }
+  | { kind: "item"; layer: string; item: string }
+  | { kind: "overlap"; index: number }
+  | { kind: "link"; index: number };
+type Pin = { group: "layer" | "item" | "link"; id: string };
 
 const DIM = 0.15;
-const STYLE = { base: "solid", built: "dashed", side: "dotted" } as const;
+/** The diagram's text is 17 px at 100 %, so Fit never goes below the 16 px body size (D106, owner option a). */
+const FLOOR = 16 / 17;
+const PAD = 8;
+const CONTROLS_H = 52;
+const DERIVED = "__uses";
+const BORDER = { base: "solid", built: "dashed", side: "dotted" } as const;
+const WIDTH: Record<LineStyle, number> = { solid: 1.5, dashed: 1.5, dotted: 2, bold: 3 };
+const DASH: Record<LineStyle, string | undefined> = {
+  solid: undefined,
+  dashed: "7 5",
+  dotted: "1.5 4",
+  bold: undefined,
+};
 const solid = (s?: Slot) => (s ? `var(--kind-${s})` : undefined);
 const tint = (s: Slot) => `color-mix(in oklab, var(--kind-${s}) 12%, var(--color-paper-2))`;
 // Without kinds the bands stay neutral, one step stronger per depth.
 const neutral = (depth: number) => `color-mix(in oklab, var(--color-ink) ${3 + 3 * depth}%, var(--color-paper-2))`;
 const keyOfSel = (s: Sel) =>
-  s.kind === "overlap" ? `o:${s.index}` : s.kind === "item" ? `${s.layer}/${s.item}` : s.layer;
+  s.kind === "overlap"
+    ? `o:${s.index}`
+    : s.kind === "link"
+      ? `link:${s.index}`
+      : s.kind === "item"
+        ? `${s.layer}/${s.item}`
+        : s.layer;
 
 export function RecursiveLayerStack({ data }: { data: LayerStack }) {
   const t = useTranslations("learn.layers");
   const layout = useMemo(() => layoutLayerStack(data), [data]);
   const order = useMemo(() => layout.rows.flat(), [layout]);
   const top = order[0];
+  const rowOf = useMemo(() => new Map(layout.rows.flatMap((r, i) => r.map((l) => [l.key, i] as const))), [layout]);
 
   const [selected, setSelected] = useState<Sel | null>(null);
-  // While the panel closes with motion on, it keeps showing the last selection until the width has shrunk.
-  const [lingering, setLingering] = useState<Sel | null>(null);
-  const reduce = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [hover, setHover] = useState<Sel | null>(null);
   const [legendHover, setLegendHover] = useState<Pin | null>(null);
   const [pin, setPin] = useState<Pin | null>(null);
   const [peel, setPeel] = useState<number | null>(null);
   const [active, setActive] = useState(top.key);
+  const [expanded, setExpanded] = useState<"native" | "dialog" | null>(null);
+  const [smooth, setSmooth] = useState(false);
+  const reduce = useMediaQuery("(prefers-reduced-motion: reduce)");
 
-  const panelRef = useRef<HTMLDivElement>(null);
-  const closePanel = () => {
-    if (!selected) return;
-    // Focus inside the panel would be lost when it goes: it returns to the stage's current stop.
-    if (panelRef.current?.contains(document.activeElement)) refs.current.get(active)?.focus();
-    setLingering(reduce ? null : selected);
-    setSelected(null);
-  };
-  // Selecting what is already selected clears it, as Escape does.
-  const select = (s: Sel) => {
-    if (selected && keyOfSel(selected) === keyOfSel(s)) return closePanel();
-    setLingering(null);
-    setSelected(s);
-  };
-  const clear = () => {
-    closePanel();
-    setPin(null);
-    setHover(null);
-  };
-  useEffect(() => {
-    if (!lingering) return;
-    // A fallback for when the width does not animate (no transitionend).
-    const id = setTimeout(() => setLingering(null), 400);
-    return () => clearTimeout(id);
-  }, [lingering]);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const refs = useRef(new Map<string, HTMLElement>());
+  const register = (key: string) => (el: HTMLElement | null) =>
+    void (el ? refs.current.set(key, el) : refs.current.delete(key));
+
+  // The viewport's width (and, expanded, its height) drive Fit; widths are rounded so a resize does not relayout
+  // the drawing on every pixel.
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const read = () =>
+      setBox({ w: el.clientWidth, h: Math.max(240, window.innerHeight - el.getBoundingClientRect().top - 16) });
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [expanded]);
+  const depthSample = t("depth", { n: 9 });
+  const wrapWidth = box.w ? Math.max(320, Math.round(box.w / 40) * 40) : 720;
+  const geo = useMemo(
+    () => geometry(layout, { depthText: (n) => depthSample.replace("9", String(n)), maxWidth: wrapWidth }),
+    [layout, depthSample, wrapWidth],
+  );
+  const cap = expanded ? 1.5 : 1;
+  const fitScale = Math.min(cap, Math.max(FLOOR, (box.w - 2 * PAD) / geo.w));
+  // Fit stops at body text size (D106, option (a)): on a narrow stage the drawing starts at the left, wider than it.
+  const fitOverflows = box.w > 0 && fitScale * geo.w > box.w - 2 * PAD + 1;
+  const vpH = expanded ? box.h : Math.round(geo.h * fitScale + 2 * PAD + CONTROLS_H);
+  const world = useMemo(() => ({ w: geo.w, h: geo.h }), [geo]);
+  const viewport = useMemo(() => ({ w: box.w || geo.w, h: vpH - CONTROLS_H }), [box.w, geo.w, vpH]);
+  const { ref: stageRef, ...pz } = usePanZoom({ world, viewport, floor: FLOOR, cap, pad: PAD });
 
   const itemKinds = new Map((data.item_kinds ?? []).map((k) => [k.id, k]));
   const layerKinds = new Map((data.layer_kinds ?? []).map((k) => [k.id, k]));
+  const linkKinds = new Map((data.link_kinds ?? []).map((k) => [k.id, k]));
   const scopeLabel = (id?: string) => layout.scopes.find((s) => s.id === id)?.label ?? id ?? "";
   const nameOf = (key: string) => layout.byKey.get(key)?.layer.name ?? key;
   const itemOf = (layer: string, item: string) => layout.byKey.get(layer)?.layer.items?.find((i) => i.id === item);
+  const endName = (e: Connector["from"]) => (e.item ? (itemOf(e.layer, e.item)?.label ?? e.item) : nameOf(e.layer));
+  const linkName = (c: Connector) =>
+    t("linkName", { from: endName(c.from), to: endName(c.to), arrow: ARROW_TEXT[c.arrow] }) +
+    (c.label ? `: ${c.label}` : "");
 
-  // What stays at full strength: a peeled stack, then a legend row, then hover or focus, then a chosen selection.
+  const select = (s: Sel) => {
+    setSelected((cur) => (cur && keyOfSel(cur) === keyOfSel(s) ? null : s));
+    if (s.kind === "layer" || s.kind === "item") setActive(keyOfSel(s));
+  };
+  const clear = () => {
+    setSelected(null);
+    setPin(null);
+    setHover(null);
+  };
+
+  // What stays at full strength: a peeled stack, then a legend row, then hover or focus, then the selection.
   const legend = legendHover ?? pin;
   const emphasis = hover ?? selected;
   const peelDepth = peel === null ? null : layout.depthMax - peel;
+  const ofLinkPin = (c: Connector) => (legend?.id === DERIVED ? c.link === undefined : c.kind === legend?.id);
   const keepLayer = (l: LaidLayer): boolean => {
     if (peelDepth !== null) return l.depth <= peelDepth;
     if (legend)
       return legend.group === "layer"
         ? l.layer.kind === legend.id
-        : (l.layer.items ?? []).some((i) => i.kind === legend.id);
+        : legend.group === "item"
+          ? (l.layer.items ?? []).some((i) => i.kind === legend.id)
+          : layout.connectors.some((c) => ofLinkPin(c) && (c.from.layer === l.key || c.to.layer === l.key));
     if (!emphasis) return true;
     if (emphasis.kind === "overlap") {
       const o = layout.overlaps[emphasis.index];
       return o.layers.includes(l.key) || o.via === l.key;
     }
+    if (emphasis.kind === "link") {
+      const c = layout.connectors[emphasis.index];
+      return c.from.layer === l.key || c.to.layer === l.key;
+    }
     return layout.reach(emphasis.layer).has(l.key);
   };
-  const keepItem = (l: LaidLayer, i: Item) => (legend?.group === "item" ? i.kind === legend.id : keepLayer(l));
+  const keepItem = (l: LaidLayer, i: Item) => {
+    if (legend?.group === "item") return i.kind === legend.id;
+    if (legend?.group === "link")
+      return layout.connectors.some(
+        (c) =>
+          ofLinkPin(c) &&
+          ((c.from.layer === l.key && c.from.item === i.id) || (c.to.layer === l.key && c.to.item === i.id)),
+      );
+    if (!legend && peelDepth === null && emphasis?.kind === "link") {
+      const c = layout.connectors[emphasis.index];
+      return (c.from.layer === l.key && c.from.item === i.id) || (c.to.layer === l.key && c.to.item === i.id);
+    }
+    return keepLayer(l);
+  };
   const dimming = peelDepth !== null || !!legend || !!emphasis;
-  // Hover or focus on an item outlines the other items of its kind.
   const sibling =
     emphasis?.kind === "item"
       ? { kind: itemOf(emphasis.layer, emphasis.item)?.kind, key: `${emphasis.layer}/${emphasis.item}` }
       : undefined;
+  const lit = (i: number) => {
+    const w = layout.connectors[i];
+    if (legend?.group === "link") return ofLinkPin(w);
+    const f = emphasis;
+    if (f?.kind === "link") return f.index === i;
+    if (f?.kind === "item")
+      return (w.from.layer === f.layer && w.from.item === f.item) || (w.to.layer === f.layer && w.to.item === f.item);
+    return f?.kind === "layer" && w.from.layer === f.layer;
+  };
 
-  // Roving focus: one tab stop; up and down move between bands, left and right through a band's items.
-  const refs = useRef(new Map<string, HTMLElement>());
+  // Roving focus: one tab stop; up and down move between bands, left and right through a band's items. The view
+  // pans to keep the new stop in sight.
   const bandStops = order.map((l) => [l.key, ...(l.layer.items ?? []).map((i) => `${l.key}/${i.id}`)]);
+  const reveal = (el: HTMLElement) => {
+    const vp = stageRef.current;
+    if (!vp) return;
+    // Focus may already have scrolled the clipped box to the element; undo that first, then pan instead.
+    vp.scrollLeft = 0;
+    vp.scrollTop = 0;
+    const v = vp.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const m = 24;
+    const dx = r.left < v.left + m ? v.left + m - r.left : r.right > v.right - m ? v.right - m - r.right : 0;
+    const dy =
+      r.top < v.top + m ? v.top + m - r.top : r.bottom > v.bottom - CONTROLS_H ? v.bottom - CONTROLS_H - r.bottom : 0;
+    if (dx || dy) pz.apply({ ...pz.view, x: pz.view.x + dx, y: pz.view.y + dy });
+  };
   const move = (to: string) => {
     setActive(to);
-    refs.current.get(to)?.focus();
+    const el = refs.current.get(to);
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    reveal(el);
   };
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key === "Escape") {
@@ -147,141 +247,395 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
     e.preventDefault();
     move(to);
   }
+  // + and − zoom, 0 fits, while focus is anywhere in the stage.
+  function onZoomKey(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const act =
+      e.key === "+" || e.key === "="
+        ? pz.zoomIn
+        : e.key === "-" || e.key === "_"
+          ? pz.zoomOut
+          : e.key === "0"
+            ? pz.fit
+            : null;
+    if (!act) return;
+    e.preventDefault();
+    setSmooth(!reduce);
+    act();
+  }
 
-  const { stageRef, lines, overlaps: outlines, size } = useGeometry(layout, refs);
-
-  const front = emphasis;
-  const lit = (i: number) => {
-    const w = layout.connectors[i];
-    if (front?.kind === "item")
-      return (
-        (w.from.layer === front.layer && w.from.item === front.item) ||
-        (w.to.layer === front.layer && w.to.item === front.item)
-      );
-    return front?.kind === "layer" && w.from.layer === front.layer;
+  // Expand: the Fullscreen API where there is one, else a full-viewport dialog.
+  const toggleExpand = async () => {
+    const root = rootRef.current;
+    if (!root) return;
+    if (expanded === "native") return void document.exitFullscreen?.();
+    if (expanded === "dialog") return setExpanded(null);
+    if (document.fullscreenEnabled && root.requestFullscreen) {
+      try {
+        await root.requestFullscreen();
+        return;
+      } catch {
+        // Refused (an iframe without the permission): the dialog does the same job.
+      }
+    }
+    setExpanded("dialog");
   };
-  // One layer under the bands: a highlight changes only opacity and stroke width, never a path or the order.
-  const wires = lines.map((g, i) => {
-    if (!g) return null;
-    const w = layout.connectors[i];
-    const on = keepLayer(layout.byKey.get(w.from.layer)!) && keepLayer(layout.byKey.get(w.to.layer)!);
-    const stroke = solid(w.color) ?? "var(--color-muted)";
-    const strong = lit(i);
+  useEffect(() => {
+    const on = () => setExpanded(document.fullscreenElement === rootRef.current ? "native" : null);
+    document.addEventListener("fullscreenchange", on);
+    return () => document.removeEventListener("fullscreenchange", on);
+  }, []);
+
+  const anchorKey = selected ? keyOfSel(selected) : null;
+  const anchorEl = useCallback(() => (anchorKey ? refs.current.get(anchorKey) : null), [anchorKey]);
+  const stageEl = useCallback(() => stageRef.current, [stageRef]);
+  const avoid = useCallback(() => {
+    if (!selected) return [];
+    // The anchor's own connector labels stay visible.
+    const mine = layout.connectors
+      .map((c, i) => ({ c, i }))
+      .filter(({ c, i }) =>
+        selected.kind === "item"
+          ? (c.from.layer === selected.layer && c.from.item === selected.item) ||
+            (c.to.layer === selected.layer && c.to.item === selected.item)
+          : selected.kind === "link"
+            ? i === selected.index
+            : selected.kind === "layer" && (c.from.layer === selected.layer || c.to.layer === selected.layer),
+      );
+    return mine.map(({ i }) => refs.current.get(`label:${i}`));
+  }, [selected, layout]);
+
+  const routes = geo.routes.map((r) => {
+    const c = layout.connectors[r.index];
+    const on =
+      keepLayer(layout.byKey.get(c.from.layer)!) &&
+      keepLayer(layout.byKey.get(c.to.layer)!) &&
+      (legend?.group !== "link" || ofLinkPin(c));
+    const strong = lit(r.index);
+    const stroke = solid(c.color) ?? "var(--color-muted)";
+    const w = WIDTH[c.style] + (strong ? 1 : 0);
+    const d = roundedPath(r.pts);
+    // Heads follow from and to; the route runs from its upper end, so "to" is its last point unless the link points up.
+    const startIsFrom = rowOf.get(c.from.layer)! <= rowOf.get(c.to.layer)!;
+    const atTo = startIsFrom ? "last" : "first";
+    const heads: ReactNode[] = [];
+    const head = (where: "first" | "last") => {
+      const [tip, from] = where === "last" ? [r.pts[r.pts.length - 1], r.pts[r.pts.length - 2]] : [r.pts[0], r.pts[1]];
+      return <Head key={where} tip={tip} from={from} color={stroke} width={w} />;
+    };
+    if (c.arrow === "end" || c.arrow === "both") heads.push(head(atTo));
+    if (c.arrow === "start" || c.arrow === "both") heads.push(head(atTo === "last" ? "first" : "last"));
+    if (c.arrow === "none")
+      for (const p of [r.pts[0], r.pts[r.pts.length - 1]])
+        heads.push(<circle key={p.join()} cx={p[0]} cy={p[1]} r={3.5} fill={stroke} />);
     return (
-      <g key={i} data-wire={i} opacity={on ? 1 : DIM} className="motion-safe:transition-opacity">
-        <path d={g.d} fill="none" stroke={stroke} strokeWidth={strong ? 2.5 : 1.5} strokeLinejoin="round" />
-        <polygon points={`${g.x2 - 4},${g.y2 - 6} ${g.x2 + 4},${g.y2 - 6} ${g.x2},${g.y2}`} fill={stroke} />
+      <g key={r.index} data-wire={r.index} opacity={on ? 1 : DIM} className="motion-safe:transition-opacity">
+        <path
+          d={d}
+          fill="none"
+          stroke="var(--color-paper-2)"
+          strokeWidth={w + 4}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+        <path
+          d={d}
+          fill="none"
+          stroke={stroke}
+          strokeWidth={w}
+          strokeDasharray={DASH[c.style]}
+          strokeLinejoin="round"
+        />
+        {heads}
+        {r.breaks.map(([x, y], i) => (
+          <line
+            key={i}
+            x1={x - 6}
+            x2={x + 6}
+            y1={y + (i % 2 ? 4 : -4)}
+            y2={y + (i % 2 ? 4 : -4)}
+            stroke={stroke}
+            strokeWidth={1.5}
+          />
+        ))}
+        {/* A wide invisible stroke takes the pointer; the drawn line never does. */}
+        <path
+          d={d}
+          data-selects=""
+          fill="none"
+          stroke="transparent"
+          strokeWidth={14}
+          pointerEvents="stroke"
+          className="cursor-pointer"
+          onMouseEnter={() => setHover({ kind: "link", index: r.index })}
+          onMouseLeave={() => setHover(null)}
+          onClick={() => select({ kind: "link", index: r.index })}
+        />
       </g>
     );
   });
-  const outlineRects = outlines.map((g, i) => {
-    if (!g) return null;
-    const o = layout.overlaps[i];
-    const on = front?.kind === "overlap" && front.index === i;
-    const quiet = !!legend || peelDepth !== null || (!!emphasis && !on);
-    return (
-      <rect
-        key={i}
-        data-overlap={`${o.layers.join("+")}@${o.at}`}
-        x={g.x}
-        y={g.y}
-        width={g.w}
-        height={g.h}
-        rx={8}
-        fill="none"
-        stroke="var(--color-ink-2)"
-        strokeWidth={on ? 2.25 : 1.5}
-        strokeDasharray="5 4"
-        opacity={quiet ? 0.4 : 1}
-        className="motion-safe:transition-opacity"
-      />
-    );
-  });
 
+  const quietOutlines = !!legend || peelDepth !== null || (!!emphasis && emphasis.kind !== "overlap");
   const stage = (
-    // Narrow containers (a phone) get narrower columns and edges, so three scopes fit without scrolling.
     <div
-      className="relative overflow-x-auto px-[var(--edge)] py-2 [--col-min:5.5rem] [--edge:0.75rem] @xl:[--col-min:8.5rem] @xl:[--edge:1.5rem]"
       ref={stageRef}
+      {...pz.handlers}
+      onPointerDown={(e) => {
+        setSmooth(false);
+        pz.handlers.onPointerDown(e);
+      }}
+      onWheel={() => smooth && setSmooth(false)}
+      onKeyDown={onZoomKey}
+      data-testid="layer-viewport"
+      // Focus or find-in-page may scroll a clipped box; only the transform moves the drawing.
+      onScroll={(e) => {
+        e.currentTarget.scrollLeft = 0;
+        e.currentTarget.scrollTop = 0;
+      }}
+      className={cn(
+        "relative overflow-hidden rounded-control border border-rule bg-paper-2 select-none print:overflow-visible",
+        // Print draws the world unscaled, so the stage takes its full height there.
+        "h-(--vp-h) print:h-(--print-h)",
+        pz.overflowing ? "cursor-grab touch-none active:cursor-grabbing" : "touch-pan-y",
+      )}
+      style={{ "--vp-h": `${vpH}px`, "--print-h": `${geo.h}px` } as CSSProperties}
     >
-      {/* Under the bands (z-10): a line is hidden where it passes behind a band, so it never crosses a chip. */}
-      <svg
-        aria-hidden
-        data-testid="layer-wires"
-        className="pointer-events-none absolute inset-0 z-0 size-full overflow-visible"
-        width={size.w}
-        height={size.h}
-      >
-        {wires}
-      </svg>
       <div
-        role="group"
-        aria-label={t("stage", { count: layout.layers.length, depths: layout.depthMax })}
-        onKeyDown={onKeyDown}
-        className="relative grid gap-x-3 gap-y-5"
-        style={{ gridTemplateColumns: `repeat(${layout.columns}, minmax(var(--col-min), 1fr))` }}
-      >
-        {layout.scopes.map((s, c) => (
-          <div
-            key={s.id}
-            ref={(el) => void (el ? refs.current.set(`scope:${s.id}`, el) : refs.current.delete(`scope:${s.id}`))}
-            aria-hidden
-            className="pointer-events-none rounded-card border border-dashed border-rule-2"
-            style={{ gridColumn: c + 1, gridRow: `1 / ${layout.rows.length + 2}` }}
-          />
-        ))}
-        {layout.scopes.map((s, c) => (
-          <p
-            key={s.id}
-            className="measured flex items-center justify-center gap-1.5 px-2 pt-2 text-xs text-muted"
-            style={{ gridColumn: c + 1, gridRow: 1 }}
-          >
-            {s.icon ? <BlockIcon id={s.icon} className="size-3.5" /> : null}
-            {s.label}
-          </p>
-        ))}
-        {layout.rows.map((row, r) =>
-          row.map((l) => (
-            <Band
-              key={l.key}
-              l={l}
-              row={r + (layout.scopes.length ? 2 : 1)}
-              layout={layout}
-              keep={keepLayer(l)}
-              heavy={dimming && keepLayer(l)}
-              selected={selected}
-              active={active}
-              sibling={sibling}
-              keepItem={(i) => keepItem(l, i)}
-              itemKinds={itemKinds}
-              refs={refs}
-              onSelect={(s) => {
-                select(s);
-                setActive(keyOfSel(s));
-              }}
-              onHover={setHover}
-            />
-          )),
+        className={cn(
+          "absolute top-0 left-0 origin-top-left print:!transform-none",
+          smooth && "transition-transform duration-150",
         )}
-      </div>
-      {/* The shared-point outlines frame bands, so they draw over them; they never take the pointer either. */}
-      <svg
-        aria-hidden
-        data-testid="layer-outlines"
-        className="pointer-events-none absolute inset-0 z-20 size-full overflow-visible"
-        width={size.w}
-        height={size.h}
+        style={{
+          width: geo.w,
+          height: geo.h,
+          transform: `translate(${pz.view.x}px, ${pz.view.y}px) scale(${pz.view.s})`,
+        }}
+        onTransitionEnd={() => setSmooth(false)}
+        // Any focus (Tab, a screen reader, a script) pans the view to what took it, not only the arrow keys.
+        onFocusCapture={(e) => reveal(e.target as HTMLElement)}
       >
-        {outlineRects}
-      </svg>
+        {geo.columns.length > 1
+          ? geo.columns.map((c, i) => (
+              <div
+                key={i}
+                aria-hidden
+                className="absolute top-0 rounded-card"
+                style={{
+                  left: c.x,
+                  width: c.w,
+                  height: geo.h,
+                  background: "color-mix(in oklab, var(--color-ink) 3%, transparent)",
+                }}
+              />
+            ))
+          : null}
+        {layout.scopes.map((s, i) => {
+          const r = geo.scopeLabels[i];
+          return (
+            <p
+              key={s.id}
+              className="absolute flex items-center justify-center gap-1.5 truncate text-sm text-muted"
+              style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
+            >
+              {s.icon ? <BlockIcon id={s.icon} className="size-3.5 shrink-0" /> : null}
+              {s.label}
+            </p>
+          );
+        })}
+        <svg
+          aria-hidden
+          data-testid="layer-wires"
+          className="pointer-events-none absolute top-0 left-0 overflow-visible"
+          width={geo.w}
+          height={geo.h}
+        >
+          {routes}
+        </svg>
+        <div
+          role="group"
+          aria-label={t("stage", { count: layout.layers.length, depths: layout.depthMax })}
+          onKeyDown={onKeyDown}
+        >
+          {geo.bands.map((g) => {
+            const l = layout.byKey.get(g.key)!;
+            return (
+              <Band
+                key={l.key}
+                l={l}
+                g={g}
+                geo={geo}
+                layout={layout}
+                keep={keepLayer(l)}
+                heavy={dimming && keepLayer(l)}
+                selected={selected}
+                hovered={hover}
+                active={active}
+                sibling={sibling}
+                keepItem={(i) => keepItem(l, i)}
+                itemKinds={itemKinds}
+                register={register}
+                onSelect={select}
+                onHover={setHover}
+              />
+            );
+          })}
+        </div>
+        <svg
+          aria-hidden
+          data-testid="layer-outlines"
+          className="pointer-events-none absolute top-0 left-0 z-20 overflow-visible"
+          width={geo.w}
+          height={geo.h}
+        >
+          {geo.outlines.map((o) => {
+            const ov = layout.overlaps[o.index];
+            const on = emphasis?.kind === "overlap" && emphasis.index === o.index;
+            return (
+              <rect
+                key={o.index}
+                data-overlap={`${ov.layers.join("+")}@${ov.at}`}
+                x={o.rect.x}
+                y={o.rect.y}
+                width={o.rect.w}
+                height={o.rect.h}
+                rx={12}
+                fill="color-mix(in oklab, var(--color-ink-2) 7%, transparent)"
+                stroke="var(--color-ink-2)"
+                strokeWidth={on ? 3 : 2}
+                strokeDasharray="10 3 2 3"
+                opacity={quietOutlines && !on ? 0.35 : 1}
+                className="motion-safe:transition-opacity"
+              />
+            );
+          })}
+        </svg>
+        {geo.outlines.map((o) => (
+          <button
+            key={o.index}
+            ref={register(`o:${o.index}`)}
+            type="button"
+            tabIndex={-1}
+            data-selects=""
+            data-badge={o.index}
+            onClick={() => select({ kind: "overlap", index: o.index })}
+            onMouseEnter={() => setHover({ kind: "overlap", index: o.index })}
+            onMouseLeave={() => setHover(null)}
+            className="absolute z-30 truncate rounded-full border-2 border-ink-2 bg-paper-2 px-2 text-xs leading-[18px] font-semibold text-ink"
+            style={{
+              left: o.badge.x,
+              top: o.badge.y,
+              width: o.badge.w,
+              height: o.badge.h,
+              opacity: quietOutlines ? 0.4 : 1,
+            }}
+          >
+            {o.badge.text}
+          </button>
+        ))}
+        {geo.routes.map((r) => {
+          const c = layout.connectors[r.index];
+          const strong = lit(r.index) && dimming;
+          const anchor = r.label ? { x: r.label.x + r.label.w / 2, y: r.label.y + r.label.h / 2 } : midpoint(r.pts);
+          return (
+            <span key={r.index}>
+              {r.label ? (
+                <span
+                  ref={register(`label:${r.index}`)}
+                  data-selects=""
+                  data-link-label={r.index}
+                  onClick={() => select({ kind: "link", index: r.index })}
+                  onMouseEnter={() => setHover({ kind: "link", index: r.index })}
+                  onMouseLeave={() => setHover(null)}
+                  className={cn(
+                    "absolute z-30 flex cursor-pointer items-center justify-center truncate rounded-[6px] bg-paper-2 px-1.5 text-[13px] font-semibold text-ink",
+                    strong && "outline-2 outline-ink",
+                  )}
+                  style={{
+                    left: r.label.x,
+                    top: r.label.y,
+                    width: r.label.w,
+                    height: r.label.h,
+                    opacity:
+                      keepLayer(layout.byKey.get(c.from.layer)!) && keepLayer(layout.byKey.get(c.to.layer)!) ? 1 : DIM,
+                  }}
+                >
+                  {r.label.text}
+                </span>
+              ) : null}
+              <span
+                ref={register(`link:${r.index}`)}
+                aria-hidden
+                className="pointer-events-none absolute size-px"
+                style={{ left: anchor.x, top: anchor.y }}
+              />
+            </span>
+          );
+        })}
+      </div>
+      {pz.overflowing && pz.fitted ? (
+        <>
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-paper-2 to-transparent"
+          />
+        </>
+      ) : null}
+      <div
+        role="toolbar"
+        aria-label={t("view")}
+        className="absolute right-2 bottom-2 z-40 flex items-center gap-0.5 rounded-control border border-rule-2 bg-paper p-1 shadow-[var(--shadow-overlay)] print:hidden"
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <ToolButton label={t("zoomOut")} onClick={() => (setSmooth(!reduce), pz.zoomOut())}>
+          <Minus aria-hidden className="size-4" />
+        </ToolButton>
+        <span
+          className="measured min-w-12 text-center text-xs text-muted"
+          aria-label={t("zoomLevel", { pct: Math.round(pz.view.s * 100) })}
+        >
+          {Math.round(pz.view.s * 100)}%
+        </span>
+        <ToolButton label={t("zoomIn")} onClick={() => (setSmooth(!reduce), pz.zoomIn())}>
+          <Plus aria-hidden className="size-4" />
+        </ToolButton>
+        <span aria-hidden className="mx-1 h-5 w-px bg-rule-2" />
+        <ToolButton label={t("fitLabel")} onClick={() => (setSmooth(!reduce), pz.fit())}>
+          {t("fit")}
+        </ToolButton>
+        <ToolButton label={t("actualLabel")} onClick={() => (setSmooth(!reduce), pz.actual())}>
+          100%
+        </ToolButton>
+        <span aria-hidden className="mx-1 h-5 w-px bg-rule-2" />
+        <ToolButton label={expanded ? t("collapse") : t("expand")} onClick={toggleExpand}>
+          {expanded ? <Shrink aria-hidden className="size-4" /> : <Expand aria-hidden className="size-4" />}
+        </ToolButton>
+      </div>
     </div>
   );
+  // Below the stage, never over the toolbar; kept in place (only hidden) after a zoom so nothing below moves.
+  const dragHint = fitOverflows ? (
+    <p className={cn("-mt-2 text-xs text-muted print:hidden", !(pz.overflowing && pz.fitted) && "invisible")}>
+      {t("dragMore")}
+    </p>
+  ) : null;
 
+  const hasDerived = layout.connectors.some((c) => c.link === undefined);
   return (
     <div
+      ref={rootRef}
       data-testid="layer-stack-stage"
-      className="flex flex-col gap-4"
-      onKeyDown={(e) => e.key === "Escape" && pin && !e.defaultPrevented && setPin(null)}
+      role={expanded === "dialog" ? "dialog" : undefined}
+      aria-modal={expanded === "dialog" ? true : undefined}
+      aria-label={expanded === "dialog" ? t("largeView") : undefined}
+      className={cn(
+        "flex flex-col gap-4 [&:fullscreen]:overflow-y-auto [&:fullscreen]:bg-paper [&:fullscreen]:p-4",
+        expanded === "dialog" && "fixed inset-0 z-50 overflow-y-auto bg-paper p-4",
+      )}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || e.defaultPrevented) return;
+        if (pin) setPin(null);
+        else if (expanded === "dialog") setExpanded(null);
+      }}
     >
       {data.pattern ? (
         <p className="flex items-start gap-2 text-sm text-ink-2">
@@ -289,249 +643,295 @@ export function RecursiveLayerStack({ data }: { data: LayerStack }) {
           <span>{data.pattern}</span>
         </p>
       ) : null}
-      <div
-        className={cn(
-          "grid gap-y-4 @xl:grid-cols-[minmax(0,1fr)_minmax(0,0fr)] @xl:gap-x-0",
-          "motion-safe:transition-[grid-template-columns,column-gap] motion-safe:duration-[var(--dur-short)]",
-          selected && "@xl:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] @xl:gap-x-4",
-        )}
-        onTransitionEnd={(e) => {
-          if (e.target === e.currentTarget && e.propertyName === "grid-template-columns") setLingering(null);
-        }}
-      >
-        <div className="flex min-w-0 flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-muted">{t("hint")}</p>
-            {layout.depthMax > 1 ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                aria-pressed={peel !== null}
-                onClick={() => setPeel(peel === null ? 0 : null)}
-              >
-                <Layers aria-hidden />
-                {peel === null ? t("peel") : t("peelStop")}
-              </Button>
-            ) : null}
-          </div>
-          {peel !== null ? (
-            <PeelBar
-              step={peel}
-              total={layout.depthMax}
-              names={order.filter((l) => l.depth === layout.depthMax - peel).map((l) => l.layer.name)}
-              onChange={setPeel}
-              onRestart={() => {
-                setPeel(0);
-                clear();
-              }}
-            />
-          ) : null}
-          {stage}
-          {layout.overlaps.length ? (
-            <div className="flex flex-col gap-1.5 text-sm">
-              <p className="text-muted">{t("shared")}</p>
-              <ul className="flex flex-wrap gap-1.5">
-                {layout.overlaps.map((o, i) => (
-                  <li key={i}>
-                    <button
-                      type="button"
-                      aria-pressed={selected?.kind === "overlap" && selected.index === i}
-                      onClick={() => select({ kind: "overlap", index: i })}
-                      onMouseEnter={() => setHover({ kind: "overlap", index: i })}
-                      onMouseLeave={() => setHover(null)}
-                      onFocus={() => setHover({ kind: "overlap", index: i })}
-                      onBlur={() => setHover(null)}
-                      className={cn(
-                        "rounded-chip border border-dashed border-ink-2 px-2 py-0.5 text-ink",
-                        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-                        "aria-pressed:bg-paper-3 aria-pressed:font-medium",
-                      )}
-                    >
-                      {o.label ??
-                        t("overlapName", { a: nameOf(o.layers[0]), b: nameOf(o.layers[1]), scope: scopeLabel(o.at) })}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          <KindLegend data={data} pin={pin} onPin={setPin} onHover={setLegendHover} />
-        </div>
-        {(selected ?? lingering) ? (
-          // As tall as the stage column under @xl (the panel scrolls inside), so opening it or changing its text
-          // never changes the block's height.
-          <div className="relative min-w-0 @xl:overflow-hidden">
-            <Panel
-              ref={panelRef}
-              selected={(selected ?? lingering)!}
-              layout={layout}
-              data={data}
-              nameOf={nameOf}
-              itemOf={itemOf}
-              scopeLabel={scopeLabel}
-              itemKinds={itemKinds}
-              layerKinds={layerKinds}
-            />
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted">{t("hint")}</p>
+        {layout.depthMax > 1 ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            aria-pressed={peel !== null}
+            onClick={() => setPeel(peel === null ? 0 : null)}
+          >
+            <Layers aria-hidden />
+            {peel === null ? t("peel") : t("peelStop")}
+          </Button>
         ) : null}
       </div>
+      {peel !== null ? (
+        <PeelBar
+          step={peel}
+          total={layout.depthMax}
+          names={order.filter((l) => l.depth === layout.depthMax - peel).map((l) => l.layer.name)}
+          onChange={setPeel}
+          onRestart={() => {
+            setPeel(0);
+            clear();
+          }}
+        />
+      ) : null}
+      <div ref={boxRef} aria-label={t("viewport")} className="min-w-0">
+        {stage}
+      </div>
+      {dragHint}
+      {selected ? (
+        <AnchoredPopover
+          key={anchorKey}
+          anchor={anchorEl}
+          avoid={avoid}
+          within={stageEl}
+          version={`${pz.view.x},${pz.view.y},${pz.view.s},${geo.w}`}
+          label={titleOf(selected, layout, nameOf, itemOf, scopeLabel, linkName, t)}
+          closeLabel={t("close")}
+          onClose={() => setSelected(null)}
+          testId="layer-popover"
+        >
+          <Details
+            selected={selected}
+            layout={layout}
+            data={data}
+            nameOf={nameOf}
+            itemOf={itemOf}
+            scopeLabel={scopeLabel}
+            itemKinds={itemKinds}
+            layerKinds={layerKinds}
+            linkKinds={linkKinds}
+            linkName={linkName}
+          />
+        </AnchoredPopover>
+      ) : null}
+      {layout.overlaps.length ? (
+        <SelectList
+          title={t("shared")}
+          items={layout.overlaps.map((o, i) => ({
+            key: `o:${i}`,
+            sel: { kind: "overlap", index: i } as Sel,
+            text:
+              o.label ?? t("overlapName", { a: nameOf(o.layers[0]), b: nameOf(o.layers[1]), scope: scopeLabel(o.at) }),
+          }))}
+          selected={selected}
+          onSelect={select}
+          onHover={setHover}
+        />
+      ) : null}
+      {layout.connectors.length ? (
+        <SelectList
+          title={t("connections")}
+          items={layout.connectors.map((c, i) => ({
+            key: `link:${i}`,
+            sel: { kind: "link", index: i } as Sel,
+            text: linkName(c),
+          }))}
+          selected={selected}
+          onSelect={select}
+          onHover={setHover}
+        />
+      ) : null}
+      <KindLegend
+        data={data}
+        pin={pin}
+        onPin={setPin}
+        onHover={setLegendHover}
+        shared={layout.overlaps.length > 0}
+        derived={hasDerived}
+      />
       <p className="sr-only" aria-live="polite">
-        {selected ? titleOf(selected, layout, nameOf, itemOf, scopeLabel, t) : ""}
+        {selected ? titleOf(selected, layout, nameOf, itemOf, scopeLabel, linkName, t) : ""}
       </p>
-      <LayerTextVersion data={data} layout={layout} nameOf={nameOf} scopeLabel={scopeLabel} />
+      <LayerTextVersion data={data} layout={layout} nameOf={nameOf} scopeLabel={scopeLabel} linkName={linkName} />
+    </div>
+  );
+}
+
+const ARROW_TEXT = { end: "→", start: "←", both: "↔", none: "–" } as const;
+
+function midpoint(pts: Pt[]) {
+  // The middle of the longest segment.
+  let best = { len: -1, x: pts[0][0], y: pts[0][1] };
+  for (let i = 1; i < pts.length; i++) {
+    const len = Math.abs(pts[i][0] - pts[i - 1][0]) + Math.abs(pts[i][1] - pts[i - 1][1]);
+    if (len > best.len) best = { len, x: (pts[i][0] + pts[i - 1][0]) / 2, y: (pts[i][1] + pts[i - 1][1]) / 2 };
+  }
+  return best;
+}
+
+/** Right-angled path with 8 px rounded corners. */
+function roundedPath(pts: Pt[], r = 8) {
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i - 1];
+    const [x1, y1] = pts[i];
+    const [x2, y2] = pts[i + 1];
+    const a = Math.min(r, Math.hypot(x1 - x0, y1 - y0) / 2);
+    const b = Math.min(r, Math.hypot(x2 - x1, y2 - y1) / 2);
+    const [ux, uy] = [Math.sign(x1 - x0), Math.sign(y1 - y0)];
+    const [vx, vy] = [Math.sign(x2 - x1), Math.sign(y2 - y1)];
+    d += `L${x1 - ux * a} ${y1 - uy * a}Q${x1} ${y1} ${x1 + vx * b} ${y1 + vy * b}`;
+  }
+  const last = pts[pts.length - 1];
+  return `${d}L${last[0]} ${last[1]}`;
+}
+
+function Head({ tip, from, color, width }: { tip: Pt; from: Pt; color: string; width: number }) {
+  const len = Math.hypot(tip[0] - from[0], tip[1] - from[1]) || 1;
+  const [ux, uy] = [(tip[0] - from[0]) / len, (tip[1] - from[1]) / len];
+  const s = 4 + width * 1.2;
+  const [px, py] = [-uy, ux];
+  const back = [tip[0] - ux * s * 1.6, tip[1] - uy * s * 1.6];
+  return (
+    <polygon
+      points={`${tip[0]},${tip[1]} ${back[0] + px * s},${back[1] + py * s} ${back[0] - px * s},${back[1] - py * s}`}
+      fill={color}
+      stroke="var(--color-paper-2)"
+      strokeWidth={1.5}
+      paintOrder="stroke"
+    />
+  );
+}
+
+function ToolButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className="inline-flex h-8 min-w-8 items-center justify-center rounded-control px-2 text-sm font-medium text-ink hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+    >
+      {children}
+    </button>
+  );
+}
+
+function SelectList({
+  title,
+  items,
+  selected,
+  onSelect,
+  onHover,
+}: {
+  title: string;
+  items: { key: string; sel: Sel; text: string }[];
+  selected: Sel | null;
+  onSelect: (s: Sel) => void;
+  onHover: (s: Sel | null) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5 text-sm">
+      <p className="text-muted">{title}</p>
+      <ul className="flex flex-wrap gap-1.5">
+        {items.map((it) => (
+          <li key={it.key}>
+            <button
+              type="button"
+              data-selects=""
+              aria-pressed={!!selected && keyOfSel(selected) === it.key}
+              onClick={() => onSelect(it.sel)}
+              onMouseEnter={() => onHover(it.sel)}
+              onMouseLeave={() => onHover(null)}
+              onFocus={() => onHover(it.sel)}
+              onBlur={() => onHover(null)}
+              className={cn(
+                "rounded-chip border border-rule-2 px-2 py-0.5 text-ink",
+                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+                "aria-pressed:bg-paper-3 aria-pressed:font-medium",
+              )}
+            >
+              {it.text}
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
 
 function Band({
   l,
-  row,
+  g,
+  geo,
   layout,
   keep,
   heavy,
   selected,
+  hovered,
   active,
   sibling,
   keepItem,
   itemKinds,
-  refs,
+  register,
   onSelect,
   onHover,
 }: {
   l: LaidLayer;
-  row: number;
+  g: Geometry["bands"][number];
+  geo: Geometry;
   layout: Layout;
   keep: boolean;
   heavy: boolean;
   selected: Sel | null;
+  hovered: Sel | null;
   active: string;
   sibling?: { kind?: string; key: string };
   keepItem: (i: Item) => boolean;
   itemKinds: Map<string, NonNullable<LayerStack["item_kinds"]>[number]>;
-  refs: React.RefObject<Map<string, HTMLElement>>;
+  register: (key: string) => (el: HTMLElement | null) => void;
   onSelect: (s: Sel) => void;
   onHover: (s: Sel | null) => void;
 }) {
   const t = useTranslations("learn.layers");
-  const style = STYLE[l.style ?? "base"];
   const openStart = l.layer.open === "start" || l.layer.open === "both";
   const openEnd = l.layer.open === "end" || l.layer.open === "both";
-  const fade = "1.25rem";
+  const fade = 28;
   const mask =
     openStart || openEnd
-      ? `linear-gradient(to right, ${openStart ? `transparent, black ${fade}` : "black"}, ${openEnd ? `black calc(100% - ${fade}), transparent` : "black"})`
+      ? `linear-gradient(to right, ${openStart ? `transparent, black ${fade}px` : "black"}, ${openEnd ? `black calc(100% - ${fade}px), transparent` : "black"})`
       : undefined;
-  const bandStyle: CSSProperties = {
-    gridColumn: `${l.cols[0] + 1} / ${l.cols[1] + 2}`,
-    gridRow: row,
-    background: l.color ? tint(l.color) : neutral(l.depth),
-    borderColor: l.color ? solid(l.color) : "var(--color-rule-2)",
-    borderStyle: style,
-    borderWidth: 1.5,
-    // The emphasis is a ring outside the border: it never changes the band's box, so nothing reflows on hover.
-    boxShadow: heavy ? `0 0 0 1px ${l.color ? solid(l.color) : "var(--color-ink-2)"}` : undefined,
-    opacity: keep ? 1 : DIM,
-    marginLeft: openStart ? "calc(-1 * var(--edge))" : undefined,
-    marginRight: openEnd ? "calc(-1 * var(--edge))" : undefined,
-    paddingLeft: openStart ? fade : undefined,
-    paddingRight: openEnd ? fade : undefined,
-    maskImage: mask,
-    WebkitMaskImage: mask,
-  };
   const ink = l.color ? `var(--kind-${l.color}-ink)` : undefined;
   const isSel = selected?.kind === "layer" && selected.layer === l.key;
-  const register = (key: string) => (el: HTMLElement | null) =>
-    void (el ? refs.current.set(key, el) : refs.current.delete(key));
-  const items = l.layer.items ?? [];
-  const scoped = layout.scopes.length > 0;
-  const cells = scoped
-    ? Array.from({ length: l.cols[1] - l.cols[0] + 1 }, (_, i) => layout.scopes[l.cols[0] + i].id)
-    : [];
-
-  const itemButton = (item: Item) => {
-    const key = `${l.key}/${item.id}`;
-    const ik = item.kind ? itemKinds.get(item.kind) : undefined;
-    const color = layout.itemColor(l, item);
-    const rep = layout.repeats.get(key);
-    // Without scopes, the item a layer opens into (zoom's focus) is marked, and its line runs to that layer.
-    const opens = !scoped && l.layer.via === item.id ? l.layer.uses?.[0] : undefined;
-    const sel = selected?.kind === "item" && selected.layer === l.key && selected.item === item.id;
-    const s: Sel = { kind: "item", layer: l.key, item: item.id };
-    return (
-      <button
-        key={item.id}
-        ref={register(key)}
-        type="button"
-        data-item={key}
-        tabIndex={active === key ? 0 : -1}
-        aria-pressed={sel}
-        onClick={() => onSelect(s)}
-        onMouseEnter={() => onHover(s)}
-        onMouseLeave={() => onHover(null)}
-        onFocus={() => onHover(s)}
-        onBlur={() => onHover(null)}
-        style={{ opacity: keepItem(item) ? 1 : DIM }}
-        className={cn(
-          "inline-flex max-w-full items-center gap-1.5 rounded-chip border bg-paper-2 px-2 py-1 text-left text-sm text-ink",
-          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-          color || ik ? "border-rule" : itemTone(item.tone),
-          sel && "border-ink-2 shadow-[0_0_0_1.5px_var(--color-ink-2)]",
-          sibling?.kind &&
-            item.kind === sibling.kind &&
-            sibling.key !== key &&
-            !sel &&
-            "outline-2 outline-offset-1 outline-ink-2 outline-dashed",
-        )}
-      >
-        <ItemHeader
-          icon={
-            color || ik ? (
-              <KindShape shape={ik?.shape ?? "circle"} color={color} />
-            ) : item.icon ? (
-              <BlockIcon id={item.icon} className="size-4 text-muted" />
-            ) : null
-          }
-          marker={
-            rep || opens ? (
-              <span className="measured inline-flex items-center gap-1 text-xs text-muted">
-                {rep ? (
-                  <>
-                    <span aria-hidden>↻{rep.count}</span>
-                    <span className="sr-only">{t("repeatMarker", { count: rep.count })}</span>
-                  </>
-                ) : null}
-                {opens ? (
-                  <>
-                    <ArrowDown aria-hidden className="size-3.5" style={{ color: solid(color) }} />
-                    <span className="sr-only">
-                      {t("opensInto", { name: layout.byKey.get(opens)?.layer.name ?? opens })}
-                    </span>
-                  </>
-                ) : null}
-              </span>
-            ) : null
-          }
-        >
-          {item.label}
-        </ItemHeader>
-      </button>
-    );
-  };
-
+  const stacked = g.header.h > 24 * g.nameLines.length;
+  const items = new Map((l.layer.items ?? []).map((i) => [i.id, i]));
+  const chips = geo.chips.filter((c) => c.layer === l.key);
   return (
     <div
       ref={register(`band:${l.key}`)}
       data-layer={l.key}
       data-depth={l.depth}
-      style={bandStyle}
-      className={cn(
-        "relative z-10 flex min-w-0 flex-col gap-2 rounded-control p-2.5 motion-safe:transition-[opacity,box-shadow] motion-safe:duration-[var(--dur-short)]",
-        scoped && "grid grid-cols-subgrid",
-      )}
+      className="absolute z-10 rounded-control motion-safe:transition-[opacity,box-shadow] motion-safe:duration-[var(--dur-short)]"
+      style={{
+        left: g.x,
+        top: g.y,
+        width: g.w,
+        height: g.h,
+        opacity: keep ? 1 : DIM,
+        background: l.color ? tint(l.color) : neutral(l.depth),
+        border: `1.5px ${BORDER[l.style ?? "base"]} ${l.color ? solid(l.color) : "var(--color-rule-2)"}`,
+        boxShadow: heavy ? `0 0 0 1px ${l.color ? solid(l.color) : "var(--color-ink-2)"}` : undefined,
+        maskImage: mask,
+        WebkitMaskImage: mask,
+      }}
     >
+      {openStart ? (
+        <span
+          aria-hidden
+          className="absolute top-1/2 left-1.5 -translate-y-1/2 text-base font-bold"
+          style={{ color: solid(l.color) }}
+        >
+          ‹…
+        </span>
+      ) : null}
+      {openEnd ? (
+        <span
+          aria-hidden
+          className="absolute top-1/2 right-1.5 -translate-y-1/2 text-base font-bold"
+          style={{ color: solid(l.color) }}
+        >
+          …›
+        </span>
+      ) : null}
       <button
         ref={register(l.key)}
         type="button"
+        data-selects=""
         tabIndex={active === l.key ? 0 : -1}
         aria-pressed={isSel}
         onClick={() => onSelect({ kind: "layer", layer: l.key })}
@@ -540,36 +940,96 @@ function Band({
         onFocus={() => onHover({ kind: "layer", layer: l.key })}
         onBlur={() => onHover(null)}
         className={cn(
-          "flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-chip text-left",
-          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-          scoped && "col-span-full",
+          "absolute flex gap-x-2 rounded-chip text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+          stacked ? "flex-col items-start" : "items-baseline",
         )}
-        style={{ color: ink }}
+        style={{ left: g.header.x - g.x, top: g.header.y - g.y, width: g.header.w, color: ink }}
       >
-        {l.layer.tag ? <span className="measured shrink-0 font-medium">{l.layer.tag}</span> : null}
-        <ItemHeader
-          className={cn("min-w-[9ch] flex-1 text-sm font-title", isSel && "underline decoration-2 underline-offset-4")}
-          icon={l.layer.icon ? <BlockIcon id={l.layer.icon} className="size-4" /> : null}
+        <span
+          className={cn(
+            "flex min-w-0 items-baseline gap-2 text-[17px] leading-6 font-semibold",
+            isSel && "underline decoration-2 underline-offset-4",
+          )}
         >
-          {l.layer.name}
-        </ItemHeader>
-        <span className="measured ml-auto shrink-0 text-xs opacity-80">{t("depth", { n: l.depth })}</span>
+          {l.layer.tag ? <span className="measured shrink-0">{l.layer.tag}</span> : null}
+          {l.layer.icon ? <BlockIcon id={l.layer.icon} className="size-4 shrink-0 self-center" /> : null}
+          <span className="min-w-0">
+            {g.nameLines.map((line, i) => (
+              <span key={i} className="block truncate">
+                {line}
+              </span>
+            ))}
+          </span>
+        </span>
+        <span className={cn("measured shrink-0 text-[13px] opacity-80", !stacked && "ml-auto")}>
+          {t("depth", { n: l.depth })}
+        </span>
       </button>
-      {scoped
-        ? cells.map((scope) => {
-            const here = items.filter((i) => i.at === scope);
-            return (
-              <div key={scope} className="flex min-w-0 flex-wrap content-start justify-center gap-1.5">
-                {here.map(itemButton)}
-              </div>
-            );
-          })
-        : null}
-      {(scoped ? items.filter((i) => !i.at) : items).length ? (
-        <div className={cn("flex flex-wrap gap-1.5", scoped && "col-span-full")}>
-          {(scoped ? items.filter((i) => !i.at) : items).map(itemButton)}
-        </div>
-      ) : null}
+      {chips.map((c) => {
+        const item = items.get(c.item)!;
+        const key = `${l.key}/${item.id}`;
+        const ik = item.kind ? itemKinds.get(item.kind) : undefined;
+        const color = layout.itemColor(l, item);
+        const rep = layout.repeats.get(key);
+        const opens = !layout.scopes.length && l.layer.via === item.id ? l.layer.uses?.[0] : undefined;
+        const sel = selected?.kind === "item" && selected.layer === l.key && selected.item === item.id;
+        const hov = hovered?.kind === "item" && hovered.layer === l.key && hovered.item === item.id;
+        const s: Sel = { kind: "item", layer: l.key, item: item.id };
+        return (
+          <button
+            key={item.id}
+            ref={register(key)}
+            type="button"
+            data-item={key}
+            data-selects=""
+            tabIndex={active === key ? 0 : -1}
+            aria-pressed={sel}
+            onClick={() => onSelect(s)}
+            onMouseEnter={() => onHover(s)}
+            onMouseLeave={() => onHover(null)}
+            onFocus={() => onHover(s)}
+            onBlur={() => onHover(null)}
+            style={{ left: c.x - g.x, top: c.y - g.y, width: c.w, height: c.h, opacity: keepItem(item) ? 1 : DIM }}
+            className={cn(
+              "absolute inline-flex items-center gap-[7px] rounded-chip border bg-paper-2 px-[12px] text-left text-[17px] leading-[22px] font-semibold text-ink select-none",
+              "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus",
+              color || ik ? "border-rule-2" : itemTone(item.tone),
+              hov && !sel && "shadow-[0_0_0_1px_var(--color-ink)]",
+              sel && "shadow-[0_0_0_2px_var(--color-paper-2),0_0_0_4px_var(--color-ink)]",
+              sibling?.kind &&
+                item.kind === sibling.kind &&
+                sibling.key !== key &&
+                !sel &&
+                !hov &&
+                "outline-2 outline-offset-1 outline-ink-2 outline-dashed",
+            )}
+          >
+            {color || ik ? (
+              <KindShape shape={ik?.shape ?? "circle"} color={color} />
+            ) : item.icon ? (
+              <BlockIcon id={item.icon} className="size-3 shrink-0 text-muted" />
+            ) : null}
+            <span className="min-w-0 flex-1">
+              {c.lines.map((line, i) => (
+                <span key={i} className="block truncate">
+                  {line}
+                </span>
+              ))}
+            </span>
+            {c.marker ? (
+              <span className="measured shrink-0 text-sm font-normal text-muted">
+                <span aria-hidden>{c.marker}</span>
+                {rep ? <span className="sr-only">{t("repeatMarker", { count: rep.count })}</span> : null}
+                {opens ? (
+                  <span className="sr-only">
+                    {t("opensInto", { name: layout.byKey.get(opens)?.layer.name ?? opens })}
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -614,19 +1074,43 @@ export function KindShape({ shape, color, size = 12 }: { shape: string; color?: 
   );
 }
 
+/** Legend swatches are 44 × 22 px with a 2 px edge, so every pattern (a dotted border too) shows. */
+function LineSwatch({ style, color }: { style: LineStyle; color?: Slot }) {
+  const stroke = solid(color) ?? "var(--color-muted)";
+  return (
+    <svg aria-hidden width={44} height={22} className="shrink-0">
+      <line
+        x1={3}
+        y1={11}
+        x2={33}
+        y2={11}
+        stroke={stroke}
+        strokeWidth={WIDTH[style] + 0.5}
+        strokeDasharray={DASH[style]}
+      />
+      <polygon points="42,11 33,6 33,16" fill={stroke} />
+    </svg>
+  );
+}
+
 function KindLegend({
   data,
   pin,
   onPin,
   onHover,
+  shared,
+  derived,
 }: {
   data: LayerStack;
   pin: Pin | null;
   onPin: (p: Pin | null) => void;
   onHover: (p: Pin | null) => void;
+  shared: boolean;
+  derived: boolean;
 }) {
   const t = useTranslations("learn.layers");
-  if (!data.layer_kinds && !data.item_kinds) return null;
+  const links = !!data.link_kinds || (!!data.links && derived);
+  if (!data.layer_kinds && !data.item_kinds && !shared && !links) return null;
   const row = (p: Pin, swatch: ReactNode, label: string, extra?: string) => {
     const on = pin?.group === p.group && pin.id === p.id;
     return (
@@ -655,51 +1139,92 @@ function KindLegend({
       </li>
     );
   };
+  const group = (title: string, body: ReactNode) => (
+    <div className="flex flex-col gap-1">
+      <p className="font-medium text-ink">{title}</p>
+      <ul className="flex flex-col">{body}</ul>
+    </div>
+  );
   return (
     <div className="flex flex-col gap-2 text-sm">
       <p className="text-muted">{t("legendHint")}</p>
       <div className="grid gap-3 @xl:grid-cols-2">
-        {data.layer_kinds ? (
-          <div className="flex flex-col gap-1">
-            <p className="font-medium text-ink">{t("layerKinds")}</p>
-            <ul className="flex flex-col">
-              {data.layer_kinds.map((k) =>
+        {data.layer_kinds
+          ? group(
+              t("layerKinds"),
+              data.layer_kinds.map((k) =>
                 row(
                   { group: "layer", id: k.id },
                   <span
                     aria-hidden
-                    className="h-3.5 w-7 shrink-0 rounded-chip"
-                    style={{ background: tint(k.color), border: `1.5px ${STYLE[k.style]} ${solid(k.color)}` }}
+                    className="h-[22px] w-11 shrink-0 rounded-chip"
+                    style={{ background: tint(k.color), border: `2px ${BORDER[k.style]} ${solid(k.color)}` }}
                   />,
                   k.label,
                   t(`style.${k.style}`),
                 ),
-              )}
-            </ul>
+              ),
+            )
+          : null}
+        {shared ? (
+          <div className="flex flex-col gap-1">
+            <p className="font-medium text-ink">{t("whereMeet")}</p>
+            <p className="flex items-center gap-2 px-2 py-1">
+              <svg aria-hidden width={44} height={22} className="shrink-0">
+                <rect
+                  x={1.5}
+                  y={1.5}
+                  width={41}
+                  height={19}
+                  rx={6}
+                  fill="color-mix(in oklab, var(--color-ink-2) 7%, transparent)"
+                  stroke="var(--color-ink-2)"
+                  strokeWidth={2}
+                  strokeDasharray="10 3 2 3"
+                />
+                <text x={22} y={15} textAnchor="middle" fontSize={11} fontWeight={700} fill="var(--color-ink)">
+                  ∩
+                </text>
+              </svg>
+              <span>
+                {t("sharedPoint")}
+                <span className="text-muted"> · {t("sharedPointHint")}</span>
+              </span>
+            </p>
           </div>
         ) : null}
-        {data.item_kinds ? (
-          <div className="flex flex-col gap-1">
-            <p className="font-medium text-ink">{t("itemKinds")}</p>
-            <ul className="flex flex-col">
-              {data.item_kinds.map((k) =>
+        {data.item_kinds
+          ? group(
+              t("itemKinds"),
+              data.item_kinds.map((k) =>
                 row(
                   { group: "item", id: k.id },
                   <KindShape shape={k.shape} color={k.color} size={14} />,
                   k.label,
                   k.color ? undefined : t("itemKindLayerColour"),
                 ),
-              )}
-            </ul>
-          </div>
-        ) : null}
+              ),
+            )
+          : null}
+        {links
+          ? group(t("connections"), [
+              ...(data.link_kinds ?? []).map((k) =>
+                row(
+                  { group: "link", id: k.id },
+                  <LineSwatch style={k.style} color={k.color} />,
+                  k.label,
+                  t(`linkStyle.${k.style}`),
+                ),
+              ),
+              ...(derived ? [row({ group: "link", id: DERIVED }, <LineSwatch style="solid" />, t("linkDefault"))] : []),
+            ])
+          : null}
       </div>
     </div>
   );
 }
 
-function Panel({
-  ref,
+function Details({
   selected,
   layout,
   data,
@@ -708,8 +1233,9 @@ function Panel({
   scopeLabel,
   itemKinds,
   layerKinds,
+  linkKinds,
+  linkName,
 }: {
-  ref?: React.Ref<HTMLDivElement>;
   selected: Sel;
   layout: Layout;
   data: LayerStack;
@@ -718,16 +1244,36 @@ function Panel({
   scopeLabel: (id?: string) => string;
   itemKinds: Map<string, NonNullable<LayerStack["item_kinds"]>[number]>;
   layerKinds: Map<string, NonNullable<LayerStack["layer_kinds"]>[number]>;
+  linkKinds: Map<string, NonNullable<LayerStack["link_kinds"]>[number]>;
+  linkName: (c: Connector) => string;
 }) {
   const t = useTranslations("learn.layers");
   const names = (keys: string[]) => keys.map(nameOf).join(", ");
   const usedBy = (key: string) => layout.layers.filter((x) => x.layer.uses?.includes(key)).map((x) => x.key);
-  let body: ReactNode;
-  if (selected.kind === "overlap") {
-    const o: Overlap = layout.overlaps[selected.index];
-    body = (
+  const label = (c: { layer: string; item?: string }) =>
+    c.item ? (itemOf(c.layer, c.item)?.label ?? c.item) : nameOf(c.layer);
+  if (selected.kind === "link") {
+    const c = layout.connectors[selected.index];
+    const k = c.kind ? linkKinds.get(c.kind) : undefined;
+    return (
       <>
-        <h3 className="text-[length:var(--text-lg)] font-title">
+        <h3 className="pr-6 text-[length:var(--text-lg)] font-title">{c.label ?? t("connection")}</h3>
+        <dl className="grid gap-2 text-sm">
+          <Fact label={t("fromTo")}>{linkName({ ...c, label: undefined })}</Fact>
+          <Fact label={t("lineStyle")}>
+            {t(`linkStyle.${c.style}`)} · {t(`arrow.${c.arrow}`)}
+          </Fact>
+          {k ? <Fact label={t("kind")}>{k.label}</Fact> : null}
+          {c.uses ? <Fact label={t("builtOn")}>{t("usesLine", { from: label(c.from), to: label(c.to) })}</Fact> : null}
+        </dl>
+      </>
+    );
+  }
+  if (selected.kind === "overlap") {
+    const o = layout.overlaps[selected.index];
+    return (
+      <>
+        <h3 className="pr-6 text-[length:var(--text-lg)] font-title">
           {o.label ?? t("overlapName", { a: nameOf(o.layers[0]), b: nameOf(o.layers[1]), scope: scopeLabel(o.at) })}
         </h3>
         {o.detail ? <p className="text-ink-2">{o.detail}</p> : null}
@@ -738,18 +1284,19 @@ function Panel({
         </dl>
       </>
     );
-  } else if (selected.kind === "item") {
+  }
+  if (selected.kind === "item") {
     const l = layout.byKey.get(selected.layer)!;
     const item = itemOf(selected.layer, selected.item)!;
     const ik = item.kind ? itemKinds.get(item.kind) : undefined;
     const rep = layout.repeats.get(`${l.key}/${item.id}`);
-    const down = layout.connectors.filter((c) => c.from.layer === l.key && c.from.item === item.id);
-    const up = layout.connectors.filter((c) => c.to.layer === l.key && c.to.item === item.id);
-    const label = (c: { layer: string; item?: string }) =>
-      c.item ? (itemOf(c.layer, c.item)?.label ?? c.item) : nameOf(c.layer);
-    body = (
+    const touches = (c: Connector, side: "from" | "to") => c[side].layer === l.key && c[side].item === item.id;
+    const down = layout.connectors.filter((c) => c.uses && touches(c, "from"));
+    const up = layout.connectors.filter((c) => c.uses && touches(c, "to"));
+    const other = layout.connectors.filter((c) => !c.uses && (touches(c, "from") || touches(c, "to")));
+    return (
       <>
-        <h3 className="text-[length:var(--text-lg)] font-title">
+        <h3 className="pr-6 text-[length:var(--text-lg)] font-title">
           <ItemHeader icon={ik ? <KindShape shape={ik.shape} color={layout.itemColor(l, item)} size={14} /> : null}>
             {item.label}
           </ItemHeader>
@@ -767,8 +1314,17 @@ function Panel({
               {ik.description ? <span className="block text-ink-2">{ik.description}</span> : null}
             </Fact>
           ) : null}
-          {down.length ? <Fact label={t("sitsOn")}>{down.map((c) => label(c.to)).join(", ")}</Fact> : null}
-          {up.length ? <Fact label={t("carries")}>{up.map((c) => label(c.from)).join(", ")}</Fact> : null}
+          {down.length ? (
+            <Fact label={t("sitsOn")}>
+              {down.map((c) => label(c.to) + (c.label ? ` (${c.label})` : "")).join(", ")}
+            </Fact>
+          ) : null}
+          {up.length ? (
+            <Fact label={t("carries")}>
+              {up.map((c) => label(c.from) + (c.label ? ` (${c.label})` : "")).join(", ")}
+            </Fact>
+          ) : null}
+          {other.length ? <Fact label={t("connections")}>{other.map(linkName).join("; ")}</Fact> : null}
           {rep ? (
             <Fact label={`↻ ${t("repeats")}`}>
               {t("sameRole", { names: rep.same.map((s) => itemOf(s.layer, s.item)?.label ?? s.item).join(", ") })}
@@ -777,110 +1333,56 @@ function Panel({
         </dl>
       </>
     );
-  } else {
-    const l = layout.byKey.get(selected.layer)!;
-    const lk = l.layer.kind ? layerKinds.get(l.layer.kind) : undefined;
-    const by = usedBy(l.key);
-    body = (
-      <>
-        <div className="flex items-baseline gap-3">
-          {l.layer.tag ? (
-            <span
-              className="measured text-[length:var(--text-2xl)] leading-none"
-              style={{ color: l.color ? `var(--kind-${l.color}-ink)` : "var(--color-accent)" }}
-            >
-              {l.layer.tag}
-            </span>
-          ) : null}
-          <h3 className="text-[length:var(--text-lg)] font-title">
-            <ItemHeader icon={l.layer.icon ? <BlockIcon id={l.layer.icon} className="size-5 text-accent" /> : null}>
-              {l.layer.name}
-            </ItemHeader>
-          </h3>
-        </div>
-        <p className="measured text-xs text-muted">
-          {t("depth", { n: l.depth })}
-          {lk ? ` · ${lk.label}` : ""}
-          {l.layer.meta ? ` · ${l.layer.meta}` : ""}
-        </p>
-        <LayerDetails layer={l.layer} tagsLabel={data.tags_label} />
-        <dl className="grid gap-2 text-sm">
-          {l.layer.uses?.length ? <Fact label={t("builtOn")}>{names(l.layer.uses)}</Fact> : null}
-          {by.length ? <Fact label={t("usedBy")}>{names(by)}</Fact> : null}
-          {l.layer.open ? <Fact label={t("openLabel")}>{t(`open.${l.layer.open}`)}</Fact> : null}
-          {l.layer.repeats ? <Fact label={`↻ ${t("repeats")}`}>{l.layer.repeats}</Fact> : null}
-        </dl>
-      </>
-    );
   }
+  const l = layout.byKey.get(selected.layer)!;
+  const lk = l.layer.kind ? layerKinds.get(l.layer.kind) : undefined;
+  const by = usedBy(l.key);
   return (
-    <div
-      ref={ref}
-      data-testid="layer-panel"
-      className="flex flex-col gap-4 rounded-control border border-rule bg-paper-3 p-5 @xl:absolute @xl:inset-0 @xl:overflow-y-auto"
-    >
-      {body}
-    </div>
-  );
-}
-
-/** The Peel controls, above the stage and never over a band: previous, "Step n of m: <the top layer>", next. */
-function PeelBar({
-  step,
-  total,
-  names,
-  onChange,
-  onRestart,
-}: {
-  step: number;
-  total: number;
-  names: string[];
-  onChange: (step: number) => void;
-  onRestart: () => void;
-}) {
-  const t = useTranslations("learn");
-  return (
-    <div role="group" aria-label={t("diagrams.levels")} className="flex flex-wrap items-center gap-2">
-      <Button
-        variant="secondary"
-        size="sm"
-        aria-label={t("diagrams.previousLevel")}
-        disabled={step === 0}
-        onClick={() => onChange(step - 1)}
-      >
-        <ChevronLeft aria-hidden />
-      </Button>
-      <p aria-live="polite" className="min-w-0 flex-1 text-sm text-ink">
-        {t("layers.peelStep", { current: step + 1, total, names: names.join(", ") })}
+    <>
+      <div className="flex items-baseline gap-3 pr-6">
+        {l.layer.tag ? (
+          <span
+            className="measured text-[length:var(--text-2xl)] leading-none"
+            style={{ color: l.color ? `var(--kind-${l.color}-ink)` : "var(--color-accent)" }}
+          >
+            {l.layer.tag}
+          </span>
+        ) : null}
+        <h3 className="text-[length:var(--text-lg)] font-title">
+          <ItemHeader icon={l.layer.icon ? <BlockIcon id={l.layer.icon} className="size-5 text-accent" /> : null}>
+            {l.layer.name}
+          </ItemHeader>
+        </h3>
+      </div>
+      <p className="measured text-xs text-muted">
+        {t("depth", { n: l.depth })}
+        {lk ? ` · ${lk.label}` : ""}
+        {l.layer.meta ? ` · ${l.layer.meta}` : ""}
       </p>
-      <Button
-        variant="secondary"
-        size="sm"
-        aria-label={t("diagrams.nextLevel")}
-        disabled={step >= total - 1}
-        onClick={() => onChange(step + 1)}
-      >
-        <ChevronRight aria-hidden />
-      </Button>
-      <Button variant="secondary" size="sm" disabled={step === 0} onClick={onRestart}>
-        <RotateCcw aria-hidden />
-        {t("diagrams.restartLevels")}
-      </Button>
-    </div>
+      <LayerDetails layer={l.layer} tagsLabel={data.tags_label} />
+      <dl className="grid gap-2 text-sm">
+        {l.layer.uses?.length ? <Fact label={t("builtOn")}>{names(l.layer.uses)}</Fact> : null}
+        {by.length ? <Fact label={t("usedBy")}>{names(by)}</Fact> : null}
+        {l.layer.open ? <Fact label={t("openLabel")}>{t(`open.${l.layer.open}`)}</Fact> : null}
+        {l.layer.repeats ? <Fact label={`↻ ${t("repeats")}`}>{l.layer.repeats}</Fact> : null}
+      </dl>
+    </>
   );
 }
 
-/** The selection's name, for the live region that announces it. */
+/** The selection's name, for the popover's label and the live region that announces it. */
 function titleOf(
   s: Sel,
   layout: Layout,
   nameOf: (k: string) => string,
   itemOf: (l: string, i: string) => Item | undefined,
   scopeLabel: (id?: string) => string,
+  linkName: (c: Connector) => string,
   t: ReturnType<typeof useTranslations<"learn.layers">>,
 ) {
   if (s.kind === "layer") return nameOf(s.layer);
   if (s.kind === "item") return itemOf(s.layer, s.item)?.label ?? s.item;
+  if (s.kind === "link") return linkName(layout.connectors[s.index]);
   const o = layout.overlaps[s.index];
   return o.label ?? t("overlapName", { a: nameOf(o.layers[0]), b: nameOf(o.layers[1]), scope: scopeLabel(o.at) });
 }
@@ -894,17 +1396,19 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** Layer kinds, then item kinds with where they appear, then layers by depth (deepest first), then shared points. */
+/** Kinds, then layers by depth (deepest first), shared points and connections: the drawing at full size, unscaled. */
 function LayerTextVersion({
   data,
   layout,
   nameOf,
   scopeLabel,
+  linkName,
 }: {
   data: LayerStack;
   layout: Layout;
   nameOf: (k: string) => string;
   scopeLabel: (id?: string) => string;
+  linkName: (c: Connector) => string;
 }) {
   const t = useTranslations("learn.layers");
   const itemKind = new Map((data.item_kinds ?? []).map((k) => [k.id, k.label]));
@@ -997,95 +1501,22 @@ function LayerTextVersion({
             </ul>
           </section>
         ) : null}
+        {data.links?.length ? (
+          <section>
+            <h4 className="font-medium">{t("connections")}</h4>
+            <ul className="list-disc pl-5">
+              {layout.connectors
+                .filter((c) => c.link !== undefined)
+                .map((c) => (
+                  <li key={c.link}>
+                    {t("linkText", { name: linkName({ ...c, label: undefined }), style: t(`linkStyle.${c.style}`) })}
+                    {c.label ? `: ${c.label}` : ""}
+                  </li>
+                ))}
+            </ul>
+          </section>
+        ) : null}
       </div>
     </TextVersion>
   );
-}
-
-type Line = { d: string; x2: number; y2: number } | null;
-type Box = { x: number; y: number; w: number; h: number } | null;
-
-/**
- * Measures the stage after layout and on every resize (never on hover): connector paths and shared-point outlines,
- * in stage pixels. A connector leaves the bottom edge of its band under its item, takes its own lane in the gap
- * below that band, and ends with an arrowhead on the top edge of the band it sits on, above its target item.
- */
-function useGeometry(layout: Layout, refs: React.RefObject<Map<string, HTMLElement>>) {
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [geo, setGeo] = useState<{ lines: Line[]; overlaps: Box[]; size: { w: number; h: number } }>({
-    lines: [],
-    overlaps: [],
-    size: { w: 0, h: 0 },
-  });
-  const measure = useCallback(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-    const base = stage.getBoundingClientRect();
-    const box = (key: string) => {
-      const r = refs.current.get(key)?.getBoundingClientRect();
-      return r ? { x: r.left - base.left + stage.scrollLeft, y: r.top - base.top, w: r.width, h: r.height } : null;
-    };
-    const tops = layout.layers.map((l) => box(`band:${l.key}`)?.y).filter((y): y is number => y !== undefined);
-    const fan = new Map<string, number>();
-    const ends = layout.connectors.map((c) => {
-      const fromKey = `${c.from.layer}/${c.from.item ?? ""}`;
-      const n = layout.connectors.filter((x) => `${x.from.layer}/${x.from.item ?? ""}` === fromKey).length;
-      const k = fan.get(fromKey) ?? 0;
-      fan.set(fromKey, k + 1);
-      const fromBand = box(`band:${c.from.layer}`);
-      const toBand = box(`band:${c.to.layer}`);
-      const item = c.from.item ? box(`${c.from.layer}/${c.from.item}`) : null;
-      const target = c.to.item ? box(`${c.to.layer}/${c.to.item}`) : null;
-      if (!fromBand || !toBand || (c.from.item && !item) || (c.to.item && !target)) return null;
-      const src = item ?? fromBand;
-      const x1 = src.x + src.w / 2 + (k - (n - 1) / 2) * Math.min(10, src.w / (n + 1));
-      // A line to a whole band stays vertical where the band is below it.
-      const x2 = target ? target.x + target.w / 2 : Math.min(Math.max(x1, toBand.x + 12), toBand.x + toBand.w - 12);
-      const y1 = fromBand.y + fromBand.h;
-      const gapEnd = Math.min(toBand.y, ...tops.filter((y) => y > y1 + 1));
-      return { x1, y1, x2, y2: toBand.y, gapEnd };
-    });
-    // Lanes: the bends that share a gap get evenly spaced heights in it, left to right.
-    const gaps = new Map<number, number[]>();
-    ends.forEach((e, i) => {
-      if (!e || Math.abs(e.x1 - e.x2) < 1) return;
-      const key = Math.round(e.y1);
-      gaps.set(key, [...(gaps.get(key) ?? []), i]);
-    });
-    const lane = new Map<number, number>();
-    for (const list of gaps.values()) {
-      list.sort((a, b) => ends[a]!.x1 - ends[b]!.x1);
-      list.forEach((i, n) => {
-        const e = ends[i]!;
-        lane.set(i, e.y1 + ((e.gapEnd - 6 - e.y1) * (n + 1)) / (list.length + 1));
-      });
-    }
-    const lines: Line[] = ends.map((e, i) => {
-      if (!e) return null;
-      const bend = lane.get(i);
-      const d = bend === undefined ? `M${e.x1} ${e.y1}V${e.y2}` : `M${e.x1} ${e.y1}V${bend}H${e.x2}V${e.y2}`;
-      return { d, x2: e.x2, y2: e.y2 };
-    });
-    const overlaps: Box[] = layout.overlaps.map((o) => {
-      const col = box(`scope:${o.at}`);
-      const bands = o.layers.map((k) => box(`band:${k}`));
-      if (!col || bands.some((b) => !b)) return null;
-      const top = Math.min(...bands.map((b) => b!.y)) - 4;
-      const bottom = Math.max(...bands.map((b) => b!.y + b!.h)) + 4;
-      return { x: col.x + 3, y: top, w: col.w - 6, h: bottom - top };
-    });
-    setGeo({ lines, overlaps, size: { w: stage.scrollWidth, h: stage.scrollHeight } });
-  }, [layout, refs]);
-
-  useLayoutEffect(() => {
-    measure();
-    const stage = stageRef.current;
-    if (!stage || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(stage);
-    for (const el of stage.querySelectorAll("[data-layer]")) ro.observe(el);
-    return () => ro.disconnect();
-  }, [measure]);
-
-  return { ...geo, stageRef };
 }

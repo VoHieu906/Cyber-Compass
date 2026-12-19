@@ -544,7 +544,7 @@
     },
     "layers": {
       "stage": "{count} lớp trong {depths, plural, other {# tầng}}, tầng sâu nhất ở trên",
-      "hint": "Chọn một lớp hoặc một mục để đọc thêm. Phím mũi tên di chuyển giữa chúng; Escape để bỏ chọn.",
+      "hint": "Chọn một tầng, một mục hoặc một đường nối để đọc thêm. Phím mũi tên để di chuyển; Escape để bỏ chọn.",
       "depth": "tầng {n}",
       "peel": "Bóc từng lớp",
       "peelStop": "Hiện tất cả các lớp",
@@ -580,7 +580,43 @@
         "both": "Còn tiếp tục ra ngoài các phạm vi được vẽ, ở cả hai phía."
       },
       "appearsIn": "(trong {names})",
-      "byDepth": "Các lớp, tầng sâu nhất trước"
+      "byDepth": "Các lớp, tầng sâu nhất trước",
+      "viewport": "Sơ đồ: kéo để di chuyển; giữ Ctrl (⌘ trên Mac) và lăn chuột, hoặc nhấn + và −, để phóng to thu nhỏ; 0 để vừa khung.",
+      "view": "Khung nhìn sơ đồ",
+      "zoomIn": "Phóng to",
+      "zoomOut": "Thu nhỏ",
+      "zoomLevel": "Thu phóng {pct}%",
+      "fit": "Vừa khung",
+      "fitLabel": "Thu phóng sơ đồ cho vừa chiều ngang",
+      "actualLabel": "Hiển thị 100%",
+      "expand": "Mở sơ đồ ở khung lớn",
+      "collapse": "Đóng khung lớn",
+      "largeView": "Sơ đồ ở khung lớn",
+      "dragMore": "Kéo để xem thêm →",
+      "close": "Đóng",
+      "connections": "Đường nối",
+      "connection": "Đường nối",
+      "linkName": "{from} {arrow} {to}",
+      "linkDefault": "Dựa trên (đường mặc định)",
+      "whereMeet": "Nơi các tầng gặp nhau",
+      "sharedPoint": "Điểm chung",
+      "sharedPointHint": "hai tầng ở cùng một nơi, được một tầng phía trên dùng chung",
+      "linkStyle": {
+        "solid": "nét liền",
+        "dashed": "nét đứt",
+        "dotted": "nét chấm",
+        "bold": "nét đậm"
+      },
+      "arrow": {
+        "end": "mũi tên ở cuối",
+        "start": "mũi tên ở đầu",
+        "both": "mũi tên ở hai đầu",
+        "none": "không có mũi tên"
+      },
+      "fromTo": "Từ → đến",
+      "lineStyle": "Nét",
+      "usesLine": "{from} dựa trên {to}",
+      "linkText": "{name}, {style}"
     },
     "brokenBlock": "Phần này của trang tạm thời không hiển thị được. Phần còn lại của trang vẫn bình thường."
   },
@@ -1590,7 +1626,32 @@
           "warning": "Cảnh báo"
         },
         "noteLabel": "Tiêu đề ghi chú",
-        "noteText": "Nội dung ghi chú"
+        "noteText": "Nội dung ghi chú",
+        "linkKinds": "Loại kết nối",
+        "linkKindsHint": "Không bắt buộc: tối đa sáu loại kết nối, mỗi loại một kiểu nét và một màu. Chúng hiện trong chú giải, mục Kết nối.",
+        "linkKindN": "Loại kết nối {n}",
+        "addLinkKind": "Thêm loại kết nối",
+        "links": "Kết nối",
+        "linksHint": "Không bắt buộc: một đường nối giữa hai mục bạn chọn, có kiểu nét, mũi tên và nhãn riêng. Nó thay cho đường được vẽ sẵn giữa cùng hai mục đó.",
+        "linkN": "Kết nối {n}",
+        "addLink": "Thêm kết nối",
+        "from": "Từ",
+        "to": "Đến",
+        "lineStyle": "Nét",
+        "lineStyles": {
+          "solid": "Liền",
+          "dashed": "Gạch",
+          "dotted": "Chấm",
+          "bold": "Đậm"
+        },
+        "arrow": "Mũi tên",
+        "arrows": {
+          "end": "Ở cuối",
+          "start": "Ở đầu",
+          "both": "Hai đầu",
+          "none": "Không (chấm tròn)"
+        },
+        "linkLabel": "Nhãn"
       }
     },
     "packages": {

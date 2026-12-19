@@ -544,7 +544,7 @@
     },
     "layers": {
       "stage": "{count} layers in {depths, plural, one {# depth} other {# depths}}, deepest on top",
-      "hint": "Select a layer or an item to read more. Arrow keys move between them; Escape clears.",
+      "hint": "Select a layer, an item or a line to read more. Arrow keys move between them; Escape clears.",
       "depth": "depth {n}",
       "peel": "Peel the layers",
       "peelStop": "Show all layers",
@@ -580,7 +580,43 @@
         "both": "Continues past the scopes drawn, on both sides."
       },
       "appearsIn": "(in {names})",
-      "byDepth": "Layers, deepest first"
+      "byDepth": "Layers, deepest first",
+      "viewport": "Diagram: drag to move it; hold Ctrl (⌘ on a Mac) and use the wheel, or press + and −, to zoom; 0 fits it.",
+      "view": "Diagram view",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomLevel": "Zoom {pct}%",
+      "fit": "Fit",
+      "fitLabel": "Fit the diagram to the width",
+      "actualLabel": "Show at 100%",
+      "expand": "Open the diagram in a large view",
+      "collapse": "Close the large view",
+      "largeView": "Large view of the diagram",
+      "dragMore": "Drag to see more →",
+      "close": "Close",
+      "connections": "Connections",
+      "connection": "Connection",
+      "linkName": "{from} {arrow} {to}",
+      "linkDefault": "Built on (default line)",
+      "whereMeet": "Where layers meet",
+      "sharedPoint": "Shared point",
+      "sharedPointHint": "two layers at the same place, used together by a layer above",
+      "linkStyle": {
+        "solid": "solid line",
+        "dashed": "dashed line",
+        "dotted": "dotted line",
+        "bold": "bold line"
+      },
+      "arrow": {
+        "end": "arrow at the end",
+        "start": "arrow at the start",
+        "both": "arrows at both ends",
+        "none": "no arrow"
+      },
+      "fromTo": "From → to",
+      "lineStyle": "Line",
+      "usesLine": "{from} is built on {to}",
+      "linkText": "{name}, {style}"
     },
     "brokenBlock": "This part of the page can't be shown right now. The rest of the page is fine."
   },
@@ -1590,7 +1626,32 @@
           "warning": "Warning"
         },
         "noteLabel": "Note heading",
-        "noteText": "Note text"
+        "noteText": "Note text",
+        "linkKinds": "Connection kinds",
+        "linkKindsHint": "Optional: up to six kinds of connection, each with a line style and a colour. They show in the legend under Connections.",
+        "linkKindN": "Connection kind {n}",
+        "addLinkKind": "Add connection kind",
+        "links": "Connections",
+        "linksHint": "Optional: a line between two items you choose, with its own style, arrow and label. It replaces the line drawn for you between the same two items.",
+        "linkN": "Connection {n}",
+        "addLink": "Add connection",
+        "from": "From",
+        "to": "To",
+        "lineStyle": "Line",
+        "lineStyles": {
+          "solid": "Solid",
+          "dashed": "Dashed",
+          "dotted": "Dotted",
+          "bold": "Bold"
+        },
+        "arrow": "Arrow",
+        "arrows": {
+          "end": "At the end",
+          "start": "At the start",
+          "both": "Both ends",
+          "none": "None (dots)"
+        },
+        "linkLabel": "Label"
       }
     },
     "packages": {

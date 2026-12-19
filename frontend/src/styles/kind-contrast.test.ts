@@ -116,6 +116,21 @@ describe("layer and item kind colours", () => {
       }
     });
 
+    // The shared-point outline (D106): ink-2 at 2 px over a 7% ink-2 wash, drawn across the scope column and two
+    // bands, so over every band tint and paper-2. Its legend swatch uses the same stroke and wash.
+    it(`draw the shared-point outline at 3:1 over every band and its own wash in the ${theme} theme`, () => {
+      const stroke = linear(own["color-ink-2"]);
+      const under = [
+        linear(own["color-paper-2"]),
+        ...SLOTS.map((k) => mix(own[`kind-${k}`], own["color-paper-2"], 0.12)),
+      ];
+      for (const [i, g] of under.entries()) {
+        const washed = linearToLab(g).map((v, j) => v * 0.93 + lab(oklch(own["color-ink-2"]))[j] * 0.07) as Vec;
+        expect(contrast(stroke, g), `${theme} outline on ground ${i}`).toBeGreaterThanOrEqual(3);
+        expect(contrast(stroke, labToLinear(washed)), `${theme} outline on its wash ${i}`).toBeGreaterThanOrEqual(3);
+      }
+    });
+
     for (const [vision, m] of Object.entries(VISION)) {
       it(`stay apart pairwise with ${vision} in the ${theme} theme`, () => {
         const [d, pair] = worstPair(
