@@ -5,6 +5,25 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html): see "Releasing" in
 [docs/DEPLOYMENT_GCP.md](docs/DEPLOYMENT_GCP.md).
 
+## [Unreleased]
+
+Planned for 1.2.0, together with the node popovers and the heading levels.
+
+### Changed
+
+- **"On this page" stays on screen.** In lessons and blog posts, the list of sections is now a
+  framed panel that always fits the window. A long list scrolls inside the panel and keeps the
+  section you are reading in view.
+- **Command options explain themselves directly.** Pointing at, tapping or tabbing to an option in
+  a command (such as `-n` in `head -n 15`) shows what it means straight away, with its source at
+  the bottom. The "Options in this command" list under each code block is gone. Keyboard users
+  reach every option with Tab, Escape closes the explanation, and screen readers read it out.
+- **Comparisons are easier to follow.** Each thing compared has its own colour on its heading and
+  a light tint on its values, so a value can be traced to its column at a glance. Every heading
+  still names what it compares.
+- **Trade-offs read as two sides.** In a trade-off slider, the two sides are blue and orange, and
+  the track blends smoothly from one to the other through a neutral middle.
+
 ## [1.1.2] - 2026-12-20
 
 ### Fixed
