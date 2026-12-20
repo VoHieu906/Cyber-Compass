@@ -61,33 +61,7 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 | F21 Reuse identical images on zip import (planned 2026-12-19, not started; owner decision 2026-12-19) | A bundle image whose bytes are identical (SHA-256) to an existing media row reuses that row's id; only new content gets a new id. Plan below. |
 
 | F22 App version (2026-12-20) | One version in the root `VERSION` file (SemVer; 1.1.0), stamped into the API (`platform/buildinfo`, `-ldflags -X`) and the frontend (`NEXT_PUBLIC_*`) at build time; dev builds are `<VERSION>-dev+<sha>` timed by their commit. `/api/v1/health` adds `sha` and `built_at`; the footer shows `v<version>`; the admin About panel warns on a frontend/API mismatch; `CHANGELOG.md`; tags `v1.0.0` and `v1.1.0`; DEPLOYMENT_GCP "Releasing" (D109). Merged `900e486`; the full report is in git history. |
-| F23 Reader polish (2026-12-20, branch `fix/ui-polish`, awaiting the owner's review) | "On this page" as a bordered panel that fits the screen and scrolls its own list; option tooltips show the meaning directly and are reached by Tab, tap and focus, with no list under the block; comparison columns and tension sides get their own colours, the tension track one gradient (D110). Report below. |
-
-## Feature report: F23 Reader polish (D110)
-
-Branch `fix/ui-polish` from `main` (`d7907cd`); not merged, not deployed.
-
-**Delivered**
-1. **On this page** (lessons and posts, `DocumentLayout`): a bordered `paper-2` panel, sticky, never taller than the screen under the header; the list scrolls on its own and centres the section being read when it leaves view.
-2. **Option tooltips** (`ShellOptions`, `ShellCode`): the popover is the meaning itself (no `-n option` line), then "takes a value" or the attached value, then "from man X". The "Options in this command" list is removed. Each explained option is a tab stop (`role="button"`) that opens on focus, tap, Enter or Space and closes on blur, Escape, a press outside or the pointer leaving; screen readers get the same words through `aria-describedby`. A block's dictionaries load as it comes within 400 px of the screen (so the description is there on focus) or on first use.
-3. **Comparison**: each compared thing gets its own kind slot (k1..k4): fill and ink on its header under a 3 px edge, a 22 % tint on its values, and the same header on phone cards.
-4. **Tension**: blue side A, orange side B (4 px top edges; the favoured side gets a full border and a 9 % tint); the track is one OKLab gradient A → neutral centre (light neutral or white) → B, with a plain fallback colour; markers sit on a paper halo. It is recorded as the one gradient exception in DESIGN_SYSTEM.
-5. **Tests**: `tension-contrast.test.ts` (both themes: gamut, blue against orange under three simulated colour-vision deficiencies, hue on card and centre, markers on halo, ink and accent links on every tint); the colour maths moved to `src/test/color.ts` (shared with `kind-contrast.test.ts`); Vitest for the panel's scroll and active item, the tooltip's keyboard, tap, Escape, link press and a cancelled press, comparison kinds and the gradient stops; `e2e/ui-polish.spec.ts` (own account `uiPolish`; `cybercompass:e2e-users` now allows up to 40) and updated `shell-syntax`, `shell-options-loading` and `assessment-options` specs.
-
-**Found and fixed (independent review)**
-- The popover's source link could not be followed after a tap or a click, because blurring the option closed the popover. The blur handler now leaves closing to the pointer handlers while a press is in progress.
-- A press cancelled by a scroll, or released outside the block, could switch off the keyboard path. `pressing` is now cleared on any `pointerup` or `pointercancel` in the document.
-- Accent links on the tints were at 4.25 to 4.35:1 in the light theme. The tints were lowered from 14 % and 30 % to 9 % and 22 % (light-theme limits: 10 % and 24 %), and accent is now tested.
-- Also fixed: the centring in the list; `% 4` for the comparison kinds; a fallback for the gradient; CLAUDE.md's shell-colouring row and the D99 entries now point to D110.
-
-**Gate (2026-12-20)**
-- `tsc` and ESLint are clean.
-- Vitest: 1,458 passed in 108 files.
-- Go: `go test ./...` ok.
-- Playwright on the production build (Edge): the whole suite passed (127 passed, 8 skipped) before the review fixes. The affected specs (ui-polish, shell-options-loading, shell-syntax, assessment-options, tension-block, block-clicks) passed again (19) after the fixes.
-- Screenshots, light and dark, before and after, are in `docs/private/ui-polish/{before,after}/`.
-
-**Left open**: HANDOFF items 16, 18 and 19.
+| F23 Reader polish (2026-12-20) | "On this page" as a bordered panel that fits the screen and scrolls its own list; option tooltips show the meaning directly, are reached by Tab, tap and focus, with no list under the block; comparison columns and tension sides get their own colours, the tension track the one gradient (D110). Merged `45b73b6`; the full report is in git history. Ships in 1.2.0 (CHANGELOG "Unreleased"). |
 
 ## Feature plan: F21 Reuse identical images on zip import
 
