@@ -511,7 +511,7 @@ Every deployment carries a version (Semantic Versioning, D109). The repository's
 
 ## Deploying F20 (recursive layers)
 
-F20 ships as **1.1.0**. Before step 1, follow [Releasing](#releasing): `VERSION` says `1.1.0`, CHANGELOG has its entry, the tag `v1.1.0` is on the merge commit and you deploy from it (`git checkout v1.1.0`).
+F20 ships in **1.1.1** (1.1.0 plus the flow diagram accessibility fix). Before step 1, follow [Releasing](#releasing): `VERSION` says `1.1.1`, CHANGELOG has its entry, the tag `v1.1.1` is on the merge commit and you deploy from it (`git checkout v1.1.1`).
 
 F20 adds a migration (`issues` on `lesson_sections` and `post_sections`) and rewrites stored blocks: `content:upgrade-blocks` converts every `zoom` block to `layer-stack` and keeps any section that no longer validates as a marked broken block (D105). The release job runs both, but do it in this order the first time, from the repository root with `source infrastructure/gcp/config.sh`:
 
@@ -546,7 +546,7 @@ F20 adds a migration (`issues` on `lesson_sections` and `post_sections`) and rew
    - one converted lesson (for example the lesson `memory-hierarchy` in Computer Architecture 101): the former zoom block shows as a layer stack, with no "this block could not be shown" placeholder;
    - a recursive layer stack such as the RINA picture: bands, lines, the popover, and the open sides reaching the drawing's edge;
    - a package import as admin: upload a package in the browser, apply it, export and download (the content package row of step 14);
-   - the version: the footer shows `v1.1.0`, `/api/v1/health` reports `"version":"1.1.0"` with the tagged commit, and the admin overview's About panel shows no "different builds" warning.
+   - the version: the footer shows `v1.1.1`, `/api/v1/health` reports `"version":"1.1.1"` with the tagged commit, and the admin overview's About panel shows no "different builds" warning.
 
 ## Test uploads locally before deploying
 

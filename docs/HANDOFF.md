@@ -25,7 +25,7 @@ Everything unfinished, undecided, flaky or known to be missing. Delete an item w
 **Deployment (owner)**
 
 1. The unchecked items under "Deferred until first deployment" in the roadmap (the list under F19, the 413 check, the release job's duration).
-   - **Deploying F20 (recursive layers) as 1.1.0:** deploy from the tag `v1.1.0` (DEPLOYMENT_GCP "Releasing"); back up the database, run the block upgrade as a dry run against production first (expected: the zoom blocks converted, 0 broken), then deploy and check the site; the steps are in DEPLOYMENT_GCP "Deploying F20".
+   - **Deploying F20 (recursive layers) as 1.1.1:** deploy from the tag `v1.1.1` (DEPLOYMENT_GCP "Releasing"); back up the database, run the block upgrade as a dry run against production first (expected: the zoom blocks converted, 0 broken), then deploy and check the site; the steps are in DEPLOYMENT_GCP "Deploying F20".
    - **GCP, blocking before any real user signs up:** `TRUSTED_PROXIES` checked on real GCP (DEPLOYMENT_GCP step 14). Also unverified until then: the worker pool's CPU split between two containers, the Cloud CDN service account name for private buckets, the S3 signing fix against the real Cloud Storage, the cost figures (worker pool rate derived, Cloud SQL from a third party).
    - **GCP limits:** only `storage.googleapis.com` gets the unsigned `Accept-Encoding` (a regional or Private Service Connect endpoint would fail with 403); Cloud Run stops the worker within about 10 s, so a content package step running during a deploy fails with "the server restarted" and must be run again; no Cloud Armor yet; the JSON logs carry `level`, not Cloud Logging's `severity`.
 

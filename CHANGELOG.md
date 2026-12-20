@@ -5,6 +5,17 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html): see "Releasing" in
 [docs/DEPLOYMENT_GCP.md](docs/DEPLOYMENT_GCP.md).
 
+## [1.1.1] - 2026-12-20
+
+### Fixed
+
+- **Flow diagrams for screen readers.** A step in a flow diagram is now announced with exactly
+  the words it shows, its note included, so people who use speech or a screen reader can find and
+  name it by what they see. This applies to every lesson's flow diagrams.
+- **Accessibility checks on fixed lessons.** The automated accessibility check now always covers
+  the same lessons (a flow diagram, a converted layer stack and a recursive layer picture), so a
+  problem in one of them can no longer slip through depending on which lesson was edited last.
+
 ## [1.1.0] - 2026-12-20
 
 ### Added
@@ -47,5 +58,6 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 - First deployment on Google Cloud: learning paths, lessons, assessments, labs, the blog and the
   admin console, live for the first time.
 
+[1.1.1]: https://github.com/VoHieu906/Cyber-Compass/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/VoHieu906/Cyber-Compass/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/VoHieu906/Cyber-Compass/releases/tag/v1.0.0
