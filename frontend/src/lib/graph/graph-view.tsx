@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, type KeyboardEvent } from "react";
+import { Fragment, useId, useMemo, type KeyboardEvent } from "react";
 import { BlockIcon } from "@/lib/icons/block-icon";
 import { cn } from "@/lib/utils";
 import { EDGE_LABEL, edgePath, layoutGraph, textWidth, wrapLabel } from "./layout";
@@ -148,6 +148,8 @@ export function GraphView({
           const interactive = n.selectable && onSelect;
           const iconed = Boolean(n.icon) && n.shape !== "diamond";
           const textX = at.x + (iconed ? ICON_SLOT / 2 : 0);
+          // The name holds every word the node shows, in order (WCAG 2.5.3): the label, then its note.
+          const name = n.note ? `${n.label}, ${n.note}` : n.label;
           return (
             <g
               key={n.id}
@@ -156,13 +158,13 @@ export function GraphView({
                     role: "button",
                     tabIndex: 0,
                     "aria-pressed": active,
-                    "aria-label": n.label,
+                    "aria-label": name,
                     onClick: () => onSelect(n.id),
                     onKeyDown: keyDown(n.id),
                     className:
                       "cursor-pointer outline-none [&:focus-visible>.node-shape]:[stroke-width:3px] [&:focus-visible>.node-shape]:[stroke:var(--color-accent)]",
                   }
-                : { "aria-label": n.label, role: "img" })}
+                : { "aria-label": name, role: "img" })}
             >
               {n.shape === "diamond" ? (
                 <polygon
@@ -195,24 +197,38 @@ export function GraphView({
                   style={{ color: "var(--color-muted)" }}
                 />
               ) : null}
-              <text textAnchor="middle" fontSize={13} style={{ fill: "var(--color-ink)" }} aria-hidden>
-                {lines.map((line, i) => (
-                  <tspan key={i} x={textX} y={textTop + i * LINE} dominantBaseline="central">
-                    {line}
-                  </tspan>
-                ))}
-                {n.note ? (
-                  <tspan
+              {/* One <text> per line with a space between them: SVG draws no text outside a <text>, but
+                  the space keeps the words of wrapped lines apart for anything that reads the text (axe). */}
+              {lines.map((line, i) => (
+                <Fragment key={i}>
+                  {i > 0 ? " " : null}
+                  <text
                     x={textX}
-                    y={textTop + lines.length * LINE + 1}
+                    y={textTop + i * LINE}
+                    textAnchor="middle"
                     dominantBaseline="central"
-                    fontSize={11}
-                    style={{ fill: "var(--color-muted)", fontFamily: "var(--font-measured)" }}
+                    fontSize={13}
+                    style={{ fill: "var(--color-ink)" }}
+                    aria-hidden
                   >
-                    {n.note}
-                  </tspan>
-                ) : null}
-              </text>
+                    {line}
+                  </text>
+                </Fragment>
+              ))}
+              {n.note ? " " : null}
+              {n.note ? (
+                <text
+                  x={textX}
+                  y={textTop + lines.length * LINE + 1}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize={11}
+                  style={{ fill: "var(--color-muted)", fontFamily: "var(--font-measured)" }}
+                  aria-hidden
+                >
+                  {n.note}
+                </text>
+              ) : null}
               {n.selectable && !active ? (
                 <circle
                   cx={x + at.width - 8}
