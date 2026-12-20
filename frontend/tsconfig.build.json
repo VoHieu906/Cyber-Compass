@@ -1,0 +1,18 @@
+{
+  // The production build's type check (`next build`, next.config.ts `typescript.tsconfigPath`): the
+  // app only, with every compiler option of tsconfig.json. Tests, test helpers and the e2e suite
+  // stay out, because they may read fixtures from backend/, which is not in the web image's build
+  // context; `npm run typecheck` (tsconfig.json) and Vitest still check them. `include` is not
+  // merged by `extends`, so it is repeated.
+  "extends": "./tsconfig.json",
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", ".next/dev/types/**/*.ts", "**/*.mts"],
+  "exclude": [
+    "node_modules",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "src/test/**",
+    "e2e/**",
+    "playwright.config.ts",
+    "vitest.config.mts"
+  ]
+}

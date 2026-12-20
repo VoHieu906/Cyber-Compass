@@ -78,6 +78,18 @@ jobs:
       - name: Production build
         run: npm run build
 
+  images:
+    # The job above builds inside the whole checkout; a deployment builds each image from its own
+    # folder (backend/, frontend/), so a file that reaches outside it only fails here (1.1.1's web
+    # image failed that way). The same script deploy.sh runs.
+    name: Production images (deploy.sh's exact builds)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the api and web images for linux/amd64
+        run: infrastructure/gcp/scripts/build-images.sh
+
   e2e:
     name: End-to-end (Playwright)
     runs-on: ubuntu-latest

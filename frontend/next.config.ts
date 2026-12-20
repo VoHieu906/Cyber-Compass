@@ -36,10 +36,12 @@ const nextConfig: NextConfig = {
   },
   // Self-contained server bundle for the Docker image (see frontend/Dockerfile).
   output: "standalone",
-  // The e2e run builds into its own folder so it never shares .next with a developer's `next dev` (playwright.config.ts).
+  // The build type-checks the app only (tsconfig.build.json): tests may read fixtures from backend/, which
+  // the web image's build context does not have. The e2e run builds into its own folder so it never
+  // shares .next with a developer's `next dev` (playwright.config.ts), with the same check.
   ...(process.env.NEXT_DIST_DIR
     ? { distDir: process.env.NEXT_DIST_DIR, typescript: { tsconfigPath: "tsconfig.e2e.json" } }
-    : {}),
+    : { typescript: { tsconfigPath: "tsconfig.build.json" } }),
   // Cache Components is off on purpose: every route depends on request cookies
   // (locale, theme, session) and user data is fetched from the Go API.
   // See docs/ARCHITECTURE.md, decision D9.
