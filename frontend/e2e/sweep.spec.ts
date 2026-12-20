@@ -1,6 +1,9 @@
+import fs from "node:fs";
+import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import type { Page, TestInfo } from "@playwright/test";
 import { account } from "./support/accounts";
+import { call, firstChapter, makeLesson } from "./support/admin-api";
 import { expect, headerOverflow, signIn, pageOverflow, test } from "./support/test";
 
 /**
@@ -10,6 +13,26 @@ import { expect, headerOverflow, signIn, pageOverflow, test } from "./support/te
  * Public routes are also covered by Hallmark's sloplint render tier.
  */
 const WIDTHS = [1280, 768, 390];
+
+/**
+ * The lessons the admin sweep always checks, in the editor and (once published) in the reader: a fixed
+ * list, never "whatever the admin list shows first", so a run checks the same diagrams every time.
+ * `what-a-computer-really-is` draws a flow (lib/graph), `memory-hierarchy` a layer stack converted
+ * from zoom; the RINA demo, a draft made here from the block fixture, the recursive layer stack.
+ */
+const SWEPT_LESSONS = ["what-a-computer-really-is", "memory-hierarchy"];
+const FIXTURES = path.resolve(__dirname, "../../backend/contracts/blocks/fixtures");
+const rina = (
+  JSON.parse(fs.readFileSync(path.join(FIXTURES, "layer-stack.valid.json"), "utf8")) as Record<string, unknown>[]
+).find((p) => "scopes" in p)!;
+
+/** The admin id of a lesson, found by its exact slug. */
+async function lessonId(page: Page, slug: string): Promise<number> {
+  const found = await call(page, "GET", `/admin/content/lessons?q=${encodeURIComponent(slug)}&per_page=50`);
+  const row = (found.json!.data as unknown as { id: number; slug: string }[]).find((l) => l.slug === slug);
+  expect(row, `the seeded lesson ${slug}`).toBeTruthy();
+  return row!.id;
+}
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 type Finding = {
@@ -179,7 +202,21 @@ test.describe("responsive and accessibility sweep", () => {
     await page.goto("/admin/users");
     const userHref = await page.getByRole("main").locator('a[href^="/admin/users/"]').first().getAttribute("href");
     await page.goto("/admin/lessons");
-    const lessonHref = await page.getByRole("main").locator('a[href^="/admin/lessons/"]').first().getAttribute("href");
+    const lessonIds = await Promise.all(SWEPT_LESSONS.map((slug) => lessonId(page, slug)));
+    const rinaDemo = await makeLesson(
+      page,
+      await firstChapter(page),
+      "E2E RINA demo",
+      `e2e-sweep-rina-${Date.now().toString(36)}`,
+      [
+        {
+          type: "layer-stack",
+          heading: "Recursive layers across three routers",
+          payload: rina,
+          sources: [{ label: "An invented example for the sweep", url: "https://example.com/", kind: "other" }],
+        },
+      ],
+    );
 
     await page.goto("/admin/labs");
     const labHref = await page.getByRole("main").locator('a[href^="/admin/labs/"]').first().getAttribute("href");
@@ -194,7 +231,9 @@ test.describe("responsive and accessibility sweep", () => {
         "/admin/audit",
         "/admin/icons",
         "/admin/lessons",
-        lessonHref!,
+        ...lessonIds.map((id) => `/admin/lessons/${id}`),
+        ...SWEPT_LESSONS.map((slug) => `/learn/${slug}`),
+        `/admin/lessons/${rinaDemo.id}`,
         "/admin/courses",
         "/admin/labs",
         labHref!,
