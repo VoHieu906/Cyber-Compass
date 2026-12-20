@@ -25,6 +25,17 @@ const MIN_STOP_GAP = 48; // px between stops; closer than this the stop labels g
 const SPRING = { type: "spring", stiffness: 140, damping: 16 } as const;
 const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
+/**
+ * The track (D110, the one gradient in the design system): side A's hue through a neutral centre to side B's, one
+ * continuous blend in OKLab. Stops, the thumb and the recommended mark sit on a paper halo, so each keeps 4.5:1
+ * against what is right around it wherever it lands on the gradient.
+ */
+export const TENSION_GRADIENT =
+  "linear-gradient(in oklab to right, var(--tension-a), var(--tension-mid), var(--tension-b))";
+const HALO = "ring-2 ring-paper";
+const SIDE_HUE = { left: "var(--tension-a)", right: "var(--tension-b)" } as const;
+export const FAVOURED_TINT = 9; // % of the side's hue behind the favoured side (its text is tested at 4.5:1)
+
 export const tiltOf = (position: number) => Math.round(((position - 50) / 50) * MAX_TILT * 100) / 100;
 
 export function Tension({ data }: { data: TensionData }) {
@@ -74,11 +85,20 @@ export function Tension({ data }: { data: TensionData }) {
   const side = (key: "left" | "right") => (
     <div
       data-favoured={favoured === key ? "true" : undefined}
+      data-side={key}
       className={cn(
-        "flex min-w-0 flex-col gap-1 rounded-control border p-3",
-        favoured === key ? "border-accent bg-accent-soft" : "border-rule bg-paper-2",
+        "flex min-w-0 flex-col gap-1 rounded-control border border-t-4 bg-paper-2 p-3",
+        favoured !== key && "border-rule",
         key === "right" && "text-right",
       )}
+      style={
+        favoured === key
+          ? {
+              borderColor: SIDE_HUE[key],
+              background: `color-mix(in oklab, ${SIDE_HUE[key]} ${FAVOURED_TINT}%, var(--color-paper-2))`,
+            }
+          : { borderTopColor: SIDE_HUE[key] }
+      }
     >
       <p className="font-title [overflow-wrap:anywhere] text-ink">{data[key].label}</p>
       {data[key].description ? (
@@ -164,7 +184,13 @@ export function Tension({ data }: { data: TensionData }) {
             }}
             className="relative h-8 cursor-pointer touch-none select-none"
           >
-            <div aria-hidden className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-rule-2" />
+            <div
+              aria-hidden
+              data-testid="tension-gradient"
+              className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full"
+              // The plain colour shows where a browser cannot interpolate in OKLab and drops the gradient.
+              style={{ backgroundColor: "var(--color-rule-2)", backgroundImage: TENSION_GRADIENT }}
+            />
             {settings.map((s, i) => (
               <div
                 key={s.id}
@@ -174,11 +200,11 @@ export function Tension({ data }: { data: TensionData }) {
                 className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-pointer"
                 style={{ left: `${(i / last) * 100}%` }}
               >
-                <span className={cn("block size-2.5 rounded-full", i === index ? "bg-accent" : "bg-ink-2")} />
+                <span className={cn("block size-2.5 rounded-full", HALO, i === index ? "bg-accent" : "bg-ink-2")} />
                 {s.id === recommended?.id ? (
                   <span
                     data-testid="tension-recommended-mark"
-                    className="absolute -top-4 left-1/2 size-2.5 -translate-x-1/2 rotate-45 bg-accent"
+                    className={cn("absolute -top-4 left-1/2 size-2.5 -translate-x-1/2 rotate-45 bg-accent", HALO)}
                   />
                 ) : null}
                 {!compact ? (
@@ -207,6 +233,7 @@ export function Tension({ data }: { data: TensionData }) {
               onKeyDown={onKeyDown}
               className={cn(
                 "absolute top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-accent bg-paper shadow-sm",
+                HALO,
                 !reduce && "transition-[left] duration-200",
                 FOCUS_RING,
               )}

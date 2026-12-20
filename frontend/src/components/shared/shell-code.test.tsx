@@ -36,7 +36,7 @@ describe("ShellCode", () => {
     expect(tok("comment")).toEqual(["; a", "# b"]);
   });
 
-  it("no token is a tab stop", () => {
+  it("outside ShellOptions no token is a tab stop", () => {
     const { container } = render(<ShellCode code={"x = 1  # c"} language="python" />);
     for (const el of container.querySelectorAll("[data-tok]")) expect(el.hasAttribute("tabindex")).toBe(false);
   });

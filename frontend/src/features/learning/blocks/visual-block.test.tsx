@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import { Diagram } from "../diagrams/registry";
-import { Timeline } from "./simple-blocks";
+import { Comparison, Timeline } from "./simple-blocks";
 import { VISUAL_BLOCK_TYPES, VisualBlock } from "./visual-block";
 
 const FIXTURES = resolve(__dirname, "../../../../../backend/contracts/blocks/fixtures");
@@ -146,5 +146,36 @@ describe("Timeline columns", () => {
     const whens = [screen.getByText("1944"), screen.getByText("14 February 1946")];
     for (const w of whens) expect(w.parentElement?.parentElement).toBe(list);
     expect(list.className).toContain("fit-content(9rem)");
+  });
+});
+
+describe("Comparison colours (D110)", () => {
+  const data = {
+    columns: ["TCP", { label: "UDP" }, "QUIC"],
+    rows: [
+      { label: "Ordered", values: ["Yes", "No", "Per stream"] },
+      { label: "Handshake", values: ["3-way", "None", "1-RTT"] },
+    ],
+  };
+
+  it("gives each compared thing its own kind colour on its header, its values and its narrow card, and keeps every name", () => {
+    const { container } = renderWithProviders(<Comparison data={data} />);
+    const heads = [...container.querySelectorAll<HTMLElement>("thead th")];
+    expect(heads.map((h) => h.textContent)).toEqual(["TCP", "UDP", "QUIC"]);
+    expect(heads.map((h) => h.dataset.kind)).toEqual(["k1", "k2", "k3"]);
+    heads.forEach((h, i) => {
+      expect(h.style.background).toBe(`var(--kind-k${i + 1}-fill)`);
+      expect(h.style.color).toBe(`var(--kind-k${i + 1}-ink)`);
+      expect(h.style.borderTop).toContain(`var(--kind-k${i + 1})`);
+    });
+    const cells = [...container.querySelectorAll<HTMLElement>("tbody tr:first-child td")];
+    expect(cells.map((c) => c.dataset.kind)).toEqual(["k1", "k2", "k3"]);
+    expect(cells[1].getAttribute("style")).toContain("var(--kind-k2-fill)");
+    const cards = [...container.querySelectorAll<HTMLElement>("ul > li > p[data-kind]")];
+    expect(cards.map((c) => [c.dataset.kind, c.textContent])).toEqual([
+      ["k1", "TCP"],
+      ["k2", "UDP"],
+      ["k3", "QUIC"],
+    ]);
   });
 });

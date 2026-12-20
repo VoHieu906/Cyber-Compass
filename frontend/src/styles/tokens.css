@@ -101,6 +101,11 @@
   --layer-badge: oklch(100% 0 0);
   --layer-badge-ink: oklch(20% 0.02 258);
   --layer-badge-edge: oklch(30% 0.02 258);
+  /* Tension (D110): side A blue, side B orange (a colour-blind safe pair, no good or bad meaning) and the neutral
+     centre of the track's gradient, the one gradient in the design system. tension-contrast.test.ts holds them. */
+  --tension-a: oklch(50% 0.16 255);
+  --tension-b: oklch(62% 0.16 50);
+  --tension-mid: oklch(94% 0.004 250);
 }
 
 /* Colour: dark (navy graphite). next-themes sets .dark on <html>, including for "system". */
@@ -149,6 +154,9 @@
   --layer-badge: oklch(92% 0.01 250);
   --layer-badge-ink: oklch(18% 0.016 255);
   --layer-badge-edge: oklch(97% 0.006 250);
+  --tension-a: oklch(62% 0.15 255);
+  --tension-b: oklch(67% 0.15 55);
+  --tension-mid: oklch(100% 0 0);
 }
 
 @media (max-width: 767px) {

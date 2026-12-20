@@ -3,9 +3,10 @@ import { account } from "./support/accounts";
 import { expect, signIn, test } from "./support/test";
 
 /**
- * Option dictionaries load lazily (F16, D99): a page loads no tool chunk until someone points at an
- * option or opens the list, and then only the tools (and, for git, docker and podman, the commands)
- * that block uses. Chunks have hashed names, so each is identified by a sentence only it holds.
+ * Option dictionaries load lazily (F16, D99, D110): a block loads its tools' chunks as it nears the screen
+ * (so a keyboard user's description is there on focus), and then only the tools (and, for git, docker and
+ * podman, the commands) that block uses; a block far below the screen loads nothing. Chunks have hashed
+ * names, so each is identified by a sentence only it holds.
  */
 const MARKERS: Record<string, string> = {
   ls: "Do not ignore entries starting with .",
@@ -48,69 +49,74 @@ function watchScripts(page: Page) {
   };
 }
 
+/** Scrolls the block to the middle of the screen and waits for what that loads. */
+async function bringNear(page: Page, text: string) {
+  const block = page.locator("pre", { hasText: text }).first();
+  await block.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await expect(block).toBeInViewport();
+  await page.waitForTimeout(300);
+  await page.waitForLoadState("networkidle");
+  return block;
+}
+
+/** Whether the block is still more than the preload margin (400 px) below the screen. */
+const farBelow = (page: Page, text: string) =>
+  page
+    .locator("pre", { hasText: text })
+    .first()
+    .evaluate((el) => el.getBoundingClientRect().top > window.innerHeight + 450);
+
 test.describe("option dictionaries load on demand", () => {
-  test("a block with ls -la loads nothing on page load, then only the ls chunk on hover", async ({ page }) => {
+  test.use({ viewport: { width: 1280, height: 720 } });
+
+  test("a block with ls -la loads only the ls chunk as it nears the screen, and hovering loads nothing more", async ({
+    page,
+  }) => {
     const scripts = watchScripts(page);
     await signIn(page, account("shell"));
     await page.goto("/learn/linux-filesystem-navigation");
-    const block = page.locator("pre", { hasText: "ls -la" }).first();
-    await expect(block).toBeVisible();
+    await expect(page.locator("pre", { hasText: "ls -la" }).first()).toBeAttached();
     await page.waitForLoadState("networkidle");
-    expect((await scripts.loadedSince(new Set())).tools).toEqual([]);
+    const far = await farBelow(page, "ls -la");
+    if (far) expect((await scripts.loadedSince(new Set())).tools).not.toContain("ls");
 
     const before = scripts.urls();
+    const block = await bringNear(page, "ls -la");
+    if (far) {
+      const loaded = await scripts.loadedSince(before);
+      expect(loaded.tools).toContain("ls");
+    }
+    const after = scripts.urls();
     await block.locator('[data-tok="option"]', { hasText: "-la" }).first().hover();
     await expect(page.getByTestId("option-popover")).toContainText("Do not ignore entries starting with .");
     await page.waitForLoadState("networkidle");
-    const loaded = await scripts.loadedSince(before);
-    expect(loaded.tools).toEqual(["ls"]);
-    expect(loaded.chunks).toBe(1);
+    expect((await scripts.loadedSince(after)).chunks).toBe(0);
   });
 
-  test("opening the list of a block with grep, sort, uniq and head loads those four and no other", async ({ page }) => {
+  test("a block with grep, sort, uniq and head loads those four and nothing from tools not on the page", async ({
+    page,
+  }) => {
     const scripts = watchScripts(page);
     await signIn(page, account("shell"));
     await page.goto("/learn/linux-logs");
-    const block = page.locator("pre", { hasText: "grep -oE" }).first();
-    await expect(block).toBeVisible();
-    await page.waitForLoadState("networkidle");
-    expect((await scripts.loadedSince(new Set())).tools).toEqual([]);
-
-    const before = scripts.urls();
-    await block.locator("xpath=ancestor::div[.//details[@data-shell-options]][1]").locator("summary").click();
-    await expect(page.locator("details[data-shell-options][open]").first()).toContainText("Print only the matched");
-    await page.waitForLoadState("networkidle");
-    const loaded = await scripts.loadedSince(before);
-    expect(loaded.tools.sort()).toEqual(["grep", "head", "sort", "uniq"]);
-    expect(loaded.chunks).toBe(4);
+    await bringNear(page, "grep -oE");
+    const loaded = await scripts.loadedSince(new Set());
+    expect(loaded.tools).toEqual(expect.arrayContaining(["grep", "head", "sort", "uniq"]));
+    for (const absent of ["git", "git commit", "git log", "docker run", "docker logs", "docker compose up", "tar"])
+      expect(loaded.tools).not.toContain(absent);
   });
 
   test("a docker run block loads docker's run piece and no other docker command", async ({ page }) => {
     const scripts = watchScripts(page);
     await signIn(page, account("shell"));
     await page.goto("/blog/docker-containers-101");
-    const block = page.locator("pre", { hasText: "--memory 256m" }).first();
-    await expect(block).toBeVisible();
-    await page.waitForLoadState("networkidle");
-    expect((await scripts.loadedSince(new Set())).tools).toEqual([]);
-
-    const before = scripts.urls();
+    const block = await bringNear(page, "--memory 256m");
     await block.locator('[data-tok="option"]', { hasText: "--memory" }).first().hover();
     await expect(page.getByTestId("option-popover")).toBeVisible();
     await page.waitForLoadState("networkidle");
-    const loaded = await scripts.loadedSince(before);
-    expect(loaded.tools).toEqual(["docker run"]);
-  });
-
-  test("the closed option list prints: it loads as printing starts and shows in print media", async ({ page }) => {
-    await signIn(page, account("shell"));
-    await page.goto("/learn/linux-filesystem-navigation");
-    const block = page.locator("pre", { hasText: "ls -la" }).first();
-    const list = block.locator("xpath=ancestor::div[.//details[@data-shell-options]][1]").locator("details");
-    await expect(list).not.toHaveAttribute("open", "");
-    await page.emulateMedia({ media: "print" });
-    await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
-    await expect(list.getByText("Use a long listing format.")).toBeVisible();
-    await expect(page.getByTestId("option-popover")).toHaveCount(0);
+    const loaded = await scripts.loadedSince(new Set());
+    expect(loaded.tools).toContain("docker run");
+    expect(loaded.tools).not.toContain("docker logs");
+    expect(loaded.tools).not.toContain("docker compose up");
   });
 });

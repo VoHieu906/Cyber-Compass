@@ -26,12 +26,30 @@ export const toneClass: Record<Tone, string> = {
 
 function ColumnTitle({ column }: { column: string | { label: string; icon?: string } }) {
   const icon = typeof column !== "string" && column.icon ? column.icon : null;
-  return (
-    <ItemHeader icon={icon ? <BlockIcon id={icon} className="size-4 text-muted" /> : null}>
-      {columnLabel(column)}
-    </ItemHeader>
-  );
+  return <ItemHeader icon={icon ? <BlockIcon id={icon} className="size-4" /> : null}>{columnLabel(column)}</ItemHeader>;
 }
+
+/**
+ * Each compared thing has its own kind colour (k1..k4, D110): its header is the kind's fill with the kind's ink
+ * (4.5:1, kind-contrast.test.ts) under a 3 px edge in the kind's solid, and its value cells carry a faint tint of
+ * the same fill (ink on it is tested in tension-contrast.test.ts). The header always keeps its name; colour only
+ * helps trace a value to its thing.
+ */
+export const comparisonKind = (column: number) => `k${(column % 4) + 1}`;
+export const COMPARISON_TINT = 22; // % of the kind fill mixed into the canvas
+const kindTint = (column: number) =>
+  `color-mix(in oklab, var(--kind-${comparisonKind(column)}-fill) ${COMPARISON_TINT}%, var(--color-paper-2))`;
+const kindHead = (column: number) => {
+  const k = comparisonKind(column);
+  return {
+    "data-kind": k,
+    style: {
+      background: `var(--kind-${k}-fill)`,
+      color: `var(--kind-${k}-ink)`,
+      borderTop: `3px solid var(--kind-${k})`,
+    },
+  };
+};
 
 /** A real table on wide screens; one card per compared thing on narrow ones. */
 export function Comparison({ data }: { data: ComparisonData }) {
@@ -43,7 +61,7 @@ export function Comparison({ data }: { data: ComparisonData }) {
             <tr>
               <td className="w-[22%] border-b border-rule p-3" />
               {data.columns.map((c, i) => (
-                <th key={i} scope="col" className="border-b border-l border-rule p-3 font-title text-ink">
+                <th key={i} scope="col" className="border-b border-l border-rule p-3 font-title" {...kindHead(i)}>
                   <ColumnTitle column={c} />
                 </th>
               ))}
@@ -56,7 +74,12 @@ export function Comparison({ data }: { data: ComparisonData }) {
                   {row.label}
                 </th>
                 {row.values.map((v, c) => (
-                  <td key={c} className="border-l border-rule p-3 text-ink">
+                  <td
+                    key={c}
+                    data-kind={comparisonKind(c)}
+                    className="border-l border-rule p-3 text-ink"
+                    style={{ background: kindTint(c) }}
+                  >
                     {renderInline(v)}
                   </td>
                 ))}
@@ -67,11 +90,11 @@ export function Comparison({ data }: { data: ComparisonData }) {
       </div>
       <ul className="flex flex-col gap-3 @xl:hidden">
         {data.columns.map((c, ci) => (
-          <li key={ci} className="rounded-control border border-rule bg-paper-2 p-4">
-            <p className="font-title text-ink">
+          <li key={ci} className="overflow-hidden rounded-control border border-rule bg-paper-2">
+            <p className="px-4 py-2 font-title" {...kindHead(ci)}>
               <ColumnTitle column={c} />
             </p>
-            <dl className="mt-2 flex flex-col gap-2 text-sm">
+            <dl className="flex flex-col gap-2 p-4 text-sm">
               {data.rows.map((row, r) => (
                 <div key={r} className="flex flex-col gap-0.5">
                   <dt>{row.label}</dt>
@@ -169,7 +192,7 @@ export function StepThrough({ data }: { data: StepThroughData }) {
         className="flex flex-col gap-4 rounded-control border border-rule bg-paper-3 p-5 @max-xl:px-10"
         aria-live="polite"
       >
-        <h3 className="font-title text-[length:var(--text-lg)]">{step.title}</h3>
+        <h3 className="text-[length:var(--text-lg)] font-title">{step.title}</h3>
         {step.parts?.length ? (
           <ol className="flex flex-wrap gap-1" aria-label={t("parts")}>
             {step.parts.map((p, i) => (

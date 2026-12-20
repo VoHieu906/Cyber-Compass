@@ -37,14 +37,14 @@ describe("QuestionCode explanations", () => {
       </NextIntlClientProvider>,
     );
 
-  it("has no option list during an attempt (colours stay)", () => {
+  it("explains nothing during an attempt: options are coloured but not tab stops", () => {
     const { container } = render2();
-    expect(container.querySelector("[data-shell-options]")).toBeNull();
     expect(container.querySelector('[data-tok="option"]')).not.toBeNull();
+    expect(container.querySelector("[data-tok][tabindex]")).toBeNull();
   });
 
-  it("has the option list on the result page", () => {
+  it("makes each option a tab stop on the result page", () => {
     const { container } = render2(true);
-    expect(container.querySelector("[data-shell-options]")).not.toBeNull();
+    expect(container.querySelector('[data-tok="option"]')?.getAttribute("tabindex")).toBe("0");
   });
 });

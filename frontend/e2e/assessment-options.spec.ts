@@ -27,7 +27,7 @@ test("an open attempt shows no option popover or list and loads no dictionary; t
   await code.locator('[data-tok="option"]').first().hover();
   await page.waitForTimeout(500);
   await expect(page.getByTestId("option-popover")).toHaveCount(0);
-  await expect(page.locator("[data-shell-options]")).toHaveCount(0);
+  await expect(code.locator("[data-tok][tabindex]")).toHaveCount(0); // no option is a tab stop during an attempt
   await page.waitForLoadState("networkidle");
   expect(chunks.length).toBe(before); // nothing loaded on hover
 

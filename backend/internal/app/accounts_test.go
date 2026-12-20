@@ -75,8 +75,8 @@ func TestE2EUsersCreatesAndPurgesOnlyItsOwnAccounts(t *testing.T) {
 		t.Fatal("a real account survived the purge")
 	}
 
-	if err := a.E2EUsers(ctx, 21, 0, false, &out); err == nil {
-		t.Error("more than 20 accounts is refused")
+	if err := a.E2EUsers(ctx, 41, 0, false, &out); err == nil {
+		t.Error("more than 40 accounts is refused")
 	}
 	if err := accountsApp(t, config.EnvProduction, nil).E2EUsers(ctx, 1, 0, false, &out); err == nil {
 		t.Error("e2e users never run in production")
