@@ -47,7 +47,7 @@ test.describe("shell syntax colouring", () => {
     );
   });
 
-  test("an option shows its explanation on hover, and the list under the block gives the same words", async ({
+  test("an option shows its explanation on hover and on focus, with the same words for screen readers", async ({
     page,
   }) => {
     await signIn(page, account("shell"));
@@ -70,18 +70,16 @@ test.describe("shell syntax colouring", () => {
     await page.keyboard.press("Escape");
     await expect(popover).toHaveCount(0);
 
-    // Nothing in the code is a tab stop (the pre itself is the one scrollable stop).
-    expect(await block.locator("[data-tok][tabindex], [data-tok] a, [data-tok] button").count()).toBe(0);
-
-    // The collapsed list is the keyboard and screen-reader path.
-    const list = block
-      .locator("xpath=ancestor::div[.//details[@data-shell-options]][1]")
-      .locator("details[data-shell-options]");
-    await expect(list.locator("summary")).toHaveText("Options in this command");
-    await list.locator("summary").focus();
-    await page.keyboard.press("Enter");
-    await expect(list).toContainText("Use a long listing format.");
-    await expect(list.getByRole("link", { name: "from man ls" }).first()).toBeVisible();
+    // Each option is a tab stop (D110) that opens its popover on focus, is described for screen readers by the
+    // same words, and closes on Escape; nothing else in the code is a stop, and there is no list under the block.
+    expect(await block.locator("[data-tok][tabindex]:not([data-tok=option])").count()).toBe(0);
+    await option.focus();
+    await expect(popover).toContainText("Use a long listing format.");
+    const described = await option.getAttribute("aria-describedby");
+    await expect(page.locator(`[id="${described}"]`)).toContainText("Use a long listing format.");
+    await page.keyboard.press("Escape");
+    await expect(popover).toHaveCount(0);
+    await expect(page.getByText("Options in this command")).toHaveCount(0);
   });
 
   test("the lab terminal colours the history, not the input", async ({ page }) => {

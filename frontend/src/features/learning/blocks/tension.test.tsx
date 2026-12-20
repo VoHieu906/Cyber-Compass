@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import type { Tension as TensionData } from "./schemas";
-import { Tension } from "./tension";
+import { Tension, TENSION_GRADIENT } from "./tension";
 
 const FIXTURES = resolve(__dirname, "../../../../../backend/contracts/blocks/fixtures");
 const fixtures = JSON.parse(readFileSync(`${FIXTURES}/tension.valid.json`, "utf8")) as TensionData[];
@@ -185,5 +185,36 @@ describe("tension block", () => {
     expect(screen.getByTestId("tension")).toHaveAttribute("data-compact", "true");
     expect(screen.queryByTestId("tension-stop-label-s2")).toBeNull();
     expect(screen.getByTestId("tension-stop-s2")).toBeInTheDocument(); // the dot stays
+  });
+});
+
+/** A side's top edge colour: its own, or the whole border's when the side is favoured (tinted by the same hue). */
+const edge = (block: HTMLElement, side: string) => {
+  const el = block.querySelector<HTMLElement>(`[data-side="${side}"]`)!;
+  return el.style.borderTopColor || el.style.borderColor;
+};
+
+describe("tension colours (D110)", () => {
+  it("draws the track as one gradient from side A through a neutral centre to side B", () => {
+    widthOf(600);
+    renderWithProviders(<Tension data={slice} />);
+    const track = screen.getByTestId("tension-gradient");
+    expect(TENSION_GRADIENT).toBe(
+      "linear-gradient(in oklab to right, var(--tension-a), var(--tension-mid), var(--tension-b))",
+    );
+    expect(track.getAttribute("style")).toContain("var(--tension-a), var(--tension-mid), var(--tension-b)");
+  });
+
+  it("gives each side its own hue and puts every marker on a halo", () => {
+    widthOf(600);
+    renderWithProviders(<Tension data={isolation} />);
+    const block = screen.getByTestId("tension");
+    expect(edge(block, "left")).toBe("var(--tension-a)");
+    expect(edge(block, "right")).toBe("var(--tension-b)");
+    expect(slider().className).toContain("ring-paper");
+    for (const stop of block.querySelectorAll(
+      '[data-testid^="tension-stop-"]:not([data-testid*="label"]) > span:first-child',
+    ))
+      expect(stop.className).toContain("ring-paper");
   });
 });

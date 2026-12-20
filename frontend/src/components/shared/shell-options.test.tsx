@@ -75,18 +75,79 @@ describe("ShellOptions", () => {
     expect(screen.getByTestId("option-popover").textContent).toContain("line number");
   });
 
-  it("has a collapsed list of the options for keyboard and screen-reader users", async () => {
+  it("shows the meaning itself, with no header line, and keeps the source link", async () => {
+    const { container } = show("head -n 5 notes.txt");
+    fireEvent.pointerOver(option(container, "-n"), { pointerType: "mouse" });
+    const pop = await screen.findByTestId("option-popover");
+    expect(pop.firstElementChild!.firstElementChild!.tagName).toBe("P");
+    expect(pop.querySelector("code")).toBeNull();
+    expect(pop.textContent).not.toMatch(/-n\s*option/);
+    expect(pop.textContent).toContain("from man head");
+  });
+
+  it("has no option list under the block", () => {
     const { container } = show("ls -la | grep -c x");
-    const details = container.querySelector("details")!;
-    expect(details.open).toBe(false);
-    expect(details.querySelector("summary")!.textContent).toBe("Options in this command");
-    details.open = true;
-    fireEvent(details, new Event("toggle"));
-    const items = await screen.findAllByRole("listitem");
-    expect(items.map((i) => i.textContent).join(" ")).toContain("Use a long listing format.");
-    expect(items.map((i) => i.textContent).join(" ")).toContain("count of matching lines");
-    // No token is a tab stop.
-    expect(container.querySelector("[data-tok][tabindex]")).toBeNull();
+    expect(container.querySelector("details")).toBeNull();
+    expect(container.textContent).not.toContain("Options in this command");
+  });
+
+  it("makes every option a tab stop that opens on focus, closes on blur and Escape, and is described for screen readers", async () => {
+    const { container } = show("ls -la | grep -c x");
+    const la = option(container, "-la");
+    const c = option(container, "-c");
+    expect(la.tabIndex).toBe(0);
+    expect(c.tabIndex).toBe(0);
+    // Other tokens stay out of the tab order.
+    expect(container.querySelectorAll("[data-tok][tabindex]")).toHaveLength(2);
+    act(() => la.focus());
+    const pop = await screen.findByTestId("option-popover");
+    expect(pop.textContent).toContain("Use a long listing format.");
+    const described = document.getElementById(la.getAttribute("aria-describedby")!)!;
+    expect(described.textContent).toContain("Use a long listing format.");
+    expect(described.textContent).toContain("from man ls");
+    act(() => c.focus());
+    expect(screen.getByTestId("option-popover").textContent).toContain("count of matching lines");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("option-popover")).toBeNull();
+    act(() => la.focus());
+    await screen.findByTestId("option-popover");
+    act(() => la.blur());
+    expect(screen.queryByTestId("option-popover")).toBeNull();
+  });
+
+  it("a press on the popover's source link keeps it open for the click, and Enter toggles a focused option", async () => {
+    const { container } = show("ls -a");
+    const target = option(container, "-a");
+    act(() => target.focus());
+    const link = (await screen.findByTestId("option-popover")).querySelector("a")!;
+    fireEvent.pointerDown(link, { pointerType: "touch" });
+    act(() => link.focus());
+    expect(screen.getByTestId("option-popover")).toBeTruthy();
+    fireEvent.pointerUp(link, { pointerType: "touch" });
+    expect(screen.getByTestId("option-popover")).toBeTruthy();
+    act(() => target.focus());
+    fireEvent.keyDown(target, { key: "Enter" });
+    expect(screen.queryByTestId("option-popover")).toBeNull();
+    fireEvent.keyDown(target, { key: " " });
+    expect(screen.getByTestId("option-popover")).toBeTruthy();
+  });
+
+  it("a press released outside the block or cancelled by a scroll does not block the keyboard path", async () => {
+    const { container } = show("ls -a");
+    const target = option(container, "-a");
+    fireEvent.pointerDown(target, { pointerType: "touch" });
+    fireEvent.pointerCancel(document, { pointerType: "touch" });
+    act(() => target.focus());
+    await screen.findByTestId("option-popover");
+  });
+
+  it("a tap opens it once even though the tap also focuses the option", async () => {
+    const { container } = show("ls -a");
+    const target = option(container, "-a");
+    fireEvent.pointerDown(target, { pointerType: "touch" });
+    act(() => target.focus());
+    fireEvent.pointerUp(target, { pointerType: "touch" });
+    expect((await screen.findByTestId("option-popover")).textContent).toContain("Do not ignore entries");
   });
 
   it("adds nothing for another language, for a tool with no dictionary, or for a command with no options", () => {
@@ -96,14 +157,13 @@ describe("ShellOptions", () => {
       ["ls /tmp", "bash"],
     ] as const) {
       const { container, unmount } = show(code, lang);
-      expect(container.querySelector("details")).toBeNull();
+      expect(container.querySelector("[data-tok][tabindex]")).toBeNull();
       unmount();
     }
   });
 
   it("uses the Vietnamese labels for the interface and the English sentence when there is no vi", async () => {
     const { container } = show("ls -a", "bash", "vi");
-    expect(container.querySelector("summary")!.textContent).toBe("Các tùy chọn trong lệnh này");
     fireEvent.pointerOver(option(container, "-a"), { pointerType: "mouse" });
     const pop = await screen.findByTestId("option-popover");
     expect(pop.textContent).toContain("Do not ignore entries starting with .");

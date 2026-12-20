@@ -28,15 +28,15 @@ export function DocumentLayout({
   const headed = sections.filter((s) => s.heading && s.type !== "callout");
   const reading = useActiveSection(headed.map((s) => s.id));
   const list = useRef<HTMLOListElement>(null);
-  // A long post's list scrolls on its own: keep the section being read in view inside it.
+  // A long list scrolls on its own: keep the section being read in view inside it.
   useEffect(() => {
     const box = list.current;
     const item = box?.querySelector<HTMLElement>('[aria-current="location"]');
-    if (!enhanced || !box || !item) return;
+    if (!box || !item) return;
     if (item.offsetTop < box.scrollTop || item.offsetTop + item.offsetHeight > box.scrollTop + box.clientHeight) {
-      box.scrollTop = item.offsetTop - box.clientHeight / 2;
+      box.scrollTop = item.offsetTop + item.offsetHeight / 2 - box.clientHeight / 2;
     }
-  }, [enhanced, reading]);
+  }, [reading]);
   // A lesson loads after the page, so the browser's own jump to "#section" (course map links, F3) found nothing yet.
   useEffect(() => {
     const id = decodeURIComponent(window.location.hash.slice(1));
@@ -55,19 +55,16 @@ export function DocumentLayout({
   return (
     <div className="container-page grid gap-10 py-[var(--space-xl)] lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-[var(--gap-columns)]">
       <aside className="max-lg:hidden">
+        {/* A panel that fits the screen under the header; a long list scrolls inside it rather than running past the screen. */}
         <nav
           aria-label={t("onThisPage")}
-          className="sticky top-[calc(var(--header-height)+1.5rem)] flex flex-col gap-3"
+          data-testid="on-this-page"
+          className="sticky top-[calc(var(--header-height)+1.5rem)] flex max-h-[calc(100dvh-var(--header-height)-3rem)] flex-col gap-3 rounded-card border border-rule bg-paper-2 p-4"
         >
           <p className="text-sm font-title text-ink">{t("onThisPage")}</p>
           <ol
             ref={list}
-            className={
-              enhanced
-                ? // A long post's list scrolls on its own rather than running past the screen.
-                  "relative flex max-h-[calc(100dvh-var(--header-height)-6rem)] flex-col gap-1 overflow-y-auto overscroll-contain border-l border-rule"
-                : "flex flex-col gap-1 border-l border-rule"
-            }
+            className="relative flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain border-l border-rule"
           >
             {headed.map((s) => (
               <li key={s.id}>

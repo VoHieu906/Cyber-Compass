@@ -30,6 +30,7 @@ export const LEARNER = {
   roadmap: 17,
   shell: 18,
   assessmentOptions: 19,
+  uiPolish: 20,
 } as const;
 
 export type Account = { email: string; password: string };

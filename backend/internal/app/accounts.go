@@ -157,8 +157,8 @@ func (a *App) E2EUsers(ctx context.Context, learners, admins int, purge bool, w 
 		cleared, _ := res.RowsAffected()
 		return json.NewEncoder(w).Encode(map[string]int64{"deleted": int64(len(ids)), "rate_limits_cleared": cleared})
 	}
-	if learners < 0 || learners > 20 || admins < 0 || admins > 20 {
-		return errors.New("--learners and --admins must be whole numbers from 0 to 20")
+	if learners < 0 || learners > 40 || admins < 0 || admins > 40 {
+		return errors.New("--learners and --admins must be whole numbers from 0 to 40")
 	}
 	password, err := randomPassword(20)
 	if err != nil {
