@@ -1,6 +1,7 @@
 {
   // Used only by the e2e build (NEXT_DIST_DIR, next.config.ts): Next writes its own include entries
-  // here, so tsconfig.json is never modified. `include` is not merged by `extends`, so it is repeated.
-  "extends": "./tsconfig.json",
+  // here, so tsconfig.json is never modified. It checks what the production build checks
+  // (tsconfig.build.json, whose `exclude` it inherits); `include` is not merged by `extends`, so it is repeated.
+  "extends": "./tsconfig.build.json",
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "**/*.mts"]
 }

@@ -506,12 +506,14 @@ Every deployment carries a version (Semantic Versioning, D109). The repository's
 
 1. **Bump `VERSION`** on the feature branch: patch (`1.1.1`) for fixes only, minor (`1.2.0`) for backward-compatible features, major (`2.0.0`) for a breaking change to content files, packages or the API.
 2. **Update [CHANGELOG.md](../CHANGELOG.md)**: a `## [x.y.z] - <date>` entry written for readers of the project (what changed for them, not a commit list) and its compare link. A Vitest check fails when `VERSION` is not valid SemVer or has no entry.
-3. **Merge, then tag the merge commit** on main: `git tag -a vx.y.z -m "CyberCompass x.y.z" <merge commit>` and `git push origin vx.y.z`.
-4. **Deploy from that commit** with a clean tree (`git checkout vx.y.z`, then `deploy.sh`). Check that `/api/v1/health` reports `x.y.z` and the commit, and that the admin About panel shows no "different builds" warning.
+3. **Merge** the branch into main (no squash) and push main.
+4. **Build both production images exactly as a deployment does**, from a clean checkout of the merge commit (`git status` empty): `infrastructure/gcp/scripts/build-images.sh` (Docker only, nothing is pushed; `deploy.sh` runs the same script, and so does CI's "Production images" job). Each image is built from its own folder, so this is the only check that catches a file reaching outside `backend/` or `frontend/`; `npm run build` and the e2e build run in the whole checkout and cannot. Do not tag until it passes.
+5. **Tag the merge commit:** `git tag -a vx.y.z -m "CyberCompass x.y.z" <merge commit>` and `git push origin vx.y.z`.
+6. **Deploy from that commit** with a clean tree (`git checkout vx.y.z`, then `deploy.sh`). Check that `/api/v1/health` reports `x.y.z` and the commit, and that the admin About panel shows no "different builds" warning.
 
 ## Deploying F20 (recursive layers)
 
-F20 ships in **1.1.1** (1.1.0 plus the flow diagram accessibility fix). Before step 1, follow [Releasing](#releasing): `VERSION` says `1.1.1`, CHANGELOG has its entry, the tag `v1.1.1` is on the merge commit and you deploy from it (`git checkout v1.1.1`).
+F20 ships in **1.1.2** (1.1.0, the flow diagram accessibility fix of 1.1.1, and the web image build fix of 1.1.2). Before step 1, follow [Releasing](#releasing): `VERSION` says `1.1.2`, CHANGELOG has its entry, the tag `v1.1.2` is on the merge commit and you deploy from it (`git checkout v1.1.2`).
 
 F20 adds a migration (`issues` on `lesson_sections` and `post_sections`) and rewrites stored blocks: `content:upgrade-blocks` converts every `zoom` block to `layer-stack` and keeps any section that no longer validates as a marked broken block (D105). The release job runs both, but do it in this order the first time, from the repository root with `source infrastructure/gcp/config.sh`:
 
@@ -529,8 +531,7 @@ F20 adds a migration (`issues` on `lesson_sections` and `post_sections`) and rew
    ```bash
    api_image="${REGISTRY}/api:${IMAGE_TAG}"
    gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
-   docker build --platform linux/amd64 --target production -t "$api_image" \
-     --build-arg APP_VERSION="$(tr -d ' \r\n' < VERSION)" --build-arg GIT_SHA="$(git rev-parse --short HEAD)" backend
+   DOMAIN="$DOMAIN" infrastructure/gcp/scripts/build-images.sh "$api_image" "${REGISTRY}/web:${IMAGE_TAG}"
    docker push "$api_image"
    gcloud run jobs update "${APP}-release" --region="$REGION" --image="$api_image"
    gcloud run jobs execute "${APP}-release" --region="$REGION" --args=migrate --wait
@@ -546,7 +547,7 @@ F20 adds a migration (`issues` on `lesson_sections` and `post_sections`) and rew
    - one converted lesson (for example the lesson `memory-hierarchy` in Computer Architecture 101): the former zoom block shows as a layer stack, with no "this block could not be shown" placeholder;
    - a recursive layer stack such as the RINA picture: bands, lines, the popover, and the open sides reaching the drawing's edge;
    - a package import as admin: upload a package in the browser, apply it, export and download (the content package row of step 14);
-   - the version: the footer shows `v1.1.1`, `/api/v1/health` reports `"version":"1.1.1"` with the tagged commit, and the admin overview's About panel shows no "different builds" warning.
+   - the version: the footer shows `v1.1.2`, `/api/v1/health` reports `"version":"1.1.2"` with the tagged commit, and the admin overview's About panel shows no "different builds" warning.
 
 ## Test uploads locally before deploying
 

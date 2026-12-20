@@ -5,6 +5,16 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html): see "Releasing" in
 [docs/DEPLOYMENT_GCP.md](docs/DEPLOYMENT_GCP.md).
 
+## [1.1.2] - 2026-12-20
+
+### Fixed
+
+- **Production web image build.** The 1.1.1 web image could not be built for deployment: its
+  type check also read test files, which use example data kept outside the web app's folder.
+  The production build now checks only the app itself (the tests are still checked in
+  development and CI), and every release builds both production images exactly as a deployment
+  does before it is tagged, so this cannot reach a deploy again.
+
 ## [1.1.1] - 2026-12-20
 
 ### Fixed
@@ -58,6 +68,7 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 - First deployment on Google Cloud: learning paths, lessons, assessments, labs, the blog and the
   admin console, live for the first time.
 
+[1.1.2]: https://github.com/VoHieu906/Cyber-Compass/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/VoHieu906/Cyber-Compass/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/VoHieu906/Cyber-Compass/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/VoHieu906/Cyber-Compass/releases/tag/v1.0.0
