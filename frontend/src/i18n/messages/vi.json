@@ -463,7 +463,19 @@
       "checkAnswer": "Kiểm tra",
       "tryAgain": "Thử lại",
       "rightAnswer": "Chính xác.",
-      "notQuite": "Chưa đúng lắm."
+      "notQuite": "Chưa đúng lắm.",
+      "legend": "Chú giải",
+      "legendEntry": "{colour}: {label}",
+      "legendNote": "Chú giải: {label}",
+      "colours": {
+        "k1": "Xanh dương",
+        "k2": "Hổ phách",
+        "k3": "Tím",
+        "k4": "Xanh mòng két",
+        "k5": "Hồng tím",
+        "k6": "Ô liu"
+      },
+      "lineMeaning": "đường nối từ nút cha: {label}"
     },
     "calculator": {
       "cidrInput": "Địa chỉ kèm tiền tố",
@@ -1662,6 +1674,21 @@
           "none": "Không (chấm tròn)"
         },
         "linkLabel": "Nhãn"
+      },
+      "diagramColours": {
+        "title": "Màu sắc",
+        "hint": "Chỉ tô màu vài nút hoặc đường nối khi màu giúp ích (một đường đi, một nhóm, ai sở hữu gì). Khi màu mang ý nghĩa, hãy thêm vào chú giải: chú giải hiện dưới hình vẽ và được đọc trong bản văn bản.",
+        "default": "Mặc định",
+        "nodes": "Nút",
+        "connectors": "Đường nối",
+        "colourOf": "Màu của {item}",
+        "legend": "Chú giải",
+        "legendHint": "Ý nghĩa của từng màu. Khi có chú giải, mọi màu được dùng đều phải có trong đó.",
+        "colour": "Màu",
+        "meaning": "Ý nghĩa",
+        "entryN": "Mục chú giải {n}",
+        "addEntry": "Thêm mục chú giải",
+        "lines": "Đường nối từ nút cha"
       }
     },
     "packages": {
@@ -2959,14 +2986,17 @@
       "invalid_reset_token": "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Hãy yêu cầu liên kết mới.",
       "duplicate_id": "Mã này được dùng hai lần trong khối.",
       "unknown_id": "Mục này trỏ tới thứ khối không có.",
-      "duplicate_color": "Một loại lớp khác đã dùng màu này.",
+      "duplicate_color": "Một mục khác đã dùng màu này: hãy cho mỗi mục một màu riêng.",
       "duplicate_marker": "Một loại mục khác có cùng hình và màu.",
       "uses_cycle": "Lớp này, qua các lớp khác, lại xây trên chính nó.",
       "at_outside_span": "Mục này nằm ở phạm vi mà lớp của nó không trải tới.",
       "via_without_uses": "Hãy chọn các lớp mà lớp này xây trên trước khi chọn mục được xây từ chúng.",
       "open_label_without_open": "Hãy chọn phía mở trước khi đặt nhãn cho nó.",
       "overlap_not_shared": "Cả hai lớp phải trải tới phạm vi này mới dùng chung được.",
-      "conversion_failed": "Không chuyển được khối này sang định dạng mới; người học thấy phần giữ chỗ cho đến khi khối được sửa."
+      "conversion_failed": "Không chuyển được khối này sang định dạng mới; người học thấy phần giữ chỗ cho đến khi khối được sửa.",
+      "color_not_in_legend": "Chú giải chưa nói màu này có nghĩa gì: hãy thêm vào chú giải hoặc bỏ màu.",
+      "unused_legend_color": "Không có gì trong hình vẽ dùng màu này: hãy bỏ mục này hoặc tô màu cho thứ nó chỉ.",
+      "edge_color_on_root": "Nút gốc không có đường nối từ nút cha để tô màu: hãy bỏ màu đường nối."
     }
   }
 }

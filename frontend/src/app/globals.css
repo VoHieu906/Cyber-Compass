@@ -240,3 +240,8 @@
   scrollbar-width: thin;
   scrollbar-color: var(--color-rule-2) transparent;
 }
+
+/* D112: in a coloured drawing a selection fades the rest, shapes and lines only: every label keeps its contrast. */
+:is([data-dimmed] > :is(path, line, rect, polygon, circle, svg), path[data-dimmed]) {
+  opacity: 0.4;
+}

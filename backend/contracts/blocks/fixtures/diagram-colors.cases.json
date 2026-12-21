@@ -1,0 +1,301 @@
+[
+  {
+    "name": "flow edge colour not in the legend",
+    "type": "flow",
+    "path": "edges.0.color",
+    "code": "color_not_in_legend",
+    "payload": {
+      "nodes": [
+        {
+          "id": "a",
+          "label": "A",
+          "color": "k1"
+        },
+        {
+          "id": "b",
+          "label": "B"
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b",
+          "color": "k2"
+        }
+      ],
+      "legend": [
+        {
+          "color": "k1",
+          "label": "Auto"
+        }
+      ]
+    }
+  },
+  {
+    "name": "flow legend entry unused",
+    "type": "flow",
+    "path": "legend.1",
+    "code": "unused_legend_color",
+    "payload": {
+      "nodes": [
+        {
+          "id": "a",
+          "label": "A",
+          "color": "k1"
+        },
+        {
+          "id": "b",
+          "label": "B"
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "legend": [
+        {
+          "color": "k1",
+          "label": "Auto"
+        },
+        {
+          "color": "k4",
+          "label": "Never"
+        }
+      ]
+    }
+  },
+  {
+    "name": "flow legend repeats a colour",
+    "type": "flow",
+    "path": "legend.1.color",
+    "code": "duplicate_color",
+    "payload": {
+      "nodes": [
+        {
+          "id": "a",
+          "label": "A",
+          "color": "k1"
+        },
+        {
+          "id": "b",
+          "label": "B"
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "legend": [
+        {
+          "color": "k1",
+          "label": "Auto"
+        },
+        {
+          "color": "k1",
+          "label": "Again"
+        }
+      ]
+    }
+  },
+  {
+    "name": "tree node colour not in the legend",
+    "type": "tree",
+    "path": "nodes.1.color",
+    "code": "color_not_in_legend",
+    "payload": {
+      "nodes": [
+        {
+          "id": "r",
+          "label": "R",
+          "color": "k1"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "parent": "r",
+          "color": "k2"
+        }
+      ],
+      "legend": [
+        {
+          "color": "k1",
+          "label": "Root"
+        }
+      ]
+    }
+  },
+  {
+    "name": "topology link colour not in the legend",
+    "type": "topology",
+    "path": "links.0.color",
+    "code": "color_not_in_legend",
+    "payload": {
+      "devices": [
+        {
+          "id": "a",
+          "label": "A",
+          "kind": "router",
+          "x": 10,
+          "y": 10,
+          "color": "k1"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "kind": "server",
+          "x": 50,
+          "y": 50
+        }
+      ],
+      "links": [
+        {
+          "from": "a",
+          "to": "b",
+          "color": "k3"
+        }
+      ],
+      "legend": [
+        {
+          "color": "k1",
+          "label": "Inside"
+        }
+      ]
+    }
+  },
+  {
+    "name": "topology legend entry unused",
+    "type": "topology",
+    "path": "legend.1",
+    "code": "unused_legend_color",
+    "payload": {
+      "devices": [
+        {
+          "id": "a",
+          "label": "A",
+          "kind": "router",
+          "x": 10,
+          "y": 10,
+          "color": "k1"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "kind": "server",
+          "x": 50,
+          "y": 50
+        }
+      ],
+      "links": [
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "legend": [
+        {
+          "color": "k1",
+          "label": "Inside"
+        },
+        {
+          "color": "k2",
+          "label": "Outside"
+        }
+      ]
+    }
+  },
+  {
+    "name": "cluster item colour not in the legend",
+    "type": "cluster",
+    "path": "items.1.color",
+    "code": "color_not_in_legend",
+    "payload": {
+      "groups": [
+        {
+          "id": "g",
+          "label": "G",
+          "common": "C."
+        },
+        {
+          "id": "h",
+          "label": "H",
+          "common": "C."
+        }
+      ],
+      "items": [
+        {
+          "id": "x",
+          "label": "X",
+          "groups": [
+            "g"
+          ],
+          "color": "k5"
+        },
+        {
+          "id": "y",
+          "label": "Y",
+          "groups": [
+            "h"
+          ],
+          "color": "k6"
+        }
+      ],
+      "legend": [
+        {
+          "color": "k5",
+          "label": "Phishing"
+        }
+      ]
+    }
+  },
+  {
+    "name": "tree line colour not in the legend",
+    "type": "tree",
+    "path": "nodes.1.edge_color",
+    "code": "color_not_in_legend",
+    "payload": {
+      "nodes": [
+        {
+          "id": "r",
+          "label": "R"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "parent": "r",
+          "color": "k1",
+          "edge_color": "k2"
+        }
+      ],
+      "legend": [
+        {
+          "color": "k1",
+          "label": "Leaf"
+        }
+      ]
+    }
+  },
+  {
+    "name": "tree root with a line colour",
+    "type": "tree",
+    "path": "nodes.0.edge_color",
+    "code": "edge_color_on_root",
+    "payload": {
+      "nodes": [
+        {
+          "id": "r",
+          "label": "R",
+          "edge_color": "k1"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "parent": "r"
+        }
+      ]
+    }
+  }
+]

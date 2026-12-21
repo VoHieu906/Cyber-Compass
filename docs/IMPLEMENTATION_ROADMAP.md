@@ -63,6 +63,32 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 | F22 App version (2026-12-20) | One version in the root `VERSION` file (SemVer; 1.1.0), stamped into the API (`platform/buildinfo`, `-ldflags -X`) and the frontend (`NEXT_PUBLIC_*`) at build time; dev builds are `<VERSION>-dev+<sha>` timed by their commit. `/api/v1/health` adds `sha` and `built_at`; the footer shows `v<version>`; the admin About panel warns on a frontend/API mismatch; `CHANGELOG.md`; tags `v1.0.0` and `v1.1.0`; DEPLOYMENT_GCP "Releasing" (D109). Merged `900e486`; the full report is in git history. |
 | F23 Reader polish (2026-12-20) | "On this page" as a bordered panel that fits the screen and scrolls its own list; option tooltips show the meaning directly, are reached by Tab, tap and focus, with no list under the block; comparison columns and tension sides get their own colours, the tension track the one gradient (D110). Merged `45b73b6`; the full report is in git history. Ships in 1.2.0 (CHANGELOG "Unreleased"). |
 | F24 Node popovers (2026-12-20) | A clicked node's details in tree, flow (and its loop), topology and cluster open beside the node in the layer stack's popover instead of a panel under the drawing; text versions print in full (D111). Merged `aeb82a1`; the full report is in git history. Ships in 1.2.0 (CHANGELOG "Unreleased"). |
+| F25 Diagram colours (2026-12-21, branch `feature/diagram-colors`, awaiting the owner's review) | Authors colour nodes and connectors of flow (and its loop), tree, topology and cluster with the palette's six slots, with an optional checked legend shown under the drawing, in the text version and in the popover; an editor picker with live preview (D112). Report below. |
+
+
+## Feature report: F25 Diagram colours (D112)
+
+**Brief (owner, 2026-12-21):** let authors colour individual nodes and connectors in the graph-style blocks with the categorical palette, optionally with a legend; backward compatible; colour never the only signal; an editor picker with live preview; AI guide; tests; dark "after" screenshots.
+
+**§5 impact check:** no Duplicate or Conflict. The palette and its tests are D105's (reused, not copied); groups and zones keep their `tone`; D23 (static SVG) and D111 (popovers) are unchanged. No Shift. Blocks with nodes or connectors and whether they are included: `flow` and its loop layout, `tree`, `topology`, `cluster`: included. `sequence` (actors and messages in a stepper): not included. `layer-stack`: already coloured through its own kinds (D105). The bespoke `diagram` block (CIA triad, OSI, TCP handshake): not included. Tree lines: a child's optional `edge_color` (owner, second round).
+
+**What changed**
+
+1. Contracts: `color` (a `slot` of `k1` to `k6`) on flow nodes and edges, tree nodes, topology devices and links, cluster items; block `legend` (1 to 6 `{color, label ≤ 40}`). Go `blocks/legend.go` (`duplicate_color`, `color_not_in_legend`, `unused_legend_color`) and the zod mirror, held equal by `fixtures/diagram-colors.cases.json` (Go `TestDiagramColourRules`, Vitest `contract.test.ts`); coloured valid fixtures (second to last of each type) and invalid ones.
+2. Rendering: `lib/graph/colours.ts`; `GraphView`, `FlowLoop` (ring, stacked list, outside nodes), `Topology`, `Cluster`; `DiagramLegend`, `LegendNote` and `Meaning` in `blocks/diagram-legend.tsx`. Selection in a coloured drawing dims the rest (0.4) and keeps the node's colour.
+3. Editor: `ColourPicker` and `LegendEditor` (`colour-editors.tsx`): on each cluster item and the cluster form; a "Colours" panel beside the JSON of flow, tree and topology. The live preview is the existing one.
+4. AI guide: "Colours on flow, tree, topology and cluster" in `AI_AUTHORING_GUIDE.source.md`, guides regenerated.
+5. `reviewShot` now skips light-theme pages unless `E2E_REVIEW_LIGHT=1` (the owner's dark, after-only rule, CLAUDE.md §6).
+
+**Second round (owner, 2026-12-21):** role marks survive a colour (a coloured attacker keeps a red ring, a coloured lever an accent edge, drawn outside the colour, 3:1 on the drawing); a tree child's `edge_color` colours the line from its parent (`edge_color_on_root` refuses it on the root; the legend rules cover it; the editor lists one line per child). Library search (CLAUDE.md §4): both are a few SVG elements in our own renderers; graph libraries are out by D23 and dagre already lays out the tree, so nothing to adopt.
+
+**Tests:** `diagram-default.test.tsx` (the DOM of all 40 stored flow, tree, topology and cluster sections, written on the code before F25 and unchanged after it), `diagram-colors.test.tsx`, `colour-editors.test.tsx`, `diagram-colour-contrast.test.ts`, contract parity, Go `legend_test.go` and `TestDiagramColoursSurviveExportAndImport` (package in, export, import back: payloads equal, nothing written), `e2e/diagram-colors.spec.ts` (1280 and 360 px, both themes, selection, popover, overflow, axe).
+
+**Found and fixed:** the default-look baseline first held React's generated ids and then raced the block icons' lazy load; it now normalises ids and waits for the icons. The stacked loop's outside nodes were not coloured (seen in the 360 px screenshot). Independent review: dimming a whole node took its label below 4.5:1, so only shapes and lines fade now (`data-dimmed`); `duplicate_color` was worded for layer kinds only (now generic) and the two new codes had no wording (en and vi added); a colour change while the JSON box did not parse was lost (the panel hides then); the popover's announcement now includes the colour's meaning; a stacked loop step selected in a coloured drawing gets an accent edge; colour names come from one set; the guide says what a coloured attacker or lever keeps.
+
+**Gate (2026-12-21, on the branch):** `tsc` and ESLint clean; Vitest 1558 passed in 114 files; Go `go test ./...` and `go vet ./...` clean; `content:format-guide --check` current; full Playwright (production build on :3100, Edge) 164 passed, 2 skipped (the storage profile). Screenshots (dark, after) in `docs/private/diagram-colors/`.
+
+**Open items:** HANDOFF 23 to 26.
 
 ## Feature plan: F21 Reuse identical images on zip import
 

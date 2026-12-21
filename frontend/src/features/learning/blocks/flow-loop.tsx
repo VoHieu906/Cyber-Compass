@@ -6,7 +6,9 @@ import { useCallback, useId, useMemo, useState, type KeyboardEvent } from "react
 import { useWidth } from "@/lib/charts/use-width";
 import { textWidth, wrapLabel } from "@/lib/graph/text";
 import { labelSpot, layoutLoop } from "@/lib/graph/loop";
+import { DIMMED, slotFill, slotInk, slotSolid } from "@/lib/graph/colours";
 import { cn } from "@/lib/utils";
+import { DiagramLegend, LegendNote, Meaning, legendLabel } from "./diagram-legend";
 import { ItemHeader } from "./item-header";
 import type { Flow as FlowData } from "./schemas";
 import { NodePopover, SelectHint } from "./node-popover";
@@ -61,6 +63,11 @@ export function FlowLoop({ data }: { data: FlowData }) {
     [data, boxes],
   );
   const kind = data.loop_kind;
+  // Author colours (D112): a coloured drawing marks a selection by dimming the rest, never by recolouring.
+  const coloured = data.nodes.some((n) => n.color) || data.edges.some((e) => e.color);
+  const dims = coloured && Boolean(selected);
+  const slots = [...new Set(data.edges.flatMap((e) => (e.color ? [e.color] : [])))];
+  const arrow = (e?: Edge) => `url(#${markerId}${e?.color ? `-${e.color}` : ""})`;
   const hasMarks = data.edges.some((e) => e.effect || e.delay);
   const stacked = available > 0 && layout.width > available;
   const hasDetails = data.nodes.some((n) => n.detail);
@@ -85,7 +92,10 @@ export function FlowLoop({ data }: { data: FlowData }) {
   const kindText = kind ? t(kind === "balancing" ? "loopBalancing" : "loopReinforcing") : null;
   // The selected step in whichever drawing is showing (the ring or the stacked list), for its popover (D111).
   const anchor = useCallback(
-    () => (selected ? ref.current?.querySelector<HTMLElement | SVGGElement>(`[data-node-id="${CSS.escape(selected)}"]`) : null),
+    () =>
+      selected
+        ? ref.current?.querySelector<HTMLElement | SVGGElement>(`[data-node-id="${CSS.escape(selected)}"]`)
+        : null,
     [ref, selected],
   );
   const scope = useCallback(() => ref.current, [ref]);
@@ -134,11 +144,32 @@ export function FlowLoop({ data }: { data: FlowData }) {
                   onClick={() => setSelected((s) => (s === id ? null : id))}
                   className={cn(
                     "rounded-control border px-3 py-2 text-left text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-                    active ? "border-accent bg-accent-soft" : "border-rule-2 bg-paper-2",
+                    n.color
+                      ? active && "border-2"
+                      : active
+                        ? coloured
+                          ? "border-2 border-accent bg-paper-2"
+                          : "border-accent bg-accent-soft"
+                        : "border-rule-2 bg-paper-2",
                     n.kind === "lever" && "border-l-4 border-l-accent",
                   )}
+                  style={
+                    n.color
+                      ? {
+                          background: slotFill(n.color),
+                          borderColor: slotSolid(n.color),
+                          color: slotInk(n.color),
+                          // A coloured lever keeps its accent edge (D112).
+                          ...(n.kind === "lever" ? { borderLeftColor: "var(--color-accent)" } : {}),
+                        }
+                      : undefined
+                  }
                 >
-                  <ItemHeader icon={n.icon ? <BlockIcon id={n.icon} className="size-4 text-muted" /> : null}>
+                  <ItemHeader
+                    icon={
+                      n.icon ? <BlockIcon id={n.icon} className={n.color ? "size-4" : "size-4 text-muted"} /> : null
+                    }
+                  >
                     {n.label}
                   </ItemHeader>
                 </button>
@@ -156,12 +187,22 @@ export function FlowLoop({ data }: { data: FlowData }) {
           {outside.map((n) => (
             <li
               key={n.id}
-              className="mt-2 rounded-control border border-dashed border-rule-2 px-3 py-2 text-sm text-ink"
+              className={cn(
+                "mt-2 rounded-control border border-dashed px-3 py-2 text-sm text-ink",
+                !n.color && "border-rule-2",
+              )}
+              style={
+                n.color
+                  ? { background: slotFill(n.color), borderColor: slotSolid(n.color), color: slotInk(n.color) }
+                  : undefined
+              }
             >
-              <ItemHeader icon={n.icon ? <BlockIcon id={n.icon} className="size-4 text-muted" /> : null}>
+              <ItemHeader
+                icon={n.icon ? <BlockIcon id={n.icon} className={n.color ? "size-4" : "size-4 text-muted"} /> : null}
+              >
                 {n.label}
               </ItemHeader>
-              <span className="block text-xs text-muted">{t("loopOutside")}</span>
+              <span className={cn("block text-xs", !n.color && "text-muted")}>{t("loopOutside")}</span>
             </li>
           ))}
         </ol>
@@ -187,18 +228,38 @@ export function FlowLoop({ data }: { data: FlowData }) {
               >
                 <path d="M 0 0 L 10 5 L 0 10 z" style={{ fill: "var(--color-muted)" }} />
               </marker>
+              {slots.map((slot) => (
+                <marker
+                  key={slot}
+                  id={`${markerId}-${slot}`}
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto"
+                >
+                  <path d="M 0 0 L 10 5 L 0 10 z" style={{ fill: slotSolid(slot) }} />
+                </marker>
+              ))}
             </defs>
             {layout.arcs.map((a) => {
               const e = edgeOf(a.from, a.to);
               const lit = position >= 0 && ring[position] === a.from;
               return (
-                <g key={`${a.from}>${a.to}`} aria-hidden>
+                <g
+                  key={`${a.from}>${a.to}`}
+                  aria-hidden
+                  {...(dims && a.from !== selected && a.to !== selected ? DIMMED : {})}
+                >
                   <path
                     d={a.path}
                     fill="none"
-                    strokeWidth={lit ? 2.5 : 1.5}
-                    style={{ stroke: lit ? "var(--color-accent)" : "var(--color-rule-2)" }}
-                    markerEnd={`url(#${markerId})`}
+                    strokeWidth={lit ? (e?.color ? 3 : 2.5) : e?.color ? 2 : 1.5}
+                    style={{
+                      stroke: e?.color ? slotSolid(e.color) : lit ? "var(--color-accent)" : "var(--color-rule-2)",
+                    }}
+                    markerEnd={arrow(e)}
                   />
                   {e?.delay ? (
                     <g
@@ -257,10 +318,11 @@ export function FlowLoop({ data }: { data: FlowData }) {
                     aria-hidden
                     d={`M ${p.x} ${p.y} L ${q.x} ${q.y}`}
                     fill="none"
-                    strokeWidth={1.5}
+                    strokeWidth={e.color ? 2 : 1.5}
                     strokeDasharray="4 3"
-                    markerEnd={`url(#${markerId})`}
-                    style={{ stroke: "var(--color-rule-2)" }}
+                    markerEnd={arrow(e)}
+                    style={{ stroke: e.color ? slotSolid(e.color) : "var(--color-rule-2)" }}
+                    {...(dims && e.from !== selected && e.to !== selected ? DIMMED : {})}
                   />
                 );
               })}
@@ -285,10 +347,12 @@ export function FlowLoop({ data }: { data: FlowData }) {
               const lever = n.kind === "lever";
               const selectable = Boolean(n.detail) || ring.includes(n.id);
               const top = at.y - ((lines.length - 1) * LINE) / 2;
+              const c = n.color;
               return (
                 <g
                   key={n.id}
                   data-node-id={n.id}
+                  {...(dims && !active ? DIMMED : {})}
                   {...(selectable
                     ? {
                         "data-selects": "",
@@ -311,13 +375,28 @@ export function FlowLoop({ data }: { data: FlowData }) {
                     width={at.width}
                     height={at.height}
                     rx={lever ? 4 : 10}
-                    strokeWidth={active || lever ? 2 : 1.25}
+                    strokeWidth={active && coloured ? 3 : active || lever ? 2 : c ? 1.75 : 1.25}
                     strokeDasharray={ring.includes(n.id) ? undefined : "4 3"}
                     style={{
-                      fill: active ? "var(--color-accent-soft)" : "var(--color-paper-2)",
-                      stroke: active || lever ? "var(--color-accent)" : "var(--color-rule-2)",
+                      fill: c ? slotFill(c) : active && !coloured ? "var(--color-accent-soft)" : "var(--color-paper-2)",
+                      stroke: c ? slotSolid(c) : active || lever ? "var(--color-accent)" : "var(--color-rule-2)",
                     }}
                   />
+                  {/* A role outlives a colour (D112): a coloured lever keeps its accent edge, drawn outside the colour. */}
+                  {c && lever ? (
+                    <rect
+                      className="role-mark"
+                      data-role="lever"
+                      x={at.x - at.width / 2 - 4}
+                      y={at.y - at.height / 2 - 4}
+                      width={at.width + 8}
+                      height={at.height + 8}
+                      rx={7}
+                      fill="none"
+                      strokeWidth={2}
+                      style={{ stroke: "var(--color-accent)" }}
+                    />
+                  ) : null}
                   {n.icon ? (
                     <BlockIcon
                       id={n.icon}
@@ -327,10 +406,15 @@ export function FlowLoop({ data }: { data: FlowData }) {
                       width={16}
                       height={16}
                       strokeWidth={1.75}
-                      style={{ color: "var(--color-muted)" }}
+                      style={{ color: c ? slotInk(c) : "var(--color-muted)" }}
                     />
                   ) : null}
-                  <text textAnchor="middle" fontSize={13} aria-hidden style={{ fill: "var(--color-ink)" }}>
+                  <text
+                    textAnchor="middle"
+                    fontSize={13}
+                    aria-hidden
+                    style={{ fill: c ? slotInk(c) : "var(--color-ink)" }}
+                  >
                     {lines.map((line, i) => (
                       <tspan
                         key={i}
@@ -391,19 +475,22 @@ export function FlowLoop({ data }: { data: FlowData }) {
           {walkNote}
         </p>
       </div>
+      <DiagramLegend legend={data.legend} />
       {hasDetails ? <SelectHint>{t("loopSelect")}</SelectHint> : null}
       <NodePopover
         id={current?.detail ? current.id : null}
         title={current?.label ?? ""}
         anchor={anchor}
         scope={scope}
-        announce={current?.detail ?? ""}
+        announce={[legendLabel(data.legend, current?.color), current?.detail].filter(Boolean).join(". ")}
         onClose={() => setSelected(null)}
       >
+        <LegendNote legend={data.legend} color={current?.color} />
         <p className="text-ink-2">{current?.detail}</p>
       </NodePopover>
 
       <TextVersion print>
+        <DiagramLegend legend={data.legend} text />
         <ol className="flex list-decimal flex-col gap-2 pl-5">
           {ring.map((id, i) => {
             const n = byId.get(id)!;
@@ -413,11 +500,13 @@ export function FlowLoop({ data }: { data: FlowData }) {
               <li key={id}>
                 <span className="text-ink">{n.label}</span>
                 {n.kind === "lever" ? <span className="text-muted"> ({t("loopLever")})</span> : null}
+                <Meaning legend={data.legend} color={n.color} />
                 {n.detail ? <span className="block">{n.detail}</span> : null}
                 <span className="block">
                   {e?.label ? `${e.label}: ` : ""}
                   {t("goesTo", { target: byId.get(to)?.label ?? to })}
                   {effectText(e) ? ` (${effectText(e)})` : ""}
+                  <Meaning legend={data.legend} color={e?.color} />
                 </span>
               </li>
             );
@@ -428,11 +517,13 @@ export function FlowLoop({ data }: { data: FlowData }) {
             {outside.map((n) => (
               <li key={n.id}>
                 <span className="text-ink">{n.label}</span> <span className="text-muted">({t("loopOutside")})</span>
+                <Meaning legend={data.legend} color={n.color} />
                 {data.edges
                   .filter((e) => e.from === n.id)
                   .map((e, i) => (
                     <span key={i} className="block">
                       {t("goesTo", { target: byId.get(e.to)?.label ?? e.to })}
+                      <Meaning legend={data.legend} color={e.color} />
                     </span>
                   ))}
               </li>

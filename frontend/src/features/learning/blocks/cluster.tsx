@@ -6,9 +6,11 @@ import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
 import { useWidth } from "@/lib/charts/use-width";
 import { wrapLabel } from "@/lib/graph/text";
+import { slotFill, slotInk, slotSolid } from "@/lib/graph/colours";
 import { layoutVenn } from "@/lib/graph/venn";
 import { cn } from "@/lib/utils";
 import { refUrl } from "./cluster-refs";
+import { DiagramLegend, LegendNote, Meaning, legendLabel } from "./diagram-legend";
 import { ItemHeader } from "./item-header";
 import type { Cluster as ClusterData } from "./schemas";
 import { NodePopover, SelectHint } from "./node-popover";
@@ -97,6 +99,9 @@ export function Cluster({ data }: { data: ClusterData }) {
     const active = selected?.kind === "item" && selected.id === item.id && selected.context === (context ?? "");
     const lines = labelLines(item, small === true);
     const others = item.groups.filter((g) => g !== context);
+    const c = item.color;
+    // Muted text has no tested contrast on a tint: a coloured chip's secondary lines use its ink (D112).
+    const minor = c ? "" : "text-muted";
     return (
       <button
         key={item.id}
@@ -110,13 +115,14 @@ export function Cluster({ data }: { data: ClusterData }) {
         aria-haspopup="dialog"
         className={cn(
           "flex items-center gap-2 rounded-control border px-2 py-1.5 text-left text-[13px] leading-4 text-ink transition-opacity",
-          active ? "border-accent bg-accent-soft" : "border-rule-2 bg-paper-2",
+          c ? active && "border-2" : active ? "border-accent bg-accent-soft" : "border-rule-2 bg-paper-2",
           dimmed(item) && "opacity-35",
           FOCUS_RING,
         )}
         style={{
           width: context === undefined ? (small ? CHIP_W3 : CHIP_W) : undefined,
           minHeight: chipHeight(item, small === true),
+          ...(c ? { background: slotFill(c), borderColor: slotSolid(c), color: slotInk(c) } : {}),
         }}
       >
         <ItemHeader
@@ -124,20 +130,20 @@ export function Cluster({ data }: { data: ClusterData }) {
             small ? null : item.icon ? (
               <BlockIcon
                 id={item.icon}
-                fallback={<Icon aria-hidden className="size-4 shrink-0 text-muted" />}
-                className="size-4 text-muted"
+                fallback={<Icon aria-hidden className={cn("size-4 shrink-0", minor)} />}
+                className={cn("size-4", minor)}
               />
             ) : (
-              <Icon aria-hidden className="size-4 shrink-0 text-muted" />
+              <Icon aria-hidden className={cn("size-4 shrink-0", minor)} />
             )
           }
           className="w-full"
         >
           <span className="flex min-w-0 flex-col">
             <span>{lines.join(" ")}</span>
-            {item.ref ? <span className="measured text-[11px] text-muted">{item.ref}</span> : null}
+            {item.ref ? <span className={cn("measured text-[11px]", minor)}>{item.ref}</span> : null}
             {context !== undefined && others.length ? (
-              <span className="text-[11px] text-muted">
+              <span className={cn("text-[11px]", minor)}>
                 {t("clusterAlsoIn", { groups: others.map((g) => groups.get(g)?.label ?? g).join(", ") })}
               </span>
             ) : null}
@@ -266,6 +272,7 @@ export function Cluster({ data }: { data: ClusterData }) {
         </div>
       )}
 
+      <DiagramLegend legend={data.legend} />
       <SelectHint>{t("clusterHint")}</SelectHint>
       <NodePopover
         id={selected ? `${selected.kind}:${selected.id}:${selected.context}` : null}
@@ -273,7 +280,11 @@ export function Cluster({ data }: { data: ClusterData }) {
         anchor={anchor}
         scope={scope}
         announce={
-          group ? `${group.label}. ${group.common}` : picked ? `${picked.label}. ${picked.detail ?? ""}` : undefined
+          group
+            ? `${group.label}. ${group.common}`
+            : picked
+              ? `${picked.label}. ${[legendLabel(data.legend, picked.color), picked.detail ?? ""].filter((x) => x !== undefined).join(". ")}`
+              : undefined
         }
         onClose={() => setSelected(null)}
       >
@@ -288,6 +299,7 @@ export function Cluster({ data }: { data: ClusterData }) {
           </>
         ) : picked ? (
           <>
+            <LegendNote legend={data.legend} color={picked.color} />
             {picked.detail ? <p className="text-ink-2">{picked.detail}</p> : null}
             <p className="text-muted">
               {t("clusterIn", { groups: picked.groups.map((g) => groups.get(g)?.label ?? g).join(", ") })}
@@ -302,6 +314,7 @@ export function Cluster({ data }: { data: ClusterData }) {
       </NodePopover>
 
       <TextVersion>
+        <DiagramLegend legend={data.legend} text />
         <ul className="flex flex-col gap-3">
           {data.groups.map((g) => (
             <li key={g.id}>
@@ -313,6 +326,7 @@ export function Cluster({ data }: { data: ClusterData }) {
                   .map((i) => (
                     <li key={i.id}>
                       <span className="text-ink">{i.label}</span>
+                      <Meaning legend={data.legend} color={i.color} />
                       {i.ref ? (
                         <>
                           {" "}
@@ -342,24 +356,30 @@ export function Cluster({ data }: { data: ClusterData }) {
       </TextVersion>
 
       <ul className="hidden flex-col gap-2 print:flex" data-testid="cluster-print">
+        {data.legend?.length ? (
+          <li>
+            <strong>{t("legend")}</strong>:{" "}
+            {data.legend.map((e) => t("legendEntry", { colour: t(`colours.${e.color}`), label: e.label })).join("; ")}
+          </li>
+        ) : null}
         {data.groups.map((g) => (
           <li key={g.id}>
             <strong>{g.label}</strong>: {g.common}{" "}
             {data.items
               .filter((i) => member(i, g.id))
-              .map(
-                (i) =>
-                  `${i.label}${i.ref ? ` (${i.ref})` : ""}${
-                    i.groups.length > 1
-                      ? ` [${t("clusterAlsoIn", {
-                          groups: i.groups
-                            .filter((x) => x !== g.id)
-                            .map((x) => groups.get(x)?.label ?? x)
-                            .join(", "),
-                        })}]`
-                      : ""
-                  }`,
-              )
+              .map((i) => {
+                const notes = [i.ref, legendLabel(data.legend, i.color)].filter(Boolean).join(", ");
+                const also =
+                  i.groups.length > 1
+                    ? ` [${t("clusterAlsoIn", {
+                        groups: i.groups
+                          .filter((x) => x !== g.id)
+                          .map((x) => groups.get(x)?.label ?? x)
+                          .join(", "),
+                      })}]`
+                    : "";
+                return `${i.label}${notes ? ` (${notes})` : ""}${also}`;
+              })
               .join("; ")}
           </li>
         ))}

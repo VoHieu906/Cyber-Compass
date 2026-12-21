@@ -7,9 +7,25 @@
   "required": ["nodes"],
   "additionalProperties": false,
   "$defs": {
-    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" }
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
+    "slot": { "enum": ["k1", "k2", "k3", "k4", "k5", "k6"], "description": "A colour slot of the categorical palette (DESIGN_SYSTEM.md). Absent: the default look." }
   },
   "properties": {
+    "legend": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "description": "What the colours mean, shown under the drawing and in its text version. Each slot once; with a legend, every colour used is in it and every entry is used.",
+      "items": {
+        "type": "object",
+        "required": ["color", "label"],
+        "additionalProperties": false,
+        "properties": {
+          "color": { "$ref": "#/$defs/slot" },
+          "label": { "type": "string", "minLength": 1, "maxLength": 40 }
+        }
+      }
+    },
     "nodes": {
       "type": "array",
       "minItems": 2,
@@ -24,7 +40,9 @@
           "parent": { "$ref": "#/$defs/id" },
           "note": { "type": "string", "minLength": 1, "maxLength": 40 },
           "detail": { "type": "string", "minLength": 1, "maxLength": 400 },
-          "icon": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 32, "description": "Icon id from the icon registry." }
+          "icon": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 32, "description": "Icon id from the icon registry." },
+          "color": { "$ref": "#/$defs/slot" },
+          "edge_color": { "$ref": "#/$defs/slot", "description": "Colours the line from the parent to this node. Not on the root." }
         }
       }
     }

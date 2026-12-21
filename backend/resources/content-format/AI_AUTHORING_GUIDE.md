@@ -301,6 +301,14 @@ Layers top to bottom in display order (OSI: 7 first). Give each a `tag` (the num
 - Any node with a `detail` can be selected by the learner. Use details for the "why", and keep labels to a few words.
 - Both get an automatic text version for screen readers.
 
+#### Colours on flow, tree, topology and cluster (D112)
+
+A node (`flow` and `tree` nodes, `topology` devices, `cluster` items) and a connector (`flow` edges, `topology` links) take an optional `color`: one palette slot, `k1` to `k6` (blue, amber, violet, teal, magenta, olive), never a hex value. Left out, the drawing looks as it always did. A coloured node gets the slot's tint and edge; a coloured connector, its line and arrowhead. A tree child may also take `edge_color`: it colours the line from its parent to that child, with the same slots and legend rules (the root has no such line: `edge_color_on_root`). A role keeps its mark under a colour: a coloured `attacker` device keeps its red ring, drawn outside the colour, and a coloured `lever` keeps its accent edge.
+
+- **Use colour sparingly**, for one idea the reader should see at a glance: one path through a flow, who owns which machines, which items share a trait the groups do not show. Two or three colours are plenty; most nodes stay default.
+- **When colour carries meaning, add a `legend`**: `[{"color": "k1", "label": "Automatic"}, {"color": "k2", "label": "Needs an analyst"}]` (up to 6 entries, a label up to 40 characters). It is drawn under the diagram, read in the text version, and named in a node's popover. With a legend, each slot appears once (`duplicate_color`), every colour used must be in it (`color_not_in_legend`) and every entry must be used (`unused_legend_color`).
+- Colour is never the only signal: the legend label, the text and the node kinds still have to say it. Do not colour to decorate, and do not use colour for what a `kind`, a zone `tone` or a group already shows.
+
 #### Network topology
 
 Devices are placed by `x` and `y` as percentages (0 to 100) of the canvas; `aspect` picks its shape (`4:3` gives more height for three zones). Zones are rectangles in the same units, coloured by `tone`: trusted, untrusted, dmz or neutral.
@@ -1767,9 +1775,44 @@ Schema:
     "id": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "slot": {
+      "enum": [
+        "k1",
+        "k2",
+        "k3",
+        "k4",
+        "k5",
+        "k6"
+      ],
+      "description": "A colour slot of the categorical palette (DESIGN_SYSTEM.md). Absent: the default look."
     }
   },
   "properties": {
+    "legend": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "description": "What the colours mean, shown under the drawing and in its text version. Each slot once; with a legend, every colour used is in it and every entry is used.",
+      "items": {
+        "type": "object",
+        "required": [
+          "color",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "$ref": "#/$defs/slot"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        }
+      }
+    },
     "direction": {
       "enum": [
         "down",
@@ -1840,6 +1883,9 @@ Schema:
             "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
             "maxLength": 32,
             "description": "Icon id from the icon registry."
+          },
+          "color": {
+            "$ref": "#/$defs/slot"
           }
         }
       }
@@ -1875,6 +1921,9 @@ Schema:
           },
           "delay": {
             "type": "boolean"
+          },
+          "color": {
+            "$ref": "#/$defs/slot"
           }
         }
       }
@@ -2071,9 +2120,44 @@ Schema:
     "id": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "slot": {
+      "enum": [
+        "k1",
+        "k2",
+        "k3",
+        "k4",
+        "k5",
+        "k6"
+      ],
+      "description": "A colour slot of the categorical palette (DESIGN_SYSTEM.md). Absent: the default look."
     }
   },
   "properties": {
+    "legend": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "description": "What the colours mean, shown under the drawing and in its text version. Each slot once; with a legend, every colour used is in it and every entry is used.",
+      "items": {
+        "type": "object",
+        "required": [
+          "color",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "$ref": "#/$defs/slot"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        }
+      }
+    },
     "nodes": {
       "type": "array",
       "minItems": 2,
@@ -2112,6 +2196,13 @@ Schema:
             "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
             "maxLength": 32,
             "description": "Icon id from the icon registry."
+          },
+          "color": {
+            "$ref": "#/$defs/slot"
+          },
+          "edge_color": {
+            "$ref": "#/$defs/slot",
+            "description": "Colours the line from the parent to this node. Not on the root."
           }
         }
       }
@@ -2164,6 +2255,17 @@ Schema:
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
     },
+    "slot": {
+      "enum": [
+        "k1",
+        "k2",
+        "k3",
+        "k4",
+        "k5",
+        "k6"
+      ],
+      "description": "A colour slot of the categorical palette (DESIGN_SYSTEM.md). Absent: the default look."
+    },
     "pct": {
       "type": "number",
       "minimum": 0,
@@ -2171,6 +2273,30 @@ Schema:
     }
   },
   "properties": {
+    "legend": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "description": "What the colours mean, shown under the drawing and in its text version. Each slot once; with a legend, every colour used is in it and every entry is used.",
+      "items": {
+        "type": "object",
+        "required": [
+          "color",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "$ref": "#/$defs/slot"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        }
+      }
+    },
     "aspect": {
       "enum": [
         "16:9",
@@ -2288,6 +2414,9 @@ Schema:
             "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
             "maxLength": 32,
             "description": "Icon id from the icon registry."
+          },
+          "color": {
+            "$ref": "#/$defs/slot"
           }
         }
       }
@@ -2320,6 +2449,9 @@ Schema:
               "wireless",
               "vpn"
             ]
+          },
+          "color": {
+            "$ref": "#/$defs/slot"
           }
         }
       }
@@ -3263,9 +3395,44 @@ Schema:
     "id": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "slot": {
+      "enum": [
+        "k1",
+        "k2",
+        "k3",
+        "k4",
+        "k5",
+        "k6"
+      ],
+      "description": "A colour slot of the categorical palette (DESIGN_SYSTEM.md). Absent: the default look."
     }
   },
   "properties": {
+    "legend": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "description": "What the colours mean, shown under the drawing and in its text version. Each slot once; with a legend, every colour used is in it and every entry is used.",
+      "items": {
+        "type": "object",
+        "required": [
+          "color",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "$ref": "#/$defs/slot"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        }
+      }
+    },
     "groups": {
       "type": "array",
       "minItems": 2,
@@ -3365,6 +3532,9 @@ Schema:
             "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
             "maxLength": 32,
             "description": "Icon id from the icon registry."
+          },
+          "color": {
+            "$ref": "#/$defs/slot"
           }
         }
       }

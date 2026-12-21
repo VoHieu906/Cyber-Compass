@@ -162,6 +162,73 @@
     ]
   },
   {
+    "direction": "down",
+    "legend": [
+      {
+        "color": "k1",
+        "label": "Automatic"
+      },
+      {
+        "color": "k2",
+        "label": "Needs an analyst"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "alert",
+        "label": "Suspicious login alert",
+        "kind": "start",
+        "color": "k1"
+      },
+      {
+        "id": "enrich",
+        "label": "Add device and location",
+        "color": "k1"
+      },
+      {
+        "id": "known",
+        "label": "Known device and place?",
+        "kind": "decision",
+        "color": "k2"
+      },
+      {
+        "id": "close",
+        "label": "Close as benign",
+        "kind": "end"
+      },
+      {
+        "id": "reset",
+        "label": "Reset password and revoke sessions",
+        "kind": "end",
+        "color": "k2",
+        "detail": "Then ask the user how the password could have leaked."
+      }
+    ],
+    "edges": [
+      {
+        "from": "alert",
+        "to": "enrich",
+        "color": "k1"
+      },
+      {
+        "from": "enrich",
+        "to": "known",
+        "color": "k1"
+      },
+      {
+        "from": "known",
+        "to": "close",
+        "label": "Yes"
+      },
+      {
+        "from": "known",
+        "to": "reset",
+        "label": "No",
+        "color": "k2"
+      }
+    ]
+  },
+  {
     "nodes": [
       {
         "id": "a",

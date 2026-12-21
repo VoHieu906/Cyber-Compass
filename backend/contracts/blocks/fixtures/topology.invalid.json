@@ -213,5 +213,196 @@
       }
     ],
     "links": []
+  },
+  {
+    "legend": [
+      {
+        "color": "k1",
+        "label": "Inside the firewall"
+      },
+      {
+        "color": "k3",
+        "label": "Reached from the internet"
+      },
+      {
+        "color": "k3",
+        "label": "Again"
+      }
+    ],
+    "devices": [
+      {
+        "id": "internet",
+        "label": "Internet",
+        "kind": "internet",
+        "x": 5,
+        "y": 50
+      },
+      {
+        "id": "fw",
+        "label": "Firewall",
+        "kind": "firewall",
+        "x": 35,
+        "y": 50
+      },
+      {
+        "id": "web",
+        "label": "Web server",
+        "kind": "server",
+        "x": 65,
+        "y": 20,
+        "color": "k3"
+      },
+      {
+        "id": "db",
+        "label": "Database",
+        "kind": "database",
+        "x": 65,
+        "y": 80,
+        "color": "k1"
+      }
+    ],
+    "links": [
+      {
+        "from": "internet",
+        "to": "fw",
+        "color": "k3"
+      },
+      {
+        "from": "fw",
+        "to": "web",
+        "color": "k3"
+      },
+      {
+        "from": "fw",
+        "to": "db",
+        "color": "k1"
+      }
+    ]
+  },
+  {
+    "legend": [
+      {
+        "color": "k1",
+        "label": "Inside the firewall"
+      },
+      {
+        "color": "k3",
+        "label": "Reached from the internet"
+      }
+    ],
+    "devices": [
+      {
+        "id": "internet",
+        "label": "Internet",
+        "kind": "internet",
+        "x": 5,
+        "y": 50
+      },
+      {
+        "id": "fw",
+        "label": "Firewall",
+        "kind": "firewall",
+        "x": 35,
+        "y": 50
+      },
+      {
+        "id": "web",
+        "label": "Web server",
+        "kind": "server",
+        "x": 65,
+        "y": 20,
+        "color": "k3"
+      },
+      {
+        "id": "db",
+        "label": "Database",
+        "kind": "database",
+        "x": 65,
+        "y": 80,
+        "color": "k1"
+      }
+    ],
+    "links": [
+      {
+        "from": "internet",
+        "to": "fw",
+        "color": "k2"
+      },
+      {
+        "from": "fw",
+        "to": "web",
+        "color": "k3"
+      },
+      {
+        "from": "fw",
+        "to": "db",
+        "color": "k1"
+      }
+    ]
+  },
+  {
+    "legend": [
+      {
+        "color": "k1",
+        "label": "Inside the firewall"
+      },
+      {
+        "color": "k3",
+        "label": "Reached from the internet"
+      },
+      {
+        "color": "k6",
+        "label": "Unused"
+      }
+    ],
+    "devices": [
+      {
+        "id": "internet",
+        "label": "Internet",
+        "kind": "internet",
+        "x": 5,
+        "y": 50
+      },
+      {
+        "id": "fw",
+        "label": "Firewall",
+        "kind": "firewall",
+        "x": 35,
+        "y": 50
+      },
+      {
+        "id": "web",
+        "label": "Web server",
+        "kind": "server",
+        "x": 65,
+        "y": 20,
+        "color": "k3"
+      },
+      {
+        "id": "db",
+        "label": "Database",
+        "kind": "database",
+        "x": 65,
+        "y": 80,
+        "color": "k1"
+      }
+    ],
+    "links": [
+      {
+        "from": "internet",
+        "to": "fw",
+        "color": "k3"
+      },
+      {
+        "from": "fw",
+        "to": "web",
+        "color": "k3"
+      },
+      {
+        "from": "fw",
+        "to": "db",
+        "color": "k1"
+      }
+    ]
   }
 ]

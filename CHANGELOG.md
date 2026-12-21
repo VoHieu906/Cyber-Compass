@@ -29,6 +29,17 @@ Planned for 1.2.0, together with the node popovers and the heading levels.
 - **Trade-offs read as two sides.** In a trade-off slider, the two sides are blue and orange, and
   the track blends smoothly from one to the other through a neutral middle.
 
+### Added
+
+- **Colours in diagrams.** Authors can colour a few steps, nodes, devices or items, and the lines
+  between them, in flow charts (and feedback loops), trees, network drawings and groupings, using
+  the same six colours as the layer drawings. When a colour means something, a key under the
+  drawing says what, the text version names it, and the details box of a coloured item repeats
+  it. Selecting an item in a coloured drawing fades the rest instead of changing its colour.
+  Drawings without colours look exactly as before. In the content editor, each node and line has
+  a colour picker (the six colours or the default) with a live preview, and the key is edited
+  next to them.
+
 ## [1.1.2] - 2026-12-20
 
 ### Fixed
