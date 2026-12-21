@@ -148,6 +148,7 @@ When the owner explicitly approves the final result of a feature branch (e.g. "a
 - A new tracked `.md` is allowed only if it is lasting documentation of the system. Otherwise the content goes into ARCHITECTURE, HANDOFF, the roadmap or an existing guide.
 - As part of merging under "Merging approved work" (after the merge succeeds and main is pushed): delete `docs/private/<feature-id>/`, `frontend/.hallmark/shots`, `frontend/test-results`, `frontend/playwright-report` and any other temporary file the feature created (never `docs/private/MASTER_PROMPT.md`), collapse the feature's report in the roadmap into its one table row with the merge commit (the full report stays in git history), and say in the merge report what was deleted and the size freed. If the owner wants something kept, they say so before the merge.
 - **Review screenshots are taken only behind an opt-in, never by default.** A spec that wants one calls `reviewShot` (`frontend/e2e/support/review-shot.ts`), which writes only when `E2E_REVIEW_SHOTS=<folder>` is set (use `docs/private/<feature-id>/`). No spec may write a file outside Playwright's own output folder otherwise, so a plain run never recreates `docs/private/`.
+- **Review screenshots are dark theme, after state only (owner's standing rule, 2026-12-21).** Take them in the dark theme of the finished change; no light-theme and no "before" screenshots unless the owner asks for them in that request.
 
 ### Processes and ports
 
