@@ -21,6 +21,8 @@ import { BlockIcon } from "@/lib/icons/block-icon";
 import { wrapLabel } from "@/lib/graph/layout";
 import type { DEVICE_KINDS, Topology as TopologyData } from "./schemas";
 import { ZONE_TONE } from "./zone-tones";
+import { NodePopover, SelectHint, useNodeAnchor } from "./node-popover";
+import { TextVersion } from "./text-version";
 
 type Kind = (typeof DEVICE_KINDS)[number];
 
@@ -64,9 +66,12 @@ export function Topology({ data }: { data: TopologyData }) {
     }
   };
 
+  // The selected device in the drawing, for its popover (D111).
+  const { box, anchor, within, scope } = useNodeAnchor(selected);
+
   return (
-    <div className="flex flex-col gap-3">
-      <div className="overflow-x-auto rounded-control border border-rule bg-paper-3">
+    <div ref={box} className="flex flex-col gap-3">
+      <div data-graph-scroll className="overflow-x-auto rounded-control border border-rule bg-paper-3">
         <svg
           viewBox={`0 0 ${WIDTH} ${height}`}
           role="group"
@@ -154,8 +159,11 @@ export function Topology({ data }: { data: TopologyData }) {
             return (
               <g
                 key={d.id}
+                data-node-id={d.id}
                 {...(interactive
                   ? {
+                      "data-selects": "",
+                      "aria-haspopup": "dialog",
                       role: "button",
                       tabIndex: 0,
                       "aria-pressed": active,
@@ -237,24 +245,22 @@ export function Topology({ data }: { data: TopologyData }) {
         </svg>
       </div>
 
-      {hasDetails ? (
-        <div className="min-h-14 rounded-control border border-rule bg-paper-2 p-4 text-sm" aria-live="polite">
-          {current?.detail ? (
-            <p className="text-ink">
-              <span className="mr-2 font-title">{current.label}</span>
-              {current.detail}
-            </p>
-          ) : (
-            <p>{t("selectDevice")}</p>
-          )}
-        </div>
-      ) : null}
+      {hasDetails ? <SelectHint>{t("selectDevice")}</SelectHint> : null}
+      <NodePopover
+        id={current?.detail ? current.id : null}
+        title={current?.label ?? ""}
+        anchor={anchor}
+        within={within}
+        scope={scope}
+        announce={current ? `${current.label}. ${current.detail ?? ""}` : undefined}
+        onClose={() => setSelected(null)}
+      >
+        {current?.address ? <p className="measured text-muted">{current.address}</p> : null}
+        <p className="text-ink-2">{current?.detail}</p>
+      </NodePopover>
 
-      <details suppressHydrationWarning className="text-sm">
-        <summary className="cursor-pointer rounded-control text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
-          {t("textVersion")}
-        </summary>
-        <div className="mt-2 flex flex-col gap-3 rounded-control border border-rule bg-paper-2 p-4">
+      <TextVersion print>
+        <div className="flex flex-col gap-3">
           {data.zones?.length ? (
             <ul className="flex flex-col gap-1">
               {data.zones.map((z) => {
@@ -285,7 +291,7 @@ export function Topology({ data }: { data: TopologyData }) {
             })}
           </ul>
         </div>
-      </details>
+      </TextVersion>
     </div>
   );
 }

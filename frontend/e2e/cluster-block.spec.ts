@@ -81,9 +81,9 @@ test.describe("cluster block", () => {
         await expect(first.locator('[data-item="sniffing"]').first()).not.toHaveClass(/opacity-35/);
         await shot(first, testInfo, `attack-group-${name}`);
 
-        // An item: its detail, its groups and the reference as a link to attack.mitre.org.
+        // An item: its detail, its groups and the reference as a link to attack.mitre.org, beside it (D111).
         await first.locator('[data-item="aitm"]').first().click();
-        const panel = first.getByTestId("cluster-panel");
+        const panel = page.getByRole("dialog");
         await expect(panel).toContainText("In: Credential Access, Collection");
         await expect(panel.getByRole("link", { name: /T1557/ })).toHaveAttribute(
           "href",
@@ -101,7 +101,7 @@ test.describe("cluster block", () => {
         await shot(third, testInfo, `refs-${name}`);
         expect(await pageOverflow(page)).toBe(0);
 
-        // Print: every group with what its members share, the interactive panel gone.
+        // Print: every group with what its members share, the popover gone.
         await page.emulateMedia({ media: "print", colorScheme: theme });
         await expect(first.getByTestId("cluster-print")).toBeVisible();
         await expect(first.getByTestId("cluster-print")).toContainText("Adversary-in-the-Middle (T1557)");

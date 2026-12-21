@@ -331,7 +331,7 @@ export function Section({ section, enhanced = false }: { section: LessonSection;
   return (
     // A container, so blocks lay themselves out by the width they get: a full lesson column, the
     // exercise theory panel or the editor preview (container queries, not viewport breakpoints).
-    <section id={section.id} className="@container flex scroll-mt-[calc(var(--header-height)+1.5rem)] flex-col gap-4">
+    <section id={section.id} data-block={section.type} className="@container flex scroll-mt-[calc(var(--header-height)+1.5rem)] flex-col gap-4">
       {heading}
       <BlockBoundary resetKey={section.payload}>{body}</BlockBoundary>
       {section.sources?.length ? <Sources sources={section.sources} /> : null}

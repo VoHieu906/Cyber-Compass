@@ -71,7 +71,22 @@ describe("interactions", () => {
     const node = await screen.findByRole("button", { name: "Real?" });
     await user.click(node);
     expect(node).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("Check the logs.", { selector: "[aria-live] *" })).toBeInTheDocument();
+    // Beside the node (D111), not in a panel under the drawing.
+    expect(await screen.findByRole("dialog", { name: "Real?" })).toHaveTextContent("Check the logs.");
+  });
+
+  it("prints every node's detail, since the popover is screen-only (D111)", async () => {
+    for (const [type, file] of [
+      ["flow", "flow.valid.json"],
+      ["tree", "tree.valid.json"],
+    ] as const) {
+      const payload = load(file)[0] as { nodes: { detail?: string }[] };
+      const { unmount } = renderWithProviders(<VisualBlock type={type} payload={payload} />);
+      const printed = await screen.findByTestId("text-version-print");
+      expect(printed.className).toContain("print:block");
+      for (const n of payload.nodes) if (n.detail) expect(printed.textContent).toContain(n.detail);
+      unmount();
+    }
   });
 
   it("updates chmod both ways", async () => {

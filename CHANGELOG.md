@@ -21,6 +21,11 @@ Planned for 1.2.0, together with the node popovers and the heading levels.
 - **Comparisons are easier to follow.** Each thing compared has its own colour on its heading and
   a light tint on its values, so a value can be traced to its column at a glance. Every heading
   still names what it compares.
+- **Details open beside what you click.** In trees, flow charts, feedback loops, network
+  drawings and groupings, clicking (or pressing Enter on) a marked item now opens its details in a
+  small box right next to it, instead of below the drawing where you had to scroll to find them.
+  Escape or a click elsewhere closes it. On a phone the details slide up from the bottom of the
+  screen, and printed lessons still list every detail.
 - **Trade-offs read as two sides.** In a trade-off slider, the two sides are blue and orange, and
   the track blends smoothly from one to the other through a neutral middle.
 

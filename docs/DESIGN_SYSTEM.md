@@ -228,6 +228,10 @@ Hovering (mouse), tapping (touch) or focusing (Tab) an option in a shell block o
 - **Comparison:** each compared thing takes a kind slot by position (k1..k4, the layer-stack palette): its header is `--kind-kN-fill` with `--kind-kN-ink` text and icon under a 3 px `--kind-kN` edge, and its values sit on a 22 % tint of the fill; on a phone each thing's card has the same coloured header. The header always names the thing.
 - **Tension:** side A is blue (`--tension-a`), side B orange (`--tension-b`): colour-blind safe, with no good or bad meaning. Each side card has a 4 px top edge in its hue; the favoured side has a full border in its hue and a 9 % tint. The track (8 px) is the one gradient in the system, in OKLab, A to `--tension-mid` (a light neutral in light, white in dark) to B. Stop dots, the thumb and the recommended mark sit on a 2 px `paper` halo, so they keep 4.5:1 wherever they land. `tension-contrast.test.ts` holds every pair in both themes.
 
+### Node popovers (D111)
+
+`tree`, `flow` (and its loop), `topology` and `cluster` open a clicked node's details in the layer stack's popover (`AnchoredPopover`, D106; rules under Recursive layers: placement right, left, top, bottom, never over the node, fixed to the viewport, a bottom sheet below 640 px, Escape or a click outside closes it and focus returns to the node). Content: the node's name (`font-title`), then its address (topology, measured face) and detail (`ink-2`); a cluster group shows what its members share and their names, an item its groups and reference link (`muted` for the secondary lines). The selected node keeps its accent ring. Under the drawing only a one-line `muted` hint remains; the popover does not print, the text version does.
+
 ### Recursive layers (F20, D105 to D107)
 
 The `layer-stack` block has two faces. A payload as it was before F20 (no scopes, kinds, `uses`, items, `open`, `pattern` or `repeats`) keeps the plain tabbed stack, unchanged. Anything recursive gets the **stage** (`layer-stack-recursive.tsx`, its own chunk, loaded on use; the pure layout is `layer-stack-layout.ts`):

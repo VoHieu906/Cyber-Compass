@@ -10,13 +10,16 @@ import { placePopover, type Box, type Placement } from "@/lib/view/popover";
  * the layout or adds a scrollbar; placed right, left, top or bottom of the anchor (the first that fits without
  * covering the anchor or `avoid`), with an arrow at the anchor. Below 640 px it is a bottom sheet. It follows the
  * anchor whenever `version` changes (pan, zoom) and on scroll or resize, and closes when the anchor leaves `within`.
- * Escape and a click outside close it (`onClose`); focus inside it then returns to the anchor.
+ * Escape and a click outside close it (`onClose`); focus inside it then returns to the anchor. It never prints: the
+ * block's text version and print list carry the same details.
  */
 export function AnchoredPopover({
   anchor,
   avoid,
   within,
   version,
+  scope,
+  closeWithoutAnchor,
   label,
   closeLabel,
   onClose,
@@ -24,12 +27,16 @@ export function AnchoredPopover({
   children,
 }: {
   /** Getters, read only in effects and handlers: the anchor and the area it must stay in. */
-  anchor: () => HTMLElement | null | undefined;
+  anchor: () => HTMLElement | SVGElement | null | undefined;
   /** Elements the popover must not cover (the anchor's own labels). */
   avoid?: () => (Element | null | undefined)[];
   /** The visible area of the anchor (a pan-and-zoom stage): leaving it closes the popover. */
   within?: () => HTMLElement | null | undefined;
   version?: unknown;
+  /** Where a click on something that selects (`data-selects`) moves the popover rather than closing it; anywhere when absent. */
+  scope?: () => HTMLElement | null | undefined;
+  /** Close when the anchor is gone (its drawing changed layout), instead of staying where it was. */
+  closeWithoutAnchor?: boolean;
   label: string;
   closeLabel: string;
   onClose: () => void;
@@ -38,9 +45,10 @@ export function AnchoredPopover({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   // Focus goes back to what opened the popover (a chip, or a list button when the anchor cannot take focus).
-  const opener = useRef<HTMLElement | null>(null);
+  const opener = useRef<HTMLElement | SVGElement | null>(null);
   useEffect(() => {
-    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const active = document.activeElement;
+    opener.current = active instanceof HTMLElement || active instanceof SVGElement ? active : null;
   }, []);
   const [place, setPlace] = useState<(Placement & { sheet: false }) | { sheet: true } | null>(null);
   const close = useCallback(() => {
@@ -54,6 +62,7 @@ export function AnchoredPopover({
   const update = useCallback(() => {
     const el = ref.current;
     const at = anchor();
+    if (el && !at && closeWithoutAnchor) return onClose();
     if (!el || !at) return;
     const a = at.getBoundingClientRect();
     const area = within?.();
@@ -70,7 +79,7 @@ export function AnchoredPopover({
       (avoid?.() ?? []).filter((x): x is Element => !!x).map((x) => box(x.getBoundingClientRect())),
     );
     setPlace({ ...p, sheet: false });
-  }, [anchor, avoid, within, close]);
+  }, [anchor, avoid, within, close, closeWithoutAnchor, onClose]);
 
   // Placed on the next frame (it stays invisible until then), so a pan never sets state inside the effect itself.
   useLayoutEffect(() => {
@@ -90,7 +99,8 @@ export function AnchoredPopover({
     // button) closes it; a drag on the stage is not a click.
     const onClick = (e: MouseEvent) => {
       const t = e.target as Element | null;
-      if (!t || ref.current?.contains(t) || t.closest("[data-selects]")) return;
+      const selects = t?.closest("[data-selects]");
+      if (!t || ref.current?.contains(t) || (selects && (!scope || scope()?.contains(selects)))) return;
       close();
     };
     // Escape closes it wherever focus is (a list button outside the stage too), unless something else took the key.
@@ -103,7 +113,7 @@ export function AnchoredPopover({
       document.removeEventListener("click", onClick);
       document.removeEventListener("keydown", onKey);
     };
-  }, [close]);
+  }, [close, scope]);
 
   const sheet = place?.sheet === true;
   const p = place && !place.sheet ? place : null;
@@ -130,7 +140,7 @@ export function AnchoredPopover({
         close();
       }}
       className={cn(
-        "fixed z-50 border border-rule-2 bg-paper-2 text-ink shadow-[var(--shadow-overlay)]",
+        "fixed z-50 border border-rule-2 bg-paper-2 text-ink shadow-[var(--shadow-overlay)] print:hidden",
         sheet ? "inset-x-0 bottom-0 rounded-t-card" : "w-[min(20rem,calc(100vw-1rem))] rounded-card",
         !place && "invisible",
       )}
