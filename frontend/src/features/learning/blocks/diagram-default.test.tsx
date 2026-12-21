@@ -43,7 +43,9 @@ describe("diagrams without colours", () => {
   for (const r of rows) {
     it(`draws ${r.type} ${r.uuid} as before`, async () => {
       const { container } = renderWithProviders(draw(r));
-      await expect(container.innerHTML).toMatchFileSnapshot(`./__snapshots__/diagram-default/${r.uuid}.html`);
+      // React's generated ids depend on how many components rendered before; they carry no look.
+      const html = container.innerHTML.replace(/_r_[0-9a-z]+_/g, "_r_");
+      await expect(html).toMatchFileSnapshot(`./__snapshots__/diagram-default/${r.uuid}.html`);
     });
   }
 });
