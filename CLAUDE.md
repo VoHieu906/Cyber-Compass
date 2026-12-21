@@ -109,6 +109,26 @@ Check this table before building anything. Later phases reuse or extend what is 
 
 Before implementing anything in a phase, check the table above and the existing modules (`backend/internal`, `frontend/src/features`, `frontend/src/lib`). Extend what exists.
 
+### Don't reinvent the wheel (owner's standing rule, 2026-12-21)
+
+- **Search before building.** Before building any non-trivial mechanism, search for well-maintained libraries or reference implementations, and check whether our current dependencies already solve it. Non-trivial means a UI pattern, an algorithm, a parser, layout or routing, accessibility behaviour, or a dev tool. Where to look:
+  - npm
+  - Go modules
+  - GitHub
+  - the frameworks we already use: Next.js, React, Motion and the Go standard library
+- **Evaluate candidates on:**
+  - fit with our architecture and design system
+  - maintenance: recent releases and open issues
+  - licence: MIT, BSD or Apache-compatible
+  - bundle or binary size, and whether it can be loaded on demand
+  - security history
+  - accessibility
+  - test and type support
+- **Prefer reuse.** Reuse a good library, or adapt its approach, rather than writing our own. Write our own only when nothing fits, and say why.
+- **Record the search.** Write it in the plan or the feature report: what was looked at, what was chosen or rejected, and why.
+- **New dependencies are decisions.** Every new dependency gets an ARCHITECTURE decision entry (a D-number).
+- **Ponytail.** This rule does not override Ponytail's "smallest solution". A dependency nobody needs is still a cost, and the search decides which option is smaller.
+
 ## 5. Unplanned phases and mid-phase changes
 
 This protocol applies to any phase or feature not already in IMPLEMENTATION_ROADMAP.md (as Phase 3.5 was), and to changes the user asks for in the middle of a planned phase.
