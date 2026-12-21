@@ -18,8 +18,10 @@ type SectionRow struct {
 	UUID    string
 	Type    string
 	Heading *string
-	Payload any
-	Sources any
+	// HeadingLevel is 1, 2 or 3 (D113); 0 reads as 1.
+	HeadingLevel int
+	Payload      any
+	Sources      any
 	// Issues mark a broken section kept as it was (D105); nil for a valid one.
 	Issues []httpx.Issue
 }
@@ -48,12 +50,12 @@ func WriteLessonSections(ctx context.Context, q *store.Queries, lessonID uint64,
 		case errors.Is(err, sql.ErrNoRows):
 			err = q.InsertLessonSection(ctx, store.InsertLessonSectionParams{
 				Uuid: r.UUID, LessonID: lessonID, Position: uint16(i + 1), Type: r.Type, //nolint:gosec // at most 150 sections
-				Heading: nullHeading(r.Heading), Payload: payload, Sources: sources, Issues: issues,
+				Heading: nullHeading(r.Heading), HeadingLevel: level8(r.HeadingLevel), Payload: payload, Sources: sources, Issues: issues,
 			})
 		case err == nil:
 			err = q.UpdateLessonSection(ctx, store.UpdateLessonSectionParams{
 				LessonID: lessonID, Position: uint16(i + 1), Type: r.Type, //nolint:gosec // see above
-				Heading: nullHeading(r.Heading), Payload: payload, Sources: sources, Issues: issues, ID: id,
+				Heading: nullHeading(r.Heading), HeadingLevel: level8(r.HeadingLevel), Payload: payload, Sources: sources, Issues: issues, ID: id,
 			})
 		}
 		if err != nil {
@@ -91,12 +93,12 @@ func WritePostSections(ctx context.Context, q *store.Queries, postID uint64, row
 		case errors.Is(err, sql.ErrNoRows):
 			err = q.InsertPostSection(ctx, store.InsertPostSectionParams{
 				Uuid: r.UUID, PostID: postID, Position: uint16(i + 1), Type: r.Type, //nolint:gosec // at most 150 sections
-				Heading: nullHeading(r.Heading), Payload: payload, Sources: sources, Issues: issues,
+				Heading: nullHeading(r.Heading), HeadingLevel: level8(r.HeadingLevel), Payload: payload, Sources: sources, Issues: issues,
 			})
 		case err == nil:
 			err = q.UpdatePostSection(ctx, store.UpdatePostSectionParams{
 				PostID: postID, Position: uint16(i + 1), Type: r.Type, //nolint:gosec // see above
-				Heading: nullHeading(r.Heading), Payload: payload, Sources: sources, Issues: issues, ID: id,
+				Heading: nullHeading(r.Heading), HeadingLevel: level8(r.HeadingLevel), Payload: payload, Sources: sources, Issues: issues, ID: id,
 			})
 		}
 		if err != nil {
@@ -185,4 +187,8 @@ func nullHeading(h *string) sql.NullString {
 		return sql.NullString{}
 	}
 	return sql.NullString{String: *h, Valid: true}
+}
+
+func level8(level int) uint8 {
+	return uint8(LevelOf(level)) //nolint:gosec // LevelOf gives 1 to 3
 }

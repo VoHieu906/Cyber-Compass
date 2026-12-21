@@ -245,3 +245,18 @@
 :is([data-dimmed] > :is(path, line, rect, polygon, circle, svg), path[data-dimmed]) {
   opacity: 0.4;
 }
+
+/* D113: a folded part keeps a box (hidden="until-found" stays reachable by find-in-page), so cancel the
+   flex gap it would leave: the document column's gap-10 and a section's gap-4. Printing shows everything. */
+.doc-flow > [hidden] {
+  margin-top: -2.5rem;
+}
+.doc-flow > section > [hidden] {
+  margin-top: -1rem;
+}
+@media print {
+  .doc-flow [hidden="until-found"] {
+    content-visibility: visible;
+    margin-top: 0;
+  }
+}

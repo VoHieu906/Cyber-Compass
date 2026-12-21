@@ -31,6 +31,15 @@ Planned for 1.2.0, together with the node popovers and the heading levels.
 
 ### Added
 
+- **Headings at three levels, and folding by heading.** Lessons and blog posts can have headings
+  at three levels, each with its own size and colour, so a part and its sub-parts are easy to tell
+  apart. "On this page" shows them as a tree. Every heading has a small arrow that folds it away
+  with everything under it, and one button folds or opens them all; the page remembers what you
+  folded. A link to a folded part, "On this page" and your browser's find all open it again, and
+  printing shows everything. In the content editor, each heading has a level picker that warns
+  when a level is skipped. Existing lessons and posts keep one level: their headings take the new
+  level-one style (a little bolder, in a colour of their own) and gain the fold arrow.
+
 - **Colours in diagrams.** Authors can colour a few steps, nodes, devices or items, and the lines
   between them, in flow charts (and feedback loops), trees, network drawings and groupings, using
   the same six colours as the layer drawings. When a colour means something, a key under the

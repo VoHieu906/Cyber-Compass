@@ -77,8 +77,10 @@ type exportSection struct {
 	Key     string `json:"key"`
 	Type    any    `json:"type"`
 	Heading any    `json:"heading"`
-	Payload any    `json:"payload"`
-	Sources any    `json:"sources,omitempty"`
+	// HeadingLevel is written only for levels 2 and 3 (D113), so older exports read the same.
+	HeadingLevel any `json:"heading_level,omitempty"`
+	Payload      any `json:"payload"`
+	Sources      any `json:"sources,omitempty"`
 }
 
 type lessonDocument struct {
@@ -171,7 +173,7 @@ func (s *Service) build(ctx context.Context, q *store.Queries, typ string, id ui
 	list := make([]exportSection, len(sections))
 	for i, sec := range sections {
 		m, _ := sec.(map[string]any)
-		list[i] = exportSection{Key: keys[i], Type: m["type"], Heading: m["heading"], Payload: m["payload"], Sources: sourcesOrNil(m["sources"])}
+		list[i] = exportSection{Key: keys[i], Type: m["type"], Heading: m["heading"], HeadingLevel: documents.Deeper(documents.LevelOf(m["heading_level"])), Payload: m["payload"], Sources: sourcesOrNil(m["sources"])}
 	}
 	slug, _ := cur["slug"].(string)
 	filename := slug + ".ccpkg.json"

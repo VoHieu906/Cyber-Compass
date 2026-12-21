@@ -6,6 +6,8 @@ import { useId, useState } from "react";
 import { useIssueText } from "@/lib/api/use-issue-text";
 import type { Issue } from "@/lib/api/client";
 import { controlClasses } from "@/components/ui/input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import type { LevelIssue } from "@/features/learning/outline";
 import { cn } from "@/lib/utils";
 import { errorAt, errorsUnder, type FieldErrors } from "../editor-state";
 import type { BlockTypeInfo, EditorSection } from "../types";
@@ -33,6 +35,8 @@ type Props = {
   usedBy?: string[];
   /** Reports whether this block's JSON text currently fails to parse (saving is blocked meanwhile). */
   onJsonValidity: (invalid: boolean) => void;
+  /** This block's heading level breaks the outline rule (D113), checked over the whole document as you type. */
+  levelIssue?: LevelIssue;
 };
 
 /**
@@ -52,14 +56,19 @@ export function SectionCard({
   onRemove,
   usedBy = [],
   onJsonValidity,
+  levelIssue,
 }: Props) {
   const t = useTranslations("content.editor");
+  const { text: issueText } = useIssueText();
   const headingId = useId();
   const at = `sections.${index}`;
   const payload = section.payload;
   const setPayload = (patch: Record<string, unknown>) => onChange({ ...section, payload: { ...payload, ...patch } });
   const label = blockType?.label ?? section.type;
   const headingError = errorAt(errors, `${at}.heading`);
+  const levelError = levelIssue
+    ? issueText({ ...levelIssue, path: `${at}.heading_level`, message: "" })
+    : errorAt(errors, `${at}.heading_level`);
   const blockErrors = errorsUnder(errors, at);
   const hasErrors = Object.keys(blockErrors).length > 0;
   // The stored issues describe the payload as loaded or last saved: once the block is edited they are history.
@@ -118,6 +127,26 @@ export function SectionCard({
         />
         {headingError ? <p className="text-sm text-bad">{headingError}</p> : null}
       </div>
+
+      {section.type !== "callout" ? (
+        <div className="flex flex-col gap-1.5">
+          <SegmentedControl
+            label={t("headingLevel")}
+            options={(["1", "2", "3"] as const).map((v) => ({ value: v, label: t("headingLevelN", { level: v }) }))}
+            value={String(section.heading_level ?? 1) as "1" | "2" | "3"}
+            onChange={(v) => onChange({ ...section, heading_level: Number(v) })}
+            disabled={!section.heading?.trim()}
+            className="self-start"
+          />
+          <p className="text-xs text-muted">{t("headingLevelHint")}</p>
+          {levelError ? (
+            <p role="alert" className="flex items-start gap-1.5 text-sm text-bad">
+              <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />
+              {levelError}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       <Body
         section={section}

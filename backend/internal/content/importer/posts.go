@@ -136,7 +136,7 @@ func writePosts(ctx context.Context, q *store.Queries, posts []preparedPost, for
 		rows := make([]documents.SectionRow, len(p.sections))
 		for i, s := range p.sections {
 			reading[i] = documents.ReadingSection{Type: s.Type, Heading: s.Heading, Payload: s.Payload}
-			rows[i] = documents.SectionRow{UUID: s.UUID, Type: s.Type, Heading: s.Heading, Payload: s.Payload, Sources: s.Sources}
+			rows[i] = documents.SectionRow{UUID: s.UUID, Type: s.Type, Heading: s.Heading, HeadingLevel: s.HeadingLevel, Payload: s.Payload, Sources: s.Sources}
 		}
 		published := current.PublishedAt
 		if !ok || !published.Valid {

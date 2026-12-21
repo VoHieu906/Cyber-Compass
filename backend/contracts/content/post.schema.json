@@ -110,6 +110,14 @@
           ],
           "maxLength": 160
         },
+        "heading_level": {
+          "description": "The heading's level (D113): 1, 2 or 3, at most one deeper than the heading before it; leave it out for 1. Only a section with a heading, other than a callout, takes a level above 1.",
+          "enum": [
+            1,
+            2,
+            3
+          ]
+        },
         "key": {
           "type": "string",
           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",

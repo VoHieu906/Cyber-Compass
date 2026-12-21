@@ -232,7 +232,7 @@ func (s *Service) planJob(ctx context.Context, run *Run, j job) error {
 	}
 	sections := make([]any, len(entries))
 	for i, e := range entries {
-		sections[i] = map[string]any{"id": e.uuid, "type": e.section["type"], "heading": e.section["heading"], "payload": run.Media.payload(e, rep), "sources": e.section["sources"]}
+		sections[i] = map[string]any{"id": e.uuid, "type": e.section["type"], "heading": e.section["heading"], "heading_level": e.section["heading_level"], "payload": run.Media.payload(e, rep), "sources": e.section["sources"]}
 	}
 	input["sections"] = sections
 

@@ -1,9 +1,9 @@
 "use client";
 
 import { BlockIcon } from "@/lib/icons/block-icon";
-import { AlertTriangle, Check, Copy, ExternalLink, Info, Lightbulb, Link2, Puzzle, Repeat2 } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Copy, ExternalLink, Info, Lightbulb, Link2, Puzzle, Repeat2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { ItemHeader } from "../blocks/item-header";
 import { stepText } from "../blocks/item-text";
@@ -11,6 +11,8 @@ import { SceneFrame } from "../blocks/scene-frame";
 import { BlockBoundary, BrokenBlock } from "../blocks/broken-block";
 import { isVisualBlock, VisualBlock } from "../blocks/visual-block";
 import { Diagram } from "../diagrams/registry";
+import { bodyId, FoldingContext, useHiddenUntilFound } from "../folding";
+import { isHeading, levelOf } from "../outline";
 import type { CalloutTone, LessonSection, SectionSource } from "../types";
 import { stripOwnLabel } from "./callout-text";
 import { LazyMount } from "./lazy-mount";
@@ -255,19 +257,64 @@ function CopyLink({ id, heading }: { id: string; heading: string }) {
   );
 }
 
+/**
+ * The three heading levels (D113): level 1 is an h2 (the page title is the h1), 2 an h3, 3 an h4, each
+ * with its own size, weight and colour token (DESIGN_SYSTEM "Heading levels"; heading-contrast.test.ts).
+ */
+const HEADING = {
+  1: { Tag: "h2", className: "font-title-strong text-[length:var(--text-title)] text-[color:var(--heading-1)]" },
+  2: { Tag: "h3", className: "font-title text-[length:var(--text-lg)] text-[color:var(--heading-2)]" },
+  3: { Tag: "h4", className: "font-title text-[length:var(--text-heading-3)] tracking-[0.01em] text-[color:var(--heading-3)]" },
+} as const;
+
+/** Folds a heading's part of the page (D113): a disclosure button beside the heading, never inside it. */
+function FoldButton({ heading, folded, controls, onToggle }: { heading: string; folded: boolean; controls: string; onToggle: () => void }) {
+  const t = useTranslations("learn");
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={!folded}
+      aria-controls={controls}
+      aria-label={t("foldSection", { heading })}
+      data-testid="fold-section"
+      className="-ml-1 inline-flex size-7 shrink-0 items-center justify-center rounded-chip text-muted transition-[color] duration-[var(--dur-micro)] hover:text-ink print:hidden"
+    >
+      <ChevronDown
+        aria-hidden
+        className={cn("size-4 motion-safe:transition-transform motion-safe:duration-[var(--dur-micro)]", folded && "-rotate-90")}
+      />
+    </button>
+  );
+}
+
 export function Section({ section, enhanced = false }: { section: LessonSection; enhanced?: boolean }) {
-  const title =
-    section.heading && section.type !== "callout" ? (
-      <h2 className="font-title scroll-mt-[calc(var(--header-height)+1.5rem)] text-[length:var(--text-title)]">
-        {section.heading}
-      </h2>
-    ) : null;
-  // The link button sits beside the heading, not inside it, so the heading's accessible name stays its text.
+  const fold = useContext(FoldingContext);
+  const sectionRef = useRef<HTMLElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const headed = isHeading(section);
+  const folds = !!fold && headed;
+  useHiddenUntilFound(sectionRef, fold?.isHidden(section.id) ?? false, () => fold?.reveal(section.id));
+  useHiddenUntilFound(bodyRef, folds && fold.isFolded(section.id), () => fold?.reveal(section.id));
+
+  const { Tag, className } = HEADING[levelOf(section)];
+  const title = headed ? (
+    <Tag className={cn("scroll-mt-[calc(var(--header-height)+1.5rem)]", className)}>{section.heading}</Tag>
+  ) : null;
+  // The fold and link buttons sit beside the heading, not inside it, so the heading's accessible name stays its text.
   const heading =
-    title && enhanced ? (
+    title && (enhanced || folds) ? (
       <div className="group flex items-center gap-1">
+        {folds ? (
+          <FoldButton
+            heading={section.heading!}
+            folded={fold.isFolded(section.id)}
+            controls={fold.controls(section.id)}
+            onToggle={() => fold.toggle(section.id)}
+          />
+        ) : null}
         {title}
-        <CopyLink id={section.id} heading={section.heading!} />
+        {enhanced ? <CopyLink id={section.id} heading={section.heading!} /> : null}
       </div>
     ) : (
       title
@@ -331,10 +378,25 @@ export function Section({ section, enhanced = false }: { section: LessonSection;
   return (
     // A container, so blocks lay themselves out by the width they get: a full lesson column, the
     // exercise theory panel or the editor preview (container queries, not viewport breakpoints).
-    <section id={section.id} data-block={section.type} className="@container flex scroll-mt-[calc(var(--header-height)+1.5rem)] flex-col gap-4">
+    <section
+      ref={sectionRef}
+      id={section.id}
+      data-block={section.type}
+      className="@container flex scroll-mt-[calc(var(--header-height)+1.5rem)] flex-col gap-4"
+    >
       {heading}
-      <BlockBoundary resetKey={section.payload}>{body}</BlockBoundary>
-      {section.sources?.length ? <Sources sources={section.sources} /> : null}
+      {folds ? (
+        // What the heading folds: its block and sources (the sections it owns are hidden one by one).
+        <div ref={bodyRef} id={bodyId(section.id)} className="flex flex-col gap-4">
+          <BlockBoundary resetKey={section.payload}>{body}</BlockBoundary>
+          {section.sources?.length ? <Sources sources={section.sources} /> : null}
+        </div>
+      ) : (
+        <>
+          <BlockBoundary resetKey={section.payload}>{body}</BlockBoundary>
+          {section.sources?.length ? <Sources sources={section.sources} /> : null}
+        </>
+      )}
     </section>
   );
 }

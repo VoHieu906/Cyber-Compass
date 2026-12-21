@@ -98,10 +98,12 @@ type resource struct {
 type sectionFile struct {
 	Type    string `yaml:"type"`
 	Heading any    `yaml:"heading"`
-	Key     string `yaml:"key"`
-	UUID    string `yaml:"uuid"`
-	Payload any    `yaml:"payload"`
-	Sources any    `yaml:"sources"`
+	// HeadingLevel is 1, 2 or 3 (D113); absent is 1.
+	HeadingLevel any    `yaml:"heading_level"`
+	Key          string `yaml:"key"`
+	UUID         string `yaml:"uuid"`
+	Payload      any    `yaml:"payload"`
+	Sources      any    `yaml:"sources"`
 }
 
 type postFile struct {

@@ -334,6 +334,10 @@
   "learn": {
     "lessonOf": "Bài {position} / {total}",
     "onThisPage": "Trong bài này",
+    "foldSection": "Nội dung của “{heading}”",
+    "foldOutline": "Mục con của “{heading}”",
+    "expandAll": "Mở rộng tất cả",
+    "collapseAll": "Thu gọn tất cả",
     "copySectionLink": "Sao chép liên kết tới “{heading}”",
     "linkCopied": "Đã sao chép liên kết",
     "objectives": "Mục tiêu bài học",
@@ -1231,6 +1235,9 @@
       "blockLabel": "Khối {index}: {type}",
       "addBlock": "Thêm khối",
       "heading": "Tiêu đề phần",
+      "headingLevel": "Cấp tiêu đề",
+      "headingLevelN": "Cấp {level}",
+      "headingLevelHint": "Cấp 2 thuộc về tiêu đề cấp 1 phía trên, cấp 3 thuộc về tiêu đề cấp 2 phía trên. Người đọc có thể thu gọn một tiêu đề cùng mọi thứ bên dưới nó.",
       "calloutTitle": "Tiêu đề hộp ghi chú",
       "optional": "không bắt buộc",
       "text": "Nội dung",
@@ -2996,6 +3003,8 @@
       "conversion_failed": "Không chuyển được khối này sang định dạng mới; người học thấy phần giữ chỗ cho đến khi khối được sửa.",
       "color_not_in_legend": "Chú giải chưa nói màu này có nghĩa gì: hãy thêm vào chú giải hoặc bỏ màu.",
       "unused_legend_color": "Không có gì trong hình vẽ dùng màu này: hãy bỏ mục này hoặc tô màu cho thứ nó chỉ.",
+      "heading_level_skip": "Một tiêu đề chỉ được sâu hơn tiêu đề trước nó tối đa một cấp: hãy dùng cấp {max} trở xuống.",
+      "heading_level_without_heading": "Chỉ mục có tiêu đề (không phải ô ghi chú) mới có cấp: hãy thêm tiêu đề hoặc dùng cấp 1.",
       "edge_color_on_root": "Nút gốc không có đường nối từ nút cha để tô màu: hãy bỏ màu đường nối."
     }
   }

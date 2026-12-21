@@ -41,7 +41,7 @@ func Sections(ctx context.Context, q *store.Queries, reg *blocks.Registry, repo 
 			continue
 		}
 		typ, _ := m["type"].(string)
-		input[i] = blocks.Section{Type: typ, Heading: m["heading"], Payload: m["payload"], Sources: m["sources"]}
+		input[i] = blocks.Section{Type: typ, Heading: m["heading"], HeadingLevel: m["heading_level"], Payload: m["payload"], Sources: m["sources"]}
 		switch id := m["id"].(type) {
 		case nil:
 		case string:
@@ -118,7 +118,7 @@ func Sections(ctx context.Context, q *store.Queries, reg *blocks.Registry, repo 
 		if id == "" {
 			id = uuid.NewString()
 		}
-		rows[i] = documents.SectionRow{UUID: id, Type: c.Type, Heading: c.Heading, Payload: c.Payload, Sources: c.Sources, Issues: c.Issues}
+		rows[i] = documents.SectionRow{UUID: id, Type: c.Type, Heading: c.Heading, HeadingLevel: c.HeadingLevel, Payload: c.Payload, Sources: c.Sources, Issues: c.Issues}
 	}
 	return rows, nil, nil
 }

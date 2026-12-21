@@ -74,6 +74,20 @@ shadcn variables are aliases to the role tokens, so the primitives inherit the s
 
 Scale: `--text-xs .8125rem · sm .875rem · md 1rem · lg 1.25rem · xl 1.5625rem · 2xl 1.953rem · 3xl 2.441rem`.
 
+### Heading levels in lessons and posts (D113)
+
+A section heading is level 1, 2 or 3. The page title is the `h1`, so the levels are `h2`, `h3` and `h4`. Each level differs from the others and from the body text (18px, 400, `--color-ink-2`) in size, weight and colour:
+
+| Level | Tag | Size | Weight | Colour (light / dark) |
+|---|---|---|---|---|
+| 1 | `h2` | `--text-title` clamp(1.25rem → 1.625rem) | 700 (`font-title-strong`) | `--heading-1`: a deep teal / a light teal |
+| 2 | `h3` | `--text-lg` 1.25rem | 600 (`font-title`) | `--heading-2`: an ink blue / a pale blue |
+| 3 | `h4` | `--text-heading-3` 1.125rem, tracking 0.01em | 600 (`font-title`) | `--heading-3`: a muted blue-teal / a soft blue-teal |
+
+Every heading colour reaches 4.5:1 on `--color-paper` and `--color-paper-2` in both themes, and none is the body ink (`heading-contrast.test.ts`).
+
+**Folding.** A heading has a chevron button before it (`aria-expanded`, `aria-controls`; named "Contents of “…”"), pointing down when open and right when folded; the chevron turns over `--dur-micro` and not at all with reduced motion. Folding hides the heading's own block and every section up to the next heading of the same or a higher level, with `hidden="until-found"`, so find-in-page and #links still reach it. One "Collapse all" / "Expand all" text button sits above the first section. "On this page" is a tree: each level is indented one step more (`pl-3`, `pl-6`, `pl-9`) on the panel's one rule, so the current-section marker lines up at every level, and a heading with sub-headings has its own small chevron that folds the list only. Printing shows everything and hides the buttons.
+
 ## 4. Space, radius, depth, motion
 
 ```css

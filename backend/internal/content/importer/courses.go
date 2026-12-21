@@ -393,7 +393,7 @@ func writeLesson(ctx context.Context, q *store.Queries, chapterID uint64, wanted
 	}
 	rows := make([]documents.SectionRow, len(l.sections))
 	for i, s := range l.sections {
-		rows[i] = documents.SectionRow{UUID: s.UUID, Type: s.Type, Heading: s.Heading, Payload: s.Payload, Sources: s.Sources}
+		rows[i] = documents.SectionRow{UUID: s.UUID, Type: s.Type, Heading: s.Heading, HeadingLevel: s.HeadingLevel, Payload: s.Payload, Sources: s.Sources}
 	}
 	if err := documents.WriteLessonSections(ctx, q, lessonID, rows, !exists); err != nil {
 		return err

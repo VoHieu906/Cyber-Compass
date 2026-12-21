@@ -172,16 +172,17 @@ func (q *Queries) LessonSectionUUIDsOf(ctx context.Context, lessonID uint64) ([]
 }
 
 const lessonSectionsForExport = `-- name: LessonSectionsForExport :many
-SELECT uuid, type, heading, payload, COALESCE(sources, CAST('null' AS JSON)) AS sources, issues IS NOT NULL AS broken FROM lesson_sections WHERE lesson_id = ? ORDER BY position
+SELECT uuid, type, heading, heading_level, payload, COALESCE(sources, CAST('null' AS JSON)) AS sources, issues IS NOT NULL AS broken FROM lesson_sections WHERE lesson_id = ? ORDER BY position
 `
 
 type LessonSectionsForExportRow struct {
-	Uuid    string
-	Type    string
-	Heading sql.NullString
-	Payload json.RawMessage
-	Sources json.RawMessage
-	Broken  bool
+	Uuid         string
+	Type         string
+	Heading      sql.NullString
+	HeadingLevel uint8
+	Payload      json.RawMessage
+	Sources      json.RawMessage
+	Broken       bool
 }
 
 func (q *Queries) LessonSectionsForExport(ctx context.Context, lessonID uint64) ([]LessonSectionsForExportRow, error) {
@@ -197,6 +198,7 @@ func (q *Queries) LessonSectionsForExport(ctx context.Context, lessonID uint64) 
 			&i.Uuid,
 			&i.Type,
 			&i.Heading,
+			&i.HeadingLevel,
 			&i.Payload,
 			&i.Sources,
 			&i.Broken,
@@ -248,16 +250,17 @@ func (q *Queries) PostForExport(ctx context.Context, slug string) (PostForExport
 }
 
 const postSectionsForExport = `-- name: PostSectionsForExport :many
-SELECT uuid, type, heading, payload, COALESCE(sources, CAST('null' AS JSON)) AS sources, issues IS NOT NULL AS broken FROM post_sections WHERE post_id = ? ORDER BY position
+SELECT uuid, type, heading, heading_level, payload, COALESCE(sources, CAST('null' AS JSON)) AS sources, issues IS NOT NULL AS broken FROM post_sections WHERE post_id = ? ORDER BY position
 `
 
 type PostSectionsForExportRow struct {
-	Uuid    string
-	Type    string
-	Heading sql.NullString
-	Payload json.RawMessage
-	Sources json.RawMessage
-	Broken  bool
+	Uuid         string
+	Type         string
+	Heading      sql.NullString
+	HeadingLevel uint8
+	Payload      json.RawMessage
+	Sources      json.RawMessage
+	Broken       bool
 }
 
 func (q *Queries) PostSectionsForExport(ctx context.Context, postID uint64) ([]PostSectionsForExportRow, error) {
@@ -273,6 +276,7 @@ func (q *Queries) PostSectionsForExport(ctx context.Context, postID uint64) ([]P
 			&i.Uuid,
 			&i.Type,
 			&i.Heading,
+			&i.HeadingLevel,
 			&i.Payload,
 			&i.Sources,
 			&i.Broken,

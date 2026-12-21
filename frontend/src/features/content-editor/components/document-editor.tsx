@@ -34,6 +34,7 @@ import type { BlockTypeInfo, EditorSection } from "../types";
 import { LessonStatusBadge, UnpublishedChip } from "./labels";
 import { RevisionHistory } from "./revision-history";
 import { SectionCard } from "./section-card";
+import { headingLevelIssues } from "@/features/learning/outline";
 
 type Tab = "edit" | "preview" | "history";
 type Confirm = "publish" | "discard" | "archive" | "unarchive" | "delete" | "remove-referenced" | null;
@@ -270,6 +271,7 @@ function EditorForm<K extends DocKind>({
   };
 
   const errorCount = countErrors(errors);
+  const levelIssues = headingLevelIssues(copy.sections);
   const learnerUrl = adapter.liveUrl(lesson);
 
   return (
@@ -437,6 +439,7 @@ function EditorForm<K extends DocKind>({
                     setSections(moveItem(copy.sections, i, to), moveItem(keys, i, to));
                   }}
                   usedBy={section.id ? references[section.id] : undefined}
+                  levelIssue={levelIssues.find((x) => x.path === `${i}.heading_level`)}
                   onRemove={() => {
                     if (section.id && references[section.id]?.length) {
                       setRemoving(i);

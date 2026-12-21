@@ -64,6 +64,43 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 | F23 Reader polish (2026-12-20) | "On this page" as a bordered panel that fits the screen and scrolls its own list; option tooltips show the meaning directly, are reached by Tab, tap and focus, with no list under the block; comparison columns and tension sides get their own colours, the tension track the one gradient (D110). Merged `45b73b6`; the full report is in git history. Ships in 1.2.0 (CHANGELOG "Unreleased"). |
 | F24 Node popovers (2026-12-20) | A clicked node's details in tree, flow (and its loop), topology and cluster open beside the node in the layer stack's popover instead of a panel under the drawing; text versions print in full (D111). Merged `aeb82a1`; the full report is in git history. Ships in 1.2.0 (CHANGELOG "Unreleased"). |
 | F25 Diagram colours (2026-12-21) | Authors colour nodes and connectors of flow (and its loop), tree, topology and cluster with the palette's six slots, with an optional checked legend shown under the drawing, in the text version and in the popover; an editor picker with live preview (D112). Merged `9643fb0`; the full report is in git history; ships in 1.2.0. |
+| F26 Heading levels (2026-12-21, branch `feature/heading-levels`, awaiting the owner's review) | Sections in lessons and posts take a heading level 1 to 3 (h2, h3, h4, each its own size, weight and colour); readers fold by heading in the page and in the "On this page" tree (D113). Report below. |
+
+## Feature report: F26 Heading levels (D113)
+
+**Brief (owner, 2026-12-21):** three heading levels on lesson and post sections, each easy to tell apart; an H2 belongs to the H1 above it and an H3 to the H2 above it; "On this page" as a tree; fold and unfold by heading in the page and in the list, with `hidden="until-found"` (or equal) so find-in-page and #links still work, Expand all and Collapse all, print expanded, optional memory per page, no animation with reduced motion; a level picker with a warning in the editor; Go and zod parity, round trips, old packages as level 1. Plan approved as written, with the list and the content folding independently.
+
+**Impact check (§5):** no Duplicate. Extends the section model (D17, D18, D20), the block-document core (D55), packages (D67 to D72, §6.9), `DocumentLayout` and `useActiveSection` (F23, D110). Conflict avoided: existing snapshots, exports, packages and their fingerprints stay byte for byte (level 1 is never written). No Shift.
+
+**Library search (CLAUDE.md §4):**
+
+| Looked at | Found | Verdict |
+|---|---|---|
+| `hidden="until-found"`, `beforematch` | Chrome and Edge 102+; Firefox 139+ partial; Safari sources disagree (web.dev: 26.2; WebKit bug 238266 open). Unsupported: the element is simply hidden | Used, with our own unfolding for #links and the list |
+| React 19.3 | `react-dom` has no `until-found` value or `beforematch` handler; `hidden` is a boolean | Set the attribute and listener through a ref (`useHiddenUntilFound`) |
+| Base UI Collapsible (`hiddenUntilFound`, MIT) | Needs a wrapper per heading around everything it owns: a nested DOM for every lesson and post, and a dependency for one component | Rejected; its approach adopted |
+| Radix Collapsible | No `hiddenUntilFound` in its docs; not installed | Rejected |
+| `<details>`/`<summary>` | Nested DOM; a heading in `summary` loses its role in some screen readers; Firefox opens every matching `details` on find | Rejected |
+| tocbot | Mutates the DOM outside React; maintenance unclear; we have the list and `useActiveSection` | Rejected; ours extended |
+| WAI-ARIA disclosure pattern | `button` with `aria-expanded` and `aria-controls` | Followed |
+
+No new dependency.
+
+**What changed:**
+
+- **Model:** migration `00005_heading_levels.sql` (`heading_level` tinyint, `NOT NULL DEFAULT 1`, on `lesson_sections` and `post_sections`); `documents.LevelOf`, `Deeper`; `SectionRow.HeadingLevel`; the writer, readers (`forReaders`, the editor preview), working copy (`SectionsToSnapshot` writes 2 and 3 only, `SnapshotSections`, `ToInput`, `editorSections`), the importer (`sectionFile.HeadingLevel`), packages (`SectionFields`, the plan's sections, `exportSection` with `omitempty`, the fingerprint only when present) and `content:export` (written for 2 and 3). The spec: `ContentSection.heading_level` (1 to 3), reader descriptions; `course.schema.json`, `post.schema.json`.
+- **Rules:** `blocks/levels.go` in `ValidateSections` (`enum`, `heading_level_without_heading`, `heading_level_skip` with `max`), mirrored by `headingLevelIssues` in `features/learning/outline.ts`; both read `contracts/documents/fixtures/heading-levels.cases.json` (14 cases).
+- **Reader:** `outline.ts` (`buildOutline`: tree, `above`, `owns`), `folding.ts` (`useFolding`: folds, saved per page in `localStorage` under `cc:folded:<path>`, #link wins, `beforeprint` unfolds, `hashchange`; `useHiddenUntilFound`), `Section` (h2, h3, h4 with `--heading-1` to `--heading-3` and `--text-heading-3`; `FoldButton`; the body wrapper `<id>-body`), `DocumentLayout` (the provider, Expand all or Collapse all, `OutlineList` tree with its own folds, following an item unfolds the content first with `flushSync`), `useActiveSection` skips folded sections, `globals.css` (`.doc-flow` cancels the flex gap of a folded part; print shows `until-found` parts).
+- **Editor:** a level `SegmentedControl` under each heading (disabled without a heading, absent on callouts), a hint, a live warning from `headingLevelIssues`; server issues at `sections.N.heading_level` show there too. en and vi: `learn.foldSection`, `foldOutline`, `expandAll`, `collapseAll`; `content.editor.headingLevel*`; `errors.issues.heading_level_*`.
+- **Docs:** ARCHITECTURE D113; DESIGN_SYSTEM "Heading levels in lessons and posts"; DATABASE_SCHEMA; the AI authoring guide (source, generated) and CONTENT_AUTHORING_GUIDE §3; CLAUDE.md §3; CHANGELOG; DEPLOYMENT_GCP "Deploying 1.2.0".
+
+**Tests:** Go `TestHeadingLevelRules`, `TestHeadingLevelFromYAML`, `TestHeadingLevelsInTheEditor` (refusal at its path, snapshot without level 1, editor and preview levels, stored levels after publish), `TestHeadingLevelsSurviveExportAndImport` (package in, export with 2 and 3 only, unchanged re-import writes nothing, an old package imports as level 1), the package refusal table (`heading_level_skip`), `TestExportKeepsHeadingLevels` (content file in, `content:export`, back in), the golden fixture (the new column only: 991 lines of `"heading_level": 1`). Vitest `outline.test.ts` (tree, ranges, parity), `heading-levels.test.tsx` (tags and tokens, tree, fold and unfold, until-found and `beforematch`, the plain `hidden` fallback, Collapse all, storage and a blocked storage, #link, the list's own folds, print), `heading-level-editor.test.tsx`, `heading-contrast.test.ts`. Playwright `e2e/heading-levels.spec.ts`.
+
+**Found and fixed:** the editor preview dropped the level (`Preview` built reader rows without it); a test post written into the golden package's shared database (now its own databases).
+
+**Gate:** see the end of this report.
+
+**Open items:** HANDOFF 27 to 30.
 
 ## Feature plan: F21 Reuse identical images on zip import
 

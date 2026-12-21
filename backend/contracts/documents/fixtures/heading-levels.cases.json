@@ -1,0 +1,358 @@
+[
+  {
+    "name": "levels in order, back up, untitled sections",
+    "sections": [
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "A"
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "B",
+        "heading_level": 2
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "C",
+        "heading_level": 3
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "D",
+        "heading_level": 1
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "E",
+        "heading_level": 2
+      }
+    ],
+    "issues": []
+  },
+  {
+    "name": "absent levels are all level 1",
+    "sections": [
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "A"
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "B"
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": null
+      }
+    ],
+    "issues": []
+  },
+  {
+    "name": "from three straight back to one",
+    "sections": [
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "A",
+        "heading_level": 1
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "B",
+        "heading_level": 2
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "C",
+        "heading_level": 3
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "D",
+        "heading_level": 1
+      }
+    ],
+    "issues": []
+  },
+  {
+    "name": "first heading at level 2",
+    "sections": [
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "A",
+        "heading_level": 2
+      }
+    ],
+    "issues": [
+      "0.heading_level heading_level_skip"
+    ]
+  },
+  {
+    "name": "one then three",
+    "sections": [
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "A",
+        "heading_level": 1
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "B",
+        "heading_level": 3
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "C",
+        "heading_level": 3
+      }
+    ],
+    "issues": [
+      "1.heading_level heading_level_skip"
+    ]
+  },
+  {
+    "name": "untitled and callouts do not count",
+    "sections": [
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "A"
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": null
+      },
+      {
+        "type": "callout",
+        "payload": {
+          "text": "Keep a session open.",
+          "tone": "tip"
+        },
+        "heading": "Note"
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "B",
+        "heading_level": 2
+      }
+    ],
+    "issues": []
+  },
+  {
+    "name": "untitled section with level 2",
+    "sections": [
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "A"
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": null,
+        "heading_level": 2
+      }
+    ],
+    "issues": [
+      "1.heading_level heading_level_without_heading"
+    ]
+  },
+  {
+    "name": "blank heading counts as none",
+    "sections": [
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "A"
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "   ",
+        "heading_level": 2
+      }
+    ],
+    "issues": [
+      "1.heading_level heading_level_without_heading"
+    ]
+  },
+  {
+    "name": "untitled section with level 1 is fine",
+    "sections": [
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "A"
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": null,
+        "heading_level": 1
+      }
+    ],
+    "issues": []
+  },
+  {
+    "name": "callout with level 2",
+    "sections": [
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "A"
+      },
+      {
+        "type": "callout",
+        "payload": {
+          "text": "Keep a session open.",
+          "tone": "tip"
+        },
+        "heading": "Note",
+        "heading_level": 2
+      }
+    ],
+    "issues": [
+      "1.heading_level heading_level_without_heading"
+    ]
+  },
+  {
+    "name": "level out of range",
+    "sections": [
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "A",
+        "heading_level": 4
+      }
+    ],
+    "issues": [
+      "0.heading_level enum"
+    ]
+  },
+  {
+    "name": "level zero",
+    "sections": [
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "A",
+        "heading_level": 0
+      }
+    ],
+    "issues": [
+      "0.heading_level enum"
+    ]
+  },
+  {
+    "name": "level as text",
+    "sections": [
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "A",
+        "heading_level": "2"
+      }
+    ],
+    "issues": [
+      "0.heading_level enum"
+    ]
+  },
+  {
+    "name": "level not whole",
+    "sections": [
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "A",
+        "heading_level": 1.5
+      }
+    ],
+    "issues": [
+      "0.heading_level enum"
+    ]
+  }
+]

@@ -24,7 +24,7 @@ func (s *Service) Preview(ctx context.Context, sections []documents.SectionRow) 
 		if err != nil {
 			return nil, err
 		}
-		r := readerRow{Uuid: sec.UUID, Type: sec.Type, Payload: payload}
+		r := readerRow{Uuid: sec.UUID, Type: sec.Type, HeadingLevel: uint8(documents.LevelOf(sec.HeadingLevel)), Payload: payload} //nolint:gosec // 1 to 3
 		if sec.Heading != nil {
 			r.Heading = sql.NullString{String: *sec.Heading, Valid: true}
 		}

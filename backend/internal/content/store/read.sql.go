@@ -13,16 +13,17 @@ import (
 )
 
 const lessonSectionsForReader = `-- name: LessonSectionsForReader :many
-SELECT uuid, type, heading, payload, COALESCE(sources, CAST('null' AS JSON)) AS sources, COALESCE(issues, CAST('null' AS JSON)) AS issues FROM lesson_sections WHERE lesson_id = ? ORDER BY position, id
+SELECT uuid, type, heading, heading_level, payload, COALESCE(sources, CAST('null' AS JSON)) AS sources, COALESCE(issues, CAST('null' AS JSON)) AS issues FROM lesson_sections WHERE lesson_id = ? ORDER BY position, id
 `
 
 type LessonSectionsForReaderRow struct {
-	Uuid    string
-	Type    string
-	Heading sql.NullString
-	Payload json.RawMessage
-	Sources json.RawMessage
-	Issues  json.RawMessage
+	Uuid         string
+	Type         string
+	Heading      sql.NullString
+	HeadingLevel uint8
+	Payload      json.RawMessage
+	Sources      json.RawMessage
+	Issues       json.RawMessage
 }
 
 func (q *Queries) LessonSectionsForReader(ctx context.Context, lessonID uint64) ([]LessonSectionsForReaderRow, error) {
@@ -38,6 +39,7 @@ func (q *Queries) LessonSectionsForReader(ctx context.Context, lessonID uint64) 
 			&i.Uuid,
 			&i.Type,
 			&i.Heading,
+			&i.HeadingLevel,
 			&i.Payload,
 			&i.Sources,
 			&i.Issues,
@@ -107,16 +109,17 @@ func (q *Queries) MediaForReader(ctx context.Context, uuids []string) ([]MediaFo
 }
 
 const postSectionsForReader = `-- name: PostSectionsForReader :many
-SELECT uuid, type, heading, payload, COALESCE(sources, CAST('null' AS JSON)) AS sources, COALESCE(issues, CAST('null' AS JSON)) AS issues FROM post_sections WHERE post_id = ? ORDER BY position, id
+SELECT uuid, type, heading, heading_level, payload, COALESCE(sources, CAST('null' AS JSON)) AS sources, COALESCE(issues, CAST('null' AS JSON)) AS issues FROM post_sections WHERE post_id = ? ORDER BY position, id
 `
 
 type PostSectionsForReaderRow struct {
-	Uuid    string
-	Type    string
-	Heading sql.NullString
-	Payload json.RawMessage
-	Sources json.RawMessage
-	Issues  json.RawMessage
+	Uuid         string
+	Type         string
+	Heading      sql.NullString
+	HeadingLevel uint8
+	Payload      json.RawMessage
+	Sources      json.RawMessage
+	Issues       json.RawMessage
 }
 
 func (q *Queries) PostSectionsForReader(ctx context.Context, postID uint64) ([]PostSectionsForReaderRow, error) {
@@ -132,6 +135,7 @@ func (q *Queries) PostSectionsForReader(ctx context.Context, postID uint64) ([]P
 			&i.Uuid,
 			&i.Type,
 			&i.Heading,
+			&i.HeadingLevel,
 			&i.Payload,
 			&i.Sources,
 			&i.Issues,

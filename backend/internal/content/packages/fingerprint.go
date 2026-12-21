@@ -14,7 +14,11 @@ func Fingerprint(sections []any) string {
 	canonical := make([]any, len(sections))
 	for i, s := range sections {
 		m, _ := s.(map[string]any)
-		canonical[i] = map[string]any{"uuid": m["uuid"], "type": m["type"], "heading": m["heading"], "payload": m["payload"], "sources": m["sources"]}
+		c := map[string]any{"uuid": m["uuid"], "type": m["type"], "heading": m["heading"], "payload": m["payload"], "sources": m["sources"]}
+		if level := m["heading_level"]; level != nil {
+			c["heading_level"] = level // only levels 2 and 3 are in a snapshot: a document without them keeps its fingerprint (D113)
+		}
+		canonical[i] = c
 	}
 	var b bytes.Buffer
 	enc := json.NewEncoder(&b)

@@ -162,7 +162,7 @@ func (s *Service) forReaders(ctx context.Context, q *store.Queries, rows []reade
 				ids = append(ids, id)
 			}
 		}
-		sec := map[string]any{"id": r.Uuid, "type": r.Type, "heading": heading, "payload": payload, "sources": sources}
+		sec := map[string]any{"id": r.Uuid, "type": r.Type, "heading": heading, "heading_level": int(r.HeadingLevel), "payload": payload, "sources": sources}
 		if broken {
 			sec["broken"] = true // the reader shows a placeholder; the issues themselves are admin detail (D105)
 		}
