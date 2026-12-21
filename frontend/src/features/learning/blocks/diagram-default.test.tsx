@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { act } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import { Cluster } from "./cluster";
@@ -43,6 +44,11 @@ describe("diagrams without colours", () => {
   for (const r of rows) {
     it(`draws ${r.type} ${r.uuid} as before`, async () => {
       const { container } = renderWithProviders(draw(r));
+      // Block icons load on first use (D96); wait for them so the drawing is the same whatever ran before.
+      await act(async () => {
+        await import("@/lib/icons/lucide.generated");
+        await new Promise((done) => setTimeout(done, 0));
+      });
       // React's generated ids depend on how many components rendered before; they carry no look.
       const html = container.innerHTML.replace(/_r_[0-9a-z]+_/g, "_r_");
       await expect(html).toMatchFileSnapshot(`./__snapshots__/diagram-default/${r.uuid}.html`);
