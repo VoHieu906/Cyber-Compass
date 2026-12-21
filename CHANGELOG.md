@@ -40,6 +40,12 @@ Planned for 1.2.0, together with the node popovers and the heading levels.
   a colour picker (the six colours or the default) with a live preview, and the key is edited
   next to them.
 
+### Fixed
+
+- **Deploying from Windows.** The deployment script no longer has Git Bash turn the health check
+  path `/up` into a Windows folder, and the deployment guide explains how to make `gcloud` use its
+  own Python.
+
 ## [1.1.2] - 2026-12-20
 
 ### Fixed
