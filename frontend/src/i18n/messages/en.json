@@ -463,7 +463,18 @@
       "checkAnswer": "Check answer",
       "tryAgain": "Try again",
       "rightAnswer": "Correct.",
-      "notQuite": "Not quite."
+      "notQuite": "Not quite.",
+      "legend": "Key",
+      "legendEntry": "{colour}: {label}",
+      "legendNote": "Key: {label}",
+      "colours": {
+        "k1": "Blue",
+        "k2": "Amber",
+        "k3": "Violet",
+        "k4": "Teal",
+        "k5": "Magenta",
+        "k6": "Olive"
+      }
     },
     "calculator": {
       "cidrInput": "Address with prefix",
@@ -1662,6 +1673,20 @@
           "none": "None (dots)"
         },
         "linkLabel": "Label"
+      },
+      "diagramColours": {
+        "title": "Colours",
+        "hint": "Colour a few nodes or connectors only when colour helps (a path, a group, who owns what). When the colour means something, add it to the legend: the legend is shown under the drawing and read in the text version.",
+        "default": "Default",
+        "nodes": "Nodes",
+        "connectors": "Connectors",
+        "colourOf": "Colour of {item}",
+        "legend": "Legend",
+        "legendHint": "What each colour means. With a legend, every colour used must be in it.",
+        "colour": "Colour",
+        "meaning": "Meaning",
+        "entryN": "Legend entry {n}",
+        "addEntry": "Add a legend entry"
       }
     },
     "packages": {
@@ -2959,14 +2984,16 @@
       "invalid_reset_token": "This password reset link is not valid or has expired. Request a new one.",
       "duplicate_id": "This id is used twice in the block.",
       "unknown_id": "This points at something the block does not have.",
-      "duplicate_color": "Another layer kind already has this colour.",
+      "duplicate_color": "Another entry already has this colour: give each one its own.",
       "duplicate_marker": "Another item kind has the same shape and colour.",
       "uses_cycle": "This layer is built, through other layers, on itself.",
       "at_outside_span": "This item sits at a scope its layer does not span.",
       "via_without_uses": "Pick the layers this one is built on before the item built from them.",
       "open_label_without_open": "Choose the open side before its label.",
       "overlap_not_shared": "Both layers must span this scope to share it.",
-      "conversion_failed": "This block could not be converted to the new format; learners see a placeholder until it is fixed."
+      "conversion_failed": "This block could not be converted to the new format; learners see a placeholder until it is fixed.",
+      "color_not_in_legend": "The legend does not say what this colour means: add it to the legend or remove the colour.",
+      "unused_legend_color": "Nothing in the drawing uses this colour: remove the entry or colour what it means."
     }
   }
 }

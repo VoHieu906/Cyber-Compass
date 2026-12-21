@@ -3,6 +3,7 @@
 import { Fragment, useId, useMemo, type KeyboardEvent } from "react";
 import { BlockIcon } from "@/lib/icons/block-icon";
 import { cn } from "@/lib/utils";
+import { DIMMED, slotFill, slotInk, slotSolid, type Slot } from "./colours";
 import { EDGE_LABEL, edgePath, layoutGraph, textWidth, wrapLabel } from "./layout";
 
 export type GraphShape = "box" | "pill" | "diamond";
@@ -15,8 +16,10 @@ export type GraphViewNode = {
   shape?: GraphShape;
   emphasis?: boolean;
   selectable?: boolean;
+  /** An author colour (D112): tint fill, solid edge, the slot's ink. */
+  color?: Slot;
 };
-export type GraphViewEdge = { from: string; to: string; label?: string };
+export type GraphViewEdge = { from: string; to: string; label?: string; color?: Slot };
 
 const LINE = 17;
 const PAD_X = 14;
@@ -73,6 +76,11 @@ export function GraphView({
     [nodes, edges, direction, sized, order],
   );
 
+  // Only a drawing with author colours dims on selection (D112); one without keeps its look exactly.
+  const coloured = nodes.some((n) => n.color) || edges.some((e) => e.color);
+  const dims = coloured && Boolean(selected);
+  const slots = [...new Set(edges.flatMap((e) => (e.color ? [e.color] : [])))];
+
   const keyDown = (id: string) => (event: KeyboardEvent<SVGGElement>) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
@@ -102,39 +110,57 @@ export function GraphView({
           >
             <path d="M 0 0 L 10 5 L 0 10 z" style={{ fill: "var(--color-muted)" }} />
           </marker>
+          {slots.map((slot) => (
+            <marker
+              key={slot}
+              id={`${markerId}-${slot}`}
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 0 L 10 5 L 0 10 z" style={{ fill: slotSolid(slot) }} />
+            </marker>
+          ))}
         </defs>
 
-        {graph.edges.map((e, i) => (
-          <g key={i} aria-hidden>
-            <path
-              d={edgePath(e.points)}
-              fill="none"
-              style={{ stroke: "var(--color-rule-2)" }}
-              strokeWidth={1.5}
-              markerEnd={arrows ? `url(#${markerId})` : undefined}
-            />
-            {e.label && e.labelAt ? (
-              <g transform={`translate(${e.labelAt.x} ${e.labelAt.y})`}>
-                <rect
-                  x={-Math.min(EDGE_LABEL.width, textWidth(e.label, 11) + 12) / 2}
-                  y={-EDGE_LABEL.height / 2}
-                  width={Math.min(EDGE_LABEL.width, textWidth(e.label, 11) + 12)}
-                  height={EDGE_LABEL.height}
-                  rx={4}
-                  style={{ fill: "var(--color-paper-3)" }}
-                />
-                <text
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fontSize={11}
-                  style={{ fill: "var(--color-muted)", fontFamily: "var(--font-measured)" }}
-                >
-                  {e.label}
-                </text>
-              </g>
-            ) : null}
-          </g>
-        ))}
+        {graph.edges.map((e, i) => {
+          const colour = edges[i].color;
+          const away = dims && e.from !== selected && e.to !== selected;
+          return (
+            <g key={i} aria-hidden {...(away ? DIMMED : {})}>
+              <path
+                d={edgePath(e.points)}
+                fill="none"
+                style={{ stroke: colour ? slotSolid(colour) : "var(--color-rule-2)" }}
+                strokeWidth={colour ? 2 : 1.5}
+                markerEnd={arrows ? `url(#${markerId}${colour ? `-${colour}` : ""})` : undefined}
+              />
+              {e.label && e.labelAt ? (
+                <g transform={`translate(${e.labelAt.x} ${e.labelAt.y})`}>
+                  <rect
+                    x={-Math.min(EDGE_LABEL.width, textWidth(e.label, 11) + 12) / 2}
+                    y={-EDGE_LABEL.height / 2}
+                    width={Math.min(EDGE_LABEL.width, textWidth(e.label, 11) + 12)}
+                    height={EDGE_LABEL.height}
+                    rx={4}
+                    style={{ fill: "var(--color-paper-3)" }}
+                  />
+                  <text
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fontSize={11}
+                    style={{ fill: "var(--color-muted)", fontFamily: "var(--font-measured)" }}
+                  >
+                    {e.label}
+                  </text>
+                </g>
+              ) : null}
+            </g>
+          );
+        })}
 
         {nodes.map((n) => {
           const at = graph.nodes.get(n.id)!;
@@ -142,8 +168,24 @@ export function GraphView({
           const active = selected === n.id;
           const x = at.x - at.width / 2;
           const y = at.y - at.height / 2;
-          const fill = active ? "var(--color-accent-soft)" : n.emphasis ? "var(--color-paper)" : "var(--color-paper-2)";
-          const stroke = active ? "var(--color-accent)" : n.emphasis ? "var(--color-ink-2)" : "var(--color-rule-2)";
+          const c = n.color;
+          // In a coloured drawing the selected node keeps its fill; a thicker edge and the dimmed rest mark it.
+          const recolour = active && !coloured;
+          const fill = recolour
+            ? "var(--color-accent-soft)"
+            : c
+              ? slotFill(c)
+              : n.emphasis
+                ? "var(--color-paper)"
+                : "var(--color-paper-2)";
+          const stroke = c
+            ? slotSolid(c)
+            : active
+              ? "var(--color-accent)"
+              : n.emphasis
+                ? "var(--color-ink-2)"
+                : "var(--color-rule-2)";
+          const ink = c ? slotInk(c) : undefined;
           const textTop = at.y - ((lines.length - 1) * LINE) / 2 - (n.note ? 7 : 0);
           const interactive = n.selectable && onSelect;
           const iconed = Boolean(n.icon) && n.shape !== "diamond";
@@ -154,6 +196,7 @@ export function GraphView({
             <g
               key={n.id}
               data-node-id={n.id}
+              {...(dims && !active ? DIMMED : {})}
               {...(interactive
                 ? {
                     "data-selects": "",
@@ -174,7 +217,7 @@ export function GraphView({
                   className="node-shape"
                   points={`${at.x},${y} ${x + at.width},${at.y} ${at.x},${y + at.height} ${x},${at.y}`}
                   style={{ fill, stroke }}
-                  strokeWidth={active ? 2 : 1.25}
+                  strokeWidth={active ? (coloured ? 3 : 2) : c ? 1.75 : 1.25}
                 />
               ) : (
                 <rect
@@ -185,7 +228,7 @@ export function GraphView({
                   height={at.height}
                   rx={n.shape === "pill" ? at.height / 2 : 6}
                   style={{ fill, stroke }}
-                  strokeWidth={active ? 2 : 1.25}
+                  strokeWidth={active ? (coloured ? 3 : 2) : c ? 1.75 : 1.25}
                 />
               )}
               {iconed ? (
@@ -197,7 +240,7 @@ export function GraphView({
                   width={16}
                   height={16}
                   strokeWidth={1.75}
-                  style={{ color: "var(--color-muted)" }}
+                  style={{ color: ink ?? "var(--color-muted)" }}
                 />
               ) : null}
               {/* One <text> per line with a space between them: SVG draws no text outside a <text>, but
@@ -211,7 +254,7 @@ export function GraphView({
                     textAnchor="middle"
                     dominantBaseline="central"
                     fontSize={13}
-                    style={{ fill: "var(--color-ink)" }}
+                    style={{ fill: ink ?? "var(--color-ink)" }}
                     aria-hidden
                   >
                     {line}
@@ -226,7 +269,7 @@ export function GraphView({
                   textAnchor="middle"
                   dominantBaseline="central"
                   fontSize={11}
-                  style={{ fill: "var(--color-muted)", fontFamily: "var(--font-measured)" }}
+                  style={{ fill: ink ?? "var(--color-muted)", fontFamily: "var(--font-measured)" }}
                   aria-hidden
                 >
                   {n.note}
@@ -237,7 +280,7 @@ export function GraphView({
                   cx={x + at.width - 8}
                   cy={y + 8}
                   r={2.5}
-                  style={{ fill: "var(--color-accent)" }}
+                  style={{ fill: c ? slotSolid(c) : "var(--color-accent)" }}
                   aria-hidden
                   className={cn(n.shape === "diamond" && "hidden")}
                 />

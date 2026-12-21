@@ -577,5 +577,152 @@
         "detail": "MITRE lists this technique under two tactics, Credential Access and Discovery. It describes adversaries passively sniffing network traffic to capture information about an environment."
       }
     ]
+  },
+  {
+    "legend": [
+      {
+        "color": "k5",
+        "label": "Seen in phishing"
+      },
+      {
+        "color": "k5",
+        "label": "Again"
+      }
+    ],
+    "groups": [
+      {
+        "id": "cred",
+        "label": "Credential theft",
+        "common": "They take a password or a token."
+      },
+      {
+        "id": "exec",
+        "label": "Code execution",
+        "common": "They run the attacker's code on the victim's machine."
+      }
+    ],
+    "items": [
+      {
+        "id": "harvest",
+        "label": "Fake login page",
+        "groups": [
+          "cred"
+        ],
+        "color": "k5"
+      },
+      {
+        "id": "macro",
+        "label": "Document macro",
+        "groups": [
+          "exec"
+        ],
+        "color": "k5"
+      },
+      {
+        "id": "extension",
+        "label": "Malicious browser extension",
+        "groups": [
+          "cred",
+          "exec"
+        ]
+      }
+    ]
+  },
+  {
+    "legend": [
+      {
+        "color": "k5",
+        "label": "Seen in phishing"
+      }
+    ],
+    "groups": [
+      {
+        "id": "cred",
+        "label": "Credential theft",
+        "common": "They take a password or a token."
+      },
+      {
+        "id": "exec",
+        "label": "Code execution",
+        "common": "They run the attacker's code on the victim's machine."
+      }
+    ],
+    "items": [
+      {
+        "id": "harvest",
+        "label": "Fake login page",
+        "groups": [
+          "cred"
+        ],
+        "color": "k5"
+      },
+      {
+        "id": "macro",
+        "label": "Document macro",
+        "groups": [
+          "exec"
+        ],
+        "color": "k5"
+      },
+      {
+        "id": "extension",
+        "label": "Malicious browser extension",
+        "groups": [
+          "cred",
+          "exec"
+        ],
+        "color": "k1"
+      }
+    ]
+  },
+  {
+    "legend": [
+      {
+        "color": "k5",
+        "label": "Seen in phishing"
+      },
+      {
+        "color": "k1",
+        "label": "Unused"
+      }
+    ],
+    "groups": [
+      {
+        "id": "cred",
+        "label": "Credential theft",
+        "common": "They take a password or a token."
+      },
+      {
+        "id": "exec",
+        "label": "Code execution",
+        "common": "They run the attacker's code on the victim's machine."
+      }
+    ],
+    "items": [
+      {
+        "id": "harvest",
+        "label": "Fake login page",
+        "groups": [
+          "cred"
+        ],
+        "color": "k5"
+      },
+      {
+        "id": "macro",
+        "label": "Document macro",
+        "groups": [
+          "exec"
+        ],
+        "color": "k5"
+      },
+      {
+        "id": "extension",
+        "label": "Malicious browser extension",
+        "groups": [
+          "cred",
+          "exec"
+        ]
+      }
+    ]
   }
 ]

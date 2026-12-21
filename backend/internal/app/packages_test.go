@@ -5,10 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/http"
+	"reflect"
 	"strings"
 	"testing"
 
+	"cybercompass/contracts"
 	"cybercompass/internal/content/packages"
 	"cybercompass/internal/platform/httpx"
 	"cybercompass/resources"
@@ -498,4 +501,70 @@ func TestALoopWithoutItsKindImportsWithAHint(t *testing.T) {
 		}
 	}
 	t.Errorf("no loop_kind_missing warning: %v", rep["warnings"])
+}
+
+// Author colours and legends (D112) come in through a package, go out in its export exactly as written, and the
+// export imports back without a change.
+func TestDiagramColoursSurviveExportAndImport(t *testing.T) {
+	w := authoringWorld(t)
+	admin, adminID := adminOf(t, w)
+	chapter, _, _ := firstChapter(t, w)
+	slug := newSlug()
+	lessonID := publishNew(t, admin, chapter, slug)
+
+	sources := []any{obj{"label": "A source", "url": "https://example.com/", "kind": "other"}}
+	var ops []obj
+	want := map[string]any{}
+	for _, typ := range []string{"flow", "tree", "topology", "cluster"} {
+		raw, err := fs.ReadFile(contracts.FS, "blocks/fixtures/"+typ+".valid.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var all []any
+		if err := json.Unmarshal(raw, &all); err != nil {
+			t.Fatal(err)
+		}
+		payload := all[len(all)-2] // the coloured fixture
+		if _, ok := payload.(obj)["legend"]; !ok {
+			t.Fatalf("%s: the second-to-last valid fixture has no legend", typ)
+		}
+		want["Coloured "+typ] = payload
+		ops = append(ops, obj{"op": "append", "section": obj{"type": typ, "heading": "Coloured " + typ, "payload": payload, "sources": sources}})
+	}
+	if rep, err := importAs(t, w, adminID, pkgJSON(t, sectionsPackage(slug, nil, ops...)), nil); err != nil || !rep.Valid {
+		t.Fatalf("import: %v %+v", err, rep)
+	}
+	secs := draftSections(t, w, lessonID)
+
+	exp := admin.do("GET", fmt.Sprintf("%s/lessons/%d/package", pkgBase, lessonID), nil)
+	if exp.Code != 200 {
+		t.Fatalf("export: %d %s", exp.Code, exp.Body.String())
+	}
+	var exported struct {
+		Document struct{ Sections []obj }
+	}
+	if err := json.Unmarshal(exp.Body.Bytes(), &exported); err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range exported.Document.Sections {
+		if p, ok := want[str(s["heading"])]; ok {
+			if !reflect.DeepEqual(s["payload"], p) {
+				t.Errorf("%s is exported as %v, want %v", s["heading"], s["payload"], p)
+			}
+			delete(want, str(s["heading"]))
+		}
+	}
+	if len(want) != 0 {
+		t.Errorf("not exported: %v", want)
+	}
+	before := auditCount(t, w, "lesson.package_imported", lessonID)
+	if rep, err := importAs(t, w, adminID, exp.Body.Bytes(), nil); err != nil || !rep.Valid {
+		t.Fatalf("re-import: %v %+v", err, rep)
+	}
+	if got := auditCount(t, w, "lesson.package_imported", lessonID); got != before {
+		t.Errorf("an unchanged import writes nothing (%d → %d)", before, got)
+	}
+	if !reflect.DeepEqual(draftSections(t, w, lessonID), secs) {
+		t.Error("the draft is the same after the round trip")
+	}
 }

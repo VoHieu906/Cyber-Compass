@@ -104,6 +104,56 @@ function coded(ctx: Ctx, path: Path, code: string, message: string) {
 
 const linkStyle = z.enum(["solid", "dashed", "dotted", "bold"]);
 
+/** The palette slots a node or connector of a graph-style block may take (D112); absent is the default look. */
+export const DIAGRAM_SLOTS = slot.options;
+export type DiagramSlot = z.infer<typeof slot>;
+const legend = z
+  .array(z.strictObject({ color: slot, label: text(40) }))
+  .min(1)
+  .max(6);
+
+/**
+ * The colour rules of flow, tree, topology and cluster (D112), mirroring blocks/legend.go: a legend names each slot
+ * once; with a legend, every colour used in the lists named by `keys` is in it, and every entry is used.
+ */
+function checkLegend(p: Record<string, unknown>, keys: string[], ctx: Ctx) {
+  const entries = (p.legend ?? []) as { color: string }[];
+  if (!entries.length) return;
+  const named = new Set<string>();
+  entries.forEach((e, i) => {
+    if (named.has(e.color))
+      coded(
+        ctx,
+        ["legend", i, "color"],
+        "duplicate_color",
+        "Another legend entry already has this colour: give each colour one meaning.",
+      );
+    named.add(e.color);
+  });
+  const used = new Set<string>();
+  for (const key of keys)
+    ((p[key] ?? []) as { color?: string }[]).forEach((item, i) => {
+      if (!item.color) return;
+      used.add(item.color);
+      if (!named.has(item.color))
+        coded(
+          ctx,
+          [key, i, "color"],
+          "color_not_in_legend",
+          `The legend does not say what "${item.color}" means: add it to the legend or remove the colour.`,
+        );
+    });
+  entries.forEach((e, i) => {
+    if (!used.has(e.color))
+      coded(
+        ctx,
+        ["legend", i],
+        "unused_legend_color",
+        `Nothing in the drawing uses "${e.color}": remove the entry or colour what it means.`,
+      );
+  });
+}
+
 export const layerStackSchema = z
   .strictObject({
     scopes: z
@@ -229,13 +279,15 @@ export const layerStackSchema = z
     const itemKinds = ids(p.item_kinds, ["item_kinds"]);
     const colours = new Set<string>();
     p.layer_kinds?.forEach((k, i) => {
-      if (colours.has(k.color)) coded(ctx, ["layer_kinds", i, "color"], "duplicate_color", "Another layer kind has this colour.");
+      if (colours.has(k.color))
+        coded(ctx, ["layer_kinds", i, "color"], "duplicate_color", "Another layer kind has this colour.");
       colours.add(k.color);
     });
     const markers = new Set<string>();
     p.item_kinds?.forEach((k, i) => {
       const m = `${k.shape}/${k.color ?? ""}`;
-      if (markers.has(m)) coded(ctx, ["item_kinds", i], "duplicate_marker", "Another item kind has the same shape and colour.");
+      if (markers.has(m))
+        coded(ctx, ["item_kinds", i], "duplicate_marker", "Another item kind has the same shape and colour.");
       markers.add(m);
     });
     const layerIds = new Map<string, number>();
@@ -258,14 +310,24 @@ export const layerStackSchema = z
       const items = ids(l.items, ["layers", i, "items"]);
       if (l.via !== undefined) {
         if (uses.length === 0)
-          coded(ctx, ["layers", i, "via"], "via_without_uses", "via names an item built from used layers, but the layer uses none.");
+          coded(
+            ctx,
+            ["layers", i, "via"],
+            "via_without_uses",
+            "via names an item built from used layers, but the layer uses none.",
+          );
         else exists(l.via, items, ["layers", i, "via"]);
       }
       l.items?.forEach((it, j) => {
         if (it.kind !== undefined) exists(it.kind, itemKinds, ["layers", i, "items", j, "kind"]);
         const span = spans[i];
         if (it.at !== undefined && exists(it.at, scopes, ["layers", i, "items", j, "at"]) && span && !span.has(it.at))
-          coded(ctx, ["layers", i, "items", j, "at"], "at_outside_span", "This item sits at a scope its layer does not span.");
+          coded(
+            ctx,
+            ["layers", i, "items", j, "at"],
+            "at_outside_span",
+            "This item sits at a scope its layer does not span.",
+          );
       });
     });
     p.layers.forEach((_, start) => {
@@ -300,7 +362,8 @@ export const layerStackSchema = z
     const looks = new Set<string>();
     p.link_kinds?.forEach((k, i) => {
       const m = `${k.style}/${k.color ?? ""}`;
-      if (looks.has(m)) coded(ctx, ["link_kinds", i], "duplicate_marker", "Another link kind has the same style and colour.");
+      if (looks.has(m))
+        coded(ctx, ["link_kinds", i], "duplicate_marker", "Another link kind has the same style and colour.");
       looks.add(m);
     });
     const owners = new Map<string, number>();
@@ -318,7 +381,8 @@ export const layerStackSchema = z
       const ok = [end(l.from, ["links", i, "from"]), end(l.to, ["links", i, "to"])].every(Boolean);
       if (!ok) return;
       if (l.from === l.to) return coded(ctx, ["links", i, "to"], "link_to_itself", "A link joins two different items.");
-      if (pairs.has(`${l.from}>${l.to}`)) coded(ctx, ["links", i], "duplicate_link", "These two items are already linked this way.");
+      if (pairs.has(`${l.from}>${l.to}`))
+        coded(ctx, ["links", i], "duplicate_link", "These two items are already linked this way.");
       pairs.add(`${l.from}>${l.to}`);
     });
   });
@@ -365,6 +429,7 @@ export const flowSchema = z
     loop: z.array(id).min(3).max(10).optional(),
     loop_kind: z.enum(["reinforcing", "balancing"]).optional(),
     loop_label: text(40).optional(),
+    legend: legend.optional(),
     nodes: z
       .array(
         z.strictObject({
@@ -373,6 +438,7 @@ export const flowSchema = z
           kind: z.enum(["start", "step", "decision", "end", "lever"]).optional(),
           detail: text(400).optional(),
           icon: icon.optional(),
+          color: slot.optional(),
         }),
       )
       .min(2)
@@ -385,6 +451,7 @@ export const flowSchema = z
           label: text(30).optional(),
           effect: z.enum(["same", "opposite"]).optional(),
           delay: z.boolean().optional(),
+          color: slot.optional(),
         }),
       )
       .min(1)
@@ -406,6 +473,7 @@ export const flowSchema = z
       seen.add(key);
     });
     checkFlowLoop(p, nodes, ctx);
+    checkLegend(p, ["nodes", "edges"], ctx);
   });
 
 type FlowPayload = {
@@ -484,6 +552,7 @@ function checkFlowLoop(p: FlowPayload, nodes: Set<string>, ctx: Ctx) {
 
 export const treeSchema = z
   .strictObject({
+    legend: legend.optional(),
     nodes: z
       .array(
         z.strictObject({
@@ -493,6 +562,7 @@ export const treeSchema = z
           note: text(40).optional(),
           detail: text(400).optional(),
           icon: icon.optional(),
+          color: slot.optional(),
         }),
       )
       .min(2)
@@ -520,6 +590,7 @@ export const treeSchema = z
         seen.add(at);
       }
     });
+    checkLegend(p, ["nodes"], ctx);
   });
 
 export const DEVICE_KINDS = [
@@ -541,6 +612,7 @@ const pct = z.number().min(0).max(100);
 export const topologySchema = z
   .strictObject({
     aspect: z.enum(["16:9", "4:3", "2:1"]).optional(),
+    legend: legend.optional(),
     zones: z
       .array(
         z.strictObject({
@@ -566,6 +638,7 @@ export const topologySchema = z
           address: text(40).optional(),
           detail: text(400).optional(),
           icon: icon.optional(),
+          color: slot.optional(),
         }),
       )
       .min(2)
@@ -577,6 +650,7 @@ export const topologySchema = z
           to: id,
           label: text(30).optional(),
           style: z.enum(["wired", "wireless", "vpn"]).optional(),
+          color: slot.optional(),
         }),
       )
       .max(60),
@@ -598,6 +672,7 @@ export const topologySchema = z
         ctx.addIssue({ code: "custom", path: ["links", i, "to"], message: "A link needs two different devices." });
       }
     });
+    checkLegend(p, ["devices", "links"], ctx);
   });
 
 export const comparisonSchema = z
@@ -756,6 +831,7 @@ export const REF_PATTERN = /^(?:T[0-9]{4}(?:\.[0-9]{3})?|CWE-[0-9]{1,5}|CVE-[0-9
 
 export const clusterSchema = z
   .strictObject({
+    legend: legend.optional(),
     groups: z
       .array(
         z.strictObject({
@@ -777,6 +853,7 @@ export const clusterSchema = z
           ref: z.string().regex(REF_PATTERN).optional(),
           detail: text(400).optional(),
           icon: icon.optional(),
+          color: slot.optional(),
         }),
       )
       .min(2)
@@ -812,6 +889,7 @@ export const clusterSchema = z
       if (!used.has(g.id))
         ctx.addIssue({ code: "custom", path: ["groups", i], message: `No item belongs to group "${g.id}".` });
     });
+    checkLegend(p, ["items"], ctx);
   });
 
 export const MAX_ROW_BITS = 64;

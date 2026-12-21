@@ -121,5 +121,5 @@ func checkCluster(_ *Registry, p map[string]any) []httpx.Issue {
 			out = append(out, issue(fmt.Sprintf("items.%d", i), "region_full", fmt.Sprintf("A drawing of two or three groups holds up to %d items in one region (%s). Move some items to another group, or use four groups, which are drawn as cards.", MaxVennRegion, strings.ReplaceAll(key, "+", " and "))))
 		}
 	}
-	return out
+	return append(out, checkLegend(p, "items")...)
 }

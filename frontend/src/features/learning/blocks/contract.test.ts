@@ -62,12 +62,31 @@ describe("section sources contract", () => {
 // Rule parity (D105): every layer-stack case is refused by zod with the server's code at the server's path
 // (backend TestLayerStackRules reads the same file).
 describe("layer-stack rule cases", () => {
-  const cases: { name: string; path: string; code: string; payload: unknown }[] = load("layer-stack.cases.json") as never;
+  const cases: { name: string; path: string; code: string; payload: unknown }[] = load(
+    "layer-stack.cases.json",
+  ) as never;
   it.each(cases.map((c) => [c.name, c]))("%s", (_name, c) => {
     const issues = blockSchemas["layer-stack"].safeParse(c.payload).error?.issues ?? [];
-    const found = issues.map((i) => `${i.path.join(".")} ${(i as { params?: { code?: string } }).params?.code ?? i.code}`);
+    const found = issues.map(
+      (i) => `${i.path.join(".")} ${(i as { params?: { code?: string } }).params?.code ?? i.code}`,
+    );
     expect(found).toContain(`${c.path} ${c.code}`);
     // No other rule fires (a cycle names each of its layers, all with the same code).
     expect(found.filter((f) => !f.endsWith(` ${c.code}`))).toEqual([]);
+  });
+});
+
+// Rule parity (D112): the legend cases are refused by zod with the server's code at the server's path, and nothing
+// else (backend TestDiagramColourRules reads the same file).
+describe("diagram colour rule cases", () => {
+  const cases: { name: string; type: keyof typeof blockSchemas; path: string; code: string; payload: unknown }[] = load(
+    "diagram-colors.cases.json",
+  ) as never;
+  it.each(cases.map((c) => [c.name, c]))("%s", (_name, c) => {
+    const issues = blockSchemas[c.type].safeParse(c.payload).error?.issues ?? [];
+    const found = issues.map(
+      (i) => `${i.path.join(".")} ${(i as { params?: { code?: string } }).params?.code ?? i.code}`,
+    );
+    expect(found).toEqual([`${c.path} ${c.code}`]);
   });
 });

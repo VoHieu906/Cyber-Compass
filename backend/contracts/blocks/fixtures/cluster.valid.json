@@ -249,6 +249,52 @@
     ]
   },
   {
+    "legend": [
+      {
+        "color": "k5",
+        "label": "Seen in phishing"
+      }
+    ],
+    "groups": [
+      {
+        "id": "cred",
+        "label": "Credential theft",
+        "common": "They take a password or a token."
+      },
+      {
+        "id": "exec",
+        "label": "Code execution",
+        "common": "They run the attacker's code on the victim's machine."
+      }
+    ],
+    "items": [
+      {
+        "id": "harvest",
+        "label": "Fake login page",
+        "groups": [
+          "cred"
+        ],
+        "color": "k5"
+      },
+      {
+        "id": "macro",
+        "label": "Document macro",
+        "groups": [
+          "exec"
+        ],
+        "color": "k5"
+      },
+      {
+        "id": "extension",
+        "label": "Malicious browser extension",
+        "groups": [
+          "cred",
+          "exec"
+        ]
+      }
+    ]
+  },
+  {
     "groups": [
       {
         "id": "credential-access",

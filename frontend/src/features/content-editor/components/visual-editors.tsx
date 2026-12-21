@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { controlClasses } from "@/components/ui/input";
+import type { Slot } from "@/lib/graph/colours";
 import { blockSchemas, CALCULATOR_TOOLS, CLUSTER_TONES, DEVICE_KINDS } from "@/features/learning/blocks/schemas";
 import { VisualBlock } from "@/features/learning/blocks/visual-block";
 import { describeIssues } from "@/sandbox/scene3d/schema";
@@ -14,6 +15,7 @@ import type { BlockTypeInfo } from "../types";
 import { InputRow, JsonField, SelectRow, TextArea } from "./fields";
 import { IconIdBrowser } from "./icon-gallery";
 import { IconField, IconPicker } from "./icon-picker";
+import { ColourPicker, COLOUR_PANEL_TYPES, DiagramColoursEditor, LegendEditor } from "./colour-editors";
 import { RowControls } from "./list-editors";
 import { ClientIssues } from "./scene-editors";
 
@@ -165,6 +167,8 @@ export function JsonVisualEditor({
 }: EditorProps & { blockType: BlockTypeInfo | undefined; onJsonValidity: (invalid: boolean) => void }) {
   const t = useTranslations("content.editor");
   const { valid, issues } = useClientIssues(type, payload);
+  // While the JSON text does not parse, a colour change would be overwritten by the next parse: hide the panel.
+  const [jsonBroken, setJsonBroken] = useState(false);
   return (
     <Layout type={type} payload={payload} valid={valid}>
       <JsonField
@@ -172,9 +176,15 @@ export function JsonVisualEditor({
         value={payload}
         errors={errorsUnder(errors, `${at}.payload`)}
         onChange={replacePayload}
-        onValidity={onJsonValidity}
+        onValidity={(invalid) => {
+          setJsonBroken(invalid);
+          onJsonValidity(invalid);
+        }}
       />
       <ClientIssues issues={issues} />
+      {COLOUR_PANEL_TYPES.includes(type) && !jsonBroken ? (
+        <DiagramColoursEditor type={type} at={at} payload={payload} errors={errors} replacePayload={replacePayload} />
+      ) : null}
       <IconIdBrowser />
       {blockType ? <SchemaReference schema={blockType.schema} /> : null}
     </Layout>
@@ -857,6 +867,7 @@ type ClusterItem = {
   ref?: string;
   detail?: string;
   icon?: string;
+  color?: Slot;
 };
 
 export function ClusterEditor({ type, at, payload, errors, replacePayload }: EditorProps) {
@@ -880,7 +891,9 @@ export function ClusterEditor({ type, at, payload, errors, replacePayload }: Edi
     });
   const patchItem = (i: number, patch: Partial<ClusterItem>) =>
     set({
-      items: items.map((it, j) => (j === i ? clean({ ...it, ...patch }, ["kind", "ref", "detail", "icon"]) : it)),
+      items: items.map((it, j) =>
+        j === i ? clean({ ...it, ...patch }, ["kind", "ref", "detail", "icon", "color"]) : it,
+      ),
     });
   const freeId = (list: { id: string }[], stem: string) => {
     let n = list.length + 1;
@@ -1029,6 +1042,12 @@ export function ClusterEditor({ type, at, payload, errors, replacePayload }: Edi
                   onChange={(icon) => patchItem(i, { icon })}
                   error={errorAt(errors, `${ip}.icon`)}
                 />
+                <ColourPicker
+                  label={t("diagramColours.colourOf", { item: it.label || t("clusterItemN", { n: i + 1 }) })}
+                  value={it.color}
+                  error={errorAt(errors, `${ip}.color`)}
+                  onChange={(color) => patchItem(i, { color })}
+                />
                 <ListError errors={errors} path={`${ip}.groups`} />
                 <ListError errors={errors} path={`${ip}.id`} />
                 <ListError errors={errors} path={ip} />
@@ -1047,6 +1066,7 @@ export function ClusterEditor({ type, at, payload, errors, replacePayload }: Edi
             />
           ) : null}
         </div>
+        <LegendEditor payload={payload} keys={["items"]} at={at} errors={errors} replacePayload={replacePayload} />
       </div>
       <ClientIssues issues={issues} />
     </Layout>

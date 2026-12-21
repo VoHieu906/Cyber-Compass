@@ -324,7 +324,8 @@ func checkFlow(_ *Registry, p map[string]any) []httpx.Issue {
 		}
 		seen[key] = true
 	}
-	return append(out, checkFlowLoop(p, nodes)...)
+	out = append(out, checkFlowLoop(p, nodes)...)
+	return append(out, checkLegend(p, "nodes", "edges")...)
 }
 
 func checkSequence(_ *Registry, p map[string]any) []httpx.Issue {
@@ -380,7 +381,7 @@ func checkTree(_ *Registry, p map[string]any) []httpx.Issue {
 			seen[str(parent)] = true
 		}
 	}
-	return out
+	return append(out, checkLegend(p, "nodes")...)
 }
 
 func checkTopology(_ *Registry, p map[string]any) []httpx.Issue {
@@ -411,7 +412,7 @@ func checkTopology(_ *Registry, p map[string]any) []httpx.Issue {
 			out = append(out, issue(fmt.Sprintf("links.%d.to", i), "same_ends", "A link needs two different devices."))
 		}
 	}
-	return out
+	return append(out, checkLegend(p, "devices", "links")...)
 }
 
 func checkComparison(_ *Registry, p map[string]any) []httpx.Issue {

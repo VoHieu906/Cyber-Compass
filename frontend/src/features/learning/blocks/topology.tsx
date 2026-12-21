@@ -18,7 +18,9 @@ import {
 import { useTranslations } from "next-intl";
 import { useState, type KeyboardEvent } from "react";
 import { BlockIcon } from "@/lib/icons/block-icon";
+import { DIMMED, slotFill, slotInk, slotSolid } from "@/lib/graph/colours";
 import { wrapLabel } from "@/lib/graph/layout";
+import { DiagramLegend, LegendNote, Meaning, legendLabel } from "./diagram-legend";
 import type { DEVICE_KINDS, Topology as TopologyData } from "./schemas";
 import { ZONE_TONE } from "./zone-tones";
 import { NodePopover, SelectHint, useNodeAnchor } from "./node-popover";
@@ -57,6 +59,9 @@ export function Topology({ data }: { data: TopologyData }) {
   const py = (y: number) => INSET.top + (y / 100) * (height - INSET.top - INSET.bottom);
   const byId = new Map(data.devices.map((d) => [d.id, d]));
   const current = selected ? byId.get(selected) : undefined;
+  // Author colours (D112): a coloured drawing marks a selection by dimming the rest, never by recolouring.
+  const coloured = data.devices.some((d) => d.color) || data.links.some((l) => l.color);
+  const dims = coloured && Boolean(selected);
   const hasDetails = data.devices.some((d) => d.detail);
 
   const keyDown = (id: string) => (e: KeyboardEvent<SVGGElement>) => {
@@ -117,16 +122,22 @@ export function Topology({ data }: { data: TopologyData }) {
             const [x1, y1, x2, y2] = [px(a.x), py(a.y), px(b.x), py(b.y)];
             const style = l.style ?? "wired";
             return (
-              <g key={i} aria-hidden>
+              <g key={i} aria-hidden {...(dims && l.from !== selected && l.to !== selected ? DIMMED : {})}>
                 <line
                   x1={x1}
                   y1={y1}
                   x2={x2}
                   y2={y2}
-                  strokeWidth={style === "vpn" ? 2.5 : 1.75}
+                  strokeWidth={style === "vpn" ? 2.5 : l.color ? 2.25 : 1.75}
                   strokeDasharray={style === "wireless" ? "2 6" : style === "vpn" ? "10 5" : undefined}
                   strokeLinecap="round"
-                  style={{ stroke: style === "vpn" ? "var(--color-accent)" : "var(--color-muted)" }}
+                  style={{
+                    stroke: l.color
+                      ? slotSolid(l.color)
+                      : style === "vpn"
+                        ? "var(--color-accent)"
+                        : "var(--color-muted)",
+                  }}
                 />
                 {l.label ? (
                   <text
@@ -156,10 +167,13 @@ export function Topology({ data }: { data: TopologyData }) {
             const active = selected === d.id;
             const lines = wrapLabel(d.label, 14, 2);
             const interactive = Boolean(d.detail);
+            const c = d.color;
+            const iconColour = c ? slotInk(c) : d.kind === "attacker" ? "var(--color-bad)" : "var(--color-ink)";
             return (
               <g
                 key={d.id}
                 data-node-id={d.id}
+                {...(dims && !active ? DIMMED : {})}
                 {...(interactive
                   ? {
                       "data-selects": "",
@@ -180,14 +194,16 @@ export function Topology({ data }: { data: TopologyData }) {
                   cx={x}
                   cy={y}
                   r={ICON / 2 + 10}
-                  strokeWidth={active ? 2.5 : 1.5}
+                  strokeWidth={active ? (coloured ? 3.5 : 2.5) : c ? 2 : 1.5}
                   style={{
-                    fill: active ? "var(--color-accent-soft)" : "var(--color-paper)",
-                    stroke: active
-                      ? "var(--color-accent)"
-                      : d.kind === "attacker"
-                        ? "var(--color-bad)"
-                        : "var(--color-rule-2)",
+                    fill: c ? slotFill(c) : active && !coloured ? "var(--color-accent-soft)" : "var(--color-paper)",
+                    stroke: c
+                      ? slotSolid(c)
+                      : active
+                        ? "var(--color-accent)"
+                        : d.kind === "attacker"
+                          ? "var(--color-bad)"
+                          : "var(--color-rule-2)",
                   }}
                 />
                 {/* An author icon replaces the kind's picture (D96); the kinds' own icons stay in this bundle. */}
@@ -200,7 +216,7 @@ export function Topology({ data }: { data: TopologyData }) {
                     width={ICON - 8}
                     height={ICON - 8}
                     strokeWidth={1.75}
-                    style={{ color: d.kind === "attacker" ? "var(--color-bad)" : "var(--color-ink)" }}
+                    style={{ color: iconColour }}
                   />
                 ) : (
                   <Icon
@@ -210,7 +226,7 @@ export function Topology({ data }: { data: TopologyData }) {
                     height={ICON - 8}
                     strokeWidth={1.75}
                     aria-hidden
-                    style={{ color: d.kind === "attacker" ? "var(--color-bad)" : "var(--color-ink)" }}
+                    style={{ color: iconColour }}
                   />
                 )}
                 <text textAnchor="middle" fontSize={20} aria-hidden style={{ fill: "var(--color-ink)" }}>
@@ -236,7 +252,7 @@ export function Topology({ data }: { data: TopologyData }) {
                     cy={y - ICON / 2 - 4}
                     r={4}
                     aria-hidden
-                    style={{ fill: "var(--color-accent)" }}
+                    style={{ fill: c ? slotSolid(c) : "var(--color-accent)" }}
                   />
                 ) : null}
               </g>
@@ -245,6 +261,7 @@ export function Topology({ data }: { data: TopologyData }) {
         </svg>
       </div>
 
+      <DiagramLegend legend={data.legend} />
       {hasDetails ? <SelectHint>{t("selectDevice")}</SelectHint> : null}
       <NodePopover
         id={current?.detail ? current.id : null}
@@ -252,15 +269,21 @@ export function Topology({ data }: { data: TopologyData }) {
         anchor={anchor}
         within={within}
         scope={scope}
-        announce={current ? `${current.label}. ${current.detail ?? ""}` : undefined}
+        announce={
+          current
+            ? [current.label, legendLabel(data.legend, current.color), current.detail].filter(Boolean).join(". ")
+            : undefined
+        }
         onClose={() => setSelected(null)}
       >
         {current?.address ? <p className="measured text-muted">{current.address}</p> : null}
+        <LegendNote legend={data.legend} color={current?.color} />
         <p className="text-ink-2">{current?.detail}</p>
       </NodePopover>
 
       <TextVersion print>
         <div className="flex flex-col gap-3">
+          <DiagramLegend legend={data.legend} text />
           {data.zones?.length ? (
             <ul className="flex flex-col gap-1">
               {data.zones.map((z) => {
@@ -279,11 +302,15 @@ export function Topology({ data }: { data: TopologyData }) {
             {data.devices.map((d) => {
               const peers = data.links
                 .filter((l) => l.from === d.id || l.to === d.id)
-                .map((l) => byId.get(l.from === d.id ? l.to : l.from)!.label + (l.label ? ` (${l.label})` : ""));
+                .map((l) => {
+                  const notes = [l.label, legendLabel(data.legend, l.color)].filter(Boolean).join(", ");
+                  return byId.get(l.from === d.id ? l.to : l.from)!.label + (notes ? ` (${notes})` : "");
+                });
               return (
                 <li key={d.id}>
                   <span className="text-ink">{d.label}</span>
                   {d.address ? <span className="measured"> {d.address}</span> : null}
+                  <Meaning legend={data.legend} color={d.color} />
                   {peers.length ? <span>. {t("connectsTo", { peers: peers.join(", ") })}</span> : null}
                   {d.detail ? <span className="block">{d.detail}</span> : null}
                 </li>
