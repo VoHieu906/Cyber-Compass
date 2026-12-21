@@ -41,7 +41,8 @@
           "note": { "type": "string", "minLength": 1, "maxLength": 40 },
           "detail": { "type": "string", "minLength": 1, "maxLength": 400 },
           "icon": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 32, "description": "Icon id from the icon registry." },
-          "color": { "$ref": "#/$defs/slot" }
+          "color": { "$ref": "#/$defs/slot" },
+          "edge_color": { "$ref": "#/$defs/slot", "description": "Colours the line from the parent to this node. Not on the root." }
         }
       }
     }

@@ -91,9 +91,12 @@ export function LegendEditor({
     delete rest.legend;
     replacePayload(next.length ? { ...rest, legend: next } : rest);
   };
-  const used = keys.flatMap((k) =>
-    Array.isArray(payload[k]) ? (payload[k] as Coloured[]).flatMap((x) => (x.color ? [x.color] : [])) : [],
-  );
+  // A key may name another field than `color` ("nodes:edge_color"), as in the validation.
+  const used = keys.flatMap((spec) => {
+    const [k, field = "color"] = spec.split(":");
+    const items = Array.isArray(payload[k]) ? (payload[k] as Record<string, unknown>[]) : [];
+    return items.flatMap((x) => (typeof x[field] === "string" ? [x[field] as Slot] : []));
+  });
   const free = DIAGRAM_SLOTS.filter((s) => !legend.some((e) => e.color === s));
   const next = free.find((s) => used.includes(s)) ?? free[0];
   const p = `${at}.payload.legend`;
@@ -140,12 +143,17 @@ export function LegendEditor({
   );
 }
 
-const LISTS: Record<string, { key: string; heading: "nodes" | "connectors" }[]> = {
+type ColourList = { key: string; field?: "edge_color"; heading: "nodes" | "connectors" | "lines" };
+const LISTS: Record<string, ColourList[]> = {
   flow: [
     { key: "nodes", heading: "nodes" },
     { key: "edges", heading: "connectors" },
   ],
-  tree: [{ key: "nodes", heading: "nodes" }],
+  // A tree's line belongs to the child it leads to (`edge_color`); the root has none.
+  tree: [
+    { key: "nodes", heading: "nodes" },
+    { key: "nodes", field: "edge_color", heading: "lines" },
+  ],
   topology: [
     { key: "devices", heading: "nodes" },
     { key: "links", heading: "connectors" },
@@ -181,12 +189,12 @@ export function DiagramColoursEditor({
     x.from !== undefined
       ? `${named.get(x.from) ?? x.from} → ${named.get(x.to ?? "") ?? x.to}${x.label ? ` (${x.label})` : ""}`
       : x.label || x.id || "";
-  const recolour = (key: string, i: number, color: Slot | undefined) => {
-    const items = (payload[key] as Coloured[]).map((x, j) => {
+  const recolour = (key: string, field: string, i: number, color: Slot | undefined) => {
+    const items = (payload[key] as Record<string, unknown>[]).map((x, j) => {
       if (j !== i) return x;
       const rest = { ...x };
-      delete rest.color;
-      return color ? { ...rest, color } : rest;
+      delete rest[field];
+      return color ? { ...rest, [field]: color } : rest;
     });
     replacePayload({ ...payload, [key]: items });
   };
@@ -197,23 +205,27 @@ export function DiagramColoursEditor({
       </summary>
       <div className="mt-2 flex flex-col gap-4">
         <p className="text-muted">{t("diagramColours.hint")}</p>
-        {lists.map(({ key, heading }) => {
+        {lists.map(({ key, field = "color", heading }) => {
           const items = (Array.isArray(payload[key]) ? payload[key] : []) as (Coloured & {
             id?: string;
             label?: string;
             from?: string;
             to?: string;
+            parent?: string;
+            edge_color?: Slot;
           })[];
-          return items.length ? (
-            <div key={key} className="flex flex-col gap-2">
+          // A tree line is named by its two ends, like a connector; only a child has one.
+          const shown = items.flatMap((x, i) => (field === "edge_color" && !x.parent ? [] : [{ x, i }]));
+          return shown.length ? (
+            <div key={`${key}:${field}`} className="flex flex-col gap-2">
               <p className="font-medium text-ink">{t(`diagramColours.${heading}`)}</p>
-              {items.map((x, i) => (
+              {shown.map(({ x, i }) => (
                 <ColourPicker
                   key={i}
-                  label={nameOf(x)}
-                  value={x.color}
-                  error={errorAt(errors, `${at}.payload.${key}.${i}.color`)}
-                  onChange={(c) => recolour(key, i, c)}
+                  label={field === "edge_color" ? nameOf({ from: x.parent, to: x.id }) : nameOf(x)}
+                  value={field === "edge_color" ? x.edge_color : x.color}
+                  error={errorAt(errors, `${at}.payload.${key}.${i}.${field}`)}
+                  onChange={(c) => recolour(key, field, i, c)}
                 />
               ))}
             </div>
@@ -221,7 +233,7 @@ export function DiagramColoursEditor({
         })}
         <LegendEditor
           payload={payload}
-          keys={lists.map((l) => l.key)}
+          keys={lists.map((l) => (l.field ? `${l.key}:${l.field}` : l.key))}
           at={at}
           errors={errors}
           replacePayload={replacePayload}

@@ -206,6 +206,19 @@ export function Topology({ data }: { data: TopologyData }) {
                           : "var(--color-rule-2)",
                   }}
                 />
+                {/* A role outlives a colour (D112): a coloured attacker keeps its red ring, drawn outside the colour. */}
+                {c && d.kind === "attacker" ? (
+                  <circle
+                    className="role-mark"
+                    data-role="attacker"
+                    cx={x}
+                    cy={y}
+                    r={ICON / 2 + 15}
+                    fill="none"
+                    strokeWidth={2.5}
+                    style={{ stroke: "var(--color-bad)" }}
+                  />
+                ) : null}
                 {/* An author icon replaces the kind's picture (D96); the kinds' own icons stay in this bundle. */}
                 {d.icon ? (
                   <BlockIcon

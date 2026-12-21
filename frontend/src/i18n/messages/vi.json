@@ -474,7 +474,8 @@
         "k4": "Xanh mòng két",
         "k5": "Hồng tím",
         "k6": "Ô liu"
-      }
+      },
+      "lineMeaning": "đường nối từ nút cha: {label}"
     },
     "calculator": {
       "cidrInput": "Địa chỉ kèm tiền tố",
@@ -1686,7 +1687,8 @@
         "colour": "Màu",
         "meaning": "Ý nghĩa",
         "entryN": "Mục chú giải {n}",
-        "addEntry": "Thêm mục chú giải"
+        "addEntry": "Thêm mục chú giải",
+        "lines": "Đường nối từ nút cha"
       }
     },
     "packages": {
@@ -2993,7 +2995,8 @@
       "overlap_not_shared": "Cả hai lớp phải trải tới phạm vi này mới dùng chung được.",
       "conversion_failed": "Không chuyển được khối này sang định dạng mới; người học thấy phần giữ chỗ cho đến khi khối được sửa.",
       "color_not_in_legend": "Chú giải chưa nói màu này có nghĩa gì: hãy thêm vào chú giải hoặc bỏ màu.",
-      "unused_legend_color": "Không có gì trong hình vẽ dùng màu này: hãy bỏ mục này hoặc tô màu cho thứ nó chỉ."
+      "unused_legend_color": "Không có gì trong hình vẽ dùng màu này: hãy bỏ mục này hoặc tô màu cho thứ nó chỉ.",
+      "edge_color_on_root": "Nút gốc không có đường nối từ nút cha để tô màu: hãy bỏ màu đường nối."
     }
   }
 }

@@ -381,7 +381,12 @@ func checkTree(_ *Registry, p map[string]any) []httpx.Issue {
 			seen[str(parent)] = true
 		}
 	}
-	return append(out, checkLegend(p, "nodes")...)
+	for i, n := range nodes {
+		if node := obj(n); node["parent"] == nil && node["edge_color"] != nil {
+			out = append(out, issue(fmt.Sprintf("nodes.%d.edge_color", i), "edge_color_on_root", "The root has no line from a parent to colour: remove edge_color."))
+		}
+	}
+	return append(out, checkLegend(p, "nodes", "nodes:edge_color")...)
 }
 
 func checkTopology(_ *Registry, p map[string]any) []httpx.Issue {

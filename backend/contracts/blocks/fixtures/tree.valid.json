@@ -71,7 +71,8 @@
         "label": "example.com",
         "parent": "com",
         "color": "k2",
-        "detail": "Its name servers hold the records for www.example.com."
+        "detail": "Its name servers hold the records for www.example.com.",
+        "edge_color": "k2"
       }
     ]
   },

@@ -474,7 +474,8 @@
         "k4": "Teal",
         "k5": "Magenta",
         "k6": "Olive"
-      }
+      },
+      "lineMeaning": "line from its parent: {label}"
     },
     "calculator": {
       "cidrInput": "Address with prefix",
@@ -1686,7 +1687,8 @@
         "colour": "Colour",
         "meaning": "Meaning",
         "entryN": "Legend entry {n}",
-        "addEntry": "Add a legend entry"
+        "addEntry": "Add a legend entry",
+        "lines": "Lines from a parent"
       }
     },
     "packages": {
@@ -2993,7 +2995,8 @@
       "overlap_not_shared": "Both layers must span this scope to share it.",
       "conversion_failed": "This block could not be converted to the new format; learners see a placeholder until it is fixed.",
       "color_not_in_legend": "The legend does not say what this colour means: add it to the legend or remove the colour.",
-      "unused_legend_color": "Nothing in the drawing uses this colour: remove the entry or colour what it means."
+      "unused_legend_color": "Nothing in the drawing uses this colour: remove the entry or colour what it means.",
+      "edge_color_on_root": "The root has no line from a parent to colour: remove its line colour."
     }
   }
 }

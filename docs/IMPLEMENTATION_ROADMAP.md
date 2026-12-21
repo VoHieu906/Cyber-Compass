@@ -70,7 +70,7 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 
 **Brief (owner, 2026-12-21):** let authors colour individual nodes and connectors in the graph-style blocks with the categorical palette, optionally with a legend; backward compatible; colour never the only signal; an editor picker with live preview; AI guide; tests; dark "after" screenshots.
 
-**§5 impact check:** no Duplicate or Conflict. The palette and its tests are D105's (reused, not copied); groups and zones keep their `tone`; D23 (static SVG) and D111 (popovers) are unchanged. No Shift. Blocks with nodes or connectors and whether they are included: `flow` and its loop layout, `tree`, `topology`, `cluster`: included. `sequence` (actors and messages in a stepper): not included. `layer-stack`: already coloured through its own kinds (D105). The bespoke `diagram` block (CIA triad, OSI, TCP handshake): not included. Tree lines: they stay default (they have no object of their own).
+**§5 impact check:** no Duplicate or Conflict. The palette and its tests are D105's (reused, not copied); groups and zones keep their `tone`; D23 (static SVG) and D111 (popovers) are unchanged. No Shift. Blocks with nodes or connectors and whether they are included: `flow` and its loop layout, `tree`, `topology`, `cluster`: included. `sequence` (actors and messages in a stepper): not included. `layer-stack`: already coloured through its own kinds (D105). The bespoke `diagram` block (CIA triad, OSI, TCP handshake): not included. Tree lines: a child's optional `edge_color` (owner, second round).
 
 **What changed**
 
@@ -79,6 +79,8 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 3. Editor: `ColourPicker` and `LegendEditor` (`colour-editors.tsx`): on each cluster item and the cluster form; a "Colours" panel beside the JSON of flow, tree and topology. The live preview is the existing one.
 4. AI guide: "Colours on flow, tree, topology and cluster" in `AI_AUTHORING_GUIDE.source.md`, guides regenerated.
 5. `reviewShot` now skips light-theme pages unless `E2E_REVIEW_LIGHT=1` (the owner's dark, after-only rule, CLAUDE.md §6).
+
+**Second round (owner, 2026-12-21):** role marks survive a colour (a coloured attacker keeps a red ring, a coloured lever an accent edge, drawn outside the colour, 3:1 on the drawing); a tree child's `edge_color` colours the line from its parent (`edge_color_on_root` refuses it on the root; the legend rules cover it; the editor lists one line per child). Library search (CLAUDE.md §4): both are a few SVG elements in our own renderers; graph libraries are out by D23 and dagre already lays out the tree, so nothing to adopt.
 
 **Tests:** `diagram-default.test.tsx` (the DOM of all 40 stored flow, tree, topology and cluster sections, written on the code before F25 and unchanged after it), `diagram-colors.test.tsx`, `colour-editors.test.tsx`, `diagram-colour-contrast.test.ts`, contract parity, Go `legend_test.go` and `TestDiagramColoursSurviveExportAndImport` (package in, export, import back: payloads equal, nothing written), `e2e/diagram-colors.spec.ts` (1280 and 360 px, both themes, selection, popover, overflow, axe).
 

@@ -250,5 +250,52 @@
         }
       ]
     }
+  },
+  {
+    "name": "tree line colour not in the legend",
+    "type": "tree",
+    "path": "nodes.1.edge_color",
+    "code": "color_not_in_legend",
+    "payload": {
+      "nodes": [
+        {
+          "id": "r",
+          "label": "R"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "parent": "r",
+          "color": "k1",
+          "edge_color": "k2"
+        }
+      ],
+      "legend": [
+        {
+          "color": "k1",
+          "label": "Leaf"
+        }
+      ]
+    }
+  },
+  {
+    "name": "tree root with a line colour",
+    "type": "tree",
+    "path": "nodes.0.edge_color",
+    "code": "edge_color_on_root",
+    "payload": {
+      "nodes": [
+        {
+          "id": "r",
+          "label": "R",
+          "edge_color": "k1"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "parent": "r"
+        }
+      ]
+    }
   }
 ]

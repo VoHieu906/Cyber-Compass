@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import type { Slot } from "@/lib/graph/colours";
 import { GraphView, type GraphViewEdge, type GraphViewNode } from "@/lib/graph/graph-view";
-import { DiagramLegend, LegendNote, Meaning, legendLabel, type Legend } from "./diagram-legend";
+import { DiagramLegend, LegendNote, LineMeaning, Meaning, legendLabel, type Legend } from "./diagram-legend";
 import type { Flow as FlowData, Tree as TreeData } from "./schemas";
 import { NodePopover, SelectHint, useNodeAnchor } from "./node-popover";
 import { TextVersion } from "./text-version";
@@ -134,6 +134,7 @@ function Outline({
       <span className="text-ink">{node.label}</span>
       {node.note ? <span className="measured text-muted"> {node.note}</span> : null}
       <Meaning legend={legend} color={node.color} />
+      <LineMeaning legend={legend} color={node.edge_color} />
       {node.detail ? <span className="block">{node.detail}</span> : null}
       {kids.length ? (
         <ul className="mt-1 flex flex-col gap-1 border-l border-rule pl-4">
@@ -169,7 +170,7 @@ export function Tree({ data }: { data: TreeData }) {
     [data.nodes],
   );
   const edges = useMemo<GraphViewEdge[]>(
-    () => data.nodes.filter((n) => n.parent).map((n) => ({ from: n.parent!, to: n.id })),
+    () => data.nodes.filter((n) => n.parent).map((n) => ({ from: n.parent!, to: n.id, color: n.edge_color })),
     [data.nodes],
   );
   // Children keep the author's order left to right (the layout would otherwise pick any order).

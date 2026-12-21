@@ -131,18 +131,22 @@ function checkLegend(p: Record<string, unknown>, keys: string[], ctx: Ctx) {
     named.add(e.color);
   });
   const used = new Set<string>();
-  for (const key of keys)
-    ((p[key] ?? []) as { color?: string }[]).forEach((item, i) => {
-      if (!item.color) return;
-      used.add(item.color);
-      if (!named.has(item.color))
+  // A key may name another field than `color`: "nodes:edge_color" is a tree child's line.
+  for (const spec of keys) {
+    const [key, field = "color"] = spec.split(":");
+    ((p[key] ?? []) as Record<string, unknown>[]).forEach((item, i) => {
+      const colour = item[field];
+      if (typeof colour !== "string") return;
+      used.add(colour);
+      if (!named.has(colour))
         coded(
           ctx,
-          [key, i, "color"],
+          [key, i, field],
           "color_not_in_legend",
-          `The legend does not say what "${item.color}" means: add it to the legend or remove the colour.`,
+          `The legend does not say what "${colour}" means: add it to the legend or remove the colour.`,
         );
     });
+  }
   entries.forEach((e, i) => {
     if (!used.has(e.color))
       coded(
@@ -563,6 +567,7 @@ export const treeSchema = z
           detail: text(400).optional(),
           icon: icon.optional(),
           color: slot.optional(),
+          edge_color: slot.optional(),
         }),
       )
       .min(2)
@@ -590,7 +595,16 @@ export const treeSchema = z
         seen.add(at);
       }
     });
-    checkLegend(p, ["nodes"], ctx);
+    p.nodes.forEach((n, i) => {
+      if (n.parent === undefined && n.edge_color)
+        coded(
+          ctx,
+          ["nodes", i, "edge_color"],
+          "edge_color_on_root",
+          "The root has no line from a parent to colour: remove edge_color.",
+        );
+    });
+    checkLegend(p, ["nodes", "nodes:edge_color"], ctx);
   });
 
 export const DEVICE_KINDS = [

@@ -159,6 +159,8 @@ export function FlowLoop({ data }: { data: FlowData }) {
                           background: slotFill(n.color),
                           borderColor: slotSolid(n.color),
                           color: slotInk(n.color),
+                          // A coloured lever keeps its accent edge (D112).
+                          ...(n.kind === "lever" ? { borderLeftColor: "var(--color-accent)" } : {}),
                         }
                       : undefined
                   }
@@ -380,6 +382,21 @@ export function FlowLoop({ data }: { data: FlowData }) {
                       stroke: c ? slotSolid(c) : active || lever ? "var(--color-accent)" : "var(--color-rule-2)",
                     }}
                   />
+                  {/* A role outlives a colour (D112): a coloured lever keeps its accent edge, drawn outside the colour. */}
+                  {c && lever ? (
+                    <rect
+                      className="role-mark"
+                      data-role="lever"
+                      x={at.x - at.width / 2 - 4}
+                      y={at.y - at.height / 2 - 4}
+                      width={at.width + 8}
+                      height={at.height + 8}
+                      rx={7}
+                      fill="none"
+                      strokeWidth={2}
+                      style={{ stroke: "var(--color-accent)" }}
+                    />
+                  ) : null}
                   {n.icon ? (
                     <BlockIcon
                       id={n.icon}

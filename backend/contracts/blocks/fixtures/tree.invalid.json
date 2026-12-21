@@ -227,5 +227,85 @@
         "detail": "Its name servers hold the records for www.example.com."
       }
     ]
+  },
+  {
+    "legend": [
+      {
+        "color": "k1",
+        "label": "Top-level domain"
+      },
+      {
+        "color": "k2",
+        "label": "Second-level domain"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "root",
+        "label": "Root",
+        "note": ".",
+        "edge_color": "k1"
+      },
+      {
+        "id": "com",
+        "label": "com",
+        "parent": "root",
+        "color": "k1"
+      },
+      {
+        "id": "org",
+        "label": "org",
+        "parent": "root",
+        "color": "k1"
+      },
+      {
+        "id": "example",
+        "label": "example.com",
+        "parent": "com",
+        "color": "k2",
+        "detail": "Its name servers hold the records for www.example.com.",
+        "edge_color": "k2"
+      }
+    ]
+  },
+  {
+    "legend": [
+      {
+        "color": "k1",
+        "label": "Top-level domain"
+      },
+      {
+        "color": "k2",
+        "label": "Second-level domain"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "root",
+        "label": "Root",
+        "note": "."
+      },
+      {
+        "id": "com",
+        "label": "com",
+        "parent": "root",
+        "color": "k1"
+      },
+      {
+        "id": "org",
+        "label": "org",
+        "parent": "root",
+        "color": "k1",
+        "edge_color": "k3"
+      },
+      {
+        "id": "example",
+        "label": "example.com",
+        "parent": "com",
+        "color": "k2",
+        "detail": "Its name servers hold the records for www.example.com.",
+        "edge_color": "k2"
+      }
+    ]
   }
 ]

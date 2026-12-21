@@ -39,6 +39,22 @@ const loop = {
     { from: "patch", to: "gap", color: "k1" },
   ],
 };
+// The fixture plus a coloured attacker, whose red ring must survive its colour.
+const withAttacker = (t: Record<string, unknown>) => ({
+  ...t,
+  devices: [
+    ...(t.devices as unknown[]),
+    {
+      id: "intruder",
+      label: "Intruder",
+      kind: "attacker",
+      x: 5,
+      y: 95,
+      color: "k3",
+      detail: "Reaches the web server.",
+    },
+  ],
+});
 const invented = [{ label: "An example for the end-to-end suite", url: "https://example.com/", kind: "other" }];
 
 test.describe("diagram colours", () => {
@@ -60,7 +76,7 @@ test.describe("diagram colours", () => {
         section("flow", "A coloured flow", coloured("flow")),
         section("flow", "A coloured loop", loop),
         section("tree", "A coloured tree", coloured("tree")),
-        section("topology", "A coloured topology", coloured("topology")),
+        section("topology", "A coloured topology", withAttacker(coloured("topology"))),
         section("cluster", "A coloured cluster", coloured("cluster")),
       ],
     });
@@ -132,6 +148,10 @@ test.describe("diagram colours", () => {
           await blocks[i].scrollIntoViewIfNeeded();
           await shot(name, blocks[i]);
         }
+        // Role marks survive a colour: the coloured attacker's red ring, the coloured lever's accent edge.
+        await expect(blocks[3].locator('[data-node-id="intruder"] [data-role="attacker"]')).toHaveCount(1);
+        if (size === "1280")
+          await expect(blocks[1].locator('[data-node-id="patch"] [data-role="lever"]')).toHaveCount(1);
         const chip = blocks[4].locator('[data-item="harvest"]').first();
         await chip.click();
         await expect(page.getByRole("dialog")).toContainText("Key: Seen in phishing");

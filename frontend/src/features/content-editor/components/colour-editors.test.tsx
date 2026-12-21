@@ -88,4 +88,22 @@ describe("diagram colour editors (D112)", () => {
     expect(chip.getAttribute("style")).toContain("var(--kind-k5-fill)");
     vi.useRealTimers();
   });
+
+  it("offers a tree child's line from its parent, never the root's", async () => {
+    const user = userEvent.setup({ delay: null });
+    const tree = {
+      nodes: [
+        { id: "root", label: "Root" },
+        { id: "com", label: "com", parent: "root" },
+      ],
+    };
+    renderWithProviders(<Harness type="tree" start={tree} />);
+    await user.click(screen.getByText("Colours"));
+    expect(
+      screen.getAllByRole("group", { name: /→/ }).map((g) => g.getAttribute("aria-label") ?? g.textContent),
+    ).toHaveLength(1);
+    await user.click(within(screen.getByRole("group", { name: "Root → com" })).getByRole("radio", { name: "Violet" }));
+    expect(current().nodes[1].edge_color).toBe("k3");
+    expect("edge_color" in current().nodes[0]).toBe(false);
+  });
 });

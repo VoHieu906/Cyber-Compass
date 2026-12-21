@@ -111,4 +111,52 @@ describe("diagram colours", () => {
     expect(within(screen.getByRole("dialog")).getByText("Key: Seen in phishing")).toBeInTheDocument();
     expect(screen.getByTestId("cluster-print")).toHaveTextContent("Magenta: Seen in phishing");
   });
+
+  it("keeps a role's mark under a colour: a coloured attacker's red ring, a coloured lever's accent edge", () => {
+    const attacker = topologySchema.parse({
+      devices: [
+        { id: "evil", label: "Attacker", kind: "attacker", x: 10, y: 50, color: "k2" },
+        { id: "plain", label: "Attacker", kind: "attacker", x: 60, y: 50 },
+        { id: "web", label: "Web server", kind: "server", x: 90, y: 50, color: "k2" },
+      ],
+      links: [],
+    });
+    renderWithProviders(<Topology data={attacker} />);
+    expect(node("evil").querySelector('[data-role="attacker"]')).toHaveStyle({ stroke: "var(--color-bad)" });
+    // Without a colour the ring itself is red, as before; a coloured server has no role mark.
+    expect(node("plain").querySelector(".role-mark")).toBeNull();
+    expect(shape("plain")).toHaveStyle({ stroke: "var(--color-bad)" });
+    expect(node("web").querySelector(".role-mark")).toBeNull();
+
+    const lever = flowSchema.parse({
+      layout: "loop",
+      loop: ["a", "b", "c"],
+      nodes: [
+        { id: "a", label: "A" },
+        { id: "b", label: "B" },
+        { id: "c", label: "C" },
+        { id: "knob", label: "Knob", kind: "lever", color: "k4" },
+      ],
+      edges: [
+        { from: "a", to: "b" },
+        { from: "b", to: "c" },
+        { from: "c", to: "a" },
+        { from: "knob", to: "b" },
+      ],
+    });
+    renderWithProviders(<FlowLoop data={lever} />);
+    expect(node("knob").querySelector('[data-role="lever"]')).toHaveStyle({ stroke: "var(--color-accent)" });
+    expect(shape("knob")).toHaveStyle({ fill: "var(--kind-k4-fill)" });
+  });
+
+  it("colours a tree child's line from its parent and says so in the text version", () => {
+    const { container } = renderWithProviders(<Tree data={tree} />);
+    const lines = [...container.querySelectorAll("svg path")].filter(
+      (p) => (p as SVGElement).style.stroke === "var(--kind-k2)",
+    );
+    expect(lines).toHaveLength(1);
+    expect(screen.getByTestId("text-version-print")).toHaveTextContent(
+      "example.com (Second-level domain) (line from its parent: Second-level domain)",
+    );
+  });
 });

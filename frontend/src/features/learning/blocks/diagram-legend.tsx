@@ -60,3 +60,10 @@ export function Meaning({ legend, color }: { legend: Legend; color?: Slot }) {
   const label = legendLabel(legend, color);
   return label ? <span className="text-muted"> ({label})</span> : null;
 }
+
+/** A tree line's colour meaning in the text version: the line from the parent to this node (D112). */
+export function LineMeaning({ legend, color }: { legend: Legend; color?: Slot }) {
+  const t = useTranslations("learn.blocks");
+  const label = legendLabel(legend, color);
+  return label ? <span className="text-muted"> ({t("lineMeaning", { label })})</span> : null;
+}

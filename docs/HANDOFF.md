@@ -64,10 +64,10 @@ Everything unfinished, undecided, flaky or known to be missing. Delete an item w
 20. **Node popovers, the spectrum panel (F24, D111):** `spectrum` keeps its panel under the scale, because it compares one or two chosen markers. A popover there needs its own decision (beside the last marker chosen, with the comparison inside?).
 21. **Node popovers, keyboard order (F24):** Tab from the popover's last stop continues in page order (the "Text version" summary) rather than to the next node; the layer stack behaves the same. Below 640 px the bottom sheet may cover a node in the lower half of the screen (allowed by D106).
 22. **Node popovers, screen readers (F24):** the live region and `aria-haspopup` were checked in Vitest and Playwright only, not with NVDA or VoiceOver.
-23. **Diagram colours, connectors (F25, D112):** a connector has no popover, so its colour's meaning is in the legend and the text version only; a tree's lines take no colour.
+23. **Diagram colours, connectors (F25, D112):** a connector has no popover, so its colour's meaning is in the legend and the text version only.
 24. **Diagram colours, other blocks (F25):** `sequence` and the bespoke `diagram` block take no colours; ask if they should.
 25. **Topology without details (found in F25, older):** a topology wider than a phone whose devices have no `detail` scrolls in a box with nothing focusable inside (axe `scrollable-region-focusable`, serious). A wide `flow` or `tree` without details may do the same (not checked). Fix: make the scroll box focusable (`tabIndex=0`, a name) when nothing inside it is; this changes the default DOM on purpose.
-26. **Post publish deadlock (found in F25, older):** two posts published at the same moment can fail with a MySQL deadlock (`Error 1213`, a 500) on `POST /admin/content/posts/{id}/publish`; seen once when two e2e specs published together. A retry of the transaction on 1213 would fix it.
+26. **Post publish deadlock (found in F25, older):** two posts published at the same moment can fail with a MySQL deadlock (`Error 1213`, a 500) on `POST /admin/content/posts/{id}/publish`; seen once when two e2e specs published together. A retry of the transaction on 1213 would fix it. Deferred by the owner (2026-12-21: one admin, low risk); revisit when there are more authors, scheduled publishing arrives, or package imports start failing.
 
 **Product follow-ups and known caveats**
 
