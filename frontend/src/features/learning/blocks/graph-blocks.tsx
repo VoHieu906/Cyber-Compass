@@ -4,26 +4,36 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { GraphView, type GraphViewEdge, type GraphViewNode } from "@/lib/graph/graph-view";
 import type { Flow as FlowData, Tree as TreeData } from "./schemas";
+import { NodePopover, SelectHint, useNodeAnchor } from "./node-popover";
 import { TextVersion } from "./text-version";
 
 /*
- * flow and tree: auto-laid-out SVG (lib/graph) plus a detail panel for nodes that carry a
- * detail, and a text version listing every node and connection. Loaded on demand (dagre).
+ * flow and tree: auto-laid-out SVG (lib/graph); a node that carries a detail opens it in a popover beside the node
+ * (D111), and a text version lists every node, detail and connection. Loaded on demand (dagre).
  */
 
-function DetailPanel({ title, detail }: { title: string | null; detail: string | null }) {
-  const t = useTranslations("learn.blocks");
+/** A node's detail beside it (D111). */
+function GraphPopover({
+  node,
+  anchor,
+  within,
+  scope,
+  onClose,
+}: {
+  node: { id: string; label: string; detail?: string } | undefined;
+} & Pick<ReturnType<typeof useNodeAnchor>, "anchor" | "within" | "scope"> & { onClose: () => void }) {
   return (
-    <div className="min-h-14 rounded-control border border-rule bg-paper-2 p-4 text-sm" aria-live="polite">
-      {title && detail ? (
-        <p className="text-ink">
-          <span className="mr-2 font-title">{title}</span>
-          {detail}
-        </p>
-      ) : (
-        <p>{t("selectNode")}</p>
-      )}
-    </div>
+    <NodePopover
+      id={node?.detail ? node.id : null}
+      title={node?.label ?? ""}
+      anchor={anchor}
+      within={within}
+      scope={scope}
+      announce={node ? `${node.label}. ${node.detail ?? ""}` : undefined}
+      onClose={onClose}
+    >
+      <p className="text-ink-2">{node?.detail}</p>
+    </NodePopover>
   );
 }
 
@@ -46,9 +56,10 @@ export function Flow({ data }: { data: FlowData }) {
   const edges = useMemo<GraphViewEdge[]>(() => data.edges.map((e) => ({ ...e })), [data.edges]);
   const hasDetails = data.nodes.some((n) => n.detail);
   const current = selected ? byId.get(selected) : undefined;
+  const { box, anchor, within, scope } = useNodeAnchor(selected);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={box} className="flex flex-col gap-3">
       <GraphView
         nodes={nodes}
         edges={edges}
@@ -57,8 +68,9 @@ export function Flow({ data }: { data: FlowData }) {
         onSelect={(id) => setSelected((s) => (s === id ? null : id))}
         label={t("flowLabel", { count: data.nodes.length })}
       />
-      {hasDetails ? <DetailPanel title={current?.label ?? null} detail={current?.detail ?? null} /> : null}
-      <TextVersion>
+      {hasDetails ? <SelectHint>{t("selectNode")}</SelectHint> : null}
+      <GraphPopover node={current} anchor={anchor} within={within} scope={scope} onClose={() => setSelected(null)} />
+      <TextVersion print>
         <ol className="flex list-decimal flex-col gap-2 pl-5">
           {data.nodes.map((n) => {
             const out = data.edges.filter((e) => e.from === n.id);
@@ -138,9 +150,10 @@ export function Tree({ data }: { data: TreeData }) {
   );
   const root = data.nodes.find((n) => !n.parent)!;
   const current = selected ? byId.get(selected) : undefined;
+  const { box, anchor, within, scope } = useNodeAnchor(selected);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={box} className="flex flex-col gap-3">
       <GraphView
         nodes={nodes}
         edges={edges}
@@ -150,10 +163,9 @@ export function Tree({ data }: { data: TreeData }) {
         onSelect={(id) => setSelected((s) => (s === id ? null : id))}
         label={t("treeLabel", { root: root.label })}
       />
-      {data.nodes.some((n) => n.detail) ? (
-        <DetailPanel title={current?.label ?? null} detail={current?.detail ?? null} />
-      ) : null}
-      <TextVersion>
+      {data.nodes.some((n) => n.detail) ? <SelectHint>{t("selectNode")}</SelectHint> : null}
+      <GraphPopover node={current} anchor={anchor} within={within} scope={scope} onClose={() => setSelected(null)} />
+      <TextVersion print>
         <ul>
           <Outline node={root} childrenOf={childrenOf} />
         </ul>

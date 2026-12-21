@@ -62,6 +62,68 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 
 | F22 App version (2026-12-20) | One version in the root `VERSION` file (SemVer; 1.1.0), stamped into the API (`platform/buildinfo`, `-ldflags -X`) and the frontend (`NEXT_PUBLIC_*`) at build time; dev builds are `<VERSION>-dev+<sha>` timed by their commit. `/api/v1/health` adds `sha` and `built_at`; the footer shows `v<version>`; the admin About panel warns on a frontend/API mismatch; `CHANGELOG.md`; tags `v1.0.0` and `v1.1.0`; DEPLOYMENT_GCP "Releasing" (D109). Merged `900e486`; the full report is in git history. |
 | F23 Reader polish (2026-12-20) | "On this page" as a bordered panel that fits the screen and scrolls its own list; option tooltips show the meaning directly, are reached by Tab, tap and focus, with no list under the block; comparison columns and tension sides get their own colours, the tension track the one gradient (D110). Merged `45b73b6`; the full report is in git history. Ships in 1.2.0 (CHANGELOG "Unreleased"). |
+| F24 Node popovers (2026-12-20, branch `feature/node-popover`, awaiting the owner's review) | A clicked node's details in tree, flow (and its loop), topology and cluster open beside the node in the layer stack's popover instead of a panel under the drawing; text versions print in full (D111). Report below. |
+
+## Feature report: F24 Node popovers (D111)
+
+Branch `feature/node-popover` from `main` (`016c899`); not merged, not deployed.
+
+**Impact check (CLAUDE.md §5).**
+- **Duplicate:** the popover the brief asked to extract was already shared: `AnchoredPopover` in `components/shared`, with its placement in `lib/view/popover`. It is reused, not copied. Its only change is three optional props, which the layer stack does not pass: `scope`, `closeWithoutAnchor` and an SVG anchor type. It also no longer prints.
+- **Conflict:** none. D106 is extended by D111; D23 (no pan or zoom outside the layer stack) still holds.
+- **Shift:** none.
+
+**Blocks with details under the drawing.**
+- Converted: `tree` and `flow` (`GraphView`), `flow` with `layout: loop` (the ring and the stacked list), `topology` and `cluster` (groups and items).
+- Not that pattern, so left as they are:
+  - `spectrum`: its panel compares one or two chosen markers. A popover beside one marker would mislead. It could get its own decision.
+  - Plain `layer-stack` and the CIA triad: tab panels.
+  - `sequence` and step-through: stepper narration.
+
+**Delivered.**
+1. `NodePopover` and `useNodeAnchor` (`blocks/node-popover.tsx`). The popover shows the node's name and the same content the panel showed:
+   - topology: address, then detail;
+   - cluster group: what its members share, then who they are;
+   - cluster item: detail, groups and reference link.
+2. Behaviour:
+   - It opens beside the node: right, left, top, then bottom, never over the node, fixed to the viewport.
+   - Below 640 px it is a bottom sheet.
+   - Escape, a click outside or the close button closes it, and focus returns to the node.
+   - Tab on the open node moves into it, and Shift+Tab goes back.
+   - One popover is open at a time, across blocks.
+   - It closes if its node is gone after a change of layout, or when the node scrolls out of its drawing.
+3. Accessibility: the selection and its detail are announced in a live region. The loop's walk already names the step, so there only the detail is announced. Nodes that open details carry `aria-haspopup="dialog"`.
+4. A one-line hint stays under each drawing. Text versions print in full (`TextVersion print`); cluster keeps its print list.
+5. Cluster's chips and group labels are render functions now, no longer components defined inside the render. Before, every selection remounted their buttons and dropped keyboard focus. Only the chosen copy of an item looks selected.
+6. `data-block` on each lesson section, a hook for tests.
+
+**Tests.**
+- Vitest:
+  - `anchored-popover.test.tsx`: dialog, placement right or left, bottom sheet, Escape returns focus, click outside, close button.
+  - `node-popover.test.tsx`: title and detail, live region, move and close, Tab handoff, Escape, one popover across blocks, closes when the node is gone.
+  - Print copies of flow and tree; the updated cluster and flow tests.
+  - Layer-stack tests are unchanged and pass.
+- `e2e/node-popover.spec.ts` (own account `nodePopover`, `--learners=22`):
+  - For tree, flow, loop, topology and cluster at 320, 768 and 1280 px: popover beside the node, fully on screen, no page scroll, no horizontal overflow, Escape returns focus.
+  - The keyboard path.
+  - Click outside and click on another node.
+- `cluster-block.spec.ts` reads the dialog instead of the panel.
+
+**Found and fixed (independent review).**
+- Two popovers could be open at once. Any node anywhere counted as "selecting", so clicking a node in another block left the first popover open. Now that only applies within `scope`, the popover's own block.
+- A cluster popover could stay with no node after the venn layout turned into cards. The anchor now falls back to the item's first copy, and the popover closes if its node is gone.
+- Screen readers heard only the name: the old panel was a live region with the detail.
+- The loop's walk was announced twice.
+- Both copies of a cluster item looked selected.
+
+**Gate (2026-12-21, after the review fixes).**
+- `tsc` and ESLint are clean.
+- Vitest: 1,472 passed in 110 files.
+- Go: `go test ./...` ok.
+- Playwright, the whole suite on the production build (Edge): 160 passed, 2 skipped.
+- Screenshots, light and dark, before and after, are in `docs/private/node-popover/{before,after}/`.
+
+**Left open:** HANDOFF items 20 to 22.
 
 ## Feature plan: F21 Reuse identical images on zip import
 

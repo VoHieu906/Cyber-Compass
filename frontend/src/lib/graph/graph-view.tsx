@@ -81,7 +81,7 @@ export function GraphView({
   };
 
   return (
-    <div className="overflow-x-auto rounded-control border border-rule bg-paper-3 p-2">
+    <div data-graph-scroll className="overflow-x-auto rounded-control border border-rule bg-paper-3 p-2">
       <svg
         viewBox={`0 0 ${graph.width} ${graph.height}`}
         width={graph.width}
@@ -153,8 +153,11 @@ export function GraphView({
           return (
             <g
               key={n.id}
+              data-node-id={n.id}
               {...(interactive
                 ? {
+                    "data-selects": "",
+                    "aria-haspopup": "dialog",
                     role: "button",
                     tabIndex: 0,
                     "aria-pressed": active,

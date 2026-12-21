@@ -3,7 +3,7 @@
 import { BlockIcon } from "@/lib/icons/block-icon";
 import { Shapes } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useWidth } from "@/lib/charts/use-width";
 import { wrapLabel } from "@/lib/graph/text";
 import { layoutVenn } from "@/lib/graph/venn";
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { refUrl } from "./cluster-refs";
 import { ItemHeader } from "./item-header";
 import type { Cluster as ClusterData } from "./schemas";
+import { NodePopover, SelectHint } from "./node-popover";
 import { TextVersion } from "./text-version";
 import { DEVICE_ICONS } from "./topology";
 import { ZONE_TONE } from "./zone-tones";
@@ -24,7 +25,7 @@ import { ZONE_TONE } from "./zone-tones";
  */
 
 type Item = ClusterData["items"][number];
-type Selection = { kind: "group" | "item"; id: string } | null;
+type Selection = { kind: "group" | "item"; id: string; context: string } | null;
 const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 // A chip in a drawing of two groups is 168 px wide with an icon; in three groups it is 124 px with no icon,
 // the size that fits the overlaps (measured; see lib/graph/venn.ts). Cards use the wide chip.
@@ -60,8 +61,9 @@ export function Cluster({ data }: { data: ClusterData }) {
   const t = useTranslations("learn.blocks");
   const [ref, available] = useWidth<HTMLDivElement>();
   const [selected, setSelected] = useState<Selection>(null);
-  const toggle = (kind: "group" | "item", id: string) =>
-    setSelected((s) => (s && s.kind === kind && s.id === id ? null : { kind, id }));
+  // An item in two group cards appears twice: `context` says which copy was chosen, so its popover sits beside it.
+  const toggle = (kind: "group" | "item", id: string, context = "") =>
+    setSelected((s) => (s && s.kind === kind && s.id === id && s.context === context ? null : { kind, id, context }));
   const groups = useMemo(() => new Map(data.groups.map((g) => [g.id, g])), [data.groups]);
   const itemById = useMemo(() => new Map(data.items.map((i) => [i.id, i])), [data.items]);
   const compact = data.groups.length === 3;
@@ -88,18 +90,24 @@ export function Cluster({ data }: { data: ClusterData }) {
   };
   const toneOf = (id: string) => ZONE_TONE[groups.get(id)?.tone ?? "neutral"];
 
-  const Chip = ({ item, context, small }: { item: Item; context?: string; small?: boolean }) => {
+  // Render functions, not components: a component defined here would remount its button on every render, dropping
+  // focus and the popover's anchor.
+  const chip = ({ item, context, small }: { item: Item; context?: string; small?: boolean }) => {
     const Icon = item.kind && item.kind !== "concept" ? DEVICE_ICONS[item.kind] : Shapes;
-    const active = selected?.kind === "item" && selected.id === item.id;
+    const active = selected?.kind === "item" && selected.id === item.id && selected.context === (context ?? "");
     const lines = labelLines(item, small === true);
     const others = item.groups.filter((g) => g !== context);
     return (
       <button
+        key={item.id}
         type="button"
         aria-pressed={active}
-        onClick={() => toggle("item", item.id)}
+        onClick={() => toggle("item", item.id, context)}
         data-testid="cluster-item"
         data-item={item.id}
+        data-context={context ?? ""}
+        data-selects=""
+        aria-haspopup="dialog"
         className={cn(
           "flex items-center gap-2 rounded-control border px-2 py-1.5 text-left text-[13px] leading-4 text-ink transition-opacity",
           active ? "border-accent bg-accent-soft" : "border-rule-2 bg-paper-2",
@@ -139,7 +147,7 @@ export function Cluster({ data }: { data: ClusterData }) {
     );
   };
 
-  const GroupButton = ({ id, className }: { id: string; className?: string }) => {
+  const groupButton = ({ id, className }: { id: string; className?: string }) => {
     const g = groups.get(id)!;
     const active = selected?.kind === "group" && selected.id === id;
     return (
@@ -149,6 +157,8 @@ export function Cluster({ data }: { data: ClusterData }) {
         onClick={() => toggle("group", id)}
         data-testid="cluster-group"
         data-group={id}
+        data-selects=""
+        aria-haspopup="dialog"
         className={cn(
           "rounded-full border px-3 py-1 text-sm font-medium text-ink",
           active ? "bg-accent-soft" : "bg-paper-3",
@@ -165,6 +175,19 @@ export function Cluster({ data }: { data: ClusterData }) {
   const group = selected?.kind === "group" ? groups.get(selected.id) : undefined;
   const picked = selected?.kind === "item" ? itemById.get(selected.id) : undefined;
   const members = group ? data.items.filter((i) => member(i, group.id)) : [];
+  // The chosen chip or group label, for the popover (D111).
+  const anchor = useCallback(() => {
+    if (!selected) return null;
+    const id = CSS.escape(selected.id);
+    const box = ref.current;
+    if (selected.kind === "group") return box?.querySelector<HTMLElement>(`[data-group="${id}"]`);
+    // The chosen copy, or the item's first copy once the layout changed (venn to cards and back).
+    return (
+      box?.querySelector<HTMLElement>(`[data-item="${id}"][data-context="${CSS.escape(selected.context)}"]`) ??
+      box?.querySelector<HTMLElement>(`[data-item="${id}"]`)
+    );
+  }, [ref, selected]);
+  const scope = useCallback(() => ref.current, [ref]);
 
   return (
     <div
@@ -203,7 +226,7 @@ export function Cluster({ data }: { data: ClusterData }) {
                   className="absolute -translate-x-1/2 -translate-y-1/2"
                   style={{ left: at.x, top: at.y }}
                 >
-                  <GroupButton id={c.id} />
+                  {groupButton({ id: c.id })}
                 </div>
               );
             })}
@@ -215,7 +238,7 @@ export function Cluster({ data }: { data: ClusterData }) {
                   className="absolute -translate-x-1/2 -translate-y-1/2"
                   style={{ left: at.x, top: at.y }}
                 >
-                  <Chip item={item} small={compact} />
+                  {chip({ item, small: compact })}
                 </div>
               );
             })}
@@ -233,52 +256,50 @@ export function Cluster({ data }: { data: ClusterData }) {
               )}
               style={{ borderLeftWidth: 4, borderLeftColor: toneOf(g.id) }}
             >
-              <GroupButton id={g.id} className="self-start" />
+              {groupButton({ id: g.id, className: "self-start" })}
               <p className="text-sm text-muted">{g.common}</p>
               <div className="flex flex-col gap-2">
-                {data.items
-                  .filter((i) => member(i, g.id))
-                  .map((i) => (
-                    <Chip key={i.id} item={i} context={g.id} />
-                  ))}
+                {data.items.filter((i) => member(i, g.id)).map((i) => chip({ item: i, context: g.id }))}
               </div>
             </section>
           ))}
         </div>
       )}
 
-      <div
-        className="min-h-16 rounded-control border border-rule bg-paper-2 p-4 text-sm print:hidden"
-        aria-live="polite"
-        data-testid="cluster-panel"
+      <SelectHint>{t("clusterHint")}</SelectHint>
+      <NodePopover
+        id={selected ? `${selected.kind}:${selected.id}:${selected.context}` : null}
+        title={group?.label ?? picked?.label ?? ""}
+        anchor={anchor}
+        scope={scope}
+        announce={
+          group ? `${group.label}. ${group.common}` : picked ? `${picked.label}. ${picked.detail ?? ""}` : undefined
+        }
+        onClose={() => setSelected(null)}
       >
         {group ? (
-          <div className="flex flex-col gap-2">
-            <p className="text-base text-ink" data-testid="cluster-common">
-              <span className="mr-2 font-title-strong">{group.label}</span>
+          <>
+            <p className="text-ink-2" data-testid="cluster-common">
               {group.common}
             </p>
             <p className="text-muted">
               {t("clusterMembers", { count: members.length, names: members.map((m) => m.label).join(", ") })}
             </p>
-          </div>
+          </>
         ) : picked ? (
-          <div className="flex flex-col gap-2">
-            <p className="text-ink">
-              <span className="mr-2 font-title">{picked.label}</span>
-              {picked.detail}
-            </p>
+          <>
+            {picked.detail ? <p className="text-ink-2">{picked.detail}</p> : null}
             <p className="text-muted">
               {t("clusterIn", { groups: picked.groups.map((g) => groups.get(g)?.label ?? g).join(", ") })}
             </p>
-            <p>
-              <RefLink item={picked} />
-            </p>
-          </div>
-        ) : (
-          <p>{t("clusterHint")}</p>
-        )}
-      </div>
+            {picked.ref ? (
+              <p>
+                <RefLink item={picked} />
+              </p>
+            ) : null}
+          </>
+        ) : null}
+      </NodePopover>
 
       <TextVersion>
         <ul className="flex flex-col gap-3">

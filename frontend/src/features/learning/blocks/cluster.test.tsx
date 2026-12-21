@@ -25,7 +25,6 @@ function widthOf(px: number) {
 }
 afterEach(() => vi.restoreAllMocks());
 
-const panel = () => within(screen.getByTestId("cluster-panel"));
 
 describe("cluster block", () => {
   it("draws two or three groups as circles with a chip per item, and a shared item once", () => {
@@ -56,8 +55,9 @@ describe("cluster block", () => {
     widthOf(900);
     const user = userEvent.setup({ delay: null });
     renderWithProviders(<Cluster data={attack} />);
-    expect(panel().getByText(/Select a group/)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Discovery" }));
+    expect(screen.getByRole("dialog", { name: "Discovery" })).toBeInTheDocument();
     expect(screen.getByTestId("cluster-common")).toHaveTextContent(
       "The adversary is trying to figure out your environment.",
     );
@@ -66,7 +66,7 @@ describe("cluster block", () => {
     expect(dim("brute-force")).toBe(true);
     expect(dim("aitm")).toBe(true);
     await user.click(screen.getByRole("button", { name: "Discovery" }));
-    expect(panel().getByText(/Select a group/)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("selecting an item shows its detail, its groups and its reference as a link to the official page", async () => {
@@ -74,9 +74,10 @@ describe("cluster block", () => {
     const user = userEvent.setup({ delay: null });
     renderWithProviders(<Cluster data={attack} />);
     await user.click(document.querySelector('[data-item="aitm"]')!);
-    expect(panel().getByText(/two tactics/)).toBeInTheDocument();
-    expect(panel().getByText(/In: Credential Access, Collection/)).toBeInTheDocument();
-    const link = panel().getByRole("link", { name: /T1557/ });
+    const pop = within(screen.getByRole("dialog"));
+    expect(pop.getByText(/two tactics/)).toBeInTheDocument();
+    expect(pop.getByText(/In: Credential Access, Collection/)).toBeInTheDocument();
+    const link = pop.getByRole("link", { name: /T1557/ });
     expect(link).toHaveAttribute("href", "https://attack.mitre.org/techniques/T1557/");
     expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));
   });

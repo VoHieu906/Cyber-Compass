@@ -2,13 +2,14 @@
 
 import { BlockIcon } from "@/lib/icons/block-icon";
 import { useTranslations } from "next-intl";
-import { useId, useMemo, useState, type KeyboardEvent } from "react";
+import { useCallback, useId, useMemo, useState, type KeyboardEvent } from "react";
 import { useWidth } from "@/lib/charts/use-width";
 import { textWidth, wrapLabel } from "@/lib/graph/text";
 import { labelSpot, layoutLoop } from "@/lib/graph/loop";
 import { cn } from "@/lib/utils";
 import { ItemHeader } from "./item-header";
 import type { Flow as FlowData } from "./schemas";
+import { NodePopover, SelectHint } from "./node-popover";
 import { TextVersion } from "./text-version";
 
 /*
@@ -82,6 +83,12 @@ export function FlowLoop({ data }: { data: FlowData }) {
     return `${byId.get(from)?.label} → ${byId.get(to)?.label}${how ? ` (${how})` : ""}`;
   })();
   const kindText = kind ? t(kind === "balancing" ? "loopBalancing" : "loopReinforcing") : null;
+  // The selected step in whichever drawing is showing (the ring or the stacked list), for its popover (D111).
+  const anchor = useCallback(
+    () => (selected ? ref.current?.querySelector<HTMLElement | SVGGElement>(`[data-node-id="${CSS.escape(selected)}"]`) : null),
+    [ref, selected],
+  );
+  const scope = useCallback(() => ref.current, [ref]);
   const keyDown = (id: string) => (event: KeyboardEvent<SVGGElement>) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
@@ -120,6 +127,9 @@ export function FlowLoop({ data }: { data: FlowData }) {
               <li key={id} className="flex flex-col items-stretch">
                 <button
                   type="button"
+                  data-node-id={id}
+                  data-selects=""
+                  aria-haspopup={n.detail ? "dialog" : undefined}
                   aria-pressed={active}
                   onClick={() => setSelected((s) => (s === id ? null : id))}
                   className={cn(
@@ -278,8 +288,11 @@ export function FlowLoop({ data }: { data: FlowData }) {
               return (
                 <g
                   key={n.id}
+                  data-node-id={n.id}
                   {...(selectable
                     ? {
+                        "data-selects": "",
+                        ...(n.detail ? { "aria-haspopup": "dialog" as const } : {}),
                         role: "button",
                         tabIndex: 0,
                         "aria-pressed": active,
@@ -368,6 +381,7 @@ export function FlowLoop({ data }: { data: FlowData }) {
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <button
           type="button"
+          data-selects=""
           onClick={next}
           className="rounded-control border border-rule-2 bg-paper-2 px-3 py-1.5 text-sm text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
@@ -377,23 +391,19 @@ export function FlowLoop({ data }: { data: FlowData }) {
           {walkNote}
         </p>
       </div>
-      {hasDetails ? (
-        <div
-          className="min-h-14 rounded-control border border-rule bg-paper-2 p-4 text-sm print:hidden"
-          aria-live="polite"
-        >
-          {current?.detail ? (
-            <p className="text-ink">
-              <span className="mr-2 font-title">{current.label}</span>
-              {current.detail}
-            </p>
-          ) : (
-            <p>{t("loopSelect")}</p>
-          )}
-        </div>
-      ) : null}
+      {hasDetails ? <SelectHint>{t("loopSelect")}</SelectHint> : null}
+      <NodePopover
+        id={current?.detail ? current.id : null}
+        title={current?.label ?? ""}
+        anchor={anchor}
+        scope={scope}
+        announce={current?.detail ?? ""}
+        onClose={() => setSelected(null)}
+      >
+        <p className="text-ink-2">{current?.detail}</p>
+      </NodePopover>
 
-      <TextVersion>
+      <TextVersion print>
         <ol className="flex list-decimal flex-col gap-2 pl-5">
           {ring.map((id, i) => {
             const n = byId.get(id)!;
