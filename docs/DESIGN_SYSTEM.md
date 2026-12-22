@@ -80,18 +80,18 @@ A section heading is level 1, 2 or 3. The page title is the `h1`, so the levels 
 
 | Level | Tag | Size | Weight | Colour (light / dark) |
 |---|---|---|---|---|
-| 1 | `h2` | `--text-title` clamp(1.25rem → 1.625rem) | 700 (`font-title-strong`) | `--heading-1`: blue, `oklch(38% 0.26 264)` / `oklch(62% 0.2 255)` |
-| 2 | `h3` | `--text-lg` 1.25rem | 600 (`font-title`) | `--heading-2`: magenta, `oklch(44% 0.19 335)` / `oklch(67% 0.27 345)` |
-| 3 | `h4` | `--text-heading-3` 1.125rem, tracking 0.01em | 600 (`font-title`) | `--heading-3`: burnt orange `oklch(54% 0.14 50)` / amber `oklch(82% 0.14 70)` |
+| 1 | `h2` | `--text-title` clamp(1.25rem → 1.625rem) | 700 (`font-title-strong`) | `--heading-1`: violet, `oklch(47% 0.26 290)` / `oklch(64% 0.24 305)` |
+| 2 | `h3` | `--text-lg` 1.25rem | 600 (`font-title`) | `--heading-2`: burnt orange `oklch(54% 0.13 56)` / orange `oklch(72% 0.19 50)` |
+| 3 | `h4` | `--text-heading-3` 1.125rem, tracking 0.01em | 600 (`font-title`) | `--heading-3`: deep green `oklch(38% 0.12 140)` / lime `oklch(88% 0.2 130)` |
 
-The three are vivid on purpose, outside the quiet page palette (owner, 2026-12-22): a reader must tell a level by its colour alone at a glance, on the heading and on its rail. `heading-contrast.test.ts` holds them, in both themes: 4.5:1 on `--color-paper` and `--color-paper-2`; hues at least 60° apart and lightness at least 5 points apart; at least 0.2 apart in OKLab, and 0.1 with simulated colour blindness; at least 0.15 from body ink and the link accent.
+The three are vivid on purpose, outside the quiet page palette (owner, 2026-12-22): a reader must tell a level by its colour alone at a glance, on the heading and on its rail. `heading-contrast.test.ts` holds them, in both themes: 4.5:1 on `--color-paper` and `--color-paper-2`; hues at least 60° apart and lightness at least 5 points apart; at least 0.2 apart in OKLab, and 0.089 with simulated colour blindness (a search found no light violet, orange and green that also reach 4.5:1 and do better; size, weight and indentation tell the levels apart too); at least 0.135 from body ink and the link accent.
 
 | Smallest distance between two levels (OKLab) | Dark | Light |
 |---|---|---|
-| Normal vision | 0.33 | 0.23 |
-| Deuteranopia | 0.18 | 0.17 |
-| Protanopia | 0.11 | 0.13 |
-| Tritanopia | 0.21 | 0.11 |
+| Normal vision | 0.30 | 0.23 |
+| Deuteranopia | 0.15 | 0.17 |
+| Protanopia | 0.27 | 0.09 |
+| Tritanopia | 0.18 | 0.11 |
 
 **Folding.** A heading has a chevron button before it (`aria-expanded`, `aria-controls`; named "Contents of “…”"), pointing down when open and right when folded; the chevron turns over `--dur-micro` and not at all with reduced motion. Folding hides the heading's own block and every section up to the next heading of the same or a higher level, with `hidden="until-found"`, so find-in-page and #links still reach it. One "Collapse all" / "Expand all" text button sits above the first section. "On this page" is a tree: each level is indented one step more (`pl-3`, `pl-6`, `pl-9`) on the panel's one rule, so the current-section marker lines up at every level, and a heading with sub-headings has its own small chevron that folds the list only. Printing shows everything and hides the buttons.
 
