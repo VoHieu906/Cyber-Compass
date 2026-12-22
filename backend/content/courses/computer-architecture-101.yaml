@@ -5756,6 +5756,7 @@ chapters:
               caption: One bit, two ways. SRAM (left) holds its value in a loop of six transistors. DRAM (right) keeps it as charge on a capacitor, which leaks and must be refreshed, but needs only one transistor.
           - type: comparison
             heading: SRAM and DRAM side by side
+            heading_level: 2
             payload:
               rows:
                 - label: How one bit is stored
@@ -5815,6 +5816,7 @@ chapters:
                 label: "Bryant & O'Hallaron, Computer Systems: A Programmer's Perspective, 3rd ed. (ch. 6: the memory hierarchy, locality, caches)"
           - type: code
             heading: The measuring loop (from chase.c)
+            heading_level: 2
             payload:
               code: |-
                 /* buf holds one pointer per 64-byte line; the pointers form one big random cycle. */
@@ -5829,6 +5831,7 @@ chapters:
               language: c
           - type: code
             heading: What it printed on our test machine (one of three runs)
+            heading_level: 2
             payload:
               code: |-
                 $ gcc -O2 -o chase chase.c && ./chase
@@ -5859,6 +5862,7 @@ chapters:
               caption: "Our measured latency staircase (median of three runs). Each step is a level of the hierarchy running out of room: L1 at 48 KiB, L2 at 2 MiB, then the shared L3, then main memory."
           - type: steps
             heading: Read the staircase three ways
+            heading_level: 2
             payload:
               items:
                 - "Way 1, in nanoseconds: an L1 hit took about 1.3 ns, an L2 hit about 4.7 ns, the L3 region from about 30 to 75 ns (it jumps around because other virtual machines share it), and main memory about 185 ns."
@@ -5874,6 +5878,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 19: Paging: Faster Translations (TLBs)"
           - type: spectrum
             heading: How long one memory access takes, measured
+            heading_level: 2
             payload:
               ends:
                 low: fast
@@ -5964,6 +5969,7 @@ chapters:
                 label: "Patterson & Hennessy, Computer Organization and Design RISC-V Edition, 2nd ed. (ch. 5: large and fast, exploiting the memory hierarchy)"
           - type: cluster
             heading: Spot the locality in lesson 3's sum loop
+            heading_level: 2
             payload:
               items:
                 - id: s
@@ -6006,6 +6012,7 @@ chapters:
                 label: "Bryant & O'Hallaron, Computer Systems: A Programmer's Perspective, 3rd ed. (ch. 6: the memory hierarchy, locality, caches)"
           - type: prose
             heading: Memory moves in 64-byte lines
+            heading_level: 2
             payload:
               text: |-
                 When the processor asks for one 4-byte integer that is not in the cache, it does not fetch just those 4 bytes. It fetches the whole **64-byte line** that contains them, and stores the line in the cache. The next 15 integers come along for free.
@@ -6030,6 +6037,7 @@ chapters:
               caption: "Walking an int array. Each 64-byte line holds 16 ints: the first access to a line misses and brings the whole line in, the next 15 hit. Miss rate: 1 in 16."
           - type: steps
             heading: How many misses does the sum loop make? Two ways
+            heading_level: 3
             payload:
               items:
                 - "Way 1, line by line: an int is 4 bytes and a line is 64 bytes, so one line holds 64 / 4 = 16 ints. Each line causes 1 miss and then 15 hits."
@@ -6042,6 +6050,7 @@ chapters:
                 label: "Bryant & O'Hallaron, Computer Systems: A Programmer's Perspective, 3rd ed. (ch. 6: the memory hierarchy, locality, caches)"
           - type: prose
             heading: Rows or columns? The same work, 11 times slower
+            heading_level: 2
             payload:
               text: |-
                 Here is an experiment you can run on any computer. In C, a two-dimensional array is stored **row by row**: `a[0][0]`, `a[0][1]`, `a[0][2]` ... then `a[1][0]` and so on. This is called **row-major** order.
@@ -6058,6 +6067,7 @@ chapters:
                 label: "Patterson & Hennessy, Computer Organization and Design RISC-V Edition, 2nd ed. (ch. 5: large and fast, exploiting the memory hierarchy)"
           - type: code
             heading: The two loops (from rowcol.c)
+            heading_level: 3
             payload:
               code: |-
                 #define N 4096
@@ -6073,6 +6083,7 @@ chapters:
               language: c
           - type: code
             heading: What the two loops took on our machine, three runs
+            heading_level: 3
             payload:
               code: |-
                 $ gcc -O1 -o rowcol rowcol.c && for r in 1 2 3; do ./rowcol; done
@@ -6090,6 +6101,7 @@ chapters:
               caption: Row-major storage. Walking along a row reads neighbouring bytes (good spatial locality); walking down a column jumps a whole row, 16 KiB, every time (none).
           - type: steps
             heading: "Why the column loop is about 11 times slower: three views"
+            heading_level: 3
             payload:
               items:
                 - "View 1, count lines: row by row, one new line every 16 accesses. Column by column, one new line on every access: 16 times as many lines to fetch."
@@ -6139,6 +6151,7 @@ chapters:
               caption: How our L1 data cache finds a byte. The index picks one set out of 64; the 12 stored tags in that set are compared at the same time; a match is a hit, and the offset picks the byte inside the line.
           - type: steps
             heading: Our L1 cache's numbers, worked out
+            heading_level: 2
             payload:
               items:
                 - "Start from what the machine reports: 48 KiB of L1 data cache, 12 ways, 64-byte lines."
@@ -6155,6 +6168,7 @@ chapters:
                 label: "Bryant & O'Hallaron, Computer Systems: A Programmer's Perspective, 3rd ed. (ch. 6: the memory hierarchy, locality, caches)"
           - type: bitfield
             heading: Address 0x12345678, as our L1 cache reads it
+            heading_level: 3
             payload:
               rows:
                 - label: The address (32 bits shown)
@@ -6181,6 +6195,7 @@ chapters:
               tone: recap
           - type: step-through
             heading: A tiny direct-mapped cache in action
+            heading_level: 2
             payload:
               steps:
                 - text: A toy cache with 4 sets, one line each (direct-mapped), and 16-byte lines. For an address, line number = address / 16, set = line number mod 4. The cache starts empty.
@@ -6352,6 +6367,7 @@ chapters:
                 label: "Bryant & O'Hallaron, Computer Systems: A Programmer's Perspective, 3rd ed. (ch. 6: the memory hierarchy, locality, caches)"
           - type: comparison
             heading: Three reasons for a miss, and what helps
+            heading_level: 2
             payload:
               rows:
                 - label: Compulsory (cold)
@@ -6382,6 +6398,7 @@ chapters:
                 label: "Patterson & Hennessy, Computer Organization and Design RISC-V Edition, 2nd ed. (ch. 5: large and fast, exploiting the memory hierarchy)"
           - type: prose
             heading: What happens on a write?
+            heading_level: 2
             payload:
               text: |-
                 Reading is only half the story. When a program stores a value, the cache has two choices, and Patterson and Hennessy describe both.
@@ -6407,6 +6424,7 @@ chapters:
               caption: Five stores to one line. Write-through sends five writes down; write-back sends one, when the dirty line is finally evicted.
           - type: comparison
             heading: Write-through or write-back?
+            heading_level: 3
             payload:
               rows:
                 - label: On every store
@@ -6458,6 +6476,7 @@ chapters:
                 label: "Bryant & O'Hallaron, Computer Systems: A Programmer's Perspective, 3rd ed. (ch. 6: the memory hierarchy, locality, caches)"
           - type: steps
             heading: Average access time, three ways
+            heading_level: 2
             payload:
               items:
                 - "Way 1, the formula from the bottom up: the L2 level costs 4.7 + 0.20 x 185 = 4.7 + 37 = 41.7 ns on average. That is L1's miss penalty, so AMAT = 1.3 + 0.05 x 41.7 = 1.3 + 2.085 = about 3.4 ns."
@@ -6478,6 +6497,7 @@ chapters:
               caption: Where 3,385 ns go in the worked example. Only 10 of 1,000 accesses reach main memory, yet they take more than half of all the time.
           - type: tension
             heading: How big should a cache be?
+            heading_level: 2
             payload:
               left:
                 label: Small and fast
@@ -6679,6 +6699,7 @@ chapters:
                 label: "Kocher et al., Spectre Attacks: Exploiting Speculative Execution"
           - type: sequence
             heading: Flush+Reload in four moves
+            heading_level: 2
             payload:
               actors:
                 - id: attacker
@@ -6726,6 +6747,7 @@ chapters:
                 label: "Kocher et al., Spectre Attacks: Exploiting Speculative Execution"
           - type: prose
             heading: Hammering memory until bits flip
+            heading_level: 2
             payload:
               text: "The memory chips themselves can be attacked too. In 2014 Kim and colleagues showed that reading the same DRAM row over and over can flip bits in *nearby* rows, without ever accessing them. They triggered errors in 110 of 129 memory modules from three major manufacturers, and found every module made in 2012 and 2013 vulnerable; as few as 139,000 accesses could cause an error. The problem became known as **Rowhammer**. In March 2015, Google's Project Zero turned it into a real attack: a normal Linux process flipped bits in its own page-table entries until it could write to one of its own page tables, which gave it access to all of physical memory. Lesson 7 explains why that is game over."
             sources:

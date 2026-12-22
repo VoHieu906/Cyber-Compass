@@ -13177,7 +13177,7 @@
   },
   {
    "heading": "The two loops (from rowcol.c)",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "memory-hierarchy",
    "payload": {
     "code": "#define N 4096\nstatic int a[N][N];                     /* 4,096 x 4,096 ints = 64 MiB */\n\nfor (int i = 0; i \u003c N; i++)             /* row by row: neighbours in memory */\n    for (int j = 0; j \u003c N; j++)\n        s += a[i][j];\n\nfor (int j = 0; j \u003c N; j++)             /* column by column: 16 KiB jumps   */\n    for (int i = 0; i \u003c N; i++)\n        s += a[i][j];",
@@ -13906,7 +13906,7 @@
   },
   {
    "heading": "Why the column loop is about 11 times slower: three views",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "memory-hierarchy",
    "payload": {
     "items": [
@@ -19688,7 +19688,7 @@
   },
   {
    "heading": "Hammering memory until bits flip",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "memory-hierarchy",
    "payload": {
     "text": "The memory chips themselves can be attacked too. In 2014 Kim and colleagues showed that reading the same DRAM row over and over can flip bits in *nearby* rows, without ever accessing them. They triggered errors in 110 of 129 memory modules from three major manufacturers, and found every module made in 2012 and 2013 vulnerable; as few as 139,000 accesses could cause an error. The problem became known as **Rowhammer**. In March 2015, Google's Project Zero turned it into a real attack: a normal Linux process flipped bits in its own page-table entries until it could write to one of its own page tables, which gave it access to all of physical memory. Lesson 7 explains why that is game over."
@@ -27505,7 +27505,7 @@
   },
   {
    "heading": "Our L1 cache's numbers, worked out",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "memory-hierarchy",
    "payload": {
     "items": [
@@ -27592,7 +27592,7 @@
   },
   {
    "heading": "The measuring loop (from chase.c)",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "memory-hierarchy",
    "payload": {
     "code": "/* buf holds one pointer per 64-byte line; the pointers form one big random cycle. */\nvoid **p = (void **)(buf + perm[0] * 64);\n\ndouble t0 = now();\nfor (size_t i = 0; i \u003c steps; i++)\n    p = (void **)*p;          /* the next address comes out of this load,      */\ndouble t1 = now();            /* so loads cannot overlap or be guessed early   */\n\nprintf(\"%zu KiB %.2f ns\\n\", size \u003e\u003e 10, (t1 - t0) / steps * 1e9);",
@@ -32775,7 +32775,7 @@
   },
   {
    "heading": "How many misses does the sum loop make? Two ways",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "memory-hierarchy",
    "payload": {
     "items": [
@@ -33089,7 +33089,7 @@
   },
   {
    "heading": "Spot the locality in lesson 3's sum loop",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "memory-hierarchy",
    "payload": {
     "groups": [
@@ -33344,7 +33344,7 @@
   },
   {
    "heading": "A tiny direct-mapped cache in action",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "memory-hierarchy",
    "payload": {
     "steps": [
@@ -34220,7 +34220,7 @@
   },
   {
    "heading": "Three reasons for a miss, and what helps",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "memory-hierarchy",
    "payload": {
     "columns": [
@@ -37452,7 +37452,7 @@
   },
   {
    "heading": "Average access time, three ways",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "memory-hierarchy",
    "payload": {
     "items": [
@@ -37773,7 +37773,7 @@
   },
   {
    "heading": "Write-through or write-back?",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "memory-hierarchy",
    "payload": {
     "columns": [
@@ -38858,7 +38858,7 @@
   },
   {
    "heading": "What the two loops took on our machine, three runs",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "memory-hierarchy",
    "payload": {
     "code": "$ gcc -O1 -o rowcol rowcol.c \u0026\u0026 for r in 1 2 3; do ./rowcol; done\nrows 14 ms, columns 146 ms, ratio 10.5 (sum 33554432)\nrows 12 ms, columns 150 ms, ratio 12.1 (sum 33554432)\nrows 13 ms, columns 149 ms, ratio 11.4 (sum 33554432)",
@@ -39539,7 +39539,7 @@
   },
   {
    "heading": "How big should a cache be?",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "memory-hierarchy",
    "payload": {
     "initial": "l1",
@@ -40378,7 +40378,7 @@
   },
   {
    "heading": "SRAM and DRAM side by side",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "memory-hierarchy",
    "payload": {
     "columns": [
@@ -41727,7 +41727,7 @@
   },
   {
    "heading": "What it printed on our test machine (one of three runs)",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "memory-hierarchy",
    "payload": {
     "code": "$ gcc -O2 -o chase chase.c \u0026\u0026 ./chase\n4 KiB 1.31 ns\n16 KiB 1.32 ns\n32 KiB 1.32 ns\n64 KiB 4.67 ns\n128 KiB 4.71 ns\n256 KiB 4.72 ns\n512 KiB 5.37 ns\n1024 KiB 5.64 ns\n2048 KiB 23.72 ns\n4096 KiB 56.12 ns\n8192 KiB 47.25 ns\n16384 KiB 44.16 ns\n32768 KiB 113.45 ns\n65536 KiB 169.81 ns\n131072 KiB 173.59 ns\n262144 KiB 180.74 ns",
@@ -44827,7 +44827,7 @@
   },
   {
    "heading": "Address 0x12345678, as our L1 cache reads it",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "memory-hierarchy",
    "payload": {
     "rows": [
@@ -46422,7 +46422,7 @@
   },
   {
    "heading": "How long one memory access takes, measured",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "memory-hierarchy",
    "payload": {
     "bands": [
@@ -47366,7 +47366,7 @@
   },
   {
    "heading": "What happens on a write?",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "memory-hierarchy",
    "payload": {
     "text": "Reading is only half the story. When a program stores a value, the cache has two choices, and Patterson and Hennessy describe both.\n\n- **Write-through**: write the new value into the cache *and* into the next level at the same time. Simple, and memory is always up to date, but every store has to travel all the way down.\n- **Write-back**: write only into the cache, and mark the line as **dirty**. The line is written to the next level only when it is thrown out. If a program updates the same line many times (temporal locality again), all those writes cost just one trip down.\n\nMost processor caches today use write-back. The **dirty bit** will appear again in lesson 7, where pages of memory have a dirty bit for exactly the same reason: so that only changed pages need to be written back to disk."
@@ -47566,7 +47566,7 @@
   },
   {
    "heading": "Rows or columns? The same work, 11 times slower",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "memory-hierarchy",
    "payload": {
     "text": "Here is an experiment you can run on any computer. In C, a two-dimensional array is stored **row by row**: `a[0][0]`, `a[0][1]`, `a[0][2]` ... then `a[1][0]` and so on. This is called **row-major** order.\n\nWe made a 4,096 x 4,096 array of ints (64 MiB) and added up every element twice: once row by row, and once column by column. Both loops do exactly the same additions, the same number of times. Only the **order** is different.\n\nRow by row, the loop walks through memory in order, like the sum loop: 15 of every 16 accesses hit. Column by column, each step jumps down one row, which is 4,096 x 4 = 16,384 bytes further on. Every access lands on a different line. By the time the loop comes back for the next column, that line has been pushed out of the small L1 cache, so nearly every access has to go to L2."
@@ -47788,7 +47788,7 @@
   },
   {
    "heading": "Flush+Reload in four moves",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "memory-hierarchy",
    "payload": {
     "actors": [
@@ -48017,7 +48017,7 @@
   },
   {
    "heading": "Memory moves in 64-byte lines",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "memory-hierarchy",
    "payload": {
     "text": "When the processor asks for one 4-byte integer that is not in the cache, it does not fetch just those 4 bytes. It fetches the whole **64-byte line** that contains them, and stores the line in the cache. The next 15 integers come along for free.\n\nPicture the sum loop walking through an array of integers. The first access to each line is a **miss**: the line has to come from a slower level. The next 15 accesses are **hits**, because the line is already there. So even though every integer is \"new\", only one access in 16 has to wait.\n\nThe picture shows this, and the steps after it count the misses two ways."
@@ -48201,7 +48201,7 @@
   },
   {
    "heading": "Read the staircase three ways",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "memory-hierarchy",
    "payload": {
     "items": [

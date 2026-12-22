@@ -37,8 +37,9 @@ Planned for 1.2.0, together with the node popovers and the heading levels.
   with everything under it, and one button folds or opens them all; the page remembers what you
   folded. A link to a folded part, "On this page" and your browser's find all open it again, and
   printing shows everything. In the content editor, each heading has a level picker that warns
-  when a level is skipped. Existing lessons and posts keep one level: their headings take the new
-  level-one style (a little bolder, in a colour of their own) and gain the fold arrow.
+  when a level is skipped. Lessons and posts written before keep one level: their headings take the new
+  level-one style (a little bolder, in a colour of their own) and gain the fold arrow. "The memory
+  hierarchy" is the first lesson with headings at all three levels.
 - **Lines that show where you are.** Beside the text of a lesson or blog post, a thin line runs
   from each heading to the end of its part, like the lines beside nested comments. The lines of the
   part you are reading stand out. Point at a line to see which heading it belongs to, or click it to
