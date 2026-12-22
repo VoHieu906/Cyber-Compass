@@ -28,7 +28,7 @@ const PAIRS = [
   [1, 2],
 ];
 const APART = 0.2;
-// A little under tension-contrast.test.ts (0.1): no light violet, orange and green that also read at 4.5:1 do better
+// A little under tension-contrast.test.ts (0.1): no light purple, orange and green that also read at 4.5:1 do better
 // for protanopia. Size, weight and indentation tell the levels apart too.
 const APART_CVD = 0.089;
 const distance = (a: string, b: string, m = VISION.normal) => {

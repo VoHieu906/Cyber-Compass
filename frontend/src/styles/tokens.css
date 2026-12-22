@@ -114,7 +114,7 @@
   --tension-b: oklch(62% 0.16 50);
   --tension-mid: oklch(94% 0.004 250);
   /* Heading levels (D113): each its own tint, not the body ink; heading-contrast.test.ts holds 4.5:1 on paper and paper-2. */
-  --heading-1: oklch(46% 0.17 295);
+  --heading-1: oklch(45% 0.17 320);
   --heading-2: oklch(54% 0.13 56);
   --heading-3: oklch(38% 0.12 140);
 }
@@ -168,7 +168,7 @@
   --tension-a: oklch(62% 0.15 255);
   --tension-b: oklch(67% 0.15 55);
   --tension-mid: oklch(100% 0 0);
-  --heading-1: oklch(63% 0.15 300);
+  --heading-1: oklch(63% 0.16 322);
   --heading-2: oklch(70% 0.14 50);
   --heading-3: oklch(81% 0.14 128);
 }
