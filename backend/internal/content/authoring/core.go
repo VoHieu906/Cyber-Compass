@@ -327,7 +327,7 @@ func ToInput(snap Snapshot) map[string]any {
 	sections := make([]any, len(list))
 	for i, s := range list {
 		m, _ := s.(map[string]any)
-		sections[i] = map[string]any{"id": m["uuid"], "type": m["type"], "heading": m["heading"], "payload": m["payload"], "sources": m["sources"]}
+		sections[i] = map[string]any{"id": m["uuid"], "type": m["type"], "heading": m["heading"], "heading_level": m["heading_level"], "payload": m["payload"], "sources": m["sources"]}
 	}
 	in["sections"] = sections
 	return in
@@ -342,6 +342,9 @@ func SectionsToSnapshot(rows []documents.SectionRow) []any {
 			heading = *r.Heading
 		}
 		sec := map[string]any{"uuid": r.UUID, "type": r.Type, "heading": heading, "payload": r.Payload, "sources": r.Sources}
+		if level := documents.Deeper(r.HeadingLevel); level != nil {
+			sec["heading_level"] = level // level 1 is left out, so snapshots without levels stay as they were
+		}
 		if len(r.Issues) > 0 {
 			sec["issues"] = r.Issues
 		}
@@ -362,6 +365,7 @@ func SnapshotSections(snap Snapshot) []documents.SectionRow {
 		if h, ok := m["heading"].(string); ok {
 			r.Heading = &h
 		}
+		r.HeadingLevel = documents.LevelOf(m["heading_level"])
 		r.Issues = snapshotIssues(m["issues"])
 		rows[i] = r
 	}

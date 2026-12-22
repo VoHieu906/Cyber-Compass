@@ -15,7 +15,8 @@ export function useActiveSection(ids: string[]): string | null {
     const update = () => {
       const line = window.innerHeight * 0.3;
       let current: string | null = null;
-      for (const el of elements) if (el.getBoundingClientRect().top <= line) current = el.id;
+      // A folded-away section (D113) keeps a flat box where it was: it is not being read.
+      for (const el of elements) if (!el.hasAttribute("hidden") && el.getBoundingClientRect().top <= line) current = el.id;
       setActive(current ?? elements[0]?.id ?? null);
     };
     // Thresholds at the line make the observer fire as a section crosses it.

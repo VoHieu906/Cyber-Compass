@@ -237,6 +237,7 @@ func TestEveryKindOfMistakeIsReportedPreciselyAndTheImportWritesNothing(t *testi
 		{"remove an unknown key", pkgJSON(t, withOps(obj{"op": "remove", "key": "nowhere"})), "operations.0.key", "unknown_key", "nowhere"},
 		{"invented uuid", pkgJSON(t, withOps(obj{"op": "remove", "uuid": "11111111-1111-4111-8111-111111111111"})), "operations.0.uuid", "unknown_uuid", "1111"},
 		{"heading too long", pkgJSON(t, withOps(section(obj{"type": "prose", "heading": strings.Repeat("h", 400), "payload": obj{"text": "x"}}))), "operations.0.section.heading", "max_length", "400 characters"},
+		{"heading level skip", pkgJSON(t, withOps(section(obj{"type": "prose", "heading": "Deep", "heading_level": 3, "payload": obj{"text": "x"}}))), "operations.0.section.heading_level", "heading_level_skip", "level 3"},
 		{"bad key", pkgJSON(t, withOps(section(obj{"key": "Not A Key", "type": "prose", "payload": obj{"text": "x"}}))), "operations.0.section.key", "pattern", `"Not A Key"`},
 		{"unknown lesson", pkgJSON(t, env(obj{"target": obj{"lesson": "no-such-lesson"}})), "target.lesson", "unknown_lesson", `"no-such-lesson"`},
 		{"lesson unknown field", pkgJSON(t, lesson(obj{"takeways": []any{}})), "document.takeways", "unknown_field", "takeways"},

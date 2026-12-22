@@ -81,8 +81,10 @@ func (r *Registry) Keys() []string { return slices.Clone(r.order) }
 type Section struct {
 	Type    string
 	Heading any // string or nil; anything else is refused
-	Payload any // object; an empty list counts as an empty object
-	Sources any
+	// HeadingLevel is 1, 2 or 3, or nil for 1 (D113); see checkHeadingLevels.
+	HeadingLevel any
+	Payload      any // object; an empty list counts as an empty object
+	Sources      any
 	// KeepBroken keeps the section exactly as sent, with its issues, when its type or payload fails
 	// (D105): only package import and content:upgrade-blocks set it for any section; the editor sets it
 	// only for a section identical to a stored broken one. Heading and sources problems still refuse.
@@ -93,8 +95,10 @@ type Section struct {
 type Clean struct {
 	Type    string
 	Heading *string
-	Payload any
-	Sources any
+	// HeadingLevel is 1, 2 or 3 (1 for a section without a heading).
+	HeadingLevel int
+	Payload      any
+	Sources      any
 	// Issues are why a KeepBroken section is broken (paths relative to the section: `type`,
 	// `payload.layers.0.id`); nil for a valid section.
 	Issues []httpx.Issue
@@ -107,6 +111,7 @@ func (r *Registry) ValidateSections(sections []Section, prefix string) ([]Clean,
 	var issues []httpx.Issue
 	clean := make([]Clean, 0, len(sections))
 	at := func(i int, rest string) string { return join(fmt.Sprintf("%s.%d", prefix, i), rest) }
+	levels, levelIssues := checkHeadingLevels(sections, at)
 	for i, s := range sections {
 		var original any
 		if s.KeepBroken {
@@ -168,7 +173,8 @@ func (r *Registry) ValidateSections(sections []Section, prefix string) ([]Clean,
 			iss.Path = at(i, join("sources", iss.Path))
 			issues = append(issues, iss)
 		}
-		c := Clean{Type: s.Type, Heading: heading, Payload: stored, Sources: sources}
+		issues = append(issues, levelIssues[i]...)
+		c := Clean{Type: s.Type, Heading: heading, HeadingLevel: levels[i], Payload: stored, Sources: sources}
 		if len(block) > 0 {
 			if !s.KeepBroken {
 				continue

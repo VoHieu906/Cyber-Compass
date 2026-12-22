@@ -49,7 +49,7 @@ test("an admin adds a lesson, accepts its suggested relation and place, and lear
   await expect(page.getByRole("heading", { level: 2, name: "Lesson details" })).toBeVisible();
   await page.getByLabel("Summary").fill("Written by the end-to-end suite.");
   await page.getByRole("button", { name: /^Text/ }).first().click();
-  await page.getByLabel("Heading").fill("Why automate");
+  await page.getByRole("textbox", { name: /^Heading/ }).fill("Why automate");
   await page.getByLabel("Text", { exact: true }).fill("Scripts repeat checks exactly.");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText(/^Draft saved. /)).toBeVisible();

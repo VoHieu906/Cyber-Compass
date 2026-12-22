@@ -2391,6 +2391,13 @@ components:
         heading:
           type: string
           nullable: true
+        heading_level:
+          description: >-
+            The heading's level (D113): 1, 2 or 3, at most one deeper than the heading before it. Always
+            sent in a response (1 when the section has no heading); optional in a request (absent is 1).
+          type: integer
+          minimum: 1
+          maximum: 3
         payload:
           type: object
           additionalProperties: true

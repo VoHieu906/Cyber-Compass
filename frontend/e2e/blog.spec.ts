@@ -53,7 +53,7 @@ test.describe("blog", () => {
 
     await page.getByLabel("Summary").fill("Written by the end-to-end suite.");
     await page.getByRole("button", { name: /^Text/ }).first().click();
-    await page.getByLabel("Heading").fill("Why containers");
+    await page.getByRole("textbox", { name: /^Heading/ }).fill("Why containers");
     await page.getByLabel("Text", { exact: true }).fill("Containers share one kernel.");
     await page.getByRole("button", { name: "Save draft" }).click();
     await expect(page.getByText("Draft saved.")).toBeVisible();

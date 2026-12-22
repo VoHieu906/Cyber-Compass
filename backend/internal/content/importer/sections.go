@@ -164,7 +164,7 @@ func prepareSections(reg *blocks.Registry, media *fileMedia, slug string, raw []
 				p["media"] = media.resolve(ref, fmt.Sprintf("%s.%d.payload.media", at, i), issues)
 			}
 		}
-		input[i] = blocks.Section{Type: s.Type, Heading: s.Heading, Payload: payload, Sources: s.Sources}
+		input[i] = blocks.Section{Type: s.Type, Heading: s.Heading, HeadingLevel: s.HeadingLevel, Payload: payload, Sources: s.Sources}
 	}
 	clean, found, err := reg.ValidateSections(input, at)
 	if err != nil {

@@ -3086,6 +3086,8 @@ export interface components {
         /** @description A section as the editor holds it and as it is stored in a snapshot (`id` is its stable UUID). */
         ContentSection: {
             heading: string | null;
+            /** @description The heading's level (D113): 1, 2 or 3, at most one deeper than the heading before it. Always sent in a response (1 when the section has no heading); optional in a request (absent is 1). */
+            heading_level?: number;
             /** Format: uuid */
             id: string;
             /** @description Only on a broken section (D105): why it was kept as it was (paths relative to the section). Sent back unchanged with the same type and payload, the section stays broken; any change must make it valid. Ignored in a request. */
@@ -3604,7 +3606,7 @@ export interface components {
             resources: {
                 [key: string]: unknown;
             }[];
-            /** @description Block sections (shape in backend/contracts/blocks). A section the platform kept as it was, because it no longer validates, carries `broken: true` (D105); show a placeholder, never its payload. */
+            /** @description Block sections (shape in backend/contracts/blocks). A section the platform kept as it was, because it no longer validates, carries `broken: true` (D105); show a placeholder, never its payload. `heading_level` (1 to 3, D113) is the level of `heading`. */
             sections: {
                 [key: string]: unknown;
             }[];
@@ -3800,7 +3802,7 @@ export interface components {
             version: number;
         };
         Post: components["schemas"]["PostSummary"] & {
-            /** @description Block sections (shape in backend/contracts/blocks). A section the platform kept as it was, because it no longer validates, carries `broken: true` (D105); show a placeholder, never its payload. */
+            /** @description Block sections (shape in backend/contracts/blocks). A section the platform kept as it was, because it no longer validates, carries `broken: true` (D105); show a placeholder, never its payload. `heading_level` (1 to 3, D113) is the level of `heading`. */
             sections: {
                 [key: string]: unknown;
             }[];

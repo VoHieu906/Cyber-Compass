@@ -158,6 +158,7 @@ func (s *Service) exportLesson(ctx context.Context, q *store.Queries, l store.Pu
 type sectionRow struct {
 	UUID, Type       string
 	Heading          sql.NullString
+	HeadingLevel     uint8
 	Payload, Sources json.RawMessage
 	Broken           bool // kept broken (D105): a content file cannot hold it
 }
@@ -165,7 +166,7 @@ type sectionRow struct {
 func sectionRows(rows []store.LessonSectionsForExportRow) []sectionRow {
 	out := make([]sectionRow, len(rows))
 	for i, r := range rows {
-		out[i] = sectionRow{r.Uuid, r.Type, r.Heading, r.Payload, r.Sources, r.Broken}
+		out[i] = sectionRow{r.Uuid, r.Type, r.Heading, r.HeadingLevel, r.Payload, r.Sources, r.Broken}
 	}
 	return out
 }
@@ -219,6 +220,9 @@ func (s *Service) exportSections(ctx context.Context, q *store.Queries, slug str
 			heading = r.Heading.String
 		}
 		section := yaml.MapSlice{{Key: "type", Value: r.Type}, {Key: "heading", Value: heading}}
+		if level := documents.Deeper(int(r.HeadingLevel)); level != nil {
+			section = append(section, yaml.MapItem{Key: "heading_level", Value: level}) // level 1 is left out (D113)
+		}
 		if r.UUID != uuidFor(slug, keys[i]) {
 			section = append(section, yaml.MapItem{Key: "uuid", Value: r.UUID})
 		} else {
@@ -288,7 +292,7 @@ func (s *Service) ExportPost(ctx context.Context, slug string) (*Export, error) 
 	}
 	list := make([]sectionRow, len(rows))
 	for i, r := range rows {
-		list[i] = sectionRow{r.Uuid, r.Type, r.Heading, r.Payload, r.Sources, r.Broken}
+		list[i] = sectionRow{r.Uuid, r.Type, r.Heading, r.HeadingLevel, r.Payload, r.Sources, r.Broken}
 	}
 	sections, _, err := s.exportSections(ctx, q, p.Slug, documents.PostSectionUUID, list)
 	if err != nil {

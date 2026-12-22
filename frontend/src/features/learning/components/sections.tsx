@@ -1,9 +1,9 @@
 "use client";
 
 import { BlockIcon } from "@/lib/icons/block-icon";
-import { AlertTriangle, Check, Copy, ExternalLink, Info, Lightbulb, Link2, Puzzle, Repeat2 } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Copy, ExternalLink, Info, Lightbulb, Link2, Puzzle, Repeat2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useContext, useRef, useState, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import { ItemHeader } from "../blocks/item-header";
 import { stepText } from "../blocks/item-text";
@@ -11,6 +11,8 @@ import { SceneFrame } from "../blocks/scene-frame";
 import { BlockBoundary, BrokenBlock } from "../blocks/broken-block";
 import { isVisualBlock, VisualBlock } from "../blocks/visual-block";
 import { Diagram } from "../diagrams/registry";
+import { bodyId, FoldingContext, useHiddenUntilFound } from "../folding";
+import { isHeading, levelOf } from "../outline";
 import type { CalloutTone, LessonSection, SectionSource } from "../types";
 import { stripOwnLabel } from "./callout-text";
 import { LazyMount } from "./lazy-mount";
@@ -128,7 +130,8 @@ function Sources({ sources }: { sources: SectionSource[] }) {
 
 function Steps({ items }: { items: (string | { text: string; icon?: string })[] }) {
   return (
-    <ol className="flex flex-col">
+    // The number circles sit on the line, half outside it: the margin keeps them off the thread rail (D113).
+    <ol className="ml-2.5 flex flex-col">
       {items.map((item, i) => (
         <li key={i} className="flex gap-4 border-l border-rule-2 pb-4 pl-4 last:pb-0">
           <span className="measured -ml-[1.6rem] flex size-5 shrink-0 items-center justify-center rounded-full border border-rule-2 bg-paper text-xs text-ink">
@@ -245,7 +248,7 @@ function CopyLink({ id, heading }: { id: string; heading: string }) {
       type="button"
       onClick={copy}
       aria-label={t("copySectionLink", { heading })}
-      className="inline-flex size-7 shrink-0 items-center justify-center rounded-chip text-muted transition-[color,opacity] duration-[var(--dur-micro)] group-hover:opacity-100 hover:text-ink focus-visible:opacity-100 [@media(hover:hover)]:opacity-0"
+      className="thread-link inline-flex size-7 shrink-0 items-center justify-center rounded-chip text-muted transition-[color,opacity] duration-[var(--dur-micro)] group-hover:opacity-100 hover:text-ink focus-visible:opacity-100 [@media(hover:hover)]:opacity-0"
     >
       {copied ? <Check aria-hidden className="size-4" /> : <Link2 aria-hidden className="size-4" />}
       <span className="sr-only" aria-live="polite">
@@ -255,19 +258,76 @@ function CopyLink({ id, heading }: { id: string; heading: string }) {
   );
 }
 
-export function Section({ section, enhanced = false }: { section: LessonSection; enhanced?: boolean }) {
-  const title =
-    section.heading && section.type !== "callout" ? (
-      <h2 className="font-title scroll-mt-[calc(var(--header-height)+1.5rem)] text-[length:var(--text-title)]">
-        {section.heading}
-      </h2>
-    ) : null;
-  // The link button sits beside the heading, not inside it, so the heading's accessible name stays its text.
+/**
+ * The three heading levels (D113): level 1 is an h2 (the page title is the h1), 2 an h3, 3 an h4, each
+ * with its own size, weight and colour token (DESIGN_SYSTEM "Heading levels"; heading-contrast.test.ts).
+ */
+const HEADING = {
+  1: { Tag: "h2", className: "font-title-strong text-[length:var(--text-title)] text-[color:var(--heading-1)]" },
+  2: { Tag: "h3", className: "font-title text-[length:var(--text-lg)] text-[color:var(--heading-2)]" },
+  3: { Tag: "h4", className: "font-title text-[length:var(--text-heading-3)] tracking-[0.01em] text-[color:var(--heading-3)]" },
+} as const;
+
+/**
+ * Folds a heading's part of the page (D113): a disclosure button beside the heading, never inside it, in the
+ * heading's own colour and centred on its rail (.thread-toggle).
+ */
+function FoldButton({ heading, folded, controls, onToggle }: { heading: string; folded: boolean; controls: string; onToggle: () => void }) {
+  const t = useTranslations("learn");
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={!folded}
+      aria-controls={controls}
+      aria-label={t("foldSection", { heading })}
+      data-testid="fold-section"
+      className="thread-toggle rounded-chip"
+    >
+      <ChevronDown
+        aria-hidden
+        className={cn("motion-safe:transition-transform motion-safe:duration-[var(--dur-micro)]", folded && "-rotate-90")}
+      />
+    </button>
+  );
+}
+
+export function Section({
+  section,
+  enhanced = false,
+  thread,
+}: {
+  section: LessonSection;
+  enhanced?: boolean;
+  /** In a document (D113): its row, and how many headings deep it is, itself included. */
+  thread?: { row: number; depth: number };
+}) {
+  const fold = useContext(FoldingContext);
+  const sectionRef = useRef<HTMLElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const headed = isHeading(section);
+  const folds = !!fold && headed;
+  useHiddenUntilFound(sectionRef, fold?.isHidden(section.id) ?? false, () => fold?.reveal(section.id));
+  useHiddenUntilFound(bodyRef, folds && fold.isFolded(section.id), () => fold?.reveal(section.id));
+
+  const { Tag, className } = HEADING[levelOf(section)];
+  const title = headed ? (
+    <Tag className={cn("scroll-mt-[calc(var(--header-height)+1.5rem)]", className)}>{section.heading}</Tag>
+  ) : null;
+  // The fold and link buttons sit beside the heading, not inside it, so the heading's accessible name stays its text.
   const heading =
-    title && enhanced ? (
-      <div className="group flex items-center gap-1">
+    title && (enhanced || folds) ? (
+      <div className="thread-heading group" data-thread={section.id} data-level={levelOf(section)}>
+        {folds ? (
+          <FoldButton
+            heading={section.heading!}
+            folded={fold.isFolded(section.id)}
+            controls={fold.controls(section.id)}
+            onToggle={() => fold.toggle(section.id)}
+          />
+        ) : null}
         {title}
-        <CopyLink id={section.id} heading={section.heading!} />
+        {enhanced ? <CopyLink id={section.id} heading={section.heading!} /> : null}
       </div>
     ) : (
       title
@@ -309,8 +369,9 @@ export function Section({ section, enhanced = false }: { section: LessonSection;
       body = <SceneFrame kind={section.type} payload={section.payload} />;
       break;
     case "media":
-      if (!section.payload.url) return null;
-      body = (
+      // Nothing to show, but a heading still stands: it owns the sections after it.
+      if (!section.payload.url && !headed) return null;
+      body = section.payload.url ? (
         <MediaFigure
           url={section.payload.url}
           alt={section.payload.alt}
@@ -318,12 +379,15 @@ export function Section({ section, enhanced = false }: { section: LessonSection;
           height={section.payload.height}
           caption={section.payload.caption}
         />
-      );
+      ) : null;
       break;
     default:
       // The generic visual blocks validate their own payloads. Unknown or future types render
       // nothing rather than break the lesson.
-      if (!isVisualBlock(section.type)) return null;
+      if (!isVisualBlock(section.type)) {
+        if (!headed) return null;
+        break;
+      }
       body = <VisualBlock type={section.type} payload={section.payload} />;
       if (enhanced && HEAVY[section.type]) body = <LazyMount className={HEAVY[section.type]}>{body}</LazyMount>;
   }
@@ -331,10 +395,26 @@ export function Section({ section, enhanced = false }: { section: LessonSection;
   return (
     // A container, so blocks lay themselves out by the width they get: a full lesson column, the
     // exercise theory panel or the editor preview (container queries, not viewport breakpoints).
-    <section id={section.id} data-block={section.type} className="@container flex scroll-mt-[calc(var(--header-height)+1.5rem)] flex-col gap-4">
+    <section
+      ref={sectionRef}
+      id={section.id}
+      data-block={section.type}
+      style={thread ? ({ gridArea: `${thread.row} / 1`, "--depth": thread.depth } as CSSProperties) : undefined}
+      className="@container flex scroll-mt-[calc(var(--header-height)+1.5rem)] flex-col gap-4"
+    >
       {heading}
-      <BlockBoundary resetKey={section.payload}>{body}</BlockBoundary>
-      {section.sources?.length ? <Sources sources={section.sources} /> : null}
+      {folds ? (
+        // What the heading folds: its block and sources (the sections it owns are hidden one by one).
+        <div ref={bodyRef} id={bodyId(section.id)} className="flex flex-col gap-4">
+          <BlockBoundary resetKey={section.payload}>{body}</BlockBoundary>
+          {section.sources?.length ? <Sources sources={section.sources} /> : null}
+        </div>
+      ) : (
+        <>
+          <BlockBoundary resetKey={section.payload}>{body}</BlockBoundary>
+          {section.sources?.length ? <Sources sources={section.sources} /> : null}
+        </>
+      )}
     </section>
   );
 }

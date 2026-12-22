@@ -1039,7 +1039,10 @@ type ContentRevision struct {
 // ContentSection A section as the editor holds it and as it is stored in a snapshot (`id` is its stable UUID).
 type ContentSection struct {
 	Heading nullable.Nullable[string] `json:"heading"`
-	Id      openapi_types.UUID        `json:"id"`
+
+	// HeadingLevel The heading's level (D113): 1, 2 or 3, at most one deeper than the heading before it. Always sent in a response (1 when the section has no heading); optional in a request (absent is 1).
+	HeadingLevel *int               `json:"heading_level,omitempty"`
+	Id           openapi_types.UUID `json:"id"`
 
 	// Issues Only on a broken section (D105): why it was kept as it was (paths relative to the section). Sent back unchanged with the same type and payload, the section stays broken; any change must make it valid. Ignored in a request.
 	Issues  *[]externalRef0.Issue               `json:"issues,omitempty"`

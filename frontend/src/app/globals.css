@@ -90,7 +90,7 @@
     font-family: var(--font-display);
     font-weight: var(--display-weight);
     letter-spacing: var(--tracking-display);
-    line-height: 1.06;
+    line-height: var(--heading-line);
     overflow-wrap: break-word;
     min-width: 0;
     text-wrap: balance;
@@ -244,4 +244,128 @@
 /* D112: in a coloured drawing a selection fades the rest, shapes and lines only: every label keeps its contrast. */
 :is([data-dimmed] > :is(path, line, rect, polygon, circle, svg), path[data-dimmed]) {
   opacity: 0.4;
+}
+
+/* D113: the sections of a document are the rows of one grid, so a heading's rail is a single element that spans the
+   rows the heading owns: it cannot break or overlap between two sections. The space between sections is each
+   section's own top margin (a folded one, which keeps a flat box for find-in-page, gives it up). Every position
+   comes from the --thread-* tokens. */
+.doc-thread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: calc(-1 * var(--thread-gap));
+  margin-left: calc(-1 * var(--thread-hang));
+  pointer-events: none; /* its top reaches over the line above ("Collapse all"): only sections and rails are hit */
+}
+.doc-thread > section {
+  pointer-events: auto;
+  margin-top: var(--thread-gap);
+  margin-left: calc(max(var(--depth), 1) * var(--thread-step));
+}
+.doc-thread > section[hidden] {
+  margin-top: 0;
+}
+.doc-thread > section > [hidden] {
+  margin-top: -1rem; /* cancels the section's gap-4 */
+}
+
+.doc-thread [data-level="1"] { --level-color: var(--heading-1); --level-size: var(--text-title); }
+.doc-thread [data-level="2"] { --level-color: var(--heading-2); --level-size: var(--text-lg); }
+.doc-thread [data-level="3"] { --level-color: var(--heading-3); --level-size: var(--text-heading-3); }
+.doc-thread [data-level] {
+  --level-mid: calc(var(--level-size) * var(--heading-line) / 2); /* the middle of the heading's first line */
+}
+
+.thread-heading {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+.thread-heading > :is(h2, h3, h4) {
+  border-radius: var(--radius-chip);
+}
+.thread-heading[data-lit] > :is(h2, h3, h4) {
+  background: color-mix(in oklab, var(--level-color) 8%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--level-color) 8%, transparent);
+}
+/* The fold and link buttons are centred on the first line, so a wrapped heading keeps them (and its rail) in place. */
+.thread-toggle {
+  position: absolute;
+  top: calc(var(--level-mid) - 0.75rem);
+  left: calc(-1 * var(--thread-step) - 0.75rem);
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--level-color);
+}
+.thread-toggle:focus-visible {
+  outline-offset: -2px; /* on a phone the button touches the screen's edge */
+}
+.thread-toggle > svg {
+  width: var(--thread-chevron);
+  height: var(--thread-chevron);
+}
+.thread-link {
+  margin-block: calc(var(--level-mid) - 0.875rem);
+}
+
+/* One stroke: the left border is the rail, the bottom border its foot, joined by the rounded corner. It starts
+   --thread-clear under the chevron's tip (a sixth of the icon below its middle) and ends --thread-drop under the last
+   section; headings that end together step down by --thread-stagger, the innermost first. */
+.thread-rail {
+  grid-column: 1;
+  justify-self: start;
+  position: relative;
+  width: var(--thread-foot);
+  margin-top: calc(var(--thread-gap) + var(--level-mid) + var(--thread-chevron) / 6 + var(--thread-clear));
+  margin-bottom: calc(-1 * (var(--thread-drop) + var(--rank) * var(--thread-stagger)));
+  margin-left: calc((var(--depth) - 1) * var(--thread-step) - var(--thread-rail) / 2);
+  border: 0 solid var(--level-color);
+  border-width: 0 0 var(--thread-rail) var(--thread-rail);
+  border-bottom-left-radius: var(--thread-radius);
+  opacity: var(--thread-rest);
+  pointer-events: none;
+  transition: opacity var(--dur-micro) var(--ease-out);
+}
+.thread-rail:is([data-active], [data-lit]) {
+  opacity: 1;
+}
+/* What the pointer hits: a strip one step wide on the rail, and one along the foot. */
+.thread-rail > span,
+.thread-rail > span::after {
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.thread-rail > span {
+  inset-block: 0;
+  left: calc((var(--thread-step) + var(--thread-rail)) / -2);
+  width: var(--thread-step);
+}
+.thread-rail > span::after {
+  content: "";
+  bottom: calc(var(--thread-stagger) / -2);
+  left: 0;
+  width: calc(var(--thread-foot) + var(--thread-step) / 2);
+  height: var(--thread-stagger);
+}
+
+@media print {
+  .thread-toggle,
+  .thread-rail {
+    display: none;
+  }
+  .doc-thread > section {
+    margin-left: var(--thread-hang);
+  }
+  .doc-thread > section[hidden="until-found"] {
+    content-visibility: visible;
+    margin-top: var(--thread-gap);
+  }
+  .doc-thread > section > [hidden="until-found"] {
+    content-visibility: visible;
+    margin-top: 0;
+  }
 }

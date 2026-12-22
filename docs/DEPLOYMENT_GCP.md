@@ -28,6 +28,7 @@ The architecture is in [ARCHITECTURE §8](ARCHITECTURE.md) (D104). GCP is the on
 - [Step 15. Deploying from GitHub](#step-15-deploying-from-github)
 - [Releasing](#releasing)
 - [Deploying F20 (recursive layers)](#deploying-f20-recursive-layers)
+- [Deploying 1.2.0](#deploying-120)
 - [Test uploads locally before deploying](#test-uploads-locally-before-deploying)
 - [Updates and rollback](#updates-and-rollback)
 - [Pausing to save money](#pausing-to-save-money)
@@ -559,6 +560,42 @@ F20 adds a migration (`issues` on `lesson_sections` and `post_sections`) and rew
    - a recursive layer stack such as the RINA picture: bands, lines, the popover, and the open sides reaching the drawing's edge;
    - a package import as admin: upload a package in the browser, apply it, export and download (the content package row of step 14);
    - the version: the footer shows `v1.1.2`, `/api/v1/health` reports `"version":"1.1.2"` with the tagged commit, and the admin overview's About panel shows no "different builds" warning.
+
+## Deploying 1.2.0
+
+1.2.0 ships the reader polish (F23), node popovers (F24), diagram colours (F25), heading levels (F26) and the Git Bash fix of `deploy.sh`. Before step 1, follow [Releasing](#releasing): `VERSION` says `1.2.0`, CHANGELOG has its `## [1.2.0]` entry, `build-images.sh` passed on a clean checkout of the merge commit, and the tag `v1.2.0` is on that commit.
+
+It adds one migration, `00005_heading_levels.sql`: a `heading_level` column (`NOT NULL DEFAULT 1`) on `lesson_sections` and `post_sections`, the two tables every lesson and post reads. It is additive (every existing section becomes level 1, no row is rewritten, and 1.1.2 runs on the new schema, so a rollback needs no database change), but back up first all the same. From the repository root, in Git Bash with `CLOUDSDK_PYTHON` set (see "Two Windows traps in Git Bash"):
+
+1. **Back up the database** (an on-demand backup, kept until you delete it):
+
+   ```bash
+   source infrastructure/gcp/config.sh
+   gcloud sql backups create --instance="$SQL_INSTANCE" --description="before 1.2.0"
+   gcloud sql backups list --instance="$SQL_INSTANCE" --limit=1      # STATUS: SUCCESSFUL
+   ```
+
+   To go back: `gcloud sql backups restore <id> --restore-instance="$SQL_INSTANCE"`.
+
+2. **Deploy from the tag**, with a clean tree:
+
+   ```bash
+   git checkout v1.2.0 && git status --short     # prints nothing
+   source infrastructure/gcp/config.sh && infrastructure/gcp/scripts/deploy.sh
+   ```
+
+   The release job runs `cybercompass:release`: preflight, the migration, the content import and the checks; only then do the services and the worker pool roll. `deploy.sh` now keeps the probe path `/up` from Git Bash's path conversion itself, so `MSYS2_ARG_CONV_EXCL` is no longer needed on the command line.
+
+3. **Check on the live site** (signed in as a learner where a lesson needs it; both themes where colour is involved):
+   - **Version:** `curl -s "https://api.$DOMAIN/api/v1/health"` reports `"version":"1.2.0"` and the tagged commit; the footer shows `v1.2.0`; the admin overview's About panel shows no "different builds" warning.
+   - **Heading colours on an existing lesson** (for example `what-a-computer-really-is` in Computer Architecture 101): every section heading is level 1, in the new heading colour (violet, bolder than before), clearly apart from the body text in the light and the dark theme; "On this page" lists them as before.
+   - **Collapse and expand:** fold one heading with its arrow (its block disappears, the next heading stays), then "Collapse all" and "Expand all"; fold one, reload: it stays folded. **Deep link:** with everything collapsed, open the address of a section further down (a course map link, or a blog post section's "copy link") in a new tab: the section is open and scrolled to. **Thread rails:** a line runs from each heading's arrow to the end of its part and ends in a rounded corner; clicking it folds the part.
+   - **Node popovers:** in the same lesson, click a node of the tree and an item of the grouping: the details open beside it, Escape closes them; on a phone they rise from the bottom.
+   - **Diagram colours:** no published content uses colours yet, so check that every diagram of that lesson looks as it did; then, as admin, add a colour and a legend to a flow block in a draft and look at the preview (do not publish it, or discard the draft afterwards).
+   - **Tension gradient:** the trade-off slider in `what-a-computer-really-is`: side A blue, side B orange, the track blending through a neutral middle, in both themes.
+   - **Command tooltips:** a lesson with shell commands (for example `hashing-and-passwords` in Applied Cryptography): point at, tap or Tab to an option such as `-n`: its meaning shows straight away, with its source; Escape closes it.
+
+If a check fails, roll back with `ROLLBACK_TAG=<the 1.1.2 image tag> infrastructure/gcp/scripts/deploy.sh` ([Updates and rollback](#updates-and-rollback)); the new column stays and does no harm.
 
 ## Test uploads locally before deploying
 

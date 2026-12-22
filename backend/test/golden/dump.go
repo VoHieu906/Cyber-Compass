@@ -33,7 +33,7 @@ var Tables = []struct {
 		l.estimated_minutes, l.status, l.published_at, l.created_by, l.updated_by
 		FROM lessons l JOIN course_chapters ch ON ch.id = l.course_chapter_id JOIN courses c ON c.id = ch.course_id ORDER BY l.slug`,
 		[]string{"objectives", "key_takeaways", "resources"}},
-	{"lesson_sections", `SELECT s.uuid, l.slug AS lesson, s.position, s.type, s.heading, s.payload, s.sources
+	{"lesson_sections", `SELECT s.uuid, l.slug AS lesson, s.position, s.type, s.heading, s.heading_level, s.payload, s.sources
 		FROM lesson_sections s JOIN lessons l ON l.id = s.lesson_id ORDER BY s.uuid`, []string{"payload", "sources"}},
 	{"lesson_architectures", `SELECT l.slug AS lesson, a.architecture FROM lesson_architectures a JOIN lessons l ON l.id = a.lesson_id ORDER BY l.slug`,
 		[]string{"architecture"}},
@@ -52,7 +52,7 @@ var Tables = []struct {
 	{"career_topics", `SELECT c.slug AS career, t.slug AS topic, x.stage, x.position FROM career_topics x JOIN careers c ON c.id = x.career_id
 		JOIN topics t ON t.id = x.topic_id ORDER BY c.slug, t.slug`, nil},
 	{"posts", `SELECT slug, title, summary, cover, tags, estimated_minutes, status, published_at, created_by, updated_by FROM posts ORDER BY slug`, []string{"tags"}},
-	{"post_sections", `SELECT s.uuid, p.slug AS post, s.position, s.type, s.heading, s.payload, s.sources
+	{"post_sections", `SELECT s.uuid, p.slug AS post, s.position, s.type, s.heading, s.heading_level, s.payload, s.sources
 		FROM post_sections s JOIN posts p ON p.id = s.post_id ORDER BY s.uuid`, []string{"payload", "sources"}},
 	{"lesson_media", `SELECT uuid, path, source, alt, width, height, uploaded_by FROM lesson_media ORDER BY uuid`, nil},
 	{"assessments", `SELECT slug, title, description, is_active, time_limit_minutes FROM assessments ORDER BY slug`, nil},

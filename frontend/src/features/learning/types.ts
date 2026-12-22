@@ -11,7 +11,12 @@ export type SectionSource = { label: string; url: string; kind: SourceKind; note
  * `broken` (D105): the platform kept this section as it was because it no longer validates; its payload
  * follows no schema, so readers show a placeholder instead (the issues are admin detail, never sent here).
  */
-export type LessonSection = SectionBody & { sources?: SectionSource[] | null; broken?: boolean };
+/** `heading_level` (D113): 1, 2 or 3 for a section with a heading (absent in older data reads as 1). */
+export type LessonSection = SectionBody & {
+  sources?: SectionSource[] | null;
+  broken?: boolean;
+  heading_level?: number;
+};
 
 type SectionBody =
   | { id: string; type: "prose"; heading: string | null; payload: { text: string } }

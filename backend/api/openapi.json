@@ -2796,6 +2796,12 @@
             "nullable": true,
             "type": "string"
           },
+          "heading_level": {
+            "description": "The heading's level (D113): 1, 2 or 3, at most one deeper than the heading before it. Always sent in a response (1 when the section has no heading); optional in a request (absent is 1).",
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -4805,7 +4811,7 @@
             "type": "array"
           },
           "sections": {
-            "description": "Block sections (shape in backend/contracts/blocks). A section the platform kept as it was, because it no longer validates, carries `broken: true` (D105); show a placeholder, never its payload.",
+            "description": "Block sections (shape in backend/contracts/blocks). A section the platform kept as it was, because it no longer validates, carries `broken: true` (D105); show a placeholder, never its payload. `heading_level` (1 to 3, D113) is the level of `heading`.",
             "items": {
               "additionalProperties": true,
               "type": "object"
@@ -5645,7 +5651,7 @@
           {
             "properties": {
               "sections": {
-                "description": "Block sections (shape in backend/contracts/blocks). A section the platform kept as it was, because it no longer validates, carries `broken: true` (D105); show a placeholder, never its payload.",
+                "description": "Block sections (shape in backend/contracts/blocks). A section the platform kept as it was, because it no longer validates, carries `broken: true` (D105); show a placeholder, never its payload. `heading_level` (1 to 3, D113) is the level of `heading`.",
                 "items": {
                   "additionalProperties": true,
                   "type": "object"

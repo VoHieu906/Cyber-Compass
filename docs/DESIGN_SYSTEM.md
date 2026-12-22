@@ -74,6 +74,39 @@ shadcn variables are aliases to the role tokens, so the primitives inherit the s
 
 Scale: `--text-xs .8125rem · sm .875rem · md 1rem · lg 1.25rem · xl 1.5625rem · 2xl 1.953rem · 3xl 2.441rem`.
 
+### Heading levels in lessons and posts (D113)
+
+A section heading is level 1, 2 or 3. The page title is the `h1`, so the levels are `h2`, `h3` and `h4`. Each level differs from the others and from the body text (18px, 400, `--color-ink-2`) in size, weight and colour:
+
+| Level | Tag | Size | Weight | Colour (light / dark) |
+|---|---|---|---|---|
+| 1 | `h2` | `--text-title` clamp(1.25rem → 1.625rem) | 700 (`font-title-strong`) | `--heading-1`: violet, `oklch(47% 0.26 290)` / `oklch(64% 0.24 305)` |
+| 2 | `h3` | `--text-lg` 1.25rem | 600 (`font-title`) | `--heading-2`: burnt orange `oklch(54% 0.13 56)` / orange `oklch(72% 0.19 50)` |
+| 3 | `h4` | `--text-heading-3` 1.125rem, tracking 0.01em | 600 (`font-title`) | `--heading-3`: deep green `oklch(38% 0.12 140)` / lime `oklch(88% 0.2 130)` |
+
+The three are vivid on purpose, outside the quiet page palette (owner, 2026-12-22): a reader must tell a level by its colour alone at a glance, on the heading and on its rail. `heading-contrast.test.ts` holds them, in both themes: 4.5:1 on `--color-paper` and `--color-paper-2`; hues at least 60° apart and lightness at least 5 points apart; at least 0.2 apart in OKLab, and 0.089 with simulated colour blindness (a search found no light violet, orange and green that also reach 4.5:1 and do better; size, weight and indentation tell the levels apart too); at least 0.135 from body ink and the link accent.
+
+| Smallest distance between two levels (OKLab) | Dark | Light |
+|---|---|---|
+| Normal vision | 0.30 | 0.23 |
+| Deuteranopia | 0.15 | 0.17 |
+| Protanopia | 0.27 | 0.09 |
+| Tritanopia | 0.18 | 0.11 |
+
+**Folding.** A heading has a chevron button before it (`aria-expanded`, `aria-controls`; named "Contents of “…”"), pointing down when open and right when folded; the chevron turns over `--dur-micro` and not at all with reduced motion. Folding hides the heading's own block and every section up to the next heading of the same or a higher level, with `hidden="until-found"`, so find-in-page and #links still reach it. One "Collapse all" / "Expand all" text button sits above the first section. "On this page" is a tree: each level is indented one step more (`pl-3`, `pl-6`, `pl-9`) on the panel's one rule, so the current-section marker lines up at every level, and a heading with sub-headings has its own small chevron that folds the list only. Printing shows everything and hides the buttons.
+
+**Thread rails.** Every open heading draws one stroke in the left gutter, in its level's colour: a 2px rail from 3px under the chevron's tip to 8px under the end of what the heading owns, a 9px round corner and a short foot. The chevron has the same colour and the same centre line. Strokes rest at 75% (`--thread-rest`, still 3:1 on the page) and stand at full strength (the heading's own 4.5:1 colour) for the heading being read and those above it, and for the one pointed at, whose heading takes an 8% tint. Feet that end together step down 7px each, the innermost first. Nothing here is the only signal: the levels also differ by tag, size and indentation.
+
+| Token | From 768px | Phone | What it places |
+|---|---|---|---|
+| `--thread-step` | 12px | 8px | The next level's chevron and rail; the text, one step right of its own rail |
+| `--thread-hang` | 12px | 4px | How far the first rail hangs into the page's gutter (text of level 1 stays in line with the page title from 768px) |
+| `--thread-chevron` | 16px | 14px | The chevron; its tip is a sixth of this below its middle |
+| `--thread-foot` | 20px | 16px | The foot's length |
+| `--thread-rail`, `--thread-clear`, `--thread-drop`, `--thread-stagger`, `--thread-radius`, `--thread-gap` | 2px, 3px, 8px, 7px, 9px, 2.5rem | same | Stroke, gap under the chevron, room under the last section, step between feet, corner, space between sections |
+
+Change a position through these tokens only: chevron and rail are both computed from them, and `e2e/thread-rails.spec.ts` measures the drawn result.
+
 ## 4. Space, radius, depth, motion
 
 ```css

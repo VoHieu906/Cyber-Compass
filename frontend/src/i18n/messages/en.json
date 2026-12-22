@@ -334,6 +334,10 @@
   "learn": {
     "lessonOf": "Lesson {position} of {total}",
     "onThisPage": "On this page",
+    "foldSection": "Contents of “{heading}”",
+    "foldOutline": "Sub-headings of “{heading}”",
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all",
     "copySectionLink": "Copy a link to “{heading}”",
     "linkCopied": "Link copied",
     "objectives": "Learning objectives",
@@ -1231,6 +1235,9 @@
       "blockLabel": "Block {index}: {type}",
       "addBlock": "Add a block",
       "heading": "Heading",
+      "headingLevel": "Heading level",
+      "headingLevelN": "Level {level}",
+      "headingLevelHint": "Level 2 belongs to the level 1 heading above it, level 3 to the level 2 above it. Readers can fold a heading with everything under it.",
       "calloutTitle": "Callout title",
       "optional": "optional",
       "text": "Text",
@@ -2996,6 +3003,8 @@
       "conversion_failed": "This block could not be converted to the new format; learners see a placeholder until it is fixed.",
       "color_not_in_legend": "The legend does not say what this colour means: add it to the legend or remove the colour.",
       "unused_legend_color": "Nothing in the drawing uses this colour: remove the entry or colour what it means.",
+      "heading_level_skip": "A heading goes at most one level deeper than the heading before it: use level {max} or less.",
+      "heading_level_without_heading": "Only a section with a heading (not a callout) has a level: add a heading or use level 1.",
       "edge_color_on_root": "The root has no line from a parent to colour: remove its line colour."
     }
   }

@@ -294,19 +294,20 @@ func (q *Queries) InsertLesson(ctx context.Context, arg InsertLessonParams) (int
 }
 
 const insertLessonSection = `-- name: InsertLessonSection :exec
-INSERT INTO lesson_sections (uuid, lesson_id, position, type, heading, payload, sources, issues, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
+INSERT INTO lesson_sections (uuid, lesson_id, position, type, heading, heading_level, payload, sources, issues, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
 `
 
 type InsertLessonSectionParams struct {
-	Uuid     string
-	LessonID uint64
-	Position uint16
-	Type     string
-	Heading  sql.NullString
-	Payload  json.RawMessage
-	Sources  json.RawMessage
-	Issues   json.RawMessage
+	Uuid         string
+	LessonID     uint64
+	Position     uint16
+	Type         string
+	Heading      sql.NullString
+	HeadingLevel uint8
+	Payload      json.RawMessage
+	Sources      json.RawMessage
+	Issues       json.RawMessage
 }
 
 func (q *Queries) InsertLessonSection(ctx context.Context, arg InsertLessonSectionParams) error {
@@ -316,6 +317,7 @@ func (q *Queries) InsertLessonSection(ctx context.Context, arg InsertLessonSecti
 		arg.Position,
 		arg.Type,
 		arg.Heading,
+		arg.HeadingLevel,
 		arg.Payload,
 		arg.Sources,
 		arg.Issues,
@@ -383,19 +385,20 @@ func (q *Queries) InsertPost(ctx context.Context, arg InsertPostParams) (int64, 
 }
 
 const insertPostSection = `-- name: InsertPostSection :exec
-INSERT INTO post_sections (uuid, post_id, position, type, heading, payload, sources, issues, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
+INSERT INTO post_sections (uuid, post_id, position, type, heading, heading_level, payload, sources, issues, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
 `
 
 type InsertPostSectionParams struct {
-	Uuid     string
-	PostID   uint64
-	Position uint16
-	Type     string
-	Heading  sql.NullString
-	Payload  json.RawMessage
-	Sources  json.RawMessage
-	Issues   json.RawMessage
+	Uuid         string
+	PostID       uint64
+	Position     uint16
+	Type         string
+	Heading      sql.NullString
+	HeadingLevel uint8
+	Payload      json.RawMessage
+	Sources      json.RawMessage
+	Issues       json.RawMessage
 }
 
 func (q *Queries) InsertPostSection(ctx context.Context, arg InsertPostSectionParams) error {
@@ -405,6 +408,7 @@ func (q *Queries) InsertPostSection(ctx context.Context, arg InsertPostSectionPa
 		arg.Position,
 		arg.Type,
 		arg.Heading,
+		arg.HeadingLevel,
 		arg.Payload,
 		arg.Sources,
 		arg.Issues,
@@ -1017,19 +1021,20 @@ func (q *Queries) UpdateLesson(ctx context.Context, arg UpdateLessonParams) erro
 }
 
 const updateLessonSection = `-- name: UpdateLessonSection :exec
-UPDATE lesson_sections SET lesson_id = ?, position = ?, type = ?, heading = ?, payload = ?, sources = ?, issues = ?, updated_at = NOW()
+UPDATE lesson_sections SET lesson_id = ?, position = ?, type = ?, heading = ?, heading_level = ?, payload = ?, sources = ?, issues = ?, updated_at = NOW()
 WHERE id = ?
 `
 
 type UpdateLessonSectionParams struct {
-	LessonID uint64
-	Position uint16
-	Type     string
-	Heading  sql.NullString
-	Payload  json.RawMessage
-	Sources  json.RawMessage
-	Issues   json.RawMessage
-	ID       uint64
+	LessonID     uint64
+	Position     uint16
+	Type         string
+	Heading      sql.NullString
+	HeadingLevel uint8
+	Payload      json.RawMessage
+	Sources      json.RawMessage
+	Issues       json.RawMessage
+	ID           uint64
 }
 
 func (q *Queries) UpdateLessonSection(ctx context.Context, arg UpdateLessonSectionParams) error {
@@ -1038,6 +1043,7 @@ func (q *Queries) UpdateLessonSection(ctx context.Context, arg UpdateLessonSecti
 		arg.Position,
 		arg.Type,
 		arg.Heading,
+		arg.HeadingLevel,
 		arg.Payload,
 		arg.Sources,
 		arg.Issues,
@@ -1089,19 +1095,20 @@ func (q *Queries) UpdatePost(ctx context.Context, arg UpdatePostParams) error {
 }
 
 const updatePostSection = `-- name: UpdatePostSection :exec
-UPDATE post_sections SET post_id = ?, position = ?, type = ?, heading = ?, payload = ?, sources = ?, issues = ?, updated_at = NOW()
+UPDATE post_sections SET post_id = ?, position = ?, type = ?, heading = ?, heading_level = ?, payload = ?, sources = ?, issues = ?, updated_at = NOW()
 WHERE id = ?
 `
 
 type UpdatePostSectionParams struct {
-	PostID   uint64
-	Position uint16
-	Type     string
-	Heading  sql.NullString
-	Payload  json.RawMessage
-	Sources  json.RawMessage
-	Issues   json.RawMessage
-	ID       uint64
+	PostID       uint64
+	Position     uint16
+	Type         string
+	Heading      sql.NullString
+	HeadingLevel uint8
+	Payload      json.RawMessage
+	Sources      json.RawMessage
+	Issues       json.RawMessage
+	ID           uint64
 }
 
 func (q *Queries) UpdatePostSection(ctx context.Context, arg UpdatePostSectionParams) error {
@@ -1110,6 +1117,7 @@ func (q *Queries) UpdatePostSection(ctx context.Context, arg UpdatePostSectionPa
 		arg.Position,
 		arg.Type,
 		arg.Heading,
+		arg.HeadingLevel,
 		arg.Payload,
 		arg.Sources,
 		arg.Issues,

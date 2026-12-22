@@ -138,7 +138,7 @@ func (c *lessonCopy) FromLive(ctx context.Context, q *store.Queries, doc Doc) (S
 	}
 	rows := make([]documents.SectionRow, len(live))
 	for i, sec := range live {
-		if rows[i], err = liveRow(sec.Uuid, sec.Type, sec.Heading, sec.Payload, sec.Sources, sec.Issues); err != nil {
+		if rows[i], err = liveRow(sec.Uuid, sec.Type, sec.Heading, sec.HeadingLevel, sec.Payload, sec.Sources, sec.Issues); err != nil {
 			return nil, err
 		}
 	}
@@ -158,8 +158,8 @@ func (c *lessonCopy) FromLive(ctx context.Context, q *store.Queries, doc Doc) (S
 }
 
 // liveRow reads a stored section back into a row (lessons and posts alike).
-func liveRow(uuid, typ string, heading sql.NullString, payload, sources, issues json.RawMessage) (documents.SectionRow, error) {
-	row := documents.SectionRow{UUID: uuid, Type: typ}
+func liveRow(uuid, typ string, heading sql.NullString, level uint8, payload, sources, issues json.RawMessage) (documents.SectionRow, error) {
+	row := documents.SectionRow{UUID: uuid, Type: typ, HeadingLevel: int(level)}
 	if heading.Valid {
 		h := heading.String
 		row.Heading = &h

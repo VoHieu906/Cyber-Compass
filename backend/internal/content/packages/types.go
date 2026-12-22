@@ -30,7 +30,7 @@ const (
 var Operations = []string{"append", "insert_after", "insert_before", "replace", "remove"}
 
 // SectionFields are the fields of a section in a package.
-var SectionFields = []string{"key", "uuid", "type", "heading", "payload", "sources"}
+var SectionFields = []string{"key", "uuid", "type", "heading", "heading_level", "payload", "sources"}
 
 // Document fields of a whole lesson and a whole post.
 var (

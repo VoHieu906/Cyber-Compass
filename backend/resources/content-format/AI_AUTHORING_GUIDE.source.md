@@ -55,6 +55,7 @@ Every section has the same shape, whatever its block type:
   "key": "devices-by-layer",
   "type": "comparison",
   "heading": "Devices by layer",
+  "heading_level": 2,
   "payload": { },
   "sources": [ { "label": "RFC 1122: Requirements for Internet Hosts", "url": "https://www.rfc-editor.org/rfc/rfc1122", "kind": "rfc" } ]
 }
@@ -62,6 +63,7 @@ Every section has the same shape, whatever its block type:
 
 - `type` is a block type from the **block reference** at the end of this guide; `payload` must match that type's schema exactly (no extra fields).
 - `heading` is optional but nearly always wanted: it becomes the lesson's "On this page" entry. Callouts use it as their title.
+- `heading_level` is optional: 1 (the default), 2 or 3, at most one deeper than the heading before it (see "Heading levels" in section 3). Leave it out for level 1.
 - `sources` is optional; section 3 says when it is required.
 
 ### Operations (`lesson-sections`, `post-sections`)
@@ -260,6 +262,7 @@ Limits are enforced when you save; the editor shows them in each block's **Field
 - **Sources** (D68): any section can list what backs its facts (label, link, kind: paper, rfc, docs, article, book, community, other, and an optional note), shown to readers in a collapsed "Sources" list under the section. Prefer primary sources (RFCs, official docs); label forum threads as community; never invent one, and write "needs verification" in the note when unsure. In the editor it is the Sources list on each block; in content files a named `'sources' => [...]` element on the section. The lesson's `resources` list stays as further reading.
 - **Icons (F13, D96).** `callout`, `steps`, `comparison`, `tree`, `layer-stack` (layers, items and scopes), `timeline`, `spectrum`, `cluster`, `flow` and `topology` take an optional `icon`: one id from the registry, written as text (`icon: lock`). In `steps` an item is a string or `{text, icon}`; in `comparison` a column is a string or `{label, icon}`. Pick icons in the editor (the Icons page lists them all, with search) or copy an id from the generated list in `content-format/AI_AUTHORING_GUIDE.md`. Use an icon where it names a recognisable concept and the same id for the same concept everywhere; the text beside it must say the same thing. An unknown id is refused with the closest ids. Two icons are accepted but not drawn, and an import warns (`icon_not_drawn`): a `flow` decision node, and a `cluster` item drawn as three circles.
 - Headings become the lesson's "On this page" list, so make them short and specific ("TCP and UDP", not "More details").
+- **Heading levels (D113).** A heading is level 1, 2 or 3 (`heading_level`; leave it out for 1). A level 2 heading belongs to the level 1 heading above it, a level 3 to the level 2 above it; readers can fold a heading away with everything under it, and "On this page" shows the levels as a tree. A heading goes **at most one level deeper** than the heading before it (1, 2, 3, then back up to any level; never 1 then 3), so the first heading is level 1. A section without a heading belongs to the heading above it and takes no level; a callout's title is not a heading and takes none either. Use level 2 and 3 only where a part really is a sub-topic of the heading above it, not to make a heading look smaller.
 
 #### Code and commands (F15, D98)
 

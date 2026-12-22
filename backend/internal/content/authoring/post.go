@@ -127,7 +127,7 @@ func (c *postCopy) FromLive(ctx context.Context, q *store.Queries, doc Doc) (Sna
 	}
 	rows := make([]documents.SectionRow, len(live))
 	for i, sec := range live {
-		if rows[i], err = liveRow(sec.Uuid, sec.Type, sec.Heading, sec.Payload, sec.Sources, sec.Issues); err != nil {
+		if rows[i], err = liveRow(sec.Uuid, sec.Type, sec.Heading, sec.HeadingLevel, sec.Payload, sec.Sources, sec.Issues); err != nil {
 			return nil, err
 		}
 	}

@@ -38,6 +38,8 @@ export type EditorSection = {
   id?: string;
   type: string;
   heading: string | null;
+  /** 1, 2 or 3 (D113); absent reads as 1. */
+  heading_level?: number;
   payload: Record<string, unknown>;
   sources?: SectionSource[] | null;
   /** Set by the server on a block it keeps although it no longer validates (D105); never sent by the editor's own changes. */
