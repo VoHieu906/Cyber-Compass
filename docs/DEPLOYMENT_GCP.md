@@ -89,6 +89,17 @@ On Windows, run **every command in this guide in Git Bash**, not in PowerShell o
 
 On macOS or Linux, use the same tools with your normal terminal.
 
+**Two Windows traps in Git Bash:**
+
+- **gcloud must use its bundled Python.** With the system Python first on `PATH`, `gcloud run worker-pools` fails (that Python has no `grpcio`). Point gcloud at its own Python in every Git Bash terminal, for example in `~/.bashrc` (the path is under `C:\Program Files (x86)\Google\Cloud SDK\` for an all-users install):
+
+  ```bash
+  export CLOUDSDK_PYTHON="$LOCALAPPDATA/Google/Cloud SDK/google-cloud-sdk/platform/bundledpython/python.exe"
+  gcloud info --format='value(basic.python_location)'   # ends in bundledpython\python.exe
+  ```
+
+- **Git Bash rewrites arguments that start with `/`** into Windows paths before gcloud sees them (`httpGet.path=/up` became `C:/Program Files/Git/up` in the 1.1.2 deploy). `deploy.sh` excludes its two probe options itself (`MSYS2_ARG_CONV_EXCL`). When you type a gcloud command with such a value by hand, prefix it the same way: `MSYS2_ARG_CONV_EXCL='--<option>=' gcloud ...`. File paths (`--env-vars-file`, `--config-from-file`) must still be converted, so never exclude everything with `MSYS_NO_PATHCONV=1` for the scripts.
+
 Then, in Git Bash, from the repository root:
 
 ```bash
