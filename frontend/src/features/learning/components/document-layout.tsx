@@ -2,13 +2,22 @@
 
 import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { flushSync } from "react-dom";
 import { goTo, useCompassPageItems } from "@/features/compass/page-items";
 import { useActiveSection } from "@/lib/use-active-section";
 import { cn } from "@/lib/utils";
 import { FoldingContext, useFolding } from "../folding";
-import { buildOutline, type OutlineHeading } from "../outline";
+import { buildOutline, threadRails, type OutlineHeading } from "../outline";
 import type { LessonSection } from "../types";
 import { Section } from "./sections";
 
@@ -20,7 +29,8 @@ import { Section } from "./sections";
  *
  * Headings have levels and fold (D113): the list is a tree whose branches fold on their own, and the
  * content folds by heading; the two are independent, except that following an item of the list
- * unfolds the content's headings above it.
+ * unfolds the content's headings above it. Every open heading draws a rail down to the end of its
+ * part, like a comment thread; the rails of the heading being read, and the one pointed at, stand out.
  */
 export function DocumentLayout({
   sections,
@@ -40,6 +50,13 @@ export function DocumentLayout({
   const reading = useActiveSection(headed.map((s) => s.id));
   // Show the target before the browser (or goTo) scrolls to it: flushSync commits the unfolding first.
   const follow = (id: string) => flushSync(() => fold.reveal(id));
+  const readingChain = reading ? [...(outline.above[reading] ?? []), reading] : [];
+  // The rail is for the pointer only; the heading's button does the same for the keyboard and screen readers.
+  const collapse = (id: string) => {
+    flushSync(() => fold.toggle(id));
+    // Folded from far down its part, the heading may be above the screen: do not lose the reader.
+    document.getElementById(id)?.scrollIntoView?.({ block: "nearest" });
+  };
   const list = useRef<HTMLOListElement>(null);
   // A long list scrolls on its own: keep the section being read in view inside it.
   useEffect(() => {
@@ -78,7 +95,7 @@ export function DocumentLayout({
       </aside>
 
       <FoldingContext.Provider value={fold}>
-        <article className="doc-flow flex max-w-[44rem] min-w-0 flex-col gap-10 text-[1.0625rem] leading-[1.7] text-ink-2">
+        <article className="flex max-w-[44rem] min-w-0 flex-col gap-10 text-[1.0625rem] leading-[1.7] text-ink-2">
           {header}
           {headed.length ? (
             <div className="-mb-6 flex justify-end print:hidden">
@@ -93,14 +110,51 @@ export function DocumentLayout({
               </button>
             </div>
           ) : null}
-          {sections.map((section) => (
-            <Section key={section.id} section={section} enhanced={enhanced} />
-          ))}
+          {sections.length ? (
+            <div className="doc-thread" onPointerOver={lightThread} onPointerLeave={lightThread}>
+              {threadRails(sections, outline, fold).map((r) => (
+                <div
+                  key={r.id}
+                  aria-hidden
+                  data-testid="thread-rail"
+                  data-thread={r.id}
+                  data-level={r.level}
+                  data-active={readingChain.includes(r.id) || undefined}
+                  className="thread-rail"
+                  style={{ gridRow: `${r.from} / ${r.to}`, "--depth": r.depth, "--rank": r.rank } as CSSProperties}
+                >
+                  <span onClick={() => collapse(r.id)} />
+                </div>
+              ))}
+              {sections.map((section, i) => (
+                <Section
+                  key={section.id}
+                  section={section}
+                  enhanced={enhanced}
+                  thread={{
+                    row: i + 1,
+                    depth: outline.above[section.id].length + (section.id in outline.owns ? 1 : 0),
+                  }}
+                />
+              ))}
+            </div>
+          ) : null}
           {footer}
         </article>
       </FoldingContext.Provider>
     </div>
   );
+}
+
+/**
+ * Marks the rail and the heading the mouse is on (`data-lit`). Set on the elements, not in state: a
+ * mouse move must not render the whole document again. A finger does not hover.
+ */
+function lightThread(e: PointerEvent<HTMLElement>) {
+  const over = e.type === "pointerleave" || e.pointerType === "touch" ? null : (e.target as Element);
+  const id = over?.closest<HTMLElement>("[data-thread]")?.dataset.thread;
+  for (const el of e.currentTarget.querySelectorAll<HTMLElement>("[data-thread]"))
+    el.toggleAttribute("data-lit", el.dataset.thread === id);
 }
 
 const INDENT = { 1: "pl-3", 2: "pl-6", 3: "pl-9" } as const;

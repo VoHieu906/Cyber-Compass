@@ -25,10 +25,10 @@ export type Outline = {
   owns: Record<string, string[]>;
 };
 
-/** A section that starts a heading: a non-blank heading on anything but a callout (a callout's title is not a heading). */
 /** Trims as Go's documents.Trim does (ARCHITECTURE §6.11): a no-break space is content, not padding. */
 export const trimContent = (s: string) => s.replace(/^[ \t\n\r\0\v]+|[ \t\n\r\0\v]+$/g, "");
 
+/** A section that starts a heading: a non-blank heading on anything but a callout (a callout's title is not a heading). */
 export const isHeading = (s: OutlineSection) => s.type !== "callout" && !!s.heading && trimContent(s.heading) !== "";
 
 export function levelOf(s: OutlineSection): 1 | 2 | 3 {
@@ -59,6 +59,36 @@ export function buildOutline(sections: OutlineSection[]): Outline {
     }
   }
   return { tree, headings, above, owns };
+}
+
+export type ThreadRail = {
+  id: string;
+  level: 1 | 2 | 3;
+  depth: number;
+  /** Grid lines: the heading's own row, and the line after the last section it owns. */
+  from: number;
+  to: number;
+  /** How many open headings inside this one end at the same place: its foot sits that many steps lower. */
+  rank: number;
+};
+
+/** The rail of every open heading (D113): a folded heading, or one inside a folded part, has none. */
+export function threadRails(
+  sections: OutlineSection[],
+  outline: Outline,
+  fold: { isFolded: (id: string) => boolean; isHidden: (id: string) => boolean },
+): ThreadRail[] {
+  const row = new Map(sections.map((s, i) => [s.id, i + 1]));
+  const rails = outline.headings
+    .filter((h) => !fold.isFolded(h.id) && !fold.isHidden(h.id))
+    .map((h) => ({
+      id: h.id,
+      level: h.level,
+      depth: outline.above[h.id].length + 1,
+      from: row.get(h.id)!,
+      to: row.get(outline.owns[h.id].at(-1) ?? h.id)! + 1,
+    }));
+  return rails.map((r) => ({ ...r, rank: rails.filter((o) => o.to === r.to && o.depth > r.depth).length }));
 }
 
 export type LevelIssue = {

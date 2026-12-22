@@ -8,7 +8,8 @@ import type { LessonSection } from "../types";
 import { DocumentLayout } from "./document-layout";
 import { Section } from "./sections";
 
-vi.mock("@/lib/use-active-section", () => ({ useActiveSection: () => null }));
+const reading = vi.hoisted(() => ({ id: null as string | null }));
+vi.mock("@/lib/use-active-section", () => ({ useActiveSection: () => reading.id }));
 
 const prose = (id: string, heading: string | null, level?: number): LessonSection => ({
   id,
@@ -215,5 +216,66 @@ describe("folding by heading (D113)", () => {
     show([prose("a", null), prose("b", null)]);
     expect(screen.queryByTestId("fold-all")).toBeNull();
     expect(screen.queryByTestId("fold-section")).toBeNull();
+  });
+});
+
+describe("thread rails (D113)", () => {
+  const rail = (id: string) => document.querySelector<HTMLElement>(`[data-testid="thread-rail"][data-thread="${id}"]`);
+  const row = (id: string) => el(id).querySelector<HTMLElement>("[data-thread]")!;
+  afterEach(() => {
+    reading.id = null;
+  });
+
+  it("draws one per open heading, hidden from screen readers and the Tab order", () => {
+    show();
+    const all = screen.getAllByTestId("thread-rail");
+    expect(all.map((r) => r.dataset.thread)).toEqual(["net", "layers", "physical", "link", "routing", "tables"]);
+    for (const r of all) {
+      expect(r).toHaveAttribute("aria-hidden", "true");
+      expect(r.querySelector("button, a, [tabindex], [role]")).toBeNull();
+    }
+    expect(rail("layers")!.style.gridRow).toBe("2 / 6");
+    expect(rail("layers")!.dataset.level).toBe("2");
+  });
+
+  it("collapses its heading on a click, and comes back when the heading is opened", () => {
+    show();
+    fireEvent.click(rail("layers")!.firstElementChild!);
+    expect(foldButton("Layers")).toHaveAttribute("aria-expanded", "false");
+    for (const id of ["layers", "physical", "link"]) expect(rail(id)).toBeNull();
+    expect(rail("net")).not.toBeNull();
+    fireEvent.click(foldButton("Layers"));
+    expect(rail("layers")).not.toBeNull();
+  });
+
+  it("marks the rails of the heading being read and of the headings above it", () => {
+    reading.id = "physical";
+    show();
+    const active = screen.getAllByTestId("thread-rail").filter((r) => r.hasAttribute("data-active"));
+    expect(active.map((r) => r.dataset.thread)).toEqual(["net", "layers", "physical"]);
+  });
+
+  it("lights a rail with its heading, from either, and nothing for a finger", () => {
+    show();
+    const lit = () => [...document.querySelectorAll("[data-lit]")];
+    fireEvent.pointerOver(rail("layers")!.firstElementChild!, { pointerType: "mouse" });
+    expect(lit()).toEqual([rail("layers"), row("layers")]);
+    fireEvent.pointerOver(foldButton("Routing"), { pointerType: "mouse" });
+    expect(lit()).toEqual([rail("routing"), row("routing")]);
+    fireEvent.pointerOver(el("tables-body"), { pointerType: "mouse" });
+    expect(lit()).toEqual([]);
+    fireEvent.pointerOver(foldButton("Routing"), { pointerType: "touch" });
+    expect(lit()).toEqual([]);
+  });
+
+  it("keeps a heading whose image is missing, with the sections it owns", () => {
+    const media = {
+      ...prose("pic", "A picture"),
+      type: "media",
+      payload: { media: "x", url: null, alt: "", width: null, height: null },
+    } as unknown as LessonSection;
+    show([media, prose("after", "After", 2)]);
+    expect(screen.getByRole("heading", { name: "A picture" })).toBeInTheDocument();
+    expect(rail("pic")!.style.gridRow).toBe("1 / 3");
   });
 });

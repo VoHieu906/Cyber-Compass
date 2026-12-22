@@ -100,6 +100,20 @@ No new dependency.
 
 **Gate:** Go `go vet ./...` and `go test ./...` green (golden included), `content:format-guide --check` current, gofmt clean. Frontend `tsc` (`-p .` and `tsconfig.build.json`), `eslint .` clean, Vitest 118 files and 1609 tests green, docs check green. Playwright (production build on :3100, Edge): `heading-levels.spec.ts` 12 of 12 with `--repeat-each=2`; the full suite first 161 passed, 3 failed, 8 skipped, then 164 passed and 8 skipped with no failure after the fixes above. Six dark review screenshots (1280 and 360) in `docs/private/heading-levels/`.
 
+**Added on review: thread rails (owner, 2026-12-22).** Rails beside open headings, like nested comments (D113 "Thread rails", DESIGN_SYSTEM).
+
+| Looked at | Found | Verdict |
+|---|---|---|
+| Comment thread lines in CSS (ishadeed.com "comment component"; oliverjam.pages.dev) | One pseudo-element with a left and a bottom border and a large bottom-left radius; nested lists with a left border | The stroke adopted; the nesting not: our sections are flat |
+| Reddit Enhancement Suite's click on the left edge | The line itself folds the thread | Adopted, for the pointer only |
+| react-arborist, headless-tree, ReUI tree | They render a tree of their own, and leave guide lines to the caller's CSS (a repeating gradient) | Rejected: no fit for a flat document, no line to reuse |
+| CSS grid, one element across the heading's rows | Pure CSS, no measuring, one element per stroke | Chosen |
+
+- **Differs from the brief:** the brief asked for each section to draw its ancestors' rails in its own gutter and for the pieces to join. Each stroke is one element spanning its heading's rows instead, still from `buildOutline`: the result asked for (no gap, no overlap, the whole stroke highlighted together) without pieces to join.
+- **Changed:** `threadRails` (`outline.ts`), `DocumentLayout` (the grid, rails, `lightThread`, a click folds and keeps the heading on screen), `Section` (`thread`), `globals.css`, `--thread-*` in `tokens.css`. The chevron has its level's colour and stays on a wrapped heading's first line. A heading whose image is missing or whose block is unknown keeps its heading (it vanished, with the sections it owns left behind).
+- **Tests:** Vitest `threadRails` and "thread rails" (`heading-levels.test.tsx`), a heading on its own tint in `heading-contrast.test.ts`; Playwright `e2e/thread-rails.spec.ts` (chevron against rail at 1280, 1280 at 125%, 811 and 360px; the range, 3 to 1, staggered feet, corner and foot; every section boundary hit-tested; hover, click, reading position, print, overflow, axe).
+- **Gate:** @@GATE@@
+
 **Open items:** HANDOFF 27 to 30.
 
 ## Feature plan: F21 Reuse identical images on zip import

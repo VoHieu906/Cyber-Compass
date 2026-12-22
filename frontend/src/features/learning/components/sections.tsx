@@ -3,7 +3,7 @@
 import { BlockIcon } from "@/lib/icons/block-icon";
 import { AlertTriangle, Check, ChevronDown, Copy, ExternalLink, Info, Lightbulb, Link2, Puzzle, Repeat2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useContext, useRef, useState } from "react";
+import { useContext, useRef, useState, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import { ItemHeader } from "../blocks/item-header";
 import { stepText } from "../blocks/item-text";
@@ -247,7 +247,7 @@ function CopyLink({ id, heading }: { id: string; heading: string }) {
       type="button"
       onClick={copy}
       aria-label={t("copySectionLink", { heading })}
-      className="inline-flex size-7 shrink-0 items-center justify-center rounded-chip text-muted transition-[color,opacity] duration-[var(--dur-micro)] group-hover:opacity-100 hover:text-ink focus-visible:opacity-100 [@media(hover:hover)]:opacity-0"
+      className="thread-link inline-flex size-7 shrink-0 items-center justify-center rounded-chip text-muted transition-[color,opacity] duration-[var(--dur-micro)] group-hover:opacity-100 hover:text-ink focus-visible:opacity-100 [@media(hover:hover)]:opacity-0"
     >
       {copied ? <Check aria-hidden className="size-4" /> : <Link2 aria-hidden className="size-4" />}
       <span className="sr-only" aria-live="polite">
@@ -267,7 +267,10 @@ const HEADING = {
   3: { Tag: "h4", className: "font-title text-[length:var(--text-heading-3)] tracking-[0.01em] text-[color:var(--heading-3)]" },
 } as const;
 
-/** Folds a heading's part of the page (D113): a disclosure button beside the heading, never inside it. */
+/**
+ * Folds a heading's part of the page (D113): a disclosure button beside the heading, never inside it, in the
+ * heading's own colour and centred on its rail (.thread-toggle).
+ */
 function FoldButton({ heading, folded, controls, onToggle }: { heading: string; folded: boolean; controls: string; onToggle: () => void }) {
   const t = useTranslations("learn");
   return (
@@ -278,17 +281,26 @@ function FoldButton({ heading, folded, controls, onToggle }: { heading: string; 
       aria-controls={controls}
       aria-label={t("foldSection", { heading })}
       data-testid="fold-section"
-      className="-ml-1 inline-flex size-7 shrink-0 items-center justify-center rounded-chip text-muted transition-[color] duration-[var(--dur-micro)] hover:text-ink print:hidden"
+      className="thread-toggle rounded-chip print:hidden"
     >
       <ChevronDown
         aria-hidden
-        className={cn("size-4 motion-safe:transition-transform motion-safe:duration-[var(--dur-micro)]", folded && "-rotate-90")}
+        className={cn("motion-safe:transition-transform motion-safe:duration-[var(--dur-micro)]", folded && "-rotate-90")}
       />
     </button>
   );
 }
 
-export function Section({ section, enhanced = false }: { section: LessonSection; enhanced?: boolean }) {
+export function Section({
+  section,
+  enhanced = false,
+  thread,
+}: {
+  section: LessonSection;
+  enhanced?: boolean;
+  /** In a document (D113): its row, and how many headings deep it is, itself included. */
+  thread?: { row: number; depth: number };
+}) {
   const fold = useContext(FoldingContext);
   const sectionRef = useRef<HTMLElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -304,7 +316,7 @@ export function Section({ section, enhanced = false }: { section: LessonSection;
   // The fold and link buttons sit beside the heading, not inside it, so the heading's accessible name stays its text.
   const heading =
     title && (enhanced || folds) ? (
-      <div className="group flex items-center gap-1">
+      <div className="thread-heading group" data-thread={section.id} data-level={levelOf(section)}>
         {folds ? (
           <FoldButton
             heading={section.heading!}
@@ -356,8 +368,9 @@ export function Section({ section, enhanced = false }: { section: LessonSection;
       body = <SceneFrame kind={section.type} payload={section.payload} />;
       break;
     case "media":
-      if (!section.payload.url) return null;
-      body = (
+      // Nothing to show, but a heading still stands: it owns the sections after it.
+      if (!section.payload.url && !headed) return null;
+      body = section.payload.url ? (
         <MediaFigure
           url={section.payload.url}
           alt={section.payload.alt}
@@ -365,12 +378,15 @@ export function Section({ section, enhanced = false }: { section: LessonSection;
           height={section.payload.height}
           caption={section.payload.caption}
         />
-      );
+      ) : null;
       break;
     default:
       // The generic visual blocks validate their own payloads. Unknown or future types render
       // nothing rather than break the lesson.
-      if (!isVisualBlock(section.type)) return null;
+      if (!isVisualBlock(section.type)) {
+        if (!headed) return null;
+        break;
+      }
       body = <VisualBlock type={section.type} payload={section.payload} />;
       if (enhanced && HEAVY[section.type]) body = <LazyMount className={HEAVY[section.type]}>{body}</LazyMount>;
   }
@@ -382,6 +398,7 @@ export function Section({ section, enhanced = false }: { section: LessonSection;
       ref={sectionRef}
       id={section.id}
       data-block={section.type}
+      style={thread ? ({ gridArea: `${thread.row} / 1`, "--depth": thread.depth } as CSSProperties) : undefined}
       className="@container flex scroll-mt-[calc(var(--header-height)+1.5rem)] flex-col gap-4"
     >
       {heading}

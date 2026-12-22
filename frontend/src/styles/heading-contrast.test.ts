@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { contrast, linear, tokens as tokensIn } from "@/test/color";
+import { contrast, lab, labToLinear, linear, oklch, tokens as tokensIn, type Vec } from "@/test/color";
 
 /**
  * D113: each section heading level has its own colour, at least 4.5:1 on the reading background
@@ -22,6 +22,14 @@ describe("heading levels", () => {
             contrast(linear(own[level]), linear(own[ground])),
             `${theme} ${level} on ${ground}`,
           ).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it(`keeps 4.5:1 for a heading on its own tint, when its rail is pointed at, in the ${theme} theme`, () => {
+      for (const level of LEVELS) {
+        const [ink, paper] = [lab(oklch(own[level])), lab(oklch(own["color-paper"]))];
+        const tint = ink.map((v, i) => 0.14 * v + 0.86 * paper[i]) as Vec; // globals.css .thread-heading[data-lit]
+        expect(contrast(labToLinear(ink), labToLinear(tint)), `${theme} ${level}`).toBeGreaterThanOrEqual(4.5);
+      }
     });
 
     it(`gives every level its own colour, never the body text's, in the ${theme} theme`, () => {

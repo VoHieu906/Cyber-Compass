@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildOutline, headingLevelIssues, type OutlineSection } from "./outline";
+import { buildOutline, headingLevelIssues, threadRails, type OutlineSection } from "./outline";
 
 const h = (id: string, level?: number): OutlineSection => ({
   id,
@@ -51,6 +51,37 @@ describe("buildOutline (D113)", () => {
     expect(o.headings.map((x) => [x.id, x.level])).toEqual([
       ["a", 1],
       ["c", 1],
+    ]);
+  });
+});
+
+describe("threadRails (D113)", () => {
+  const list = [plain("intro"), h("a"), h("b", 2), h("c", 3), plain("x"), h("d"), h("e", 2), h("f", 3), h("g", 3)];
+  const outline = buildOutline(list);
+  const rails = (folded: string[] = []) =>
+    threadRails(list, outline, {
+      isFolded: (id) => folded.includes(id),
+      isHidden: (id) => outline.above[id].some((a) => folded.includes(a)),
+    }).map((r) => [r.id, r.depth, r.from, r.to, r.rank]);
+
+  it("spans each heading's range, and steps down the feet of headings that end together, innermost first", () => {
+    expect(rails()).toEqual([
+      ["a", 1, 2, 6, 2],
+      ["b", 2, 3, 6, 1],
+      ["c", 3, 4, 6, 0],
+      ["d", 1, 6, 10, 2],
+      ["e", 2, 7, 10, 1],
+      ["f", 3, 8, 9, 0],
+      ["g", 3, 9, 10, 0],
+    ]);
+  });
+
+  it("gives a folded heading and everything in it no rail, and no step for a foot that is not there", () => {
+    expect(rails(["b", "g"])).toEqual([
+      ["a", 1, 2, 6, 0],
+      ["d", 1, 6, 10, 1],
+      ["e", 2, 7, 10, 0],
+      ["f", 3, 8, 9, 0],
     ]);
   });
 });

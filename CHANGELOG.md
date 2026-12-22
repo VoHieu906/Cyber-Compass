@@ -39,6 +39,10 @@ Planned for 1.2.0, together with the node popovers and the heading levels.
   printing shows everything. In the content editor, each heading has a level picker that warns
   when a level is skipped. Existing lessons and posts keep one level: their headings take the new
   level-one style (a little bolder, in a colour of their own) and gain the fold arrow.
+- **Lines that show where you are.** Beside the text of a lesson or blog post, a thin line runs
+  from each heading to the end of its part, like the lines beside nested comments. The lines of the
+  part you are reading stand out. Point at a line to see which heading it belongs to, or click it to
+  fold that part away.
 
 - **Colours in diagrams.** Authors can colour a few steps, nodes, devices or items, and the lines
   between them, in flow charts (and feedback loops), trees, network drawings and groupings, using
