@@ -72,7 +72,7 @@ Everything unfinished, undecided, flaky or known to be missing. Delete an item w
 27. **Heading levels, editor preview (F26):** the preview shows the levels but does not fold (it renders sections outside `DocumentLayout`); fold the published page to check.
 28. **Heading levels, find-in-page (F26, D113):** folded text is found only where `hidden="until-found"` is supported (Chromium; Firefox 139+ partly; Safari unclear, 26.2 per web.dev, WebKit bug 238266 open). Elsewhere folded parts are plain `hidden`: #links, "On this page" and Expand all still open them.
 29. **Heading levels, the compass (F26):** the compass's "On this page" items stay a flat list without levels or folding.
-30. **Heading levels in existing content (F26):** every lesson and post is level 1 except `memory-hierarchy` (the first, 11 / 16 / 6 headings); the other long Computer Architecture 101 lessons follow once the owner approves a proposal. A database whose lessons were edited in the admin skips them on `content:import` (D19): the levels then have to be set and published there too.
+30. **Heading levels in existing content (F26):** the nine long Computer Architecture 101 lessons (27 to 33 headings) have levels; every other lesson and post is level 1. `content:import` skips lessons edited in the admin (D19): `content:apply-heading-levels --as <admin email> [--dry-run]` gives them the levels of the content files (ARCHITECTURE §6.7; the production steps are in DEPLOYMENT_GCP "Deploying 1.2.0"). New levels for more lessons go into the content files, then the same command.
 
 **Product follow-ups and known caveats**
 
