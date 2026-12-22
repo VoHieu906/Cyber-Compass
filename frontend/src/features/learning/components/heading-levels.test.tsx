@@ -268,6 +268,17 @@ describe("thread rails (D113)", () => {
     expect(lit()).toEqual([]);
   });
 
+  it("lights a rail that appears under the pointer, and leaves nothing lit when a rail folds away", () => {
+    show();
+    const lit = () => [...document.querySelectorAll("[data-lit]")];
+    fireEvent.click(foldButton("Routing"));
+    fireEvent.pointerOver(foldButton("Routing"), { pointerType: "mouse" });
+    fireEvent.click(foldButton("Routing"));
+    expect(lit()).toEqual([rail("routing"), row("routing")]);
+    fireEvent.click(rail("routing")!.firstElementChild!);
+    expect(lit()).toEqual([]);
+  });
+
   it("keeps a heading whose image is missing, with the sections it owns", () => {
     const media = {
       ...prose("pic", "A picture"),

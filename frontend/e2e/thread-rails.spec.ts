@@ -31,6 +31,11 @@ const SECTIONS = [
   prose("Routing", 1), // back up from 3 to 1: three feet end together just above
   prose("Tables", 2),
   prose("Next hop", 3),
+  {
+    type: "steps",
+    heading: null,
+    payload: { items: ["Read the address.", "Find the longest match.", "Send it on."] },
+  } as never,
 ];
 const CHAIN = ["Network basics", LONG, "Data link"];
 
@@ -120,6 +125,9 @@ test.describe("thread rails", () => {
       }
       expect(x[1] - x[0]).toBeCloseTo(step, 1);
       expect(x[2] - x[1]).toBeCloseTo(step, 1);
+      // The number circles of a steps block reach out to the left: never onto the rail.
+      const circle = await page.locator('article section[data-block="steps"] li > span').first().boundingBox();
+      expect(circle!.x - (x.at(-1)! + 1), "steps circle against rail").toBeGreaterThanOrEqual(3);
       expect(await pageOverflow(page)).toBe(0);
       if (width === 360) {
         const text = await page.locator("article section p", { hasText: "Data link." }).boundingBox();

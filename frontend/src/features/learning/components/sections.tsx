@@ -130,7 +130,8 @@ function Sources({ sources }: { sources: SectionSource[] }) {
 
 function Steps({ items }: { items: (string | { text: string; icon?: string })[] }) {
   return (
-    <ol className="flex flex-col">
+    // The number circles sit on the line, half outside it: the margin keeps them off the thread rail (D113).
+    <ol className="ml-2.5 flex flex-col">
       {items.map((item, i) => (
         <li key={i} className="flex gap-4 border-l border-rule-2 pb-4 pl-4 last:pb-0">
           <span className="measured -ml-[1.6rem] flex size-5 shrink-0 items-center justify-center rounded-full border border-rule-2 bg-paper text-xs text-ink">

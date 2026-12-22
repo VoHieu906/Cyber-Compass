@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -54,9 +55,17 @@ export function DocumentLayout({
   // The rail is for the pointer only; the heading's button does the same for the keyboard and screen readers.
   const collapse = (id: string) => {
     flushSync(() => fold.toggle(id));
+    // The rail is gone from under the pointer, so no event says the pointer left it.
+    thread.current?.querySelector("[data-lit]")?.removeAttribute("data-lit");
     // Folded from far down its part, the heading may be above the screen: do not lose the reader.
     document.getElementById(id)?.scrollIntoView?.({ block: "nearest" });
   };
+  const thread = useRef<HTMLDivElement>(null);
+  // A heading opened under the pointer is already lit: light the rail that has just appeared with it.
+  useLayoutEffect(() => {
+    const id = thread.current?.querySelector<HTMLElement>("[data-lit]")?.dataset.thread;
+    if (id) markThread(thread.current!, id);
+  }, [fold]);
   const list = useRef<HTMLOListElement>(null);
   // A long list scrolls on its own: keep the section being read in view inside it.
   useEffect(() => {
@@ -111,7 +120,7 @@ export function DocumentLayout({
             </div>
           ) : null}
           {sections.length ? (
-            <div className="doc-thread" onPointerOver={lightThread} onPointerLeave={lightThread}>
+            <div ref={thread} className="doc-thread" onPointerOver={lightThread} onPointerLeave={lightThread}>
               {threadRails(sections, outline, fold).map((r) => (
                 <div
                   key={r.id}
@@ -152,8 +161,11 @@ export function DocumentLayout({
  */
 function lightThread(e: PointerEvent<HTMLElement>) {
   const over = e.type === "pointerleave" || e.pointerType === "touch" ? null : (e.target as Element);
-  const id = over?.closest<HTMLElement>("[data-thread]")?.dataset.thread;
-  for (const el of e.currentTarget.querySelectorAll<HTMLElement>("[data-thread]"))
+  markThread(e.currentTarget, over?.closest<HTMLElement>("[data-thread]")?.dataset.thread);
+}
+
+function markThread(root: HTMLElement, id: string | undefined) {
+  for (const el of root.querySelectorAll<HTMLElement>("[data-thread]"))
     el.toggleAttribute("data-lit", el.dataset.thread === id);
 }
 
