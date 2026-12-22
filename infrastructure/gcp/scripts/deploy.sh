@@ -15,6 +15,10 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=/dev/null
 source "${here}/config.sh"
 step() { printf '\n==> %s\n' "$*"; }
+# Git Bash (MSYS) rewrites an argument value starting with "/" into a Windows path, so the probes'
+# httpGet.path=/up reached gcloud as "C:/Program Files/Git/up". Exclude only those two options: the
+# --env-vars-file paths still need converting for the Windows gcloud. Ignored outside Git Bash.
+export MSYS2_ARG_CONV_EXCL="--startup-probe=;--liveness-probe=${MSYS2_ARG_CONV_EXCL:+;${MSYS2_ARG_CONV_EXCL}}"
 
 : "${LB_IP:?Set LB_IP in config.sh (step 4): TRUSTED_PROXIES needs it}"
 : "${DB_PRIVATE_IP:?Set DB_PRIVATE_IP in config.sh (step 6)}"
