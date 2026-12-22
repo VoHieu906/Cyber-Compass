@@ -157,6 +157,16 @@ describe("folding by heading (D113)", () => {
     expect(scroll).toHaveBeenCalled();
   });
 
+  it("ignores a #link that is malformed or names no heading", () => {
+    for (const hash of ["#%E0", "#constructor", "#__proto__"]) {
+      window.history.replaceState(null, "", `/learn/lesson${hash}`);
+      const view = show();
+      expect(foldButton("Network basics")).toHaveAttribute("aria-expanded", "true");
+      act(() => window.dispatchEvent(new HashChangeEvent("hashchange")));
+      view.unmount();
+    }
+  });
+
   it("works when storage is blocked", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("blocked");

@@ -7,7 +7,7 @@ import { useIssueText } from "@/lib/api/use-issue-text";
 import type { Issue } from "@/lib/api/client";
 import { controlClasses } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import type { LevelIssue } from "@/features/learning/outline";
+import { trimContent, type LevelIssue } from "@/features/learning/outline";
 import { cn } from "@/lib/utils";
 import { errorAt, errorsUnder, type FieldErrors } from "../editor-state";
 import type { BlockTypeInfo, EditorSection } from "../types";
@@ -121,7 +121,12 @@ export function SectionCard({
           id={headingId}
           value={section.heading ?? ""}
           maxLength={160}
-          onChange={(e) => onChange({ ...section, heading: e.target.value === "" ? null : e.target.value })}
+          onChange={(e) => {
+            const heading = e.target.value === "" ? null : e.target.value;
+            // Without a heading the level picker is disabled: drop the level so a deeper one cannot get stuck.
+            const titled = heading !== null && trimContent(heading) !== "";
+            onChange({ ...section, heading, ...(titled ? {} : { heading_level: undefined }) });
+          }}
           aria-invalid={Boolean(headingError)}
           className={controlClasses(Boolean(headingError))}
         />
@@ -135,7 +140,7 @@ export function SectionCard({
             options={(["1", "2", "3"] as const).map((v) => ({ value: v, label: t("headingLevelN", { level: v }) }))}
             value={String(section.heading_level ?? 1) as "1" | "2" | "3"}
             onChange={(v) => onChange({ ...section, heading_level: Number(v) })}
-            disabled={!section.heading?.trim()}
+            disabled={!section.heading || trimContent(section.heading) === ""}
             className="self-start"
           />
           <p className="text-xs text-muted">{t("headingLevelHint")}</p>

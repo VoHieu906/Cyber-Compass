@@ -26,7 +26,10 @@ export type Outline = {
 };
 
 /** A section that starts a heading: a non-blank heading on anything but a callout (a callout's title is not a heading). */
-export const isHeading = (s: OutlineSection) => s.type !== "callout" && !!s.heading?.trim();
+/** Trims as Go's documents.Trim does (ARCHITECTURE §6.11): a no-break space is content, not padding. */
+export const trimContent = (s: string) => s.replace(/^[ \t\n\r\0\v]+|[ \t\n\r\0\v]+$/g, "");
+
+export const isHeading = (s: OutlineSection) => s.type !== "callout" && !!s.heading && trimContent(s.heading) !== "";
 
 export function levelOf(s: OutlineSection): 1 | 2 | 3 {
   const n = s.heading_level;
@@ -43,7 +46,7 @@ export function buildOutline(sections: OutlineSection[]): Outline {
     if (isHeading(s)) {
       const level = levelOf(s);
       while (open.length && open[open.length - 1].level >= level) open.pop();
-      const h: OutlineHeading = { id: s.id, heading: s.heading!.trim(), level, children: [] };
+      const h: OutlineHeading = { id: s.id, heading: trimContent(s.heading!), level, children: [] };
       (open.length ? open[open.length - 1].children : tree).push(h);
       headings.push(h);
       above[s.id] = open.map((o) => o.id);

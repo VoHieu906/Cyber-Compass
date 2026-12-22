@@ -354,5 +354,26 @@
     "issues": [
       "0.heading_level enum"
     ]
+  },
+  {
+    "name": "a no-break space is content, not padding (\u00a76.11)",
+    "sections": [
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "A"
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "text": "Some text."
+        },
+        "heading": "\u00a0",
+        "heading_level": 2
+      }
+    ],
+    "issues": []
   }
 ]

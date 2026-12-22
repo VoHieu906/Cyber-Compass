@@ -50,6 +50,15 @@ describe("heading level in the editor (D113)", () => {
     expect(screen.queryByRole("radiogroup", { name: "Heading level" })).toBeNull();
   });
 
+  it("drops the level when the heading is cleared, so the disabled picker cannot keep it", async () => {
+    const onChange = vi.fn();
+    card(prose("L", 2), onChange);
+    await userEvent.clear(screen.getByRole("textbox", { name: /heading/i }));
+    const last = onChange.mock.calls.at(-1)![0] as EditorSection;
+    expect(last.heading).toBeNull();
+    expect(last.heading_level).toBeUndefined();
+  });
+
   it("warns, worded, when the level breaks the outline rule", () => {
     card(prose("Physical", 3), vi.fn(), { path: "1.heading_level", code: "heading_level_skip", params: { max: 2 } });
     expect(screen.getByRole("alert")).toHaveTextContent(

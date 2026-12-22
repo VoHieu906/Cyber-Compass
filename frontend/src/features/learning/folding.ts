@@ -80,9 +80,9 @@ export function useFolding(outline: Outline): Folding {
   // Saved state first, then the #link of the address: it must show, whatever was folded last time.
   useEffect(() => {
     let next: ReadonlySet<string> = new Set(readSaved(window.location.pathname).filter((id) => headingIds.has(id)));
-    const hash = decodeURIComponent(window.location.hash.slice(1));
+    const hash = hashTarget(outline);
     // A document loads after the page, so the browser's own jump to "#section" (course map links, F3) found nothing.
-    if (hash && hash in outline.above) {
+    if (hash) {
       next = without(next, hash);
       pendingScroll.current = hash;
     }
@@ -107,8 +107,8 @@ export function useFolding(outline: Outline): Folding {
   // A #link followed later (the address bar, a link elsewhere on the page) shows its target too.
   useEffect(() => {
     const onHash = () => {
-      const id = decodeURIComponent(window.location.hash.slice(1));
-      if (!(id in outline.above)) return;
+      const id = hashTarget(outline);
+      if (!id) return;
       pendingScroll.current = id;
       setFolded((f) => without(f, id));
     };
@@ -178,4 +178,14 @@ export function useHiddenUntilFound(ref: RefObject<HTMLElement | null>, hidden: 
     el.addEventListener("beforematch", on);
     return () => el.removeEventListener("beforematch", on);
   }, [ref]);
+}
+
+/** The heading the address's #link names, or null: a malformed escape or a key that is not a heading is ignored. */
+function hashTarget(outline: Outline): string | null {
+  try {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    return id && Object.hasOwn(outline.above, id) ? id : null;
+  } catch {
+    return null;
+  }
 }

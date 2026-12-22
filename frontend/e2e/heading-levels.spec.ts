@@ -15,9 +15,10 @@ import { expect, pageOverflow, signIn, test } from "./support/test";
  * screenshots are dark only (reviewShot, CLAUDE.md §6). The post belongs to the e2e admin.
  */
 const long = (topic: string) =>
-  Array.from({ length: 3 }, (_, i) => `${topic}, paragraph ${i + 1}. ` + "Some words to read about it. ".repeat(18)).join(
-    "\n\n",
-  );
+  Array.from(
+    { length: 3 },
+    (_, i) => `${topic}, paragraph ${i + 1}. ` + "Some words to read about it. ".repeat(18),
+  ).join("\n\n");
 const section = (heading: string | null, level: number | undefined, text: string) =>
   ({ type: "prose", heading, ...(level ? { heading_level: level } : {}), payload: { text } }) as never;
 
@@ -32,8 +33,9 @@ const OUTLINE = [
 ] as const;
 
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
+// By text, not role: a folded section is out of the accessibility tree but still in the page.
 const sectionOf = (page: Page, name: string) =>
-  page.locator("article section").filter({ has: heading(page, name) });
+  page.locator("article section").filter({ has: page.locator("h2, h3, h4").getByText(name, { exact: true }) });
 const fold = (page: Page, name: string) => page.getByRole("button", { name: `Contents of “${name}”` });
 const isHidden = (l: Locator) => l.evaluate((el) => el.hasAttribute("hidden"));
 
@@ -70,7 +72,9 @@ test.describe("heading levels", () => {
         const s = getComputedStyle(el);
         return { tag: el.tagName, color: s.color, size: parseFloat(s.fontSize), weight: Number(s.fontWeight) };
       });
-    const [h1, h2, h3] = await Promise.all(["Network basics", "Layers", "Physical"].map((n) => style(heading(page, n))));
+    const [h1, h2, h3] = await Promise.all(
+      ["Network basics", "Layers", "Physical"].map((n) => style(heading(page, n))),
+    );
     const body = await style(sectionOf(page, "Layers").locator("p").first());
     expect([h1.tag, h2.tag, h3.tag]).toEqual(["H2", "H3", "H4"]);
     expect(new Set([h1.color, h2.color, h3.color, body.color]).size).toBe(4);
@@ -91,9 +95,12 @@ test.describe("heading levels", () => {
       await page.goto(`/blog/${slug}`);
 
       const layers = fold(page, "Layers");
-      await layers.focus();
-      await page.keyboard.press("Enter");
-      await expect(layers).toHaveAttribute("aria-expanded", "false");
+      // A key pressed before the post hydrates does nothing: press again until the page answers.
+      await expect(async () => {
+        await layers.focus();
+        await page.keyboard.press("Enter");
+        await expect(layers).toHaveAttribute("aria-expanded", "false", { timeout: 1_000 });
+      }).toPass({ timeout: 20_000 });
       for (const name of ["Physical", "Data link"]) await expect(heading(page, name)).toBeHidden();
       await expect(heading(page, "Layers")).toBeVisible();
       await expect(heading(page, "Routing")).toBeVisible();
@@ -176,7 +183,8 @@ test.describe("heading levels", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/blog/${slug}`);
     const chevron = fold(page, "Layers").locator("svg");
-    expect(await chevron.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
+    // The global reduced-motion rule shortens every transition to 0.01 ms.
+    expect(parseFloat(await chevron.evaluate((el) => getComputedStyle(el).transitionDuration))).toBeLessThan(0.001);
     await page.getByTestId("fold-all").click();
     await expect(heading(page, "Physical")).toBeHidden();
 

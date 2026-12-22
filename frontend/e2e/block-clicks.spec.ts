@@ -167,18 +167,20 @@ test.describe("clickable things in blocks", () => {
     // Polled: a block may re-render once it has measured its width, which detaches the element first found.
     const cursorOf = (l: Locator) =>
       expect.poll(() => l.evaluate((el) => getComputedStyle(el).cursor).catch(() => ""), { timeout: 10_000 });
+    const reach = (l: Locator) =>
+      expect(() => l.scrollIntoViewIfNeeded({ timeout: 2_000 })).toPass({ timeout: 10_000 });
     const cluster = page.getByTestId("cluster").first();
-    await cluster.scrollIntoViewIfNeeded();
+    await reach(cluster);
     await cursorOf(cluster.getByTestId("cluster-item").first()).toBe("pointer");
     const tension = page.getByTestId("tension").first();
-    await tension.scrollIntoViewIfNeeded();
+    await reach(tension);
     await cursorOf(
       tension.locator('[data-testid^="tension-stop-"]:not([data-testid^="tension-stop-label"])').first(),
     ).toBe("pointer");
     // The layer stack: a band and an item are buttons (pointer); the shared-point outlines and the wires take no
     // pointer at all (the "Shared points" buttons select a point), so nothing over the stage steals a click.
     const layers = page.getByTestId("layer-stack-stage");
-    await layers.scrollIntoViewIfNeeded();
+    await reach(layers);
     await cursorOf(layers.locator("[data-layer] button").first()).toBe("pointer");
     for (const id of ["layer-outlines", "layer-wires"])
       await expect
