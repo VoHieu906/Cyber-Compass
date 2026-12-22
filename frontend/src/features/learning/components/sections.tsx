@@ -281,7 +281,7 @@ function FoldButton({ heading, folded, controls, onToggle }: { heading: string; 
       aria-controls={controls}
       aria-label={t("foldSection", { heading })}
       data-testid="fold-section"
-      className="thread-toggle rounded-chip print:hidden"
+      className="thread-toggle rounded-chip"
     >
       <ChevronDown
         aria-hidden

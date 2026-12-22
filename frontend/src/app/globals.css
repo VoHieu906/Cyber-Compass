@@ -353,6 +353,7 @@
 }
 
 @media print {
+  .thread-toggle,
   .thread-rail {
     display: none;
   }

@@ -82,7 +82,7 @@ test.describe("heading levels", () => {
     expect(h2.size).toBeGreaterThan(h3.size);
     expect(h3.size).toBeGreaterThan(body.size);
     expect(h3.weight).toBeGreaterThan(body.weight);
-    await reviewShot(page.locator("article"), "levels-1280");
+    await reviewShot(page, "levels-1280", { fullPage: true });
   });
 
   for (const [size, width, height] of [
@@ -104,7 +104,7 @@ test.describe("heading levels", () => {
       for (const name of ["Physical", "Data link"]) await expect(heading(page, name)).toBeHidden();
       await expect(heading(page, "Layers")).toBeVisible();
       await expect(heading(page, "Routing")).toBeVisible();
-      await reviewShot(page.locator("article"), `folded-${size}`);
+      await reviewShot(page, `folded-${size}`, { fullPage: true });
       await page.keyboard.press("Space");
       await expect(layers).toHaveAttribute("aria-expanded", "true");
       await expect(heading(page, "Data link")).toBeVisible();
@@ -115,7 +115,7 @@ test.describe("heading levels", () => {
       for (const name of ["Layers", "Physical", "Tables"]) await expect(heading(page, name)).toBeHidden();
       for (const name of ["Network basics", "Routing"]) await expect(heading(page, name)).toBeVisible();
       expect(await pageOverflow(page)).toBe(0);
-      await reviewShot(page.locator("article"), `collapsed-all-${size}`);
+      await reviewShot(page, `collapsed-all-${size}`, { fullPage: true });
 
       const axe = await new AxeBuilder({ page })
         .include("main")
