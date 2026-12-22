@@ -27,6 +27,7 @@
      chevron share a centre line, one step further right per level; the text starts a step right of its own rail. */
   --thread-step: 12px; --thread-hang: 12px; --thread-chevron: 16px; --thread-rail: 2px; --thread-clear: 3px;
   --thread-gap: 2.5rem; --thread-foot: 20px; --thread-drop: 8px; --thread-stagger: 7px; --thread-radius: 9px;
+  --thread-rest: 0.75; /* a rail nobody is reading or pointing at: still 3:1 (heading-contrast.test.ts) */
   --text-heading-3: 1.125rem; /* a level 3 section heading (D113): one step above the 1.0625rem body */
   --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
   --tracking-display: -0.03em;
@@ -113,9 +114,9 @@
   --tension-b: oklch(62% 0.16 50);
   --tension-mid: oklch(94% 0.004 250);
   /* Heading levels (D113): each its own tint, not the body ink; heading-contrast.test.ts holds 4.5:1 on paper and paper-2. */
-  --heading-1: oklch(40% 0.1 200);
-  --heading-2: oklch(38% 0.1 258);
-  --heading-3: oklch(45% 0.08 225);
+  --heading-1: oklch(38% 0.26 264);
+  --heading-2: oklch(44% 0.19 335);
+  --heading-3: oklch(54% 0.14 50);
 }
 
 /* Colour: dark (navy graphite). next-themes sets .dark on <html>, including for "system". */
@@ -167,9 +168,9 @@
   --tension-a: oklch(62% 0.15 255);
   --tension-b: oklch(67% 0.15 55);
   --tension-mid: oklch(100% 0 0);
-  --heading-1: oklch(85% 0.12 190);
-  --heading-2: oklch(86% 0.07 255);
-  --heading-3: oklch(79% 0.08 215);
+  --heading-1: oklch(62% 0.2 255);
+  --heading-2: oklch(67% 0.27 345);
+  --heading-3: oklch(82% 0.14 70);
 }
 
 @media (max-width: 767px) {

@@ -80,15 +80,22 @@ A section heading is level 1, 2 or 3. The page title is the `h1`, so the levels 
 
 | Level | Tag | Size | Weight | Colour (light / dark) |
 |---|---|---|---|---|
-| 1 | `h2` | `--text-title` clamp(1.25rem → 1.625rem) | 700 (`font-title-strong`) | `--heading-1`: a deep teal / a light teal |
-| 2 | `h3` | `--text-lg` 1.25rem | 600 (`font-title`) | `--heading-2`: an ink blue / a pale blue |
-| 3 | `h4` | `--text-heading-3` 1.125rem, tracking 0.01em | 600 (`font-title`) | `--heading-3`: a muted blue-teal / a soft blue-teal |
+| 1 | `h2` | `--text-title` clamp(1.25rem → 1.625rem) | 700 (`font-title-strong`) | `--heading-1`: blue, `oklch(38% 0.26 264)` / `oklch(62% 0.2 255)` |
+| 2 | `h3` | `--text-lg` 1.25rem | 600 (`font-title`) | `--heading-2`: magenta, `oklch(44% 0.19 335)` / `oklch(67% 0.27 345)` |
+| 3 | `h4` | `--text-heading-3` 1.125rem, tracking 0.01em | 600 (`font-title`) | `--heading-3`: burnt orange `oklch(54% 0.14 50)` / amber `oklch(82% 0.14 70)` |
 
-Every heading colour reaches 4.5:1 on `--color-paper` and `--color-paper-2` in both themes, and none is the body ink (`heading-contrast.test.ts`).
+The three are vivid on purpose, outside the quiet page palette (owner, 2026-12-22): a reader must tell a level by its colour alone at a glance, on the heading and on its rail. `heading-contrast.test.ts` holds them, in both themes: 4.5:1 on `--color-paper` and `--color-paper-2`; hues at least 60° apart and lightness at least 5 points apart; at least 0.2 apart in OKLab, and 0.1 with simulated colour blindness; at least 0.15 from body ink and the link accent.
+
+| Smallest distance between two levels (OKLab) | Dark | Light |
+|---|---|---|
+| Normal vision | 0.33 | 0.23 |
+| Deuteranopia | 0.18 | 0.17 |
+| Protanopia | 0.11 | 0.13 |
+| Tritanopia | 0.21 | 0.11 |
 
 **Folding.** A heading has a chevron button before it (`aria-expanded`, `aria-controls`; named "Contents of “…”"), pointing down when open and right when folded; the chevron turns over `--dur-micro` and not at all with reduced motion. Folding hides the heading's own block and every section up to the next heading of the same or a higher level, with `hidden="until-found"`, so find-in-page and #links still reach it. One "Collapse all" / "Expand all" text button sits above the first section. "On this page" is a tree: each level is indented one step more (`pl-3`, `pl-6`, `pl-9`) on the panel's one rule, so the current-section marker lines up at every level, and a heading with sub-headings has its own small chevron that folds the list only. Printing shows everything and hides the buttons.
 
-**Thread rails.** Every open heading draws one stroke in the left gutter, in its level's colour: a 2px rail from 3px under the chevron's tip to 8px under the end of what the heading owns, a 9px round corner and a short foot. The chevron has the same colour and the same centre line. Strokes rest at 35% and stand at full strength (the heading's own 4.5:1 colour) for the heading being read and those above it, and for the one pointed at, whose heading takes a 14% tint. Feet that end together step down 7px each, the innermost first. Nothing here is the only signal: the levels also differ by tag, size and indentation.
+**Thread rails.** Every open heading draws one stroke in the left gutter, in its level's colour: a 2px rail from 3px under the chevron's tip to 8px under the end of what the heading owns, a 9px round corner and a short foot. The chevron has the same colour and the same centre line. Strokes rest at 75% (`--thread-rest`, still 3:1 on the page) and stand at full strength (the heading's own 4.5:1 colour) for the heading being read and those above it, and for the one pointed at, whose heading takes an 8% tint. Feet that end together step down 7px each, the innermost first. Nothing here is the only signal: the levels also differ by tag, size and indentation.
 
 | Token | From 768px | Phone | What it places |
 |---|---|---|---|

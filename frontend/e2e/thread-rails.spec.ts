@@ -19,6 +19,8 @@ const prose = (heading: string | null, level?: number) =>
     ...(level ? { heading_level: level } : {}),
     payload: { text: words(heading ?? "More") },
   }) as never;
+// The owner may ask for light review shots too: E2E_REVIEW_LIGHT=1 takes them all in light.
+const LIGHT = !!process.env.E2E_REVIEW_LIGHT;
 const LONG = "Layers, and why a network needs more than one of them to work";
 const SECTIONS = [
   prose("Network basics", 1),
@@ -98,7 +100,7 @@ test.describe("thread rails", () => {
 
   const open = async (page: Page, width = 1280, height = 900) => {
     await page.setViewportSize({ width, height });
-    await page.emulateMedia({ colorScheme: "dark" });
+    await page.emulateMedia({ colorScheme: LIGHT ? "light" : "dark" });
     await page.goto(`/blog/${slug}`);
     // The reading position is set in the browser only: once a rail stands out, the page is hydrated.
     await expect(page.locator('[data-testid="thread-rail"][data-active]').first()).toBeAttached();
@@ -203,11 +205,11 @@ test.describe("thread rails", () => {
       await scrollToHeading(page, "Data link");
       await expect(strong).toHaveCount(3);
       await expect.poll(async () => (await shape(page, "Data link")).opacity).toBe(1);
-      await reviewShot(page, `rails-ending-${size}`);
+      await reviewShot(page, `rails-ending-${size}${LIGHT ? "-light" : ""}`);
       await scrollToHeading(page, LONG);
       await expect(strong).toHaveCount(2);
-      await expect.poll(async () => (await shape(page, "Data link")).opacity).toBeLessThan(0.36);
-      await reviewShot(page, `rails-nested-${size}`);
+      await expect.poll(async () => (await shape(page, "Data link")).opacity).toBeLessThan(0.76);
+      await reviewShot(page, `rails-nested-${size}${LIGHT ? "-light" : ""}`);
       const axe = await new AxeBuilder({ page })
         .include("main")
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
@@ -222,14 +224,14 @@ test.describe("thread rails", () => {
     await open(page);
     // Read "Routing", so the pointed rail of the part above it is not already standing out.
     await scrollToHeading(page, "Routing");
-    await expect.poll(async () => (await shape(page, "Data link")).opacity).toBeLessThan(0.5);
+    await expect.poll(async () => (await shape(page, "Data link")).opacity).toBeLessThan(0.76);
     const s = await shape(page, "Data link");
     const y = await page.evaluate(() => scrollY);
     await page.mouse.move(s.railX, s.bottom - 40 - y);
     await expect.poll(async () => (await shape(page, "Data link")).opacity).toBe(1);
     const lit = page.locator(".thread-heading[data-lit]");
     await expect(lit).toHaveText("Data link");
-    await reviewShot(page, "rails-hover-1280");
+    await reviewShot(page, `rails-hover-1280${LIGHT ? "-light" : ""}`);
     await page.mouse.move(s.footRight - 3, s.bottom - 1 - y); // the foot is part of the same stroke
     await expect(lit).toHaveText("Data link");
     await page.mouse.move(900, 300);

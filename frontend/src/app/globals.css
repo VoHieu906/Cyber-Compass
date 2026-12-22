@@ -286,8 +286,8 @@
   border-radius: var(--radius-chip);
 }
 .thread-heading[data-lit] > :is(h2, h3, h4) {
-  background: color-mix(in oklab, var(--level-color) 14%, transparent);
-  box-shadow: 0 0 0 4px color-mix(in oklab, var(--level-color) 14%, transparent);
+  background: color-mix(in oklab, var(--level-color) 8%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--level-color) 8%, transparent);
 }
 /* The fold and link buttons are centred on the first line, so a wrapped heading keeps them (and its rail) in place. */
 .thread-toggle {
@@ -325,7 +325,7 @@
   border: 0 solid var(--level-color);
   border-width: 0 0 var(--thread-rail) var(--thread-rail);
   border-bottom-left-radius: var(--thread-radius);
-  opacity: 0.35;
+  opacity: var(--thread-rest);
   pointer-events: none;
   transition: opacity var(--dur-micro) var(--ease-out);
 }
