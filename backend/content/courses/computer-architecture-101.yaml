@@ -1513,6 +1513,7 @@ chapters:
                 label: "History of Information: Shannon's paper and Tukey's 1947 memo coining \"bit\""
           - type: bitfield
             heading: One byte, read three ways
+            heading_level: 2
             payload:
               rows:
                 - label: As a number
@@ -1574,6 +1575,7 @@ chapters:
               caption: "A byte is eight switches. Each switch that is on adds the place value written above it: 8 + 4 + 1 = 13."
           - type: step-through
             heading: Counting with four bits
+            heading_level: 2
             payload:
               steps:
                 - text: Four bits, all 0. The positions are worth 8, 4, 2 and 1.
@@ -1744,6 +1746,7 @@ chapters:
                 label: "Bryant & O'Hallaron, Computer Systems: A Programmer's Perspective, 3rd ed. (ch. 2: representing information)"
           - type: steps
             heading: "Turning 13 into binary, way 1: take away powers of two"
+            heading_level: 2
             payload:
               items:
                 - "List the powers of two up to the number: 1, 2, 4, 8 (16 is already bigger than 13, so stop at 8)."
@@ -1758,6 +1761,7 @@ chapters:
                 label: "Bryant & O'Hallaron, Computer Systems: A Programmer's Perspective, 3rd ed. (ch. 2: representing information)"
           - type: steps
             heading: "Turning 13 into binary, way 2: keep halving"
+            heading_level: 2
             payload:
               items:
                 - "Divide 13 by 2: 6, remainder 1. The remainder is the rightmost bit."
@@ -1778,6 +1782,7 @@ chapters:
               tone: tip
           - type: calculator
             heading: "Three bits per digit: Linux permissions"
+            heading_level: 2
             payload:
               tool: chmod
               initial: "754"
@@ -1798,6 +1803,7 @@ chapters:
                 label: "Bryant & O'Hallaron, Computer Systems: A Programmer's Perspective, 3rd ed. (ch. 2: representing information)"
           - type: bitfield
             heading: Thirty-two bits, eight hex digits
+            heading_level: 2
             payload:
               rows:
                 - label: "0xDEADBEEF"
@@ -1833,6 +1839,7 @@ chapters:
                 label: "Bryant & O'Hallaron, Computer Systems: A Programmer's Perspective, 3rd ed. (ch. 2: representing information)"
           - type: comparison
             heading: One number, four ways to write it
+            heading_level: 2
             payload:
               rows:
                 - label: Base
@@ -1900,6 +1907,7 @@ chapters:
                 label: "Bryant & O'Hallaron, Computer Systems: A Programmer's Perspective, 3rd ed. (ch. 2: representing information)"
           - type: comparison
             heading: Kilo or kibi?
+            heading_level: 2
             payload:
               rows:
                 - label: Kilo / kibi
@@ -1931,6 +1939,7 @@ chapters:
                 label: "NIST: Prefixes for binary multiples (kibi, mebi, gibi)"
           - type: spectrum
             heading: How much bigger the binary unit is
+            heading_level: 2
             payload:
               ends:
                 low: Almost the same
@@ -2003,6 +2012,7 @@ chapters:
                 label: "Patterson & Hennessy, Computer Organization and Design RISC-V Edition, 2nd ed. (ch. 1: abstractions and technology)"
           - type: step-through
             heading: Finding -5 in 8 bits, two ways
+            heading_level: 2
             payload:
               steps:
                 - text: "Write 5 in 8 bits: 4 + 1."
@@ -2141,6 +2151,7 @@ chapters:
                 label: "Bryant & O'Hallaron, Computer Systems: A Programmer's Perspective, 3rd ed. (ch. 2: representing information)"
           - type: bitfield
             heading: Plus five and minus five
+            heading_level: 2
             payload:
               rows:
                 - label: "+5"
@@ -2283,6 +2294,7 @@ chapters:
               caption: "The same thing happens on a car's odometer and inside a processor: the carry out of the top digit has nowhere to go, so the count starts again at zero."
           - type: step-through
             heading: 127 + 1 in eight signed bits
+            heading_level: 2
             payload:
               steps:
                 - text: "The top bit is 0 (positive) and all seven others are 1: 64 + 32 + 16 + 8 + 4 + 2 + 1 = 127."
@@ -2369,6 +2381,7 @@ chapters:
                 label: "Bryant & O'Hallaron, Computer Systems: A Programmer's Perspective, 3rd ed. (ch. 2: representing information)"
           - type: bitfield
             heading: The last second of 32-bit time
+            heading_level: 2
             payload:
               rows:
                 - label: 19 Jan 2038, 03:14:07 UTC
@@ -2407,6 +2420,7 @@ chapters:
                 label: "MITRE CWE-190: Integer Overflow or Wraparound"
           - type: code
             heading: See overflow for yourself in Python
+            heading_level: 2
             payload:
               code: |-
                 import ctypes
@@ -2459,6 +2473,7 @@ chapters:
                 label: "RFC 3629: UTF-8, a transformation format of ISO 10646"
           - type: bitfield
             heading: A and é in UTF-8
+            heading_level: 2
             payload:
               rows:
                 - label: "A: U+0041, one byte"
@@ -2492,6 +2507,7 @@ chapters:
                 label: "RFC 3629: UTF-8, a transformation format of ISO 10646"
           - type: comparison
             heading: ASCII and UTF-8
+            heading_level: 2
             payload:
               rows:
                 - label: Characters
@@ -2526,6 +2542,7 @@ chapters:
                 label: "RFC 3629: UTF-8, a transformation format of ISO 10646"
           - type: layer-stack
             heading: Zoom into a text file
+            heading_level: 2
             payload:
               layers:
                 - id: level-1
@@ -2688,6 +2705,7 @@ chapters:
                 label: "RFC 20: ASCII format for Network Interchange (1969)"
           - type: spectrum
             heading: How many bytes things take
+            heading_level: 2
             payload:
               ends:
                 low: Tiny
@@ -2771,6 +2789,7 @@ chapters:
                 label: "Cohen, IEN 137: On Holy Wars and a Plea for Peace (1980)"
           - type: comparison
             heading: Storing 0x12345678 at address 100
+            heading_level: 2
             payload:
               rows:
                 - label: Address 100
@@ -2831,6 +2850,7 @@ chapters:
                 label: "Python documentation: Floating-Point Arithmetic, Issues and Limitations"
           - type: code
             heading: Floating point in Python
+            heading_level: 2
             payload:
               code: |-
                 print(0.1 + 0.2)                  # 0.30000000000000004
@@ -6960,6 +6980,7 @@ chapters:
                 label: "Linux kernel documentation: The /proc filesystem, /proc/PID/maps"
           - type: code
             heading: The address space of one process, from /proc/self/maps
+            heading_level: 2
             payload:
               code: |-
                 $ cat /proc/self/maps
@@ -6985,6 +7006,7 @@ chapters:
               caption: The regions from the /proc/self/maps output, drawn to show their order (not their sizes). Most of the address space is an empty gap; only the coloured parts are actually mapped.
           - type: layer-stack
             heading: The regions of an address space, top to bottom
+            heading_level: 2
             payload:
               layers:
                 - tag: STACK
@@ -7043,6 +7065,7 @@ chapters:
                 label: "Arpaci-Dusseau, Operating Systems: Three Easy Pieces, ch. 13: The Abstraction: Address Spaces"
           - type: comparison
             heading: Reading the permission column
+            heading_level: 2
             payload:
               rows:
                 - label: r-xp
@@ -7099,6 +7122,7 @@ chapters:
                 label: "Bryant & O'Hallaron, Computer Systems: A Programmer's Perspective, 3rd ed. (ch. 9: virtual memory)"
           - type: bitfield
             heading: A 16-bit toy address, split for 4 KiB pages
+            heading_level: 2
             payload:
               rows:
                 - label: Virtual address 0x2A3C
@@ -7124,6 +7148,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 18: Paging: Introduction"
           - type: step-through
             heading: Translate two addresses by hand
+            heading_level: 2
             payload:
               steps:
                 - text: "16-bit addresses and 4 KiB pages: 12 offset bits, so the top 4 bits are the VPN, and there are 16 possible pages. The process's page table is shown (the first 6 of its 16 entries). Invalid means: this page is not part of the address space."
@@ -7282,6 +7307,7 @@ chapters:
                 label: "RISC-V Privileged ISA (v20260120), ch. 11: Supervisor-level ISA (satp, Sv32 and Sv39 page tables, PTE bits)"
           - type: bitfield
             heading: Virtual address 0x1234567ABC, as Sv39 splits it
+            heading_level: 2
             payload:
               rows:
                 - label: 39-bit virtual address
@@ -7313,6 +7339,7 @@ chapters:
               caption: An Sv39 page-table walk. Each level uses 9 bits of the virtual page number to pick one of 512 entries; the last entry gives the frame, and the offset is copied across unchanged.
           - type: step-through
             heading: Walking the Sv39 tree for 0x1234567ABC
+            heading_level: 2
             payload:
               steps:
                 - text: The satp register holds the physical page number of this process's root table. (The table addresses in this walkthrough are made up; the bit fields are real.)
@@ -7434,6 +7461,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 20: Paging: Smaller Tables"
           - type: steps
             heading: How much does the tree save? Three ways
+            heading_level: 2
             payload:
               items:
                 - "Way 1, the flat table: Sv39 has a 27-bit page number, so a flat table would need 2^27 entries x 8 bytes = 2^30 bytes = 1 GiB, for every process, even one that uses a few pages."
@@ -7520,6 +7548,7 @@ chapters:
               caption: Translation with a TLB. Most accesses take the short path at the top (a hit); only misses pay for the page-table walk at the bottom.
           - type: steps
             heading: "Why so few TLB entries are enough: two views"
+            heading_level: 2
             payload:
               items:
                 - "View 1, an array walk: a 4 KiB page holds 4,096 / 4 = 1,024 ints. Summing an int array touches each page 1,024 times but needs only one translation per page: 1 TLB miss in 1,024 accesses, a hit rate above 99.9%. OSTEP's own small example reaches 70% with just ten accesses, for the same reason."
@@ -7556,6 +7585,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 18: Paging: Introduction"
           - type: code
             heading: Counting page faults while touching 100 MiB (touch.c, core part)
+            heading_level: 2
             payload:
               code: |-
                 size_t size = 100u << 20;                 /* 100 MiB */
@@ -7570,6 +7600,7 @@ chapters:
               language: c
           - type: code
             heading: What it printed on our test machine
+            heading_level: 3
             payload:
               code: |-
                 $ gcc -O1 -o touch touch.c && ./touch
@@ -7585,6 +7616,7 @@ chapters:
               caption: "Demand paging. malloc only reserves virtual pages (grey); each first touch causes one page fault and gets a physical frame (green). Our count: 3 faults for malloc, 25,599 for touching."
           - type: steps
             heading: Reading the page-fault count two ways
+            heading_level: 3
             payload:
               items:
                 - "Way 1, predict it: 100 MiB / 4 KiB = 104,857,600 / 4,096 = 25,600 pages. If each page gets its frame on first touch, we expect about 25,600 page faults while touching."
@@ -7596,6 +7628,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 21: Beyond Physical Memory: Mechanisms"
           - type: flow
             heading: What the page-fault handler decides
+            heading_level: 2
             payload:
               edges:
                 - to: valid
@@ -7691,6 +7724,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 18: Paging: Introduction"
           - type: bitfield
             heading: The low 8 bits of three RISC-V page table entries
+            heading_level: 2
             payload:
               rows:
                 - label: Code page (r-x, user)
@@ -7838,6 +7872,7 @@ chapters:
               caption: Page Table Isolation. Before (left), the whole kernel sat in every process's page tables, protected only by a permission bit. After (right), user page tables contain just the small entry and exit code; everything else is simply not mapped.
           - type: prose
             heading: Page Table Isolation
+            heading_level: 2
             payload:
               text: |-
                 Linux's answer is **Page Table Isolation (PTI)**, also known as KPTI. The kernel documentation describes it: user space runs with a separate set of page tables that map only the minimal kernel data needed to enter and leave the kernel. On a system call, interrupt or exception, the kernel switches to its full page tables, and it switches back on return. Kernel memory that is not mapped at all cannot be read, not even speculatively.
@@ -7849,6 +7884,7 @@ chapters:
                 label: "Linux kernel documentation: Page Table Isolation (PTI)"
           - type: sequence
             heading: A system call with Page Table Isolation
+            heading_level: 3
             payload:
               actors:
                 - id: user
@@ -7912,6 +7948,7 @@ chapters:
                 label: "Arpaci-Dusseau, Operating Systems: Three Easy Pieces, ch. 13: The Abstraction: Address Spaces"
           - type: code
             heading: Where is the stack? Two runs in a row
+            heading_level: 2
             payload:
               code: |-
                 $ cat /proc/sys/kernel/randomize_va_space
@@ -8951,6 +8988,7 @@ chapters:
               caption: Four reasons, one door. Interrupts (top) come from outside the program; exceptions (bottom) come from the instruction it is running. All of them enter the kernel at the address it chose in advance.
           - type: cluster
             heading: Interrupt or exception?
+            heading_level: 2
             payload:
               items:
                 - id: timer
@@ -9036,6 +9074,7 @@ chapters:
               caption: Two modes, one way down and one way back. Any trap (ecall, exception or interrupt) goes down through the door the kernel placed (stvec); sret returns to the mode recorded in SPP.
           - type: comparison
             heading: User mode and kernel mode
+            heading_level: 2
             payload:
               rows:
                 - label: Who runs here
@@ -9115,6 +9154,7 @@ chapters:
               caption: "What RISC-V hardware writes in the instant of a trap into supervisor mode. Five small writes, then a jump: everything the kernel needs to handle the event and come back."
           - type: step-through
             heading: A page fault, from the instruction to the retry
+            heading_level: 2
             payload:
               steps:
                 - text: The program runs lw a4, 0(a5) at address 0x10400. a5 holds 0x20000000, a page of the heap that malloc reserved but nobody has touched yet (lesson 7's demand paging).
@@ -9321,6 +9361,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 6: Mechanism: Limited Direct Execution"
           - type: bitfield
             heading: Three values of scause (the low bits of the code shown)
+            heading_level: 2
             payload:
               rows:
                 - label: Load page fault (exception)
@@ -9354,6 +9395,7 @@ chapters:
                 label: "RISC-V Privileged ISA (v20260120), ch. 11: Supervisor-level ISA (sstatus, stvec, sepc, scause, stval, SRET)"
           - type: comparison
             heading: What scause tells the kernel
+            heading_level: 3
             payload:
               rows:
                 - label: Software interrupt
@@ -9456,6 +9498,7 @@ chapters:
                 label: "RISC-V Privileged ISA (v20260120), ch. 11: Supervisor-level ISA (sstatus, stvec, sepc, scause, stval, SRET)"
           - type: code
             heading: A function call against a system call (from sysc.c)
+            heading_level: 2
             payload:
               code: |-
                 __attribute__((noinline)) static long plain(long x) { __asm__ volatile(""); return x + 1; }
@@ -9468,6 +9511,7 @@ chapters:
               language: c
           - type: code
             heading: What it printed on our test machine (three runs, ten million calls each)
+            heading_level: 3
             payload:
               code: |-
                 $ gcc -O2 -o sysc sysc.c && for r in 1 2 3; do ./sysc; done
@@ -9485,6 +9529,7 @@ chapters:
               caption: "Crossing into the kernel is cheap by human standards but expensive by processor standards: a system call costs over a hundred function calls."
           - type: steps
             heading: "What 70 nanoseconds means: three views"
+            heading_level: 3
             payload:
               items:
                 - "View 1, as a ratio: the system call took about 70 ns and the function call under half a nanosecond, so the trap costs over 100 times as much, even though getppid itself does almost no work. Nearly all of the 70 ns is the door, not the room behind it."
@@ -9497,6 +9542,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 6: Mechanism: Limited Direct Execution"
           - type: sequence
             heading: One system call, from ecall to sret
+            heading_level: 2
             payload:
               actors:
                 - id: prog
@@ -9585,6 +9631,7 @@ chapters:
               tone: recap
           - type: code
             heading: Counting timer interrupts on our test machine
+            heading_level: 2
             payload:
               code: |-
                 $ zcat /proc/config.gz | grep -E "^CONFIG_HZ=|NO_HZ_IDLE"
@@ -9606,6 +9653,7 @@ chapters:
               caption: A 250 Hz timer interrupts the CPU every 4 ms. At each tick the kernel may let the same process continue or switch to another, which is how one CPU appears to run many programs at once.
           - type: steps
             heading: Reading the timer numbers three ways
+            heading_level: 3
             payload:
               items:
                 - "Way 1, the busy CPU: 744 interrupts in 3 seconds is 248 per second, almost exactly the configured 250 Hz."
@@ -9621,6 +9669,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 6: Mechanism: Limited Direct Execution"
           - type: tension
             heading: How often should the timer fire?
+            heading_level: 2
             payload:
               left:
                 label: Responsiveness
@@ -9675,6 +9724,7 @@ chapters:
                 label: "RISC-V Unprivileged ISA (v20260120): \"M\" extension for integer multiplication and division"
           - type: code
             heading: Two deliberate mistakes and a signal handler (trap.c)
+            heading_level: 2
             payload:
               code: |-
                 #include <signal.h>
@@ -9699,6 +9749,7 @@ chapters:
               language: c
           - type: code
             heading: What happened on our test machine
+            heading_level: 3
             payload:
               code: |-
                 $ ./trap
@@ -9711,6 +9762,7 @@ chapters:
               language: console
           - type: steps
             heading: Reading the two results
+            heading_level: 3
             payload:
               items:
                 - "Mistake 2, the bad read: the processor raised a page fault for address 0x10. The kernel found that no region of the process covers 0x10 (lesson 7's flow chart, the \"no\" branch) and sent SIGSEGV, signal 11. si_addr is the data address that failed: 0x10."
@@ -9729,6 +9781,7 @@ chapters:
                 label: "RISC-V Unprivileged ISA (v20260120): \"M\" extension for integer multiplication and division"
           - type: flow
             heading: What the kernel does with an exception
+            heading_level: 2
             payload:
               edges:
                 - to: kind
@@ -9835,6 +9888,7 @@ chapters:
               tone: recap
           - type: code
             heading: The kernel's own report on our test machine
+            heading_level: 2
             payload:
               code: |-
                 $ cat /sys/devices/system/cpu/vulnerabilities/spectre_v1
@@ -10782,6 +10836,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 18: Paging: Introduction"
           - type: flow
             heading: From a file on disk to a running process
+            heading_level: 2
             payload:
               edges:
                 - to: load
@@ -10857,6 +10912,7 @@ chapters:
               caption: The three main states and the events between them, after OSTEP. Note that I/O done leads to ready, not straight back to running.
           - type: step-through
             heading: Two processes share one CPU, and one waits for the disk
+            heading_level: 2
             payload:
               steps:
                 - text: One CPU, two processes. A is running; B is ready and waiting for its turn.
@@ -10955,6 +11011,7 @@ chapters:
               tone: recap
           - type: prose
             heading: Two kinds of processes, measured
+            heading_level: 2
             payload:
               text: |-
                 Processes behave very differently depending on what they do. A **CPU-bound** process computes all the time and never waits. An **I/O-bound** process mostly waits (for the disk, the network, a user) and only computes in short bursts.
@@ -10971,6 +11028,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 6: Mechanism: Limited Direct Execution"
           - type: code
             heading: CPU-bound versus I/O-bound on one CPU (kinds.c), two runs
+            heading_level: 3
             payload:
               code: |-
                 $ ./kinds
@@ -10982,6 +11040,7 @@ chapters:
               language: console
           - type: comparison
             heading: Reading the counters
+            heading_level: 3
             payload:
               rows:
                 - label: Voluntary switches
@@ -11021,6 +11080,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 4: The Abstraction: The Process"
           - type: comparison
             heading: What xv6 stores for each process (struct proc)
+            heading_level: 2
             payload:
               rows:
                 - label: Memory
@@ -11063,6 +11123,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 4: The Abstraction: The Process"
           - type: code
             heading: Linux shows part of its process record in /proc
+            heading_level: 2
             payload:
               code: |-
                 $ grep -E "^(Name|State|Pid|PPid|Threads|VmRSS|voluntary|nonvoluntary)" /proc/self/status
@@ -11092,6 +11153,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 5: Interlude: Process API"
           - type: comparison
             heading: Three calls, side by side
+            heading_level: 2
             payload:
               rows:
                 - label: Creates a process?
@@ -11132,6 +11194,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 23: Complete Virtual Memory Systems (copy-on-write, demand zeroing)"
           - type: code
             heading: "forkdemo.c: one call, two returns"
+            heading_level: 2
             payload:
               code: |-
                 printf("hello, I am the parent (pid %d)\n", (int)getpid());
@@ -11149,6 +11212,7 @@ chapters:
               language: c
           - type: code
             heading: What it printed on our test machine
+            heading_level: 3
             payload:
               code: |-
                 $ ./forkdemo
@@ -11167,6 +11231,7 @@ chapters:
               caption: fork splits one process into two; exec swaps the program inside the child; wait lets the parent collect the child's exit code (and frees the zombie).
           - type: steps
             heading: Who prints first?
+            heading_level: 3
             payload:
               items:
                 - After fork there are two processes, and either may run first. OSTEP stresses that the order is up to the scheduler and is not deterministic.
@@ -11191,6 +11256,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 5: Interlude: Process API"
           - type: flow
             heading: What a shell does, forever
+            heading_level: 2
             payload:
               loop:
                 - read
@@ -11238,6 +11304,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 5: Interlude: Process API"
           - type: sequence
             heading: How the shell runs wc p3.c > newfile.txt
+            heading_level: 2
             payload:
               actors:
                 - id: shell
@@ -11350,6 +11417,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 23: Complete Virtual Memory Systems (copy-on-write, demand zeroing)"
           - type: code
             heading: forkcost.c on our test machine
+            heading_level: 2
             payload:
               code: |-
                 $ ./forkcost
@@ -11358,6 +11426,7 @@ chapters:
               language: console
           - type: prose
             heading: The context switch, the mechanism behind it all
+            heading_level: 2
             payload:
               text: |-
                 Every time the OS moves a process from running to ready or blocked and runs another one, it performs a **context switch**. OSTEP describes the mechanism: the old process enters the kernel through a trap (a timer interrupt or a system call, lesson 9); the kernel saves its registers, switches to the new process's kernel stack and registers, and returns from the trap **into the new process**. The new process continues as if it had never stopped.
@@ -11369,6 +11438,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 6: Mechanism: Limited Direct Execution"
           - type: code
             heading: "ctxsw.c: ping-pong through pipes on one CPU, two runs"
+            heading_level: 3
             payload:
               code: |-
                 $ ./ctxsw
@@ -11378,6 +11448,7 @@ chapters:
               language: console
           - type: spectrum
             heading: What process operations cost on our test machine
+            heading_level: 2
             payload:
               ends:
                 low: cheap
@@ -11419,6 +11490,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 5: Interlude: Process API"
           - type: steps
             heading: Three ways to read the costs
+            heading_level: 3
             payload:
               items:
                 - "As ratios: a context switch with its pipe message costs about 12 system calls; fork costs about 100 context switches; starting a new program with exec costs about 10 forks."
@@ -11452,6 +11524,7 @@ chapters:
                 label: "Linux man-pages: signal(7) (standard signals and their default actions)"
           - type: code
             heading: A zombie on our test machine (zombie.c)
+            heading_level: 2
             payload:
               code: |-
                 $ ./zombie
@@ -11460,6 +11533,7 @@ chapters:
               language: console
           - type: cluster
             heading: Ways a process can end
+            heading_level: 2
             payload:
               items:
                 - id: return
@@ -12370,6 +12444,7 @@ chapters:
               caption: Two threads in one process. Code, globals and heap are shared; each thread has its own stack and registers. The shared variable is both the power and the danger of threads.
           - type: comparison
             heading: Two processes or two threads?
+            heading_level: 2
             payload:
               rows:
                 - label: Address space
@@ -12425,6 +12500,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 26: Concurrency: An Introduction"
           - type: code
             heading: "race.c: the heart of the program"
+            heading_level: 2
             payload:
               code: |-
                 static volatile long counter = 0;      /* shared by both threads */
@@ -12438,6 +12514,7 @@ chapters:
               language: c
           - type: code
             heading: What our test machine printed (2 threads x 10,000,000)
+            heading_level: 3
             payload:
               code: |-
                 $ ./race 10000000 0
@@ -12451,6 +12528,7 @@ chapters:
               language: console
           - type: prose
             heading: Looking at the instructions
+            heading_level: 2
             payload:
               text: "The C line `counter = counter + 1` looks like one step. The processor sees **three**. We asked the compiler what it produced, for our x86 test machine and for RISC-V, the ISA of this course:"
             sources:
@@ -12462,6 +12540,7 @@ chapters:
                 label: "RISC-V Unprivileged ISA (v20260120), ch. 1: RV32I Base Integer Instruction Set"
           - type: code
             heading: counter = counter + 1, as the compiler wrote it
+            heading_level: 3
             payload:
               code: |-
                 # x86-64 (objdump of race, gcc -O2)
@@ -12476,6 +12555,7 @@ chapters:
               language: asm
           - type: prose
             heading: How an update gets lost
+            heading_level: 2
             payload:
               text: |-
                 Each thread has its **own registers** (that is part of being a thread). So the value lives for a moment in two places: in memory, and in a thread's register. If the other thread reads memory during that moment, both threads work from the same old value. OSTEP traces it with the counter at 50: thread 1 loads 50 and adds 1, then a timer interrupt switches to thread 2, which loads 50, adds 1, and stores 51; when thread 1 resumes, it stores its 51 too. Two increments ran; the counter went up by one.
@@ -12487,6 +12567,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 26: Concurrency: An Introduction"
           - type: step-through
             heading: Two increments, one result (OSTEP's trace)
+            heading_level: 3
             payload:
               steps:
                 - text: counter in memory is 50. Both threads are about to execute counter = counter + 1.
@@ -12629,6 +12710,7 @@ chapters:
               caption: On two cores the threads really overlap. Whenever both load before either stores, one of the two increments is lost. On our machine that happened about ten million times.
           - type: cluster
             heading: The words for what just happened (OSTEP)
+            heading_level: 2
             payload:
               items:
                 - id: race
@@ -12745,6 +12827,7 @@ chapters:
               tone: recap
           - type: code
             heading: The atomic version, as the compiler wrote it
+            heading_level: 2
             payload:
               code: |-
                 # C: atomic_fetch_add(&counter, 1)
@@ -12766,6 +12849,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 28: Locks"
           - type: code
             heading: "race.c: three versions on our test machine"
+            heading_level: 2
             payload:
               code: |-
                 $ ./race 10000000 0
@@ -12785,6 +12869,7 @@ chapters:
               caption: Being correct costs time. The broken version is fastest because it skips the coordination that makes the answer right.
           - type: steps
             heading: Reading the times three ways
+            heading_level: 3
             payload:
               items:
                 - "Per increment: 961 ms / 20 million = about 48 ns with the mutex, 572 ms / 20 million = about 29 ns with the atomic add, and 1.1 ns with no protection at all."
@@ -12810,6 +12895,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 28: Locks"
           - type: tension
             heading: How should a thread wait for a busy lock?
+            heading_level: 2
             payload:
               left:
                 label: React instantly
@@ -12843,6 +12929,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 28: Locks"
           - type: comparison
             heading: Ways to wait for a lock
+            heading_level: 2
             payload:
               rows:
                 - label: Spin lock
@@ -12911,6 +12998,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 32: Common Concurrency Problems"
           - type: code
             heading: deadlock.c on our test machine (stopped by timeout after 3 s)
+            heading_level: 2
             payload:
               code: |-
                 $ timeout 3 ./deadlock; echo "exit status $?"
@@ -12920,6 +13008,7 @@ chapters:
               language: console
           - type: flow
             heading: The deadlock cycle
+            heading_level: 2
             payload:
               loop:
                 - t1
@@ -12969,6 +13058,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 32: Common Concurrency Problems"
           - type: prose
             heading: Four conditions, and how to break one
+            heading_level: 2
             payload:
               text: |-
                 In 1971, Coffman and colleagues showed that deadlock needs **four conditions at the same time** (OSTEP lists them):
@@ -12985,6 +13075,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 32: Common Concurrency Problems"
           - type: comparison
             heading: Breaking each of the four conditions (OSTEP)
+            heading_level: 3
             payload:
               rows:
                 - label: Mutual exclusion
@@ -13041,6 +13132,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 32: Common Concurrency Problems"
           - type: sequence
             heading: A TOCTOU attack on a privileged program
+            heading_level: 2
             payload:
               actors:
                 - id: prog
@@ -13227,6 +13319,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 40: File System Implementation"
           - type: layer-stack
             heading: Zoom from a disk to the bytes of one file
+            heading_level: 2
             payload:
               layers:
                 - id: level-1
@@ -13338,6 +13431,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 40: File System Implementation"
           - type: tree
             heading: The directory tree we used, with inode numbers
+            heading_level: 2
             payload:
               nodes:
                 - id: root
@@ -13413,6 +13507,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 39: Interlude: Files and Directories"
           - type: code
             heading: strace of cat notes.txt on our test machine (library loading omitted)
+            heading_level: 2
             payload:
               code: |-
                 $ echo "hello world" > notes.txt
@@ -13431,6 +13526,7 @@ chapters:
               language: console
           - type: sequence
             heading: What cat did, call by call
+            heading_level: 3
             payload:
               actors:
                 - id: cat
@@ -13498,6 +13594,7 @@ chapters:
               caption: "From a small number to the data: descriptor (per process), open file entry (with the current offset), inode (the file itself), and finally the disk block."
           - type: prose
             heading: Sharing an offset, on purpose and by accident
+            heading_level: 2
             payload:
               text: "Because the offset lives in the open file table and not in the descriptor, two descriptors can share one. OSTEP shows two ways. After `fork()`, parent and child **share the same open file table entries**, so when one reads, the other's offset moves too. And `dup()` creates a second descriptor for the same entry. That is exactly how the shell's `>` redirection from lesson 11 works: the child's descriptor 1 is made to refer to the file before `exec`."
             sources:
@@ -13523,6 +13620,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 39: Interlude: Files and Directories"
           - type: code
             heading: stat notes.txt on our test machine
+            heading_level: 2
             payload:
               code: |-
                 $ stat notes.txt
@@ -13550,6 +13648,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 39: Interlude: Files and Directories"
           - type: code
             heading: Links on our test machine
+            heading_level: 2
             payload:
               code: |-
                 $ ln notes.txt again.txt          # hard link
@@ -13579,6 +13678,7 @@ chapters:
               caption: Hard links are two names for one inode. A symbolic link is a file that contains a path. Remove the name it holds, and it points nowhere.
           - type: steps
             heading: Reading the listing
+            heading_level: 3
             payload:
               items:
                 - "The first column is the inode number. notes.txt and again.txt share 1237174: one file, two names. The third column, the link count, is 2."
@@ -13647,6 +13747,7 @@ chapters:
               caption: "OSTEP's very simple file system: 64 blocks of 4 KB. Five blocks of inodes, 56 blocks of data, and three small blocks that describe everything else."
           - type: steps
             heading: Where is inode 32? Three ways to find it
+            heading_level: 2
             payload:
               items:
                 - "Byte arithmetic (OSTEP's formula): inode 32 starts 32 x 256 = 8192 bytes into the inode table. The table starts at block 3 = 12 KB, so inode 32 is at 12 KB + 8 KB = 20 KB from the start of the disk."
@@ -13681,6 +13782,7 @@ chapters:
               caption: The multi-level index. Small files use only the direct pointers; bigger files add one, then two, levels of pointer blocks, like lesson 7's multi-level page tables.
           - type: steps
             heading: The largest file, three ways
+            heading_level: 2
             payload:
               items:
                 - "Direct pointers only: 12 blocks x 4 KB = 48 KB."
@@ -13692,6 +13794,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 40: File System Implementation"
           - type: code
             heading: "Extents on our test machine: a 300 MB file in 3 pieces"
+            heading_level: 2
             payload:
               code: |-
                 $ head -c 300000000 /dev/zero > big.dat; sync
@@ -13706,6 +13809,7 @@ chapters:
               language: console
           - type: comparison
             heading: Pointers or extents for that 300 MB file?
+            heading_level: 3
             payload:
               rows:
                 - label: Entries needed
@@ -13750,6 +13854,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 40: File System Implementation"
           - type: step-through
             heading: Opening and reading /foo/bar (after OSTEP)
+            heading_level: 2
             payload:
               steps:
                 - text: "The root's inode number is known in advance: 2 in most UNIX file systems. Its inode says where the root directory's data is."
@@ -13884,6 +13989,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 39: Interlude: Files and Directories"
           - type: code
             heading: "fsynccost.c: 500 writes of 4 KiB on our test machine, two runs"
+            heading_level: 2
             payload:
               code: |-
                 $ ./fsynccost
@@ -13895,6 +14001,7 @@ chapters:
               language: console
           - type: spectrum
             heading: Storage operations on our test machine
+            heading_level: 2
             payload:
               ends:
                 low: fast
@@ -13927,6 +14034,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 40: File System Implementation"
           - type: tension
             heading: Fast writes or safe writes?
+            heading_level: 2
             payload:
               left:
                 label: Fast
@@ -13974,6 +14082,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 39: Interlude: Files and Directories"
           - type: sequence
             heading: Saving a document safely (after OSTEP)
+            heading_level: 2
             payload:
               actors:
                 - id: editor
@@ -14034,6 +14143,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 39: Interlude: Files and Directories"
           - type: bitfield
             heading: "The nine permission bits of notes.txt: 644"
+            heading_level: 2
             payload:
               rows:
                 - label: -rw-r--r--
@@ -14076,6 +14186,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 39: Interlude: Files and Directories"
           - type: calculator
             heading: "Try it: permission bits to chmod numbers"
+            heading_level: 2
             payload:
               tool: chmod
               initial: "644"
@@ -14230,6 +14341,7 @@ chapters:
                 label: "GCC manual: Options Controlling the Kind of Output (-E, -S, -c, -v)"
           - type: code
             heading: hello.c
+            heading_level: 2
             payload:
               code: |-
                 #include <stdio.h>
@@ -14269,6 +14381,7 @@ chapters:
               caption: The gcc driver runs four stages in order. Each one writes a file the next one reads; you can stop after any stage with -E, -S or -c.
           - type: code
             heading: Asking gcc what it runs (our test machine, paths shortened)
+            heading_level: 2
             payload:
               code: |-
                 $ gcc -v -O1 -o hello hello.c 2>&1 | grep -E "cc1 |^ as |collect2"
@@ -14300,6 +14413,7 @@ chapters:
                 label: "GCC manual: Options Controlling the Kind of Output (-E, -S, -c, -v)"
           - type: code
             heading: main, compiled with -O1 (cfi and alignment lines removed)
+            heading_level: 2
             payload:
               code: |-
                 # RISC-V: riscv64-linux-gnu-gcc -O1 -S hello.c
@@ -14344,6 +14458,7 @@ chapters:
                 label: "Linux man-pages: elf(5)"
           - type: code
             heading: Inside hello.o on our test machine
+            heading_level: 2
             payload:
               code: |-
                 $ gcc -O1 -c hello.c
@@ -14367,6 +14482,7 @@ chapters:
               language: console
           - type: cluster
             heading: Where each part of hello.c ended up
+            heading_level: 2
             payload:
               items:
                 - id: main
@@ -14447,6 +14563,7 @@ chapters:
                 label: "Ubuntu wiki: ToolChain/CompilerFlags (default hardening flags)"
           - type: code
             heading: The program headers of hello on our test machine (columns trimmed)
+            heading_level: 2
             payload:
               code: |-
                 $ readelf -h hello | grep -E "Type|Entry"
@@ -14473,6 +14590,7 @@ chapters:
               caption: Sections are the linker's view; segments are the loader's view. Each LOAD segment becomes one memory mapping with its own permissions, exactly lesson 7's R, W and X bits.
           - type: comparison
             heading: Reading the program headers
+            heading_level: 3
             payload:
               rows:
                 - label: "LOAD #1"
@@ -14523,6 +14641,7 @@ chapters:
                 label: "Ubuntu wiki: ToolChain/CompilerFlags (default hardening flags)"
           - type: bitfield
             heading: The first bytes of every ELF file
+            heading_level: 2
             payload:
               rows:
                 - label: Magic (EI_MAG0 to EI_MAG3)
@@ -14609,6 +14728,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 5: Interlude: Process API"
           - type: flow
             heading: How ld.so finds a library named libc.so.6
+            heading_level: 2
             payload:
               edges:
                 - to: rpath
@@ -14667,6 +14787,7 @@ chapters:
                 label: "Linux man-pages: ld.so(8)"
           - type: code
             heading: The dynamic linker at work on our test machine
+            heading_level: 2
             payload:
               code: |-
                 $ strace ./hello 2>&1 | head -10
@@ -14694,6 +14815,7 @@ chapters:
               language: console
           - type: sequence
             heading: What happens when you run ./hello
+            heading_level: 2
             payload:
               actors:
                 - id: shell
@@ -14774,6 +14896,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 18: Paging: Introduction"
           - type: code
             heading: /proc/self/maps of a running program (paths shortened, lines omitted)
+            heading_level: 2
             payload:
               code: |-
                 555b8b139000-555b8b13a000 r--p 00000000 fe:00 827582   .../maps
@@ -14827,6 +14950,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 23: Complete Virtual Memory Systems (copy-on-write, demand zeroing)"
           - type: code
             heading: Static versus dynamic hello on our test machine
+            heading_level: 2
             payload:
               code: |-
                 $ gcc -O1 -static -o hello-static hello.c
@@ -14841,6 +14965,7 @@ chapters:
               language: console
           - type: comparison
             heading: Static or dynamic, measured and explained
+            heading_level: 2
             payload:
               rows:
                 - label: File size of hello
@@ -14895,6 +15020,7 @@ chapters:
                 label: "Linux man-pages: elf(5)"
           - type: cluster
             heading: Ubuntu's default hardening, and where each piece acts
+            heading_level: 2
             payload:
               items:
                 - id: canary
@@ -14952,6 +15078,7 @@ chapters:
                 label: "Linux man-pages: elf(5)"
           - type: code
             heading: "overflow.c: the bug"
+            heading_level: 2
             payload:
               code: |-
                 void greet(const char *name) {
@@ -14962,6 +15089,7 @@ chapters:
               language: c
           - type: code
             heading: Three builds of the same bug on our test machine
+            heading_level: 3
             payload:
               code: |-
                 $ gcc -O1 -o overflow overflow.c                       # Ubuntu defaults
@@ -14984,6 +15112,7 @@ chapters:
               language: console
           - type: step-through
             heading: How a stack canary catches the overflow (simplified stack layout)
+            heading_level: 3
             payload:
               steps:
                 - text: The function's prologue copies a secret random value (from %fs:0x28 on x86-64) onto the stack, between buf and the saved return address.
@@ -15070,6 +15199,7 @@ chapters:
                 label: "Linux man-pages: ld.so(8)"
           - type: code
             heading: LD_PRELOAD on our test machine
+            heading_level: 2
             payload:
               code: |-
                 $ ./hello
@@ -15081,6 +15211,7 @@ chapters:
               language: console
           - type: prose
             heading: Why this is not a disaster
+            heading_level: 2
             payload:
               text: |-
                 Preloading only affects processes **you** start, with **your** privileges, so it gives you nothing you did not already have. The danger would be programs that run with **more** privileges than the person starting them, such as set-user-ID programs that run as root. For them ld.so switches to **secure-execution mode**: the manual says `LD_LIBRARY_PATH` is ignored and `LD_PRELOAD` only loads libraries from standard directories that are themselves set-user-ID. Otherwise any user could make a root program run their code.
@@ -15983,6 +16114,7 @@ chapters:
                 label: "Linux man-pages: namespaces(7)"
           - type: code
             heading: The namespaces of a process on our test machine
+            heading_level: 2
             payload:
               code: |-
                 $ ls -l /proc/self/ns | awk '{print $9, $10, $11}'
@@ -15999,6 +16131,7 @@ chapters:
               language: console
           - type: code
             heading: One process tree, two views (our test machine)
+            heading_level: 2
             payload:
               code: |-
                 $ (unshare --pid --fork --mount-proc sh -c 'sleep 3 & echo "inside the box:"; ps -o pid,ppid,comm; wait' &);   sleep 1; echo "outside the box:"; \;   ps -e -o pid,ppid,comm | grep -E " (sleep|sh|unshare)$" | tail -3
@@ -16022,6 +16155,7 @@ chapters:
               caption: A PID namespace renumbers processes. Inside, the shell is process 1 and cannot see the host's 72 processes; outside, it is process 10813 like any other.
           - type: steps
             heading: What the two views tell us
+            heading_level: 3
             payload:
               items:
                 - Inside, the shell is PID 1, the role that init normally plays (lesson 11), and ps sees only 3 processes. The host's other processes simply do not exist in this view, so they cannot be signalled or inspected by number.
@@ -16034,6 +16168,7 @@ chapters:
                 label: "Linux man-pages: namespaces(7)"
           - type: comparison
             heading: The eight kinds of namespace (namespaces(7))
+            heading_level: 2
             payload:
               rows:
                 - label: PID
@@ -16094,6 +16229,7 @@ chapters:
                 label: "Arpaci-Dusseau, OSTEP, ch. 39: Interlude: Files and Directories"
           - type: code
             heading: A private root directory on our test machine
+            heading_level: 2
             payload:
               code: |-
                 $ mkdir -p /tmp/box/bin /tmp/box/data
@@ -16116,6 +16252,7 @@ chapters:
                 label: "Linux kernel documentation: Overlay Filesystem"
           - type: code
             heading: overlayfs on our test machine
+            heading_level: 2
             payload:
               code: |-
                 $ echo "from the image" > ov/lower/app.conf; echo "base library" > ov/lower/lib.txt
@@ -16196,6 +16333,7 @@ chapters:
                 label: "Linux man-pages: cgroups(7)"
           - type: code
             heading: Two cgroup limits on our test machine
+            heading_level: 2
             payload:
               code: |-
                 $ M=/sys/fs/cgroup/memory/demo; P=/sys/fs/cgroup/pids/demo
@@ -16218,6 +16356,7 @@ chapters:
               language: console
           - type: steps
             heading: Reading the two experiments
+            heading_level: 3
             payload:
               items:
                 - "Memory: the program reached 40 MiB, tried to grow to 50 MiB and was killed (exit status 137, the same status as the seccomp kill later in this lesson). The group's counters show that its peak usage was exactly the 52,428,800-byte limit, and that the limit was hit 36 times."
@@ -16229,6 +16368,7 @@ chapters:
                 label: "Linux man-pages: cgroups(7)"
           - type: tension
             heading: How tight should a container's limits be?
+            heading_level: 2
             payload:
               left:
                 label: Protect the neighbours
@@ -16284,6 +16424,7 @@ chapters:
                 label: "Docker docs: Seccomp security profiles"
           - type: code
             heading: "strict.c: switch on seccomp strict mode, then break the rule"
+            heading_level: 2
             payload:
               code: |-
                 printf("before: my pid is %d\n", (int)getpid());
@@ -16297,6 +16438,7 @@ chapters:
               language: c
           - type: code
             heading: What happened on our test machine
+            heading_level: 3
             payload:
               code: |-
                 $ ./strict; echo "exit status $?"
@@ -16308,6 +16450,7 @@ chapters:
               language: console
           - type: flow
             heading: What the kernel does with each system call under a seccomp filter
+            heading_level: 2
             payload:
               edges:
                 - to: filter
@@ -16371,6 +16514,7 @@ chapters:
                 label: "Linux man-pages: cgroups(7)"
           - type: sequence
             heading: What a container runtime does to start one container
+            heading_level: 2
             payload:
               actors:
                 - id: rt
@@ -16430,6 +16574,7 @@ chapters:
                 label: "Linux man-pages: seccomp(2)"
           - type: layer-stack
             heading: A container, layer by layer
+            heading_level: 2
             payload:
               layers:
                 - tag: "6"
@@ -16495,6 +16640,7 @@ chapters:
                 label: "Linux man-pages: seccomp(2)"
           - type: code
             heading: "nscost.c: start cost with and without new namespaces"
+            heading_level: 2
             payload:
               code: |-
                 $ ./nscost
@@ -16504,6 +16650,7 @@ chapters:
               language: console
           - type: spectrum
             heading: Time to start isolated work, measured or published
+            heading_level: 2
             payload:
               ends:
                 low: fast

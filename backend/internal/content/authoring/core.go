@@ -211,38 +211,43 @@ func (w *Workflow) Publish(ctx context.Context, actor, id uint64, lock uint32, n
 		if err != nil {
 			return err
 		}
-		snap, issues, err := w.Copy.Validate(WithStored(ctx, cur), q, doc, ToInput(cur))
-		if err != nil || len(issues) > 0 {
-			return orValidation(err, issues)
-		}
-		if issues := Publishable(snap); len(issues) > 0 {
-			return httpx.Validation(issues...)
-		}
-		if err := w.Copy.Apply(ctx, q, doc, snap, actor); err != nil {
-			return err
-		}
-		if err := w.Repo.WriteSections(ctx, q, id, SnapshotSections(snap)); err != nil {
-			return err
-		}
-		last, err := w.Repo.LastVersion(ctx, q, id)
-		if err != nil {
-			return err
-		}
-		if err := w.Repo.AddRevision(ctx, q, id, last+1, snap, note, actor); err != nil {
-			return err
-		}
-		if draft != nil {
-			if err := w.Repo.DeleteDraft(ctx, q, id); err != nil {
-				return err
-			}
-		}
-		changes := map[string]any{"version": last + 1}
-		if note != nil {
-			changes["note"] = *note
-		}
-		return w.Audit.Record(ctx, tx, Entry{Actor: actor, Action: w.Repo.Name() + ".published", SubjectType: w.Repo.Name(), SubjectID: id, Changes: changes})
+		return w.publishIn(ctx, q, tx, actor, doc, draft != nil, cur, note)
 	})
 	return first, err
+}
+
+// publishIn makes cur, the working copy of a locked document, live as revision n+1, with its audit entry.
+func (w *Workflow) publishIn(ctx context.Context, q *store.Queries, tx *sql.Tx, actor uint64, doc Doc, hasDraft bool, cur Snapshot, note *string) error {
+	snap, issues, err := w.Copy.Validate(WithStored(ctx, cur), q, doc, ToInput(cur))
+	if err != nil || len(issues) > 0 {
+		return orValidation(err, issues)
+	}
+	if issues := Publishable(snap); len(issues) > 0 {
+		return httpx.Validation(issues...)
+	}
+	if err := w.Copy.Apply(ctx, q, doc, snap, actor); err != nil {
+		return err
+	}
+	if err := w.Repo.WriteSections(ctx, q, doc.ID, SnapshotSections(snap)); err != nil {
+		return err
+	}
+	last, err := w.Repo.LastVersion(ctx, q, doc.ID)
+	if err != nil {
+		return err
+	}
+	if err := w.Repo.AddRevision(ctx, q, doc.ID, last+1, snap, note, actor); err != nil {
+		return err
+	}
+	if hasDraft {
+		if err := w.Repo.DeleteDraft(ctx, q, doc.ID); err != nil {
+			return err
+		}
+	}
+	changes := map[string]any{"version": last + 1}
+	if note != nil {
+		changes["note"] = *note
+	}
+	return w.Audit.Record(ctx, tx, Entry{Actor: actor, Action: w.Repo.Name() + ".published", SubjectType: w.Repo.Name(), SubjectID: doc.ID, Changes: changes})
 }
 
 // Restore copies a revision into the draft; the live document is untouched.

@@ -42,6 +42,9 @@ func (s *Service) Import(ctx context.Context, fsys fs.FS, force bool) (*importer
 	return s.importer.Import(ctx, fsys, force)
 }
 
+// Outlines are the headings of the lessons in a content tree that use heading levels (D113).
+func (s *Service) Outlines(fsys fs.FS) ([]importer.Outline, error) { return s.importer.Outlines(fsys) }
+
 // LessonSectionUUID is the stable UUID of a lesson's section with the given key (D20).
 func LessonSectionUUID(lessonSlug, key string) string {
 	return documents.LessonSectionUUID(lessonSlug, key)

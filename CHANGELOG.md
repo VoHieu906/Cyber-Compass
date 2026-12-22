@@ -5,9 +5,7 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html): see "Releasing" in
 [docs/DEPLOYMENT_GCP.md](docs/DEPLOYMENT_GCP.md).
 
-## [Unreleased]
-
-Planned for 1.2.0, together with the node popovers and the heading levels.
+## [1.2.0] - 2026-12-22
 
 ### Changed
 
@@ -38,13 +36,12 @@ Planned for 1.2.0, together with the node popovers and the heading levels.
   folded. A link to a folded part, "On this page" and your browser's find all open it again, and
   printing shows everything. In the content editor, each heading has a level picker that warns
   when a level is skipped. Lessons and posts written before keep one level: their headings take the new
-  level-one style (a little bolder, in a colour of their own) and gain the fold arrow. "The memory
-  hierarchy" is the first lesson with headings at all three levels.
+  level-one style (a little bolder, in a colour of their own) and gain the fold arrow. The nine
+  longest lessons of Computer Architecture 101 already use the levels.
 - **Lines that show where you are.** Beside the text of a lesson or blog post, a thin line runs
   from each heading to the end of its part, like the lines beside nested comments. The lines of the
   part you are reading stand out. Point at a line to see which heading it belongs to, or click it to
   fold that part away.
-
 - **Colours in diagrams.** Authors can colour a few steps, nodes, devices or items, and the lines
   between them, in flow charts (and feedback loops), trees, network drawings and groupings, using
   the same six colours as the layer drawings. When a colour means something, a key under the
@@ -53,6 +50,10 @@ Planned for 1.2.0, together with the node popovers and the heading levels.
   Drawings without colours look exactly as before. In the content editor, each node and line has
   a colour picker (the six colours or the default) with a live preview, and the key is edited
   next to them.
+- **Heading levels for lessons edited in the admin.** Loading the content files leaves those lessons
+  as they are, so a new command, `content:apply-heading-levels`, gives them the new levels. It can
+  show first what it would change, changes nothing but the levels, and lists every heading that no
+  longer matches. The deployment guide has the steps.
 
 ### Fixed
 
@@ -123,6 +124,7 @@ Planned for 1.2.0, together with the node popovers and the heading levels.
 - First deployment on Google Cloud: learning paths, lessons, assessments, labs, the blog and the
   admin console, live for the first time.
 
+[1.2.0]: https://github.com/VoHieu906/Cyber-Compass/compare/v1.1.2...v1.2.0
 [1.1.2]: https://github.com/VoHieu906/Cyber-Compass/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/VoHieu906/Cyber-Compass/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/VoHieu906/Cyber-Compass/compare/v1.0.0...v1.1.0

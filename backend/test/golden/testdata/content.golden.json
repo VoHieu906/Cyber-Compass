@@ -12784,7 +12784,7 @@
   },
   {
    "heading": "The eight kinds of namespace (namespaces(7))",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "containers",
    "payload": {
     "columns": [
@@ -12950,7 +12950,7 @@
   },
   {
    "heading": "Sharing an offset, on purpose and by accident",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "inside-a-file-system",
    "payload": {
     "text": "Because the offset lives in the open file table and not in the descriptor, two descriptors can share one. OSTEP shows two ways. After `fork()`, parent and child **share the same open file table entries**, so when one reads, the other's offset moves too. And `dup()` creates a second descriptor for the same entry. That is exactly how the shell's `\u003e` redirection from lesson 11 works: the child's descriptor 1 is made to refer to the file before `exec`."
@@ -13015,7 +13015,7 @@
   },
   {
    "heading": "One number, four ways to write it",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "everything-is-bits",
    "payload": {
     "columns": [
@@ -13389,7 +13389,7 @@
   },
   {
    "heading": "strict.c: switch on seccomp strict mode, then break the rule",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "containers",
    "payload": {
     "code": "printf(\"before: my pid is %d\\n\", (int)getpid());\nfflush(stdout);\nprctl(PR_SET_SECCOMP, SECCOMP_MODE_STRICT);   /* from now on: read, write, _exit, sigreturn only */\nconst char *msg = \"after: write() still works\\n\";\nwrite(1, msg, strlen(msg));\nwrite(1, \"now calling getpid()...\\n\", 24);\nsyscall(SYS_getpid);                           /* not on the list: the kernel kills us */\nwrite(1, \"this line is never printed\\n\", 27);",
@@ -14249,7 +14249,7 @@
   },
   {
    "heading": "main, compiled with -O1 (cfi and alignment lines removed)",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "from-source-code-to-running-program",
    "payload": {
     "code": "# RISC-V: riscv64-linux-gnu-gcc -O1 -S hello.c\nmain:\n        addi    sp,sp,-16\n        sd      ra,8(sp)\n        lla     a5,.LANCHOR0        # address of counter\n        lw      a2,0(a5)            # load counter\n        addiw   a2,a2,1             # add 1\n        sw      a2,0(a5)            # store counter\n        sext.w  a2,a2\n        lla     a1,.LC0             # address of the format string\n        li      a0,2\n        call    __printf_chk@plt    # not printf: the checked version\n        li      a0,0\n        ld      ra,8(sp)\n        addi    sp,sp,16\n        jr      ra\n\n# x86-64: gcc -O1 -S hello.c (the same steps)\n        movl    counter(%rip), %eax\n        leal    1(%rax), %edx\n        movl    %edx, counter(%rip)\n        leaq    .LC0(%rip), %rsi\n        movl    $2, %edi\n        call    __printf_chk@PLT",
@@ -14536,7 +14536,7 @@
   },
   {
    "heading": "What it printed on our test machine (three runs, ten million calls each)",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "interrupts-and-exceptions",
    "payload": {
     "code": "$ gcc -O2 -o sysc sysc.c \u0026\u0026 for r in 1 2 3; do ./sysc; done\nfunction call: 0.4 ns   system call (getppid): 69.9 ns   ratio 191  (0)\nfunction call: 0.4 ns   system call (getppid): 69.7 ns   ratio 194  (0)\nfunction call: 0.4 ns   system call (getppid): 68.4 ns   ratio 163  (0)",
@@ -14549,7 +14549,7 @@
   },
   {
    "heading": "How a stack canary catches the overflow (simplified stack layout)",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "from-source-code-to-running-program",
    "payload": {
     "steps": [
@@ -14701,7 +14701,7 @@
   },
   {
    "heading": "Saving a document safely (after OSTEP)",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "inside-a-file-system",
    "payload": {
     "actors": [
@@ -15029,7 +15029,7 @@
   },
   {
    "heading": "nscost.c: start cost with and without new namespaces",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "containers",
    "payload": {
     "code": "$ ./nscost\nplain fork+exec+wait:                      924 us\n+ new UTS, IPC and mount namespaces:      1016 us\n+ new network namespace as well:          1354 us",
@@ -15302,7 +15302,7 @@
   },
   {
    "heading": "Reading the program headers",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "from-source-code-to-running-program",
    "payload": {
     "columns": [
@@ -15725,7 +15725,7 @@
   },
   {
    "heading": "Why this is not a disaster",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "from-source-code-to-running-program",
    "payload": {
     "text": "Preloading only affects processes **you** start, with **your** privileges, so it gives you nothing you did not already have. The danger would be programs that run with **more** privileges than the person starting them, such as set-user-ID programs that run as root. For them ld.so switches to **secure-execution mode**: the manual says `LD_LIBRARY_PATH` is ignored and `LD_PRELOAD` only loads libraries from standard directories that are themselves set-user-ID. Otherwise any user could make a root program run their code.\n\nTwo more lessons hide in the output. The static program ignored the preload entirely, because there is no loader to obey it. And the same mechanism shows why the library search path matters: whoever controls a directory that ld.so searches can supply a fake `libc.so.6`."
@@ -15761,7 +15761,7 @@
   },
   {
    "heading": "How often should the timer fire?",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "interrupts-and-exceptions",
    "payload": {
     "initial": "hz250",
@@ -15950,7 +15950,7 @@
   },
   {
    "heading": "Reading the page-fault count two ways",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "virtual-memory",
    "payload": {
     "items": [
@@ -16077,7 +16077,7 @@
   },
   {
    "heading": "stat notes.txt on our test machine",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "inside-a-file-system",
    "payload": {
     "code": "$ stat notes.txt\n  File: notes.txt\n  Size: 12        \tBlocks: 8          IO Block: 4096   regular file\nDevice: 254,0\tInode: 1237174     Links: 1\nAccess: (0644/-rw-r--r--)  Uid: (    0/    root)   Gid: (    0/    root)\nAccess: 2026-12-12 14:10:38.163324945 +0700\nModify: 2026-12-12 14:10:38.055989363 +0700\nChange: 2026-12-12 14:10:38.055989363 +0700\n Birth: 2026-12-12 14:10:38.051324941 +0700",
@@ -16192,7 +16192,7 @@
   },
   {
    "heading": "What 70 nanoseconds means: three views",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "interrupts-and-exceptions",
    "payload": {
     "items": [
@@ -16215,7 +16215,7 @@
   },
   {
    "heading": "User mode and kernel mode",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "interrupts-and-exceptions",
    "payload": {
     "columns": [
@@ -16291,7 +16291,7 @@
   },
   {
    "heading": "Opening and reading /foo/bar (after OSTEP)",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "inside-a-file-system",
    "payload": {
     "steps": [
@@ -17152,7 +17152,7 @@
   },
   {
    "heading": "Reading the permission column",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "virtual-memory",
    "payload": {
     "columns": [
@@ -17260,7 +17260,7 @@
   },
   {
    "heading": "Extents on our test machine: a 300 MB file in 3 pieces",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "inside-a-file-system",
    "payload": {
     "code": "$ head -c 300000000 /dev/zero \u003e big.dat; sync\n$ filefrag -v big.dat\nFilesystem type is: ef53\nFile size of big.dat is 300000000 (73243 blocks of 4096 bytes)\n ext:     logical_offset:        physical_offset: length:   expected: flags:\n   0:        0..   18431:   13416448..  13434879:  18432:\n   1:    18432..   49151:   13436928..  13467647:  30720:   13434880:\n   2:    49152..   73242:   13469696..  13493786:  24091:   13467648: last,eof\nbig.dat: 3 extents found",
@@ -17543,7 +17543,7 @@
   },
   {
    "heading": "What process operations cost on our test machine",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "processes",
    "payload": {
     "ends": {
@@ -17608,7 +17608,7 @@
   },
   {
    "heading": "What it printed on our test machine",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "virtual-memory",
    "payload": {
     "code": "$ gcc -O1 -o touch touch.c \u0026\u0026 ./touch\nafter malloc: 3 new page faults; after touching every page: 25599 more (100 MiB / 4 KiB = 25600 pages)",
@@ -17847,7 +17847,7 @@
   },
   {
    "heading": "The namespaces of a process on our test machine",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "containers",
    "payload": {
     "code": "$ ls -l /proc/self/ns | awk '{print $9, $10, $11}'\ncgroup -\u003e cgroup:[4026531835]\nipc -\u003e ipc:[4026531839]\nmnt -\u003e mnt:[4026531832]\nnet -\u003e net:[4026531833]\npid -\u003e pid:[4026531836]\npid_for_children -\u003e pid:[4026531836]\ntime -\u003e time:[4026531834]\ntime_for_children -\u003e time:[4026531834]\nuser -\u003e user:[4026531837]\nuts -\u003e uts:[4026531838]",
@@ -17945,7 +17945,7 @@
   },
   {
    "heading": "Two processes or two threads?",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "threads-and-concurrency",
    "payload": {
     "columns": [
@@ -18697,7 +18697,7 @@
   },
   {
    "heading": "How many bytes things take",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "everything-is-bits",
    "payload": {
     "ends": {
@@ -18820,7 +18820,7 @@
   },
   {
    "heading": "fsynccost.c: 500 writes of 4 KiB on our test machine, two runs",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "inside-a-file-system",
    "payload": {
     "code": "$ ./fsynccost\nwrite() only:               1.1 us per 4 KiB write\nwrite + fsync():          150.1 us per 4 KiB write\n$ ./fsynccost\nwrite() only:               1.4 us per 4 KiB write\nwrite + fsync():          128.6 us per 4 KiB write",
@@ -19238,7 +19238,7 @@
   },
   {
    "heading": "Translate two addresses by hand",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "virtual-memory",
    "payload": {
     "steps": [
@@ -19631,7 +19631,7 @@
   },
   {
    "heading": "Fast writes or safe writes?",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "inside-a-file-system",
    "payload": {
     "initial": "sometimes",
@@ -19848,7 +19848,7 @@
   },
   {
    "heading": "A container, layer by layer",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "containers",
    "payload": {
     "layers": [
@@ -19949,7 +19949,7 @@
   },
   {
    "heading": "strace of cat notes.txt on our test machine (library loading omitted)",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "inside-a-file-system",
    "payload": {
     "code": "$ echo \"hello world\" \u003e notes.txt\n$ strace -o cat.trace -e trace=openat,read,write,close,fstat cat notes.txt \u003e /dev/null\n$ tail -10 cat.trace\nfstat(1, {st_mode=S_IFCHR|0666, st_rdev=makedev(0x1, 0x3), ...}) = 0\nopenat(AT_FDCWD, \"notes.txt\", O_RDONLY) = 3\nfstat(3, {st_mode=S_IFREG|0644, st_size=12, ...}) = 0\nread(3, \"hello world\\n\", 131072)        = 12\nwrite(1, \"hello world\\n\", 12)           = 12\nread(3, \"\", 131072)                     = 0\nclose(3)                                = 0\nclose(1)                                = 0\nclose(2)                                = 0\n+++ exited with 0 +++",
@@ -20218,7 +20218,7 @@
   },
   {
    "heading": "Two increments, one result (OSTEP's trace)",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "threads-and-concurrency",
    "payload": {
     "steps": [
@@ -21550,7 +21550,7 @@
   },
   {
    "heading": "What happened on our test machine",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "interrupts-and-exceptions",
    "payload": {
     "code": "$ ./trap\ncaught signal 11 (Segmentation fault) for address 0x10\n$ ./trap z\ncaught signal 8 (Floating point exception) for address 0x5575269a236f\n$ ./crash; echo \"exit status $?\"     # the same bad read, with no handler installed\n/bin/bash: line 1:   688 Segmentation fault      ./crash\nexit status 139",
@@ -21563,7 +21563,7 @@
   },
   {
    "heading": "How much does the tree save? Three ways",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "virtual-memory",
    "payload": {
     "items": [
@@ -21785,7 +21785,7 @@
   },
   {
    "heading": "One process tree, two views (our test machine)",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "containers",
    "payload": {
     "code": "$ (unshare --pid --fork --mount-proc sh -c 'sleep 3 \u0026 echo \"inside the box:\"; ps -o pid,ppid,comm; wait' \u0026);   sleep 1; echo \"outside the box:\"; \\;   ps -e -o pid,ppid,comm | grep -E \" (sleep|sh|unshare)$\" | tail -3\ninside the box:\n    PID    PPID COMMAND\n      1       0 sh\n      2       1 sleep\n      3       1 ps\noutside the box:\n10811     1 unshare\n10813 10811 sh\n10814 10813 sleep",
@@ -22211,7 +22211,7 @@
   },
   {
    "heading": "Walking the Sv39 tree for 0x1234567ABC",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "virtual-memory",
    "payload": {
     "steps": [
@@ -22735,7 +22735,7 @@
   },
   {
    "heading": "How an update gets lost",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "threads-and-concurrency",
    "payload": {
     "text": "Each thread has its **own registers** (that is part of being a thread). So the value lives for a moment in two places: in memory, and in a thread's register. If the other thread reads memory during that moment, both threads work from the same old value. OSTEP traces it with the counter at 50: thread 1 loads 50 and adds 1, then a timer interrupt switches to thread 2, which loads 50, adds 1, and stores 51; when thread 1 resumes, it stores its 51 too. Two increments ran; the counter went up by one.\n\nOn our 2-core machine the threads do not even need a timer interrupt: they run **truly at the same time** on two cores, and their loads and stores collide millions of times. That is why we lost about half, far more than OSTEP's run."
@@ -22976,7 +22976,7 @@
   },
   {
    "heading": "Storing 0x12345678 at address 100",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "everything-is-bits",
    "payload": {
     "columns": [
@@ -23039,7 +23039,7 @@
   },
   {
    "heading": "The context switch, the mechanism behind it all",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "processes",
    "payload": {
     "text": "Every time the OS moves a process from running to ready or blocked and runs another one, it performs a **context switch**. OSTEP describes the mechanism: the old process enters the kernel through a trap (a timer interrupt or a system call, lesson 9); the kernel saves its registers, switches to the new process's kernel stack and registers, and returns from the trap **into the new process**. The new process continues as if it had never stopped.\n\nA context switch is not just \"save and restore some registers\". Switching processes also switches address spaces (a new page table, lesson 7), so cached translations and cached data of the old process are of little use to the new one. To measure the whole cost we used an old benchmark idea: two processes on **one CPU** pass a single byte back and forth through two pipes, 200,000 times. Each round trip forces two context switches."
@@ -23057,7 +23057,7 @@
   },
   {
    "heading": "Reading the two results",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "interrupts-and-exceptions",
    "payload": {
     "items": [
@@ -23090,7 +23090,7 @@
   },
   {
    "heading": "Try it: permission bits to chmod numbers",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "inside-a-file-system",
    "payload": {
     "initial": "644",
@@ -23589,7 +23589,7 @@
   },
   {
    "heading": "The first bytes of every ELF file",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "from-source-code-to-running-program",
    "payload": {
     "rows": [
@@ -23789,7 +23789,7 @@
   },
   {
    "heading": "CPU-bound versus I/O-bound on one CPU (kinds.c), two runs",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "processes",
    "payload": {
     "code": "$ ./kinds\nCPU-bound   voluntary_ctxt_switches:\t1  nonvoluntary_ctxt_switches:\t2781  cpu 2.94 s\nI/O-bound   voluntary_ctxt_switches:\t2773  nonvoluntary_ctxt_switches:\t1  cpu 0.04 s\n$ ./kinds\nI/O-bound   voluntary_ctxt_switches:\t2784  nonvoluntary_ctxt_switches:\t0  cpu 0.04 s\nCPU-bound   voluntary_ctxt_switches:\t0  nonvoluntary_ctxt_switches:\t2788  cpu 2.95 s",
@@ -23909,7 +23909,7 @@
   },
   {
    "heading": "Turning 13 into binary, way 2: keep halving",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "everything-is-bits",
    "payload": {
     "items": [
@@ -23934,7 +23934,7 @@
   },
   {
    "heading": "The directory tree we used, with inode numbers",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "inside-a-file-system",
    "payload": {
     "nodes": [
@@ -24266,7 +24266,7 @@
   },
   {
    "heading": "Looking at the instructions",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "threads-and-concurrency",
    "payload": {
     "text": "The C line `counter = counter + 1` looks like one step. The processor sees **three**. We asked the compiler what it produced, for our x86 test machine and for RISC-V, the ISA of this course:"
@@ -24302,7 +24302,7 @@
   },
   {
    "heading": "Counting with four bits",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "everything-is-bits",
    "payload": {
     "steps": [
@@ -24982,7 +24982,7 @@
   },
   {
    "heading": "What the kernel does with an exception",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "interrupts-and-exceptions",
    "payload": {
     "direction": "down",
@@ -25109,7 +25109,7 @@
   },
   {
    "heading": "The program headers of hello on our test machine (columns trimmed)",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "from-source-code-to-running-program",
    "payload": {
     "code": "$ readelf -h hello | grep -E \"Type|Entry\"\n  Type:                              DYN (Position-Independent Executable file)\n  Entry point address:               0x1060\n$ readelf -lW hello | grep -E \"INTERP|LOAD|GNU_STACK|GNU_RELRO|interpreter\"\n  Type      Offset   VirtAddr           FileSiz  MemSiz   Flg\n  INTERP    0x000318 0x0000000000000318 0x00001c 0x00001c R\n      [Requesting program interpreter: /lib64/ld-linux-x86-64.so.2]\n  LOAD      0x000000 0x0000000000000000 0x000648 0x000648 R\n  LOAD      0x001000 0x0000000000001000 0x00018d 0x00018d R E\n  LOAD      0x002000 0x0000000000002000 0x0000f4 0x0000f4 R\n  LOAD      0x002db8 0x0000000000003db8 0x00025c 0x001228 RW\n  GNU_STACK 0x000000 0x0000000000000000 0x000000 0x000000 RW\n  GNU_RELRO 0x002db8 0x0000000000003db8 0x000248 0x000248 R",
@@ -25122,7 +25122,7 @@
   },
   {
    "heading": "forkdemo.c: one call, two returns",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "processes",
    "payload": {
     "code": "printf(\"hello, I am the parent (pid %d)\\n\", (int)getpid());\npid_t rc = fork();\nif (rc \u003c 0) {                  /* fork failed */\n    perror(\"fork\"); return 1;\n} else if (rc == 0) {          /* only the child sees 0 */\n    printf(\"child: fork returned 0, my pid is %d\\n\", (int)getpid());\n} else {                       /* the parent sees the child's pid */\n    printf(\"parent: fork returned %d (the child's pid)\\n\", (int)rc);\n    int status;\n    waitpid(rc, \u0026status, 0);\n    printf(\"parent: child %d finished with exit code %d\\n\", (int)rc, WEXITSTATUS(status));\n}",
@@ -25265,7 +25265,7 @@
   },
   {
    "heading": "The regions of an address space, top to bottom",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "virtual-memory",
    "payload": {
     "layers": [
@@ -25356,7 +25356,7 @@
   },
   {
    "heading": "What scause tells the kernel",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "interrupts-and-exceptions",
    "payload": {
     "columns": [
@@ -25889,7 +25889,7 @@
   },
   {
    "heading": "How tight should a container's limits be?",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "containers",
    "payload": {
     "initial": "sized",
@@ -25969,7 +25969,7 @@
   },
   {
    "heading": "The largest file, three ways",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "inside-a-file-system",
    "payload": {
     "items": [
@@ -26084,7 +26084,7 @@
   },
   {
    "heading": "Three calls, side by side",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "processes",
    "payload": {
     "columns": [
@@ -26313,7 +26313,7 @@
   },
   {
    "heading": "Pointers or extents for that 300 MB file?",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "inside-a-file-system",
    "payload": {
     "columns": [
@@ -26583,7 +26583,7 @@
   },
   {
    "heading": "Two kinds of processes, measured",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "processes",
    "payload": {
     "text": "Processes behave very differently depending on what they do. A **CPU-bound** process computes all the time and never waits. An **I/O-bound** process mostly waits (for the disk, the network, a user) and only computes in short bursts.\n\nLinux counts, for every process, how often it lost the CPU in two different ways. A **voluntary** context switch happens when the process blocks: it gave the CPU up itself. A **nonvoluntary** one happens when the kernel took the CPU away, for example at a timer tick because someone else deserved a turn.\n\nWe ran two processes on the same CPU for 3 seconds. One spins in a loop; the other sleeps 1 ms, does a tiny bit of work and sleeps again (standing in for a program waiting on I/O). At the end each reads its own counters from `/proc/self/status`."
@@ -26693,7 +26693,7 @@
   },
   {
    "heading": "What our test machine printed (2 threads x 10,000,000)",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "threads-and-concurrency",
    "payload": {
     "code": "$ ./race 10000000 0\nno lock expected 20000000, got 10198025, lost 9801975, 22 ms\n$ ./race 10000000 0\nno lock expected 20000000, got 10140074, lost 9859926, 22 ms\n$ ./race 10000000 0\nno lock expected 20000000, got 10057958, lost 9942042, 22 ms\n$ ./race 1000 0\nno lock expected 2000, got 2000, lost 0, 0 ms",
@@ -26706,7 +26706,7 @@
   },
   {
    "heading": "LD_PRELOAD on our test machine",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "from-source-code-to-running-program",
    "payload": {
     "code": "$ ./hello\nhello, counter is 42\n$ LD_PRELOAD=./libhijack.so ./hello\n[hijacked] this printf never ran\n$ LD_PRELOAD=./libhijack.so ./hello-static\nhello, counter is 42",
@@ -27063,7 +27063,7 @@
   },
   {
    "heading": "Interrupt or exception?",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "interrupts-and-exceptions",
    "payload": {
     "groups": [
@@ -27806,7 +27806,7 @@
   },
   {
    "heading": "What xv6 stores for each process (struct proc)",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "processes",
    "payload": {
     "columns": [
@@ -27878,7 +27878,7 @@
   },
   {
    "heading": "A system call with Page Table Isolation",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "virtual-memory",
    "payload": {
     "actors": [
@@ -27986,7 +27986,7 @@
   },
   {
    "heading": "Static versus dynamic hello on our test machine",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "from-source-code-to-running-program",
    "payload": {
     "code": "$ gcc -O1 -static -o hello-static hello.c\n$ ls -l hello hello-static | awk '{print $5, $9}'\n16040 hello\n785328 hello-static\n$ ./startcost ./hello ./hello-static      # 2,000 x (fork + exec + wait), two runs\n./hello             962 us per run\n./hello-static      813 us per run\n./hello             970 us per run\n./hello-static      873 us per run",
@@ -27999,7 +27999,7 @@
   },
   {
    "heading": "Who prints first?",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "processes",
    "payload": {
     "items": [
@@ -28193,7 +28193,7 @@
   },
   {
    "heading": "Two deliberate mistakes and a signal handler (trap.c)",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "interrupts-and-exceptions",
    "payload": {
     "code": "#include \u003csignal.h\u003e\n#include \u003cstdio.h\u003e\n#include \u003cstring.h\u003e\n#include \u003cunistd.h\u003e\n#include \u003cstdlib.h\u003e\nstatic void handler(int sig, siginfo_t *si, void *ctx) {\n    char msg[128];\n    int n = snprintf(msg, sizeof msg, \"caught signal %d (%s) for address %p\\n\", sig, strsignal(sig), si-\u003esi_addr);\n    write(1, msg, n);\n    _exit(0);\n}\nint main(int argc, char **argv) {\n    struct sigaction sa = {0};\n    sa.sa_sigaction = handler; sa.sa_flags = SA_SIGINFO;\n    sigaction(SIGSEGV, \u0026sa, NULL); sigaction(SIGFPE, \u0026sa, NULL);\n    if (argc \u003e 1 \u0026\u0026 argv[1][0] == 'z') { volatile int zero = 0; printf(\"%d\\n\", 100 / zero); }\n    volatile int *p = (int *)0x10;   /* an address no page table maps */\n    return *p;\n}",
@@ -28328,7 +28328,7 @@
   },
   {
    "heading": "Thirty-two bits, eight hex digits",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "everything-is-bits",
    "payload": {
     "rows": [
@@ -28460,7 +28460,7 @@
   },
   {
    "heading": "Storage operations on our test machine",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "inside-a-file-system",
    "payload": {
     "ends": {
@@ -28561,7 +28561,7 @@
   },
   {
    "heading": "How should a thread wait for a busy lock?",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "threads-and-concurrency",
    "payload": {
     "initial": "twophase",
@@ -29166,7 +29166,7 @@
   },
   {
    "heading": "How much bigger the binary unit is",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "everything-is-bits",
    "payload": {
     "ends": {
@@ -29285,7 +29285,7 @@
   },
   {
    "heading": "What happened on our test machine",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "containers",
    "payload": {
     "code": "$ ./strict; echo \"exit status $?\"\nbefore: my pid is 10960\nafter: write() still works\nnow calling getpid()...\n/bin/bash: line 41: 10960 Killed                  ./strict\nexit status 137",
@@ -29456,7 +29456,7 @@
   },
   {
    "heading": "Finding -5 in 8 bits, two ways",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "everything-is-bits",
    "payload": {
     "steps": [
@@ -29908,7 +29908,7 @@
   },
   {
    "heading": "The address space of one process, from /proc/self/maps",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "virtual-memory",
    "payload": {
     "code": "$ cat /proc/self/maps\n557694139000-55769413b000 r--p 00000000 fe:00 59     /usr/bin/cat\n55769413b000-557694140000 r-xp 00002000 fe:00 59     /usr/bin/cat\n557694140000-557694142000 r--p 00007000 fe:00 59     /usr/bin/cat\n557694143000-557694144000 rw-p 00009000 fe:00 59     /usr/bin/cat\n55769795b000-55769799d000 rw-p 00000000 00:00 0      [heap]\n7ff163200000-7ff163228000 r--p 00000000 fe:00 44     /usr/lib/x86_64-linux-gnu/libc.so.6\n7ff163228000-7ff1633b1000 r-xp 00028000 fe:00 44     /usr/lib/x86_64-linux-gnu/libc.so.6\n7ff163404000-7ff163406000 rw-p 00203000 fe:00 44     /usr/lib/x86_64-linux-gnu/libc.so.6\n7ff1635d4000-7ff1635d6000 r-xp 00000000 00:00 0      [vdso]\n7ffd78c81000-7ffd78ca6000 rw-p 00000000 00:00 0      [stack]\n(some lines left out)",
@@ -30125,7 +30125,7 @@
   },
   {
    "heading": "Why so few TLB entries are enough: two views",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "virtual-memory",
    "payload": {
     "items": [
@@ -30148,7 +30148,7 @@
   },
   {
    "heading": "deadlock.c on our test machine (stopped by timeout after 3 s)",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "threads-and-concurrency",
    "payload": {
     "code": "$ timeout 3 ./deadlock; echo \"exit status $?\"\nthread 1 holds L1, wants L2\nthread 2 holds L2, wants L1\nexit status 124",
@@ -30161,7 +30161,7 @@
   },
   {
    "heading": "The low 8 bits of three RISC-V page table entries",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "virtual-memory",
    "payload": {
     "rows": [
@@ -30505,7 +30505,7 @@
   },
   {
    "heading": "A page fault, from the instruction to the retry",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "interrupts-and-exceptions",
    "payload": {
     "steps": [
@@ -30995,7 +30995,7 @@
   },
   {
    "heading": "Where each part of hello.c ended up",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "from-source-code-to-running-program",
    "payload": {
     "groups": [
@@ -31702,7 +31702,7 @@
   },
   {
    "heading": "race.c: three versions on our test machine",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "threads-and-concurrency",
    "payload": {
     "code": "$ ./race 10000000 0\nno lock expected 20000000, got 10198025, lost 9801975, 22 ms\n$ ./race 10000000 1\nmutex   expected 20000000, got 20000000, lost 0, 961 ms\n$ ./race 10000000 2\natomic  expected 20000000, got 20000000, lost 0, 572 ms",
@@ -31810,7 +31810,7 @@
   },
   {
    "heading": "Two processes share one CPU, and one waits for the disk",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "processes",
    "payload": {
     "steps": [
@@ -32169,7 +32169,7 @@
   },
   {
    "heading": "A and é in UTF-8",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "everything-is-bits",
    "payload": {
     "rows": [
@@ -32376,7 +32376,7 @@
   },
   {
    "heading": "/proc/self/maps of a running program (paths shortened, lines omitted)",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "from-source-code-to-running-program",
    "payload": {
     "code": "555b8b139000-555b8b13a000 r--p 00000000 fe:00 827582   .../maps\n555b8b13a000-555b8b13b000 r-xp 00001000 fe:00 827582   .../maps\n555b8b13b000-555b8b13c000 r--p 00002000 fe:00 827582   .../maps\n555b8b13c000-555b8b13d000 r--p 00002000 fe:00 827582   .../maps\n555b8b13d000-555b8b13e000 rw-p 00003000 fe:00 827582   .../maps\n555bb1053000-555bb1074000 rw-p 00000000 00:00 0        [heap]\n7efec6400000-7efec6428000 r--p 00000000 fe:00 44       /usr/lib/x86_64-linux-gnu/libc.so.6\n7efec6428000-7efec65b1000 r-xp 00028000 fe:00 44       /usr/lib/x86_64-linux-gnu/libc.so.6\n7efec65b1000-7efec6600000 r--p 001b1000 fe:00 44       /usr/lib/x86_64-linux-gnu/libc.so.6\n7efec6600000-7efec6604000 r--p 001ff000 fe:00 44       /usr/lib/x86_64-linux-gnu/libc.so.6\n7efec6604000-7efec6606000 rw-p 00203000 fe:00 44       /usr/lib/x86_64-linux-gnu/libc.so.6\n7efec666e000-7efec6670000 r-xp 00000000 00:00 0        [vdso]\n7efec6670000-7efec6671000 r--p 00000000 fe:00 42       /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2\n7efec6671000-7efec669c000 r-xp 00001000 fe:00 42       /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2\n7ffd97743000-7ffd97768000 rw-p 00000000 00:00 0        [stack]",
@@ -32521,7 +32521,7 @@
   },
   {
    "heading": "Counting page faults while touching 100 MiB (touch.c, core part)",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "virtual-memory",
    "payload": {
     "code": "size_t size = 100u \u003c\u003c 20;                 /* 100 MiB */\nlong f0 = minflt();                       /* page faults so far (getrusage) */\nchar *p = malloc(size);\nlong f1 = minflt();\nfor (size_t i = 0; i \u003c size; i += 4096)\n    p[i] = 1;                             /* touch one byte in every 4 KiB page */\nlong f2 = minflt();\nprintf(\"after malloc: %ld new page faults; after touching every page: %ld more \"\n       \"(100 MiB / 4 KiB = %zu pages)\\n\", f1 - f0, f2 - f1, size / 4096);",
@@ -32613,7 +32613,7 @@
   },
   {
    "heading": "Plus five and minus five",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "everything-is-bits",
    "payload": {
     "rows": [
@@ -32762,7 +32762,7 @@
   },
   {
    "heading": "A private root directory on our test machine",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "containers",
    "payload": {
     "code": "$ mkdir -p /tmp/box/bin /tmp/box/data\n$ gcc -O1 -static -o lsroot lsroot.c \u0026\u0026 cp lsroot /tmp/box/bin/\n$ chroot /tmp/box /bin/lsroot\nmy / contains: data bin\n$ unshare --mount --uts --ipc --pid --fork chroot /tmp/box /bin/lsroot\nmy / contains: data bin",
@@ -33159,7 +33159,7 @@
   },
   {
    "heading": "The kernel's own report on our test machine",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "interrupts-and-exceptions",
    "payload": {
     "code": "$ cat /sys/devices/system/cpu/vulnerabilities/spectre_v1\nMitigation: usercopy/swapgs barriers and __user pointer sanitization\n$ cat /sys/devices/system/cpu/vulnerabilities/meltdown\nNot affected",
@@ -33235,7 +33235,7 @@
   },
   {
    "heading": "Time to start isolated work, measured or published",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "containers",
    "payload": {
     "ends": {
@@ -34091,7 +34091,7 @@
   },
   {
    "heading": "How ld.so finds a library named libc.so.6",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "from-source-code-to-running-program",
    "payload": {
     "direction": "down",
@@ -34289,7 +34289,7 @@
   },
   {
    "heading": "What the kernel does with each system call under a seccomp filter",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "containers",
    "payload": {
     "direction": "down",
@@ -34370,7 +34370,7 @@
   },
   {
    "heading": "Reading the timer numbers three ways",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "interrupts-and-exceptions",
    "payload": {
     "items": [
@@ -34998,7 +34998,7 @@
   },
   {
    "heading": "What a shell does, forever",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "processes",
    "payload": {
     "edges": [
@@ -35091,7 +35091,7 @@
   },
   {
    "heading": "ctxsw.c: ping-pong through pipes on one CPU, two runs",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "processes",
    "payload": {
     "code": "$ ./ctxsw\nround trips: 200000, time per round trip 1.75 us, per switch (incl. pipe calls) 0.87 us\n$ ./ctxsw\nround trips: 200000, time per round trip 1.74 us, per switch (incl. pipe calls) 0.87 us",
@@ -35104,7 +35104,7 @@
   },
   {
    "heading": "What the page-fault handler decides",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "virtual-memory",
    "payload": {
     "direction": "down",
@@ -35563,7 +35563,7 @@
   },
   {
    "heading": "Ways a process can end",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "processes",
    "payload": {
     "groups": [
@@ -35724,7 +35724,7 @@
   },
   {
    "heading": "Zoom from a disk to the bytes of one file",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "inside-a-file-system",
    "payload": {
     "item_kinds": [
@@ -36034,7 +36034,7 @@
   },
   {
    "heading": "The deadlock cycle",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "threads-and-concurrency",
    "payload": {
     "edges": [
@@ -36112,7 +36112,7 @@
   },
   {
    "heading": "Linux shows part of its process record in /proc",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "processes",
    "payload": {
     "code": "$ grep -E \"^(Name|State|Pid|PPid|Threads|VmRSS|voluntary|nonvoluntary)\" /proc/self/status\nName:\tcat\nState:\tR (running)\nPid:\t5844\nPPid:\t5837\nVmRSS:\t    1624 kB\nThreads:\t1\nvoluntary_ctxt_switches:\t1\nnonvoluntary_ctxt_switches:\t0",
@@ -36138,7 +36138,7 @@
   },
   {
    "heading": "counter = counter + 1, as the compiler wrote it",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "threads-and-concurrency",
    "payload": {
     "code": "# x86-64 (objdump of race, gcc -O2)\nmov    0x2cc9(%rip),%rax     # load counter into a register\nadd    $0x1,%rax             # add 1 in the register\nmov    %rax,0x2cbe(%rip)     # store the register back to counter\n\n# RISC-V (riscv64-linux-gnu-gcc -O2)\nlw     a5,0(a4)              # load counter\naddiw  a5,a5,1               # add 1\nsw     a5,0(a4)              # store counter",
@@ -36685,7 +36685,7 @@
   },
   {
    "heading": "Zoom into a text file",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "everything-is-bits",
    "payload": {
     "item_kinds": [
@@ -36987,7 +36987,7 @@
   },
   {
    "heading": "Reading the times three ways",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "threads-and-concurrency",
    "payload": {
     "items": [
@@ -37032,7 +37032,7 @@
   },
   {
    "heading": "From a file on disk to a running process",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "processes",
    "payload": {
     "direction": "down",
@@ -37346,7 +37346,7 @@
   },
   {
    "heading": "The last second of 32-bit time",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "everything-is-bits",
    "payload": {
     "rows": [
@@ -37500,7 +37500,7 @@
   },
   {
    "heading": "Two cgroup limits on our test machine",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "containers",
    "payload": {
     "code": "$ M=/sys/fs/cgroup/memory/demo; P=/sys/fs/cgroup/pids/demo\n$ mkdir -p $M $P\n$ echo $((50*1024*1024)) \u003e $M/memory.limit_in_bytes\n$ echo 10 \u003e $P/pids.max\n$ sh -c \"echo \\$\\$ \u003e $M/cgroup.procs; exec ./hog\"; echo \"exit status $?\"\ntouched 10 MiB\ntouched 20 MiB\ntouched 30 MiB\ntouched 40 MiB\n/bin/bash: line 75:  8664 Killed                  sh -c \"echo \\$\\$ \u003e $M/cgroup.procs; exec ./hog\"\nexit status 137\n$ sh -c \"echo \\$\\$ \u003e $P/cgroup.procs; exec ./forker\"; echo \"exit status $?\"\nfork succeeded 9 times, failed 11 times\nexit status 0\n$ cat $M/memory.failcnt $M/memory.max_usage_in_bytes\n36\n52428800",
@@ -37667,7 +37667,7 @@
   },
   {
    "heading": "Breaking each of the four conditions (OSTEP)",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "threads-and-concurrency",
    "payload": {
     "columns": [
@@ -37934,7 +37934,7 @@
   },
   {
    "heading": "Three bits per digit: Linux permissions",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "everything-is-bits",
    "payload": {
     "initial": "754",
@@ -38212,7 +38212,7 @@
   },
   {
    "heading": "The words for what just happened (OSTEP)",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "threads-and-concurrency",
    "payload": {
     "groups": [
@@ -38688,7 +38688,7 @@
   },
   {
    "heading": "The nine permission bits of notes.txt: 644",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "inside-a-file-system",
    "payload": {
     "rows": [
@@ -39430,7 +39430,7 @@
   },
   {
    "heading": "Floating point in Python",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "everything-is-bits",
    "payload": {
     "code": "print(0.1 + 0.2)                  # 0.30000000000000004\nprint(0.1 + 0.2 == 0.3)           # False\n\nimport math\nprint(math.isclose(0.1 + 0.2, 0.3))   # True: compare with a tolerance\n\nfrom decimal import Decimal\nprint(Decimal(\"0.1\") + Decimal(\"0.2\"))  # 0.3 exactly, in decimal",
@@ -39604,7 +39604,7 @@
   },
   {
    "heading": "Links on our test machine",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "inside-a-file-system",
    "payload": {
     "code": "$ ln notes.txt again.txt          # hard link\n$ ln -s notes.txt shortcut.txt    # symbolic link\n$ ls -li\ntotal 8\n1237174 -rw-r--r-- 2 root root 12 Dec 12 14:10 again.txt\n1237174 -rw-r--r-- 2 root root 12 Dec 12 14:10 notes.txt\n1237178 lrwxrwxrwx 1 root root  9 Dec 12 14:10 shortcut.txt -\u003e notes.txt\n$ rm notes.txt\n$ ls -li\ntotal 4\n1237174 -rw-r--r-- 1 root root 12 Dec 12 14:10 again.txt\n1237178 lrwxrwxrwx 1 root root  9 Dec 12 14:10 shortcut.txt -\u003e notes.txt\n$ cat again.txt\nhello world\n$ cat shortcut.txt\ncat: shortcut.txt: No such file or directory",
@@ -39940,7 +39940,7 @@
   },
   {
    "heading": "race.c: the heart of the program",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "threads-and-concurrency",
    "payload": {
     "code": "static volatile long counter = 0;      /* shared by both threads */\n\nstatic void *worker(void *arg) {\n    for (long i = 0; i \u003c N; i++)\n        counter = counter + 1;         /* no protection */\n    return NULL;\n}\n/* main: start two threads running worker, wait for both, print counter */",
@@ -39953,7 +39953,7 @@
   },
   {
    "heading": "Counting timer interrupts on our test machine",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "interrupts-and-exceptions",
    "payload": {
     "code": "$ zcat /proc/config.gz | grep -E \"^CONFIG_HZ=|NO_HZ_IDLE\"\nCONFIG_NO_HZ_IDLE=y\nCONFIG_HZ=250\n$ a0=$(awk '/LOC/{print $2}' /proc/interrupts); a1=$(awk '/LOC/{print $3}' /proc/interrupts)\n$ taskset -c 1 ./busy \u003e /dev/null      # keep CPU1 busy for 3 seconds\n$ b0=$(awk '/LOC/{print $2}' /proc/interrupts); b1=$(awk '/LOC/{print $3}' /proc/interrupts)\n$ echo \"3 s with CPU1 busy: CPU0 +$((b0-a0)) timer interrupts, CPU1 +$((b1-a1))\"\n3 s with CPU1 busy: CPU0 +93 timer interrupts, CPU1 +744",
@@ -39966,7 +39966,7 @@
   },
   {
    "heading": "What happens when you run ./hello",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "from-source-code-to-running-program",
    "payload": {
     "actors": [
@@ -40242,7 +40242,7 @@
   },
   {
    "heading": "A TOCTOU attack on a privileged program",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "threads-and-concurrency",
    "payload": {
     "actors": [
@@ -40923,7 +40923,7 @@
   },
   {
    "heading": "One byte, read three ways",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "everything-is-bits",
    "payload": {
     "rows": [
@@ -41034,7 +41034,7 @@
   },
   {
    "heading": "Ways to wait for a lock",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "threads-and-concurrency",
    "payload": {
     "columns": [
@@ -41146,7 +41146,7 @@
   },
   {
    "heading": "Four conditions, and how to break one",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "threads-and-concurrency",
    "payload": {
     "text": "In 1971, Coffman and colleagues showed that deadlock needs **four conditions at the same time** (OSTEP lists them):\n\n1. **Mutual exclusion**: threads take exclusive control of resources (locks do exactly that).\n2. **Hold-and-wait**: a thread holds one resource while waiting for another.\n3. **No preemption**: a resource cannot be taken away from the thread holding it.\n4. **Circular wait**: a circle of threads, each waiting for a resource the next one holds.\n\nRemove **any one** and deadlock cannot happen. The most practical is to prevent circular wait with a **lock order**: decide that every thread takes L1 before L2, always. Then thread 2 in our example would also ask for L1 first and simply wait its turn; no circle can form. Big systems use partial orders; OSTEP mentions that Linux's memory-mapping code documents ten groups of lock-acquisition orders."
@@ -41189,7 +41189,7 @@
   },
   {
    "heading": "Three ways to read the costs",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "processes",
    "payload": {
     "items": [
@@ -41362,7 +41362,7 @@
   },
   {
    "heading": "Inside hello.o on our test machine",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "from-source-code-to-running-program",
    "payload": {
     "code": "$ gcc -O1 -c hello.c\n$ nm hello.o\n0000000000000000 r .LC0\n                 U __printf_chk\n0000000000000000 B buffer\n0000000000000000 D counter\n0000000000000000 T main\n$ objdump -r hello.o | grep -A5 \"\\[.text\\]\"\nRELOCATION RECORDS FOR [.text]:\nOFFSET           TYPE              VALUE\n000000000000000a R_X86_64_PC32     counter-0x0000000000000004\n0000000000000013 R_X86_64_PC32     counter-0x0000000000000004\n000000000000001a R_X86_64_PC32     .LC0-0x0000000000000004\n0000000000000029 R_X86_64_PLT32    __printf_chk-0x0000000000000004\n$ readelf -h hello.o | grep -E \"Magic|Type|Entry\"\n  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00\n  Type:                              REL (Relocatable file)\n  Entry point address:               0x0",
@@ -41375,7 +41375,7 @@
   },
   {
    "heading": "Page Table Isolation",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "virtual-memory",
    "payload": {
     "text": "Linux's answer is **Page Table Isolation (PTI)**, also known as KPTI. The kernel documentation describes it: user space runs with a separate set of page tables that map only the minimal kernel data needed to enter and leave the kernel. On a system call, interrupt or exception, the kernel switches to its full page tables, and it switches back on return. Kernel memory that is not mapped at all cannot be read, not even speculatively.\n\nIt has a cost, which the documentation lists honestly: switching page tables on every kernel entry and exit costs on the order of a hundred cycles each time, it takes extra memory, and kernel pages can no longer be global, which causes more TLB misses. A processor feature called PCID avoids flushing the whole TLB on every switch."
@@ -41473,7 +41473,7 @@
   },
   {
    "heading": "Static or dynamic, measured and explained",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "from-source-code-to-running-program",
    "payload": {
     "columns": [
@@ -41792,7 +41792,7 @@
   },
   {
    "heading": "Turning 13 into binary, way 1: take away powers of two",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "everything-is-bits",
    "payload": {
     "items": [
@@ -41896,7 +41896,7 @@
   },
   {
    "heading": "The dynamic linker at work on our test machine",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "from-source-code-to-running-program",
    "payload": {
     "code": "$ strace ./hello 2\u003e\u00261 | head -10\nexecve(\"./hello\", [\"./hello\"], 0x7ffd59d97418 /* 249 vars */) = 0\nbrk(NULL)                               = 0x560df2194000\nmmap(NULL, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7fcc4ce5a000\naccess(\"/etc/ld.so.preload\", R_OK)      = -1 ENOENT (No such file or directory)\nopenat(AT_FDCWD, \"/etc/ld.so.cache\", O_RDONLY|O_CLOEXEC) = 3\nfstat(3, {st_mode=S_IFREG|0644, st_size=55116, ...}) = 0\nmmap(NULL, 55116, PROT_READ, MAP_PRIVATE, 3, 0) = 0x7fcc4ce4c000\nclose(3)                                = 0\nopenat(AT_FDCWD, \"/lib/x86_64-linux-gnu/libc.so.6\", O_RDONLY|O_CLOEXEC) = 3\nread(3, \"\\177ELF\\2\\1\\1\\3\\0\\0\\0\\0\\0\\0\\0\\0\\3\\0\u003e\\0\\1\\0\\0\\0\\220\\243\\2\\0\\0\\0\\0\\0\"..., 832) = 832\n$ LD_DEBUG=libs ./hello 2\u003e\u00261 | grep -v \"^ *[0-9]*:\\s*$\" | head -6\n     10894:\tfind library=libc.so.6 [0]; searching\n     10894:\t search cache=/etc/ld.so.cache\n     10894:\t  trying file=/lib/x86_64-linux-gnu/libc.so.6\n     10894:\tcalling init: /lib64/ld-linux-x86-64.so.2\n     10894:\tcalling init: /lib/x86_64-linux-gnu/libc.so.6\n     10894:\tinitialize program: ./hello\n$ LD_DEBUG=bindings ./hello 2\u003e\u00261 | grep \"file ./hello\"\n      8572:\tbinding file ./hello [0] to /lib/x86_64-linux-gnu/libc.so.6 [0]: normal symbol `__libc_start_main' [GLIBC_2.34]\n      8572:\tbinding file ./hello [0] to /lib/x86_64-linux-gnu/libc.so.6 [0]: normal symbol `__cxa_finalize' [GLIBC_2.2.5]\n      8572:\tbinding file ./hello [0] to /lib/x86_64-linux-gnu/libc.so.6 [0]: normal symbol `__printf_chk' [GLIBC_2.3.4]",
@@ -42063,7 +42063,7 @@
   },
   {
    "heading": "Virtual address 0x1234567ABC, as Sv39 splits it",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "virtual-memory",
    "payload": {
     "rows": [
@@ -42696,7 +42696,7 @@
   },
   {
    "heading": "The atomic version, as the compiler wrote it",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "threads-and-concurrency",
    "payload": {
     "code": "# C: atomic_fetch_add(\u0026counter, 1)\n\n# x86-64 (objdump of race)\nlock addq $0x1,0x2c89(%rip)          # read, add and write as one indivisible step\n\n# RISC-V (riscv64-linux-gnu-gcc -O2, rv64gc)\nli            a4,1\namoadd.w.aqrl zero,a4,(a5)           # atomic memory add",
@@ -42976,7 +42976,7 @@
   },
   {
    "heading": "Three values of scause (the low bits of the code shown)",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "interrupts-and-exceptions",
    "payload": {
     "rows": [
@@ -44051,7 +44051,7 @@
   },
   {
    "heading": "One system call, from ecall to sret",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "interrupts-and-exceptions",
    "payload": {
     "actors": [
@@ -44154,7 +44154,7 @@
   },
   {
    "heading": "overlayfs on our test machine",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "containers",
    "payload": {
     "code": "$ echo \"from the image\" \u003e ov/lower/app.conf; echo \"base library\" \u003e ov/lower/lib.txt\n$ mount -t overlay overlay -o lowerdir=ov/lower,upperdir=ov/upper,workdir=ov/work ov/merged\n$ echo \"changed by the container\" \u003e ov/merged/app.conf     # write: copy-up\n$ rm ov/merged/lib.txt                                     # delete: whiteout\n$ echo \"new\" \u003e ov/merged/log.txt                           # create: upper only\n== merged (what the container sees)\napp.conf\nlog.txt\nchanged by the container\n== lower (the image, unchanged)\napp.conf\nlib.txt\nfrom the image\n== upper (the container's changes)\n-rw-r--r-- 1 root root   25 Dec 12 16:24 app.conf\nc--------- 2 root root 0, 0 Dec 12 16:24 lib.txt\n-rw-r--r-- 1 root root    4 Dec 12 16:24 log.txt",
@@ -44245,7 +44245,7 @@
   },
   {
    "heading": "What a container runtime does to start one container",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "containers",
    "payload": {
     "actors": [
@@ -44451,7 +44451,7 @@
   },
   {
    "heading": "Kilo or kibi?",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "everything-is-bits",
    "payload": {
     "columns": [
@@ -44651,7 +44651,7 @@
   },
   {
    "heading": "overflow.c: the bug",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "from-source-code-to-running-program",
    "payload": {
     "code": "void greet(const char *name) {\n    char buf[8];\n    strcpy(buf, name);          /* no length check: CWE-121 */\n    printf(\"hi %s\\n\", buf);\n}",
@@ -45332,7 +45332,7 @@
   },
   {
    "heading": "Reading the listing",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "inside-a-file-system",
    "payload": {
     "items": [
@@ -45613,7 +45613,7 @@
   },
   {
    "heading": "Reading the two experiments",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "containers",
    "payload": {
     "items": [
@@ -45635,7 +45635,7 @@
   },
   {
    "heading": "127 + 1 in eight signed bits",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "everything-is-bits",
    "payload": {
     "steps": [
@@ -45885,7 +45885,7 @@
   },
   {
    "heading": "hello.c",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "from-source-code-to-running-program",
    "payload": {
     "code": "#include \u003cstdio.h\u003e\n\nint counter = 41;                 /* initialized global: .data  */\nint buffer[1000];                 /* uninitialized global: .bss */\n\nint main(void) {\n    counter = counter + 1;\n    printf(\"hello, counter is %d\\n\", counter);\n    return 0;\n}",
@@ -45938,7 +45938,7 @@
   },
   {
    "heading": "Reading the counters",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "processes",
    "payload": {
     "columns": [
@@ -46300,7 +46300,7 @@
   },
   {
    "heading": "Where is the stack? Two runs in a row",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "virtual-memory",
    "payload": {
     "code": "$ cat /proc/sys/kernel/randomize_va_space\n2\n$ for i in 1 2; do grep -E \"\\[stack\\]\" /proc/self/maps | awk '{print $1, $6}'; done\n7ffc483e0000-7ffc48405000 [stack]\n7ffd2c49f000-7ffd2c4c4000 [stack]",
@@ -46519,7 +46519,7 @@
   },
   {
    "heading": "Ubuntu's default hardening, and where each piece acts",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "from-source-code-to-running-program",
    "payload": {
     "groups": [
@@ -46631,7 +46631,7 @@
   },
   {
    "heading": "Where is inode 32? Three ways to find it",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "inside-a-file-system",
    "payload": {
     "items": [
@@ -46653,7 +46653,7 @@
   },
   {
    "heading": "What cat did, call by call",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "inside-a-file-system",
    "payload": {
     "actors": [
@@ -46779,7 +46779,7 @@
   },
   {
    "heading": "What it printed on our test machine",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "processes",
    "payload": {
     "code": "$ ./forkdemo\nhello, I am the parent (pid 508)\nchild: fork returned 0, my pid is 509\nparent: fork returned 509 (the child's pid)\nparent: child 509 finished with exit code 0",
@@ -46792,7 +46792,7 @@
   },
   {
    "heading": "Asking gcc what it runs (our test machine, paths shortened)",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "from-source-code-to-running-program",
    "payload": {
     "code": "$ gcc -v -O1 -o hello hello.c 2\u003e\u00261 | grep -E \"cc1 |^ as |collect2\"\n /usr/libexec/gcc/x86_64-linux-gnu/13/cc1 ... hello.c ... -o /tmp/ccisJbZ1.s\n as ... -o /tmp/ccqIVJLn.o /tmp/ccisJbZ1.s\n /usr/libexec/gcc/x86_64-linux-gnu/13/collect2 ... -dynamic-linker /lib64/ld-linux-x86-64.so.2 ... -z now -z relro ...\n$ gcc -O1 -E hello.c | wc -l\n1168",
@@ -46988,7 +46988,7 @@
   },
   {
    "heading": "A zombie on our test machine (zombie.c)",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "processes",
    "payload": {
     "code": "$ ./zombie\n  PID  PPID STAT CMD\n 4518  4517 Z    [zombie] \u003cdefunct\u003e",
@@ -47001,7 +47001,7 @@
   },
   {
    "heading": "ASCII and UTF-8",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "everything-is-bits",
    "payload": {
     "columns": [
@@ -47144,7 +47144,7 @@
   },
   {
    "heading": "forkcost.c on our test machine",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "processes",
    "payload": {
     "code": "$ ./forkcost\nfork + exit + wait:            93 us per process\nfork + exec(/bin/true) + wait: 957 us per process",
@@ -47169,7 +47169,7 @@
   },
   {
    "heading": "A 16-bit toy address, split for 4 KiB pages",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "virtual-memory",
    "payload": {
     "rows": [
@@ -47242,7 +47242,7 @@
   },
   {
    "heading": "See overflow for yourself in Python",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "everything-is-bits",
    "payload": {
     "code": "import ctypes\n\n# Python's own integers never overflow: they grow as large as needed.\nprint(127 + 1)            # 128\nprint(2**64)              # 18446744073709551616\n\n# A C-style 8-bit signed integer wraps around, like the hardware does.\nprint(ctypes.c_int8(127 + 1).value)   # -128\nprint(ctypes.c_uint8(255 + 1).value)  # 0\n\n# The 32-bit time limit.\nprint(2**31 - 1)                      # 2147483647\nprint(ctypes.c_int32(2**31).value)    # -2147483648",
@@ -47340,7 +47340,7 @@
   },
   {
    "heading": "Three builds of the same bug on our test machine",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "from-source-code-to-running-program",
    "payload": {
     "code": "$ gcc -O1 -o overflow overflow.c                       # Ubuntu defaults\n$ ./overflow AAAAAAAAAAAAAAAAAAAAAAAA; echo \"exit status $?\"\n*** buffer overflow detected ***: terminated\n/bin/bash: line 1: 10889 Aborted                 ./overflow AAAAAAAAAAAAAAAAAAAAAAAA\nexit status 134\n$ gcc -O1 -U_FORTIFY_SOURCE -fstack-protector-strong -o overflow-canary overflow.c\n$ ./overflow-canary AAAAAAAAAAAAAAAAAAAAAAAA; echo \"exit status $?\"\n*** stack smashing detected ***: terminated\n/bin/bash: line 1: 10891 Aborted                 ./overflow-canary AAAAAAAAAAAAAAAAAAAAAAAA\nexit status 134\n$ objdump -d overflow-canary | awk '/\u003cgreet\u003e:/,/ret/' | grep \"fs:0x28\"\n    1195:\t64 48 8b 04 25 28 00 \tmov    %fs:0x28,%rax       # load the canary\n    11c9:\t64 48 2b 04 25 28 00 \tsub    %fs:0x28,%rax       # check it before returning\n$ gcc -O1 -fno-stack-protector -D_FORTIFY_SOURCE=0 -U_FORTIFY_SOURCE -o overflow-unprot overflow.c\n$ ./overflow-unprot AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA; echo \"exit status $?\"\n/bin/bash: line 1: 10893 Segmentation fault      ./overflow-unprot AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\nexit status 139",
@@ -47589,7 +47589,7 @@
   },
   {
    "heading": "How the shell runs wc p3.c \u003e newfile.txt",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "processes",
    "payload": {
     "actors": [
@@ -48109,7 +48109,7 @@
   },
   {
    "heading": "A function call against a system call (from sysc.c)",
-   "heading_level": 1,
+   "heading_level": 2,
    "lesson": "interrupts-and-exceptions",
    "payload": {
     "code": "__attribute__((noinline)) static long plain(long x) { __asm__ volatile(\"\"); return x + 1; }\n\ndouble t0 = now();\nfor (long i = 0; i \u003c n; i++) s += plain(i);              /* an ordinary function call */\ndouble t1 = now();\nfor (long i = 0; i \u003c n; i++) s += syscall(SYS_getppid);  /* a trap into the kernel and back */\ndouble t2 = now();",
@@ -48147,7 +48147,7 @@
   },
   {
    "heading": "What the two views tell us",
-   "heading_level": 1,
+   "heading_level": 3,
    "lesson": "containers",
    "payload": {
     "items": [

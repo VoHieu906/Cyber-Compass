@@ -586,11 +586,44 @@ It adds one migration, `00005_heading_levels.sql`: a `heading_level` column (`NO
 
    The release job runs `cybercompass:release`: preflight, the migration, the content import and the checks; only then do the services and the worker pool roll. `deploy.sh` now keeps the probe path `/up` from Git Bash's path conversion itself, so `MSYS2_ARG_CONV_EXCL` is no longer needed on the command line.
 
-3. **Check on the live site** (signed in as a learner where a lesson needs it; both themes where colour is involved):
+3. **Give the lessons edited in the admin their heading levels.** The release job's `content:import` sets the levels of every lesson it owns, but skips the ones edited in the admin (its log lists them after "Skipped (edited in the admin"). `content:apply-heading-levels` does those: it takes the levels from the content files, matches each heading by section and exact text, changes nothing but the level, and publishes one new revision per lesson in the name of the admin you give ([ARCHITECTURE §6.7](ARCHITECTURE.md), "Heading levels of admin-owned lessons"). The backup of step 1 covers it. Run it after step 2: it needs the new image and the new column.
+
+   **Dry run** (changes nothing), with your admin account's email:
+
+   ```bash
+   ADMIN_EMAIL=you@example.com
+   gcloud run jobs execute "${APP}-release" --region="$REGION" --args="content:apply-heading-levels,--as,${ADMIN_EMAIL},--dry-run" --wait
+   ```
+
+   **Read its log** (the lines of the latest run; wait a few seconds and repeat if the last line is missing):
+
+   ```bash
+   run=$(gcloud run jobs executions list --job="${APP}-release" --region="$REGION" --sort-by='~metadata.creationTimestamp' --limit=1 --format='value(metadata.name)')
+   gcloud logging read "resource.type=\"cloud_run_job\" AND labels.\"run.googleapis.com/execution_name\"=\"${run}\"" --order=asc --limit=1000 --format='value(textPayload)'
+   ```
+
+   Every line starts with the lesson:
+   - `processes  level 2  "Reading the counters"`: this heading would get this level.
+   - `processes  20 headings, would publish revision 5`: the lesson would be published again with them.
+   - `processes  nothing to set`: it already has its levels, for example from the import.
+   - `processes  SKIPPED  "...": <why>`: this heading keeps its level: you changed its text, it is not in the content file, it is missing here, or it would end up under another heading. After the real run, set it by hand in the editor if you want it.
+   - `processes  LESSON SKIPPED, nothing written ...: <why>`: usually unpublished changes. Publish or discard that draft in the admin, then repeat the dry run.
+   - The last line is `Dry run, nothing changed: N headings in M lessons; ...; 9 lessons looked at.` If no lesson was edited in the admin, N is 0 and you can skip the real run. With all nine edited and every heading unchanged, N is 169.
+
+   **Real run**, when you agree with the log; then read its log with the same two commands (the last line starts with `Done:`):
+
+   ```bash
+   gcloud run jobs execute "${APP}-release" --region="$REGION" --args="content:apply-heading-levels,--as,${ADMIN_EMAIL}" --wait
+   ```
+
+   It is safe to run again: lessons that are done say `nothing to set`, and nothing is written for them. To undo one lesson, restore its previous revision in the admin and publish it; a lesson the log shows as `revision 1` has no earlier one, so set its headings back to level 1 in the editor.
+
+4. **Check on the live site** (signed in as a learner where a lesson needs it; both themes where colour is involved):
    - **Version:** `curl -s "https://api.$DOMAIN/api/v1/health"` reports `"version":"1.2.0"` and the tagged commit; the footer shows `v1.2.0`; the admin overview's About panel shows no "different builds" warning.
    - **Heading colours on an existing lesson** (for example `what-a-computer-really-is` in Computer Architecture 101): every section heading is level 1, in the new heading colour (orchid, bolder than before), clearly apart from the body text in the light and the dark theme; "On this page" lists them as before.
    - **Collapse and expand:** fold one heading with its arrow (its block disappears, the next heading stays), then "Collapse all" and "Expand all"; fold one, reload: it stays folded. **Deep link:** with everything collapsed, open the address of a section further down (a course map link, or a blog post section's "copy link") in a new tab: the section is open and scrolled to. **Thread rails:** a line runs from each heading's arrow to the end of its part and ends in a rounded corner; clicking it folds the part.
-   - **Node popovers:** in the same lesson, click a node of the tree and an item of the grouping: the details open beside it, Escape closes them; on a phone they rise from the bottom.
+   - **Heading levels:** the lesson `processes` (and any other of the nine from step 3) shows headings in three sizes and colours (orchid, orange, lime), and "On this page" is a tree with the same parts.
+   - **Node popovers:** in the same lesson as the heading colours, click a node of the tree and an item of the grouping: the details open beside it, Escape closes them; on a phone they rise from the bottom.
    - **Diagram colours:** no published content uses colours yet, so check that every diagram of that lesson looks as it did; then, as admin, add a colour and a legend to a flow block in a draft and look at the preview (do not publish it, or discard the draft afterwards).
    - **Tension gradient:** the trade-off slider in `what-a-computer-really-is`: side A blue, side B orange, the track blending through a neutral middle, in both themes.
    - **Command tooltips:** a lesson with shell commands (for example `hashing-and-passwords` in Applied Cryptography): point at, tap or Tab to an option such as `-n`: its meaning shows straight away, with its source; Escape closes it.

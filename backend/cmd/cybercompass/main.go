@@ -57,6 +57,7 @@ var commands = map[string]command{
 	"content:check-labs":           {"Replay every lab's reference solutions and decoys through the engines", checkLabs},
 	"content:check-graphs":         {"Validate every course map and lesson architecture", checkGraphs},
 	"content:upgrade-blocks":       {"Convert retired block types (zoom) and mark sections that no longer validate as broken, live, drafts and revisions (--dry-run, --report file)", upgradeBlocks},
+	"content:apply-heading-levels": {"Give lessons edited in the admin the heading levels of the content files (--as <admin email>, --dry-run)", applyHeadingLevels},
 	"content:check-media":          {"List media rows whose file is missing and files with no row (changes nothing)", checkMedia},
 	"db:seed":                      {"Seed the database: the content files and the demo accounts", seed},
 	"cybercompass:make-admin":      {"Promote an existing account to admin (also lifts a suspension)", makeAdmin},
@@ -632,6 +633,24 @@ func upgradeBlocks(ctx context.Context, args []string) error {
 		return os.WriteFile(*reportFile, append(b, '\n'), 0o600)
 	}
 	return nil
+}
+
+func applyHeadingLevels(ctx context.Context, args []string) error {
+	fset := flag.NewFlagSet("content:apply-heading-levels", flag.ExitOnError)
+	as := fset.String("as", "", "the active admin the new revisions are recorded for (their email)")
+	dry := fset.Bool("dry-run", false, "report what would change and change nothing")
+	if err := fset.Parse(args); err != nil {
+		return err
+	}
+	if fset.NArg() > 0 { // flag parsing stops at the first stray word: a --dry-run after it must not be lost
+		return fmt.Errorf("unexpected argument %q", fset.Arg(0))
+	}
+	a, done, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	return a.ApplyHeadingLevels(ctx, contentfiles.FS, *as, *dry, os.Stdout)
 }
 
 func checkMedia(ctx context.Context, args []string) error {
