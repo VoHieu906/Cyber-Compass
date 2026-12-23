@@ -97,6 +97,9 @@ func TestApplyHeadingLevels(t *testing.T) {
 			}
 			b.WriteString(s + "\n")
 		}
+		if err := rows.Err(); err != nil {
+			t.Fatal(err)
+		}
 		return b.String()
 	}
 	const (
