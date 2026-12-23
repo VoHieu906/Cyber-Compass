@@ -38,6 +38,7 @@
   /* Faces (variables injected by next/font in app/layout.tsx) */
   --font-display: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-display);
+  --font-emphasis: var(--font-be-vietnam-italic), var(--font-display);
   --font-measured: var(--font-jetbrains), ui-monospace, "Cascadia Mono", monospace;
 
   /* Motion */

@@ -1,7 +1,11 @@
 "use client";
 
+import { Bold, Italic, Underline } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useId, useRef, useState, type RefObject } from "react";
+import { flushSync } from "react-dom";
+import { Button } from "@/components/ui/button";
+import { toggleMarker, type Marker } from "../toggle-marker";
 import { controlClasses } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { parseJsonObject, toJsonText, type FieldErrors } from "../editor-state";
@@ -86,6 +90,55 @@ export function JsonField({
   );
 }
 
+const MARKUP_BUTTONS = [
+  { name: "bold", marker: "**", Icon: Bold },
+  { name: "italic", marker: "*", Icon: Italic },
+  { name: "underline", marker: "++", Icon: Underline },
+] as const;
+
+function MarkupButtons({
+  field,
+  onChange,
+}: {
+  field: RefObject<HTMLTextAreaElement | null>;
+  onChange: (value: string) => void;
+}) {
+  const t = useTranslations("content.editor.markup");
+
+  const mark = (marker: Marker) => {
+    const area = field.current;
+    if (!area) return;
+    const edit = toggleMarker(area.value, area.selectionStart, area.selectionEnd, marker);
+    area.focus();
+    area.setSelectionRange(edit.from, edit.to);
+    // Deprecated, but the only way to change a field that Ctrl+Z can undo; setting the value clears the history.
+    if (!document.execCommand?.("insertText", false, edit.text)) {
+      const value = area.value.slice(0, edit.from) + edit.text + area.value.slice(edit.to);
+      // The new value must be in the field before the selection is set.
+      flushSync(() => onChange(value));
+    }
+    area.setSelectionRange(edit.selectFrom, edit.selectTo);
+  };
+
+  return (
+    <div role="group" aria-label={t("label")} className="flex gap-1">
+      {MARKUP_BUTTONS.map(({ name, marker, Icon }) => (
+        <Button
+          key={name}
+          variant="ghost"
+          size="sm"
+          className="px-2.5"
+          aria-label={t(name)}
+          title={t(name)}
+          onClick={() => mark(marker)}
+        >
+          <Icon aria-hidden />
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 export function TextArea({
   label,
   value,
@@ -93,6 +146,7 @@ export function TextArea({
   error,
   hint,
   measured,
+  markup,
   onChange,
 }: {
   label: string;
@@ -101,15 +155,22 @@ export function TextArea({
   error?: string;
   hint?: string;
   measured?: boolean;
+  /** Shows the bold, italic and underline buttons. */
+  markup?: boolean;
   onChange: (value: string) => void;
 }) {
   const id = useId();
+  const field = useRef<HTMLTextAreaElement>(null);
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium text-ink">
-        {label}
-      </label>
+      <div className="flex items-end justify-between gap-3">
+        <label htmlFor={id} className="text-sm font-medium text-ink">
+          {label}
+        </label>
+        {markup ? <MarkupButtons field={field} onChange={onChange} /> : null}
+      </div>
       <textarea
+        ref={field}
         id={id}
         value={value}
         rows={rows}

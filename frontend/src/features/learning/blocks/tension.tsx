@@ -280,7 +280,7 @@ export function Tension({ data }: { data: TensionData }) {
         <ol className="mt-2 flex list-decimal flex-col gap-2 pl-5">
           {settings.map((s) => (
             <li key={s.id}>
-              <span className="text-ink">{s.label}</span>: {s.text}
+              <span className="text-ink">{s.label}</span>: {renderInline(s.text)}
               {effects(s).map((e) =>
                 e.text ? (
                   <span key={e.key} className="block">
@@ -301,7 +301,7 @@ export function Tension({ data }: { data: TensionData }) {
       <ol data-testid="tension-print" className="hidden list-decimal flex-col gap-2 pl-5 text-sm print:flex">
         {settings.map((s) => (
           <li key={s.id}>
-            <span className="font-title">{s.label}</span>: {s.text}
+            <span className="font-title">{s.label}</span>: {renderInline(s.text)}
             {effects(s).map((e) =>
               e.text ? (
                 <span key={e.key} className="block">

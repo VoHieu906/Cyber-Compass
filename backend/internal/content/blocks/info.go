@@ -39,7 +39,7 @@ type ExtraExample struct {
 type meta struct{ label, description, editor string }
 
 var metas = map[string]meta{
-	"prose":           {"Text", "Paragraphs, bullet and numbered lists, **bold**, `code` and [links](https://example.com).", "form"},
+	"prose":           {"Text", "Paragraphs, bullet and numbered lists, **bold**, *italic*, ++underline++, `code` and [links](https://example.com).", "form"},
 	"callout":         {"Callout", "A short note set apart from the text: info, tip, warning, a recap that says the block before it another way, or a fun fact.", "form"},
 	"steps":           {"Steps", "A numbered procedure or worked example.", "form"},
 	"code":            {"Code", "A command, script, log or config file, shown verbatim with a copy button.", "form"},

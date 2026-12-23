@@ -1241,8 +1241,9 @@
       "calloutTitle": "Callout title",
       "optional": "optional",
       "text": "Text",
-      "proseHint": "Separate paragraphs with a blank line. Start lines with \"- \" for a bullet list or \"1. \" for a numbered list. Use **bold**, `code` and [link text](https://...).",
-      "inlineHint": "Use **bold** and `code`.",
+      "proseHint": "Separate paragraphs with a blank line. Start lines with \"- \" for a bullet list or \"1. \" for a numbered list. Use **bold**, *italic*, ++underline++, `code` and [link text](https://...).",
+      "markup": { "label": "Text style", "bold": "Bold", "italic": "Italic", "underline": "Underline" },
+      "inlineHint": "Use **bold**, *italic*, ++underline++ and `code`.",
       "tone": "Tone",
       "tones": {
         "info": "Note",

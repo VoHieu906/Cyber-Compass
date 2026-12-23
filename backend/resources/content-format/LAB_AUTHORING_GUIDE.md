@@ -2207,7 +2207,7 @@ Starter (`scenario` and `solutions`):
 - Escape every double quote inside a string as `\"` and every backslash as `\\` (Windows paths, regular expressions).
 - A line break inside a string is `\n`; a real line break is invalid JSON. Code blocks and multi-paragraph prose need `\n` between lines, and `\n\n` between paragraphs.
 - No trailing commas, no comments, no single quotes.
-- Markdown in text is limited: `**bold**`, `` `code` ``, `[label](https://…)`, `- ` bullets, `1. ` lists. No HTML.
+- Markdown in text is limited: `**bold**`, `*italic*`, `++underline++`, `` `code` ``, `[label](https://…)`, `- ` bullets, `1. ` lists. No HTML.
 - Use plain characters: straight quotes in code, real Unicode in prose (é, ü) rather than HTML entities.
 
 ## 8. Long text: zip bundles

@@ -1241,8 +1241,9 @@
       "calloutTitle": "Tiêu đề hộp ghi chú",
       "optional": "không bắt buộc",
       "text": "Nội dung",
-      "proseHint": "Cách các đoạn bằng một dòng trống. Bắt đầu dòng bằng \"- \" để tạo danh sách gạch đầu dòng hoặc \"1. \" để đánh số. Dùng **in đậm**, `mã` và [chữ liên kết](https://...).",
-      "inlineHint": "Dùng **in đậm** và `mã`.",
+      "proseHint": "Cách các đoạn bằng một dòng trống. Bắt đầu dòng bằng \"- \" để tạo danh sách gạch đầu dòng hoặc \"1. \" để đánh số. Dùng **in đậm**, *in nghiêng*, ++gạch chân++, `mã` và [chữ liên kết](https://...).",
+      "markup": { "label": "Kiểu chữ", "bold": "In đậm", "italic": "In nghiêng", "underline": "Gạch chân" },
+      "inlineHint": "Dùng **in đậm**, *in nghiêng*, ++gạch chân++ và `mã`.",
       "tone": "Loại",
       "tones": {
         "info": "Ghi chú",

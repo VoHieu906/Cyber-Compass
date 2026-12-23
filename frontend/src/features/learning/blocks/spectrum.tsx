@@ -452,7 +452,7 @@ export function Spectrum({ data }: { data: SpectrumData }) {
               <span className="text-ink">{m.label}</span>
               {show(m) ? <span>: {show(m)}</span> : null}
               {m.note ? <span className="text-muted"> ({m.note})</span> : null}
-              {m.detail ? <span className="block">{m.detail}</span> : null}
+              {m.detail ? <span className="block">{renderInline(m.detail)}</span> : null}
             </li>
           ))}
         </ol>
@@ -476,7 +476,7 @@ export function Spectrum({ data }: { data: SpectrumData }) {
             <span className="font-title">{m.label}</span>
             {show(m) ? <span>: {show(m)}</span> : null}
             {m.note ? <span> ({m.note})</span> : null}
-            {m.detail ? <span className="block">{m.detail}</span> : null}
+            {m.detail ? <span className="block">{renderInline(m.detail)}</span> : null}
           </li>
         ))}
       </ol>

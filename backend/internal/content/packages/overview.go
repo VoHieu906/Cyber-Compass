@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"cybercompass/internal/content/authoring"
+	"cybercompass/internal/content/inline"
 	"cybercompass/internal/content/store"
 	"cybercompass/internal/platform/httpx"
 )
@@ -333,10 +334,7 @@ func differs(a, b authoring.Snapshot) bool {
 
 var (
 	skipGist = map[string]bool{"id": true, "tone": true, "language": true, "kind": true, "media": true, "url": true, "key": true, "shape": true, "aspect": true, "from": true, "to": true, "parent": true}
-	markup   = regexp.MustCompile("\\*\\*|__|`")
-	mdLink   = regexp.MustCompile(`\[([^\]]+)\]\([^)]+\)`)
 	spaces   = regexp.MustCompile(`\s+`)
-	boldRe   = regexp.MustCompile(`\*\*([^*]{2,60})\*\*`)
 	pluralS  = regexp.MustCompile(`(?:[a-z]{3})s$`)
 	wordRe   = regexp.MustCompile(`[a-z][a-z0-9-]{3,}`)
 )
@@ -349,7 +347,7 @@ func gist(payload any) string {
 		switch x := v.(type) {
 		case string:
 			if !skipGist[key] {
-				texts = append(texts, x)
+				texts = append(texts, inline.Plain(x))
 			}
 		case map[string]any:
 			names := make([]string, 0, len(x))
@@ -367,12 +365,15 @@ func gist(payload any) string {
 		}
 	}
 	walk(payload, "")
-	plain := strings.TrimSpace(spaces.ReplaceAllString(mdLink.ReplaceAllString(markup.ReplaceAllString(strings.Join(texts, " · "), ""), "$1"), " "))
+	plain := strings.TrimSpace(spaces.ReplaceAllString(strings.Join(texts, " · "), " "))
 	if utf8.RuneCountInString(plain) > 200 {
 		plain = string([]rune(plain)[:200]) + "…"
 	}
 	return plain
 }
+
+// maxTermLength separates a bold term from a bold sentence.
+const maxTermLength = 60
 
 func boldTerms(payload any) []string {
 	var found []string
@@ -380,9 +381,9 @@ func boldTerms(payload any) []string {
 	walk = func(v any) {
 		switch x := v.(type) {
 		case string:
-			for _, m := range boldRe.FindAllStringSubmatch(x, -1) {
-				if t := strings.TrimSpace(m[1]); !contains(found, t) {
-					found = append(found, t)
+			for _, term := range inline.Bold(x) {
+				if length := utf8.RuneCountInString(term); length >= 2 && length <= maxTermLength && !contains(found, term) {
+					found = append(found, term)
 				}
 			}
 		case map[string]any:

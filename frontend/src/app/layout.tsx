@@ -13,6 +13,16 @@ const display = Be_Vietnam_Pro({
   display: "swap",
 });
 
+// Not preloaded: the browser fetches it only on a page that shows italic text.
+const emphasis = Be_Vietnam_Pro({
+  variable: "--font-be-vietnam-italic",
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "700"],
+  style: "italic",
+  display: "swap",
+  preload: false,
+});
+
 const measured = JetBrains_Mono({
   variable: "--font-jetbrains",
   subsets: ["latin", "vietnamese"],
@@ -34,7 +44,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Set by proxy.ts for the Content Security Policy.
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang={locale} className={`${display.variable} ${measured.variable}`} suppressHydrationWarning>
+    <html
+      lang={locale}
+      className={`${display.variable} ${emphasis.variable} ${measured.variable}`}
+      suppressHydrationWarning
+    >
       <body className="flex flex-col">
         <a
           href="#main"

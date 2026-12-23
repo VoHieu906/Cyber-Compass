@@ -90,7 +90,7 @@ Everything unfinished, undecided, flaky or known to be missing. Delete an item w
 41. **3D:** full-page captures in headless Edge can stall a scene until the watchdog closes it (capture at viewport size); scripts can be switched off with `CONTENT_SCRIPTED_3D=false` ([SANDBOXED_3D.md](SANDBOXED_3D.md)).
 42. **Dev database leftovers:** four `e2e-*@example.com` accounts from 2026-11-19 remain; they are outside the purge pattern on purpose.
 43. **Code colouring limits (F17 D, D101):** `html`, `xml`, `markdown`, `http`, `text` stay plain; a JavaScript regex literal containing `//` reads as a comment; no nesting or template interpolation; ARM `@` comments are not coloured. Add a language only as one `LANGS` entry with its test.
-44. **Inline `strong` stays at weight 500 (F17 C);** raise it to `font-title` if bold emphasis in prose should match the titles.
+44. **Closed by F28 (D114):** inline `strong` is 700.
 45. **Font weights (F17 C):** Be Vietnam Pro 600 and 700 are preloaded on every page; scoping them to the reader would need a second font family (see D100).
 
 ## Read first

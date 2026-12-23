@@ -67,6 +67,7 @@ shadcn variables are aliases to the role tokens, so the primitives inherit the s
 | Section head (h2) | Be Vietnam Pro 500 | `--text-section` clamp(2rem → 3.5rem) | |
 | Title (h3, panel titles) | Be Vietnam Pro 500 (600 in the learner reader, `font-title`, D100) | `--text-title` clamp(1.25rem → 1.625rem) | |
 | Body | Be Vietnam Pro 400 | 16 to 17px, lh 1.55, `--color-muted` | Lesson prose: 18px, measure 68ch, `--color-ink-2` |
+| Inline bold, italic, underline | Be Vietnam Pro 700; its italic 400 and 700 (`font-emphasis`, not preloaded) | inherits | Content text only (D114). Bold is `--color-ink`; an underline has the text's own colour and no icon, so it is not taken for a link |
 | Label, caption, table head, chip, nav | Be Vietnam Pro 500 | one step down (`--text-sm`) | **Sentence case, untracked, never all caps** |
 | Measured | **JetBrains Mono** 400/500 | 14 to 15px; display size for a lead score | `tabular-nums slashed-zero`. Scores, times, IDs, commands, IPs. |
 

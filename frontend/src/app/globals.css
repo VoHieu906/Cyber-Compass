@@ -50,6 +50,7 @@
 
   --font-sans: var(--font-body);
   --font-display: var(--font-display);
+  --font-emphasis: var(--font-emphasis);
   --font-measured: var(--font-measured);
   --font-mono: var(--font-measured);
 

@@ -29,6 +29,7 @@ The architecture is in [ARCHITECTURE §8](ARCHITECTURE.md) (D104). GCP is the on
 - [Releasing](#releasing)
 - [Deploying F20 (recursive layers)](#deploying-f20-recursive-layers)
 - [Deploying 1.2.0](#deploying-120)
+- [See what the new text styles change (F28)](#see-what-the-new-text-styles-change-f28)
 - [Test uploads locally before deploying](#test-uploads-locally-before-deploying)
 - [Updates and rollback](#updates-and-rollback)
 - [Pausing to save money](#pausing-to-save-money)
@@ -629,6 +630,31 @@ It adds one migration, `00005_heading_levels.sql`: a `heading_level` column (`NO
    - **Command tooltips:** a lesson with shell commands (for example `hashing-and-passwords` in Applied Cryptography): point at, tap or Tab to an option such as `-n`: its meaning shows straight away, with its source; Escape closes it.
 
 If a check fails, roll back with `ROLLBACK_TAG=<the 1.1.2 image tag> infrastructure/gcp/scripts/deploy.sh` ([Updates and rollback](#updates-and-rollback)); the new column stays and does no harm.
+
+## See what the new text styles change (F28)
+
+`content:check-markup` lists every string of the lessons and posts in the database, live and draft, that is drawn differently after F28 (`*italic*`, `++underline++`, bold around code; D114). Exercises, assessment questions and lab briefings follow the same rule but are not in the list (the shipped ones have no change); check a lab whose briefing was edited in the admin by eye. It opens a read-only transaction, needs no migration and changes nothing. Run it **before** the release: it needs an image that has the command, so build one from the F28 commit and lend it to the release job, then give the job its own image back. The services are not touched. The database must be awake. From the repository root in Git Bash, on a clean checkout of that commit:
+
+```bash
+source infrastructure/gcp/config.sh
+check_image="${REGISTRY}/api:markup-check"
+old_image=$(gcloud run jobs describe "${APP}-release" --region="$REGION" --format='value(spec.template.spec.template.spec.containers[0].image)')
+echo "$old_image"                                  # must print an image; stop if it is empty
+
+gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+docker build --platform linux/amd64 --target production -t "$check_image" backend
+docker push "$check_image"
+
+gcloud run jobs update "${APP}-release" --region="$REGION" --image="$check_image"
+gcloud run jobs execute "${APP}-release" --region="$REGION" --args=content:check-markup --wait
+gcloud run jobs update "${APP}-release" --region="$REGION" --image="$old_image"
+
+run=$(gcloud run jobs executions list --job="${APP}-release" --region="$REGION" --sort-by='~metadata.creationTimestamp' --limit=1 --format='value(metadata.name)')
+gcloud logging read "resource.type=\"cloud_run_job\" AND labels.\"run.googleapis.com/execution_name\"=\"${run}\"" --order=asc --limit=20000 --format='value(textPayload)' > markup-production.txt
+tail -1 markup-production.txt
+```
+
+The last line reads `N line(s) in M document(s) render differently. Nothing was changed.`; if it is missing, wait a few seconds and run the `gcloud logging read` line again. Each entry says where the string is, and how it looked `before:` and looks `now:` (`<b>`, `<i>`, `<u>` and `<code>` stand for the styles). A string that should keep its literal `*` goes into `` `code` `` in the editor. `--args` on `execute` holds for that one run, so the job keeps its own command. Delete `markup-production.txt` afterwards: it holds draft text. The same lines stay in Cloud Logging for its 30 days, readable by whoever can read the project's logs.
 
 ## Test uploads locally before deploying
 

@@ -262,7 +262,8 @@ Limits are enforced when you save; the editor shows them in each block's **Field
 
 #### Text, callouts and steps
 
-- Text format: blank line between paragraphs; `- ` for bullets; `1. ` for numbered lists; `**bold**`; `` `code` ``; `[link text](https://…)`. Only `https://` links are accepted, and they open in a new tab. No HTML: it is shown as text.
+- Text format: blank line between paragraphs; `- ` for bullets; `1. ` for numbered lists; `**bold**`; `*italic*`; `++underline++`; `` `code` ``; `[link text](https://…)`. Only `https://` links are accepted, and they open in a new tab. No HTML: it is shown as text.
+- **Bold, italic and underline (D114).** **Bold** is for a term being defined; *italic* is for the title of a work and for light emphasis on a word; ++underline++ is for the rare word a reader must not miss, because readers take underlined text for a link. They combine (`***both***`, `**bold with *italic* and `` `code` `` inside**`). A marker touches the words it marks, with no space inside it. A marker with no partner, and anything inside `` `code` ``, is shown as typed, so `2 * 3`, `int *p` and `C++` are safe; still write code and commands as `` `code` ``.
 - Callout tones: **info** for context, **tip** for a memory aid or shortcut, **warning** for an attack or a common mistake, **recap** ("In other words") right after a long or dense block to say the same thing another way (an analogy, why it matters, the attacker's or defender's view; 2 to 4 sentences, never a copy of its opening), and **fun-fact** for a memorable association (an analogy needs no source; an anecdote or "the inventor got the idea from…" story is a factual claim and needs one, and a popular legend is called a legend). At most one or two of each per lesson, never a fun fact in the middle of a procedure.
 - **Sources** (D68): any section can list what backs its facts (label, link, kind: paper, rfc, docs, article, book, community, other, and an optional note), shown to readers in a collapsed "Sources" list under the section. Prefer primary sources (RFCs, official docs); label forum threads as community; never invent one, and write "needs verification" in the note when unsure. In the editor it is the Sources list on each block; in content files a named `'sources' => [...]` element on the section. The lesson's `resources` list stays as further reading.
 - **Icons (F13, D96).** `callout`, `steps`, `comparison`, `tree`, `layer-stack` (layers, items and scopes), `timeline`, `spectrum`, `cluster`, `flow` and `topology` take an optional `icon`: one id from the registry, written as text (`icon: lock`). In `steps` an item is a string or `{text, icon}`; in `comparison` a column is a string or `{label, icon}`. Pick icons in the editor (the Icons page lists them all, with search) or copy an id from the generated list in `content-format/AI_AUTHORING_GUIDE.md`. Use an icon where it names a recognisable concept and the same id for the same concept everywhere; the text beside it must say the same thing. An unknown id is refused with the closest ids. Two icons are accepted but not drawn, and an import warns (`icon_not_drawn`): a `flow` decision node, and a `cluster` item drawn as three circles.
@@ -408,7 +409,7 @@ Without a zip, write everything inline in the JSON.
 - Escape every double quote inside a string as `\"` and every backslash as `\\` (Windows paths, regular expressions).
 - A line break inside a string is `\n`; a real line break is invalid JSON. Code blocks and multi-paragraph prose need `\n` between lines, and `\n\n` between paragraphs.
 - No trailing commas, no comments, no single quotes.
-- Markdown in text is limited: `**bold**`, `` `code` ``, `[label](https://…)`, `- ` bullets, `1. ` lists. No HTML.
+- Markdown in text is limited: `**bold**`, `*italic*`, `++underline++`, `` `code` ``, `[label](https://…)`, `- ` bullets, `1. ` lists. No HTML.
 - Use plain characters: straight quotes in code, real Unicode in prose (é, ü) rather than HTML entities.
 
 ### When the platform refuses a package
@@ -465,7 +466,7 @@ Every block type the platform accepts, generated from its registry. A payload mu
 
 | Type | Name | States facts | Purpose |
 |---|---|---|---|
-| `prose` | Text | yes: cite sources | Paragraphs, bullet and numbered lists, **bold**, `code` and [links](https://example.com). |
+| `prose` | Text | yes: cite sources | Paragraphs, bullet and numbered lists, **bold**, *italic*, ++underline++, `code` and [links](https://example.com). |
 | `callout` | Callout | when `tone` is info, warning or fun-fact: cite sources | A short note set apart from the text: info, tip, warning, a recap that says the block before it another way, or a fun fact. |
 | `steps` | Steps | yes: cite sources | A numbered procedure or worked example. |
 | `code` | Code | no | A command, script, log or config file, shown verbatim with a copy button. |
@@ -492,14 +493,14 @@ Every block type the platform accepts, generated from its registry. A payload mu
 
 ### `prose`: Text
 
-Paragraphs, bullet and numbered lists, **bold**, `code` and [links](https://example.com). **States facts:** yes: cite sources.
+Paragraphs, bullet and numbered lists, **bold**, *italic*, ++underline++, `code` and [links](https://example.com). **States facts:** yes: cite sources.
 
 Schema:
 
 ```json
 {
   "title": "prose",
-  "description": "Paragraphs separated by blank lines, '- ' bullet lists, **bold** and `inline code`. Rendered as text, never HTML.",
+  "description": "Paragraphs separated by blank lines, '- ' bullet lists, **bold**, *italic*, ++underline++ and `inline code`. Rendered as text, never HTML.",
   "type": "object",
   "required": [
     "text"
