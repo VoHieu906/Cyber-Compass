@@ -106,7 +106,7 @@ function Sources({ sources }: { sources: SectionSource[] }) {
       <summary className="w-fit cursor-pointer rounded-chip text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
         {t("sources", { count: sources.length })}
       </summary>
-      <ol className="mt-2 flex list-decimal flex-col gap-1.5 pl-5 marker:text-muted">
+      <ol className="mt-2 flex max-w-measure list-decimal flex-col gap-1.5 pl-5 marker:text-muted">
         {sources.map((s, i) => (
           <li key={i}>
             <a
@@ -131,7 +131,7 @@ function Sources({ sources }: { sources: SectionSource[] }) {
 function Steps({ items }: { items: (string | { text: string; icon?: string })[] }) {
   return (
     // The number circles sit on the line, half outside it: the margin keeps them off the thread rail (D113).
-    <ol className="ml-2.5 flex flex-col">
+    <ol className="ml-2.5 flex max-w-measure flex-col">
       {items.map((item, i) => (
         <li key={i} className="flex gap-4 border-l border-rule-2 pb-4 pl-4 last:pb-0">
           <span className="measured -ml-[1.6rem] flex size-5 shrink-0 items-center justify-center rounded-full border border-rule-2 bg-paper text-xs text-ink">
@@ -174,6 +174,8 @@ function MediaFigure({
         width={width ?? undefined}
         height={height ?? undefined}
         loading="lazy"
+        // Never larger than its own pixels: the column is wider than many screenshots.
+        style={{ maxWidth: width ?? undefined }}
         className="h-auto w-full rounded-control border border-rule bg-paper-3"
       />
       {caption ? <figcaption className="text-sm">{caption}</figcaption> : null}
@@ -220,8 +222,8 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
 
 /** Blocks that lay out a graph or run a calculator: in a long post they mount near the viewport. */
 const HEAVY: Record<string, string> = {
-  flow: "aspect-[16/10]",
-  tree: "aspect-[16/10]",
+  flow: "aspect-[16/10] max-h-[27.5rem]",
+  tree: "aspect-[16/10] max-h-[27.5rem]",
   topology: "aspect-[16/10]",
   calculator: "min-h-[24rem]",
 };

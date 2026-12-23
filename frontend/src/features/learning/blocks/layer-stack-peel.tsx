@@ -30,7 +30,7 @@ export function PeelBar({
       >
         <ChevronLeft aria-hidden />
       </Button>
-      <p aria-live="polite" className="min-w-0 flex-1 text-sm text-ink">
+      <p aria-live="polite" className="max-w-none min-w-0 flex-1 text-sm text-ink">
         {t("layers.peelStep", { current: step + 1, total, names: names.join(", ") })}
       </p>
       <Button

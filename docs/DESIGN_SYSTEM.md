@@ -66,7 +66,7 @@ shadcn variables are aliases to the role tokens, so the primitives inherit the s
 | Display (h1, hero) | **Be Vietnam Pro** 500 | `--text-display` clamp(2.75rem → 5.25rem), lh 1.04, tracking −0.03em | Sentence case, roman, never bold 700 |
 | Section head (h2) | Be Vietnam Pro 500 | `--text-section` clamp(2rem → 3.5rem) | |
 | Title (h3, panel titles) | Be Vietnam Pro 500 (600 in the learner reader, `font-title`, D100) | `--text-title` clamp(1.25rem → 1.625rem) | |
-| Body | Be Vietnam Pro 400 | 16 to 17px, lh 1.55, `--color-muted` | Lesson prose: 18px, measure 68ch, `--color-ink-2` |
+| Body | Be Vietnam Pro 400 | 16 to 17px, lh 1.55, `--color-muted` | Reader text: 17px (1.0625rem), lh 1.7, `--color-ink-2`, at most `--reading-measure` wide (D115) |
 | Inline bold, italic, underline | Be Vietnam Pro 700; its italic 400 and 700 (`font-emphasis`, not preloaded) | inherits | Content text only (D114). Bold is `--color-ink`; an underline has the text's own colour and no icon, so it is not taken for a link |
 | Label, caption, table head, chip, nav | Be Vietnam Pro 500 | one step down (`--text-sm`) | **Sentence case, untracked, never all caps** |
 | Measured | **JetBrains Mono** 400/500 | 14 to 15px; display size for a lead score | `tabular-nums slashed-zero`. Scores, times, IDs, commands, IPs. |
@@ -77,7 +77,7 @@ Scale: `--text-xs .8125rem · sm .875rem · md 1rem · lg 1.25rem · xl 1.5625re
 
 ### Heading levels in lessons and posts (D113)
 
-A section heading is level 1, 2 or 3. The page title is the `h1`, so the levels are `h2`, `h3` and `h4`. Each level differs from the others and from the body text (18px, 400, `--color-ink-2`) in size, weight and colour:
+A section heading is level 1, 2 or 3. The page title is the `h1`, so the levels are `h2`, `h3` and `h4`. Each level differs from the others and from the body text (17px, 400, `--color-ink-2`) in size, weight and colour:
 
 | Level | Tag | Size | Weight | Colour (light / dark) |
 |---|---|---|---|---|
@@ -186,13 +186,21 @@ A round menu for moving around with the mouse or the keyboard alone. It is **in 
 - **Pointer.** Hovering a parent for 120 ms opens its ring, and a quick diagonal pass over a sibling changes nothing. On touch, the first tap on a parent opens its ring and a second tap goes to the parent's own page.
 - **Keyboard and screen readers** (WAI-ARIA menu pattern): the trigger has `aria-haspopup="menu"` and `aria-expanded`; each ring is `role="menu"` (a submenu is labelled by its parent) of `menuitem`s with roving `tabindex`. ←/→ and Tab/Shift+Tab move around the ring (focus never leaves the menu), Enter/↓/Space opens a submenu or chooses, ↑/Backspace goes back a ring, Home/End, 1 to 9 jump to that item, a letter jumps to the next item starting with it, Escape closes a ring and then the menu.
 
+### Reading column (F29, D115)
+
+Lessons, posts and the editor preview share two tokens: `--reading-width` (64rem, `max-w-reading`) and `--reading-measure` (`min(68ch, 49rem)`, `max-w-measure`).
+
+- **The column** fills the space beside "On this page" up to 64rem (1008px in a 1408px window). Boxes, tables, code and drawings end at its right edge.
+- **Text** ends at the measure: 781px for the 17px body, about 90 characters a line. The `ch` limit gives small text a shorter line; the rem limit keeps larger text (the summary) on the body's edge. Inside a full-width box the text still stops there. `.reading-column` caps every `p`, `figcaption` and text-version list; other text that can run long (a list, an option label) takes `max-w-measure`; a bordered `p` that is a box takes `max-w-none`.
+- **Drawings are not blown up:** a sequence diagram grows to at most 1.2 times its size (its labels are then body size), and an image never grows past its own pixels, so a small one may end before the right edge.
+
 ### Blog reader (F2, D55)
 
-The post reader is the lesson reader's layout (`DocumentLayout`: the sticky "On this page" panel marked through `useActiveSection`, the compass's page items, the blocks at a 44rem measure), with the lesson-only header and footer swapped for the post's. Additions, on posts only for now (`enhanced`):
+The post reader is the lesson reader's layout (`DocumentLayout`: the sticky "On this page" panel marked through `useActiveSection`, the compass's page items, the reading column below), with the lesson-only header and footer swapped for the post's. Additions, on posts only for now (`enhanced`):
 
 - **Reading progress.** A 3px `accent` bar fixed under the header, `scaleX` set from the scroll position on each animation frame. It follows the scroll directly with no transition, so there is no motion to reduce; it is `aria-hidden`, because "On this page" carries the same information.
 - **Heading links.** After each section heading, a 28px link button (`Link2`, `muted`, `ink` on hover) copies the section's address and puts it in the address bar; it shows a check for 2 s and announces "Link copied". On devices with hover it is hidden until the heading is hovered or the button is focused; on touch it is always visible.
-- **Heavy blocks** (`flow`, `tree`, `topology`, `calculator`) mount when they come within 1200px of the viewport, behind a `paper-3` placeholder of about their size (16:10, or 24rem for a calculator). 3D blocks already mount near the viewport (D22).
+- **Heavy blocks** (`flow`, `tree`, `topology`, `calculator`) mount when they come within 1200px of the viewport, behind a `paper-3` placeholder of about their size (16:10, at most 27.5rem high for `flow` and `tree`; 24rem for a calculator). 3D blocks already mount near the viewport (D22).
 - **Back to top** is the compass's Scroll to top, not another floating button.
 - **Cards.** `/blog` uses separate `panel` cards with a gap rather than the joined `panels` grid, because a young blog rarely fills a row. A card without a cover shows the `Newspaper` glyph on `paper-3`, like course thumbnails. Tags are measured-face chips linking to `/blog?tag=`; the active filter chip is `ink` on `paper`.
 

@@ -104,7 +104,7 @@ export function DocumentLayout({
       </aside>
 
       <FoldingContext.Provider value={fold}>
-        <article className="flex max-w-[44rem] min-w-0 flex-col gap-10 text-[1.0625rem] leading-[1.7] text-ink-2">
+        <article className="reading-column flex max-w-reading min-w-0 flex-col gap-10 text-[1.0625rem] leading-[1.7] text-ink-2">
           {header}
           {headed.length ? (
             <div className="-mb-6 flex justify-end print:hidden">

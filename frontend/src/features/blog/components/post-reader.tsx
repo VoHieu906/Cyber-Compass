@@ -43,6 +43,7 @@ export function PostReader({ post }: { post: Post }) {
                 alt={post.cover.alt}
                 width={post.cover.width ?? undefined}
                 height={post.cover.height ?? undefined}
+                style={{ maxWidth: post.cover.width ?? undefined }}
                 className="h-auto w-full rounded-control border border-rule bg-paper-3"
               />
             ) : null}

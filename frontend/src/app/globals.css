@@ -54,6 +54,9 @@
   --font-measured: var(--font-measured);
   --font-mono: var(--font-measured);
 
+  --container-reading: var(--reading-width);
+  --container-measure: var(--reading-measure);
+
   --radius-card: var(--radius-card);
   --radius-control: var(--radius-control);
   --radius-chip: var(--radius-chip);
@@ -134,6 +137,12 @@
 
   a {
     color: inherit;
+  }
+
+  /* Every paragraph of a document, in any block, and the lists of a text version keep the measure; a block's box
+     still fills the column (D115). */
+  .reading-column :is(p, figcaption, details :is(ol, ul)) {
+    max-width: var(--reading-measure);
   }
 }
 

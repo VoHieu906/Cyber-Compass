@@ -221,7 +221,7 @@ function ChmodTool({ initial }: { initial: string }) {
         ]}
       />
       {mode.others.write ? (
-        <p className="rounded-control border border-attn bg-attn-soft p-3 text-sm text-ink">{t("worldWritable")}</p>
+        <p className="max-w-none rounded-control border border-attn bg-attn-soft p-3 text-sm text-ink">{t("worldWritable")}</p>
       ) : null}
     </>
   );
@@ -244,7 +244,7 @@ function EntropyTool({ initial }: { initial: string }) {
 
   return (
     <>
-      <p className="rounded-control border border-attn bg-attn-soft p-3 text-sm text-ink">{t("entropyWarning")}</p>
+      <p className="max-w-none rounded-control border border-attn bg-attn-soft p-3 text-sm text-ink">{t("entropyWarning")}</p>
       <Field
         label={t("entropyInput")}
         type={show ? "text" : "password"}

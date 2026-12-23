@@ -101,7 +101,7 @@ export function Prose({ text }: { text: string }) {
       {parseBlocks(text).map((block, i) => {
         if (block.kind === "list") {
           return (
-            <ul key={i} className="flex flex-col gap-2 pl-5 [list-style:disc] marker:text-muted">
+            <ul key={i} className="flex max-w-measure flex-col gap-2 pl-5 [list-style:disc] marker:text-muted">
               {block.items.map((item, j) => (
                 <li key={j}>{renderInline(item)}</li>
               ))}
@@ -110,7 +110,7 @@ export function Prose({ text }: { text: string }) {
         }
         if (block.kind === "ordered") {
           return (
-            <ol key={i} start={block.start} className="flex flex-col gap-2 pl-6 [list-style:decimal] marker:text-muted">
+            <ol key={i} start={block.start} className="flex max-w-measure flex-col gap-2 pl-6 [list-style:decimal] marker:text-muted">
               {block.items.map((item, j) => (
                 <li key={j}>{renderInline(item)}</li>
               ))}
