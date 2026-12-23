@@ -176,6 +176,22 @@ When the owner explicitly approves the final result of a feature branch (e.g. "a
 - **If a port you need is taken** (for example :3100 for the Playwright production run, which never reuses a server and so fails to start), stop and ask the owner. Name the process that holds it (PID, command line, and since when: `Get-NetTCPConnection -LocalPort <n>` with `Get-CimInstance Win32_Process`). Do not free the port yourself, and do not report a run against a dev server (`E2E_BASE_URL`) as a production run.
 - **The normal way (no port to ask about):** `npm run e2e` builds the frontend and serves it on **:3100** (`playwright.config.ts`, never reusing a server), so :3000 stays with the owner's `next dev`. The API must allow that origin: `CORS_ALLOWED_ORIGINS` in `backend/.env` lists `http://localhost:3000,http://localhost:3100` (`backend/.env.example` has both; the API reads it at start, so after editing `.env` the owner restarts the `api` container, which Claude does not do). Local only: never add :3100 to `*/.env.production*.example` or `infrastructure/gcp/templates`. If :3100 is taken, the rule above applies. `E2E_BASE_URL=http://localhost:3000 npm run e2e` points the suite at a server already running (a dev server gives false failures: do not report it as a production run).
 
-## 7. History
+## 7. Code style
+
+For new code, and for the functions and components a task already changes. Apply it gradually: no repo-wide cleanup, no renaming of untouched code in the same file, no hand edits to generated files, no lint rule that fails on existing code.
+
+**Comments**
+
+- Comment only where a developer could not work out the reason from the code: a non-obvious constraint, a security or concurrency reason, a workaround, a link to a D-number.
+- Never restate what the code does. No section banners, change history or commented-out code.
+- Express a rule in code before writing it as a comment: precise types, discriminated unions, enums and named constants, schema validation, clear function names, a test.
+- Keep the comments that tools read: `//nolint` with its reason, `//go:embed`, `//go:generate`, sqlc `-- name:`, ESLint and TypeScript directives.
+
+**Names**
+
+- No single-letter or cryptic abbreviated names. Pick short names that read as words: `lesson`, `index`, `course`, `event`, `answer`; not `l`, `i`, `c`, `e`, `a`. This includes loop variables, callback parameters, `catch` variables and generic type parameters with a meaning.
+- Allowed, as the ecosystem's standard vocabulary: `id`, `url`, `ctx`, `err`, `ok`, `db`, `tx`, `t` (`useTranslations` and `*testing.T`), `x` and `y` for coordinates, and Go method receivers (all methods of one type share one receiver name).
+
+## 8. History
 
 The backend was written in PHP (Laravel) before the F8 rewrite to Go; the PHP code is kept only at the git tag `php-final`. Nothing in the current code or docs depends on it.
