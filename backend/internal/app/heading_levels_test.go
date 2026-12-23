@@ -72,6 +72,7 @@ func TestHeadingLevelsInTheEditor(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer rows.Close()
 	var stored []int
 	for rows.Next() {
 		var n int
@@ -79,6 +80,9 @@ func TestHeadingLevelsInTheEditor(t *testing.T) {
 			t.Fatal(err)
 		}
 		stored = append(stored, n)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
 	}
 	if fmt.Sprint(stored) != "[1 2 3 1]" {
 		t.Errorf("stored levels %v", stored)
