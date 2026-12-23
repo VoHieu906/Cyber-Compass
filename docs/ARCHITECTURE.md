@@ -251,8 +251,33 @@ These rules complete D33 and D34; the Go tests in `internal/progress` and `inter
 | `lesson_completed` | a lesson is completed for the first time | each completion |
 | `assessment_result` | an assessment is submitted | each submission |
 | `milestone` | a milestone above is reached | by its key |
-| `recommendation` | a lesson is published for the first time: to learners whose active roadmap holds one of its topics, or who are enrolled in its course, unless they completed it; the context is the roadmap topic when there is one, else the course | `recommendation:lesson:{lesson id}` |
+| `recommendation` | lessons learners can see for the first time are announced ("New lessons in a course" below); the context of a lesson message is the learner's roadmap topic when there is one, else the course | `recommendation:lesson:{lowest lesson id announced}` |
 | `reminder` | hourly: at 18:00 local time, to learners (role learner, not suspended) with a learning goal and no activity yet that local day whose reminder channels are not both off; carries the current streak | `reminder:{local date}` |
+
+**New lessons in a course (F30).** One stored fact decides everything: `lessons.announced_at`, empty while a lesson has not been announced. No timer and no daily limit.
+
+- **Announcing.** When a publish action finishes (one lesson, a bulk publish per course, a whole-course run, or the course-only button), the lessons of that course that learners can see (published, in a published course) and that are not announced yet are marked as announced, and one notification job is queued, in the same transaction: nothing is sent twice or lost. Nothing is queued when there are none. A failure to announce after a lesson was published is logged and leaves the lessons unannounced for the next publish action.
+- **One or more.** One such lesson gives the lesson message, linking to the lesson; two or more give one course message with their number, linking to the course page. Both are type `recommendation`.
+- **Who.** Learners enrolled in the course and learners whose active roadmap holds a topic of at least one of those lessons, as one list with each learner once, without those who completed all of them. Suspension and preferences work as for every type. The key names the lowest lesson id of the announcement, so a job that runs again tells nobody twice.
+- **Interrupted run.** A whole-course run that does not finish announces nothing. Its lessons stay unannounced, so continuing it, or the next publish action in that course, announces them together; the result shown to the admin says so. If nobody publishes in that course again, they are never announced.
+- **Hidden course.** Announces nothing until it is published.
+- **The mark is never cleared,** not by unpublishing, archiving or moving a lesson. A lesson hidden again before the job runs is left out of the message and not announced later.
+- **What counts as announced without a message.** The migration marks every lesson visible at that moment, and every lesson that was published before in a course that was published before, even if one of them is hidden now (a lesson first published while its course was hidden again is therefore never announced; silence is preferred to a false "new"). `content:import` marks the lessons it makes visible itself, and leaves lessons that were already waiting alone.
+
+| Case | Announced | Who is notified |
+|---|---|---|
+| New course published with its lessons | all of them | roadmap learners of any of them: one course message (nobody can be enrolled yet) |
+| Live course, two or more new lessons in one action | those lessons | enrolled learners and roadmap learners of any of them: one course message each |
+| Live course, one new lesson | that lesson | the same groups: the lesson message |
+| Only changes to announced lessons | none | nobody |
+| Course unpublished | none | nobody |
+| Course published again, nothing added | none | nobody |
+| Course published again with unannounced lessons | only those | the usual groups, about those only |
+| Run interrupted | none yet | nobody |
+| Run continued, or another publish action in that course | everything visible and unannounced | the usual groups, once |
+| Lessons published in a hidden course | none yet | nobody |
+| Course-only button | the published lessons not announced yet | the usual groups; nobody if there are none |
+| `content:import` | the lessons it makes visible | nobody |
 
 Each is created by a listener after the action that caused it has committed: the in-app row, the queued `mail.send` job and, for a one-off key, the claim of the key are one transaction, and an email is never sent inside a request. A one-off key is not used up while both channels are off. Milestone keys are claimed by `progress` just before the event is raised. Notifications of another learner are 404 on every route. `GET /notifications` lists newest first (`filter[unread]=1`, `per_page` 1 to 50, default 20); `POST /notifications/read-all` marks every unread one and returns how many; `DELETE` answers 204.
 
