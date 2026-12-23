@@ -149,7 +149,7 @@ With `course` or `chapters`, `documents` may be empty: that creates a course to 
 
 Visualise every concept, and show it again from another perspective. Choose the simplest visual that shows its structure, order, space or behaviour; never decorate. In theory- or calculation-heavy chapters, complete and connected explanations come before brevity. The text must still make sense without the visuals.
 
-A concept is an idea the lesson sets out to teach, usually one from its objectives, not every term it mentions. The other perspective can be a worked example, a comparison, an analogy or a different kind of diagram.
+A concept is an idea the lesson sets out to teach, usually one from its objectives, not every term it mentions. The other perspective can be a worked example, a comparison, an analogy or a different kind of diagram. When an objective names a group, such as five attacks, treat the group as one concept: two views for the group, and more only for a member that is hard on its own.
 
 "Another perspective" means a different block type or a different question about the same concept, not the same picture twice. Keep one idea per block: split a long explanation into connected blocks, and never shorten it by dropping a step.
 

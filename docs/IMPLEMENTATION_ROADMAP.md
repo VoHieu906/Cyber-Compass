@@ -19,7 +19,7 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 - **Production build:** both production images build (`backend/Dockerfile`, `frontend/Dockerfile`) and CI is green. A change to uploads, transfers, `platform/storage` or the CSP also passes the local storage run (DEPLOYMENT_GCP "Test uploads locally before deploying"); behaviour on real Cloud Storage and mail is checked on the GCP deployment.
 - **Docs:** if the feature changes anything the owner does when deploying, update DEPLOYMENT_GCP.md in the same change.
 
-**Exception while the app is not deployed (D72):** a feature may finish dev-complete when every deployment step it needs is written on the [Deferred until first deployment](#deferred-until-first-deployment) list.
+**The app is deployed (1.2.0 is live on GCP), so the exception of D72 has ended:** a feature that needs a check on the real deployment adds it to [Deployment checks not confirmed yet](#deployment-checks-not-confirmed-yet).
 
 ## Initial build (v1), all delivered
 
@@ -79,6 +79,14 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 
 **Not included:** de-duplicating images that already exist twice (a separate clean-up command if wanted); comparing images by look rather than bytes (a re-encoded copy is a new image).
 
+## Feature plan: F32 A smaller course overview (next)
+
+**Planned 2026-12-24 (owner), not started; not part of 1.3.0.** The course overview a chatbot reads before writing can be larger than it can take: Computer Architecture 101 exports 414,972 characters, four times the AI guide (99,532).
+
+**Approved scope:** an overview of **one chapter in full**, with the other lessons as **titles and objectives only**. It also gives two facts an author needs and the overview leaves out today: the **addresses of the sources** (it lists only labels), and **which sections an exercise refers to**, so an author knows what cannot be removed.
+
+**For the impact check (CLAUDE.md §5):** the terms already explained take 64,000 characters of that overview, so decide whether they are cut to the chapter too. An exercise reference names the section only, never a question or an answer: ARCHITECTURE §6.9 says today that the overview never reads the exercise tables, so that rule changes first.
+
 ## Feature plan: F27 to F31, after 1.2.0
 
 Approved by the owner on 2026-12-23. One branch (`feature/f27-f31-after-1-2-0`), one Part per feature in this order, a stop after each; merged together after the final approval and proposed as 1.3.0. Each Part that makes a decision writes it into ARCHITECTURE under the next free D-number.
@@ -105,7 +113,7 @@ Approved by the owner on 2026-12-23. One branch (`feature/f27-f31-after-1-2-0`),
 
 ## Feature report: F31 AI authoring guides
 
-**Built.** The AI lesson guide is one file of 99,352 characters (143,413 before), under a tested budget of 110,000. Each block's rules, schema and example stand together. A rule for authors is written once and appears in the same words in the AI guide and in CONTENT_AUTHORING_GUIDE (D117); a test compares them. New rules from the owner: notes to the administrator follow the package and never go inside it; what a concept and a second perspective are; at most 60 sections; the audience and level come from the course overview. "Copy errors for the chatbot", the administrator's prompt and both guides agree. The overview shows each section's heading level. The lab guide shares the same fragments (70,886 characters).
+**Built.** The AI lesson guide is one file of 99,532 characters (143,413 before), under a tested budget of 110,000. Each block's rules, schema and example stand together. A rule for authors is written once and appears in the same words in the AI guide and in CONTENT_AUTHORING_GUIDE (D117); a test compares them. New rules from the owner: notes to the administrator follow the package and never go inside it; what a concept and a second perspective are; at most 60 sections; the audience and level come from the course overview. "Copy errors for the chatbot", the administrator's prompt and both guides agree. The overview shows each section's heading level. The lab guide shares the same fragments (70,886 characters).
 
 **Proof that no constraint changed.** All 146 contract JSON files compared with the commit before, descriptions removed: identical. 17 files differ, in description texts only.
 
@@ -117,9 +125,16 @@ Approved by the owner on 2026-12-23. One branch (`feature/f27-f31-after-1-2-0`),
 
 **Search (CLAUDE.md §4).** No library: the generator and its fragments are ours already, and the schemas stay the source.
 
-## Deferred until first deployment
+## Release 1.3.0: deploy notes (F27 to F31)
 
-The app has not been deployed. Features finish on the development stack and list here what the first deployment must add (D72, an exception to the D54 gate). Do these before or during the first deployment with [DEPLOYMENT_GCP.md](DEPLOYMENT_GCP.md), and tick them off here.
+- **Migration:** `00006` only, additive. **Rehearsed 2026-12-24** on a copy of the development database (89 lessons, 944 sections) taken back to the 1.2.0 schema, which was identical to a fresh 1.2.0 database. It took 35 ms while the 1.2.0 API kept answering, and marked exactly the visible lessons and those the hidden-lessons query lists.
+- **Rollback:** 1.2.0's whole Go suite passes on the new schema. The 1.2.0 API and worker, on the migrated copy, gave the same 211 answers as before and could publish, bulk publish, archive, enrol, complete a lesson and submit an exercise. **One limit:** a new lesson published while 1.2.0 runs again is not marked, so 1.3.0 announces it later, a second time.
+- **Configuration, storage, content files, dependencies:** nothing new.
+- **By hand:** the checklist in [DEPLOYMENT_GCP "Deploying 1.3.0"](DEPLOYMENT_GCP.md#deploying-130).
+
+## Deployment checks not confirmed yet
+
+The app is deployed: 1.2.0 is live on GCP. These checks need the real deployment, and the owner has not confirmed them yet. The steps are in [DEPLOYMENT_GCP.md](DEPLOYMENT_GCP.md); only the owner ticks them off here.
 
 **F19 GCP** (DEPLOYMENT_GCP step 14). **The first four block any real user's sign-up:**
 - [ ] **Blocking: `TRUSTED_PROXIES`.** From two networks and with a forged `X-Forwarded-For`, the API's access log shows each caller's own address, never a Google address, the load balancer's or the forged one.

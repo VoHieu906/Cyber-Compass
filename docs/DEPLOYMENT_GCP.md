@@ -4,7 +4,7 @@ This guide takes you from no Google Cloud account to CyberCompass running at `ht
 
 The architecture is in [ARCHITECTURE §8](ARCHITECTURE.md) (D104). GCP is the only deployment target: the AWS setup was removed (D108) and is kept only at the git tag `pre-remove-aws`.
 
-> **What has been checked and what has not.** The scripts in [`infrastructure/gcp/`](../infrastructure/gcp/README.md) were run end to end against stand-in `gcloud` and `docker` commands. The rendered environment passes the production image's own preflight. The flags were checked against Google's reference pages in December 2026. **Nothing here has run against a real GCP project yet.** If a command fails, read its message: it usually names the flag or permission that is wrong. Then fix this guide in the same pull request.
+> **What has been checked and what has not.** The scripts in [`infrastructure/gcp/`](../infrastructure/gcp/README.md) were run end to end against stand-in `gcloud` and `docker` commands. The rendered environment passes the production image's own preflight. The flags were checked against Google's reference pages in December 2026. **The owner has deployed with it since 1.0.0, and 1.2.0 is live.** What nobody has confirmed on the real project yet is the roadmap's [Deployment checks not confirmed yet](IMPLEMENTATION_ROADMAP.md#deployment-checks-not-confirmed-yet). If a command fails, read its message: it usually names the flag or permission that is wrong. Then fix this guide in the same pull request.
 
 ## Contents
 
@@ -29,6 +29,7 @@ The architecture is in [ARCHITECTURE §8](ARCHITECTURE.md) (D104). GCP is the on
 - [Releasing](#releasing)
 - [Deploying F20 (recursive layers)](#deploying-f20-recursive-layers)
 - [Deploying 1.2.0](#deploying-120)
+- [Deploying 1.3.0](#deploying-130)
 - [See what the new text styles change (F28)](#see-what-the-new-text-styles-change-f28)
 - [List the hidden lessons that count as announced (F30)](#list-the-hidden-lessons-that-count-as-announced-f30)
 - [Test uploads locally before deploying](#test-uploads-locally-before-deploying)
@@ -488,7 +489,7 @@ No data means no alert, so nothing fires while the demo is asleep. For graphs, u
 - [ ] **Mail reaches a real inbox** and is not marked as spam (SPF and DKIM pass in the message's headers).
 - [ ] **The worker pool runs**, with its CPU split or the fallback from step 12, and failed jobs stay at zero for a day.
 
-Tick these off in the roadmap's "Deferred until first deployment" list too.
+Tick these off in the roadmap's "Deployment checks not confirmed yet" list too.
 
 ## Step 15. Deploying from GitHub
 
@@ -631,6 +632,75 @@ It adds one migration, `00005_heading_levels.sql`: a `heading_level` column (`NO
    - **Command tooltips:** a lesson with shell commands (for example `hashing-and-passwords` in Applied Cryptography): point at, tap or Tab to an option such as `-n`: its meaning shows straight away, with its source; Escape closes it.
 
 If a check fails, roll back with `ROLLBACK_TAG=<the 1.1.2 image tag> infrastructure/gcp/scripts/deploy.sh` ([Updates and rollback](#updates-and-rollback)); the new column stays and does no harm.
+
+## Deploying 1.3.0
+
+1.3.0 ships text styles (F28), the wider reading column (F29), publishing a whole course (F30) and the new AI authoring guides (F31). It has **one migration**, `00006_lesson_announced_at.sql` (one new column on `lessons`), and no new environment variable. Do the steps in order, in Git Bash, from the repository root, with `CLOUDSDK_PYTHON` set ([Before you start](#before-you-start-install-these)). Publish nothing in the admin from step 3 until step 7 is done, and let no package import or export run.
+
+- [ ] **1. Take the merged commit, clean, with CI green.** Then build both images from it, before you touch production:
+
+  ```bash
+  git checkout main && git pull --ff-only && git status --short      # prints nothing
+  gh run list --branch main --limit 1                                # completed, success
+  infrastructure/gcp/scripts/build-images.sh                         # ends with "Both production images built."
+  source infrastructure/gcp/config.sh
+  ```
+
+- [ ] **2. Wake the app,** if it is asleep ([Pausing](#pausing-to-save-money)), and note what runs now. `sha` is the tag you would roll back to:
+
+  ```bash
+  infrastructure/gcp/scripts/wake.sh
+  curl -s "https://api.${DOMAIN}/api/v1/health"      # "version":"1.2.0","sha":"8d9cb6d"
+  ```
+
+- [ ] **3. Back up the database:**
+
+  ```bash
+  gcloud sql backups create --instance="$SQL_INSTANCE" --description="before 1.3.0"
+  gcloud sql backups list --instance="$SQL_INSTANCE" --limit=1      # STATUS: SUCCESSFUL; note its ID
+  ```
+
+- [ ] **4. Hidden lessons:** run the query of [List the hidden lessons that count as announced](#list-the-hidden-lessons-that-count-as-announced-f30). No rows: go on. A listed lesson will never be announced to learners. If one of them should be, stop here and decide first.
+- [ ] **5. Markup check:** run the commands of [See what the new text styles change](#see-what-the-new-text-styles-change-f28) and read `markup-production.txt`. A text that would look wrong can be fixed in the editor now or after the release.
+- [ ] **6. Clean up and tag.** The two files hold production text and must not stay:
+
+  ```bash
+  rm -f hidden-lessons.sql markup-production.txt && git status --short      # prints nothing
+  git tag -a v1.3.0 -m "CyberCompass 1.3.0" && git push origin v1.3.0
+  ```
+
+- [ ] **7. Deploy from the tag** ([what the script does](#step-12-the-first-deployment)):
+
+  ```bash
+  git checkout v1.3.0
+  source infrastructure/gcp/config.sh && infrastructure/gcp/scripts/deploy.sh      # ends with "Deployed <commit>"
+  ```
+
+  If the release job fails, the script stops and 1.2.0 keeps running: read the job's log (the script prints the command) before trying again.
+
+- [ ] **8. Check the live site:**
+  - **Version:** `curl -s "https://api.${DOMAIN}/api/v1/health"` says `"version":"1.3.0"` and the tagged commit; the footer says `v1.3.0`; the admin overview's About panel shows no "different builds" warning.
+  - **Worker:** `gcloud logging read 'jsonPayload.msg="queue"' --limit=3 --freshness=5m` shows a line every minute with no failed jobs.
+  - **Reading:** a long lesson and a blog post on a computer and on a phone: drawings and tables end at the same right edge, the text stops before it, and nothing scrolls sideways. Bold words are clearly bold.
+  - **Text styles:** in a lesson draft, mark a word with the B, I and U buttons and open the preview; then discard the draft.
+  - **Whole course:** on the Courses page, open "Publish course and lessons" on a live course. The preview lists what is pending; close it without publishing.
+  - **AI guide:** "Download AI guide" and "Export course overview" both download, and the overview's section tables have a `level` column.
+  - **Notifications,** the next time you really publish a new lesson: an enrolled learner gets one message, and publishing it again sends none.
+
+- [ ] **9. If a check fails, roll back** ([Updates and rollback](#updates-and-rollback)):
+
+  ```bash
+  ROLLBACK_TAG=8d9cb6d infrastructure/gcp/scripts/deploy.sh      # the sha of step 2
+  ```
+
+  The database stays as it is: 1.2.0 was tested on the schema of 1.3.0. Restore the backup of step 3 only if data was damaged, because everything written since is lost: `gcloud sql backups restore <ID> --restore-instance="$SQL_INSTANCE"`. While 1.2.0 runs again, do not publish new lessons (it does not record that they were announced, so 1.3.0 could announce them a second time later), and expect `*italic*` and `++underline++` to show their markers.
+
+- [ ] **10. Sleep,** when you are done:
+
+  ```bash
+  infrastructure/gcp/scripts/sleep.sh
+  git checkout main
+  ```
 
 ## See what the new text styles change (F28)
 
