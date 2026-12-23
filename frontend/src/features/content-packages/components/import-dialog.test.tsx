@@ -87,7 +87,7 @@ describe("ImportDialog", () => {
     expect(await screen.findByText(/nothing can be applied/)).toBeInTheDocument();
     expect(screen.getByText("operations.0.key")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Copy errors for the chatbot" }));
-    expect(writeText.mock.calls[0][0]).toContain('- operations.0.key: No section has the key "x".');
+    expect(writeText.mock.calls[0][0]).toContain('- operations.0.key [unknown_key]: No section has the key "x".');
     expect(writeText.mock.calls[0][0]).toContain("keep every uuid and key unchanged");
     expect(screen.queryByRole("button", { name: "Apply to drafts" })).not.toBeInTheDocument();
     expect(liveRegion()).toHaveTextContent("The package has errors. Nothing was saved.");

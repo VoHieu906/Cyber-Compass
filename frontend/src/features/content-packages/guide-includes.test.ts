@@ -3,27 +3,36 @@ import { resolve } from "node:path";
 import { expect, it } from "vitest";
 
 /*
- * The AI authoring guide (F6, D71) includes sections 1, 2, 3 and 5 of CONTENT_AUTHORING_GUIDE word
- * for word, one heading level deeper, so a chatbot gets the same rules as human authors. The api
- * container cannot read docs/, so the guide's source holds a copy and this test keeps it identical.
- * When it fails, copy the section from the doc into the source and run content:format-guide.
+ * The AI authoring guide holds the content rules and the rules of every block word for word as in
+ * CONTENT_AUTHORING_GUIDE (D71, D117), so a chatbot and a human author follow the same ones. The api
+ * container cannot read docs/, so the guide's source holds a copy, one fragment per rule. When this
+ * fails, copy the changed section into the other file and run content:format-guide.
  */
 const root = resolve(__dirname, "../../../..");
-const doc = readFileSync(resolve(root, "docs/CONTENT_AUTHORING_GUIDE.md"), "utf8");
-const source = readFileSync(resolve(root, "backend/resources/content-format/AI_AUTHORING_GUIDE.source.md"), "utf8");
+const read = (path: string) => readFileSync(resolve(root, path), "utf8").replaceAll("\r\n", "\n");
+const doc = read("docs/CONTENT_AUTHORING_GUIDE.md");
+const source = read("backend/resources/content-format/AI_AUTHORING_GUIDE.source.md");
 
-const docSection = (n: string) => {
-  const match = new RegExp(`^## ${n}\\. [\\s\\S]*?(?=^## |(?![\\s\\S]))`, "m").exec(doc);
-  return match![0].trimEnd();
+/** The text under a heading, up to the next heading of level 2 or 3. */
+const docSection = (isHeading: (heading: string) => boolean) => {
+  const sections = doc.split(/^(?=#{2,3} )/m).filter((part) => isHeading(part.split("\n", 1)[0].replace(/^#+ /, "")));
+  expect(sections).toHaveLength(1);
+  return sections[0].slice(sections[0].indexOf("\n")).trim();
 };
-const included = (n: string) => {
-  const match = new RegExp(
-    `<!-- include: CONTENT_AUTHORING_GUIDE §${n} -->\\n([\\s\\S]*?)\\n<!-- end include -->`,
-  ).exec(source);
-  return match?.[1] ?? "";
-};
-const demote = (text: string) => text.replace(/^(#+) /gm, "#$1 ");
 
-it.each(["1", "2", "3", "5"])("includes CONTENT_AUTHORING_GUIDE §%s word for word", (n) => {
-  expect(included(n)).toBe(demote(docSection(n)));
+const rules = [...source.matchAll(/<!-- include: (.*?) -->\n([\s\S]*?)\n<!-- end include -->/g)];
+const blocks = [...source.matchAll(/<!-- block: (.*?) -->\n([\s\S]*?)\n<!-- end block -->/g)];
+
+it("finds the shared rules and all block types", () => {
+  expect(rules.length).toBeGreaterThanOrEqual(9);
+  const documented = [...doc.matchAll(/^### `([a-z0-9-]+)`: /gm)].map((match) => match[1]);
+  expect(blocks.map((match) => match[1])).toEqual(documented);
+});
+
+it.each(rules.map((match) => [match[1], match[2]]))("%s is the same in both guides", (title, text) => {
+  expect(text).toBe(docSection((heading) => heading.replace(/^\d+\. /, "") === title));
+});
+
+it.each(blocks.map((match) => [match[1], match[2]]))("the rules of %s are the same in both guides", (type, text) => {
+  expect(text).toBe(docSection((heading) => heading.startsWith(`\`${type}\`: `)));
 });

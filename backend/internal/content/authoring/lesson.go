@@ -18,8 +18,18 @@ import (
 	"cybercompass/internal/platform/httpx"
 )
 
-// MaxLessonSections is the longest lesson (posts allow 150).
-const MaxLessonSections = 60
+// Limits of a lesson's fields (ARCHITECTURE §6.7); a post shares the ones it has. The AI authoring guide prints them.
+const (
+	MaxLessonSections = 60
+	MaxSlug           = 120
+	MaxTitle          = 160
+	MaxSummary        = 300
+	MaxMinutes        = 240
+	MaxListItems      = 10 // objectives, takeaways and resources
+	MaxListText       = 200
+	MaxResourceLabel  = 120
+	MaxResourceURL    = 500
+)
 
 var slugPattern = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 
@@ -249,7 +259,7 @@ func textList(v any, path string, maxItems, maxLen int) ([]any, []httpx.Issue) {
 // checkSlug checks a slug of a document kind ("lesson" or "post"); taken says whether another
 // document of the kind already uses it.
 func checkSlug(v any, kind string, taken func(slug string) (bool, error)) (string, []httpx.Issue, error) {
-	s, issues := text(v, "slug", 120, true)
+	s, issues := text(v, "slug", MaxSlug, true)
 	if len(issues) > 0 {
 		return "", issues, nil
 	}
@@ -309,9 +319,9 @@ func (c *lessonCopy) Validate(ctx context.Context, q *store.Queries, doc Doc, in
 		add(found...)
 		slug = s
 	}
-	title, found := text(in["title"], "title", 160, true)
+	title, found := text(in["title"], "title", MaxTitle, true)
 	add(found...)
-	summary, found := text(in["summary"], "summary", 300, false)
+	summary, found := text(in["summary"], "summary", MaxSummary, false)
 	add(found...)
 	minutes := 0
 	switch m, ok := whole(in["estimated_minutes"]); {
@@ -321,14 +331,14 @@ func (c *lessonCopy) Validate(ctx context.Context, q *store.Queries, doc Doc, in
 		add(typeIssue("estimated_minutes", "integer"))
 	case m < 1:
 		add(issueAt("estimated_minutes", "minimum", "Use 1 or more.", map[string]any{"min": 1}))
-	case m > 240:
-		add(issueAt("estimated_minutes", "maximum", "Use 240 or less.", map[string]any{"max": 240}))
+	case m > MaxMinutes:
+		add(issueAt("estimated_minutes", "maximum", fmt.Sprintf("Use %d or less.", MaxMinutes), map[string]any{"max": MaxMinutes}))
 	default:
 		minutes = m
 	}
-	objectives, found := textList(in["objectives"], "objectives", 10, 200)
+	objectives, found := textList(in["objectives"], "objectives", MaxListItems, MaxListText)
 	add(found...)
-	takeaways, found := textList(in["key_takeaways"], "key_takeaways", 10, 200)
+	takeaways, found := textList(in["key_takeaways"], "key_takeaways", MaxListItems, MaxListText)
 	add(found...)
 	resources, found := resourceList(in["resources"])
 	add(found...)
@@ -388,8 +398,8 @@ func resourceList(v any) ([]any, []httpx.Issue) {
 	if !ok {
 		return nil, []httpx.Issue{typeIssue("resources", "array")}
 	}
-	if len(list) > 10 {
-		return nil, []httpx.Issue{issueAt("resources", "max_items", "Use at most 10 items.", map[string]any{"max": 10})}
+	if len(list) > MaxListItems {
+		return nil, []httpx.Issue{issueAt("resources", "max_items", fmt.Sprintf("Use at most %d items.", MaxListItems), map[string]any{"max": MaxListItems})}
 	}
 	var issues []httpx.Issue
 	out := make([]any, len(list))
@@ -399,9 +409,9 @@ func resourceList(v any) ([]any, []httpx.Issue) {
 			issues = append(issues, typeIssue(fmt.Sprintf("resources.%d", i), "object"))
 			continue
 		}
-		label, found := text(m["label"], fmt.Sprintf("resources.%d.label", i), 120, true)
+		label, found := text(m["label"], fmt.Sprintf("resources.%d.label", i), MaxResourceLabel, true)
 		issues = append(issues, found...)
-		link, found := text(m["url"], fmt.Sprintf("resources.%d.url", i), 500, true)
+		link, found := text(m["url"], fmt.Sprintf("resources.%d.url", i), MaxResourceURL, true)
 		issues = append(issues, found...)
 		if len(found) == 0 {
 			if u, err := url.Parse(link); err != nil || u.Scheme != "https" || u.Host == "" {

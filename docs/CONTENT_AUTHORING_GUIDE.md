@@ -1,174 +1,277 @@
 # Content authoring guide
 
-How to write CyberCompass lessons: choosing blocks, writing them well, and getting them live. It is for admins writing in the console at `/admin/lessons`, and for developers maintaining the content files in `backend/database/seeders/content`.
+How to write CyberCompass lessons: choosing blocks, writing them well, and getting them live. It is for admins writing in the console at `/admin/lessons`, and for developers maintaining the content files in `backend/content`.
 
 The two pilot courses, **Networking Fundamentals** and **Security Fundamentals**, use every block type described here. When in doubt, open one of their lessons in the editor and copy what works.
 
-## 1. Principles
+## 1. Content rules
 
-1. **Text first.** Every lesson must make sense with its visuals ignored. Visuals explain; they never carry information that exists nowhere else.
-2. **A visual earns its place.** Add one only when it shows something prose can't do as well: structure (layers, trees), order (sequences, steps), space (topologies, 3D), or something to try (calculators, bitfields). Which block types count as a visual is fixed by the registry and listed in the block reference (section 10); a `knowledge-check` is practice, not a visual. Never use one as decoration.
-3. **One idea per block.** Two short blocks are better than one dense block.
-4. **Plain words.** Write for a beginner who is smart but new. Define a term the first time you use it, in bold. Prefer short sentences and concrete examples: an unpatched VPN appliance, not "a vulnerable asset".
-5. **Security angle.** Each lesson should answer "why does this matter for security?": how an attacker abuses it, or how a defender uses it.
-6. **Accurate.** Check protocol details, numbers and identifiers (ports, RFCs, ATT&CK IDs) against a primary source, and link that source in Further reading. Use documentation addresses (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `example.com`) instead of real hosts.
+### Audience and language
 
-Learning content is written in English. The interface around it is translated (English and Vietnamese).
+- **Take the audience and the level from the course overview**: the course's summary, difficulty (1 beginner, 2 intermediate, 3 advanced) and objectives. CyberCompass teaches cybersecurity and general engineering, at more than one level. Above beginner level, rely on what the course's prerequisites teach instead of teaching it again.
+- **Use plain words at every level.** Short sentences, concrete examples (an unpatched VPN appliance, not "a vulnerable asset"), and every new term defined where it first appears, in bold. Many learners read English as a second language.
+- **Security angle.** In a cybersecurity course, every lesson answers "why does this matter for security?": how an attacker abuses it, or how a defender uses it. In other courses, include it only where it is natural.
+- **Be accurate.** Check numbers, protocol details and identifiers (ports, RFCs, ATT&CK ids) against a primary source.
+- **Never use a real host in an example**: use `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24` and `example.com`. Private addresses (such as `192.168.1.0/24`) are fine inside a local network.
+- Write content in English.
+
+### Visuals and completeness
+
+Visualise every concept, and show it again from another perspective. Choose the simplest visual that shows its structure, order, space or behaviour; never decorate. In theory- or calculation-heavy chapters, complete and connected explanations come before brevity. The text must still make sense without the visuals.
+
+A concept is an idea the lesson sets out to teach, usually one from its objectives, not every term it mentions. The other perspective can be a worked example, a comparison, an analogy or a different kind of diagram.
+
+"Another perspective" means a different block type or a different question about the same concept, not the same picture twice. Keep one idea per block: split a long explanation into connected blocks, and never shorten it by dropping a step.
+
+A lesson holds at most 60 sections. Split a lesson that would pass that into two, each with its own objectives.
+
+### Recaps and other callouts
+
+After a dense block, add a `callout` with `"tone": "recap"` that says the same thing another way. A block is dense when it is prose of more than about 250 words, has more than 6 steps, or introduces three or more new terms. When several dense blocks in a row explain one concept, write one recap after the last of them. A recap is 2 to 4 sentences from one angle: an analogy, why it matters, the attacker's view, the defender's view, or a one-line mental model. Never repeat the block's own sentences, and never add a recap after a short block: an analogy that helps there belongs in the text itself. There is no limit on recaps per lesson.
+
+Use at most two `fun-fact` callouts in a lesson, and never one in the middle of a procedure. Use `info`, `tip` and `warning` only where the reader needs them at that point; if most sections have one, they stop being noticed.
+
+A fun fact holds one memorable association: an analogy, a surprising comparison or a short story about how something came to be. An analogy needs no source. An anecdote ("the inventor got the idea from…") is a claim and needs a real one. Call a popular legend a legend.
+
+The page prints "In other words" above a recap and "Fun fact" above a fun fact, so start the text with the sentence itself, not with that label. A recap needs no heading.
+
+### Sources
+
+Cite the source of a fact in the `sources` of the section that states it. Use the lesson's `resources` only for further reading. Never invent a citation, URL, author, title or section number. If you know a source exists but could not check its address or the passage, keep its real `kind` and add `"note": "needs verification"`. If you are not sure the source exists, leave it out and tell the administrator which fact has no source.
+
+Learners can see `note`; it can also hold a short remark for them ("free online", a page number). The administrator checks a source marked "needs verification" and removes that note before publishing.
+
+- **Prefer primary sources**: the RFC or standard, the project's or vendor's own documentation, a paper, a textbook. A blog post that summarises an RFC is worse than the RFC. If you cannot read the standard itself, cite a textbook or vendor document you did read.
+- A community thread (Stack Overflow, Server Fault, a mailing list) is acceptable for practical detail, with `"kind": "community"`.
+- Each block's entry says whether it **states facts**. A section that states facts needs at least one source; a section holds at most 8.
+- Every figure is a claim. Take it exactly from what you read, and say when it is approximate or only an example. Arithmetic you work out yourself needs no source of its own: show the steps, and cite the rule it applies.
 
 ## 2. Choosing a block
 
-| You want to show… | Use | Pilot example |
+| To show | Use | For example |
 |---|---|---|
-| Explanation, lists, links | **Text** (`prose`) | Every lesson |
-| A note, tip or warning beside the text | **Callout** | "Attackers use the handshake too" |
-| A numbered procedure or worked calculation | **Steps** | "Working out a /26" |
-| A command or script to copy | **Code** | "Try it yourself" (`dig`) |
-| A screenshot | **Image** (`media`) | — |
-| Ordered layers, each with details | **Layer stack** | The seven OSI layers; TCP/IP's four |
-| Layers built on lower layers, spanning machines, or the same pattern at a smaller scale | **Layer stack** with `scopes` and `uses` | Recursive network layers (RINA); the memory hierarchy |
-| Messages between parties over time | **Sequence** | TCP handshake, DNS resolution, DHCP |
-| A process or decision | **Flow** | Choosing a risk response |
-| A feedback loop: each step moves the next, and the last feeds the first | **Flow** with `layout: "loop"` | TCP slowing down when the network congests |
-| A hierarchy | **Tree** | The DNS tree, how ATT&CK is organised |
-| Devices and links in a network, with zones | **Network topology** | Segmentation in practice |
-| Two to four things side by side | **Comparison** | TCP and UDP; vulnerability, threat, risk |
-| Events in time order | **Timeline** | — |
-| Bits and the fields they make | **Bit field** | An IPv4 address in binary; a /26 |
-| Something the learner calculates themselves | **Calculator** | CIDR in "Subnetting" |
-| A walkthrough where values change step by step | **Step-through** | Encapsulation; a risk score |
-| Things placed along one scale, such as memory latency | **Spectrum** | Latency from the L1 cache to a disk seek; privilege rings |
-| A trade-off: gaining one thing costs another, with settings in between | **Tension** | A short or long CPU time slice; isolation against overhead |
-| Things grouped by what they have in common, some in two groups | **Cluster** | ATT&CK techniques by tactic; assets by trust level |
-| Practice questions | **Knowledge check** | Every pilot lesson |
-| Spatial structure or movement | **3D scene** | Follow a packet; layers around the data |
-| Anything a 3D scene can't express | **3D script** | — |
-| A one-off interactive diagram built in code | **Bespoke diagram** | The CIA triad |
+| An explanation, a list, links | `prose` | What a process is |
+| A recap, tip, warning or fun fact | `callout` | The same idea as an analogy |
+| A procedure or a worked calculation | `steps` | Splitting a /26 |
+| A command, script, log or config file | `code` | `dig example.com` |
+| A screenshot or figure | `media` | A tool's window |
+| Layers, each with details | `layer-stack` | The OSI layers |
+| Layers built on lower layers, or one pattern repeated at smaller scales | `layer-stack` with `uses` | Nested caches |
+| Who sends what to whom, in order | `sequence` | The TCP handshake |
+| A process or decision | `flow` | Triage of an alert |
+| A cycle in which each step moves the next | `flow` with `"layout": "loop"` | Congestion control |
+| A hierarchy | `tree` | The DNS tree |
+| Devices, links and zones | `topology` | A DMZ |
+| 2 to 4 things attribute by attribute | `comparison` | TCP and UDP |
+| Events in time order | `timeline` | An attack, hour by hour |
+| Bits and the fields they form | `bitfield` | An address and its mask |
+| A calculation the learner tries: subnets, file permissions or password strength only | `calculator` | Subnetting |
+| Values that change step by step | `step-through` | Registers during an instruction |
+| Things along one scale | `spectrum` | Memory latency |
+| A trade-off with settings in between | `tension` | A short or long time slice |
+| Things grouped by what they share | `cluster` | Techniques by tactic |
+| Practice questions | `knowledge-check` | The end of a lesson |
+| Space or movement | `scene-3d` | A packet crossing devices |
+| 3D that a scene cannot express | `script-3d` | A custom simulation |
+| The CIA triad | `diagram` | The CIA triad |
 
-Prefer the simplest block that works. A comparison beats a 3D scene for a list of differences; a sequence beats a flow when the point is *who sends what to whom*.
+Choose by what the point is: a comparison beats a 3D scene for a list of differences, and a sequence beats a flow when the point is who sends what to whom.
 
 ## 3. Writing each block
 
-Limits are enforced when you save; the editor shows them in each block's **Field reference** and flags problems as you type. Every diagram block shows a **live preview** using exactly what learners will see.
+Limits are enforced when you save. The editor shows them in each block's **Field reference** and flags problems as you type, and a diagram block shows a **live preview** of exactly what learners will see.
 
-### Text, callouts and steps
+### In the editor
 
-- Text format: blank line between paragraphs; `- ` for bullets; `1. ` for numbered lists; `**bold**`; `*italic*`; `++underline++`; `` `code` ``; `[link text](https://…)`. Only `https://` links are accepted, and they open in a new tab. No HTML: it is shown as text.
-- **Bold, italic and underline (D114).** **Bold** is for a term being defined; *italic* is for the title of a work and for light emphasis on a word; ++underline++ is for the rare word a reader must not miss, because readers take underlined text for a link. They combine (`***both***`, `**bold with *italic* and `` `code` `` inside**`). A marker touches the words it marks, with no space inside it. A marker with no partner, and anything inside `` `code` ``, is shown as typed, so `2 * 3`, `int *p` and `C++` are safe; still write code and commands as `` `code` ``.
-- To stress a word in a question prompt (such as "not"), use `++underline++`: the prompt is already heavy, so bold barely shows there.
-- Callout tones: **info** for context, **tip** for a memory aid or shortcut, **warning** for an attack or a common mistake, **recap** ("In other words") right after a long or dense block to say the same thing another way (an analogy, why it matters, the attacker's or defender's view; 2 to 4 sentences, never a copy of its opening), and **fun-fact** for a memorable association (an analogy needs no source; an anecdote or "the inventor got the idea from…" story is a factual claim and needs one, and a popular legend is called a legend). At most one or two of each per lesson, never a fun fact in the middle of a procedure.
-- **Sources** (D68): any section can list what backs its facts (label, link, kind: paper, rfc, docs, article, book, community, other, and an optional note), shown to readers in a collapsed "Sources" list under the section. Prefer primary sources (RFCs, official docs); label forum threads as community; never invent one, and write "needs verification" in the note when unsure. In the editor it is the Sources list on each block; in content files a named `'sources' => [...]` element on the section. The lesson's `resources` list stays as further reading.
-- **Icons (F13, D96).** `callout`, `steps`, `comparison`, `tree`, `layer-stack` (layers, items and scopes), `timeline`, `spectrum`, `cluster`, `flow` and `topology` take an optional `icon`: one id from the registry, written as text (`icon: lock`). In `steps` an item is a string or `{text, icon}`; in `comparison` a column is a string or `{label, icon}`. Pick icons in the editor (the Icons page lists them all, with search) or copy an id from the generated list in `content-format/AI_AUTHORING_GUIDE.md`. Use an icon where it names a recognisable concept and the same id for the same concept everywhere; the text beside it must say the same thing. An unknown id is refused with the closest ids. Two icons are accepted but not drawn, and an import warns (`icon_not_drawn`): a `flow` decision node, and a `cluster` item drawn as three circles.
-- Headings become the lesson's "On this page" list, so make them short and specific ("TCP and UDP", not "More details").
-- **Heading levels (D113).** A heading is level 1, 2 or 3 (`heading_level`; leave it out for 1). A level 2 heading belongs to the level 1 heading above it, a level 3 to the level 2 above it; readers can fold a heading away with everything under it, and "On this page" shows the levels as a tree. A heading goes **at most one level deeper** than the heading before it (1, 2, 3, then back up to any level; never 1 then 3), so the first heading is level 1. A section without a heading belongs to the heading above it and takes no level; a callout's title is not a heading and takes none either. Use level 2 and 3 only where a part really is a sub-topic of the heading above it, not to make a heading look smaller.
+- **Sources** are the Sources list on each block. Readers see them in a collapsed "Sources" list under the section.
+- **Icons** are picked in the editor; the admin **Icons** page lists them all, with search.
+- **Images** are uploaded from the block, or written as a file path in a content file (section 4c).
+- **Which blocks count as visuals** in the lesson list is fixed by the block registry; a knowledge check is practice, not a visual.
+- **3D scripts** can be switched off by the operator (`CONTENT_SCRIPTED_3D=false`); [SANDBOXED_3D.md](SANDBOXED_3D.md) explains how both 3D blocks are isolated.
+- Check the preview at phone width too: a wide topology scrolls inside its own box, and circles and rings become cards and lists.
 
-### Code and commands (F15, D98)
+### Text format
 
-A `code` block's `language` decides how it is shown. Label shell code with one of three languages and the platform colours each word by its role (command, subcommand, option, argument, path, string, variable, operator, comment). Colour is never the only signal: the command is medium weight and a comment is italic. Other programming languages are coloured too, by four roles only (comment in italic, string, number and keyword in medium weight), when `language` is one of `python`, `c`, `cpp`, `go`, `javascript`, `typescript`, `java`, `rust`, `php`, `sql`, `yaml`, `json`, `toml`, `ini`, `css`, `dockerfile` or `asm` (x86, ARM and RISC-V; common aliases such as `py`, `js`, `ts`, `yml`, `nasm` and `riscv` work as well). `text`, `markdown`, `html`, `http` and any other label are shown as plain text. The text you write is never changed, and the copy button copies it exactly.
+These fields take inline markup: a lesson's takeaways, `prose`, `callout` and `steps` text, `comparison` values, `timeline` details, `step-through` texts, `spectrum` details, `tension` descriptions and texts, and everything in a `knowledge-check`. Every other field, headings included, is plain text and shows markup as typed.
 
-- **`bash`** for a script or one or more commands with no prompt and no output: `{"language": "bash", "code": "sudo iptables -A INPUT -p tcp --dport 22 -j ACCEPT"}`. Use a trailing `\` to continue a command on the next line.
-- **`console`** for a terminal session: every command starts with `$ ` (or `# ` for root), and every line without a prompt is program output, shown as output and not as a command. Example code: `"$ ls -la /var/log\ntotal 8\ndrwxr-xr-x 2 root root 4096 Dec 9 nginx\n$ sudo systemctl restart nginx"`. Never leave out the prompt on a command inside a `console` block, or it is read as output.
-- **`powershell`** for PowerShell commands and sessions (`PS C:\> ` prompts): `{"language": "powershell", "code": "Get-Process | Where-Object { $_.CPU -gt 100 } | Select-Object -First 5"}`.
+- Inline markup is `**bold**`, `*italic*`, `++underline++`, `` `code` `` and `[label](https://…)`. The first three combine. No HTML: it is shown as text.
+- Use **bold** for a term where you define it, *italic* for the title of a work or light emphasis, and ++underline++ rarely, for a word the reader must not miss: readers take underlined text for a link.
+- A marker touches the words it marks. A marker without a partner is shown as typed, so `2 * 3` is safe, but write code, commands and file patterns as `` `code` ``.
+- Always link with `https://`. An `http://` link is refused in `prose`, and elsewhere only its label is shown.
+- There is no formula markup. Write exponents and subscripts with Unicode characters (`2⁻³`, `x₁`) in every field.
+- Only `prose` has paragraphs and lists. Separate paragraphs with a blank line. A list is a paragraph of its own in which every line starts with `- ` or with `1. `, `2. ` and so on. Lists do not nest, and there are no Markdown headings or tables.
 
-A `bash` block whose first line starts with `$ ` is read as a session, like `console`. Do not put a command and its output in a `bash` block without prompts: the output would be coloured as commands. Write one command per line, keep lines short enough to read, and quote values the way a real shell would. Assessment questions take the same languages in an optional `code_language` next to `code`.
+### Headings
 
-### Layer stack
+A heading becomes an entry in the lesson's "On this page" list, so make it short and specific ("TCP and UDP", not "More details"), at most 160 characters. On a callout it is the callout's title and is not listed.
 
-Layers top to bottom in display order (OSI: 7 first). Give each a `tag` (the number), a `name`, an optional `meta` shown on its tab (the data unit), a one or two sentence `description`, optional `tags` (examples, labelled by `tags_label`), optional `facts`, and an optional `note` (warning tone works well for "attack at this layer").
+`heading_level` is 1 (leave it out), 2 or 3. A heading goes at most one level deeper than the heading before it, so the first is level 1 and 1 is never followed by 3. Use levels 2 and 3 for a real sub-topic of the heading above. A section without a heading belongs to the heading above it; that section and a callout never have a level.
 
-**Recursive layers (F20, D105).** The same block also draws layers that sit on several machines and are built on lower layers, and knowledge that repeats one pattern at smaller scales (it replaced the `zoom` block).
+### Colours
 
-- `scopes` (up to 6): the columns of the stage, such as machines or zones (`id`, `label`, optional `icon`). Without scopes there is one full-width column.
-- On a layer: an `id` (needed only when something refers to the layer), `span` (the scopes it covers; all when left out), `uses` (the ids of the lower layers it is built on), `items` (up to 8: `id`, `label`, `at` = the scope it sits in, optional `kind`, `note`, `detail`, `tone`, `icon`), `via` (the item of this layer that is built from the layers it uses, such as the cache a zoom-in opens), `repeats` (what this layer repeats from its neighbour in the chain: write it, it is the point of the block) and `open` (`start`, `end` or `both`: the layer continues beyond the drawn machines; its fill runs to the drawing's edge with no border there and an outward chevron) with an optional `open_label` beside the chevron (up to 32 characters, such as "to neighbour network"; without it, "continues outside"; only with `open`).
-- **Depth is never written:** a layer that uses nothing has depth 1, otherwise one more than the deepest layer it uses. Higher depths are drawn on top. Without `uses`, layers are shown in the order you write them, top first, as a plain stack.
-- Lines between items are drawn for you: an item at a scope connects to the items at the same scope in the layers its layer uses (without scopes, the `via` item connects to the whole layer below). Two layers **overlap** at a scope when a layer above uses both of them there; the learner can select the overlap. Add an entry to `overlaps` (`layers`, `at`, `label`, `detail`) only to explain one.
-- `layer_kinds` (up to 4: `id`, `label`, `color` k1 to k6, `style` base, built or side) and `item_kinds` (up to 6: `id`, `label`, `shape` circle, diamond, square, hexagon or triangle, optional `color`, `description`) make repetition visible: layers of one kind share a tint and border, items share a shape. An item takes its layer kind's colour unless its kind sets one (a relay takes the colour of the layers it joins). No two layer kinds share a colour; no two item kinds share both shape and colour.
-- `pattern` (optional) says in one sentence what repeats at every depth.
-- **Connections (D107).** `links` (up to 24) draw a line you choose between two items: `from` and `to` are item ids (an item id must then be unique across the whole block, or the link is refused as `ambiguous_id`), `style` (`solid`, `dashed`, `dotted` or `bold`), `arrow` (`end`, `start`, `both` or `none`), an optional `label` (up to 40 characters, such as `flow allocation`) and an optional `kind`. `link_kinds` (up to 6: `id`, `label`, `style`, optional `color` k1 to k6) name the kinds in the legend; give a link the same `style` as its kind. A link replaces the line drawn for you between the same two items. A link to itself and two links with the same `from` and `to` are refused. Use links only for a relation the drawn lines do not show; label each one.
-### Sequence
+Nodes of `flow` and `tree`, devices of `topology` and items of `cluster` take an optional `color`; so do the edges of `flow` and the links of `topology`. A tree child also takes `edge_color`, for the line from its parent (`edge_color_on_root` on the root). A colour is a slot from `k1` to `k6` (blue, amber, violet, teal, magenta, olive), never a hex value.
 
-2 to 5 `actors` with short ids and names, then the `messages` in order. Keep `label` to one word (`SYN`, `Query`) and `detail` very short (`seq=100`, `A?`): message text must fit between neighbouring actors, so long details overlap other lines with four or five actors. Put the explanation in `explanation`. `states` (optional) shows each actor's state after the message, such as TCP states.
+- Colour at most two or three groups, for one idea the reader should see at a glance, such as one path through a flow. Leave most nodes uncoloured. Do not colour what a `kind`, a zone's `tone` or a group already shows.
+- When a colour means something, add a `legend`: `[{"color": "k1", "label": "Automatic"}]`. Then each slot appears once (`duplicate_color`), every colour used is in the legend (`color_not_in_legend`) and every entry is used (`unused_legend_color`).
+- Colour is never the only signal: the text must say it too.
 
-### Flow and tree
+### Icons
 
-- **Flow:** `nodes` with `kind` start, step, decision or end, and `edges` with optional short labels ("Yes", "No"). Loops are allowed: an edge can go back. Layout is automatic; set `direction` to `right` for short wide flows.
-- **Feedback loop (a flow with `layout: "loop"`):** list the ring's node ids in order in `loop` (3 to 10); every step needs an edge, including the one from the last node back to the first. An edge may say `effect: "same"` or `"opposite"` (the next step moves the same way, or the other way) and `delay: true`. If every edge of the ring has an effect, an odd number of `opposite` edges makes the loop balancing and an even number reinforcing; write that as `loop_kind` (`balancing` or `reinforcing`), which the platform checks against the effects and suggests when you leave it out. Never write `loop_kind` without effects that show it. `loop_label` (up to 40 characters) names the loop. A node outside the ring (an outside input, a `lever` you can change) needs an edge to or from a ring node and is drawn beside the ring. An edge between two ring nodes that is not the next step (a shortcut) is refused with `loop_chord`: model it as a node outside the ring, or as a second flow. The ring is only drawn when it fits the reading column: about six or fewer nodes with short labels. A longer loop, or one with long labels, is shown as a list that returns to its first step, which is also what a narrow screen gets; so keep loop labels short, and do not rely on the circle for a long loop.
-- **Tree:** each node names its `parent`; exactly one node has none. `note` is a small second line (an ID, a type). Children appear in the order you list them.
-- Any node with a `detail` can be selected by the learner. Use details for the "why", and keep labels to a few words.
-- Both get an automatic text version for screen readers.
+`callout`, `steps` items, `comparison` columns, `tree` nodes, `layer-stack` layers, items and scopes, `timeline` events, `spectrum` markers, `cluster` items, `flow` nodes and `topology` devices take an optional `icon`: one id from the icon list. Any other id is refused (`unknown_icon`).
 
-### Colours on flow, tree, topology and cluster (D112)
+- Use an icon only where it names a recognisable concept, and the same id for the same concept everywhere. The text beside it must say the same thing. There are no brand logos.
+- In `topology` and `cluster`, `icon` replaces the picture that `kind` would give.
+- Two icons are accepted but not drawn (`icon_not_drawn`, a warning): on a `flow` node of kind `decision`, and on an item of a three-group `cluster` drawn as circles.
 
-A node (`flow` and `tree` nodes, `topology` devices, `cluster` items) and a connector (`flow` edges, `topology` links) take an optional `color`: one palette slot, `k1` to `k6` (blue, amber, violet, teal, magenta, olive), never a hex value. Left out, the drawing looks as it always did. A coloured node gets the slot's tint and edge; a coloured connector, its line and arrowhead. A tree child may also take `edge_color`: it colours the line from its parent to that child, with the same slots and legend rules (the root has no such line: `edge_color_on_root`). A role keeps its mark under a colour: a coloured `attacker` device keeps its red ring, drawn outside the colour, and a coloured `lever` keeps its accent edge.
+### `prose`: Text
 
-- **Use colour sparingly**, for one idea the reader should see at a glance: one path through a flow, who owns which machines, which items share a trait the groups do not show. Two or three colours are plenty; most nodes stay default.
-- **When colour carries meaning, add a `legend`**: `[{"color": "k1", "label": "Automatic"}, {"color": "k2", "label": "Needs an analyst"}]` (up to 6 entries, a label up to 40 characters). It is drawn under the diagram, read in the text version, and named in a node's popover. With a legend, each slot appears once (`duplicate_color`), every colour used must be in it (`color_not_in_legend`) and every entry must be used (`unused_legend_color`).
-- Colour is never the only signal: the legend label, the text and the node kinds still have to say it. Do not colour to decorate, and do not use colour for what a `kind`, a zone `tone` or a group already shows.
+Paragraphs and lists; see "Text format". Keep one idea per block, and give a long explanation several blocks with their own headings.
 
-### Network topology
+### `callout`: Callout
 
-Devices are placed by `x` and `y` as percentages (0 to 100) of the canvas; `aspect` picks its shape (`4:3` gives more height for three zones). Zones are rectangles in the same units, coloured by `tone`: trusted, untrusted, dmz or neutral.
+- `info`: context the reader needs here. `tip`: a memory aid or shortcut. `warning`: an attack or a common mistake. `recap` and `fun-fact`: see "Recaps and other callouts".
+- The text is one paragraph, without lists.
 
-- A zone's drawn box includes room for its devices' icons and labels, so **leave about 18% between zones vertically** and keep devices at least 8% inside a zone's edges.
-- Device `kind` picks the icon: router, switch, firewall, server, database, workstation, laptop, phone, access-point, cloud, internet, attacker.
-- Put long explanations in `detail` (selectable), not in `address`, which is drawn under the label.
-- Check the preview at phone width too: wide topologies scroll inside their own box.
+### `steps`: Steps
 
-### Comparison, timeline, bit field
+An item is a string, or `{"text": "…", "icon": "terminal"}`. Items are numbered for you, so do not write the numbers. In a worked calculation, show the values of every step and end with the result.
 
-- **Comparison:** 2 to 4 columns, one value per column in every row. Keep each cell under about 15 words; on phones the table becomes one card per column.
-- **Timeline:** events in order; `when` is free text (`09:02`, `1983`).
-- **Bit field:** rows of fields, each field's bits written as 0s and 1s, at most 64 bits per row. Use `tone` to tell network from host bits, and `show_decimal` when each field is a meaningful number (octets).
+### `code`: Code
 
-### Calculator
+The text is shown exactly as written. `language` decides the colours:
 
-Pick the `tool` (`cidr`, `chmod` or `password-entropy`) and an optional starting value that shows the case you just explained. Everything runs in the learner's browser; nothing typed is sent or saved. Never put a real password in a password example.
+- **`bash`** or **`powershell`**: commands or a script, with no prompt and no output. Continue a long command with a trailing `\` in `bash`.
+- **`console`**: a terminal session. Every command starts with `$ ` (or `# ` for root); every other line is output. A `bash` block whose first line starts with `$ ` is read the same way, and `PS C:\> ` prompts work in `powershell`.
+- `python`, `c`, `cpp`, `go`, `javascript`, `typescript`, `java`, `rust`, `php`, `sql`, `yaml`, `json`, `toml`, `ini`, `css`, `dockerfile` and `asm` are coloured too.
+- Common short names work too (`sh`, `py`, `js`, `yml`). `text`, `markdown`, `html`, `http` and any label not known are shown plain.
 
-### Step-through
+One command per line, in lines short enough to read on a phone.
 
-2 to 20 steps, each with a `title`, `text`, optional `parts` (a row of labelled boxes, such as headers wrapping data) and optional `state` (label and value pairs). Use **the same state labels in every step**: values that change from the previous step are highlighted, which is the point of the block.
+### `diagram`: Bespoke diagram
 
-### Spectrum
+Its `key` names a diagram built into the platform. The only key to use is `cia-triad`; its `data` follows the second schema below, with the three properties in the order confidentiality, integrity, availability. For any other drawing use the other blocks.
 
-One axis with labelled `ends` (`low` and `high`, such as "Faster" and "Slower") and 2 to 12 `markers`. Pick the `scale`: `linear`, `log` for values that span orders of magnitude (ticks at powers of ten), or `ordinal` for things with an order but no numbers (privilege rings: markers are spaced evenly in the order you write them, with no `value`). On linear and log every marker needs a `value` (greater than 0 on log); markers may be written in any order. `bands` (up to 4) shade a range with a label, such as "Memory"; they lie inside the markers' range and never overlap.
+### `media`: Image
 
-`unit`: write `ns` when the values are nanoseconds (axis labels read ns, µs, ms and s) or `B` when they are bytes (B, kB, MB, GB, TB). `B` is **decimal**: 1 kB is 1000 B, with a lowercase k. For binary sizes (KiB, MiB) use any other unit as free text and write the values in that unit; it is shown as written. An ordinal scale has no unit.
+`media` is one of two things:
 
-Learners select two markers to see how many times bigger one value is (and, on a log scale, the orders of magnitude between them), so make the values honest. **Every figure is a claim: list `sources` on the section, say in the `note` when a value is approximate ("about 60 ns"), and never invent a figure to fill the scale.** Keep labels short; put the explanation in `detail`.
+- the uuid of an image that is already on the platform, as an export shows it; its alt text is stored with it. Never invent one;
+- a new image, only in a zip package: `{"file": "media/osi-layers.png", "alt": "What the image shows"}`.
 
-### Tension
+Alt text says what a reader should learn from the image, in 3 to 250 characters.
 
-A trade-off between two opposed sides, `left` and `right` (each a `label` and an optional `description`), and 2 to 7 named `settings` between them, such as the length of a CPU time slice. Learners move a slider through the settings and a balance tilts toward the side that setting favours. Each setting has a `label` (short, it is read out as the slider's value), a `position`, a `text` explaining it, and optionally `left_effect` and `right_effect`: one plain sentence each saying what that side gains or loses at this setting.
+### `layer-stack`: Layer stack
 
-`position` runs from 0 (fully favours the left side) to 100 (fully favours the right side) and **must rise strictly from one setting to the next**; it sets how far the balance tilts, so it does not need to be evenly spaced. `initial` names the setting shown first (otherwise the first). `recommended` (`setting` and an optional `note`) marks one setting as the sweet spot; use it only when the source says there is one, not as your own opinion.
+**A plain stack.** `layers` from top to bottom, as shown (OSI: 7 first). Only `name` is required. Usually give each layer a `tag` (its number), a `description` of one or two sentences and, where useful, a `meta` (the data unit), `tags` (examples, named by `tags_label`), `facts` and a `note` (`warning` suits an attack at that layer).
 
-Both sides should be real: a tension where one side always wins is a recommendation, not a trade-off. **Every figure is a claim: list `sources` on the section, take numbers exactly from what you read, and say when they are an example rather than a measurement.**
+**Recursive layers** sit on several machines and are built on lower layers:
 
-### Cluster
+- `scopes` are the columns, such as machines or zones. Without them there is one full-width column.
+- `uses` lists the lower layers a layer is built on, by `id`; no layer may use itself, directly or through others (`uses_cycle`). Depth follows from `uses` and is never written. Without `uses`, the layers keep your order.
+- `span` lists the scopes a layer covers (all when left out). An item's `at` must be one of them (`at_outside_span`).
+- `via` names the item of this layer that is built from the layers it uses, so it needs `uses` (`via_without_uses`). `repeats` says what the layer repeats from its neighbour: write it, it is the point of the block. `pattern` says it once for the whole drawing.
+- `open` marks a layer that continues beyond the drawing; `open_label` names where to, and only goes with `open`.
+- Two layers overlap at a scope when a higher layer uses both there. Add an `overlaps` entry only to explain one; both layers must span its `at` (`overlap_not_shared`).
+- `layer_kinds` and `item_kinds` show repetition: layers of one kind share a colour, items of one kind share a shape. No two layer kinds have the same colour (`duplicate_color`), and no two item kinds the same shape and colour (`duplicate_marker`).
+- Lines between items at the same scope are drawn for you. Add a `links` entry, with a label, only for a relation those lines do not show. `from` and `to` are item ids that only one layer has (`ambiguous_id`), different from each other (`link_to_itself`), once per direction (`duplicate_link`). `link_kinds` name the links in the legend; no two have the same style and colour. Give a link the `style` of its kind.
 
-A set of items sorted into 2 to 6 `groups`. Each group has a `label`, a `common` line (up to 200 characters: **what every member shares**, the point of the block, shown first when a learner selects the group), and optionally a `tone` (`trusted`, `untrusted`, `dmz`, `neutral`, `accent` or `muted`; the same colours as a network topology's zones). An item has a short `label`, the `groups` it belongs to (one or two ids), and optionally a `kind` (a device kind such as `server`, `firewall` or `attacker`, or `concept`), a `detail`, and a `ref`.
+Every id is unique in its list, and every id you refer to exists.
 
-An item in two groups is real information: it sits in the overlap of two circles (with two or three groups) or appears in both cards (with four to six). Do not put an item in a second group to be safe; use it only when the source says it belongs to both. A region of a two or three group drawing holds at most 6 items (more is refused with `region_full`), and the circles are drawn only when every chip fits inside them and the drawing fits the reading column: about 3 short-labelled items per region with two groups, fewer with three. A package import warns (`region_cards`, never a refusal) when a region of a two or three group cluster holds more than 3 items: "circles won't be drawn; this will show as cards". Otherwise the same groups are shown as cards, which is also what four to six groups and a phone get, so never rely on the circles; keep labels short and say what matters in `common` and `detail`. Every group needs at least one item.
+### `sequence`: Sequence
 
-`ref` is a security identifier: an ATT&CK technique (`T1557`, `T1557.002`), `CWE-79`, `CVE-2021-44228` or `CAPEC-94`. Write only the identifier; the platform turns it into a link to attack.mitre.org, cwe.mitre.org, cve.org or capec.mitre.org, and refuses anything else. **Every grouping is a claim: list `sources` on the section, copy tactic and class names exactly from the page you read, and say in an item's `detail` which source puts it in two groups.**
+- 2 to 5 `actors`, then the `messages` in order. A message goes between two different actors.
+- Keep `label` to a word or two (`SYN`) and `detail` very short (`seq=100`): they must fit between the actors. The explanation goes in `explanation`.
+- `states` shows actors' states after the message, by actor id.
+- For a broadcast, send the message to the actor that answers and write "broadcast" in `detail`.
 
-### Knowledge check
+### `flow`: Flow
 
-1 to 3 questions per block, ideally at the end of each lesson. They are **practice**: never graded, never saved, and they don't affect lesson completion. Answers are sent with the lesson, so never reuse these questions in graded assessments.
+- A node's `kind` is `start`, `step`, `decision`, `end` or `lever` (something the reader can change). Label the edges that leave a decision ("Yes", "No").
+- An edge joins two different nodes (`same_ends`) and is listed once (`duplicate_edge`). An edge may go back to an earlier node.
+- Keep labels to a few words and put the reason in `detail`, which opens when a learner selects the node. Layout is automatic; `"direction": "right"` suits a short, wide flow.
 
-- Ask about applying the idea ("a server receives thousands of SYNs…"), not recalling a sentence.
-- Give 3 or 4 options. Wrong options should be mistakes a learner might really make.
-- Tick every correct option. More than one correct option makes it a "choose all that apply" question, which the learner is told.
-- Always write an `explanation` saying *why* the answer is right. It is shown whether the learner is right or wrong.
+**A feedback loop** has `"layout": "loop"` and `loop`: the node ids of the ring, in order.
 
-### 3D scene and 3D script
+- Every step of the ring needs an edge, and so does the way back from the last node to the first (`loop_edge_missing`). No other edge joins two ring nodes (`loop_chord`): draw it through an outside node, or in a second flow. A node outside the ring needs an edge to or from it (`loop_detached`).
+- An edge's `effect` is `same` or `opposite`: which way the next step moves. When every edge of the ring has one, write `loop_kind`: `balancing` for an odd number of `opposite` edges, otherwise `reinforcing` (`loop_kind_mismatch`). Never write `loop_kind` without effects that show it.
+- `"delay": true` on an edge says its effect comes later.
+- `loop`, `loop_kind` and `loop_label` only go with the loop layout.
+- The circle is drawn for about six nodes with short labels. A longer loop, or a narrow screen, shows a list instead, so never rely on the circle.
 
-Use 3D when space or movement is the lesson: a packet crossing devices, layers around an asset. Read `docs/SANDBOXED_3D.md` in the repository for how it is isolated.
+### `tree`: Tree
 
-- Start with a **3D scene** (shapes, labels, links with moving packets, animations, click-to-explain, guided steps). Use a **3D script** only when a scene truly can't express it; scripts can be switched off by the operator (`CONTENT_SCRIPTED_3D=false`).
-- The **text description is required** and must stand on its own: it is what screen-reader users get, and what everyone gets on devices that can't run 3D. Describe what is shown and what the steps explain.
-- Frame the camera so all objects fill most of the view at the start; the preview shows the result. Check each guided step's camera.
-- Budgets: up to 150 objects and links, 8 lights, 20 steps. Fewer is better: the pilot scenes use under ten objects each.
-- Label objects with `text`; put explanations in `info` (click to read) and in guided steps.
+Exactly one node has no `parent` (`root_count`), and parents never form a loop. Children appear in the order you list them. `note` is a short second line, such as an id or a type; `detail` opens when a learner selects the node.
+
+### `topology`: Network topology
+
+- `x` and `y` are percentages (0 to 100) of the canvas; a zone's `x` and `y` are its top left corner, and the zone must stay inside the canvas (`outside_canvas`). Ids are unique across zones and devices together.
+- Leave about 18% between zones vertically, and keep devices at least 8% inside a zone's edges, so that labels fit. `"aspect": "4:3"` gives more height.
+- `kind` picks a device's picture. `address` is drawn under the label, so keep it short; put the explanation in `detail`.
+- A link joins two different devices and has no arrow; to show a direction, use a `sequence` or a `flow`. Its `style` is `wired`, `wireless` or `vpn`.
+
+### `comparison`: Comparison
+
+A column is a string, or `{"label": "TCP", "icon": "link"}`. Every row has exactly one value per column (`column_count`). Keep a value under about 15 words.
+
+### `timeline`: Timeline
+
+Events in time order. `when` is free text (`09:02`, `1983`).
+
+### `bitfield`: Bit field
+
+Each field's `bits` are written as 0s and 1s, at most 64 bits in a row (`row_bits`). Use `tone` to tell fields apart, and `show_decimal` when each field is a meaningful number, such as an octet. The block does not show what each bit is worth: put place values in a `comparison`.
+
+### `calculator`: Calculator
+
+`initial` is an optional starting value that shows the case you just explained: an address with a prefix for `cidr` (`192.168.1.10/24`), octal digits or letters for `chmod` (`754`, `rwxr-xr--`), and any text for `password-entropy`, never a real password.
+
+### `step-through`: Step-through
+
+Use **the same `state` labels in every step**: values that changed since the previous step are highlighted, which is the point of the block. `parts` is a row of labelled boxes, such as headers wrapped around data.
+
+### `spectrum`: Spectrum
+
+- `scale` is `linear`, `log` (values across orders of magnitude) or `ordinal` (an order without numbers, such as privilege rings).
+- On `linear` and `log` every marker has a `value` (`value_required`), greater than 0 on `log`. On `ordinal` there are no values, `unit` or `bands`, and markers are spaced in the order you write them.
+- `unit` is `ns` for nanoseconds or `B` for bytes, which are scaled for reading (`B` is decimal: 1 kB is 1000 B). Any other unit is shown as written; for KiB or MiB, write the values in that unit.
+- A band runs from a lower to a higher value, inside the markers' range (`band_outside`), and never overlaps another (`band_overlap`).
+- Learners compare two markers to see how many times bigger one is, so never invent a value to fill the scale. Write "about" in `note` for an approximate value.
+
+### `tension`: Tension
+
+- `position` runs from 0 (fully favours `left`) to 100 (fully favours `right`) and rises strictly from one setting to the next (`position_order`). It sets how far the balance tilts, so it need not be evenly spaced.
+- `left_effect` and `right_effect` are one plain sentence each: what that side gains or loses at this setting.
+- `initial` names the setting shown first. `recommended` marks a sweet spot; use it only when the source says there is one.
+- Both sides must be real. If one side always wins, it is a recommendation, not a trade-off.
+
+### `cluster`: Cluster
+
+- `common` says what every member of a group shares: it is the point of the block. Every group needs at least one item (`group_empty`).
+- An item is in one or two groups. Put it in two only when the source does, and name that source in its `detail`.
+- Two or three groups are drawn as overlapping circles, with at most 6 items in one region (`region_full`). With more than 3 in a region they are shown as cards (`region_cards`, a warning), as are four to six groups and every phone, so never rely on the circles.
+- `ref` is a security identifier: `T1557`, `T1557.002`, `CWE-79`, `CVE-2021-44228` or `CAPEC-94`. Write only the identifier; the platform makes the link.
+
+### `knowledge-check`: Knowledge check
+
+- Ungraded practice, ideally at the end of a lesson. Ask the learner to apply the idea, not to recall a sentence.
+- At least one option is correct (`no_correct_option`); with several, the learner is told to choose all that apply. Prefer 3 or 4 options, and make the wrong ones mistakes a learner might really make.
+- To stress a word in a `prompt`, such as "not", use `++underline++`: the prompt is already heavy, so bold barely shows.
+- `explanation` says why the answer is right. It is shown after a right and a wrong answer.
+
+### `scene-3d`: 3D scene
+
+Use 3D when space or movement is the lesson.
+
+- `description` must stand on its own: it is what a screen reader gets, and what everyone gets where 3D cannot run. Describe what is shown and what the steps explain.
+- Coordinates are `[x, y, z]` with y up; `rotation` is in degrees. Place the camera so that the objects fill most of the view.
+- Label objects with `text`; put explanations in `info` (click to read) and in guided `steps`. A `group` holds other objects through their `parent`.
+- Ids are unique, parents never form a loop, and every id in `links` and `steps` exists. Fewer than ten objects is usually best.
+
+### `script-3d`: 3D script
+
+Use it only when a `scene-3d` cannot express the idea: an operator can switch scripts off, and learners then get only the `description`, which must stand on its own.
+
+`code` is Three.js JavaScript that runs once, with these names ready: `THREE`, `scene`, `camera`, `controls`, `renderer`, `onFrame((delta, elapsed) => …)` for animation, `label(text, { color, scale })` for a text label to add to the scene, `theme` (`"light"` or `"dark"`) and `reducedMotion`. There is no network, page or timer, and setup must finish within 3 seconds.
 
 ## 4. Getting content live
 
@@ -196,7 +299,20 @@ Content files are **YAML** in `backend/content/` (F8, D87), each checked against
       A computer network is a group of devices that exchange data...
 ```
 
-with an optional `key` before `payload` and `sources` after it; `payload` follows the block's schema (`backend/contracts/blocks/schemas/<type>.json`). Multi-line text and code go in literal blocks (`|-`), where nothing needs escaping.
+with an optional `key` before `payload` and `sources` after it; `payload` follows the block's schema (`backend/contracts/blocks/schemas/<type>.json`). Never write a `uuid` for a new section.
+
+| File | Schema in `backend/contracts/content/` |
+|---|---|
+| `domains.yaml`, `topics.yaml`, `careers.yaml`, `assessment.yaml` | the same name, `.schema.json` |
+| `courses/<slug>.yaml` | `course.schema.json` |
+| `exercises/<course>.yaml` | `exercises.schema.json` |
+| `posts/<slug>.yaml` | `post.schema.json` |
+| `labs/<slug>.yaml` | `lab.schema.json` (the `scenario` follows its engine's schema in `backend/contracts/labs/`) |
+
+- Start the file with its schema line, for example `# yaml-language-server: $schema=../../contracts/content/course.schema.json`.
+- Put multi-line text and code in literal blocks: `text: |-`, then the lines indented two more spaces. Nothing needs escaping there.
+- Quote any value YAML would read as something else: dates (`published_at: "2026-11-01"`), `yes`, `no`, `on`, `off`, `null`, numbers meant as text, and anything starting with `*`, `&`, `!`, `%`, `@`, `` ` ``, `{`, `[` or `#`.
+- Indent with two spaces, never tabs. A key appears once per object.
 
 ```bash
 docker compose exec api cybercompass content:import             # validate and load every content file
@@ -213,7 +329,7 @@ docker compose exec api cybercompass content:export networking-fundamentals   # 
 Lessons, posts or a few blocks written elsewhere (for example by a chatbot) come in as a package: a `.ccpkg.json` file, or a `.ccpkg.zip` bundle with images and long texts. A package is validated like an editor save and lands in the **draft**; nothing is published until you publish it. From the command line:
 
 ```bash
-docker compose exec api cybercompass content:package validate path/to/file.ccpkg.json        # from F8 Phase 11
+docker compose exec api cybercompass content:package validate path/to/file.ccpkg.json
 docker compose exec api cybercompass content:package import path/to/file.ccpkg.json --as=admin@cybercompass.test
 docker compose exec api cybercompass content:package export --lesson=osi-model --sections=the-seven-layers
 ```
@@ -231,6 +347,8 @@ Exercises are graded practice at the end of a lesson; passing one completes the 
 - **Matching and ordering** are shuffled for display automatically and never shown already in the right order; write the items in the correct order or pairing.
 - **Removing a question** archives it; past attempts keep it. Changing a question's type after someone answered it is refused: give the changed question a new key.
 - **Blocks that questions use cannot be deleted.** Publishing a draft or importing a file that drops such a block is refused with a message naming the questions (D30), and the editor marks those blocks and warns before removing one. Renaming a block's heading in a file counts as removing it (its identity is derived from the heading), so update the exercise file first.
+
+**Assessment questions** (`backend/content/assessment.yaml`) show code with an optional `code_language` beside `code`; it takes the languages of the `code` block. To stress a word in a question prompt (such as "not"), use `++underline++`: the prompt is already heavy, so bold barely shows there.
 
 ## 4b. Labs (Phase 5)
 
@@ -365,10 +483,11 @@ How Networking Fundamentals grew from 6 to 20 lessons (F4). A request can say "e
 
 ## 5. Before you publish
 
+- [ ] The level and the security angle fit the course.
+- [ ] Every concept is explained, visualised, and shown again from another perspective.
 - [ ] The lesson reads well with every visual skipped.
-- [ ] Each visual shows something the text alone doesn't.
 - [ ] Every 3D block has a complete text description; every image has alt text.
-- [ ] Facts, numbers and IDs are checked against a primary source, linked in Further reading.
+- [ ] Every section that states facts has a source you have checked, and no "needs verification" note is left.
 - [ ] Examples use documentation addresses and domains.
 - [ ] The lesson ends with a knowledge check whose explanations teach.
 - [ ] Preview checked at desktop and phone width, in light and dark themes.

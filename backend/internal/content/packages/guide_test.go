@@ -8,8 +8,10 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"cybercompass/contracts"
+	"cybercompass/internal/content/authoring"
 	"cybercompass/internal/content/blocks"
 	"cybercompass/internal/content/packages"
 	"cybercompass/resources"
@@ -29,66 +31,100 @@ func guide(t *testing.T) string {
 	return string(raw)
 }
 
+// maxGuideCharacters keeps the guide small enough to leave a chatbot room for the course overview and
+// its answer (the owner's budget, F31).
+const maxGuideCharacters = 110_000
+
+func TestTheGuideFitsItsBudget(t *testing.T) {
+	if length := utf8.RuneCountInString(guide(t)); length > maxGuideCharacters {
+		t.Errorf("the guide has %d characters, the budget is %d: shorten a rule or an example", length, maxGuideCharacters)
+	}
+}
+
+// The reader of the guide has no repository: a file path, a component or a decision number tells it nothing.
+func TestTheGuideNamesNothingOnlyADeveloperKnows(t *testing.T) {
+	_, text, _ := strings.Cut(guide(t), "\n") // the first line says how the file is generated
+	forbidden := regexp.MustCompile(`frontend/|backend/(?:internal|contracts|content)|docs/|\.source\.md|ARCHITECTURE|DESIGN_SYSTEM|SANDBOXED|CONTENT_SCRIPTED|[A-Z][a-z]+[A-Za-z0-9]*Block\b|\([DF][0-9]{1,3}|§|\bYAML files?\b|=> \[`)
+	for _, found := range forbidden.FindAllString(text, -1) {
+		t.Errorf("the guide mentions %q", found)
+	}
+}
+
 func TestTheGuideAgreesWithTheRegistry(t *testing.T) {
 	g := guide(t)
-	reference := g[strings.Index(g, "## 10. Block reference"):]
+	reference := g[strings.Index(g, "## 6. Block reference"):strings.Index(g, "## 7. A complete lesson package")]
 
-	// Every block type has a section in the reference, and the reference names no other type.
+	// Every block type has one entry, and the reference names no other type.
 	heading := regexp.MustCompile("(?m)^### `([a-z0-9-]+)`")
-	sections := heading.FindAllStringSubmatchIndex(reference, -1)
-	inGuide := map[string]string{} // type -> its section text
-	for i, m := range sections {
+	entries := heading.FindAllStringSubmatchIndex(reference, -1)
+	inGuide := map[string]string{} // type -> its entry
+	for i, m := range entries {
 		end := len(reference)
-		if i+1 < len(sections) {
-			end = sections[i+1][0]
-		} else if next := strings.Index(reference[m[0]:], "\n## "); next > 0 {
-			end = m[0] + next
+		if i+1 < len(entries) {
+			end = entries[i+1][0]
 		}
-		inGuide[reference[m[2]:m[3]]] = reference[m[0]:end]
+		key := reference[m[2]:m[3]]
+		if _, twice := inGuide[key]; twice {
+			t.Errorf("%s has two entries", key)
+		}
+		inGuide[key] = reference[m[0]:end]
 	}
-	reg := blocks.New(true)
-	want := map[string]bool{"sources": true}
-	for _, k := range reg.Keys() {
-		want[k] = true
-	}
-	for k := range want {
-		if _, ok := inGuide[k]; !ok {
-			t.Errorf("the guide's block reference lacks %q", k)
+	known := map[string]bool{}
+	for _, key := range blocks.New(true).Keys() {
+		known[key] = true
+		if _, ok := inGuide[key]; !ok {
+			t.Errorf("the guide's block reference lacks %q", key)
 		}
 	}
-	for k := range inGuide {
-		if !want[k] {
-			t.Errorf("the guide describes %q, which the registry does not know", k)
+	for key := range inGuide {
+		if !known[key] {
+			t.Errorf("the guide describes %q, which the registry does not know", key)
 		}
 	}
 
 	// The schema printed for a type is the schema the registry enforces.
-	fence := regexp.MustCompile("(?s)Schema:\n\n```json\n(.*?)\n```")
-	for k, text := range inGuide {
-		m := fence.FindStringSubmatch(text)
-		if m == nil {
-			t.Errorf("%s: no schema block in the guide", k)
-			continue
+	for key, entry := range inGuide {
+		sameSchema(t, key, entry, "\nSchema:\n\n", "blocks/schemas/"+key+".json")
+	}
+	sameSchema(t, "cia-triad", inGuide["diagram"], "\nSchema of `data` for `cia-triad`:\n\n", "blocks/schemas/diagrams/cia-triad.json")
+	sameSchema(t, "sources", g, "The schema of `sources`:\n\n", "documents/schemas/sources.json")
+
+	icons := g[strings.Index(g, "The icon ids"):strings.Index(g, "## 6. Block reference")]
+	for _, icon := range blocks.Icons().Icons {
+		if !strings.Contains(icons, "`"+icon.ID+"`") {
+			t.Errorf("the icon %q is not in the guide", icon.ID)
 		}
-		path := "blocks/schemas/" + k + ".json"
-		if k == "sources" {
-			path = "documents/schemas/sources.json"
-		}
-		file, err := contracts.FS.ReadFile(path)
-		if err != nil {
-			t.Errorf("%s: %v", k, err)
-			continue
-		}
-		var a, b any
-		if err := json.Unmarshal([]byte(m[1]), &a); err != nil {
-			t.Errorf("%s: the guide's schema is not JSON: %v", k, err)
-		}
-		if err := json.Unmarshal(file, &b); err != nil {
-			t.Fatal(err)
-		}
-		if !reflect.DeepEqual(a, withoutAuthoringKeys(b)) {
-			t.Errorf("%s: the schema in the guide differs from its contract; regenerate the guide", k)
-		}
+	}
+}
+
+func sameSchema(t *testing.T, name, text, intro, path string) {
+	t.Helper()
+	m := regexp.MustCompile("(?s)" + regexp.QuoteMeta(intro) + "```json\n(.*?)\n```").FindStringSubmatch(text)
+	if m == nil {
+		t.Errorf("%s: no schema in the guide", name)
+		return
+	}
+	file, err := contracts.FS.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var printed, enforced map[string]any
+	if err := json.Unmarshal([]byte(m[1]), &printed); err != nil {
+		t.Errorf("%s: the guide's schema is not JSON: %v", name, err)
+	}
+	if err := json.Unmarshal(file, &enforced); err != nil {
+		t.Fatal(err)
+	}
+	// Not constraints: the draft marker, the name (it is the heading), the factual flag (printed as
+	// "States facts") and the examples (printed as sections).
+	for _, key := range []string{"$schema", "title", "x-factual", "examples"} {
+		delete(enforced, key)
+	}
+	if name == "sources" {
+		delete(printed, "title")
+	}
+	if !reflect.DeepEqual(printed, enforced) {
+		t.Errorf("%s: the schema in the guide differs from its contract; regenerate the guide", name)
 	}
 }
 
@@ -96,11 +132,15 @@ func TestTheGuideAgreesWithThePackageReader(t *testing.T) {
 	g := guide(t)
 
 	// The limits table.
+	if want := fmt.Sprintf("A lesson holds at most %d sections.", authoring.MaxLessonSections); !strings.Contains(g, want) {
+		t.Errorf("the content rules must say: %s", want)
+	}
 	limits := map[string]string{
-		"Operations in one package":                                      fmt.Sprint(packages.MaxOperations),
-		"Lessons in one `course` bundle":                                 fmt.Sprint(packages.MaxDocuments),
+		"Sections":                        fmt.Sprintf("%d in a lesson, %d in a blog post", authoring.MaxLessonSections, authoring.MaxPostSections),
+		"Operations in one package":       fmt.Sprint(packages.MaxOperations),
+		"Lessons in one `course` package": fmt.Sprint(packages.MaxDocuments),
 		"One JSON document (the package, or a `.json` file in a bundle)": fmt.Sprintf("%d MB", packages.MaxDocumentBytes>>20),
-		"JSON nesting depth":                                             fmt.Sprint(packages.MaxDepth),
+		"JSON nesting depth": fmt.Sprint(packages.MaxDepth),
 	}
 	for what, limit := range limits {
 		if !strings.Contains(g, "| "+what+" | "+limit+" |") {
@@ -150,27 +190,4 @@ func TestTheGuideAgreesWithThePackageReader(t *testing.T) {
 			t.Errorf("document field %q is not in the guide", f)
 		}
 	}
-}
-
-// withoutAuthoringKeys drops what the guide leaves out of a schema it prints: the draft marker, the
-// factual flag (printed as "States facts") and the examples (printed as "Example section").
-func withoutAuthoringKeys(v any) any {
-	switch x := v.(type) {
-	case map[string]any:
-		out := map[string]any{}
-		for k, e := range x {
-			if k == "$schema" || k == "x-factual" || k == "examples" {
-				continue
-			}
-			out[k] = withoutAuthoringKeys(e)
-		}
-		return out
-	case []any:
-		out := make([]any, len(x))
-		for i, e := range x {
-			out[i] = withoutAuthoringKeys(e)
-		}
-		return out
-	}
-	return v
 }

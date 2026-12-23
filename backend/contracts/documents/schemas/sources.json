@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "sources",
-  "description": "The sources behind a section's facts (D68). Shared by every block type, so it is not part of any block schema.",
+  "description": "The sources behind a section's facts, on any section.",
   "type": "array",
   "maxItems": 8,
   "items": {

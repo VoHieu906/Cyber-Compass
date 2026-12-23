@@ -11,7 +11,7 @@ This guide is complete on its own: you do not need to browse anything else. It i
 3. **Start from the engine's starter scenario** (section 6) and the example package (section 13): copy their shape, then change the content.
 4. **Write the story, then the tasks, then prove it.** A lab has a briefing, a scenario, tasks (checkpoints) and at least one reference solution that completes every task. The platform replays your solutions and refuses the lab if one does not complete it, so work each solution out step by step.
 5. **Add decoys.** A decoy is a tempting wrong path (marking every line, powering a host off, restoring too early). The platform checks that no decoy completes the lab.
-6. **Answer with the package only**: one JSON document, no commentary before or after it, unless the administrator asked for a zip bundle (section 8).
+6. **Answer with the package**: one valid JSON document, in its own code block or file. Short notes to the administrator (assumptions you made) may follow it, never inside it. If the administrator asked for a zip bundle, see section 8.
 
 ## 2. The package
 
@@ -95,6 +95,7 @@ Pick one. Each entry gives what it simulates, the actions solutions use, its che
 ## 7. JSON pitfalls
 
 <!-- shared: json-pitfalls -->
+- Markdown in the briefing is limited: `**bold**`, `*italic*`, `++underline++`, `` `code` ``, `[label](https://…)`, `- ` bullets, `1. ` lists. No HTML.
 
 ## 8. Long text: zip bundles
 
@@ -123,12 +124,6 @@ Labs have no images. Without a zip, write everything inline in the JSON.
 
 ## 12. A prompt the administrator can use
 
-> You are writing a lab for CyberCompass. Read the attached AI lab authoring guide and the labs overview. Then write a `lab` package for a new lab on the `<engine>` engine about <the technical skill and situation>. Keep it technical: evidence and actions, with people mentioned in at most one sentence. Use invented names and reserved domains only. Include two reference solutions that complete every task, a decoy that does not, and a briefing that gives no answers. Answer with the JSON package only.
+> You are writing a lab for CyberCompass. Read the attached AI lab authoring guide and the labs overview. Then write a `lab` package for a new lab on the `<engine>` engine about <the technical skill and situation>. Keep it technical: evidence and actions, with people mentioned in at most one sentence. Use invented names and reserved domains only. Include two reference solutions that complete every task, a decoy that does not, and a briefing that gives no answers. Answer with the package as one valid JSON document in its own code block or file; short notes to me may follow it.
 
 <!-- generated: example-package -->
-
-## 14. Lab files in the repository (YAML)
-
-<!-- shared: content-files -->
-
-A lab file holds the same fields as a `lab` package's document, plus `slug` and `position` (its place among the labs when it is first created). Its `solutions` are replayed before the lab can go live, exactly as for a package.

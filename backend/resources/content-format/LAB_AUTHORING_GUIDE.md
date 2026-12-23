@@ -13,7 +13,7 @@ This guide is complete on its own: you do not need to browse anything else. It i
 3. **Start from the engine's starter scenario** (section 6) and the example package (section 13): copy their shape, then change the content.
 4. **Write the story, then the tasks, then prove it.** A lab has a briefing, a scenario, tasks (checkpoints) and at least one reference solution that completes every task. The platform replays your solutions and refuses the lab if one does not complete it, so work each solution out step by step.
 5. **Add decoys.** A decoy is a tempting wrong path (marking every line, powering a host off, restoring too early). The platform checks that no decoy completes the lab.
-6. **Answer with the package only**: one JSON document, no commentary before or after it, unless the administrator asked for a zip bundle (section 8).
+6. **Answer with the package**: one valid JSON document, in its own code block or file. Short notes to the administrator (assumptions you made) may follow it, never inside it. If the administrator asked for a zip bundle, see section 8.
 
 ## 2. The package
 
@@ -2207,8 +2207,8 @@ Starter (`scenario` and `solutions`):
 - Escape every double quote inside a string as `\"` and every backslash as `\\` (Windows paths, regular expressions).
 - A line break inside a string is `\n`; a real line break is invalid JSON. Code blocks and multi-paragraph prose need `\n` between lines, and `\n\n` between paragraphs.
 - No trailing commas, no comments, no single quotes.
-- Markdown in text is limited: `**bold**`, `*italic*`, `++underline++`, `` `code` ``, `[label](https://…)`, `- ` bullets, `1. ` lists. No HTML.
 - Use plain characters: straight quotes in code, real Unicode in prose (é, ü) rather than HTML entities.
+- Markdown in the briefing is limited: `**bold**`, `*italic*`, `++underline++`, `` `code` ``, `[label](https://…)`, `- ` bullets, `1. ` lists. No HTML.
 
 ## 8. Long text: zip bundles
 
@@ -2246,12 +2246,12 @@ Each engine has its own limits (lines, files, rules, states), given in its schem
 The platform checks every package before anything is saved, and shows the administrator a preview. A package with errors is refused whole; nothing is written. Each error is one line: the **place** in your package, a stable **code**, and a sentence that says what was **expected**, what was **found** there and, where it helps, a short valid **example**:
 
 ```
-- document.title [required]: This field is required. Expected a title of 1 to 200 characters; found: no title.
+- document.title [required]: This field is required. Expected a "title" field; found: no "title" field.
 - document.sections.2.payload.tone [enum]: Expected one of: info, tip, warning, recap, fun-fact; found: "loud". Example: "tip".
 - operations.1.key [unknown_key]: Expected the key of a section of this lesson: devices-by-layer, arp-in-practice; found: "devices".
 ```
 
-The administrator can copy these lines and send them back to you. When they do, **fix only those errors**, keep everything else exactly as it was, and return the **complete** package again as a single JSON document. Paths count lists from 0 (`items.1` is the second item). Warnings are not errors: the package can still be imported, and a person reads them in the preview.
+The administrator can copy these lines and send them back to you. When they do, **fix only those errors**, keep everything else exactly as it was, and return the **complete** package again as one valid JSON document in its own code block or file. Short notes to the administrator may follow it, never inside it. Paths count lists from 0 (`items.1` is the second item). Warnings are not errors: the package can still be imported, and a person reads them in the preview.
 
 Nothing you write goes live. An imported package lands in a **draft**; a person reviews it and publishes it.
 
@@ -2268,7 +2268,7 @@ Nothing you write goes live. An imported package lands in a **draft**; a person 
 
 ## 12. A prompt the administrator can use
 
-> You are writing a lab for CyberCompass. Read the attached AI lab authoring guide and the labs overview. Then write a `lab` package for a new lab on the `<engine>` engine about <the technical skill and situation>. Keep it technical: evidence and actions, with people mentioned in at most one sentence. Use invented names and reserved domains only. Include two reference solutions that complete every task, a decoy that does not, and a briefing that gives no answers. Answer with the JSON package only.
+> You are writing a lab for CyberCompass. Read the attached AI lab authoring guide and the labs overview. Then write a `lab` package for a new lab on the `<engine>` engine about <the technical skill and situation>. Keep it technical: evidence and actions, with people mentioned in at most one sentence. Use invented names and reserved domains only. Include two reference solutions that complete every task, a decoy that does not, and a briefing that gives no answers. Answer with the package as one valid JSON document in its own code block or file; short notes to me may follow it.
 
 ## 13. Example lab package
 
@@ -2489,29 +2489,3 @@ A complete, valid `lab` package: a code-review lab on the `evidence-review` engi
   }
 }
 ```
-
-## 14. Lab files in the repository (YAML)
-
-Packages are how new or changed content reaches the platform through the admin console, and they stay JSON. The content that ships with the platform itself lives in **YAML files** in the repository (`backend/content/`), one file per course, post, lab, exercise set, and one each for domains, topics, careers and the assessment. Every file type has a **JSON Schema** in `backend/contracts/content/`:
-
-| File | Schema |
-|---|---|
-| `domains.yaml` | `domains.schema.json` |
-| `topics.yaml` | `topics.schema.json` |
-| `careers.yaml` | `careers.schema.json` |
-| `assessment.yaml` | `assessment.schema.json` |
-| `courses/<slug>.yaml` | `course.schema.json` (each section's `payload` follows its block schema in `backend/contracts/blocks/schemas/`) |
-| `exercises/<course>.yaml` | `exercises.schema.json` |
-| `posts/<slug>.yaml` | `post.schema.json` |
-| `labs/<slug>.yaml` | `lab.schema.json` (the `scenario` follows its engine's schema in `backend/contracts/labs/`) |
-
-When you are asked for a content file instead of a package:
-
-- Start the file with its schema line, for example `# yaml-language-server: $schema=../../contracts/content/course.schema.json`, and validate against that schema before answering.
-- Write a section as `type`, `heading`, optional `key`, then `payload` (and `sources`); never write a `uuid` for a new section.
-- Use literal blocks for multi-line text and code: `text: |-` followed by the lines indented two more spaces. Inside a literal block nothing needs escaping.
-- Quote any value YAML would read as something else: dates (`published_at: "2026-11-01"`), `yes`, `no`, `on`, `off`, `null`, numbers meant as text, and anything starting with `*`, `&`, `!`, `%`, `@`, `` ` ``, `{`, `[` or `#`.
-- Indent with two spaces, never tabs; keys appear once per object.
-- The import checks every file against its schema and the cross-file rules before anything is written, and reports each problem as `file:line:column path: message`. Fix exactly those lines.
-
-A lab file holds the same fields as a `lab` package's document, plus `slug` and `position` (its place among the labs when it is first created). Its `solutions` are replayed before the lab can go live, exactly as for a package.

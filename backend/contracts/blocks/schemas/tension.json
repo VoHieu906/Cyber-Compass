@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "tension",
   "x-factual": true,
-  "description": "A trade-off between two sides: a balance tilts as a slider moves between 2 to 7 named settings. `position` runs from 0 (fully favours the left side) to 100 (fully favours the right) and must rise strictly from one setting to the next; `initial` and `recommended.setting` name a setting. Effects are plain sentences about what each side gains or loses at that setting. Mirrors frontend/src/features/learning/blocks/schemas.ts.",
+  "description": "A trade-off between two sides: a balance tilts as a slider moves between 2 to 7 named settings. `position` runs from 0 (fully favours the left side) to 100 (fully favours the right) and must rise strictly from one setting to the next; `initial` and `recommended.setting` name a setting. Effects are plain sentences about what each side gains or loses at that setting.",
   "type": "object",
   "required": [
     "left",

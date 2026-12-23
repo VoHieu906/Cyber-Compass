@@ -2,32 +2,28 @@
 
 # CyberCompass AI authoring guide
 
-You are writing learning content for **CyberCompass**, a platform that teaches cybersecurity from the ground up: networking, operating systems, Linux, web security, cryptography, hardening and security fundamentals. Learners are beginners who are smart but new; many study in English as a second language. An administrator gives you this guide, a **course overview** exported from the platform, and a request. You answer with a **content package**: one JSON document the administrator uploads. It is checked by the platform, shown as a preview, and lands in a **draft**. Nothing you write reaches learners until a person reviews and publishes it.
+You write learning content for **CyberCompass**, a platform that teaches cybersecurity and general engineering through short lessons built from blocks: text, diagrams, comparisons, worked examples and practice questions. An administrator gives you this guide, a **course overview** exported from the platform, and a request. You answer with a **content package**: one JSON document that the platform checks, shows as a preview and stores as a **draft**. Nothing you write reaches learners until a person reviews and publishes it.
 
-This guide is complete on its own: you do not need to browse anything else.
+This guide is complete on its own. Read sections 1 to 5 before you write, look blocks up in section 6 as you use them, and finish with section 11.
 
 ## 1. How to work
 
-1. **Read the course overview first.** It lists every lesson, every section (with its `key`, `uuid`, type, heading and a gist of its text), each lesson's objectives with a hint of which sections serve them, the block types each lesson uses, the course map, the terms already explained, and related courses.
-2. **Do not repeat or contradict what exists.** If a related course or another lesson already teaches something, refer to it in a sentence ("see the lesson *ARP* in this course") instead of teaching it again. Use the terms already explained the same way the lessons do.
-3. **Fill real gaps.** Objectives marked **no dedicated section found** are the first candidates.
-4. **Name sections correctly.**
-   - To change, move after or remove an **existing** section, name it by its **`uuid`**, copied exactly from the overview. You may also give its `key`; the platform refuses the operation if the two name different sections.
-   - Give a **`key` only to a new section.** A key is lowercase letters, digits and single hyphens, and must not be used by any other section of the lesson. Make it the slug of the heading (`"heading": "Devices by layer"` → `"key": "devices-by-layer"`), because the platform derives keys from headings: a key that does not match its heading is shown differently in the next overview. A new section without a heading (such as a recap) needs no key.
-   - Never invent a `uuid`. A new section has none: the platform gives it one.
-5. **Send back the fingerprint.** Copy the lesson's fingerprint from the overview into `base.lesson_fingerprint`. If the lesson changed since the overview was exported, the administrator is warned.
-6. **Answer with the package only**: one JSON document, no commentary before or after it, unless the administrator asked for a zip bundle (section 5).
+1. **Read the course overview first.** It gives the course's summary, difficulty, objectives and prerequisites, every lesson with its sections (`uuid`, `key`, type, heading with its level, and the gist of the text), the terms already explained, and related courses. If you were not given it, ask for it.
+2. **Do not repeat or contradict what exists.** When another lesson or a related course teaches something, refer to it in a sentence ("see the lesson *ARP* in this course"; there is no link to a lesson) and use its terms the same way.
+3. **Fill real gaps.** Objectives marked **no dedicated section found** come first.
+4. **Plan before you write.** List the concepts the lesson teaches. For each one, choose its explanation, its visual and its second perspective (section 3), and order them so that each builds on the one before.
+5. **Write the package** (section 2) with the blocks of section 6.
+6. **Check it** with section 11, or with the platform itself if you can run commands (section 10).
+7. **Answer with the package**: one valid JSON document, in its own code block or file. Short notes to the administrator (facts without a source, assumptions you made) may follow it, never inside it. If the administrator asked for a zip package, see section 8.
 
 ## 2. The package
-
-Every package is a JSON object with this envelope:
 
 ```json
 {
   "format": "cybercompass.content",
   "format_version": 1,
   "kind": "lesson-sections",
-  "generator": "the chatbot's name and the date, e.g. Claude, 2026-11-24",
+  "generator": "your name and the date, such as Claude, 2026-12-24",
   "target": { "lesson": "osi-model" },
   "base": { "lesson_fingerprint": "fb8827a5153c6918" },
   "operations": []
@@ -39,10 +35,10 @@ Every package is a JSON object with this envelope:
 | kind | What it does | Body |
 |---|---|---|
 | `lesson-sections` | Adds, changes, moves or removes sections of one existing lesson | `target.lesson` (slug), `operations` |
-| `lesson` | A whole lesson: a new one, or every section and field of an existing one | `target.course`, `target.chapter` (for a new lesson: the chapter's exact title or its number), `document` |
+| `lesson` | A whole lesson: a new one, or every field and section of an existing one | `target.course`, `target.chapter` (for a new lesson: the chapter's exact title or its number), `document` |
 | `post-sections` | Like `lesson-sections`, for a blog post | `target.post` (slug), `operations` |
 | `post` | A whole blog post | `document` |
-| `course` | A whole course, or several lessons of one, only in a zip bundle | `target.course`, `documents: [{ "chapter", "document" }]`; optionally `course`, `chapters` and `graph` (see "A whole course") |
+| `course` | A course, or several of its lessons; only in a zip package | `target.course`, `documents`; optionally `course`, `chapters`, `graph` |
 
 The envelope fields:
 
@@ -50,10 +46,12 @@ The envelope fields:
 - `kind` says what the package is; each guide lists the kinds it writes.
 - `generator` is free text (your name and the date). It is shown in the preview and the audit log.
 - `target` names what the package applies to (a slug); `base` carries the fingerprint of the version you worked from, so the administrator is warned when the content changed since.
+- For an existing lesson, copy its fingerprint from the overview into `base.lesson_fingerprint` (`base.post_fingerprint` for a post).
+- A field the format does not know is refused (`unknown_field`).
 
 ### Sections
 
-Every section has the same shape, whatever its block type:
+A section has the same shape whatever its block type:
 
 ```json
 {
@@ -61,4244 +59,829 @@ Every section has the same shape, whatever its block type:
   "type": "comparison",
   "heading": "Devices by layer",
   "heading_level": 2,
-  "payload": { },
-  "sources": [ { "label": "RFC 1122: Requirements for Internet Hosts", "url": "https://www.rfc-editor.org/rfc/rfc1122", "kind": "rfc" } ]
+  "payload": {},
+  "sources": [{ "label": "RFC 1122: Requirements for Internet Hosts", "url": "https://www.rfc-editor.org/rfc/rfc1122", "kind": "rfc" }]
 }
 ```
 
-- `type` is a block type from the **block reference** at the end of this guide; `payload` must match that type's schema exactly (no extra fields).
-- `heading` is optional but nearly always wanted: it becomes the lesson's "On this page" entry. Callouts use it as their title.
-- `heading_level` is optional: 1 (the default), 2 or 3, at most one deeper than the heading before it (see "Heading levels" in section 3). Leave it out for level 1.
-- `sources` is optional; section 3 says when it is required.
+- `type` is a block type from section 6, and `payload` matches that type's schema exactly, with no extra fields.
+- `heading` is text or `null`; nearly every section has one, except a recap. `heading_level` is explained in section 5.
+- `sources` is needed when the section states facts (section 3).
 
-### Operations (`lesson-sections`, `post-sections`)
+**Naming a section.** To change an existing section, name it by the `uuid` from the overview. A `key` also works, but it changes when the heading changes. If you give both, they must name the same section. Never invent a `uuid`. A new section has no `uuid`; give it a short, unique `key` only if another operation refers to it, or if you are moving a section. A key is lowercase words joined by hyphens. When you write one for a section with a heading, use the heading as a slug ("Devices by layer" becomes `devices-by-layer`), because the platform derives keys from headings.
 
-Applied in order. Each names an existing section by `uuid` (and optionally `key`), except `append`.
+### Operations (`lesson-sections` and `post-sections`)
+
+They are applied in order.
 
 | op | Fields | Effect |
 |---|---|---|
 | `append` | `section` | Adds the section at the end |
-| `insert_after` | `uuid` (or `key`), `section` | Adds the section right after the named one |
-| `insert_before` | `uuid` (or `key`), `section` | Adds the section right before the named one |
-| `replace` | `uuid` (or `key`), `section` | Replaces the named section's content; it keeps its identity, so links and exercises keep working |
-| `remove` | `uuid` (or `key`) | Removes the named section |
+| `insert_after` | `uuid` or `key`, `section` | Adds the section right after the named one |
+| `insert_before` | `uuid` or `key`, `section` | Adds the section right before the named one |
+| `replace` | `uuid` or `key`, `section` | Replaces the whole content of the named section, which keeps its identity |
+| `remove` | `uuid` or `key` | Removes the named section |
 
-A section added earlier in the same package can be named by its new `key` in a later operation. The platform refuses to remove a section that a graded exercise question or the course map points at.
+- The `uuid` or `key` of an existing section goes beside `op`, never inside `section` (`section_uuid`). A `key` inside `section` names the new section, and later operations can use it.
+- `replace` needs the complete section, not only what changed. The overview shows only a gist, so ask the administrator for an export of the section before you replace text you have not read.
+- To move a section, remove it and insert it again, complete and with its old `key`, so that it can keep its identity. If the check answers `section_referenced` (a graded exercise uses the section) or `unknown_section` (the course map does), leave it in place and move the others around it. The overview does not show which sections exercises use.
+- When your sections make an existing one redundant, remove or replace it only if you have read all of it. Otherwise keep it and name it in your notes.
+- These packages change sections only. If the lesson's `minutes`, summary, objectives or takeaways should change too, say so in your notes.
 
 ### A whole lesson (`lesson`)
 
-```json
-{
-  "format": "cybercompass.content",
-  "format_version": 1,
-  "kind": "lesson",
-  "generator": "…",
-  "target": { "course": "networking-fundamentals", "chapter": "How networks are built" },
-  "document": {
-    "slug": "osi-model-in-practice",
-    "title": "The OSI model in practice",
-    "minutes": 15,
-    "summary": "One or two sentences, at most 300 characters.",
-    "objectives": ["Up to 10 objectives, each a sentence"],
-    "takeaways": ["Up to 10 key takeaways"],
-    "resources": [{ "label": "Further reading", "url": "https://…" }],
-    "sections": []
-  }
-}
-```
+`document` holds `slug`, `title`, `minutes`, `summary`, `objectives`, `takeaways`, `resources` (`[{ "label", "url" }]`, further reading, `https` only) and `sections`. Section 7 shows a complete one.
 
-A new lesson is created as a draft in that chapter. It joins no roadmap topic and is not placed on the course map: the administrator does that. For an existing lesson (same slug), sections are matched by `uuid` or `key` and keep their identity; existing sections you leave out are removed.
+- `slug` is unique on the whole platform, not only in the course.
+- `minutes` is the time a learner needs, reading and practice together. The summary, objectives and takeaways say what the lesson really teaches.
+- A new lesson becomes a draft at the end of its chapter. The administrator moves it if needed, adds it to a roadmap topic and places it on the course map.
+- For an existing lesson (the same slug), sections are matched by `uuid` or `key` and keep their identity. **An existing section you leave out is removed**, so prefer `lesson-sections` for a few changes.
+- An export may hold `architecture`, the lesson's drawing for the course map. Keep it unchanged, or leave the field out to keep the current one. Do not write one yourself.
 
-### A whole course
+### A blog post (`post`)
 
-A `course` package (a `.ccpkg.zip`) can create a new course, or add lessons to an existing one. Besides `target.course` (the course slug) and `documents` it may carry three optional top-level fields:
+`document` holds `slug`, `title`, `summary`, `tags` (lowercase words joined by hyphens), `cover` (an image as in `media`, or `null`) and `sections`. A post stands alone: it may point to lessons, but no lesson depends on it.
 
-- `course`: the course's own details: `title` (up to 160 characters), `summary` (up to 300), `description`, `domain` (the slug of an existing domain), `difficulty` (1, 2 or 3), `objectives` (a list of sentences), `skills` (slugs of existing skills) and `prerequisites` (slugs of other courses; a course cannot require itself, and prerequisites must not loop). A new course needs all of these except the three lists, which may be empty. `course.slug`, if given, must equal `target.course`.
-- `chapters`: `[{ "title": "…" }]`, in learner order. A title the course already has is kept; a new title is added at the end. Each lesson's `chapter` names one of these titles (or its number).
-- `graph`: the course map (the same object as the course's map in the overview): `version`, `problem`, `layout`, optional `lanes` and `placement`, and `edges` between the slugs of the package's lessons or the course's lessons.
+### A course (`course`)
 
-With `course` or `chapters`, `documents` may be empty, which creates a course skeleton to fill with lessons later.
+Always a zip package (section 8). `documents` is `[{ "chapter": "Basics", "document": { "$file": "lessons/gates.json" } }]`, where `chapter` is a title or a number. Three optional fields go beside it:
 
-What the platform does with it:
+- `course`: `title`, `summary`, `description`, `domain` (the slug of an existing domain), `difficulty` (1 beginner, 2 intermediate, 3 advanced), and the lists `objectives` (sentences), `skills` (slugs of existing skills) and `prerequisites` (slugs of other courses, with no loops). A new course needs all of them; the lists may be empty.
+- `chapters`: `[{ "title": "Basics" }]` in order. A title the course already has is kept, and a new one is added at the end.
+- `graph`: the course map, as `{ "version": 1, "problem": "How does a computer turn electricity into computation?", "layout": "auto", "edges": [{ "from": "gates", "to": "caches", "type": "builds-on" }] }`, between lesson slugs of this course. An edge's `type` is `requires` (`to` cannot be understood without `from`), `builds-on` (it extends `from`, but can be read alone), `feeds-into` (the output of one is the input of the other), `contrasts-with` or `parallel-to`. An edge may have a `label` of up to 24 characters; `problem` has up to 200. Leave out `lanes` and `placement`, which an administrator sets, unless you change a map that has them.
 
-- A new course is created **unpublished**, and stays hidden from learners until an administrator has published at least one lesson and then the course.
-- The details of a course that is already **published** are left as they are (a warning says so); its chapters, lessons and map are still applied. The details of an unpublished course are updated.
-- A map the administrator saved in the admin is not replaced unless the administrator asks for it when importing.
-- A lesson's `architecture` links may name only the lessons of this course (the package's and the existing ones), never another course's.
+With `course` or `chapters`, `documents` may be empty: that creates a course to fill later. A new course stays hidden until the administrator publishes it. A published course keeps its details, and a map saved by an administrator stays unless they choose to replace it.
 
-```json
-{
-  "format": "cybercompass.content",
-  "format_version": 1,
-  "kind": "course",
-  "generator": "…",
-  "target": { "course": "computer-architecture-101" },
-  "course": {
-    "title": "Computer Architecture 101",
-    "summary": "How a computer is built, from gates to caches.",
-    "description": "A first tour of the parts of a computer and how they work together.",
-    "domain": "operating-systems",
-    "difficulty": 1,
-    "objectives": ["Name the parts of a CPU"],
-    "skills": [],
-    "prerequisites": []
-  },
-  "chapters": [{ "title": "Basics" }, { "title": "Memory" }],
-  "documents": [
-    { "chapter": "Basics", "document": { "$file": "lessons/gates.json" } },
-    { "chapter": 2, "document": { "$file": "lessons/caches.json" } }
-  ],
-  "graph": {
-    "version": 1,
-    "problem": "How does a computer turn electricity into computation?",
-    "layout": "auto",
-    "edges": [{ "from": "gates", "to": "caches", "type": "builds-on" }]
-  }
-}
-```
-
-A whole post (`post`) has `slug`, `title`, `summary`, `tags` (up to 8, lowercase with hyphens), `cover` (an image, or null) and `sections`.
-
-## 3. Content quality rules
-
-### Sources for facts
-
-Every section that states facts must list at least one source in `sources`. The block reference says for each type whether it **states facts**: always (text, comparisons, timelines, step-throughs and others), never (knowledge checks, code, images, calculators, 3D), or depending on a field. A callout states facts when its tone is `info`, `warning` or `fun-fact`; a `tip` or a `recap` does not. For a fun fact that is only an analogy, the platform's "no sources" warning can be ignored; an anecdote needs a real source.
-
-Each source is `{ "label", "url", "kind", "note"? }`, where `kind` is one of `paper`, `rfc`, `docs`, `article`, `book`, `community`, `other`.
-
-- **Prefer primary sources:** the RFC or standard, the vendor's or project's official documentation, a security team's own write-up. A blog post that summarises an RFC is worse than the RFC.
-- **Community threads** (Stack Overflow, Server Fault, Reddit, mailing lists) are acceptable for practical detail, labelled `"kind": "community"`.
-- **Never invent a citation, a URL, an author, a title or a section number.** Cite only sources you are confident exist at that address. If you are not sure, write the source you believe in with `"kind": "other"` and `"note": "needs verification"`, so the administrator checks it. A missing source is better than an invented one.
-- Use `https` links.
-
-Good:
-
-```json
-"sources": [
-  { "label": "RFC 826: An Ethernet Address Resolution Protocol", "url": "https://www.rfc-editor.org/rfc/rfc826", "kind": "rfc" },
-  { "label": "Server Fault: why does ARP use broadcast?", "url": "https://serverfault.com/questions/…", "kind": "community", "note": "needs verification" }
-]
-```
-
-Bad: a made-up paper title, a URL you have not seen, a section number you guessed, or a blog cited for a fact the RFC states.
-
-### "In other words": a recap after dense blocks
-
-After a block that is long or dense, add a short recap that says the same thing **another way**: a `callout` with `"tone": "recap"`. Add one when the block before it:
-
-- is prose of more than about 250 words,
-- is a step-through or steps block with more than 6 steps, or
-- introduces three or more new terms.
-
-The recap is 2 to 4 sentences and uses **one** angle: an analogy, why it matters, the attacker's view, the defender's view, or a one-line mental model. It must not repeat the block's first sentences. It needs no heading (the platform labels it "In other words"); if you give one, keep it short.
-
-Good: `{ "type": "callout", "heading": null, "payload": { "tone": "recap", "text": "Think of each layer as a courier who only reads the label meant for them: the next courier never opens the envelope inside." } }`
-
-Start the text with the sentence itself, not with its label: the page already prints "In other words" (recap) or "Fun fact" above it, and the editor hints `label_repeated` when the text starts with the label. The reader hides a repeat, but the text is better without it.
-
-Bad: a recap that restates the first sentence, or one after a short block.
-
-### Fun facts: hooks that help learners remember
-
-A `callout` with `"tone": "fun-fact"` holds one memorable association: an analogy (a CPU pipeline is like an assembly line), a surprising comparison, or a short story about how something came to be.
-
-- At most one or two per lesson, where they help memory. Never in the middle of a procedure.
-- **An analogy needs no source. An anecdote does:** "the inventor got the idea from…" is a factual claim and must carry a real source in `sources`.
-- If a story is a popular legend rather than established fact, say so in the text ("the often-told story is…").
-
-## 4. Writing rules
-
-These are the platform's own authoring rules, the same ones its human authors follow.
-
-<!-- include: CONTENT_AUTHORING_GUIDE §1 -->
-### 1. Principles
-
-1. **Text first.** Every lesson must make sense with its visuals ignored. Visuals explain; they never carry information that exists nowhere else.
-2. **A visual earns its place.** Add one only when it shows something prose can't do as well: structure (layers, trees), order (sequences, steps), space (topologies, 3D), or something to try (calculators, bitfields). Which block types count as a visual is fixed by the registry and listed in the block reference (section 10); a `knowledge-check` is practice, not a visual. Never use one as decoration.
-3. **One idea per block.** Two short blocks are better than one dense block.
-4. **Plain words.** Write for a beginner who is smart but new. Define a term the first time you use it, in bold. Prefer short sentences and concrete examples: an unpatched VPN appliance, not "a vulnerable asset".
-5. **Security angle.** Each lesson should answer "why does this matter for security?": how an attacker abuses it, or how a defender uses it.
-6. **Accurate.** Check protocol details, numbers and identifiers (ports, RFCs, ATT&CK IDs) against a primary source, and link that source in Further reading. Use documentation addresses (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `example.com`) instead of real hosts.
-
-Learning content is written in English. The interface around it is translated (English and Vietnamese).
-<!-- end include -->
-<!-- include: CONTENT_AUTHORING_GUIDE §2 -->
-### 2. Choosing a block
-
-| You want to show… | Use | Pilot example |
-|---|---|---|
-| Explanation, lists, links | **Text** (`prose`) | Every lesson |
-| A note, tip or warning beside the text | **Callout** | "Attackers use the handshake too" |
-| A numbered procedure or worked calculation | **Steps** | "Working out a /26" |
-| A command or script to copy | **Code** | "Try it yourself" (`dig`) |
-| A screenshot | **Image** (`media`) | — |
-| Ordered layers, each with details | **Layer stack** | The seven OSI layers; TCP/IP's four |
-| Layers built on lower layers, spanning machines, or the same pattern at a smaller scale | **Layer stack** with `scopes` and `uses` | Recursive network layers (RINA); the memory hierarchy |
-| Messages between parties over time | **Sequence** | TCP handshake, DNS resolution, DHCP |
-| A process or decision | **Flow** | Choosing a risk response |
-| A feedback loop: each step moves the next, and the last feeds the first | **Flow** with `layout: "loop"` | TCP slowing down when the network congests |
-| A hierarchy | **Tree** | The DNS tree, how ATT&CK is organised |
-| Devices and links in a network, with zones | **Network topology** | Segmentation in practice |
-| Two to four things side by side | **Comparison** | TCP and UDP; vulnerability, threat, risk |
-| Events in time order | **Timeline** | — |
-| Bits and the fields they make | **Bit field** | An IPv4 address in binary; a /26 |
-| Something the learner calculates themselves | **Calculator** | CIDR in "Subnetting" |
-| A walkthrough where values change step by step | **Step-through** | Encapsulation; a risk score |
-| Things placed along one scale, such as memory latency | **Spectrum** | Latency from the L1 cache to a disk seek; privilege rings |
-| A trade-off: gaining one thing costs another, with settings in between | **Tension** | A short or long CPU time slice; isolation against overhead |
-| Things grouped by what they have in common, some in two groups | **Cluster** | ATT&CK techniques by tactic; assets by trust level |
-| Practice questions | **Knowledge check** | Every pilot lesson |
-| Spatial structure or movement | **3D scene** | Follow a packet; layers around the data |
-| Anything a 3D scene can't express | **3D script** | — |
-| A one-off interactive diagram built in code | **Bespoke diagram** | The CIA triad |
-
-Prefer the simplest block that works. A comparison beats a 3D scene for a list of differences; a sequence beats a flow when the point is *who sends what to whom*.
-<!-- end include -->
-<!-- include: CONTENT_AUTHORING_GUIDE §3 -->
-### 3. Writing each block
-
-Limits are enforced when you save; the editor shows them in each block's **Field reference** and flags problems as you type. Every diagram block shows a **live preview** using exactly what learners will see.
-
-#### Text, callouts and steps
-
-- Text format: blank line between paragraphs; `- ` for bullets; `1. ` for numbered lists; `**bold**`; `*italic*`; `++underline++`; `` `code` ``; `[link text](https://…)`. Only `https://` links are accepted, and they open in a new tab. No HTML: it is shown as text.
-- **Bold, italic and underline (D114).** **Bold** is for a term being defined; *italic* is for the title of a work and for light emphasis on a word; ++underline++ is for the rare word a reader must not miss, because readers take underlined text for a link. They combine (`***both***`, `**bold with *italic* and `` `code` `` inside**`). A marker touches the words it marks, with no space inside it. A marker with no partner, and anything inside `` `code` ``, is shown as typed, so `2 * 3`, `int *p` and `C++` are safe; still write code and commands as `` `code` ``.
-- To stress a word in a question prompt (such as "not"), use `++underline++`: the prompt is already heavy, so bold barely shows there.
-- Callout tones: **info** for context, **tip** for a memory aid or shortcut, **warning** for an attack or a common mistake, **recap** ("In other words") right after a long or dense block to say the same thing another way (an analogy, why it matters, the attacker's or defender's view; 2 to 4 sentences, never a copy of its opening), and **fun-fact** for a memorable association (an analogy needs no source; an anecdote or "the inventor got the idea from…" story is a factual claim and needs one, and a popular legend is called a legend). At most one or two of each per lesson, never a fun fact in the middle of a procedure.
-- **Sources** (D68): any section can list what backs its facts (label, link, kind: paper, rfc, docs, article, book, community, other, and an optional note), shown to readers in a collapsed "Sources" list under the section. Prefer primary sources (RFCs, official docs); label forum threads as community; never invent one, and write "needs verification" in the note when unsure. In the editor it is the Sources list on each block; in content files a named `'sources' => [...]` element on the section. The lesson's `resources` list stays as further reading.
-- **Icons (F13, D96).** `callout`, `steps`, `comparison`, `tree`, `layer-stack` (layers, items and scopes), `timeline`, `spectrum`, `cluster`, `flow` and `topology` take an optional `icon`: one id from the registry, written as text (`icon: lock`). In `steps` an item is a string or `{text, icon}`; in `comparison` a column is a string or `{label, icon}`. Pick icons in the editor (the Icons page lists them all, with search) or copy an id from the generated list in `content-format/AI_AUTHORING_GUIDE.md`. Use an icon where it names a recognisable concept and the same id for the same concept everywhere; the text beside it must say the same thing. An unknown id is refused with the closest ids. Two icons are accepted but not drawn, and an import warns (`icon_not_drawn`): a `flow` decision node, and a `cluster` item drawn as three circles.
-- Headings become the lesson's "On this page" list, so make them short and specific ("TCP and UDP", not "More details").
-- **Heading levels (D113).** A heading is level 1, 2 or 3 (`heading_level`; leave it out for 1). A level 2 heading belongs to the level 1 heading above it, a level 3 to the level 2 above it; readers can fold a heading away with everything under it, and "On this page" shows the levels as a tree. A heading goes **at most one level deeper** than the heading before it (1, 2, 3, then back up to any level; never 1 then 3), so the first heading is level 1. A section without a heading belongs to the heading above it and takes no level; a callout's title is not a heading and takes none either. Use level 2 and 3 only where a part really is a sub-topic of the heading above it, not to make a heading look smaller.
-
-#### Code and commands (F15, D98)
-
-A `code` block's `language` decides how it is shown. Label shell code with one of three languages and the platform colours each word by its role (command, subcommand, option, argument, path, string, variable, operator, comment). Colour is never the only signal: the command is medium weight and a comment is italic. Other programming languages are coloured too, by four roles only (comment in italic, string, number and keyword in medium weight), when `language` is one of `python`, `c`, `cpp`, `go`, `javascript`, `typescript`, `java`, `rust`, `php`, `sql`, `yaml`, `json`, `toml`, `ini`, `css`, `dockerfile` or `asm` (x86, ARM and RISC-V; common aliases such as `py`, `js`, `ts`, `yml`, `nasm` and `riscv` work as well). `text`, `markdown`, `html`, `http` and any other label are shown as plain text. The text you write is never changed, and the copy button copies it exactly.
-
-- **`bash`** for a script or one or more commands with no prompt and no output: `{"language": "bash", "code": "sudo iptables -A INPUT -p tcp --dport 22 -j ACCEPT"}`. Use a trailing `\` to continue a command on the next line.
-- **`console`** for a terminal session: every command starts with `$ ` (or `# ` for root), and every line without a prompt is program output, shown as output and not as a command. Example code: `"$ ls -la /var/log\ntotal 8\ndrwxr-xr-x 2 root root 4096 Dec 9 nginx\n$ sudo systemctl restart nginx"`. Never leave out the prompt on a command inside a `console` block, or it is read as output.
-- **`powershell`** for PowerShell commands and sessions (`PS C:\> ` prompts): `{"language": "powershell", "code": "Get-Process | Where-Object { $_.CPU -gt 100 } | Select-Object -First 5"}`.
-
-A `bash` block whose first line starts with `$ ` is read as a session, like `console`. Do not put a command and its output in a `bash` block without prompts: the output would be coloured as commands. Write one command per line, keep lines short enough to read, and quote values the way a real shell would. Assessment questions take the same languages in an optional `code_language` next to `code`.
-
-#### Layer stack
-
-Layers top to bottom in display order (OSI: 7 first). Give each a `tag` (the number), a `name`, an optional `meta` shown on its tab (the data unit), a one or two sentence `description`, optional `tags` (examples, labelled by `tags_label`), optional `facts`, and an optional `note` (warning tone works well for "attack at this layer").
-
-**Recursive layers (F20, D105).** The same block also draws layers that sit on several machines and are built on lower layers, and knowledge that repeats one pattern at smaller scales (it replaced the `zoom` block).
-
-- `scopes` (up to 6): the columns of the stage, such as machines or zones (`id`, `label`, optional `icon`). Without scopes there is one full-width column.
-- On a layer: an `id` (needed only when something refers to the layer), `span` (the scopes it covers; all when left out), `uses` (the ids of the lower layers it is built on), `items` (up to 8: `id`, `label`, `at` = the scope it sits in, optional `kind`, `note`, `detail`, `tone`, `icon`), `via` (the item of this layer that is built from the layers it uses, such as the cache a zoom-in opens), `repeats` (what this layer repeats from its neighbour in the chain: write it, it is the point of the block) and `open` (`start`, `end` or `both`: the layer continues beyond the drawn machines; its fill runs to the drawing's edge with no border there and an outward chevron) with an optional `open_label` beside the chevron (up to 32 characters, such as "to neighbour network"; without it, "continues outside"; only with `open`).
-- **Depth is never written:** a layer that uses nothing has depth 1, otherwise one more than the deepest layer it uses. Higher depths are drawn on top. Without `uses`, layers are shown in the order you write them, top first, as a plain stack.
-- Lines between items are drawn for you: an item at a scope connects to the items at the same scope in the layers its layer uses (without scopes, the `via` item connects to the whole layer below). Two layers **overlap** at a scope when a layer above uses both of them there; the learner can select the overlap. Add an entry to `overlaps` (`layers`, `at`, `label`, `detail`) only to explain one.
-- `layer_kinds` (up to 4: `id`, `label`, `color` k1 to k6, `style` base, built or side) and `item_kinds` (up to 6: `id`, `label`, `shape` circle, diamond, square, hexagon or triangle, optional `color`, `description`) make repetition visible: layers of one kind share a tint and border, items share a shape. An item takes its layer kind's colour unless its kind sets one (a relay takes the colour of the layers it joins). No two layer kinds share a colour; no two item kinds share both shape and colour.
-- `pattern` (optional) says in one sentence what repeats at every depth.
-- **Connections (D107).** `links` (up to 24) draw a line you choose between two items: `from` and `to` are item ids (an item id must then be unique across the whole block, or the link is refused as `ambiguous_id`), `style` (`solid`, `dashed`, `dotted` or `bold`), `arrow` (`end`, `start`, `both` or `none`), an optional `label` (up to 40 characters, such as `flow allocation`) and an optional `kind`. `link_kinds` (up to 6: `id`, `label`, `style`, optional `color` k1 to k6) name the kinds in the legend; give a link the same `style` as its kind. A link replaces the line drawn for you between the same two items. A link to itself and two links with the same `from` and `to` are refused. Use links only for a relation the drawn lines do not show; label each one.
-#### Sequence
-
-2 to 5 `actors` with short ids and names, then the `messages` in order. Keep `label` to one word (`SYN`, `Query`) and `detail` very short (`seq=100`, `A?`): message text must fit between neighbouring actors, so long details overlap other lines with four or five actors. Put the explanation in `explanation`. `states` (optional) shows each actor's state after the message, such as TCP states.
-
-#### Flow and tree
-
-- **Flow:** `nodes` with `kind` start, step, decision or end, and `edges` with optional short labels ("Yes", "No"). Loops are allowed: an edge can go back. Layout is automatic; set `direction` to `right` for short wide flows.
-- **Feedback loop (a flow with `layout: "loop"`):** list the ring's node ids in order in `loop` (3 to 10); every step needs an edge, including the one from the last node back to the first. An edge may say `effect: "same"` or `"opposite"` (the next step moves the same way, or the other way) and `delay: true`. If every edge of the ring has an effect, an odd number of `opposite` edges makes the loop balancing and an even number reinforcing; write that as `loop_kind` (`balancing` or `reinforcing`), which the platform checks against the effects and suggests when you leave it out. Never write `loop_kind` without effects that show it. `loop_label` (up to 40 characters) names the loop. A node outside the ring (an outside input, a `lever` you can change) needs an edge to or from a ring node and is drawn beside the ring. An edge between two ring nodes that is not the next step (a shortcut) is refused with `loop_chord`: model it as a node outside the ring, or as a second flow. The ring is only drawn when it fits the reading column: about six or fewer nodes with short labels. A longer loop, or one with long labels, is shown as a list that returns to its first step, which is also what a narrow screen gets; so keep loop labels short, and do not rely on the circle for a long loop.
-- **Tree:** each node names its `parent`; exactly one node has none. `note` is a small second line (an ID, a type). Children appear in the order you list them.
-- Any node with a `detail` can be selected by the learner. Use details for the "why", and keep labels to a few words.
-- Both get an automatic text version for screen readers.
-
-#### Colours on flow, tree, topology and cluster (D112)
-
-A node (`flow` and `tree` nodes, `topology` devices, `cluster` items) and a connector (`flow` edges, `topology` links) take an optional `color`: one palette slot, `k1` to `k6` (blue, amber, violet, teal, magenta, olive), never a hex value. Left out, the drawing looks as it always did. A coloured node gets the slot's tint and edge; a coloured connector, its line and arrowhead. A tree child may also take `edge_color`: it colours the line from its parent to that child, with the same slots and legend rules (the root has no such line: `edge_color_on_root`). A role keeps its mark under a colour: a coloured `attacker` device keeps its red ring, drawn outside the colour, and a coloured `lever` keeps its accent edge.
-
-- **Use colour sparingly**, for one idea the reader should see at a glance: one path through a flow, who owns which machines, which items share a trait the groups do not show. Two or three colours are plenty; most nodes stay default.
-- **When colour carries meaning, add a `legend`**: `[{"color": "k1", "label": "Automatic"}, {"color": "k2", "label": "Needs an analyst"}]` (up to 6 entries, a label up to 40 characters). It is drawn under the diagram, read in the text version, and named in a node's popover. With a legend, each slot appears once (`duplicate_color`), every colour used must be in it (`color_not_in_legend`) and every entry must be used (`unused_legend_color`).
-- Colour is never the only signal: the legend label, the text and the node kinds still have to say it. Do not colour to decorate, and do not use colour for what a `kind`, a zone `tone` or a group already shows.
-
-#### Network topology
-
-Devices are placed by `x` and `y` as percentages (0 to 100) of the canvas; `aspect` picks its shape (`4:3` gives more height for three zones). Zones are rectangles in the same units, coloured by `tone`: trusted, untrusted, dmz or neutral.
-
-- A zone's drawn box includes room for its devices' icons and labels, so **leave about 18% between zones vertically** and keep devices at least 8% inside a zone's edges.
-- Device `kind` picks the icon: router, switch, firewall, server, database, workstation, laptop, phone, access-point, cloud, internet, attacker.
-- Put long explanations in `detail` (selectable), not in `address`, which is drawn under the label.
-- Check the preview at phone width too: wide topologies scroll inside their own box.
-
-#### Comparison, timeline, bit field
-
-- **Comparison:** 2 to 4 columns, one value per column in every row. Keep each cell under about 15 words; on phones the table becomes one card per column.
-- **Timeline:** events in order; `when` is free text (`09:02`, `1983`).
-- **Bit field:** rows of fields, each field's bits written as 0s and 1s, at most 64 bits per row. Use `tone` to tell network from host bits, and `show_decimal` when each field is a meaningful number (octets).
-
-#### Calculator
-
-Pick the `tool` (`cidr`, `chmod` or `password-entropy`) and an optional starting value that shows the case you just explained. Everything runs in the learner's browser; nothing typed is sent or saved. Never put a real password in a password example.
-
-#### Step-through
-
-2 to 20 steps, each with a `title`, `text`, optional `parts` (a row of labelled boxes, such as headers wrapping data) and optional `state` (label and value pairs). Use **the same state labels in every step**: values that change from the previous step are highlighted, which is the point of the block.
-
-#### Spectrum
-
-One axis with labelled `ends` (`low` and `high`, such as "Faster" and "Slower") and 2 to 12 `markers`. Pick the `scale`: `linear`, `log` for values that span orders of magnitude (ticks at powers of ten), or `ordinal` for things with an order but no numbers (privilege rings: markers are spaced evenly in the order you write them, with no `value`). On linear and log every marker needs a `value` (greater than 0 on log); markers may be written in any order. `bands` (up to 4) shade a range with a label, such as "Memory"; they lie inside the markers' range and never overlap.
-
-`unit`: write `ns` when the values are nanoseconds (axis labels read ns, µs, ms and s) or `B` when they are bytes (B, kB, MB, GB, TB). `B` is **decimal**: 1 kB is 1000 B, with a lowercase k. For binary sizes (KiB, MiB) use any other unit as free text and write the values in that unit; it is shown as written. An ordinal scale has no unit.
-
-Learners select two markers to see how many times bigger one value is (and, on a log scale, the orders of magnitude between them), so make the values honest. **Every figure is a claim: list `sources` on the section, say in the `note` when a value is approximate ("about 60 ns"), and never invent a figure to fill the scale.** Keep labels short; put the explanation in `detail`.
-
-#### Tension
-
-A trade-off between two opposed sides, `left` and `right` (each a `label` and an optional `description`), and 2 to 7 named `settings` between them, such as the length of a CPU time slice. Learners move a slider through the settings and a balance tilts toward the side that setting favours. Each setting has a `label` (short, it is read out as the slider's value), a `position`, a `text` explaining it, and optionally `left_effect` and `right_effect`: one plain sentence each saying what that side gains or loses at this setting.
-
-`position` runs from 0 (fully favours the left side) to 100 (fully favours the right side) and **must rise strictly from one setting to the next**; it sets how far the balance tilts, so it does not need to be evenly spaced. `initial` names the setting shown first (otherwise the first). `recommended` (`setting` and an optional `note`) marks one setting as the sweet spot; use it only when the source says there is one, not as your own opinion.
-
-Both sides should be real: a tension where one side always wins is a recommendation, not a trade-off. **Every figure is a claim: list `sources` on the section, take numbers exactly from what you read, and say when they are an example rather than a measurement.**
-
-#### Cluster
-
-A set of items sorted into 2 to 6 `groups`. Each group has a `label`, a `common` line (up to 200 characters: **what every member shares**, the point of the block, shown first when a learner selects the group), and optionally a `tone` (`trusted`, `untrusted`, `dmz`, `neutral`, `accent` or `muted`; the same colours as a network topology's zones). An item has a short `label`, the `groups` it belongs to (one or two ids), and optionally a `kind` (a device kind such as `server`, `firewall` or `attacker`, or `concept`), a `detail`, and a `ref`.
-
-An item in two groups is real information: it sits in the overlap of two circles (with two or three groups) or appears in both cards (with four to six). Do not put an item in a second group to be safe; use it only when the source says it belongs to both. A region of a two or three group drawing holds at most 6 items (more is refused with `region_full`), and the circles are drawn only when every chip fits inside them and the drawing fits the reading column: about 3 short-labelled items per region with two groups, fewer with three. A package import warns (`region_cards`, never a refusal) when a region of a two or three group cluster holds more than 3 items: "circles won't be drawn; this will show as cards". Otherwise the same groups are shown as cards, which is also what four to six groups and a phone get, so never rely on the circles; keep labels short and say what matters in `common` and `detail`. Every group needs at least one item.
-
-`ref` is a security identifier: an ATT&CK technique (`T1557`, `T1557.002`), `CWE-79`, `CVE-2021-44228` or `CAPEC-94`. Write only the identifier; the platform turns it into a link to attack.mitre.org, cwe.mitre.org, cve.org or capec.mitre.org, and refuses anything else. **Every grouping is a claim: list `sources` on the section, copy tactic and class names exactly from the page you read, and say in an item's `detail` which source puts it in two groups.**
-
-#### Knowledge check
-
-1 to 3 questions per block, ideally at the end of each lesson. They are **practice**: never graded, never saved, and they don't affect lesson completion. Answers are sent with the lesson, so never reuse these questions in graded assessments.
-
-- Ask about applying the idea ("a server receives thousands of SYNs…"), not recalling a sentence.
-- Give 3 or 4 options. Wrong options should be mistakes a learner might really make.
-- Tick every correct option. More than one correct option makes it a "choose all that apply" question, which the learner is told.
-- Always write an `explanation` saying *why* the answer is right. It is shown whether the learner is right or wrong.
-
-#### 3D scene and 3D script
-
-Use 3D when space or movement is the lesson: a packet crossing devices, layers around an asset. Read `docs/SANDBOXED_3D.md` in the repository for how it is isolated.
-
-- Start with a **3D scene** (shapes, labels, links with moving packets, animations, click-to-explain, guided steps). Use a **3D script** only when a scene truly can't express it; scripts can be switched off by the operator (`CONTENT_SCRIPTED_3D=false`).
-- The **text description is required** and must stand on its own: it is what screen-reader users get, and what everyone gets on devices that can't run 3D. Describe what is shown and what the steps explain.
-- Frame the camera so all objects fill most of the view at the start; the preview shows the result. Check each guided step's camera.
-- Budgets: up to 150 objects and links, 8 lights, 20 steps. Fewer is better: the pilot scenes use under ten objects each.
-- Label objects with `text`; put explanations in `info` (click to read) and in guided steps.
-<!-- end include -->
-<!-- include: CONTENT_AUTHORING_GUIDE §5 -->
-### 5. Before you publish
-
-- [ ] The lesson reads well with every visual skipped.
-- [ ] Each visual shows something the text alone doesn't.
-- [ ] Every 3D block has a complete text description; every image has alt text.
-- [ ] Facts, numbers and IDs are checked against a primary source, linked in Further reading.
-- [ ] Examples use documentation addresses and domains.
-- [ ] The lesson ends with a knowledge check whose explanations teach.
-- [ ] Preview checked at desktop and phone width, in light and dark themes.
-- [ ] Objectives, summary and key takeaways match what the lesson actually teaches.
-<!-- end include -->
-
-## 5. Long text, code and images: zip bundles
-
-When the package has images, or long prose and code that are hard to escape inside JSON, the administrator may ask for a **zip bundle** (`.ccpkg.zip`) instead:
-
-- `manifest.json` at the root holds the envelope.
-- Anywhere in it, `{ "$file": "texts/notes.md" }` is replaced by the text of that file (UTF-8). A `.json` file is read as a JSON value instead.
-- Paths are relative, use forward slashes and stay inside the bundle.
-- A `.json` file can also hold a whole lesson, which lets a course bundle keep one file per lesson: `{ "chapter": 2, "document": { "$file": "lessons/arp.json" } }`.
-- An image is `{ "file": "media/osi-layers.png", "alt": "What the image shows" }` wherever a block expects an image (a `media` block's `media`, a post's `cover`). PNG, JPEG or WebP (GIF is refused), at most 5 MB and 64 to 6000 pixels on each side; alt text of 3 to 250 characters is required.
-
-Without a zip, write everything inline in the JSON.
-
-## 6. JSON pitfalls
-
-- Escape every double quote inside a string as `\"` and every backslash as `\\` (Windows paths, regular expressions).
-- A line break inside a string is `\n`; a real line break is invalid JSON. Code blocks and multi-paragraph prose need `\n` between lines, and `\n\n` between paragraphs.
-- No trailing commas, no comments, no single quotes.
-- Markdown in text is limited: `**bold**`, `*italic*`, `++underline++`, `` `code` ``, `[label](https://…)`, `- ` bullets, `1. ` lists. No HTML.
-- Use plain characters: straight quotes in code, real Unicode in prose (é, ü) rather than HTML entities.
-
-### When the platform refuses a package
-
-The platform checks every package before anything is saved, and shows the administrator a preview. A package with errors is refused whole; nothing is written. Each error is one line: the **place** in your package, a stable **code**, and a sentence that says what was **expected**, what was **found** there and, where it helps, a short valid **example**:
-
-```
-- document.title [required]: This field is required. Expected a title of 1 to 200 characters; found: no title.
-- document.sections.2.payload.tone [enum]: Expected one of: info, tip, warning, recap, fun-fact; found: "loud". Example: "tip".
-- operations.1.key [unknown_key]: Expected the key of a section of this lesson: devices-by-layer, arp-in-practice; found: "devices".
-```
-
-The administrator can copy these lines and send them back to you. When they do, **fix only those errors**, keep everything else exactly as it was, and return the **complete** package again as a single JSON document. Paths count lists from 0 (`items.1` is the second item). Warnings are not errors: the package can still be imported, and a person reads them in the preview.
-
-Nothing you write goes live. An imported package lands in a **draft**; a person reviews it and publishes it.
-
-**A block that fails is imported as broken, not refused (D105).** An unknown block type, a payload that breaks its schema or rules, or an old `zoom` block that does not convert does not make the package invalid: the block is stored in the draft exactly as you wrote it, the report lists it under `broken_blocks` with the same path, code, expected and found as any issue, and learners see a placeholder until it is fixed. Treat every `broken_blocks` entry as an error to fix: send a corrected package, or fix the block in the editor. An old `zoom` block that converts is imported as a `layer-stack`. Headings, sources, keys and every other field are still refused as before.
-
-## 7. Limits
+### Limits
 
 | What | Limit |
 |---|---|
-| Sections in a lesson | 60 |
-| Sections in a blog post | 150 |
-| Sources per section | 8 |
+| Sections | 60 in a lesson, 150 in a blog post |
+| `slug` | 120 characters: lowercase words joined by hyphens |
+| `title`, section `heading` | 160 and 160 characters |
+| `key` | 80 characters: shorten the slug of a longer heading |
+| `summary` | 300 characters |
+| `minutes` | 1 to 240 |
+| `objectives`, `takeaways` | 10 each, of 200 characters |
+| `resources` | 10; label 120 and url 500 characters |
+| `tags` of a post | 8, of 30 characters |
 | Operations in one package | 200 |
-| Lessons in one `course` bundle | 60 |
+| Lessons in one `course` package | 60 |
+| All `$file` texts together | 32 MB |
 | One JSON document (the package, or a `.json` file in a bundle) | 10 MB |
 | JSON nesting depth | 64 |
 | One `$file` text | 1 MB |
 | A zip bundle | 250 MB compressed, 1024 MB unpacked, 5000 files |
 | Files allowed in a bundle | .md, .txt, .json, .html, .css, .js, .ts, .tsx, .py, .sh, .ps1, .php, .go, .rs, .c, .h, .java, .sql, .yaml, .yml, .toml, .ini, .conf, .log, .csv, .xml, .png, .jpg, .jpeg, .webp |
 
-Text fields have their own length limits, given in each block's schema below (`maxLength`, `maxItems`).
+## 3. Content rules
 
-## 8. Before you answer
+### Audience and language
 
-- [ ] One JSON document with `format`, `format_version` 1, `kind`, `generator`, `target` and, for an existing lesson, `base.lesson_fingerprint`.
-- [ ] Existing sections named by `uuid` copied from the overview; new sections have a `key` (the heading as a slug) and no `uuid`.
-- [ ] Every `type` is in the block reference, and every `payload` matches its schema with no extra fields.
-- [ ] Every fact-stating section has a real source; uncertain sources say "needs verification"; nothing is invented.
-- [ ] A recap after each long or dense block; at most one or two fun facts; anecdotes sourced, legends called legends.
-- [ ] Nothing repeats another lesson or a related course; terms already explained are used, not re-explained.
-- [ ] Documentation addresses (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `example.com`) instead of real hosts.
-- [ ] The JSON parses: quotes and backslashes escaped, `\n` for line breaks, no trailing commas.
+- **Take the audience and the level from the course overview**: the course's summary, difficulty (1 beginner, 2 intermediate, 3 advanced) and objectives. CyberCompass teaches cybersecurity and general engineering, at more than one level. Above beginner level, rely on what the course's prerequisites teach instead of teaching it again.
+- **Use plain words at every level.** Short sentences, concrete examples (an unpatched VPN appliance, not "a vulnerable asset"), and every new term defined where it first appears, in bold. Many learners read English as a second language.
+- **Security angle.** In a cybersecurity course, every lesson answers "why does this matter for security?": how an attacker abuses it, or how a defender uses it. In other courses, include it only where it is natural.
+- **Be accurate.** Check numbers, protocol details and identifiers (ports, RFCs, ATT&CK ids) against a primary source.
+- **Never use a real host in an example**: use `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24` and `example.com`. Private addresses (such as `192.168.1.0/24`) are fine inside a local network.
+- Write content in English.
 
-## 9. A prompt the administrator can use
+### Visuals and completeness
 
-> You are writing content for CyberCompass. Read the attached AI authoring guide and course overview. Then write a `lesson-sections` package for the lesson `<slug>` that <what is wanted>. Fill the objectives marked "no dedicated section found" first. Name existing sections by their uuid from the overview, and give a key only to new sections. Cite real sources for every fact and mark anything uncertain "needs verification". Add a recap after any dense block and at most one fun fact. Answer with the JSON package only.
+Visualise every concept, and show it again from another perspective. Choose the simplest visual that shows its structure, order, space or behaviour; never decorate. In theory- or calculation-heavy chapters, complete and connected explanations come before brevity. The text must still make sense without the visuals.
 
-## 10. Block reference
+A concept is an idea the lesson sets out to teach, usually one from its objectives, not every term it mentions. The other perspective can be a worked example, a comparison, an analogy or a different kind of diagram.
 
-Every block type the platform accepts, generated from its registry. A payload must match its schema exactly; extra fields are refused. Each example is a complete section you can adapt.
+"Another perspective" means a different block type or a different question about the same concept, not the same picture twice. Keep one idea per block: split a long explanation into connected blocks, and never shorten it by dropping a step.
 
-| Type | Name | States facts | Purpose |
-|---|---|---|---|
-| `prose` | Text | yes: cite sources | Paragraphs, bullet and numbered lists, **bold**, *italic*, ++underline++, `code` and [links](https://example.com). |
-| `callout` | Callout | when `tone` is info, warning or fun-fact: cite sources | A short note set apart from the text: info, tip, warning, a recap that says the block before it another way, or a fun fact. |
-| `steps` | Steps | yes: cite sources | A numbered procedure or worked example. |
-| `code` | Code | no | A command, script, log or config file, shown verbatim with a copy button. |
-| `diagram` | Bespoke diagram | yes: cite sources | A purpose-built interactive diagram, chosen by key, drawing data from the lesson. |
-| `media` | Image | no | An uploaded screenshot or figure with alt text and an optional caption. |
-| `layer-stack` | Layer stack | yes: cite sources | Layers stacked by height: a plain stack (OSI, TCP/IP, defence in depth) or recursive layers that span machines and are built on lower layers (RINA, nested caches); learners select a layer, item or overlap for its details. |
-| `sequence` | Sequence | yes: cite sources | Messages between two to five actors, stepped through one at a time. |
-| `flow` | Flow | yes: cite sources | A process or decision flow of steps and choices, laid out automatically. |
-| `tree` | Tree | yes: cite sources | A hierarchy with one root, such as the DNS hierarchy or a folder structure. |
-| `topology` | Network topology | yes: cite sources | Devices and links placed on a canvas, with optional zones such as a DMZ. |
-| `comparison` | Comparison | yes: cite sources | Two to four things compared attribute by attribute. |
-| `timeline` | Timeline | yes: cite sources | Events in order, each with a time and an optional detail. |
-| `bitfield` | Bit field | yes: cite sources | Bits split into labelled fields, such as an IPv4 address and its mask. |
-| `calculator` | Calculator | no | A tool learners try themselves: subnet (CIDR), chmod permissions or password strength. |
-| `step-through` | Step-through | yes: cite sources | An annotated walkthrough with parts and values that change from step to step. |
-| `spectrum` | Spectrum | yes: cite sources | Things placed along one scale (linear, log across orders of magnitude, or ordinal), with bands; learners select two markers to compare them. |
-| `tension` | Tension | yes: cite sources | A trade-off between two sides: learners move a slider through named settings and watch a balance tilt, with what each side gains and loses. |
-| `cluster` | Cluster | yes: cite sources | Things grouped by what they have in common (ATT&CK techniques by tactic, assets by trust level, weaknesses by class); an item can sit in two groups, and security identifiers link to their official page. |
-| `knowledge-check` | Knowledge check | no | One to three practice questions with explanations. Ungraded; never affects progress. |
-| `scene-3d` | 3D scene | no | An interactive 3D scene built from shapes, labels, links with moving packets, animations and guided steps. |
-| `script-3d` | 3D script | no | Three.js code for 3D content a scene cannot express, run in an isolated sandbox. |
+A lesson holds at most 60 sections. Split a lesson that would pass that into two, each with its own objectives.
 
-**Visual blocks** (the ones the admin lists count as visuals): `diagram`, `media`, `layer-stack`, `sequence`, `flow`, `tree`, `topology`, `comparison`, `timeline`, `bitfield`, `calculator`, `step-through`, `spectrum`, `tension`, `cluster`, `scene-3d`, `script-3d`. All other types are text, code or practice.
+### Recaps and other callouts
+
+After a dense block, add a `callout` with `"tone": "recap"` that says the same thing another way. A block is dense when it is prose of more than about 250 words, has more than 6 steps, or introduces three or more new terms. When several dense blocks in a row explain one concept, write one recap after the last of them. A recap is 2 to 4 sentences from one angle: an analogy, why it matters, the attacker's view, the defender's view, or a one-line mental model. Never repeat the block's own sentences, and never add a recap after a short block: an analogy that helps there belongs in the text itself. There is no limit on recaps per lesson.
+
+Use at most two `fun-fact` callouts in a lesson, and never one in the middle of a procedure. Use `info`, `tip` and `warning` only where the reader needs them at that point; if most sections have one, they stop being noticed.
+
+A fun fact holds one memorable association: an analogy, a surprising comparison or a short story about how something came to be. An analogy needs no source. An anecdote ("the inventor got the idea from…") is a claim and needs a real one. Call a popular legend a legend.
+
+The page prints "In other words" above a recap and "Fun fact" above a fun fact, so start the text with the sentence itself, not with that label. A recap needs no heading.
+
+A recap: `{ "type": "callout", "heading": null, "payload": { "tone": "recap", "text": "Think of each layer as a courier who reads only the label meant for them: the next courier never opens the envelope inside." } }`
+
+### Sources
+
+Cite the source of a fact in the `sources` of the section that states it. Use the lesson's `resources` only for further reading. Never invent a citation, URL, author, title or section number. If you know a source exists but could not check its address or the passage, keep its real `kind` and add `"note": "needs verification"`. If you are not sure the source exists, leave it out and tell the administrator which fact has no source.
+
+Learners can see `note`; it can also hold a short remark for them ("free online", a page number). The administrator checks a source marked "needs verification" and removes that note before publishing.
+
+- **Prefer primary sources**: the RFC or standard, the project's or vendor's own documentation, a paper, a textbook. A blog post that summarises an RFC is worse than the RFC. If you cannot read the standard itself, cite a textbook or vendor document you did read.
+- A community thread (Stack Overflow, Server Fault, a mailing list) is acceptable for practical detail, with `"kind": "community"`.
+- Each block's entry says whether it **states facts**. A section that states facts needs at least one source; a section holds at most 8.
+- Every figure is a claim. Take it exactly from what you read, and say when it is approximate or only an example. Arithmetic you work out yourself needs no source of its own: show the steps, and cite the rule it applies.
+
+The schema of `sources`:
+
+```json
+{"title":"sources","description":"The sources behind a section's facts, on any section.","type":"array","maxItems":8,"items":{"type":"object","required":["label","url","kind"],"additionalProperties":false,"properties":{"label":{"type":"string","minLength":1,"maxLength":200},"url":{"type":"string","maxLength":500,"pattern":"^https?://[^\\s]+$"},"kind":{"enum":["paper","rfc","docs","article","book","community","other"]},"note":{"type":"string","minLength":1,"maxLength":200}}}}
+```
+
+## 4. Choosing a block
+
+| To show | Use | For example |
+|---|---|---|
+| An explanation, a list, links | `prose` | What a process is |
+| A recap, tip, warning or fun fact | `callout` | The same idea as an analogy |
+| A procedure or a worked calculation | `steps` | Splitting a /26 |
+| A command, script, log or config file | `code` | `dig example.com` |
+| A screenshot or figure | `media` | A tool's window |
+| Layers, each with details | `layer-stack` | The OSI layers |
+| Layers built on lower layers, or one pattern repeated at smaller scales | `layer-stack` with `uses` | Nested caches |
+| Who sends what to whom, in order | `sequence` | The TCP handshake |
+| A process or decision | `flow` | Triage of an alert |
+| A cycle in which each step moves the next | `flow` with `"layout": "loop"` | Congestion control |
+| A hierarchy | `tree` | The DNS tree |
+| Devices, links and zones | `topology` | A DMZ |
+| 2 to 4 things attribute by attribute | `comparison` | TCP and UDP |
+| Events in time order | `timeline` | An attack, hour by hour |
+| Bits and the fields they form | `bitfield` | An address and its mask |
+| A calculation the learner tries: subnets, file permissions or password strength only | `calculator` | Subnetting |
+| Values that change step by step | `step-through` | Registers during an instruction |
+| Things along one scale | `spectrum` | Memory latency |
+| A trade-off with settings in between | `tension` | A short or long time slice |
+| Things grouped by what they share | `cluster` | Techniques by tactic |
+| Practice questions | `knowledge-check` | The end of a lesson |
+| Space or movement | `scene-3d` | A packet crossing devices |
+| 3D that a scene cannot express | `script-3d` | A custom simulation |
+| The CIA triad | `diagram` | The CIA triad |
+
+Choose by what the point is: a comparison beats a 3D scene for a list of differences, and a sequence beats a flow when the point is who sends what to whom.
+
+Every block counts as a visual except `prose`, `callout`, `steps`, `code`, `knowledge-check`.
+
+## 5. Rules for every block
+
+### Text format
+
+These fields take inline markup: a lesson's takeaways, `prose`, `callout` and `steps` text, `comparison` values, `timeline` details, `step-through` texts, `spectrum` details, `tension` descriptions and texts, and everything in a `knowledge-check`. Every other field, headings included, is plain text and shows markup as typed.
+
+- Inline markup is `**bold**`, `*italic*`, `++underline++`, `` `code` `` and `[label](https://…)`. The first three combine. No HTML: it is shown as text.
+- Use **bold** for a term where you define it, *italic* for the title of a work or light emphasis, and ++underline++ rarely, for a word the reader must not miss: readers take underlined text for a link.
+- A marker touches the words it marks. A marker without a partner is shown as typed, so `2 * 3` is safe, but write code, commands and file patterns as `` `code` ``.
+- Always link with `https://`. An `http://` link is refused in `prose`, and elsewhere only its label is shown.
+- There is no formula markup. Write exponents and subscripts with Unicode characters (`2⁻³`, `x₁`) in every field.
+- Only `prose` has paragraphs and lists. Separate paragraphs with a blank line. A list is a paragraph of its own in which every line starts with `- ` or with `1. `, `2. ` and so on. Lists do not nest, and there are no Markdown headings or tables.
+
+### Headings
+
+A heading becomes an entry in the lesson's "On this page" list, so make it short and specific ("TCP and UDP", not "More details"), at most 160 characters. On a callout it is the callout's title and is not listed.
+
+`heading_level` is 1 (leave it out), 2 or 3. A heading goes at most one level deeper than the heading before it, so the first is level 1 and 1 is never followed by 3. Use levels 2 and 3 for a real sub-topic of the heading above. A section without a heading belongs to the heading above it; that section and a callout never have a level.
+
+### Colours
+
+Nodes of `flow` and `tree`, devices of `topology` and items of `cluster` take an optional `color`; so do the edges of `flow` and the links of `topology`. A tree child also takes `edge_color`, for the line from its parent (`edge_color_on_root` on the root). A colour is a slot from `k1` to `k6` (blue, amber, violet, teal, magenta, olive), never a hex value.
+
+- Colour at most two or three groups, for one idea the reader should see at a glance, such as one path through a flow. Leave most nodes uncoloured. Do not colour what a `kind`, a zone's `tone` or a group already shows.
+- When a colour means something, add a `legend`: `[{"color": "k1", "label": "Automatic"}]`. Then each slot appears once (`duplicate_color`), every colour used is in the legend (`color_not_in_legend`) and every entry is used (`unused_legend_color`).
+- Colour is never the only signal: the text must say it too.
+
+### Icons
+
+`callout`, `steps` items, `comparison` columns, `tree` nodes, `layer-stack` layers, items and scopes, `timeline` events, `spectrum` markers, `cluster` items, `flow` nodes and `topology` devices take an optional `icon`: one id from the icon list. Any other id is refused (`unknown_icon`).
+
+- Use an icon only where it names a recognisable concept, and the same id for the same concept everywhere. The text beside it must say the same thing. There are no brand logos.
+- In `topology` and `cluster`, `icon` replaces the picture that `kind` would give.
+- Two icons are accepted but not drawn (`icon_not_drawn`, a warning): on a `flow` node of kind `decision`, and on an item of a three-group `cluster` drawn as circles.
+
+The icon ids, with a name where the id does not say it:
+
+- **Hardware:** `cpu`, `memory` (Memory (RAM)), `disk`, `chip`, `server`, `computer`, `laptop`, `phone`, `keyboard`, `mouse`, `printer`, `usb` (USB drive), `battery`, `power`, `camera`
+- **Networking:** `router`, `network`, `wifi` (Wi-Fi), `cable`, `port`, `globe` (Internet), `antenna`, `bluetooth`, `signal`, `link`, `packet`, `vpn`
+- **Security:** `shield` (Protection), `shield-check` (Protected), `shield-alert` (Security alert), `lock`, `unlock` (Unlocked), `key`, `fingerprint`, `firewall`, `eye` (Visibility), `eye-off` (Hidden), `identity`, `certificate`, `encryption`, `password`
+- **Attacks and threats:** `bug`, `malware`, `attacker`, `phishing`, `exploit`, `incident`, `blocked`, `vulnerability`, `patch`
+- **Data:** `database`, `file`, `folder`, `archive`, `backup`, `log`, `table`, `download`, `upload`, `copy`, `delete`, `hash`, `binary`
+- **Operating system and software:** `terminal`, `code`, `script`, `process`, `thread`, `kernel`, `interrupt`, `cache`, `scheduler`, `boot`, `page` (Memory page), `container`, `vm` (Virtual machine), `sandbox`, `layers`, `api`, `settings`, `tool`, `branch`, `regex` (Regular expression)
+- **Cloud:** `cloud`
+- **People and roles:** `user`, `group`, `verified-user`, `removed-user`, `admin` (Administrator), `organization`, `learner`
+- **Status and ideas:** `check` (Done), `failed`, `warning`, `info` (Information), `help`, `idea`, `time`, `repeat`, `flag`, `important`, `goal`, `performance`
+- **General:** `arrow-right` (Next), `arrow-down` (Down), `exchange`, `split`, `merge`, `filter`, `search`, `list`, `book` (Reading), `label`, `email`, `message`, `notification`, `concept`
+
+## 6. Block reference
+
+Every block type, with its rules, the schema of its `payload` and a complete example section. A payload with a field its schema does not name is broken. In the rules, a code in brackets is what the platform reports when the rule is broken.
 
 ### `prose`: Text
 
 Paragraphs, bullet and numbered lists, **bold**, *italic*, ++underline++, `code` and [links](https://example.com). **States facts:** yes: cite sources.
 
+Paragraphs and lists; see "Text format". Keep one idea per block, and give a long explanation several blocks with their own headings.
+
 Schema:
 
 ```json
-{
-  "title": "prose",
-  "description": "Paragraphs separated by blank lines, '- ' bullet lists, **bold**, *italic*, ++underline++ and `inline code`. Rendered as text, never HTML.",
-  "type": "object",
-  "required": [
-    "text"
-  ],
-  "additionalProperties": false,
-  "properties": {
-    "text": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 20000
-    }
-  }
-}
+{"description":"Paragraphs separated by blank lines, '- ' bullet lists, **bold**, *italic*, ++underline++ and `inline code`. Rendered as text, never HTML.","type":"object","required":["text"],"additionalProperties":false,"properties":{"text":{"type":"string","minLength":1,"maxLength":20000}}}
 ```
 
-Example section:
+Example:
 
 ```json
-{
-  "key": "example-prose",
-  "type": "prose",
-  "heading": "Text",
-  "payload": {
-    "text": "One paragraph with **bold** and `code`.\n\n- a bullet"
-  }
-}
+{"type":"prose","heading":"Text","payload":{"text":"One paragraph with **bold** and `code`.\n\n- a bullet"}}
 ```
 
 ### `callout`: Callout
 
 A short note set apart from the text: info, tip, warning, a recap that says the block before it another way, or a fun fact. **States facts:** when `tone` is info, warning or fun-fact: cite sources. For `fun-fact`: An analogy needs no source, so you may ignore this; an anecdote (how something came about) needs one.
 
+- `info`: context the reader needs here. `tip`: a memory aid or shortcut. `warning`: an attack or a common mistake. `recap` and `fun-fact`: see "Recaps and other callouts".
+- The text is one paragraph, without lists.
+
 Schema:
 
 ```json
-{
-  "title": "callout",
-  "type": "object",
-  "required": [
-    "text",
-    "tone"
-  ],
-  "additionalProperties": false,
-  "properties": {
-    "text": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 2000
-    },
-    "tone": {
-      "enum": [
-        "info",
-        "tip",
-        "warning",
-        "recap",
-        "fun-fact"
-      ]
-    },
-    "icon": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
-      "maxLength": 32,
-      "description": "Icon id from the icon registry."
-    }
-  }
-}
+{"type":"object","required":["text","tone"],"additionalProperties":false,"properties":{"text":{"type":"string","minLength":1,"maxLength":2000},"tone":{"enum":["info","tip","warning","recap","fun-fact"]},"icon":{"type":"string","pattern":"^[a-z][a-z0-9]*(-[a-z0-9]+)*$","maxLength":32,"description":"Icon id from the icon registry."}}}
 ```
 
-Example section:
+Example:
 
 ```json
-{
-  "key": "example-callout",
-  "type": "callout",
-  "heading": "Callout",
-  "payload": {
-    "text": "Keep a session open.",
-    "tone": "tip"
-  }
-}
+{"type":"callout","heading":"Callout","payload":{"text":"Keep a session open.","tone":"tip"}}
 ```
 
 ### `steps`: Steps
 
 A numbered procedure or worked example. **States facts:** yes: cite sources.
 
+An item is a string, or `{"text": "…", "icon": "terminal"}`. Items are numbered for you, so do not write the numbers. In a worked calculation, show the values of every step and end with the result.
+
 Schema:
 
 ```json
-{
-  "title": "steps",
-  "type": "object",
-  "required": [
-    "items"
-  ],
-  "additionalProperties": false,
-  "properties": {
-    "items": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 30,
-      "items": {
-        "oneOf": [
-          {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 600
-          },
-          {
-            "type": "object",
-            "required": [
-              "text"
-            ],
-            "additionalProperties": false,
-            "properties": {
-              "text": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 600
-              },
-              "icon": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
-                "maxLength": 32,
-                "description": "Icon id from the icon registry."
-              }
-            }
-          }
-        ]
-      }
-    }
-  }
-}
+{"type":"object","required":["items"],"additionalProperties":false,"properties":{"items":{"type":"array","minItems":1,"maxItems":30,"items":{"oneOf":[{"type":"string","minLength":1,"maxLength":600},{"type":"object","required":["text"],"additionalProperties":false,"properties":{"text":{"type":"string","minLength":1,"maxLength":600},"icon":{"type":"string","pattern":"^[a-z][a-z0-9]*(-[a-z0-9]+)*$","maxLength":32,"description":"Icon id from the icon registry."}}}]}}}}
 ```
 
-Example section:
+Example:
 
 ```json
-{
-  "key": "example-steps",
-  "type": "steps",
-  "heading": "Steps",
-  "payload": {
-    "items": [
-      "First",
-      "Second"
-    ]
-  }
-}
+{"type":"steps","heading":"Steps","payload":{"items":["First","Second"]}}
 ```
 
 ### `code`: Code
 
 A command, script, log or config file, shown verbatim with a copy button. **States facts:** no.
 
+The text is shown exactly as written. `language` decides the colours:
+
+- **`bash`** or **`powershell`**: commands or a script, with no prompt and no output. Continue a long command with a trailing `\` in `bash`.
+- **`console`**: a terminal session. Every command starts with `$ ` (or `# ` for root); every other line is output. A `bash` block whose first line starts with `$ ` is read the same way, and `PS C:\> ` prompts work in `powershell`.
+- `python`, `c`, `cpp`, `go`, `javascript`, `typescript`, `java`, `rust`, `php`, `sql`, `yaml`, `json`, `toml`, `ini`, `css`, `dockerfile` and `asm` are coloured too.
+- Common short names work too (`sh`, `py`, `js`, `yml`). `text`, `markdown`, `html`, `http` and any label not known are shown plain.
+
+One command per line, in lines short enough to read on a phone.
+
 Schema:
 
 ```json
-{
-  "title": "code",
-  "type": "object",
-  "required": [
-    "code",
-    "language"
-  ],
-  "additionalProperties": false,
-  "properties": {
-    "code": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 10000
-    },
-    "language": {
-      "type": "string",
-      "pattern": "^[a-z0-9+#-]{1,20}$"
-    }
-  }
-}
+{"type":"object","required":["code","language"],"additionalProperties":false,"properties":{"code":{"type":"string","minLength":1,"maxLength":10000},"language":{"type":"string","pattern":"^[a-z0-9+#-]{1,20}$"}}}
 ```
 
-Example section:
+Example:
 
 ```json
-{
-  "key": "example-code",
-  "type": "code",
-  "heading": "Code",
-  "payload": {
-    "code": "ls -la",
-    "language": "bash"
-  }
-}
+{"type":"code","heading":"Code","payload":{"code":"ls -la","language":"bash"}}
 ```
 
 ### `diagram`: Bespoke diagram
 
 A purpose-built interactive diagram, chosen by key, drawing data from the lesson. **States facts:** yes: cite sources.
 
+Its `key` names a diagram built into the platform. The only key to use is `cia-triad`; its `data` follows the second schema below, with the three properties in the order confidentiality, integrity, availability. For any other drawing use the other blocks.
+
 Schema:
 
 ```json
-{
-  "title": "diagram",
-  "description": "A bespoke diagram chosen by key. The data shape depends on the key (schemas/diagrams/<key>.json).",
-  "type": "object",
-  "required": [
-    "key",
-    "data"
-  ],
-  "additionalProperties": false,
-  "properties": {
-    "key": {
-      "type": "string",
-      "pattern": "^[a-z0-9-]{1,40}$"
-    },
-    "caption": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "maxLength": 300
-    },
-    "data": {
-      "type": "object"
-    }
-  }
-}
+{"description":"A bespoke diagram chosen by key. The shape of `data` depends on the key.","type":"object","required":["key","data"],"additionalProperties":false,"properties":{"key":{"type":"string","pattern":"^[a-z0-9-]{1,40}$"},"caption":{"type":["string","null"],"maxLength":300},"data":{"type":"object"}}}
 ```
 
-Example section:
+Schema of `data` for `cia-triad`:
 
 ```json
-{
-  "key": "example-diagram",
-  "type": "diagram",
-  "heading": "Bespoke diagram",
-  "payload": {
-    "key": "cia-triad",
-    "caption": null,
-    "data": {
-      "properties": [
-        {
-          "key": "c",
-          "name": "Confidentiality",
-          "definition": "d",
-          "example": "e",
-          "controls": [
-            "Encryption"
-          ]
-        },
-        {
-          "key": "i",
-          "name": "Integrity",
-          "definition": "d",
-          "example": "e",
-          "controls": []
-        },
-        {
-          "key": "a",
-          "name": "Availability",
-          "definition": "d",
-          "example": "e",
-          "controls": [
-            "Backups"
-          ]
-        }
-      ]
-    }
-  }
-}
+{"type":"object","required":["properties"],"properties":{"properties":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"object","required":["key","name","definition","example","controls"],"properties":{"key":{"type":"string"},"name":{"type":"string","minLength":1},"definition":{"type":"string"},"example":{"type":"string"},"controls":{"type":"array","items":{"type":"string"}}}}}}}
+```
+
+Example:
+
+```json
+{"type":"diagram","heading":"Bespoke diagram","payload":{"key":"cia-triad","caption":null,"data":{"properties":[{"key":"c","name":"Confidentiality","definition":"d","example":"e","controls":["Encryption"]},{"key":"i","name":"Integrity","definition":"d","example":"e","controls":[]},{"key":"a","name":"Availability","definition":"d","example":"e","controls":["Backups"]}]}}}
 ```
 
 ### `media`: Image
 
 An uploaded screenshot or figure with alt text and an optional caption. **States facts:** no.
 
+`media` is one of two things:
+
+- the uuid of an image that is already on the platform, as an export shows it; its alt text is stored with it. Never invent one;
+- a new image, only in a zip package: `{"file": "media/osi-layers.png", "alt": "What the image shows"}`.
+
+Alt text says what a reader should learn from the image, in 3 to 250 characters.
+
 Schema:
 
 ```json
-{
-  "title": "media",
-  "type": "object",
-  "required": [
-    "media"
-  ],
-  "additionalProperties": false,
-  "properties": {
-    "media": {
-      "type": "string",
-      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
-      "description": "uuid of an uploaded lesson_media image; the alt text lives with the image"
-    },
-    "caption": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "maxLength": 300
-    }
-  }
-}
+{"type":"object","required":["media"],"additionalProperties":false,"properties":{"media":{"type":"string","pattern":"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$","description":"The uuid of an uploaded image; its alt text is stored with it."},"caption":{"type":["string","null"],"maxLength":300}}}
 ```
 
-Example section:
+Example:
 
 ```json
-{
-  "key": "example-media",
-  "type": "media",
-  "heading": "Image",
-  "payload": {
-    "media": "3f1c2a9e-3b7d-4e0a-8c5f-9d2e4b7a1c30",
-    "caption": "A captioned screenshot."
-  }
-}
+{"type":"media","heading":"Image","payload":{"media":"3f1c2a9e-3b7d-4e0a-8c5f-9d2e4b7a1c30","caption":"A captioned screenshot."}}
 ```
 
 ### `layer-stack`: Layer stack
 
 Layers stacked by height: a plain stack (OSI, TCP/IP, defence in depth) or recursive layers that span machines and are built on lower layers (RINA, nested caches); learners select a layer, item or overlap for its details. **States facts:** yes: cite sources.
 
+**A plain stack.** `layers` from top to bottom, as shown (OSI: 7 first). Only `name` is required. Usually give each layer a `tag` (its number), a `description` of one or two sentences and, where useful, a `meta` (the data unit), `tags` (examples, named by `tags_label`), `facts` and a `note` (`warning` suits an attack at that layer).
+
+**Recursive layers** sit on several machines and are built on lower layers:
+
+- `scopes` are the columns, such as machines or zones. Without them there is one full-width column.
+- `uses` lists the lower layers a layer is built on, by `id`; no layer may use itself, directly or through others (`uses_cycle`). Depth follows from `uses` and is never written. Without `uses`, the layers keep your order.
+- `span` lists the scopes a layer covers (all when left out). An item's `at` must be one of them (`at_outside_span`).
+- `via` names the item of this layer that is built from the layers it uses, so it needs `uses` (`via_without_uses`). `repeats` says what the layer repeats from its neighbour: write it, it is the point of the block. `pattern` says it once for the whole drawing.
+- `open` marks a layer that continues beyond the drawing; `open_label` names where to, and only goes with `open`.
+- Two layers overlap at a scope when a higher layer uses both there. Add an `overlaps` entry only to explain one; both layers must span its `at` (`overlap_not_shared`).
+- `layer_kinds` and `item_kinds` show repetition: layers of one kind share a colour, items of one kind share a shape. No two layer kinds have the same colour (`duplicate_color`), and no two item kinds the same shape and colour (`duplicate_marker`).
+- Lines between items at the same scope are drawn for you. Add a `links` entry, with a label, only for a relation those lines do not show. `from` and `to` are item ids that only one layer has (`ambiguous_id`), different from each other (`link_to_itself`), once per direction (`duplicate_link`). `link_kinds` name the links in the legend; no two have the same style and colour. Give a link the `style` of its kind.
+
+Every id is unique in its list, and every id you refer to exists.
+
 Schema:
 
 ```json
-{
-  "title": "layer-stack",
-  "description": "Layers stacked by height (OSI, defence in depth, recursive layers such as RINA DIFs). A layer may span some of the block's scopes (machines, zones) and be built on lower layers (`uses`); depth is computed from `uses` (a layer that uses nothing has depth 1), never written. Without scopes, kinds or `uses` it is a plain stack, top of the stack first. Superset of the stored layer-stack: every older payload stays valid. Mirrors frontend/src/features/learning/blocks/schemas.ts; the rules a schema cannot express are in blocks.checkLayerStack.",
-  "type": "object",
-  "required": [
-    "layers"
-  ],
-  "additionalProperties": false,
-  "$defs": {
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
-    },
-    "slot": {
-      "enum": [
-        "k1",
-        "k2",
-        "k3",
-        "k4",
-        "k5",
-        "k6"
-      ],
-      "description": "A colour slot of the categorical palette (DESIGN_SYSTEM.md)."
-    },
-    "tone": {
-      "enum": [
-        "accent",
-        "attn",
-        "muted",
-        "plain"
-      ]
-    }
-  },
-  "properties": {
-    "scopes": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 6,
-      "description": "Columns of the stage (machines, nodes, zones). Absent: one implicit full-width scope.",
-      "items": {
-        "type": "object",
-        "required": [
-          "id",
-          "label"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "$ref": "#/$defs/id"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "icon": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
-            "maxLength": 32,
-            "description": "Icon id from the icon registry."
-          }
-        }
-      }
-    },
-    "pattern": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 200,
-      "description": "What repeats at every depth."
-    },
-    "tags_label": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 40
-    },
-    "layer_kinds": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 4,
-      "items": {
-        "type": "object",
-        "required": [
-          "id",
-          "label",
-          "color",
-          "style"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "$ref": "#/$defs/id"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "color": {
-            "$ref": "#/$defs/slot"
-          },
-          "style": {
-            "enum": [
-              "base",
-              "built",
-              "side"
-            ],
-            "description": "Border: base solid, built dashed, side dotted."
-          }
-        }
-      }
-    },
-    "item_kinds": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 6,
-      "items": {
-        "type": "object",
-        "required": [
-          "id",
-          "label",
-          "shape"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "$ref": "#/$defs/id"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "shape": {
-            "enum": [
-              "circle",
-              "diamond",
-              "square",
-              "hexagon",
-              "triangle"
-            ]
-          },
-          "color": {
-            "$ref": "#/$defs/slot"
-          },
-          "description": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          }
-        }
-      }
-    },
-    "link_kinds": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 6,
-      "description": "Kinds of link for the legend: a label, a line style and an optional colour slot.",
-      "items": {
-        "type": "object",
-        "required": [
-          "id",
-          "label",
-          "style"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "$ref": "#/$defs/id"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "style": {
-            "enum": [
-              "solid",
-              "dashed",
-              "dotted",
-              "bold"
-            ]
-          },
-          "color": {
-            "$ref": "#/$defs/slot"
-          }
-        }
-      }
-    },
-    "layers": {
-      "type": "array",
-      "minItems": 2,
-      "maxItems": 12,
-      "items": {
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "$ref": "#/$defs/id"
-          },
-          "tag": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 8
-          },
-          "icon": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
-            "maxLength": 32,
-            "description": "Icon id from the icon registry."
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "meta": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "tone": {
-            "$ref": "#/$defs/tone"
-          },
-          "description": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 600
-          },
-          "facts": {
-            "type": "array",
-            "maxItems": 6,
-            "items": {
-              "type": "object",
-              "required": [
-                "label",
-                "value"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "label": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 40
-                },
-                "value": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 160
-                }
-              }
-            }
-          },
-          "tags": {
-            "type": "array",
-            "maxItems": 12,
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 40
-            }
-          },
-          "note": {
-            "type": "object",
-            "required": [
-              "tone",
-              "text"
-            ],
-            "additionalProperties": false,
-            "properties": {
-              "tone": {
-                "enum": [
-                  "info",
-                  "tip",
-                  "warning"
-                ]
-              },
-              "label": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60
-              },
-              "text": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 400
-              }
-            }
-          },
-          "kind": {
-            "$ref": "#/$defs/id"
-          },
-          "span": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 6,
-            "items": {
-              "$ref": "#/$defs/id"
-            },
-            "description": "Scopes the layer covers. Absent: all."
-          },
-          "uses": {
-            "type": "array",
-            "maxItems": 12,
-            "items": {
-              "$ref": "#/$defs/id"
-            },
-            "description": "Lower layers this layer is built on (their ids)."
-          },
-          "via": {
-            "$ref": "#/$defs/id",
-            "description": "The item of this layer that is built from the layers it uses (a zoom level's focus)."
-          },
-          "repeats": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200,
-            "description": "What this layer repeats from the layers next to it in the uses chain."
-          },
-          "open": {
-            "enum": [
-              "start",
-              "end",
-              "both"
-            ],
-            "description": "The layer continues beyond the drawn scopes, at the start, the end or both."
-          },
-          "open_label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 32,
-            "description": "Shown inside the band at its open side, beside an outward chevron (\"to neighbour network\"). Absent: \"continues outside\". Only with open."
-          },
-          "items": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 8,
-            "items": {
-              "type": "object",
-              "required": [
-                "id",
-                "label"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "id": {
-                  "$ref": "#/$defs/id"
-                },
-                "label": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 40
-                },
-                "at": {
-                  "$ref": "#/$defs/id"
-                },
-                "kind": {
-                  "$ref": "#/$defs/id"
-                },
-                "note": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 80
-                },
-                "detail": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 400
-                },
-                "tone": {
-                  "$ref": "#/$defs/tone"
-                },
-                "icon": {
-                  "type": "string",
-                  "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
-                  "maxLength": 32,
-                  "description": "Icon id from the icon registry."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "overlaps": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 8,
-      "description": "Explanations of places where two layers share a scope. Overlaps are also found without them.",
-      "items": {
-        "type": "object",
-        "required": [
-          "layers",
-          "at",
-          "label"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "layers": {
-            "type": "array",
-            "minItems": 2,
-            "maxItems": 2,
-            "items": {
-              "$ref": "#/$defs/id"
-            }
-          },
-          "at": {
-            "$ref": "#/$defs/id"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "detail": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 400
-          }
-        }
-      }
-    },
-    "links": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 24,
-      "description": "Explicit connections between two items (from and to are item ids that only one layer has). One between two items a uses line already joins replaces that line.",
-      "items": {
-        "type": "object",
-        "required": [
-          "from",
-          "to",
-          "style",
-          "arrow"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "$ref": "#/$defs/id"
-          },
-          "from": {
-            "$ref": "#/$defs/id"
-          },
-          "to": {
-            "$ref": "#/$defs/id"
-          },
-          "style": {
-            "enum": [
-              "solid",
-              "dashed",
-              "dotted",
-              "bold"
-            ]
-          },
-          "arrow": {
-            "enum": [
-              "end",
-              "start",
-              "both",
-              "none"
-            ]
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "kind": {
-            "$ref": "#/$defs/id"
-          }
-        }
-      }
-    }
-  }
-}
+{"description":"Layers stacked by height (OSI, defence in depth, recursive layers such as RINA DIFs). A layer may span some of the block's scopes (machines, zones) and be built on lower layers (`uses`); depth is computed from `uses` (a layer that uses nothing has depth 1), never written. Without scopes, kinds or `uses` it is a plain stack, top of the stack first.","type":"object","required":["layers"],"additionalProperties":false,"$defs":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"slot":{"enum":["k1","k2","k3","k4","k5","k6"],"description":"A colour slot."},"tone":{"enum":["accent","attn","muted","plain"]}},"properties":{"scopes":{"type":"array","minItems":1,"maxItems":6,"description":"Columns of the stage (machines, nodes, zones). Absent: one implicit full-width scope.","items":{"type":"object","required":["id","label"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/id"},"label":{"type":"string","minLength":1,"maxLength":40},"icon":{"type":"string","pattern":"^[a-z][a-z0-9]*(-[a-z0-9]+)*$","maxLength":32,"description":"Icon id from the icon registry."}}}},"pattern":{"type":"string","minLength":1,"maxLength":200,"description":"What repeats at every depth."},"tags_label":{"type":"string","minLength":1,"maxLength":40},"layer_kinds":{"type":"array","minItems":1,"maxItems":4,"items":{"type":"object","required":["id","label","color","style"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/id"},"label":{"type":"string","minLength":1,"maxLength":40},"color":{"$ref":"#/$defs/slot"},"style":{"enum":["base","built","side"],"description":"Border: base solid, built dashed, side dotted."}}}},"item_kinds":{"type":"array","minItems":1,"maxItems":6,"items":{"type":"object","required":["id","label","shape"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/id"},"label":{"type":"string","minLength":1,"maxLength":40},"shape":{"enum":["circle","diamond","square","hexagon","triangle"]},"color":{"$ref":"#/$defs/slot"},"description":{"type":"string","minLength":1,"maxLength":200}}}},"link_kinds":{"type":"array","minItems":1,"maxItems":6,"description":"Kinds of link for the legend: a label, a line style and an optional colour slot.","items":{"type":"object","required":["id","label","style"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/id"},"label":{"type":"string","minLength":1,"maxLength":40},"style":{"enum":["solid","dashed","dotted","bold"]},"color":{"$ref":"#/$defs/slot"}}}},"layers":{"type":"array","minItems":2,"maxItems":12,"items":{"type":"object","required":["name"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/id"},"tag":{"type":"string","minLength":1,"maxLength":8},"icon":{"type":"string","pattern":"^[a-z][a-z0-9]*(-[a-z0-9]+)*$","maxLength":32,"description":"Icon id from the icon registry."},"name":{"type":"string","minLength":1,"maxLength":80},"meta":{"type":"string","minLength":1,"maxLength":40},"tone":{"$ref":"#/$defs/tone"},"description":{"type":"string","minLength":1,"maxLength":600},"facts":{"type":"array","maxItems":6,"items":{"type":"object","required":["label","value"],"additionalProperties":false,"properties":{"label":{"type":"string","minLength":1,"maxLength":40},"value":{"type":"string","minLength":1,"maxLength":160}}}},"tags":{"type":"array","maxItems":12,"items":{"type":"string","minLength":1,"maxLength":40}},"note":{"type":"object","required":["tone","text"],"additionalProperties":false,"properties":{"tone":{"enum":["info","tip","warning"]},"label":{"type":"string","minLength":1,"maxLength":60},"text":{"type":"string","minLength":1,"maxLength":400}}},"kind":{"$ref":"#/$defs/id"},"span":{"type":"array","minItems":1,"maxItems":6,"items":{"$ref":"#/$defs/id"},"description":"Scopes the layer covers. Absent: all."},"uses":{"type":"array","maxItems":12,"items":{"$ref":"#/$defs/id"},"description":"Lower layers this layer is built on (their ids)."},"via":{"$ref":"#/$defs/id","description":"The item of this layer that is built from the layers it uses (a zoom level's focus)."},"repeats":{"type":"string","minLength":1,"maxLength":200,"description":"What this layer repeats from the layers next to it in the uses chain."},"open":{"enum":["start","end","both"],"description":"The layer continues beyond the drawn scopes, at the start, the end or both."},"open_label":{"type":"string","minLength":1,"maxLength":32,"description":"Shown inside the band at its open side, beside an outward chevron (\"to neighbour network\"). Absent: \"continues outside\". Only with open."},"items":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"object","required":["id","label"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/id"},"label":{"type":"string","minLength":1,"maxLength":40},"at":{"$ref":"#/$defs/id"},"kind":{"$ref":"#/$defs/id"},"note":{"type":"string","minLength":1,"maxLength":80},"detail":{"type":"string","minLength":1,"maxLength":400},"tone":{"$ref":"#/$defs/tone"},"icon":{"type":"string","pattern":"^[a-z][a-z0-9]*(-[a-z0-9]+)*$","maxLength":32,"description":"Icon id from the icon registry."}}}}}}},"overlaps":{"type":"array","minItems":1,"maxItems":8,"description":"Explanations of places where two layers share a scope. Overlaps are also found without them.","items":{"type":"object","required":["layers","at","label"],"additionalProperties":false,"properties":{"layers":{"type":"array","minItems":2,"maxItems":2,"items":{"$ref":"#/$defs/id"}},"at":{"$ref":"#/$defs/id"},"label":{"type":"string","minLength":1,"maxLength":40},"detail":{"type":"string","minLength":1,"maxLength":400}}}},"links":{"type":"array","minItems":1,"maxItems":24,"description":"Explicit connections between two items (from and to are item ids that only one layer has). One between two items a uses line already joins replaces that line.","items":{"type":"object","required":["from","to","style","arrow"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/id"},"from":{"$ref":"#/$defs/id"},"to":{"$ref":"#/$defs/id"},"style":{"enum":["solid","dashed","dotted","bold"]},"arrow":{"enum":["end","start","both","none"]},"label":{"type":"string","minLength":1,"maxLength":40},"kind":{"$ref":"#/$defs/id"}}}}}}
 ```
 
-Example section:
+Example:
 
 ```json
-{
-  "key": "example-layer-stack",
-  "type": "layer-stack",
-  "heading": "Layer stack",
-  "payload": {
-    "layers": [
-      {
-        "name": "Top",
-        "description": "First."
-      },
-      {
-        "name": "Bottom",
-        "description": "Second."
-      }
-    ]
-  }
-}
+{"type":"layer-stack","heading":"Layer stack","payload":{"layers":[{"name":"Top","description":"First."},{"name":"Bottom","description":"Second."}]}}
 ```
 
-Another example section. Recursive layers that span machines, after ETSI GR NGP 009 clause 5.3: each layer is a set of IPC processes over its own scope, and a process in a higher layer relays between two lower ones. Layers A and B cover one link each; D is built on both and relays at the internal router; C and E continue past the edge routers (open); F is built on C, D and E. Depth is computed from uses, never written.
+Example. Recursive layers that span machines, after ETSI GR NGP 009 clause 5.3: each layer is a set of IPC processes over its own scope, and a process in a higher layer relays between two lower ones. Layers A and B cover one link each; D is built on both and relays at the internal router; C and E continue past the edge routers (open); F is built on C, D and E. Depth is computed from uses, never written.
 
 ```json
-{
-  "key": "example-layer-stack-2",
-  "type": "layer-stack",
-  "heading": "Recursive layers across three routers (RINA)",
-  "payload": {
-    "pattern": "Every layer is the same kind of thing: IPC processes that relay for the layer above.",
-    "scopes": [
-      {
-        "id": "edge-1",
-        "label": "Edge router",
-        "icon": "router"
-      },
-      {
-        "id": "core",
-        "label": "Internal AS router",
-        "icon": "router"
-      },
-      {
-        "id": "edge-2",
-        "label": "Edge router",
-        "icon": "router"
-      }
-    ],
-    "layer_kinds": [
-      {
-        "id": "link",
-        "label": "Link layer",
-        "color": "k1",
-        "style": "base"
-      },
-      {
-        "id": "built",
-        "label": "Built layer",
-        "color": "k2",
-        "style": "built"
-      },
-      {
-        "id": "edge",
-        "label": "Neighbour layer",
-        "color": "k3",
-        "style": "side"
-      }
-    ],
-    "item_kinds": [
-      {
-        "id": "ipcp",
-        "label": "IPC process",
-        "shape": "circle"
-      },
-      {
-        "id": "relay",
-        "label": "Relay",
-        "shape": "diamond",
-        "color": "k1",
-        "description": "Passes traffic between the two layers below it."
-      }
-    ],
-    "link_kinds": [
-      {
-        "id": "flow",
-        "label": "Flow allocation",
-        "style": "dashed",
-        "color": "k2"
-      },
-      {
-        "id": "relay",
-        "label": "Relay",
-        "style": "bold",
-        "color": "k1"
-      }
-    ],
-    "layers": [
-      {
-        "id": "f",
-        "tag": "F",
-        "name": "Layer F",
-        "kind": "built",
-        "description": "The top layer: it runs between the two edge routers over C, D and E.",
-        "uses": [
-          "c",
-          "d",
-          "e"
-        ],
-        "items": [
-          {
-            "id": "f1",
-            "label": "F1",
-            "at": "edge-1",
-            "kind": "ipcp"
-          },
-          {
-            "id": "f2",
-            "label": "F2",
-            "at": "edge-2",
-            "kind": "ipcp"
-          }
-        ]
-      },
-      {
-        "id": "d",
-        "tag": "D",
-        "name": "Layer D",
-        "kind": "built",
-        "description": "Spans the three routers and is built on A and B.",
-        "uses": [
-          "a",
-          "b"
-        ],
-        "repeats": "The same IPC processes as A and B, one depth higher.",
-        "items": [
-          {
-            "id": "d2",
-            "label": "D2",
-            "at": "edge-1",
-            "kind": "ipcp"
-          },
-          {
-            "id": "d1",
-            "label": "D1",
-            "at": "core",
-            "kind": "relay",
-            "detail": "Sits on A2 and B1: traffic from A is passed on in B."
-          },
-          {
-            "id": "d3",
-            "label": "D3",
-            "at": "edge-2",
-            "kind": "ipcp"
-          }
-        ]
-      },
-      {
-        "id": "c",
-        "tag": "C",
-        "name": "Layer C",
-        "kind": "edge",
-        "open": "start",
-        "span": [
-          "edge-1"
-        ],
-        "uses": [],
-        "description": "Exists on the left edge router and leads to a neighbouring network.",
-        "items": [
-          {
-            "id": "c1",
-            "label": "C1",
-            "at": "edge-1",
-            "kind": "ipcp"
-          }
-        ]
-      },
-      {
-        "id": "e",
-        "tag": "E",
-        "name": "Layer E",
-        "kind": "edge",
-        "open": "end",
-        "span": [
-          "edge-2"
-        ],
-        "uses": [],
-        "description": "Exists on the right edge router and leads to a neighbouring network.",
-        "items": [
-          {
-            "id": "e1",
-            "label": "E1",
-            "at": "edge-2",
-            "kind": "ipcp"
-          }
-        ]
-      },
-      {
-        "id": "a",
-        "tag": "A",
-        "name": "Layer A",
-        "kind": "link",
-        "span": [
-          "edge-1",
-          "core"
-        ],
-        "description": "Over the wire between the left edge router and the internal router.",
-        "items": [
-          {
-            "id": "a1",
-            "label": "A1",
-            "at": "edge-1",
-            "kind": "ipcp"
-          },
-          {
-            "id": "a2",
-            "label": "A2",
-            "at": "core",
-            "kind": "ipcp"
-          }
-        ]
-      },
-      {
-        "id": "b",
-        "tag": "B",
-        "name": "Layer B",
-        "kind": "link",
-        "span": [
-          "core",
-          "edge-2"
-        ],
-        "description": "Over the wire between the internal router and the right edge router.",
-        "items": [
-          {
-            "id": "b1",
-            "label": "B1",
-            "at": "core",
-            "kind": "ipcp"
-          },
-          {
-            "id": "b2",
-            "label": "B2",
-            "at": "edge-2",
-            "kind": "ipcp"
-          }
-        ]
-      }
-    ],
-    "overlaps": [
-      {
-        "layers": [
-          "a",
-          "b"
-        ],
-        "at": "core",
-        "label": "Relay point",
-        "detail": "D1 uses A and B here: a layer above joins the two below."
-      }
-    ],
-    "links": [
-      {
-        "from": "f1",
-        "to": "c1",
-        "style": "dashed",
-        "arrow": "end",
-        "label": "flow allocation",
-        "kind": "flow"
-      },
-      {
-        "from": "f1",
-        "to": "d2",
-        "style": "dashed",
-        "arrow": "end",
-        "label": "flow allocation",
-        "kind": "flow"
-      },
-      {
-        "from": "f2",
-        "to": "d3",
-        "style": "dashed",
-        "arrow": "end",
-        "label": "flow allocation",
-        "kind": "flow"
-      },
-      {
-        "from": "f2",
-        "to": "e1",
-        "style": "dashed",
-        "arrow": "end",
-        "label": "flow allocation",
-        "kind": "flow"
-      },
-      {
-        "from": "d1",
-        "to": "a2",
-        "style": "bold",
-        "arrow": "both",
-        "label": "relay",
-        "kind": "relay"
-      },
-      {
-        "from": "d1",
-        "to": "b1",
-        "style": "bold",
-        "arrow": "both",
-        "label": "relay",
-        "kind": "relay"
-      }
-    ]
-  },
-  "sources": [
-    {
-      "label": "ETSI GR NGP 009 V1.1.1 (2019-02), An example of a non-IP network protocol architecture based on RINA design principles, clause 5.3",
-      "url": "https://www.etsi.org/deliver/etsi_gr/NGP/001_099/009/01.01.01_60/gr_NGP009v010101p.pdf",
-      "kind": "docs",
-      "note": "Read 2026-12-19. Clause 5.3: DIFs are composed of IPC processes that collaborate over a certain scope; higher-layer IPCPs using their flows form a recursive structure."
-    }
-  ]
-}
+{"type":"layer-stack","heading":"Recursive layers across three routers (RINA)","payload":{"pattern":"Every layer is the same kind of thing: IPC processes that relay for the layer above.","scopes":[{"id":"edge-1","label":"Edge router","icon":"router"},{"id":"core","label":"Internal AS router","icon":"router"},{"id":"edge-2","label":"Edge router","icon":"router"}],"layer_kinds":[{"id":"link","label":"Link layer","color":"k1","style":"base"},{"id":"built","label":"Built layer","color":"k2","style":"built"},{"id":"edge","label":"Neighbour layer","color":"k3","style":"side"}],"item_kinds":[{"id":"ipcp","label":"IPC process","shape":"circle"},{"id":"relay","label":"Relay","shape":"diamond","color":"k1","description":"Passes traffic between the two layers below it."}],"link_kinds":[{"id":"flow","label":"Flow allocation","style":"dashed","color":"k2"},{"id":"relay","label":"Relay","style":"bold","color":"k1"}],"layers":[{"id":"f","tag":"F","name":"Layer F","kind":"built","description":"The top layer: it runs between the two edge routers over C, D and E.","uses":["c","d","e"],"items":[{"id":"f1","label":"F1","at":"edge-1","kind":"ipcp"},{"id":"f2","label":"F2","at":"edge-2","kind":"ipcp"}]},{"id":"d","tag":"D","name":"Layer D","kind":"built","description":"Spans the three routers and is built on A and B.","uses":["a","b"],"repeats":"The same IPC processes as A and B, one depth higher.","items":[{"id":"d2","label":"D2","at":"edge-1","kind":"ipcp"},{"id":"d1","label":"D1","at":"core","kind":"relay","detail":"Sits on A2 and B1: traffic from A is passed on in B."},{"id":"d3","label":"D3","at":"edge-2","kind":"ipcp"}]},{"id":"c","tag":"C","name":"Layer C","kind":"edge","open":"start","span":["edge-1"],"uses":[],"description":"Exists on the left edge router and leads to a neighbouring network.","items":[{"id":"c1","label":"C1","at":"edge-1","kind":"ipcp"}]},{"id":"e","tag":"E","name":"Layer E","kind":"edge","open":"end","span":["edge-2"],"uses":[],"description":"Exists on the right edge router and leads to a neighbouring network.","items":[{"id":"e1","label":"E1","at":"edge-2","kind":"ipcp"}]},{"id":"a","tag":"A","name":"Layer A","kind":"link","span":["edge-1","core"],"description":"Over the wire between the left edge router and the internal router.","items":[{"id":"a1","label":"A1","at":"edge-1","kind":"ipcp"},{"id":"a2","label":"A2","at":"core","kind":"ipcp"}]},{"id":"b","tag":"B","name":"Layer B","kind":"link","span":["core","edge-2"],"description":"Over the wire between the internal router and the right edge router.","items":[{"id":"b1","label":"B1","at":"core","kind":"ipcp"},{"id":"b2","label":"B2","at":"edge-2","kind":"ipcp"}]}],"overlaps":[{"layers":["a","b"],"at":"core","label":"Relay point","detail":"D1 uses A and B here: a layer above joins the two below."}],"links":[{"from":"f1","to":"c1","style":"dashed","arrow":"end","label":"flow allocation","kind":"flow"},{"from":"f1","to":"d2","style":"dashed","arrow":"end","label":"flow allocation","kind":"flow"},{"from":"f2","to":"d3","style":"dashed","arrow":"end","label":"flow allocation","kind":"flow"},{"from":"f2","to":"e1","style":"dashed","arrow":"end","label":"flow allocation","kind":"flow"},{"from":"d1","to":"a2","style":"bold","arrow":"both","label":"relay","kind":"relay"},{"from":"d1","to":"b1","style":"bold","arrow":"both","label":"relay","kind":"relay"}]},"sources":[{"label":"ETSI GR NGP 009 V1.1.1 (2019-02), An example of a non-IP network protocol architecture based on RINA design principles, clause 5.3","url":"https://www.etsi.org/deliver/etsi_gr/NGP/001_099/009/01.01.01_60/gr_NGP009v010101p.pdf","kind":"docs","note":"Read 2026-12-19. Clause 5.3: DIFs are composed of IPC processes that collaborate over a certain scope; higher-layer IPCPs using their flows form a recursive structure."}]}
 ```
 
 ### `sequence`: Sequence
 
 Messages between two to five actors, stepped through one at a time. **States facts:** yes: cite sources.
 
+- 2 to 5 `actors`, then the `messages` in order. A message goes between two different actors.
+- Keep `label` to a word or two (`SYN`) and `detail` very short (`seq=100`): they must fit between the actors. The explanation goes in `explanation`.
+- `states` shows actors' states after the message, by actor id.
+- For a broadcast, send the message to the actor that answers and write "broadcast" in `detail`.
+
 Schema:
 
 ```json
-{
-  "title": "sequence",
-  "description": "Messages between actors over time, shown one step at a time (TCP handshake, DNS lookup, DHCP). Actor references are checked in SequenceBlock.",
-  "type": "object",
-  "required": [
-    "actors",
-    "messages"
-  ],
-  "additionalProperties": false,
-  "$defs": {
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
-    }
-  },
-  "properties": {
-    "actors": {
-      "type": "array",
-      "minItems": 2,
-      "maxItems": 5,
-      "items": {
-        "type": "object",
-        "required": [
-          "id",
-          "name"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "$ref": "#/$defs/id"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          }
-        }
-      }
-    },
-    "messages": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 20,
-      "items": {
-        "type": "object",
-        "required": [
-          "from",
-          "to",
-          "label",
-          "explanation"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "from": {
-            "$ref": "#/$defs/id"
-          },
-          "to": {
-            "$ref": "#/$defs/id"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "detail": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "explanation": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 600
-          },
-          "states": {
-            "type": "object",
-            "maxProperties": 5,
-            "propertyNames": {
-              "$ref": "#/$defs/id"
-            },
-            "additionalProperties": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 40
-            }
-          }
-        }
-      }
-    }
-  }
-}
+{"description":"Messages between actors over time, shown one step at a time (TCP handshake, DNS lookup, DHCP). Messages name existing actors.","type":"object","required":["actors","messages"],"additionalProperties":false,"$defs":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"}},"properties":{"actors":{"type":"array","minItems":2,"maxItems":5,"items":{"type":"object","required":["id","name"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/id"},"name":{"type":"string","minLength":1,"maxLength":40}}}},"messages":{"type":"array","minItems":1,"maxItems":20,"items":{"type":"object","required":["from","to","label","explanation"],"additionalProperties":false,"properties":{"from":{"$ref":"#/$defs/id"},"to":{"$ref":"#/$defs/id"},"label":{"type":"string","minLength":1,"maxLength":40},"detail":{"type":"string","minLength":1,"maxLength":80},"explanation":{"type":"string","minLength":1,"maxLength":600},"states":{"type":"object","maxProperties":5,"propertyNames":{"$ref":"#/$defs/id"},"additionalProperties":{"type":"string","minLength":1,"maxLength":40}}}}}}}
 ```
 
-Example section:
+Example:
 
 ```json
-{
-  "key": "example-sequence",
-  "type": "sequence",
-  "heading": "Sequence",
-  "payload": {
-    "actors": [
-      {
-        "id": "client",
-        "name": "Client"
-      },
-      {
-        "id": "server",
-        "name": "Server"
-      }
-    ],
-    "messages": [
-      {
-        "from": "client",
-        "to": "server",
-        "label": "SYN",
-        "detail": "seq=100",
-        "explanation": "Asks to connect.",
-        "states": {
-          "client": "SYN-SENT",
-          "server": "LISTEN"
-        }
-      }
-    ]
-  }
-}
+{"type":"sequence","heading":"Sequence","payload":{"actors":[{"id":"client","name":"Client"},{"id":"server","name":"Server"}],"messages":[{"from":"client","to":"server","label":"SYN","detail":"seq=100","explanation":"Asks to connect.","states":{"client":"SYN-SENT","server":"LISTEN"}}]}}
 ```
 
 ### `flow`: Flow
 
 A process or decision flow of steps and choices, laid out automatically. **States facts:** yes: cite sources.
 
+- A node's `kind` is `start`, `step`, `decision`, `end` or `lever` (something the reader can change). Label the edges that leave a decision ("Yes", "No").
+- An edge joins two different nodes (`same_ends`) and is listed once (`duplicate_edge`). An edge may go back to an earlier node.
+- Keep labels to a few words and put the reason in `detail`, which opens when a learner selects the node. Layout is automatic; `"direction": "right"` suits a short, wide flow.
+
+**A feedback loop** has `"layout": "loop"` and `loop`: the node ids of the ring, in order.
+
+- Every step of the ring needs an edge, and so does the way back from the last node to the first (`loop_edge_missing`). No other edge joins two ring nodes (`loop_chord`): draw it through an outside node, or in a second flow. A node outside the ring needs an edge to or from it (`loop_detached`).
+- An edge's `effect` is `same` or `opposite`: which way the next step moves. When every edge of the ring has one, write `loop_kind`: `balancing` for an odd number of `opposite` edges, otherwise `reinforcing` (`loop_kind_mismatch`). Never write `loop_kind` without effects that show it.
+- `"delay": true` on an edge says its effect comes later.
+- `loop`, `loop_kind` and `loop_label` only go with the loop layout.
+- The circle is drawn for about six nodes with short labels. A longer loop, or a narrow screen, shows a list instead, so never rely on the circle.
+
 Schema:
 
 ```json
-{
-  "title": "flow",
-  "description": "A process or decision flow, laid out automatically; layout \"loop\" draws a feedback loop as a ring. Node and edge references are checked in FlowBlock.",
-  "type": "object",
-  "required": [
-    "nodes",
-    "edges"
-  ],
-  "additionalProperties": false,
-  "$defs": {
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
-    },
-    "slot": {
-      "enum": [
-        "k1",
-        "k2",
-        "k3",
-        "k4",
-        "k5",
-        "k6"
-      ],
-      "description": "A colour slot of the categorical palette (DESIGN_SYSTEM.md). Absent: the default look."
-    }
-  },
-  "properties": {
-    "legend": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 6,
-      "description": "What the colours mean, shown under the drawing and in its text version. Each slot once; with a legend, every colour used is in it and every entry is used.",
-      "items": {
-        "type": "object",
-        "required": [
-          "color",
-          "label"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "color": {
-            "$ref": "#/$defs/slot"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          }
-        }
-      }
-    },
-    "direction": {
-      "enum": [
-        "down",
-        "right"
-      ]
-    },
-    "layout": {
-      "enum": [
-        "graph",
-        "loop"
-      ]
-    },
-    "loop": {
-      "type": "array",
-      "minItems": 3,
-      "maxItems": 10,
-      "items": {
-        "$ref": "#/$defs/id"
-      }
-    },
-    "loop_kind": {
-      "enum": [
-        "reinforcing",
-        "balancing"
-      ]
-    },
-    "loop_label": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 40
-    },
-    "nodes": {
-      "type": "array",
-      "minItems": 2,
-      "maxItems": 30,
-      "items": {
-        "type": "object",
-        "required": [
-          "id",
-          "label"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "$ref": "#/$defs/id"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 60
-          },
-          "kind": {
-            "enum": [
-              "start",
-              "step",
-              "decision",
-              "end",
-              "lever"
-            ]
-          },
-          "detail": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 400
-          },
-          "icon": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
-            "maxLength": 32,
-            "description": "Icon id from the icon registry."
-          },
-          "color": {
-            "$ref": "#/$defs/slot"
-          }
-        }
-      }
-    },
-    "edges": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 60,
-      "items": {
-        "type": "object",
-        "required": [
-          "from",
-          "to"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "from": {
-            "$ref": "#/$defs/id"
-          },
-          "to": {
-            "$ref": "#/$defs/id"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 30
-          },
-          "effect": {
-            "enum": [
-              "same",
-              "opposite"
-            ]
-          },
-          "delay": {
-            "type": "boolean"
-          },
-          "color": {
-            "$ref": "#/$defs/slot"
-          }
-        }
-      }
-    }
-  }
-}
+{"description":"A process or decision flow, laid out automatically; layout \"loop\" draws a feedback loop as a ring. Edges name existing nodes.","type":"object","required":["nodes","edges"],"additionalProperties":false,"$defs":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"slot":{"enum":["k1","k2","k3","k4","k5","k6"],"description":"A colour slot. Absent: the default look."}},"properties":{"legend":{"type":"array","minItems":1,"maxItems":6,"description":"What the colours mean, shown under the drawing and in its text version. Each slot once; with a legend, every colour used is in it and every entry is used.","items":{"type":"object","required":["color","label"],"additionalProperties":false,"properties":{"color":{"$ref":"#/$defs/slot"},"label":{"type":"string","minLength":1,"maxLength":40}}}},"direction":{"enum":["down","right"]},"layout":{"enum":["graph","loop"]},"loop":{"type":"array","minItems":3,"maxItems":10,"items":{"$ref":"#/$defs/id"}},"loop_kind":{"enum":["reinforcing","balancing"]},"loop_label":{"type":"string","minLength":1,"maxLength":40},"nodes":{"type":"array","minItems":2,"maxItems":30,"items":{"type":"object","required":["id","label"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/id"},"label":{"type":"string","minLength":1,"maxLength":60},"kind":{"enum":["start","step","decision","end","lever"]},"detail":{"type":"string","minLength":1,"maxLength":400},"icon":{"type":"string","pattern":"^[a-z][a-z0-9]*(-[a-z0-9]+)*$","maxLength":32,"description":"Icon id from the icon registry."},"color":{"$ref":"#/$defs/slot"}}}},"edges":{"type":"array","minItems":1,"maxItems":60,"items":{"type":"object","required":["from","to"],"additionalProperties":false,"properties":{"from":{"$ref":"#/$defs/id"},"to":{"$ref":"#/$defs/id"},"label":{"type":"string","minLength":1,"maxLength":30},"effect":{"enum":["same","opposite"]},"delay":{"type":"boolean"},"color":{"$ref":"#/$defs/slot"}}}}}}
 ```
 
-Example section:
+Example:
 
 ```json
-{
-  "key": "example-flow",
-  "type": "flow",
-  "heading": "Flow",
-  "payload": {
-    "nodes": [
-      {
-        "id": "a",
-        "label": "Start",
-        "kind": "start"
-      },
-      {
-        "id": "b",
-        "label": "End",
-        "kind": "end"
-      }
-    ],
-    "edges": [
-      {
-        "from": "a",
-        "to": "b"
-      }
-    ]
-  }
-}
+{"type":"flow","heading":"Flow","payload":{"nodes":[{"id":"a","label":"Start","kind":"start"},{"id":"b","label":"End","kind":"end"}],"edges":[{"from":"a","to":"b"}]}}
 ```
 
-Another example section. A feedback loop from RFC 5681 section 3.1: more window sends more data, more data risks congestion, and congestion cuts the window. One opposite effect makes it balancing. Every claim below is in the RFC text; it gives no numbers for these links, so none are shown.
+Example. A feedback loop from RFC 5681 section 3.1: more window sends more data, more data risks congestion, and congestion cuts the window. One opposite effect makes it balancing. Every claim below is in the RFC text; it gives no numbers for these links, so none are shown.
 
 ```json
-{
-  "key": "example-flow-2",
-  "type": "flow",
-  "heading": "TCP congestion control as a balancing loop",
-  "payload": {
-    "layout": "loop",
-    "loop_kind": "balancing",
-    "loop_label": "TCP congestion control",
-    "loop": [
-      "window",
-      "sent",
-      "congestion"
-    ],
-    "nodes": [
-      {
-        "id": "window",
-        "label": "Congestion window (cwnd)",
-        "detail": "A sender-side limit on the amount of data the sender can transmit into the network before receiving an acknowledgment."
-      },
-      {
-        "id": "sent",
-        "label": "Data sent into the network",
-        "detail": "RFC 5681: the slow start and congestion avoidance algorithms control the amount of outstanding data being injected into the network."
-      },
-      {
-        "id": "congestion",
-        "label": "Congestion detected",
-        "detail": "The sender detects segment loss, for example with the retransmission timer. Slow start and congestion avoidance continue until congestion is detected."
-      },
-      {
-        "id": "rwnd",
-        "label": "Receiver's advertised window (rwnd)",
-        "detail": "A receiver-side limit on the amount of outstanding data. The minimum of cwnd and rwnd governs data transmission."
-      }
-    ],
-    "edges": [
-      {
-        "from": "window",
-        "to": "sent",
-        "effect": "same"
-      },
-      {
-        "from": "sent",
-        "to": "congestion",
-        "effect": "same",
-        "delay": true
-      },
-      {
-        "from": "congestion",
-        "to": "window",
-        "effect": "opposite",
-        "label": "ssthresh is reduced"
-      },
-      {
-        "from": "rwnd",
-        "to": "sent"
-      }
-    ]
-  },
-  "sources": [
-    {
-      "label": "RFC 5681, TCP Congestion Control, section 3.1 \"Slow Start and Congestion Avoidance\"",
-      "url": "https://www.rfc-editor.org/rfc/rfc5681",
-      "kind": "rfc",
-      "note": "Qualitative only: the effects and the delay are read from the text of section 3.1, which states no timings for them."
-    }
-  ]
-}
+{"type":"flow","heading":"TCP congestion control as a balancing loop","payload":{"layout":"loop","loop_kind":"balancing","loop_label":"TCP congestion control","loop":["window","sent","congestion"],"nodes":[{"id":"window","label":"Congestion window (cwnd)","detail":"A sender-side limit on the amount of data the sender can transmit into the network before receiving an acknowledgment."},{"id":"sent","label":"Data sent into the network","detail":"RFC 5681: the slow start and congestion avoidance algorithms control the amount of outstanding data being injected into the network."},{"id":"congestion","label":"Congestion detected","detail":"The sender detects segment loss, for example with the retransmission timer. Slow start and congestion avoidance continue until congestion is detected."},{"id":"rwnd","label":"Receiver's advertised window (rwnd)","detail":"A receiver-side limit on the amount of outstanding data. The minimum of cwnd and rwnd governs data transmission."}],"edges":[{"from":"window","to":"sent","effect":"same"},{"from":"sent","to":"congestion","effect":"same","delay":true},{"from":"congestion","to":"window","effect":"opposite","label":"ssthresh is reduced"},{"from":"rwnd","to":"sent"}]},"sources":[{"label":"RFC 5681, TCP Congestion Control, section 3.1 \"Slow Start and Congestion Avoidance\"","url":"https://www.rfc-editor.org/rfc/rfc5681","kind":"rfc","note":"Qualitative only: the effects and the delay are read from the text of section 3.1, which states no timings for them."}]}
 ```
 
-Another example section. This is the circular life cycle of NIST SP 800-61 Rev. 2, shown only as an example of a loop. NIST SP 800-61 Rev. 3 supersedes it and no longer treats incident response as a separate circle: current incident response content should follow Rev. 3's CSF 2.0-based model, not this one. The phase names are those Rev. 3 gives in its Table 1; the closing edge follows its description of the old model.
+Example. This is the circular life cycle of NIST SP 800-61 Rev. 2, shown only as an example of a loop. NIST SP 800-61 Rev. 3 supersedes it and no longer treats incident response as a separate circle: current incident response content should follow Rev. 3's CSF 2.0-based model, not this one. The phase names are those Rev. 3 gives in its Table 1; the closing edge follows its description of the old model.
 
 ```json
-{
-  "key": "example-flow-3",
-  "type": "flow",
-  "heading": "Incident response life cycle (a superseded model)",
-  "payload": {
-    "layout": "loop",
-    "loop_label": "Superseded: SP 800-61 Rev. 2",
-    "loop": [
-      "prep",
-      "detect",
-      "contain",
-      "post"
-    ],
-    "nodes": [
-      {
-        "id": "prep",
-        "label": "Preparation"
-      },
-      {
-        "id": "detect",
-        "label": "Detection & Analysis"
-      },
-      {
-        "id": "contain",
-        "label": "Containment, Eradication & Recovery"
-      },
-      {
-        "id": "post",
-        "label": "Post-Incident Activity",
-        "detail": "In the old model, formal post-incident activities identified needed improvements and fed them into the preparation stage, starting the cycle again."
-      }
-    ],
-    "edges": [
-      {
-        "from": "prep",
-        "to": "detect"
-      },
-      {
-        "from": "detect",
-        "to": "contain"
-      },
-      {
-        "from": "contain",
-        "to": "post"
-      },
-      {
-        "from": "post",
-        "to": "prep",
-        "label": "improvements"
-      }
-    ]
-  },
-  "sources": [
-    {
-      "label": "NIST SP 800-61 Rev. 3, Incident Response Recommendations and Considerations for Cybersecurity Risk Management, section 2.1 and Table 1",
-      "url": "https://doi.org/10.6028/NIST.SP.800-61r3",
-      "kind": "docs",
-      "note": "Rev. 3 (April 2025) supersedes Rev. 2. Phase names are from its Table 1; the circle is its description of the previous model."
-    }
-  ]
-}
+{"type":"flow","heading":"Incident response life cycle (a superseded model)","payload":{"layout":"loop","loop_label":"Superseded: SP 800-61 Rev. 2","loop":["prep","detect","contain","post"],"nodes":[{"id":"prep","label":"Preparation"},{"id":"detect","label":"Detection & Analysis"},{"id":"contain","label":"Containment, Eradication & Recovery"},{"id":"post","label":"Post-Incident Activity","detail":"In the old model, formal post-incident activities identified needed improvements and fed them into the preparation stage, starting the cycle again."}],"edges":[{"from":"prep","to":"detect"},{"from":"detect","to":"contain"},{"from":"contain","to":"post"},{"from":"post","to":"prep","label":"improvements"}]},"sources":[{"label":"NIST SP 800-61 Rev. 3, Incident Response Recommendations and Considerations for Cybersecurity Risk Management, section 2.1 and Table 1","url":"https://doi.org/10.6028/NIST.SP.800-61r3","kind":"docs","note":"Rev. 3 (April 2025) supersedes Rev. 2. Phase names are from its Table 1; the circle is its description of the previous model."}]}
 ```
 
 ### `tree`: Tree
 
 A hierarchy with one root, such as the DNS hierarchy or a folder structure. **States facts:** yes: cite sources.
 
+Exactly one node has no `parent` (`root_count`), and parents never form a loop. Children appear in the order you list them. `note` is a short second line, such as an id or a type; `detail` opens when a learner selects the node.
+
 Schema:
 
 ```json
-{
-  "title": "tree",
-  "description": "A hierarchy with one root (DNS hierarchy, file system, org chart). Each node names its parent; one root and no loops are checked in TreeBlock.",
-  "type": "object",
-  "required": [
-    "nodes"
-  ],
-  "additionalProperties": false,
-  "$defs": {
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
-    },
-    "slot": {
-      "enum": [
-        "k1",
-        "k2",
-        "k3",
-        "k4",
-        "k5",
-        "k6"
-      ],
-      "description": "A colour slot of the categorical palette (DESIGN_SYSTEM.md). Absent: the default look."
-    }
-  },
-  "properties": {
-    "legend": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 6,
-      "description": "What the colours mean, shown under the drawing and in its text version. Each slot once; with a legend, every colour used is in it and every entry is used.",
-      "items": {
-        "type": "object",
-        "required": [
-          "color",
-          "label"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "color": {
-            "$ref": "#/$defs/slot"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          }
-        }
-      }
-    },
-    "nodes": {
-      "type": "array",
-      "minItems": 2,
-      "maxItems": 40,
-      "items": {
-        "type": "object",
-        "required": [
-          "id",
-          "label"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "$ref": "#/$defs/id"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 60
-          },
-          "parent": {
-            "$ref": "#/$defs/id"
-          },
-          "note": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "detail": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 400
-          },
-          "icon": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
-            "maxLength": 32,
-            "description": "Icon id from the icon registry."
-          },
-          "color": {
-            "$ref": "#/$defs/slot"
-          },
-          "edge_color": {
-            "$ref": "#/$defs/slot",
-            "description": "Colours the line from the parent to this node. Not on the root."
-          }
-        }
-      }
-    }
-  }
-}
+{"description":"A hierarchy with one root (DNS hierarchy, file system, org chart). Each node names its parent; exactly one has none, and parents form no loop.","type":"object","required":["nodes"],"additionalProperties":false,"$defs":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"slot":{"enum":["k1","k2","k3","k4","k5","k6"],"description":"A colour slot. Absent: the default look."}},"properties":{"legend":{"type":"array","minItems":1,"maxItems":6,"description":"What the colours mean, shown under the drawing and in its text version. Each slot once; with a legend, every colour used is in it and every entry is used.","items":{"type":"object","required":["color","label"],"additionalProperties":false,"properties":{"color":{"$ref":"#/$defs/slot"},"label":{"type":"string","minLength":1,"maxLength":40}}}},"nodes":{"type":"array","minItems":2,"maxItems":40,"items":{"type":"object","required":["id","label"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/id"},"label":{"type":"string","minLength":1,"maxLength":60},"parent":{"$ref":"#/$defs/id"},"note":{"type":"string","minLength":1,"maxLength":40},"detail":{"type":"string","minLength":1,"maxLength":400},"icon":{"type":"string","pattern":"^[a-z][a-z0-9]*(-[a-z0-9]+)*$","maxLength":32,"description":"Icon id from the icon registry."},"color":{"$ref":"#/$defs/slot"},"edge_color":{"$ref":"#/$defs/slot","description":"Colours the line from the parent to this node. Not on the root."}}}}}}
 ```
 
-Example section:
+Example:
 
 ```json
-{
-  "key": "example-tree",
-  "type": "tree",
-  "heading": "Tree",
-  "payload": {
-    "nodes": [
-      {
-        "id": "root",
-        "label": "Root"
-      },
-      {
-        "id": "a",
-        "label": "A",
-        "parent": "root"
-      }
-    ]
-  }
-}
+{"type":"tree","heading":"Tree","payload":{"nodes":[{"id":"root","label":"Root"},{"id":"a","label":"A","parent":"root"}]}}
 ```
 
 ### `topology`: Network topology
 
 Devices and links placed on a canvas, with optional zones such as a DMZ. **States facts:** yes: cite sources.
 
+- `x` and `y` are percentages (0 to 100) of the canvas; a zone's `x` and `y` are its top left corner, and the zone must stay inside the canvas (`outside_canvas`). Ids are unique across zones and devices together.
+- Leave about 18% between zones vertically, and keep devices at least 8% inside a zone's edges, so that labels fit. `"aspect": "4:3"` gives more height.
+- `kind` picks a device's picture. `address` is drawn under the label, so keep it short; put the explanation in `detail`.
+- A link joins two different devices and has no arrow; to show a direction, use a `sequence` or a `flow`. Its `style` is `wired`, `wireless` or `vpn`.
+
 Schema:
 
 ```json
-{
-  "title": "topology",
-  "description": "Devices and links at fixed positions, with optional zones. Positions are percentages of the canvas (0 to 100). References and zone bounds are checked in TopologyBlock.",
-  "type": "object",
-  "required": [
-    "devices",
-    "links"
-  ],
-  "additionalProperties": false,
-  "$defs": {
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
-    },
-    "slot": {
-      "enum": [
-        "k1",
-        "k2",
-        "k3",
-        "k4",
-        "k5",
-        "k6"
-      ],
-      "description": "A colour slot of the categorical palette (DESIGN_SYSTEM.md). Absent: the default look."
-    },
-    "pct": {
-      "type": "number",
-      "minimum": 0,
-      "maximum": 100
-    }
-  },
-  "properties": {
-    "legend": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 6,
-      "description": "What the colours mean, shown under the drawing and in its text version. Each slot once; with a legend, every colour used is in it and every entry is used.",
-      "items": {
-        "type": "object",
-        "required": [
-          "color",
-          "label"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "color": {
-            "$ref": "#/$defs/slot"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          }
-        }
-      }
-    },
-    "aspect": {
-      "enum": [
-        "16:9",
-        "4:3",
-        "2:1"
-      ]
-    },
-    "zones": {
-      "type": "array",
-      "maxItems": 6,
-      "items": {
-        "type": "object",
-        "required": [
-          "id",
-          "label",
-          "x",
-          "y",
-          "w",
-          "h"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "$ref": "#/$defs/id"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "tone": {
-            "enum": [
-              "trusted",
-              "untrusted",
-              "dmz",
-              "neutral"
-            ]
-          },
-          "x": {
-            "$ref": "#/$defs/pct"
-          },
-          "y": {
-            "$ref": "#/$defs/pct"
-          },
-          "w": {
-            "type": "number",
-            "minimum": 5,
-            "maximum": 100
-          },
-          "h": {
-            "type": "number",
-            "minimum": 5,
-            "maximum": 100
-          }
-        }
-      }
-    },
-    "devices": {
-      "type": "array",
-      "minItems": 2,
-      "maxItems": 30,
-      "items": {
-        "type": "object",
-        "required": [
-          "id",
-          "label",
-          "kind",
-          "x",
-          "y"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "$ref": "#/$defs/id"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "kind": {
-            "enum": [
-              "router",
-              "switch",
-              "firewall",
-              "server",
-              "database",
-              "workstation",
-              "laptop",
-              "phone",
-              "access-point",
-              "cloud",
-              "internet",
-              "attacker"
-            ]
-          },
-          "x": {
-            "$ref": "#/$defs/pct"
-          },
-          "y": {
-            "$ref": "#/$defs/pct"
-          },
-          "address": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "detail": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 400
-          },
-          "icon": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
-            "maxLength": 32,
-            "description": "Icon id from the icon registry."
-          },
-          "color": {
-            "$ref": "#/$defs/slot"
-          }
-        }
-      }
-    },
-    "links": {
-      "type": "array",
-      "maxItems": 60,
-      "items": {
-        "type": "object",
-        "required": [
-          "from",
-          "to"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "from": {
-            "$ref": "#/$defs/id"
-          },
-          "to": {
-            "$ref": "#/$defs/id"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 30
-          },
-          "style": {
-            "enum": [
-              "wired",
-              "wireless",
-              "vpn"
-            ]
-          },
-          "color": {
-            "$ref": "#/$defs/slot"
-          }
-        }
-      }
-    }
-  }
-}
+{"description":"Devices and links at fixed positions, with optional zones. Positions are percentages of the canvas (0 to 100). Links name existing devices; zones stay inside the canvas.","type":"object","required":["devices","links"],"additionalProperties":false,"$defs":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"slot":{"enum":["k1","k2","k3","k4","k5","k6"],"description":"A colour slot. Absent: the default look."},"pct":{"type":"number","minimum":0,"maximum":100}},"properties":{"legend":{"type":"array","minItems":1,"maxItems":6,"description":"What the colours mean, shown under the drawing and in its text version. Each slot once; with a legend, every colour used is in it and every entry is used.","items":{"type":"object","required":["color","label"],"additionalProperties":false,"properties":{"color":{"$ref":"#/$defs/slot"},"label":{"type":"string","minLength":1,"maxLength":40}}}},"aspect":{"enum":["16:9","4:3","2:1"]},"zones":{"type":"array","maxItems":6,"items":{"type":"object","required":["id","label","x","y","w","h"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/id"},"label":{"type":"string","minLength":1,"maxLength":40},"tone":{"enum":["trusted","untrusted","dmz","neutral"]},"x":{"$ref":"#/$defs/pct"},"y":{"$ref":"#/$defs/pct"},"w":{"type":"number","minimum":5,"maximum":100},"h":{"type":"number","minimum":5,"maximum":100}}}},"devices":{"type":"array","minItems":2,"maxItems":30,"items":{"type":"object","required":["id","label","kind","x","y"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/id"},"label":{"type":"string","minLength":1,"maxLength":40},"kind":{"enum":["router","switch","firewall","server","database","workstation","laptop","phone","access-point","cloud","internet","attacker"]},"x":{"$ref":"#/$defs/pct"},"y":{"$ref":"#/$defs/pct"},"address":{"type":"string","minLength":1,"maxLength":40},"detail":{"type":"string","minLength":1,"maxLength":400},"icon":{"type":"string","pattern":"^[a-z][a-z0-9]*(-[a-z0-9]+)*$","maxLength":32,"description":"Icon id from the icon registry."},"color":{"$ref":"#/$defs/slot"}}}},"links":{"type":"array","maxItems":60,"items":{"type":"object","required":["from","to"],"additionalProperties":false,"properties":{"from":{"$ref":"#/$defs/id"},"to":{"$ref":"#/$defs/id"},"label":{"type":"string","minLength":1,"maxLength":30},"style":{"enum":["wired","wireless","vpn"]},"color":{"$ref":"#/$defs/slot"}}}}}}
 ```
 
-Example section:
+Example:
 
 ```json
-{
-  "key": "example-topology",
-  "type": "topology",
-  "heading": "Network topology",
-  "payload": {
-    "devices": [
-      {
-        "id": "a",
-        "label": "A",
-        "kind": "router",
-        "x": 10,
-        "y": 50
-      },
-      {
-        "id": "b",
-        "label": "B",
-        "kind": "server",
-        "x": 90,
-        "y": 50
-      }
-    ],
-    "links": []
-  }
-}
+{"type":"topology","heading":"Network topology","payload":{"devices":[{"id":"a","label":"A","kind":"router","x":10,"y":50},{"id":"b","label":"B","kind":"server","x":90,"y":50}],"links":[]}}
 ```
 
 ### `comparison`: Comparison
 
 Two to four things compared attribute by attribute. **States facts:** yes: cite sources.
 
+A column is a string, or `{"label": "TCP", "icon": "link"}`. Every row has exactly one value per column (`column_count`). Keep a value under about 15 words.
+
 Schema:
 
 ```json
-{
-  "title": "comparison",
-  "description": "Side-by-side attributes of 2 to 4 things. Every row has one value per column (checked in ComparisonBlock).",
-  "type": "object",
-  "required": [
-    "columns",
-    "rows"
-  ],
-  "additionalProperties": false,
-  "properties": {
-    "columns": {
-      "type": "array",
-      "minItems": 2,
-      "maxItems": 4,
-      "items": {
-        "oneOf": [
-          {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          {
-            "type": "object",
-            "required": [
-              "label"
-            ],
-            "additionalProperties": false,
-            "properties": {
-              "label": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 40
-              },
-              "icon": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
-                "maxLength": 32,
-                "description": "Icon id from the icon registry."
-              }
-            }
-          }
-        ]
-      }
-    },
-    "rows": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 15,
-      "items": {
-        "type": "object",
-        "required": [
-          "label",
-          "values"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 60
-          },
-          "values": {
-            "type": "array",
-            "minItems": 2,
-            "maxItems": 4,
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
-            }
-          }
-        }
-      }
-    }
-  }
-}
+{"description":"Side-by-side attributes of 2 to 4 things. Every row has one value per column.","type":"object","required":["columns","rows"],"additionalProperties":false,"properties":{"columns":{"type":"array","minItems":2,"maxItems":4,"items":{"oneOf":[{"type":"string","minLength":1,"maxLength":40},{"type":"object","required":["label"],"additionalProperties":false,"properties":{"label":{"type":"string","minLength":1,"maxLength":40},"icon":{"type":"string","pattern":"^[a-z][a-z0-9]*(-[a-z0-9]+)*$","maxLength":32,"description":"Icon id from the icon registry."}}}]}},"rows":{"type":"array","minItems":1,"maxItems":15,"items":{"type":"object","required":["label","values"],"additionalProperties":false,"properties":{"label":{"type":"string","minLength":1,"maxLength":60},"values":{"type":"array","minItems":2,"maxItems":4,"items":{"type":"string","minLength":1,"maxLength":200}}}}}}}
 ```
 
-Example section:
+Example:
 
 ```json
-{
-  "key": "example-comparison",
-  "type": "comparison",
-  "heading": "Comparison",
-  "payload": {
-    "columns": [
-      "TCP",
-      "UDP"
-    ],
-    "rows": [
-      {
-        "label": "Connection",
-        "values": [
-          "Yes",
-          "No"
-        ]
-      }
-    ]
-  }
-}
+{"type":"comparison","heading":"Comparison","payload":{"columns":["TCP","UDP"],"rows":[{"label":"Connection","values":["Yes","No"]}]}}
 ```
 
 ### `timeline`: Timeline
 
 Events in order, each with a time and an optional detail. **States facts:** yes: cite sources.
 
+Events in time order. `when` is free text (`09:02`, `1983`).
+
 Schema:
 
 ```json
-{
-  "title": "timeline",
-  "description": "Ordered events, in the order given.",
-  "type": "object",
-  "required": [
-    "events"
-  ],
-  "additionalProperties": false,
-  "properties": {
-    "events": {
-      "type": "array",
-      "minItems": 2,
-      "maxItems": 20,
-      "items": {
-        "type": "object",
-        "required": [
-          "when",
-          "title"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "when": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "title": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "detail": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 400
-          },
-          "icon": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
-            "maxLength": 32,
-            "description": "Icon id from the icon registry."
-          }
-        }
-      }
-    }
-  }
-}
+{"description":"Ordered events, in the order given.","type":"object","required":["events"],"additionalProperties":false,"properties":{"events":{"type":"array","minItems":2,"maxItems":20,"items":{"type":"object","required":["when","title"],"additionalProperties":false,"properties":{"when":{"type":"string","minLength":1,"maxLength":40},"title":{"type":"string","minLength":1,"maxLength":80},"detail":{"type":"string","minLength":1,"maxLength":400},"icon":{"type":"string","pattern":"^[a-z][a-z0-9]*(-[a-z0-9]+)*$","maxLength":32,"description":"Icon id from the icon registry."}}}}}}
 ```
 
-Example section:
+Example:
 
 ```json
-{
-  "key": "example-timeline",
-  "type": "timeline",
-  "heading": "Timeline",
-  "payload": {
-    "events": [
-      {
-        "when": "1969",
-        "title": "ARPANET"
-      },
-      {
-        "when": "1983",
-        "title": "TCP/IP",
-        "detail": "Flag day."
-      }
-    ]
-  }
-}
+{"type":"timeline","heading":"Timeline","payload":{"events":[{"when":"1969","title":"ARPANET"},{"when":"1983","title":"TCP/IP","detail":"Flag day."}]}}
 ```
 
 ### `bitfield`: Bit field
 
 Bits split into labelled fields, such as an IPv4 address and its mask. **States facts:** yes: cite sources.
 
+Each field's `bits` are written as 0s and 1s, at most 64 bits in a row (`row_bits`). Use `tone` to tell fields apart, and `show_decimal` when each field is a meaningful number, such as an octet. The block does not show what each bit is worth: put place values in a `comparison`.
+
 Schema:
 
 ```json
-{
-  "title": "bitfield",
-  "description": "Rows of bits split into labelled fields (an IPv4 address and its mask, a TCP flags byte). Each field gives its bits as 0s and 1s; a row holds at most 64 bits (checked in BitfieldBlock).",
-  "type": "object",
-  "required": [
-    "rows"
-  ],
-  "additionalProperties": false,
-  "properties": {
-    "show_decimal": {
-      "type": "boolean"
-    },
-    "rows": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 4,
-      "items": {
-        "type": "object",
-        "required": [
-          "label",
-          "fields"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "fields": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 8,
-            "items": {
-              "type": "object",
-              "required": [
-                "label",
-                "bits"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "label": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 30
-                },
-                "bits": {
-                  "type": "string",
-                  "pattern": "^[01]{1,32}$"
-                },
-                "tone": {
-                  "enum": [
-                    "accent",
-                    "attn",
-                    "muted",
-                    "plain"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-}
+{"description":"Rows of bits split into labelled fields (an IPv4 address and its mask, a TCP flags byte). Each field gives its bits as 0s and 1s; a row holds at most 64 bits.","type":"object","required":["rows"],"additionalProperties":false,"properties":{"show_decimal":{"type":"boolean"},"rows":{"type":"array","minItems":1,"maxItems":4,"items":{"type":"object","required":["label","fields"],"additionalProperties":false,"properties":{"label":{"type":"string","minLength":1,"maxLength":40},"fields":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"object","required":["label","bits"],"additionalProperties":false,"properties":{"label":{"type":"string","minLength":1,"maxLength":30},"bits":{"type":"string","pattern":"^[01]{1,32}$"},"tone":{"enum":["accent","attn","muted","plain"]}}}}}}}}}
 ```
 
-Example section:
+Example:
 
 ```json
-{
-  "key": "example-bitfield",
-  "type": "bitfield",
-  "heading": "Bit field",
-  "payload": {
-    "rows": [
-      {
-        "label": "Flags",
-        "fields": [
-          {
-            "label": "SYN",
-            "bits": "1"
-          }
-        ]
-      }
-    ]
-  }
-}
+{"type":"bitfield","heading":"Bit field","payload":{"rows":[{"label":"Flags","fields":[{"label":"SYN","bits":"1"}]}]}}
 ```
 
 ### `calculator`: Calculator
 
 A tool learners try themselves: subnet (CIDR), chmod permissions or password strength. **States facts:** no.
 
+`initial` is an optional starting value that shows the case you just explained: an address with a prefix for `cidr` (`192.168.1.10/24`), octal digits or letters for `chmod` (`754`, `rwxr-xr--`), and any text for `password-entropy`, never a real password.
+
 Schema:
 
 ```json
-{
-  "title": "calculator",
-  "description": "A small tool the learner can try: cidr (subnetting), chmod (Linux permissions) or password-entropy. Runs entirely in the browser. The starting value is checked per tool in CalculatorBlock.",
-  "type": "object",
-  "required": [
-    "tool"
-  ],
-  "additionalProperties": false,
-  "properties": {
-    "tool": {
-      "enum": [
-        "cidr",
-        "chmod",
-        "password-entropy"
-      ]
-    },
-    "initial": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 64
-    }
-  }
-}
+{"description":"A small tool the learner can try: cidr (subnetting), chmod (Linux permissions) or password-entropy. Runs entirely in the browser. `initial` must suit the tool.","type":"object","required":["tool"],"additionalProperties":false,"properties":{"tool":{"enum":["cidr","chmod","password-entropy"]},"initial":{"type":"string","minLength":1,"maxLength":64}}}
 ```
 
-Example section:
+Example:
 
 ```json
-{
-  "key": "example-calculator",
-  "type": "calculator",
-  "heading": "Calculator",
-  "payload": {
-    "tool": "cidr"
-  }
-}
+{"type":"calculator","heading":"Calculator","payload":{"tool":"cidr"}}
 ```
 
 ### `step-through`: Step-through
 
 An annotated walkthrough with parts and values that change from step to step. **States facts:** yes: cite sources.
 
+Use **the same `state` labels in every step**: values that changed since the previous step are highlighted, which is the point of the block. `parts` is a row of labelled boxes, such as headers wrapped around data.
+
 Schema:
 
 ```json
-{
-  "title": "step-through",
-  "description": "An annotated walkthrough. Each step can show a row of parts (headers wrapping data, say) and a list of values; values that changed since the previous step are highlighted.",
-  "type": "object",
-  "required": [
-    "steps"
-  ],
-  "additionalProperties": false,
-  "properties": {
-    "steps": {
-      "type": "array",
-      "minItems": 2,
-      "maxItems": 20,
-      "items": {
-        "type": "object",
-        "required": [
-          "title",
-          "text"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "title": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "text": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 800
-          },
-          "parts": {
-            "type": "array",
-            "maxItems": 8,
-            "items": {
-              "type": "object",
-              "required": [
-                "label"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "label": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 40
-                },
-                "tone": {
-                  "enum": [
-                    "accent",
-                    "attn",
-                    "muted",
-                    "plain"
-                  ]
-                }
-              }
-            }
-          },
-          "state": {
-            "type": "array",
-            "maxItems": 8,
-            "items": {
-              "type": "object",
-              "required": [
-                "label",
-                "value"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "label": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 40
-                },
-                "value": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 80
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-}
+{"description":"An annotated walkthrough. Each step can show a row of parts (headers wrapping data, say) and a list of values; values that changed since the previous step are highlighted.","type":"object","required":["steps"],"additionalProperties":false,"properties":{"steps":{"type":"array","minItems":2,"maxItems":20,"items":{"type":"object","required":["title","text"],"additionalProperties":false,"properties":{"title":{"type":"string","minLength":1,"maxLength":80},"text":{"type":"string","minLength":1,"maxLength":800},"parts":{"type":"array","maxItems":8,"items":{"type":"object","required":["label"],"additionalProperties":false,"properties":{"label":{"type":"string","minLength":1,"maxLength":40},"tone":{"enum":["accent","attn","muted","plain"]}}}},"state":{"type":"array","maxItems":8,"items":{"type":"object","required":["label","value"],"additionalProperties":false,"properties":{"label":{"type":"string","minLength":1,"maxLength":40},"value":{"type":"string","minLength":1,"maxLength":80}}}}}}}}}
 ```
 
-Example section:
+Example:
 
 ```json
-{
-  "key": "example-step-through",
-  "type": "step-through",
-  "heading": "Step-through",
-  "payload": {
-    "steps": [
-      {
-        "title": "One",
-        "text": "First."
-      },
-      {
-        "title": "Two",
-        "text": "Second."
-      }
-    ]
-  }
-}
+{"type":"step-through","heading":"Step-through","payload":{"steps":[{"title":"One","text":"First."},{"title":"Two","text":"Second."}]}}
 ```
 
 ### `spectrum`: Spectrum
 
 Things placed along one scale (linear, log across orders of magnitude, or ordinal), with bands; learners select two markers to compare them. **States facts:** yes: cite sources.
 
+- `scale` is `linear`, `log` (values across orders of magnitude) or `ordinal` (an order without numbers, such as privilege rings).
+- On `linear` and `log` every marker has a `value` (`value_required`), greater than 0 on `log`. On `ordinal` there are no values, `unit` or `bands`, and markers are spaced in the order you write them.
+- `unit` is `ns` for nanoseconds or `B` for bytes, which are scaled for reading (`B` is decimal: 1 kB is 1000 B). Any other unit is shown as written; for KiB or MiB, write the values in that unit.
+- A band runs from a lower to a higher value, inside the markers' range (`band_outside`), and never overlaps another (`band_overlap`).
+- Learners compare two markers to see how many times bigger one is, so never invent a value to fill the scale. Write "about" in `note` for an approximate value.
+
 Schema:
 
 ```json
-{
-  "title": "spectrum",
-  "description": "Things placed along one scale: `linear`, `log` (values spanning orders of magnitude; ticks at powers of ten) or `ordinal` (no numbers: evenly spaced in array order). `unit` `ns` (values in nanoseconds, shown as ns, µs, ms, s) and `B` (values in bytes, shown as B, kB, MB, GB, TB, decimal) are scaled for reading; any other unit is shown as written (use a free-text unit for binary sizes: KiB, MiB). Bands shade ranges on numeric scales and must lie inside the markers' range without overlapping. Mirrors frontend/src/features/learning/blocks/schemas.ts.",
-  "type": "object",
-  "required": [
-    "scale",
-    "ends",
-    "markers"
-  ],
-  "additionalProperties": false,
-  "$defs": {
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
-    },
-    "tone": {
-      "enum": [
-        "accent",
-        "attn",
-        "muted",
-        "plain"
-      ]
-    }
-  },
-  "properties": {
-    "scale": {
-      "enum": [
-        "linear",
-        "log",
-        "ordinal"
-      ]
-    },
-    "unit": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 12,
-      "description": "Not allowed on an ordinal scale."
-    },
-    "ends": {
-      "type": "object",
-      "required": [
-        "low",
-        "high"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "low": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 30
-        },
-        "high": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 30
-        }
-      }
-    },
-    "bands": {
-      "type": "array",
-      "maxItems": 4,
-      "description": "Not allowed on an ordinal scale. Each lies inside the markers' range; bands never overlap.",
-      "items": {
-        "type": "object",
-        "required": [
-          "from",
-          "to",
-          "label"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "from": {
-            "type": "number",
-            "minimum": -1000000000000.0,
-            "maximum": 1000000000000.0
-          },
-          "to": {
-            "type": "number",
-            "minimum": -1000000000000.0,
-            "maximum": 1000000000000.0
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "tone": {
-            "$ref": "#/$defs/tone"
-          }
-        }
-      }
-    },
-    "markers": {
-      "type": "array",
-      "minItems": 2,
-      "maxItems": 12,
-      "items": {
-        "type": "object",
-        "required": [
-          "id",
-          "label"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "$ref": "#/$defs/id"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "value": {
-            "type": "number",
-            "minimum": -1000000000000.0,
-            "maximum": 1000000000000.0,
-            "description": "Required on linear and log (greater than 0 on log), not allowed on ordinal."
-          },
-          "note": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "detail": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 400
-          },
-          "tone": {
-            "$ref": "#/$defs/tone"
-          },
-          "icon": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
-            "maxLength": 32,
-            "description": "Icon id from the icon registry."
-          }
-        }
-      }
-    }
-  }
-}
+{"description":"Things placed along one scale: `linear`, `log` (values spanning orders of magnitude; ticks at powers of ten) or `ordinal` (no numbers: evenly spaced in array order). `unit` `ns` (values in nanoseconds, shown as ns, µs, ms, s) and `B` (values in bytes, shown as B, kB, MB, GB, TB, decimal) are scaled for reading; any other unit is shown as written (use a free-text unit for binary sizes: KiB, MiB). Bands shade ranges on numeric scales and must lie inside the markers' range without overlapping.","type":"object","required":["scale","ends","markers"],"additionalProperties":false,"$defs":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"tone":{"enum":["accent","attn","muted","plain"]}},"properties":{"scale":{"enum":["linear","log","ordinal"]},"unit":{"type":"string","minLength":1,"maxLength":12,"description":"Not allowed on an ordinal scale."},"ends":{"type":"object","required":["low","high"],"additionalProperties":false,"properties":{"low":{"type":"string","minLength":1,"maxLength":30},"high":{"type":"string","minLength":1,"maxLength":30}}},"bands":{"type":"array","maxItems":4,"description":"Not allowed on an ordinal scale. Each lies inside the markers' range; bands never overlap.","items":{"type":"object","required":["from","to","label"],"additionalProperties":false,"properties":{"from":{"type":"number","minimum":-1000000000000.0,"maximum":1000000000000.0},"to":{"type":"number","minimum":-1000000000000.0,"maximum":1000000000000.0},"label":{"type":"string","minLength":1,"maxLength":40},"tone":{"$ref":"#/$defs/tone"}}}},"markers":{"type":"array","minItems":2,"maxItems":12,"items":{"type":"object","required":["id","label"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/id"},"label":{"type":"string","minLength":1,"maxLength":40},"value":{"type":"number","minimum":-1000000000000.0,"maximum":1000000000000.0,"description":"Required on linear and log (greater than 0 on log), not allowed on ordinal."},"note":{"type":"string","minLength":1,"maxLength":80},"detail":{"type":"string","minLength":1,"maxLength":400},"tone":{"$ref":"#/$defs/tone"},"icon":{"type":"string","pattern":"^[a-z][a-z0-9]*(-[a-z0-9]+)*$","maxLength":32,"description":"Icon id from the icon registry."}}}}}}
 ```
 
-Example section:
+Example:
 
 ```json
-{
-  "key": "example-spectrum",
-  "type": "spectrum",
-  "heading": "Spectrum",
-  "payload": {
-    "scale": "log",
-    "unit": "ns",
-    "ends": {
-      "low": "Faster",
-      "high": "Slower"
-    },
-    "bands": [
-      {
-        "from": 0.5,
-        "to": 100,
-        "label": "Cache and main memory",
-        "tone": "accent"
-      }
-    ],
-    "markers": [
-      {
-        "id": "l1",
-        "label": "L1 cache",
-        "value": 0.5,
-        "note": "0.5 ns",
-        "detail": "Fetching from L1 cache memory takes 0.5 nanoseconds in Norvig's timings for a typical PC.",
-        "tone": "accent"
-      },
-      {
-        "id": "l2",
-        "label": "L2 cache",
-        "value": 7,
-        "note": "7 ns",
-        "detail": "Fetching from L2 cache memory takes 7 nanoseconds."
-      },
-      {
-        "id": "ram",
-        "label": "Main memory",
-        "value": 100,
-        "note": "100 ns",
-        "detail": "Fetching from main memory takes 100 nanoseconds, 200 times the L1 figure."
-      },
-      {
-        "id": "disk",
-        "label": "Disk seek",
-        "value": 8000000,
-        "note": "8 ms",
-        "detail": "Fetching from a new disk location (a seek) takes 8,000,000 nanoseconds.",
-        "tone": "muted"
-      }
-    ]
-  },
-  "sources": [
-    {
-      "label": "Peter Norvig, \"Teach Yourself Programming in Ten Years\", the Answers section: approximate timing for various operations on a typical PC",
-      "url": "https://norvig.com/21-days.html",
-      "kind": "article",
-      "note": "The figures are Norvig's approximate timings for a typical PC (the page does not date them). A lesson using other figures must cite where it read them."
-    }
-  ]
-}
+{"type":"spectrum","heading":"Spectrum","payload":{"scale":"log","unit":"ns","ends":{"low":"Faster","high":"Slower"},"bands":[{"from":0.5,"to":100,"label":"Cache and main memory","tone":"accent"}],"markers":[{"id":"l1","label":"L1 cache","value":0.5,"note":"0.5 ns","detail":"Fetching from L1 cache memory takes 0.5 nanoseconds in Norvig's timings for a typical PC.","tone":"accent"},{"id":"l2","label":"L2 cache","value":7,"note":"7 ns","detail":"Fetching from L2 cache memory takes 7 nanoseconds."},{"id":"ram","label":"Main memory","value":100,"note":"100 ns","detail":"Fetching from main memory takes 100 nanoseconds, 200 times the L1 figure."},{"id":"disk","label":"Disk seek","value":8000000,"note":"8 ms","detail":"Fetching from a new disk location (a seek) takes 8,000,000 nanoseconds.","tone":"muted"}]},"sources":[{"label":"Peter Norvig, \"Teach Yourself Programming in Ten Years\", the Answers section: approximate timing for various operations on a typical PC","url":"https://norvig.com/21-days.html","kind":"article","note":"The figures are Norvig's approximate timings for a typical PC (the page does not date them). A lesson using other figures must cite where it read them."}]}
 ```
 
 ### `tension`: Tension
 
 A trade-off between two sides: learners move a slider through named settings and watch a balance tilt, with what each side gains and loses. **States facts:** yes: cite sources.
 
+- `position` runs from 0 (fully favours `left`) to 100 (fully favours `right`) and rises strictly from one setting to the next (`position_order`). It sets how far the balance tilts, so it need not be evenly spaced.
+- `left_effect` and `right_effect` are one plain sentence each: what that side gains or loses at this setting.
+- `initial` names the setting shown first. `recommended` marks a sweet spot; use it only when the source says there is one.
+- Both sides must be real. If one side always wins, it is a recommendation, not a trade-off.
+
 Schema:
 
 ```json
-{
-  "title": "tension",
-  "description": "A trade-off between two sides: a balance tilts as a slider moves between 2 to 7 named settings. `position` runs from 0 (fully favours the left side) to 100 (fully favours the right) and must rise strictly from one setting to the next; `initial` and `recommended.setting` name a setting. Effects are plain sentences about what each side gains or loses at that setting. Mirrors frontend/src/features/learning/blocks/schemas.ts.",
-  "type": "object",
-  "required": [
-    "left",
-    "right",
-    "settings"
-  ],
-  "additionalProperties": false,
-  "$defs": {
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
-    },
-    "side": {
-      "type": "object",
-      "required": [
-        "label"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "label": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 40
-        },
-        "description": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        }
-      }
-    }
-  },
-  "properties": {
-    "left": {
-      "$ref": "#/$defs/side"
-    },
-    "right": {
-      "$ref": "#/$defs/side"
-    },
-    "settings": {
-      "type": "array",
-      "minItems": 2,
-      "maxItems": 7,
-      "items": {
-        "type": "object",
-        "required": [
-          "id",
-          "label",
-          "position",
-          "text"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "$ref": "#/$defs/id"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "position": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 100,
-            "description": "0 favours the left side fully, 100 the right side fully; strictly ascending."
-          },
-          "text": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 400
-          },
-          "left_effect": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 160
-          },
-          "right_effect": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 160
-          }
-        }
-      }
-    },
-    "initial": {
-      "$ref": "#/$defs/id",
-      "description": "The setting shown first; the first setting when omitted."
-    },
-    "recommended": {
-      "type": "object",
-      "required": [
-        "setting"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "setting": {
-          "$ref": "#/$defs/id"
-        },
-        "note": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        }
-      }
-    }
-  }
-}
+{"description":"A trade-off between two sides: a balance tilts as a slider moves between 2 to 7 named settings. `position` runs from 0 (fully favours the left side) to 100 (fully favours the right) and must rise strictly from one setting to the next; `initial` and `recommended.setting` name a setting. Effects are plain sentences about what each side gains or loses at that setting.","type":"object","required":["left","right","settings"],"additionalProperties":false,"$defs":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"side":{"type":"object","required":["label"],"additionalProperties":false,"properties":{"label":{"type":"string","minLength":1,"maxLength":40},"description":{"type":"string","minLength":1,"maxLength":200}}}},"properties":{"left":{"$ref":"#/$defs/side"},"right":{"$ref":"#/$defs/side"},"settings":{"type":"array","minItems":2,"maxItems":7,"items":{"type":"object","required":["id","label","position","text"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/id"},"label":{"type":"string","minLength":1,"maxLength":40},"position":{"type":"number","minimum":0,"maximum":100,"description":"0 favours the left side fully, 100 the right side fully; strictly ascending."},"text":{"type":"string","minLength":1,"maxLength":400},"left_effect":{"type":"string","minLength":1,"maxLength":160},"right_effect":{"type":"string","minLength":1,"maxLength":160}}}},"initial":{"$ref":"#/$defs/id","description":"The setting shown first; the first setting when omitted."},"recommended":{"type":"object","required":["setting"],"additionalProperties":false,"properties":{"setting":{"$ref":"#/$defs/id"},"note":{"type":"string","minLength":1,"maxLength":200}}}}}
 ```
 
-Example section:
+Example:
 
 ```json
-{
-  "key": "example-tension",
-  "type": "tension",
-  "heading": "Tension",
-  "payload": {
-    "left": {
-      "label": "Response time",
-      "description": "The time from when a job arrives to the first time it is scheduled."
-    },
-    "right": {
-      "label": "Less switching waste",
-      "description": "The share of time spent running jobs rather than context switching."
-    },
-    "settings": [
-      {
-        "id": "10-ms",
-        "label": "10 ms",
-        "position": 20,
-        "text": "Round robin runs each job for one time slice, then switches to the next. With a 10 ms time slice and a context switch that costs 1 ms, roughly 10% of the time is spent context switching and is wasted.",
-        "left_effect": "The shorter the time slice, the better round robin does on response time.",
-        "right_effect": "Roughly 10% of the time is lost to context switching, at 1 ms per switch."
-      },
-      {
-        "id": "100-ms",
-        "label": "100 ms",
-        "position": 80,
-        "text": "Raising the time slice to 100 ms amortizes the cost: less than 1% of the time is spent context switching. A time slice must be a multiple of the timer-interrupt period.",
-        "left_effect": "Made too long, the time slice leaves the system no longer responsive.",
-        "right_effect": "Less than 1% of the time is spent context switching."
-      }
-    ],
-    "initial": "10-ms"
-  },
-  "sources": [
-    {
-      "label": "Remzi H. Arpaci-Dusseau and Andrea C. Arpaci-Dusseau, Operating Systems: Three Easy Pieces, chapter 7 \"Scheduling: Introduction\" (section 7.7, Round Robin)",
-      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf",
-      "kind": "book",
-      "note": "Free online. The 10 ms and 100 ms slices and the 1 ms context-switch cost are the chapter's own example numbers, not measurements of a real system."
-    }
-  ]
-}
+{"type":"tension","heading":"Tension","payload":{"left":{"label":"Response time","description":"The time from when a job arrives to the first time it is scheduled."},"right":{"label":"Less switching waste","description":"The share of time spent running jobs rather than context switching."},"settings":[{"id":"10-ms","label":"10 ms","position":20,"text":"Round robin runs each job for one time slice, then switches to the next. With a 10 ms time slice and a context switch that costs 1 ms, roughly 10% of the time is spent context switching and is wasted.","left_effect":"The shorter the time slice, the better round robin does on response time.","right_effect":"Roughly 10% of the time is lost to context switching, at 1 ms per switch."},{"id":"100-ms","label":"100 ms","position":80,"text":"Raising the time slice to 100 ms amortizes the cost: less than 1% of the time is spent context switching. A time slice must be a multiple of the timer-interrupt period.","left_effect":"Made too long, the time slice leaves the system no longer responsive.","right_effect":"Less than 1% of the time is spent context switching."}],"initial":"10-ms"},"sources":[{"label":"Remzi H. Arpaci-Dusseau and Andrea C. Arpaci-Dusseau, Operating Systems: Three Easy Pieces, chapter 7 \"Scheduling: Introduction\" (section 7.7, Round Robin)","url":"https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf","kind":"book","note":"Free online. The 10 ms and 100 ms slices and the 1 ms context-switch cost are the chapter's own example numbers, not measurements of a real system."}]}
 ```
 
-Another example section:
+Example:
 
 ```json
-{
-  "key": "example-tension-2",
-  "type": "tension",
-  "heading": "Tension",
-  "payload": {
-    "left": {
-      "label": "Memory kept flexible",
-      "description": "Pages used as huge pages are reserved inside the kernel and cannot be used for other purposes."
-    },
-    "right": {
-      "label": "Use of the TLB",
-      "description": "A cache of virtual-to-physical translations, typically a very scarce resource on the processor."
-    },
-    "settings": [
-      {
-        "id": "4-kib",
-        "label": "4 KiB",
-        "position": 10,
-        "text": "x86 CPUs normally support 4K and 2M page sizes, and 1G if architecturally supported. Huge pages are the larger sizes, built on top of that multiple page size support."
-      },
-      {
-        "id": "2-mib",
-        "label": "2 MiB",
-        "position": 55,
-        "text": "2M is the huge page size x86 CPUs normally support. The kernel keeps huge pages in a pool, and a user with appropriate privilege can use them through mmap or the shared memory calls.",
-        "left_effect": "Reserved inside the kernel: it cannot be used for other purposes, and huge pages cannot be swapped out under memory pressure.",
-        "right_effect": "Aimed at the TLB, which is typically a very scarce resource on the processor."
-      },
-      {
-        "id": "1-gib",
-        "label": "1 GiB",
-        "position": 90,
-        "text": "1G pages exist on x86 only if architecturally supported. Whether a huge page can be allocated depends on how much physically contiguous memory is free at that moment.",
-        "left_effect": "Reserved like any huge page. The most reliable way to get them is the hugepages=N boot parameter, before memory has become fragmented.",
-        "right_effect": "The same aim as 2M, at the largest of the three x86 sizes."
-      }
-    ],
-    "initial": "2-mib"
-  },
-  "sources": [
-    {
-      "label": "The Linux kernel documentation, \"HugeTLB Pages\" (admin guide, memory management)",
-      "url": "https://docs.kernel.org/admin-guide/mm/hugetlbpage.html",
-      "kind": "docs",
-      "note": "Qualitative only: the page gives no timings or percentages for these sizes. It writes the sizes as 4K, 2M and 1G; this block labels them 4 KiB, 2 MiB and 1 GiB."
-    }
-  ]
-}
+{"type":"tension","heading":"Tension","payload":{"left":{"label":"Memory kept flexible","description":"Pages used as huge pages are reserved inside the kernel and cannot be used for other purposes."},"right":{"label":"Use of the TLB","description":"A cache of virtual-to-physical translations, typically a very scarce resource on the processor."},"settings":[{"id":"4-kib","label":"4 KiB","position":10,"text":"x86 CPUs normally support 4K and 2M page sizes, and 1G if architecturally supported. Huge pages are the larger sizes, built on top of that multiple page size support."},{"id":"2-mib","label":"2 MiB","position":55,"text":"2M is the huge page size x86 CPUs normally support. The kernel keeps huge pages in a pool, and a user with appropriate privilege can use them through mmap or the shared memory calls.","left_effect":"Reserved inside the kernel: it cannot be used for other purposes, and huge pages cannot be swapped out under memory pressure.","right_effect":"Aimed at the TLB, which is typically a very scarce resource on the processor."},{"id":"1-gib","label":"1 GiB","position":90,"text":"1G pages exist on x86 only if architecturally supported. Whether a huge page can be allocated depends on how much physically contiguous memory is free at that moment.","left_effect":"Reserved like any huge page. The most reliable way to get them is the hugepages=N boot parameter, before memory has become fragmented.","right_effect":"The same aim as 2M, at the largest of the three x86 sizes."}],"initial":"2-mib"},"sources":[{"label":"The Linux kernel documentation, \"HugeTLB Pages\" (admin guide, memory management)","url":"https://docs.kernel.org/admin-guide/mm/hugetlbpage.html","kind":"docs","note":"Qualitative only: the page gives no timings or percentages for these sizes. It writes the sizes as 4K, 2M and 1G; this block labels them 4 KiB, 2 MiB and 1 GiB."}]}
 ```
 
 ### `cluster`: Cluster
 
 Things grouped by what they have in common (ATT&CK techniques by tactic, assets by trust level, weaknesses by class); an item can sit in two groups, and security identifiers link to their official page. **States facts:** yes: cite sources.
 
+- `common` says what every member of a group shares: it is the point of the block. Every group needs at least one item (`group_empty`).
+- An item is in one or two groups. Put it in two only when the source does, and name that source in its `detail`.
+- Two or three groups are drawn as overlapping circles, with at most 6 items in one region (`region_full`). With more than 3 in a region they are shown as cards (`region_cards`, a warning), as are four to six groups and every phone, so never rely on the circles.
+- `ref` is a security identifier: `T1557`, `T1557.002`, `CWE-79`, `CVE-2021-44228` or `CAPEC-94`. Write only the identifier; the platform makes the link.
+
 Schema:
 
 ```json
-{
-  "title": "cluster",
-  "description": "Things grouped by what they have in common: 2 to 6 groups, 2 to 24 items, each item in one or two groups. A group's `common` line says what every member shares; it is shown first when a learner selects the group. Two or three groups are drawn as overlapping circles (an item in two groups sits in the overlap), four to six as cards that repeat the shared items. An item's optional `ref` is a security identifier (ATT&CK T1557 or T1557.002, CWE-79, CVE-2021-44228, CAPEC-94) shown as a link to its official page; the URL is built by the platform, never written. Group and item references are checked in ClusterBlock. Mirrors frontend/src/features/learning/blocks/schemas.ts.",
-  "type": "object",
-  "required": [
-    "groups",
-    "items"
-  ],
-  "additionalProperties": false,
-  "$defs": {
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
-    },
-    "slot": {
-      "enum": [
-        "k1",
-        "k2",
-        "k3",
-        "k4",
-        "k5",
-        "k6"
-      ],
-      "description": "A colour slot of the categorical palette (DESIGN_SYSTEM.md). Absent: the default look."
-    }
-  },
-  "properties": {
-    "legend": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 6,
-      "description": "What the colours mean, shown under the drawing and in its text version. Each slot once; with a legend, every colour used is in it and every entry is used.",
-      "items": {
-        "type": "object",
-        "required": [
-          "color",
-          "label"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "color": {
-            "$ref": "#/$defs/slot"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          }
-        }
-      }
-    },
-    "groups": {
-      "type": "array",
-      "minItems": 2,
-      "maxItems": 6,
-      "items": {
-        "type": "object",
-        "required": [
-          "id",
-          "label",
-          "common"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "$ref": "#/$defs/id"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "tone": {
-            "enum": [
-              "trusted",
-              "untrusted",
-              "dmz",
-              "neutral",
-              "accent",
-              "muted"
-            ]
-          },
-          "common": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          }
-        }
-      }
-    },
-    "items": {
-      "type": "array",
-      "minItems": 2,
-      "maxItems": 24,
-      "items": {
-        "type": "object",
-        "required": [
-          "id",
-          "label",
-          "groups"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "$ref": "#/$defs/id"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "groups": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 2,
-            "items": {
-              "$ref": "#/$defs/id"
-            }
-          },
-          "kind": {
-            "enum": [
-              "concept",
-              "router",
-              "switch",
-              "firewall",
-              "server",
-              "database",
-              "workstation",
-              "laptop",
-              "phone",
-              "access-point",
-              "cloud",
-              "internet",
-              "attacker"
-            ]
-          },
-          "ref": {
-            "type": "string",
-            "pattern": "^(T[0-9]{4}(\\.[0-9]{3})?|CWE-[0-9]{1,5}|CVE-[0-9]{4}-[0-9]{4,7}|CAPEC-[0-9]{1,4})$"
-          },
-          "detail": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 400
-          },
-          "icon": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
-            "maxLength": 32,
-            "description": "Icon id from the icon registry."
-          },
-          "color": {
-            "$ref": "#/$defs/slot"
-          }
-        }
-      }
-    }
-  }
-}
+{"description":"Things grouped by what they have in common: 2 to 6 groups, 2 to 24 items, each item in one or two groups. A group's `common` line says what every member shares; it is shown first when a learner selects the group. Two or three groups are drawn as overlapping circles (an item in two groups sits in the overlap), four to six as cards that repeat the shared items. An item's optional `ref` is a security identifier (ATT&CK T1557 or T1557.002, CWE-79, CVE-2021-44228, CAPEC-94) shown as a link to its official page; the URL is built by the platform, never written.","type":"object","required":["groups","items"],"additionalProperties":false,"$defs":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"slot":{"enum":["k1","k2","k3","k4","k5","k6"],"description":"A colour slot. Absent: the default look."}},"properties":{"legend":{"type":"array","minItems":1,"maxItems":6,"description":"What the colours mean, shown under the drawing and in its text version. Each slot once; with a legend, every colour used is in it and every entry is used.","items":{"type":"object","required":["color","label"],"additionalProperties":false,"properties":{"color":{"$ref":"#/$defs/slot"},"label":{"type":"string","minLength":1,"maxLength":40}}}},"groups":{"type":"array","minItems":2,"maxItems":6,"items":{"type":"object","required":["id","label","common"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/id"},"label":{"type":"string","minLength":1,"maxLength":40},"tone":{"enum":["trusted","untrusted","dmz","neutral","accent","muted"]},"common":{"type":"string","minLength":1,"maxLength":200}}}},"items":{"type":"array","minItems":2,"maxItems":24,"items":{"type":"object","required":["id","label","groups"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/id"},"label":{"type":"string","minLength":1,"maxLength":40},"groups":{"type":"array","minItems":1,"maxItems":2,"items":{"$ref":"#/$defs/id"}},"kind":{"enum":["concept","router","switch","firewall","server","database","workstation","laptop","phone","access-point","cloud","internet","attacker"]},"ref":{"type":"string","pattern":"^(T[0-9]{4}(\\.[0-9]{3})?|CWE-[0-9]{1,5}|CVE-[0-9]{4}-[0-9]{4,7}|CAPEC-[0-9]{1,4})$"},"detail":{"type":"string","minLength":1,"maxLength":400},"icon":{"type":"string","pattern":"^[a-z][a-z0-9]*(-[a-z0-9]+)*$","maxLength":32,"description":"Icon id from the icon registry."},"color":{"$ref":"#/$defs/slot"}}}}}}
 ```
 
-Example section:
+Example:
 
 ```json
-{
-  "key": "example-cluster",
-  "type": "cluster",
-  "heading": "Cluster",
-  "payload": {
-    "groups": [
-      {
-        "id": "credential-access",
-        "label": "Credential Access",
-        "tone": "accent",
-        "common": "The adversary is trying to steal account names and passwords."
-      },
-      {
-        "id": "collection",
-        "label": "Collection",
-        "tone": "dmz",
-        "common": "The adversary is trying to gather data of interest to their goal."
-      },
-      {
-        "id": "discovery",
-        "label": "Discovery",
-        "tone": "muted",
-        "common": "The adversary is trying to figure out your environment."
-      }
-    ],
-    "items": [
-      {
-        "id": "brute-force",
-        "label": "Brute Force",
-        "groups": [
-          "credential-access"
-        ],
-        "kind": "concept",
-        "ref": "T1110",
-        "detail": "MITRE lists this technique under Credential Access only. It describes adversaries using brute force techniques to gain access to accounts when passwords are unknown."
-      },
-      {
-        "id": "aitm",
-        "label": "Adversary-in-the-Middle",
-        "groups": [
-          "credential-access",
-          "collection"
-        ],
-        "kind": "attacker",
-        "ref": "T1557",
-        "detail": "MITRE lists this technique under two tactics, Credential Access and Collection, so it sits in the overlap. It describes adversaries positioning themselves between two or more networked devices."
-      },
-      {
-        "id": "sniffing",
-        "label": "Network Sniffing",
-        "groups": [
-          "credential-access",
-          "discovery"
-        ],
-        "kind": "concept",
-        "ref": "T1040",
-        "detail": "MITRE lists this technique under two tactics, Credential Access and Discovery. It describes adversaries passively sniffing network traffic to capture information about an environment."
-      }
-    ]
-  },
-  "sources": [
-    {
-      "label": "MITRE ATT&CK, Enterprise matrix: techniques T1110, T1557 and T1040, and tactics TA0006 (Credential Access), TA0009 (Collection) and TA0007 (Discovery)",
-      "url": "https://attack.mitre.org/techniques/T1557/",
-      "kind": "docs",
-      "note": "Tactic lines and technique placement read from attack.mitre.org (ATT&CK content v20.1). The tactic wording is MITRE's. Check the live page: ATT&CK changes between versions."
-    }
-  ]
-}
+{"type":"cluster","heading":"Cluster","payload":{"groups":[{"id":"credential-access","label":"Credential Access","tone":"accent","common":"The adversary is trying to steal account names and passwords."},{"id":"collection","label":"Collection","tone":"dmz","common":"The adversary is trying to gather data of interest to their goal."},{"id":"discovery","label":"Discovery","tone":"muted","common":"The adversary is trying to figure out your environment."}],"items":[{"id":"brute-force","label":"Brute Force","groups":["credential-access"],"kind":"concept","ref":"T1110","detail":"MITRE lists this technique under Credential Access only. It describes adversaries using brute force techniques to gain access to accounts when passwords are unknown."},{"id":"aitm","label":"Adversary-in-the-Middle","groups":["credential-access","collection"],"kind":"attacker","ref":"T1557","detail":"MITRE lists this technique under two tactics, Credential Access and Collection, so it sits in the overlap. It describes adversaries positioning themselves between two or more networked devices."},{"id":"sniffing","label":"Network Sniffing","groups":["credential-access","discovery"],"kind":"concept","ref":"T1040","detail":"MITRE lists this technique under two tactics, Credential Access and Discovery. It describes adversaries passively sniffing network traffic to capture information about an environment."}]},"sources":[{"label":"MITRE ATT&CK, Enterprise matrix: techniques T1110, T1557 and T1040, and tactics TA0006 (Credential Access), TA0009 (Collection) and TA0007 (Discovery)","url":"https://attack.mitre.org/techniques/T1557/","kind":"docs","note":"Tactic lines and technique placement read from attack.mitre.org (ATT&CK content v20.1). The tactic wording is MITRE's. Check the live page: ATT&CK changes between versions."}]}
 ```
 
 ### `knowledge-check`: Knowledge check
 
 One to three practice questions with explanations. Ungraded; never affects progress. **States facts:** no.
 
+- Ungraded practice, ideally at the end of a lesson. Ask the learner to apply the idea, not to recall a sentence.
+- At least one option is correct (`no_correct_option`); with several, the learner is told to choose all that apply. Prefer 3 or 4 options, and make the wrong ones mistakes a learner might really make.
+- To stress a word in a `prompt`, such as "not", use `++underline++`: the prompt is already heavy, so bold barely shows.
+- `explanation` says why the answer is right. It is shown after a right and a wrong answer.
+
 Schema:
 
 ```json
-{
-  "title": "knowledge-check",
-  "description": "One to three ungraded questions. Answers ship with the lesson and never affect progress (ARCHITECTURE §6.4). Each question needs at least one correct option (checked in KnowledgeCheckBlock); several correct options make it a choose-all question.",
-  "type": "object",
-  "required": [
-    "questions"
-  ],
-  "additionalProperties": false,
-  "properties": {
-    "questions": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 3,
-      "items": {
-        "type": "object",
-        "required": [
-          "prompt",
-          "options",
-          "explanation"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "prompt": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300
-          },
-          "options": {
-            "type": "array",
-            "minItems": 2,
-            "maxItems": 6,
-            "items": {
-              "type": "object",
-              "required": [
-                "text",
-                "correct"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "text": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 200
-                },
-                "correct": {
-                  "type": "boolean"
-                }
-              }
-            }
-          },
-          "explanation": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 600
-          }
-        }
-      }
-    }
-  }
-}
+{"description":"One to three ungraded questions. Answers ship with the lesson and never affect progress. Each question needs at least one correct option; several correct options make it a choose-all question.","type":"object","required":["questions"],"additionalProperties":false,"properties":{"questions":{"type":"array","minItems":1,"maxItems":3,"items":{"type":"object","required":["prompt","options","explanation"],"additionalProperties":false,"properties":{"prompt":{"type":"string","minLength":1,"maxLength":300},"options":{"type":"array","minItems":2,"maxItems":6,"items":{"type":"object","required":["text","correct"],"additionalProperties":false,"properties":{"text":{"type":"string","minLength":1,"maxLength":200},"correct":{"type":"boolean"}}}},"explanation":{"type":"string","minLength":1,"maxLength":600}}}}}}
 ```
 
-Example section:
+Example:
 
 ```json
-{
-  "key": "example-knowledge-check",
-  "type": "knowledge-check",
-  "heading": "Knowledge check",
-  "payload": {
-    "questions": [
-      {
-        "prompt": "2+2?",
-        "options": [
-          {
-            "text": "4",
-            "correct": true
-          },
-          {
-            "text": "5",
-            "correct": false
-          }
-        ],
-        "explanation": "Arithmetic."
-      }
-    ]
-  }
-}
+{"type":"knowledge-check","heading":"Knowledge check","payload":{"questions":[{"prompt":"2+2?","options":[{"text":"4","correct":true},{"text":"5","correct":false}],"explanation":"Arithmetic."}]}}
 ```
 
 ### `scene-3d`: 3D scene
 
 An interactive 3D scene built from shapes, labels, links with moving packets, animations and guided steps. **States facts:** no.
 
+Use 3D when space or movement is the lesson.
+
+- `description` must stand on its own: it is what a screen reader gets, and what everyone gets where 3D cannot run. Describe what is shown and what the steps explain.
+- Coordinates are `[x, y, z]` with y up; `rotation` is in degrees. Place the camera so that the objects fill most of the view.
+- Label objects with `text`; put explanations in `info` (click to read) and in guided `steps`. A `group` holds other objects through their `parent`.
+- Ids are unique, parents never form a loop, and every id in `links` and `steps` exists. Fewer than ten objects is usually best.
+
 Schema:
 
 ```json
-{
-  "title": "scene-3d",
-  "description": "A declarative 3D scene drawn by the sandboxed renderer (docs/SANDBOXED_3D.md). Mirrors frontend/src/sandbox/scene3d/schema.ts. Cross-references (unique ids, parents, link ends, step targets) are checked in Scene3dBlock.",
-  "type": "object",
-  "required": [
-    "title",
-    "description",
-    "camera",
-    "objects"
-  ],
-  "additionalProperties": false,
-  "$defs": {
-    "coord": {
-      "type": "number",
-      "minimum": -1000,
-      "maximum": 1000
-    },
-    "vec3": {
-      "type": "array",
-      "prefixItems": [
-        {
-          "$ref": "#/$defs/coord"
-        },
-        {
-          "$ref": "#/$defs/coord"
-        },
-        {
-          "$ref": "#/$defs/coord"
-        }
-      ],
-      "minItems": 3,
-      "maxItems": 3,
-      "items": false
-    },
-    "size": {
-      "type": "number",
-      "minimum": 0.01,
-      "maximum": 500
-    },
-    "positive3": {
-      "type": "array",
-      "prefixItems": [
-        {
-          "$ref": "#/$defs/size"
-        },
-        {
-          "$ref": "#/$defs/size"
-        },
-        {
-          "$ref": "#/$defs/size"
-        }
-      ],
-      "minItems": 3,
-      "maxItems": 3,
-      "items": false
-    },
-    "color": {
-      "type": "string",
-      "pattern": "^#[0-9a-fA-F]{6}$"
-    },
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
-    },
-    "ids": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/id"
-      },
-      "maxItems": 150
-    }
-  },
-  "properties": {
-    "title": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 120
-    },
-    "description": {
-      "type": "string",
-      "minLength": 20,
-      "maxLength": 1200
-    },
-    "caption": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "maxLength": 300
-    },
-    "aspect": {
-      "enum": [
-        "16:9",
-        "4:3",
-        "1:1",
-        "21:9"
-      ]
-    },
-    "background": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/color"
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
-    "camera": {
-      "type": "object",
-      "required": [
-        "position"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "position": {
-          "$ref": "#/$defs/vec3"
-        },
-        "target": {
-          "$ref": "#/$defs/vec3"
-        },
-        "fov": {
-          "type": "number",
-          "minimum": 20,
-          "maximum": 100
-        },
-        "controls": {
-          "enum": [
-            "orbit",
-            "none"
-          ]
-        },
-        "autoRotate": {
-          "type": "boolean"
-        }
-      }
-    },
-    "lights": {
-      "type": "array",
-      "maxItems": 8,
-      "items": {
-        "type": "object",
-        "required": [
-          "type",
-          "intensity"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "type": {
-            "enum": [
-              "ambient",
-              "directional",
-              "point",
-              "hemisphere"
-            ]
-          },
-          "color": {
-            "$ref": "#/$defs/color"
-          },
-          "intensity": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 10
-          },
-          "position": {
-            "$ref": "#/$defs/vec3"
-          }
-        }
-      }
-    },
-    "objects": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 150,
-      "items": {
-        "type": "object",
-        "required": [
-          "id",
-          "shape"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "$ref": "#/$defs/id"
-          },
-          "shape": {
-            "enum": [
-              "box",
-              "sphere",
-              "cylinder",
-              "cone",
-              "torus",
-              "plane",
-              "capsule",
-              "ring",
-              "label",
-              "group"
-            ]
-          },
-          "size": {
-            "$ref": "#/$defs/positive3"
-          },
-          "position": {
-            "$ref": "#/$defs/vec3"
-          },
-          "rotation": {
-            "$ref": "#/$defs/vec3"
-          },
-          "color": {
-            "$ref": "#/$defs/color"
-          },
-          "opacity": {
-            "type": "number",
-            "minimum": 0.05,
-            "maximum": 1
-          },
-          "wireframe": {
-            "type": "boolean"
-          },
-          "emissive": {
-            "type": "boolean"
-          },
-          "text": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 60
-          },
-          "info": {
-            "type": "object",
-            "required": [
-              "title",
-              "text"
-            ],
-            "additionalProperties": false,
-            "properties": {
-              "title": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 80
-              },
-              "text": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 600
-              }
-            }
-          },
-          "parent": {
-            "$ref": "#/$defs/id"
-          },
-          "animation": {
-            "type": "object",
-            "required": [
-              "type"
-            ],
-            "additionalProperties": false,
-            "properties": {
-              "type": {
-                "enum": [
-                  "spin",
-                  "bob",
-                  "pulse",
-                  "orbit"
-                ]
-              },
-              "axis": {
-                "enum": [
-                  "x",
-                  "y",
-                  "z"
-                ]
-              },
-              "speed": {
-                "type": "number",
-                "minimum": 0.1,
-                "maximum": 10
-              },
-              "amount": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 20
-              }
-            }
-          }
-        }
-      }
-    },
-    "links": {
-      "type": "array",
-      "maxItems": 150,
-      "items": {
-        "type": "object",
-        "required": [
-          "from",
-          "to"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "from": {
-            "$ref": "#/$defs/id"
-          },
-          "to": {
-            "$ref": "#/$defs/id"
-          },
-          "color": {
-            "$ref": "#/$defs/color"
-          },
-          "dashed": {
-            "type": "boolean"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "flow": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "speed": {
-                "type": "number",
-                "minimum": 0.1,
-                "maximum": 5
-              },
-              "color": {
-                "$ref": "#/$defs/color"
-              },
-              "count": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 5
-              }
-            }
-          }
-        }
-      }
-    },
-    "steps": {
-      "type": "array",
-      "maxItems": 20,
-      "items": {
-        "type": "object",
-        "required": [
-          "title",
-          "text"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "title": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "text": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 600
-          },
-          "show": {
-            "$ref": "#/$defs/ids"
-          },
-          "hide": {
-            "$ref": "#/$defs/ids"
-          },
-          "highlight": {
-            "$ref": "#/$defs/ids"
-          },
-          "camera": {
-            "type": "object",
-            "required": [
-              "position"
-            ],
-            "additionalProperties": false,
-            "properties": {
-              "position": {
-                "$ref": "#/$defs/vec3"
-              },
-              "target": {
-                "$ref": "#/$defs/vec3"
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-}
+{"description":"A declarative 3D scene drawn in a sandbox. Ids are unique; parents, link ends and step targets name existing objects.","type":"object","required":["title","description","camera","objects"],"additionalProperties":false,"$defs":{"coord":{"type":"number","minimum":-1000,"maximum":1000},"vec3":{"type":"array","prefixItems":[{"$ref":"#/$defs/coord"},{"$ref":"#/$defs/coord"},{"$ref":"#/$defs/coord"}],"minItems":3,"maxItems":3,"items":false},"size":{"type":"number","minimum":0.01,"maximum":500},"positive3":{"type":"array","prefixItems":[{"$ref":"#/$defs/size"},{"$ref":"#/$defs/size"},{"$ref":"#/$defs/size"}],"minItems":3,"maxItems":3,"items":false},"color":{"type":"string","pattern":"^#[0-9a-fA-F]{6}$"},"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"ids":{"type":"array","items":{"$ref":"#/$defs/id"},"maxItems":150}},"properties":{"title":{"type":"string","minLength":1,"maxLength":120},"description":{"type":"string","minLength":20,"maxLength":1200},"caption":{"type":["string","null"],"maxLength":300},"aspect":{"enum":["16:9","4:3","1:1","21:9"]},"background":{"anyOf":[{"$ref":"#/$defs/color"},{"type":"null"}]},"camera":{"type":"object","required":["position"],"additionalProperties":false,"properties":{"position":{"$ref":"#/$defs/vec3"},"target":{"$ref":"#/$defs/vec3"},"fov":{"type":"number","minimum":20,"maximum":100},"controls":{"enum":["orbit","none"]},"autoRotate":{"type":"boolean"}}},"lights":{"type":"array","maxItems":8,"items":{"type":"object","required":["type","intensity"],"additionalProperties":false,"properties":{"type":{"enum":["ambient","directional","point","hemisphere"]},"color":{"$ref":"#/$defs/color"},"intensity":{"type":"number","minimum":0,"maximum":10},"position":{"$ref":"#/$defs/vec3"}}}},"objects":{"type":"array","minItems":1,"maxItems":150,"items":{"type":"object","required":["id","shape"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/id"},"shape":{"enum":["box","sphere","cylinder","cone","torus","plane","capsule","ring","label","group"]},"size":{"$ref":"#/$defs/positive3"},"position":{"$ref":"#/$defs/vec3"},"rotation":{"$ref":"#/$defs/vec3"},"color":{"$ref":"#/$defs/color"},"opacity":{"type":"number","minimum":0.05,"maximum":1},"wireframe":{"type":"boolean"},"emissive":{"type":"boolean"},"text":{"type":"string","minLength":1,"maxLength":60},"info":{"type":"object","required":["title","text"],"additionalProperties":false,"properties":{"title":{"type":"string","minLength":1,"maxLength":80},"text":{"type":"string","minLength":1,"maxLength":600}}},"parent":{"$ref":"#/$defs/id"},"animation":{"type":"object","required":["type"],"additionalProperties":false,"properties":{"type":{"enum":["spin","bob","pulse","orbit"]},"axis":{"enum":["x","y","z"]},"speed":{"type":"number","minimum":0.1,"maximum":10},"amount":{"type":"number","minimum":0,"maximum":20}}}}}},"links":{"type":"array","maxItems":150,"items":{"type":"object","required":["from","to"],"additionalProperties":false,"properties":{"from":{"$ref":"#/$defs/id"},"to":{"$ref":"#/$defs/id"},"color":{"$ref":"#/$defs/color"},"dashed":{"type":"boolean"},"label":{"type":"string","minLength":1,"maxLength":40},"flow":{"type":"object","additionalProperties":false,"properties":{"speed":{"type":"number","minimum":0.1,"maximum":5},"color":{"$ref":"#/$defs/color"},"count":{"type":"integer","minimum":1,"maximum":5}}}}}},"steps":{"type":"array","maxItems":20,"items":{"type":"object","required":["title","text"],"additionalProperties":false,"properties":{"title":{"type":"string","minLength":1,"maxLength":80},"text":{"type":"string","minLength":1,"maxLength":600},"show":{"$ref":"#/$defs/ids"},"hide":{"$ref":"#/$defs/ids"},"highlight":{"$ref":"#/$defs/ids"},"camera":{"type":"object","required":["position"],"additionalProperties":false,"properties":{"position":{"$ref":"#/$defs/vec3"},"target":{"$ref":"#/$defs/vec3"}}}}}}}}
 ```
 
-Example section:
+Example:
 
 ```json
-{
-  "key": "example-scene-3d",
-  "type": "scene-3d",
-  "heading": "3D scene",
-  "payload": {
-    "title": "One cube",
-    "description": "A single blue cube in the middle of the view, slowly spinning.",
-    "aspect": "16:9",
-    "camera": {
-      "position": [
-        0,
-        2,
-        5
-      ]
-    },
-    "objects": [
-      {
-        "id": "cube",
-        "shape": "box",
-        "animation": {
-          "type": "spin"
-        }
-      }
-    ]
-  }
-}
+{"type":"scene-3d","heading":"3D scene","payload":{"title":"One cube","description":"A single blue cube in the middle of the view, slowly spinning.","aspect":"16:9","camera":{"position":[0,2,5]},"objects":[{"id":"cube","shape":"box","animation":{"type":"spin"}}]}}
 ```
 
 ### `script-3d`: 3D script
 
 Three.js code for 3D content a scene cannot express, run in an isolated sandbox. **States facts:** no.
 
-Schema:
+Use it only when a `scene-3d` cannot express the idea: an operator can switch scripts off, and learners then get only the `description`, which must stand on its own.
 
-```json
-{
-  "title": "script-3d",
-  "description": "Three.js code run only inside the sandboxed worker (docs/SANDBOXED_3D.md). Mirrors frontend/src/sandbox/scene3d/schema.ts. Can be switched off with CONTENT_SCRIPTED_3D=false.",
-  "type": "object",
-  "required": [
-    "title",
-    "description",
-    "code"
-  ],
-  "additionalProperties": false,
-  "properties": {
-    "title": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 120
-    },
-    "description": {
-      "type": "string",
-      "minLength": 20,
-      "maxLength": 1200
-    },
-    "caption": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "maxLength": 300
-    },
-    "aspect": {
-      "enum": [
-        "16:9",
-        "4:3",
-        "1:1",
-        "21:9"
-      ]
-    },
-    "code": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 20000
-    }
-  }
-}
-```
-
-Example section:
-
-```json
-{
-  "key": "example-script-3d",
-  "type": "script-3d",
-  "heading": "3D script",
-  "payload": {
-    "title": "Cube",
-    "description": "A cube that spins slowly in the middle of the view.",
-    "aspect": "16:9",
-    "code": "scene.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshNormalMaterial()));\n"
-  }
-}
-```
-
-### `sources` (on any section)
+`code` is Three.js JavaScript that runs once, with these names ready: `THREE`, `scene`, `camera`, `controls`, `renderer`, `onFrame((delta, elapsed) => …)` for animation, `label(text, { color, scale })` for a text label to add to the scene, `theme` (`"light"` or `"dark"`) and `reducedMotion`. There is no network, page or timer, and setup must finish within 3 seconds.
 
 Schema:
 
 ```json
+{"description":"Three.js code run only inside a sandbox, with no network and no page. An operator can switch it off.","type":"object","required":["title","description","code"],"additionalProperties":false,"properties":{"title":{"type":"string","minLength":1,"maxLength":120},"description":{"type":"string","minLength":20,"maxLength":1200},"caption":{"type":["string","null"],"maxLength":300},"aspect":{"enum":["16:9","4:3","1:1","21:9"]},"code":{"type":"string","minLength":1,"maxLength":20000}}}
+```
+
+Example:
+
+```json
+{"type":"script-3d","heading":"3D script","payload":{"title":"Cube","description":"A cube that spins slowly in the middle of the view.","aspect":"16:9","code":"scene.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshNormalMaterial()));\n"}}
+```
+
+## 7. A complete lesson package
+
+A valid package for a new lesson. It shows the shape: each concept explained, drawn or worked through, then seen from another perspective, with a source on every section that states facts.
+
+```json
 {
-  "title": "sources",
-  "description": "The sources behind a section's facts (D68). Shared by every block type, so it is not part of any block schema.",
-  "type": "array",
-  "maxItems": 8,
-  "items": {
-    "type": "object",
-    "required": [
-      "label",
-      "url",
-      "kind"
-    ],
-    "additionalProperties": false,
-    "properties": {
-      "label": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 200
-      },
-      "url": {
-        "type": "string",
-        "maxLength": 500,
-        "pattern": "^https?://[^\\s]+$"
-      },
-      "kind": {
-        "enum": [
-          "paper",
-          "rfc",
-          "docs",
-          "article",
-          "book",
-          "community",
-          "other"
-        ]
-      },
-      "note": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 200
-      }
-    }
+  "format": "cybercompass.content", "format_version": 1, "kind": "lesson", "generator": "Example for the AI authoring guide",
+  "target": { "course": "networking-fundamentals", "chapter": "Transport and diagnostics" },
+  "document": {
+    "slug": "the-internet-checksum", "title": "The Internet checksum", "minutes": 12,
+    "summary": "How a receiver uses one small number to notice that a header was damaged on the way, and why that number does not stop an attacker.",
+    "objectives": ["Work out an Internet checksum by hand", "Say which changes the checksum catches and which it misses"],
+    "takeaways": ["The receiver adds the same words as the sender and expects a result of all 1 bits.", "A checksum finds accidents, not attacks: anyone who changes the data can work out a new one."],
+    "resources": [{ "label": "RFC 1071: Computing the Internet Checksum", "url": "https://www.rfc-editor.org/rfc/rfc1071" }],
+    "sections": [
+      { "type": "prose", "heading": "One number that travels with the header",
+        "payload": { "text": "Bits can flip while a packet crosses a cable or a faulty router. The receiver has no second copy to compare with, so the sender adds a **checksum**: a small number worked out from the data itself.\n\nThe sender treats the data as a list of 16-bit words and adds them. If the sum needs a 17th bit, that extra bit, the **carry**, is added back at the right-hand end. This is called a **one's complement sum**. The sender then flips every bit of the sum and stores the result in the checksum field.\n\nThe receiver adds all the words again, this time with the checksum among them. A sum and its own flipped copy always add up to all 1 bits, so any other result means that something changed." },
+        "sources": [{ "label": "RFC 1071: Computing the Internet Checksum, section 1", "url": "https://www.rfc-editor.org/rfc/rfc1071", "kind": "rfc" }] },
+      { "type": "callout", "heading": null,
+        "payload": { "tone": "recap", "text": "Think of a shopkeeper who writes the total on a parcel's packing list. Whoever opens the parcel adds up the prices again: a different total means that something was lost or changed on the way." } },
+      { "type": "steps", "heading": "Working one out by hand", "heading_level": 2,
+        "payload": { "items": ["Take two 16-bit words, written in hexadecimal: `4500` and `0073`.", "Add them: `4500` + `0073` = `4573`. The sum fits in 16 bits, so there is no carry to add back.", "Flip every bit of `4573`. The result, `BA8C`, is the checksum.", "Check it as the receiver does: `4573` + `BA8C` = `FFFF`, which is all 1 bits. The data arrived unchanged."] },
+        "sources": [{ "label": "RFC 1071: Computing the Internet Checksum, section 1", "url": "https://www.rfc-editor.org/rfc/rfc1071", "kind": "rfc" }] },
+      { "type": "flow", "heading": "What the receiver does", "heading_level": 2,
+        "payload": { "nodes": [{ "id": "arrive", "label": "Header arrives", "kind": "start" }, { "id": "add", "label": "Add every word, checksum included", "kind": "step" }, { "id": "ones", "label": "All 1 bits?", "kind": "decision" }, { "id": "keep", "label": "Process the packet", "kind": "end" }, { "id": "drop", "label": "Discard it silently", "kind": "end", "detail": "The sender gets no message. A protocol such as TCP notices the gap and sends the data again." }], "edges": [{ "from": "arrive", "to": "add" }, { "from": "add", "to": "ones" }, { "from": "ones", "to": "keep", "label": "Yes" }, { "from": "ones", "to": "drop", "label": "No" }] },
+        "sources": [{ "label": "RFC 1122: Requirements for Internet Hosts, section 3.2.1.2", "url": "https://www.rfc-editor.org/rfc/rfc1122", "kind": "rfc" }] },
+      { "type": "comparison", "heading": "What it catches, and what it misses",
+        "payload": { "columns": ["Does the sum change?", "Result"], "rows": [{ "label": "One bit flips", "values": ["Yes", "Caught"] }, { "label": "Two words swap places", "values": ["No: the order of an addition does not matter", "Missed"] }, { "label": "Someone changes a word, then works out the checksum again", "values": ["Yes, and the new checksum matches it", "Missed"] }] },
+        "sources": [{ "label": "RFC 1071: Computing the Internet Checksum, section 2", "url": "https://www.rfc-editor.org/rfc/rfc1071", "kind": "rfc" }] },
+      { "type": "knowledge-check", "heading": "Check your understanding",
+        "payload": { "questions": [{ "prompt": "An attacker on the path changes an address in an IPv4 header. The receiver's checksum test still passes. Why?", "options": [{ "text": "The attacker worked out a new checksum for the changed header", "correct": true }, { "text": "The checksum does not cover addresses", "correct": false }, { "text": "The receiver only tests packets that arrive late", "correct": false }], "explanation": "The checksum uses no secret, so anyone who changes the data can make it match again. Detecting a deliberate change needs a key, as in a message authentication code." }] } }
+    ]
   }
 }
 ```
 
-### Icons (the optional `icon` field)
+## 8. Zip packages: images, long texts, whole courses
 
-Some blocks take an optional `icon`: `callout`, `steps` items, `comparison` columns, `tree` nodes, `layer-stack` layers, items and scopes, `timeline` events, `spectrum` markers, `cluster` items, `flow` nodes and `topology` devices. The value is one id from the list below; any other id is refused with `unknown_icon` and the closest ids. An icon only helps a reader scan: the text beside it must say the same thing, and a section must still make sense without it. Use one only where it adds a recognisable concept, and use the same id for the same concept everywhere. In `steps`, an item is either a string or `{"text": "...", "icon": "terminal"}`; in `comparison`, a column is either a string or `{"label": "TCP", "icon": "link"}`. In `topology` and `cluster`, `icon` replaces the picture that `kind` would give. There are no brand logos. Two icons are accepted but not drawn, and an import warns (`icon_not_drawn`, never an error): on a `flow` node of kind `decision` (a diamond has no room), and on a `cluster` item when there are exactly three groups drawn as circles (their chips carry no picture; two groups and cards show it).
+A `.ccpkg.zip` holds:
 
-- **Hardware:** `cpu` (CPU), `memory` (Memory (RAM)), `disk` (Disk), `chip` (Chip), `server` (Server), `computer` (Computer), `laptop` (Laptop), `phone` (Phone), `keyboard` (Keyboard), `mouse` (Mouse), `printer` (Printer), `usb` (USB drive), `battery` (Battery), `power` (Power), `camera` (Camera)
-- **Networking:** `router` (Router), `network` (Network), `wifi` (Wi-Fi), `cable` (Cable), `port` (Port), `globe` (Internet), `antenna` (Antenna), `bluetooth` (Bluetooth), `signal` (Signal), `link` (Link), `packet` (Packet), `vpn` (VPN)
-- **Security:** `shield` (Protection), `shield-check` (Protected), `shield-alert` (Security alert), `lock` (Lock), `unlock` (Unlocked), `key` (Key), `fingerprint` (Fingerprint), `firewall` (Firewall), `eye` (Visibility), `eye-off` (Hidden), `identity` (Identity), `certificate` (Certificate), `encryption` (Encryption), `password` (Password)
-- **Attacks and threats:** `bug` (Bug), `malware` (Malware), `attacker` (Attacker), `phishing` (Phishing), `exploit` (Exploit), `incident` (Incident), `blocked` (Blocked), `vulnerability` (Vulnerability), `patch` (Patch)
-- **Data:** `database` (Database), `file` (File), `folder` (Folder), `archive` (Archive), `backup` (Backup), `log` (Log), `table` (Table), `download` (Download), `upload` (Upload), `copy` (Copy), `delete` (Delete), `hash` (Hash), `binary` (Binary)
-- **Operating system and software:** `terminal` (Terminal), `code` (Code), `script` (Script), `process` (Process), `thread` (Thread), `kernel` (Kernel), `interrupt` (Interrupt), `cache` (Cache), `scheduler` (Scheduler), `boot` (Boot), `page` (Memory page), `container` (Container), `vm` (Virtual machine), `sandbox` (Sandbox), `layers` (Layers), `api` (API), `settings` (Settings), `tool` (Tool), `branch` (Branch), `regex` (Regular expression)
-- **Cloud:** `cloud` (Cloud)
-- **People and roles:** `user` (User), `group` (Group), `verified-user` (Verified user), `removed-user` (Removed user), `admin` (Administrator), `organization` (Organization), `learner` (Learner)
-- **Status and ideas:** `check` (Done), `failed` (Failed), `warning` (Warning), `info` (Information), `help` (Help), `idea` (Idea), `time` (Time), `repeat` (Repeat), `flag` (Flag), `important` (Important), `goal` (Goal), `performance` (Performance)
-- **General:** `arrow-right` (Next), `arrow-down` (Down), `exchange` (Exchange), `split` (Split), `merge` (Merge), `filter` (Filter), `search` (Search), `list` (List), `book` (Reading), `label` (Label), `email` (Email), `message` (Message), `notification` (Notification), `concept` (Concept)
+- `manifest.json` at the root holds the envelope.
+- Anywhere in it, `{ "$file": "texts/notes.md" }` is replaced by the text of that file (UTF-8). A `.json` file is read as a JSON value instead.
+- Paths are relative, use forward slashes and stay inside the bundle.
+- An image is `{ "file": "media/osi-layers.png", "alt": "What the image shows" }`, in a `media` block's `media` or a post's `cover`. It is a PNG, JPEG or WebP of at most 5 MB, 64 to 6000 pixels on each side, with 3 to 250 characters of alt text.
+- One lesson per file keeps a course readable: `{ "chapter": 2, "document": { "$file": "lessons/caches.json" } }`.
 
-## 11. Content files in the repository (YAML)
+`$file` and new images work only in a zip. Without one, write everything in the JSON document.
 
-Packages are how new or changed content reaches the platform through the admin console, and they stay JSON. The content that ships with the platform itself lives in **YAML files** in the repository (`backend/content/`), one file per course, post, lab, exercise set, and one each for domains, topics, careers and the assessment. Every file type has a **JSON Schema** in `backend/contracts/content/`:
+## 9. When the platform refuses a package
 
-| File | Schema |
+### JSON mistakes
+
+- Escape every double quote inside a string as `\"` and every backslash as `\\` (Windows paths, regular expressions).
+- A line break inside a string is `\n`; a real line break is invalid JSON. Code blocks and multi-paragraph prose need `\n` between lines, and `\n\n` between paragraphs.
+- No trailing commas, no comments, no single quotes.
+- Use plain characters: straight quotes in code, real Unicode in prose (é, ü) rather than HTML entities.
+
+### Errors
+
+The platform checks every package before anything is saved, and shows the administrator a preview. A package with errors is refused whole; nothing is written. Each error is one line: the **place** in your package, a stable **code**, and a sentence that says what was **expected**, what was **found** there and, where it helps, a short valid **example**:
+
+```
+- document.title [required]: This field is required. Expected a "title" field; found: no "title" field.
+- document.sections.2.payload.tone [enum]: Expected one of: info, tip, warning, recap, fun-fact; found: "loud". Example: "tip".
+- operations.1.key [unknown_key]: Expected the key of a section of this lesson: devices-by-layer, arp-in-practice; found: "devices".
+```
+
+The administrator can copy these lines and send them back to you. When they do, **fix only those errors**, keep everything else exactly as it was, and return the **complete** package again as one valid JSON document in its own code block or file. Short notes to the administrator may follow it, never inside it. Paths count lists from 0 (`items.1` is the second item). Warnings are not errors: the package can still be imported, and a person reads them in the preview.
+
+Nothing you write goes live. An imported package lands in a **draft**; a person reviews it and publishes it.
+
+### Broken blocks
+
+A block whose payload breaks its rules does not refuse the package. It is stored in the draft as you wrote it, learners see a placeholder in its place, and the report lists it under `broken_blocks` with the same place, code, expected and found as an error. Fix every one. Errors in headings, keys, sources and all other fields refuse the package, and so does an image that does not exist (`missing_media`).
+
+### Warnings
+
+| Code | What to do |
 |---|---|
-| `domains.yaml` | `domains.schema.json` |
-| `topics.yaml` | `topics.schema.json` |
-| `careers.yaml` | `careers.schema.json` |
-| `assessment.yaml` | `assessment.schema.json` |
-| `courses/<slug>.yaml` | `course.schema.json` (each section's `payload` follows its block schema in `backend/contracts/blocks/schemas/`) |
-| `exercises/<course>.yaml` | `exercises.schema.json` |
-| `posts/<slug>.yaml` | `post.schema.json` |
-| `labs/<slug>.yaml` | `lab.schema.json` (the `scenario` follows its engine's schema in `backend/contracts/labs/`) |
+| `no_sources` | The section states facts: add a source. Leave it for a fun fact that is only an analogy, or for a fact you told the administrator about |
+| `http_source` | Use the site's `https` address if it has one |
+| `label_repeated` | Remove "In other words" or "Fun fact" from the start of the text |
+| `key_changes` | Make the key the slug of the heading. On a section without a heading, leave it |
+| `icon_not_drawn` | Remove the icon |
+| `region_cards` | The circles will not be drawn: move items, or accept cards |
+| `loop_kind_missing` | Add the `loop_kind` the message names |
+| `stale_base` | The document changed since the overview: ask for a new one |
+| `chapter_ignored` | The lesson already exists and stays in its chapter |
+| `new_lesson`, `new_lesson_map`, `has_draft`, `content_file`, `course_published`, `graph_skipped`, `graph_replaced`, and codes that start with `map_` | For the administrator: nothing to change |
 
-When you are asked for a content file instead of a package:
+## 10. For coding agents: check before you hand over
 
-- Start the file with its schema line, for example `# yaml-language-server: $schema=../../contracts/content/course.schema.json`, and validate against that schema before answering.
-- Write a section as `type`, `heading`, optional `key`, then `payload` (and `sources`); never write a `uuid` for a new section.
-- Use literal blocks for multi-line text and code: `text: |-` followed by the lines indented two more spaces. Inside a literal block nothing needs escaping.
-- Quote any value YAML would read as something else: dates (`published_at: "2026-11-01"`), `yes`, `no`, `on`, `off`, `null`, numbers meant as text, and anything starting with `*`, `&`, `!`, `%`, `@`, `` ` ``, `{`, `[` or `#`.
-- Indent with two spaces, never tabs; keys appear once per object.
-- The import checks every file against its schema and the cross-file rules before anything is written, and reports each problem as `file:line:column path: message`. Fix exactly those lines.
+If you can run commands in the platform's repository and its containers are running, let the platform check the package:
+
+```bash
+docker compose exec -T api cybercompass content:package validate --json - < my-lesson.ccpkg.json
+```
+
+- The command changes nothing. `-` reads standard input. A zip must be named by a path inside the container instead: the repository's `backend/` folder is `/src` there.
+- It fails when the package is refused. **It succeeds with broken blocks**, so read the report: `valid` is `true`, `issues` is empty and `broken_blocks` is absent. Then read every entry of `warnings`.
+- Fix the package and run it again until that holds. Hand over the file, and say which warnings remain and why.
+- The administrator can give you the overview, or run `content:package overview --course <slug> --as <admin email>`.
+- Do not import or publish the package, change the database, or edit files of the repository, unless the administrator asks for it.
+
+If you cannot run the command, say so in your notes and use section 11.
+
+## 11. Before you answer
+
+**The package**
+
+- [ ] It parses: quotes and backslashes escaped, `\n` for line breaks, no trailing comma.
+- [ ] It has `format`, `format_version` 1, `kind`, `target` and, for an existing document, its fingerprint in `base`.
+- [ ] Existing sections are named by a `uuid` copied from the overview; new ones have none.
+- [ ] Every `payload` matches its schema, with no extra field, and every id it refers to exists.
+
+**The content**
+
+- [ ] The level and the security angle fit the course (section 3).
+- [ ] Every concept is explained, visualised, and shown again from another perspective. No step of an explanation is missing.
+- [ ] The lesson makes sense with every visual skipped. Every 3D block has a full description and every image has alt text.
+- [ ] Every section that states facts has a real source, or your notes name the fact.
+- [ ] Recaps and fun facts follow section 3.
+- [ ] Nothing repeats another lesson or a related course.
+- [ ] A new lesson ends with a `knowledge-check`, and its objectives, summary and takeaways match what it teaches.
+
+## 12. A prompt the administrator can use
+
+> Read the attached AI authoring guide and course overview, and follow the guide exactly. Write a `<lesson-sections or lesson>` package for `<the lesson, or the course and chapter>` that <what is wanted>. Answer with the package as one valid JSON document in its own code block or file. After it, list briefly any fact you could not find a source for and any assumption you made.

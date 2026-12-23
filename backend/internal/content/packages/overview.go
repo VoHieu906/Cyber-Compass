@@ -8,11 +8,13 @@ import (
 	"fmt"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"cybercompass/internal/content/authoring"
+	"cybercompass/internal/content/documents"
 	"cybercompass/internal/content/inline"
 	"cybercompass/internal/content/store"
 	"cybercompass/internal/platform/httpx"
@@ -99,6 +101,7 @@ type OverviewSection struct {
 	UUID        string   `json:"uuid"`
 	Type        string   `json:"type"`
 	Heading     *string  `json:"heading"`
+	Level       int      `json:"heading_level,omitempty"` // 0: a callout or a section without a heading has none
 	Gist        string   `json:"gist"`
 	StatesFacts bool     `json:"states_facts"`
 	Sources     []string `json:"sources"`
@@ -261,6 +264,9 @@ func (s *Service) overviewLesson(ctx context.Context, q *store.Queries, id uint6
 		typ := stringOf(m["type"])
 		os := OverviewSection{Key: keys[i], UUID: stringOf(m["uuid"]), Type: typ, Heading: strPtr(m["heading"]), Gist: gist(m["payload"]),
 			StatesFacts: s.reg.StatesFacts(typ, m["payload"]), Sources: []string{}}
+		if os.Heading != nil && typ != "callout" {
+			os.Level = documents.LevelOf(m["heading_level"])
+		}
 		srcs, _ := m["sources"].([]any)
 		for _, x := range srcs {
 			xm, _ := x.(map[string]any)
@@ -472,7 +478,7 @@ func (o *Overview) Markdown() string {
 	add := func(l ...string) { md = append(md, l...) }
 	add("# Course overview: "+c.Title, "",
 		fmt.Sprintf("> Format `%s`, version %d. Exported %s. Read it with the AI authoring guide (`%s`, \"Download AI guide\" in the admin console).", o.Format, o.FormatVersion, o.ExportedAt, o.Guide),
-		"> It describes each lesson as it is being edited (its draft when there is one). Target an existing section by its **uuid**; give a **key** only to a new section.", "",
+		"> It describes each lesson as it is being edited (its draft when there is one). Name an existing section by its **uuid**; never invent a uuid for a new one.", "",
 		"## The course", "", "- **Slug:** `"+c.Slug+"`", fmt.Sprintf("- **Domain:** %s · **Difficulty:** %d of 3", c.Domain, c.Difficulty), "- **Summary:** "+c.Summary,
 		"- **Skills:** "+orNone(c.Skills))
 	var pre []string
@@ -483,7 +489,7 @@ func (o *Overview) Markdown() string {
 	for _, ob := range c.Objectives {
 		add("  - " + ob)
 	}
-	add("", "## Related courses", "", "These cover nearby ground. Link to them instead of teaching what they teach again.", "")
+	add("", "## Related courses", "", "These cover nearby ground. Refer to them by title instead of teaching what they teach again.", "")
 	for _, r := range o.Related {
 		add(fmt.Sprintf("- `%s` **%s**: %s", r.Slug, r.Title, r.Summary), "  - Lessons: "+orNone(r.Lessons))
 	}
@@ -525,17 +531,20 @@ func (o *Overview) Markdown() string {
 			if len(l.Takeaways) > 0 {
 				add("- **Takeaways:** " + strings.Join(l.Takeaways, " · "))
 			}
-			add("- **Sections:**", "", "| # | key | uuid | type | heading | gist | sources |", "|---|---|---|---|---|---|---|")
+			add("- **Sections:**", "", "| # | key | uuid | type | heading | level | gist | sources |", "|---|---|---|---|---|---|---|---|")
 			for i, s := range l.Sections {
-				head := "–"
+				head, level := "–", "–"
 				if s.Heading != nil {
 					head = *s.Heading
+				}
+				if s.Level > 0 {
+					level = strconv.Itoa(s.Level)
 				}
 				src := "none"
 				if len(s.Sources) > 0 {
 					src = cell(strings.Join(s.Sources, "; "))
 				}
-				add(fmt.Sprintf("| %d | `%s` | `%s` | %s | %s | %s | %s |", i+1, s.Key, s.UUID, s.Type, cell(head), cell(s.Gist), src))
+				add(fmt.Sprintf("| %d | `%s` | `%s` | %s | %s | %s | %s | %s |", i+1, s.Key, s.UUID, s.Type, cell(head), level, cell(s.Gist), src))
 			}
 			add("", "- **Block types used:** "+strings.Join(l.BlocksUsed, ", ")+". **Not used:** "+strings.Join(l.BlocksUnused, ", ")+".")
 			if a := l.Architecture; a != nil {

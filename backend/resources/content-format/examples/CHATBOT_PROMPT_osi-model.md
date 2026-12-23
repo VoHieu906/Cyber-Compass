@@ -18,9 +18,9 @@ You are writing learning content for CyberCompass. Two files are attached:
 
 **Rules.**
 
-- Name existing sections by their **uuid** from the overview (for example, insert after `the-seven-layers`, uuid `1c6a50ea-28ea-5d3e-8916-a44731e938fe`, and before `check-your-understanding`, uuid `f8127264-682c-51f7-8376-8a37ce1aac13`). Give a **key** only to new sections, as the slug of their heading.
+- Name existing sections by their **uuid** from the overview (for example, insert after `the-seven-layers`, uuid `1c6a50ea-28ea-5d3e-8916-a44731e938fe`, and before `check-your-understanding`, uuid `f8127264-682c-51f7-8376-8a37ce1aac13`). A new section has no uuid.
 - Prefer the `comparison` block for the two references and `prose` for the method; keep every table cell under about 15 words.
-- Cite real sources for every fact (RFCs, ITU-T X.200, OWASP cheat sheets). Never invent a citation or URL; if you are unsure of one, mark it `"kind": "other"` with `"note": "needs verification"`.
-- Add one "In other words" recap after the attacks table, and at most one fun fact (an analogy needs no source).
+- Cite real sources for every fact (RFCs, ITU-T X.200, OWASP cheat sheets). Never invent a citation or URL; follow the guide's rules for a source you could not check.
+- Add one "In other words" recap after the attacks table, and a fun fact if one helps (an analogy needs no source).
 - Send back the lesson's fingerprint from the overview as `base.lesson_fingerprint`.
-- Answer with the JSON package only.
+- Answer with the package as one valid JSON document in its own code block or file. After it, list briefly any fact you could not find a source for and any assumption you made.

@@ -572,6 +572,27 @@ func TestTheShippedGuidesAreWhatTheGeneratorWrites(t *testing.T) {
 	}
 }
 
+// The guide's complete lesson is one a chatbot can copy: the platform accepts it with nothing to fix.
+func TestTheLessonExampleOfTheGuideIsValid(t *testing.T) {
+	w := authoringWorld(t)
+	raw, err := resources.FS.ReadFile("content-format/examples/new-lesson.ccpkg.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rep, err := w.svc.Packages.CheckSource(context.Background(), packages.Source{Data: raw})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !rep.Valid || len(rep.Issues) > 0 || len(rep.BrokenBlocks) > 0 {
+		t.Errorf("the example has problems: %+v %+v", rep.Issues, rep.BrokenBlocks)
+	}
+	for _, warning := range rep.Warnings {
+		if warning.Code != "new_lesson" && warning.Code != "new_lesson_map" {
+			t.Errorf("the example has a warning: %+v", warning)
+		}
+	}
+}
+
 // noise is bytes that do not compress (a text file over the limit, not a zip bomb).
 func noise(n int) []byte {
 	b := make([]byte, n)

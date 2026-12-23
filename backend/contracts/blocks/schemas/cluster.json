@@ -2,13 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "cluster",
   "x-factual": true,
-  "description": "Things grouped by what they have in common: 2 to 6 groups, 2 to 24 items, each item in one or two groups. A group's `common` line says what every member shares; it is shown first when a learner selects the group. Two or three groups are drawn as overlapping circles (an item in two groups sits in the overlap), four to six as cards that repeat the shared items. An item's optional `ref` is a security identifier (ATT&CK T1557 or T1557.002, CWE-79, CVE-2021-44228, CAPEC-94) shown as a link to its official page; the URL is built by the platform, never written. Group and item references are checked in ClusterBlock. Mirrors frontend/src/features/learning/blocks/schemas.ts.",
+  "description": "Things grouped by what they have in common: 2 to 6 groups, 2 to 24 items, each item in one or two groups. A group's `common` line says what every member shares; it is shown first when a learner selects the group. Two or three groups are drawn as overlapping circles (an item in two groups sits in the overlap), four to six as cards that repeat the shared items. An item's optional `ref` is a security identifier (ATT&CK T1557 or T1557.002, CWE-79, CVE-2021-44228, CAPEC-94) shown as a link to its official page; the URL is built by the platform, never written.",
   "type": "object",
   "required": ["groups", "items"],
   "additionalProperties": false,
   "$defs": {
     "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
-    "slot": { "enum": ["k1", "k2", "k3", "k4", "k5", "k6"], "description": "A colour slot of the categorical palette (DESIGN_SYSTEM.md). Absent: the default look." }
+    "slot": { "enum": ["k1", "k2", "k3", "k4", "k5", "k6"], "description": "A colour slot. Absent: the default look." }
   },
   "properties": {
     "legend": {

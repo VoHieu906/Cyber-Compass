@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "layer-stack",
   "x-factual": true,
-  "description": "Layers stacked by height (OSI, defence in depth, recursive layers such as RINA DIFs). A layer may span some of the block's scopes (machines, zones) and be built on lower layers (`uses`); depth is computed from `uses` (a layer that uses nothing has depth 1), never written. Without scopes, kinds or `uses` it is a plain stack, top of the stack first. Superset of the stored layer-stack: every older payload stays valid. Mirrors frontend/src/features/learning/blocks/schemas.ts; the rules a schema cannot express are in blocks.checkLayerStack.",
+  "description": "Layers stacked by height (OSI, defence in depth, recursive layers such as RINA DIFs). A layer may span some of the block's scopes (machines, zones) and be built on lower layers (`uses`); depth is computed from `uses` (a layer that uses nothing has depth 1), never written. Without scopes, kinds or `uses` it is a plain stack, top of the stack first.",
   "type": "object",
   "required": [
     "layers"
@@ -22,7 +22,7 @@
         "k5",
         "k6"
       ],
-      "description": "A colour slot of the categorical palette (DESIGN_SYSTEM.md)."
+      "description": "A colour slot."
     },
     "tone": {
       "enum": [
