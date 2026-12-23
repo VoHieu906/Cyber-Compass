@@ -1138,31 +1138,7 @@
         "additionalProperties": false,
         "properties": {
           "error": {
-            "additionalProperties": false,
-            "description": "Present when `ok` is false, the problem the single endpoint would have answered.",
-            "properties": {
-              "code": {
-                "type": "string"
-              },
-              "issues": {
-                "items": {
-                  "$ref": "#/components/schemas/Issue"
-                },
-                "type": "array"
-              },
-              "message": {
-                "type": "string"
-              },
-              "status": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "status",
-              "code",
-              "message"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/ContentItemError"
           },
           "id": {
             "type": "integer"
@@ -1711,6 +1687,33 @@
         "maxItems": 200,
         "minItems": 1,
         "type": "array"
+      },
+      "ContentItemError": {
+        "additionalProperties": false,
+        "description": "Present when `ok` is false, the problem the single endpoint would have answered.",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "code",
+          "message"
+        ],
+        "type": "object"
       },
       "ContentLesson": {
         "additionalProperties": false,
@@ -2705,6 +2708,198 @@
           "published_at",
           "last_edited_at",
           "last_edited_by"
+        ],
+        "type": "object"
+      },
+      "ContentPublication": {
+        "additionalProperties": false,
+        "properties": {
+          "archived": {
+            "type": "integer"
+          },
+          "is_published": {
+            "type": "boolean"
+          },
+          "lessons": {
+            "items": {
+              "$ref": "#/components/schemas/ContentPublicationLesson"
+            },
+            "type": "array"
+          },
+          "to_announce": {
+            "description": "How many lessons learners are told about if the ready ones are published now.",
+            "type": "integer"
+          },
+          "up_to_date": {
+            "type": "integer"
+          },
+          "waiting": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "is_published",
+          "lessons",
+          "up_to_date",
+          "archived",
+          "waiting",
+          "to_announce"
+        ],
+        "type": "object"
+      },
+      "ContentPublicationBody": {
+        "additionalProperties": false,
+        "properties": {
+          "lessons": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "content_hash": {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                "id": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "lock_version": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "lock_version",
+                "content_hash"
+              ],
+              "type": "object"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "only_ready": {
+            "description": "Publish the ready lessons and leave the others as they are.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "lessons"
+        ],
+        "type": "object"
+      },
+      "ContentPublicationEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ContentPublication"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContentPublicationLesson": {
+        "additionalProperties": false,
+        "properties": {
+          "broken_count": {
+            "description": "Broken blocks (D105) readers would see as placeholders; a warning, not a problem.",
+            "type": "integer"
+          },
+          "chapter": {
+            "type": "string"
+          },
+          "content_hash": {
+            "description": "Names the content the admin confirms; lock versions start again with every draft.",
+            "type": "string"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ContentItemError"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "lock_version": {
+            "type": "integer"
+          },
+          "state": {
+            "description": "Never published, or published with unpublished changes.",
+            "enum": [
+              "new",
+              "changed"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "chapter",
+          "state",
+          "lock_version",
+          "content_hash",
+          "broken_count"
+        ],
+        "type": "object"
+      },
+      "ContentPublicationRun": {
+        "additionalProperties": false,
+        "properties": {
+          "announced": {
+            "description": "How many new lessons learners are told about.",
+            "type": "integer"
+          },
+          "failed": {
+            "type": "integer"
+          },
+          "finished": {
+            "type": "boolean"
+          },
+          "is_published": {
+            "type": "boolean"
+          },
+          "not_attempted": {
+            "type": "integer"
+          },
+          "published": {
+            "type": "integer"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ContentBulkResult"
+            },
+            "type": "array"
+          },
+          "waiting": {
+            "description": "Lessons learners can see that are not announced yet.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "results",
+          "published",
+          "failed",
+          "not_attempted",
+          "finished",
+          "is_published",
+          "announced",
+          "waiting"
+        ],
+        "type": "object"
+      },
+      "ContentPublicationRunEnvelope": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ContentPublicationRun"
+          }
+        },
+        "required": [
+          "data"
         ],
         "type": "object"
       },
@@ -7703,6 +7898,86 @@
           }
         ],
         "summary": "What a chatbot reads before it writes for a course",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      }
+    },
+    "/api/v1/admin/content/courses/{id}/publication": {
+      "get": {
+        "description": "Every lesson that was never published or has unpublished changes, in course order, each tried exactly as publishing would and rolled back: `error` says why it cannot be published, absent when it is ready. Archived lessons are only counted. `waiting` counts lessons learners can already see that were not announced yet (an interrupted run). Writes nothing (F30, D116).\n",
+        "operationId": "previewContentCoursePublication",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentPublicationEnvelope"
+                }
+              }
+            },
+            "description": "The plan to confirm."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "What publishing a course with its lessons would do",
+        "tags": [
+          "content-admin"
+        ],
+        "x-rate-limit": "admin"
+      },
+      "post": {
+        "description": "Publishes the confirmed lessons, each in its own transaction with its own audit entry, then the course, then announces the new lessons once (F30, D116). Everything is checked first: 409 `course_changed` when a lesson to publish is missing from `lessons` or its `lock_version` or `content_hash` differs; 422 `lessons_not_ready` when some cannot be published and `only_ready` is not set; 422 `no_published_lessons` when the course would have none; then nothing is written. Confirmed lessons with nothing left to publish are skipped, so sending the same body again continues a run. The run stops after 25 seconds; lessons not reached carry `not_attempted` (503). `finished` is false when any lesson was not published or the last step failed: the course is then not switched on and nothing is announced.\n",
+        "operationId": "publishContentCourseWithLessons",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContentId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentPublicationBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentPublicationRunEnvelope"
+                }
+              }
+            },
+            "description": "One result per lesson the run tried to publish, in course order."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "summary": "Publish a course with all its lessons",
         "tags": [
           "content-admin"
         ],

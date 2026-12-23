@@ -161,3 +161,8 @@ UPDATE lesson_drafts SET lock_version = lock_version + 1, updated_at = NOW() WHE
 
 -- name: BumpPostDraft :exec
 UPDATE post_drafts SET lock_version = lock_version + 1, updated_at = NOW() WHERE post_id = ?;
+
+-- name: LessonsWaitingToBeAnnounced :many
+-- Lessons learners can already see but were not told about: an import leaves them waiting (ARCHITECTURE §6.5).
+SELECT l.id FROM lessons l JOIN course_chapters ch ON ch.id = l.course_chapter_id JOIN courses c ON c.id = ch.course_id
+WHERE c.is_published = 1 AND l.status = 'published' AND l.announced_at IS NULL;

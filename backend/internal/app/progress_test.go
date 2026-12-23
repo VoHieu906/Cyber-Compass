@@ -359,12 +359,10 @@ func TestANewLessonIsRecommendedOnceToTheLearnersWhoNeedIt(t *testing.T) {
 	mustExec(t, w, `INSERT INTO lesson_progress (user_id, lesson_id, status, started_at, completed_at, created_at, updated_at) VALUES (?, ?, 'completed', NOW(), NOW(), NOW(), NOW())`, done, f.id)
 
 	ctx := context.Background()
-	w.svc.Events.Publish(ctx, events.LessonPublished{LessonID: f.id})
-	if n := w.count(`SELECT COUNT(*) FROM jobs WHERE kind = 'notifications.recommend' AND JSON_EXTRACT(payload, '$.lesson_id') = ?`, f.id); n != 1 {
-		t.Fatalf("the fan-out is queued: %d", n)
-	}
-	payload := []byte(fmt.Sprintf(`{"lesson_id":%d}`, f.id))
-	for i := 0; i < 2; i++ { // a second run adds nothing
+	for _, payload := range [][]byte{
+		fmt.Appendf(nil, `{"lesson_ids":[%d]}`, f.id),
+		fmt.Appendf(nil, `{"lesson_id":%d}`, f.id), // queued by the release before F30; the second run adds nothing
+	} {
 		if err := w.svc.Notifications.Recommend(ctx, payload); err != nil {
 			t.Fatal(err)
 		}

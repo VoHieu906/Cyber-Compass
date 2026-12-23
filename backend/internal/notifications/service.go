@@ -79,6 +79,9 @@ func messageKey(typ string, params map[string]any) string {
 	if typ == Milestone {
 		return Milestone + "_" + fmt.Sprint(params["kind"])
 	}
+	if typ == Recommendation && params["kind"] == "course" {
+		return Recommendation + "_course"
+	}
 	return typ
 }
 

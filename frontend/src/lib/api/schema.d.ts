@@ -241,6 +241,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/content/courses/{id}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What publishing a course with its lessons would do
+         * @description Every lesson that was never published or has unpublished changes, in course order, each tried exactly as publishing would and rolled back: `error` says why it cannot be published, absent when it is ready. Archived lessons are only counted. `waiting` counts lessons learners can already see that were not announced yet (an interrupted run). Writes nothing (F30, D116).
+         */
+        get: operations["previewContentCoursePublication"];
+        put?: never;
+        /**
+         * Publish a course with all its lessons
+         * @description Publishes the confirmed lessons, each in its own transaction with its own audit entry, then the course, then announces the new lessons once (F30, D116). Everything is checked first: 409 `course_changed` when a lesson to publish is missing from `lessons` or its `lock_version` or `content_hash` differs; 422 `lessons_not_ready` when some cannot be published and `only_ready` is not set; 422 `no_published_lessons` when the course would have none; then nothing is written. Confirmed lessons with nothing left to publish are skipped, so sending the same body again continues a run. The run stops after 25 seconds; lessons not reached carry `not_attempted` (503). `finished` is false when any lesson was not published or the last step failed: the course is then not switched on and nothing is announced.
+         */
+        post: operations["publishContentCourseWithLessons"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/content/courses/{id}/published": {
         parameters: {
             query?: never;
@@ -2661,13 +2685,7 @@ export interface components {
             };
         };
         ContentBulkResult: {
-            /** @description Present when `ok` is false, the problem the single endpoint would have answered. */
-            error?: {
-                code: string;
-                issues?: components["schemas"]["Issue"][];
-                message: string;
-                status: number;
-            };
+            error?: components["schemas"]["ContentItemError"];
             id: number;
             ok: boolean;
         };
@@ -2804,6 +2822,13 @@ export interface components {
             [key: string]: unknown;
         };
         ContentIdList: number[];
+        /** @description Present when `ok` is false, the problem the single endpoint would have answered. */
+        ContentItemError: {
+            code: string;
+            issues?: components["schemas"]["Issue"][];
+            message: string;
+            status: number;
+        };
         ContentLesson: {
             /** @description Lessons the architecture links to that readers will not see. */
             architecture_issues: string[];
@@ -3063,6 +3088,58 @@ export interface components {
             status: components["schemas"]["ContentStatus"];
             tags: string[];
             title: string;
+        };
+        ContentPublication: {
+            archived: number;
+            is_published: boolean;
+            lessons: components["schemas"]["ContentPublicationLesson"][];
+            /** @description How many lessons learners are told about if the ready ones are published now. */
+            to_announce: number;
+            up_to_date: number;
+            waiting: number;
+        };
+        ContentPublicationBody: {
+            lessons: {
+                content_hash: string;
+                id: number;
+                lock_version: number;
+            }[];
+            /** @description Publish the ready lessons and leave the others as they are. */
+            only_ready?: boolean;
+        };
+        ContentPublicationEnvelope: {
+            data: components["schemas"]["ContentPublication"];
+        };
+        ContentPublicationLesson: {
+            /** @description Broken blocks (D105) readers would see as placeholders; a warning, not a problem. */
+            broken_count: number;
+            chapter: string;
+            /** @description Names the content the admin confirms; lock versions start again with every draft. */
+            content_hash: string;
+            error?: components["schemas"]["ContentItemError"];
+            id: number;
+            lock_version: number;
+            /**
+             * @description Never published, or published with unpublished changes.
+             * @enum {string}
+             */
+            state: "new" | "changed";
+            title: string;
+        };
+        ContentPublicationRun: {
+            /** @description How many new lessons learners are told about. */
+            announced: number;
+            failed: number;
+            finished: boolean;
+            is_published: boolean;
+            not_attempted: number;
+            published: number;
+            results: components["schemas"]["ContentBulkResult"][];
+            /** @description Lessons learners can see that are not announced yet. */
+            waiting: number;
+        };
+        ContentPublicationRunEnvelope: {
+            data: components["schemas"]["ContentPublicationRun"];
         };
         ContentRevision: {
             author: string | null;
@@ -4573,6 +4650,56 @@ export interface operations {
                         };
                     };
                     "text/markdown": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    previewContentCoursePublication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The plan to confirm. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentPublicationEnvelope"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    publishContentCourseWithLessons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ContentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContentPublicationBody"];
+            };
+        };
+        responses: {
+            /** @description One result per lesson the run tried to publish, in course order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentPublicationRunEnvelope"];
                 };
             };
             default: components["responses"]["Problem"];

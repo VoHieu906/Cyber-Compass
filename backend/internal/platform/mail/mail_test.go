@@ -259,8 +259,8 @@ func TestLogMailerSendsNothing(t *testing.T) {
 // falls back to its key.
 func TestEveryNotificationEmailRendersInBothLanguages(t *testing.T) {
 	r := renderer(t)
-	data := map[string]any{"name": "Linh", "url": "https://app.example.test/dashboard", "lesson": "OSI model", "context": "Networking", "score": "62", "title": "SOC Analyst", "percent": "50", "days": "7"}
-	for _, name := range []string{"recommendation", "lesson_completed", "assessment_result", "reminder", "milestone_course", "milestone_roadmap", "milestone_streak"} {
+	data := map[string]any{"name": "Linh", "url": "https://app.example.test/dashboard", "lesson": "OSI model", "context": "Networking", "score": "62", "title": "SOC Analyst", "percent": "50", "days": "7", "course": "Networking", "count": "3"}
+	for _, name := range []string{"recommendation", "recommendation_course", "lesson_completed", "assessment_result", "reminder", "milestone_course", "milestone_roadmap", "milestone_streak"} {
 		for _, locale := range []string{"en", "vi"} {
 			m, err := r.Render("notification."+name, locale, "a@example.test", data)
 			if err != nil {

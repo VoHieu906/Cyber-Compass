@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"slices"
 	"time"
@@ -48,62 +47,81 @@ func (s *Service) MilestoneReached(ctx context.Context, e events.MilestoneReache
 const RecommendJob = "notifications.recommend"
 
 type recommendPayload struct {
-	LessonID uint64 `json:"lesson_id"`
+	LessonIDs []uint64 `json:"lesson_ids"`
+	// LessonID is the payload before F30: a job queued by the previous release still runs.
+	LessonID uint64 `json:"lesson_id,omitempty"`
 }
 
-// LessonPublished queues the fan-out, so publishing never waits on it.
-func (s *Service) LessonPublished(ctx context.Context, e events.LessonPublished) error {
-	return queue.Enqueue(ctx, s.db, RecommendJob, recommendPayload{LessonID: e.LessonID})
+// AnnounceLessons queues the fan-out for lessons of one course that learners can now see, in the
+// transaction that marks them as announced.
+func (s *Service) AnnounceLessons(ctx context.Context, tx *sql.Tx, lessonIDs []uint64) error {
+	return queue.Enqueue(ctx, tx, RecommendJob, recommendPayload{LessonIDs: lessonIDs})
 }
 
-// Recommend is the handler of RecommendJob: it recommends a newly published lesson to learners
-// whose active roadmap holds one of its topics and to learners enrolled in its course, unless they
-// completed it. Each learner is told once per lesson.
+// Recommend is the handler of RecommendJob (ARCHITECTURE §6.5 "New lessons in a course"): one message
+// for all the lessons to each learner enrolled in their course or with one of their topics on the
+// active roadmap, unless they completed them all.
 func (s *Service) Recommend(ctx context.Context, payload json.RawMessage) error {
-	var p recommendPayload
-	if err := json.Unmarshal(payload, &p); err != nil {
+	var job recommendPayload
+	if err := json.Unmarshal(payload, &job); err != nil {
 		return fmt.Errorf("%s: payload: %w", RecommendJob, err)
 	}
-	l, err := s.q.LessonToRecommend(ctx, p.LessonID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil // no longer visible: nothing to recommend
+	announced := job.LessonIDs
+	if len(announced) == 0 {
+		announced = []uint64{job.LessonID}
 	}
-	if err != nil {
+	lessons, err := s.q.LessonsToRecommend(ctx, announced)
+	if err != nil || len(lessons) == 0 { // none is visible any more: nothing to recommend
 		return err
+	}
+	visible := make([]uint64, len(lessons))
+	for index, lesson := range lessons {
+		visible[index] = lesson.ID
 	}
 	topicOf := map[uint64]string{}
-	onPath, err := s.q.PathLearnersOfLesson(ctx, p.LessonID)
+	onPath, err := s.q.PathLearnersOfLessons(ctx, visible)
 	if err != nil {
 		return err
 	}
-	var users []uint64
-	for _, r := range onPath {
-		topicOf[r.UserID] = text(r.Topic)
-		users = append(users, r.UserID)
-	}
-	enrolled, err := s.q.EnrolledInCourse(ctx, l.CourseID)
+	learners, err := s.q.EnrolledInCourse(ctx, lessons[0].CourseID)
 	if err != nil {
 		return err
 	}
-	users = append(users, enrolled...)
-	slices.Sort(users)
-	for _, id := range slices.Compact(users) {
-		done, err := s.q.LessonCompletedBy(ctx, store.LessonCompletedByParams{UserID: id, LessonID: p.LessonID})
+	for _, learner := range onPath {
+		topicOf[learner.UserID] = text(learner.Topic)
+		learners = append(learners, learner.UserID)
+	}
+	slices.Sort(learners)
+	// Lessons may be hidden between two attempts of the job, so the key comes from the payload.
+	onceKey := fmt.Sprintf("recommendation:lesson:%d", slices.Min(announced))
+	for _, id := range slices.Compact(learners) {
+		completed, err := s.q.LessonsCompletedBy(ctx, store.LessonsCompletedByParams{UserID: id, Ids: visible})
 		if err != nil {
 			return err
 		}
-		if done > 0 {
+		if completed == int64(len(visible)) {
 			continue
 		}
-		params := map[string]any{"lesson": l.Title, "slug": l.Slug, "context": l.CourseTitle, "via": "course"}
-		if topic, ok := topicOf[id]; ok {
-			params["context"], params["via"] = topic, "roadmap"
-		}
-		if _, err := s.Notify(ctx, id, Recommendation, params, "/learn/"+l.Slug, fmt.Sprintf("recommendation:lesson:%d", p.LessonID)); err != nil {
+		params, url := newLessonMessage(lessons, topicOf[id])
+		if _, err := s.Notify(ctx, id, Recommendation, params, url, onceKey); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// newLessonMessage is about the lesson when there is one (topic is the learner's roadmap topic, if
+// any), and about the course when there are more.
+func newLessonMessage(lessons []store.LessonsToRecommendRow, topic string) (params map[string]any, url string) {
+	lesson := lessons[0]
+	if len(lessons) > 1 {
+		return map[string]any{"kind": "course", "course": lesson.CourseTitle, "slug": lesson.CourseSlug, "count": len(lessons)}, "/courses/" + lesson.CourseSlug
+	}
+	params = map[string]any{"lesson": lesson.Title, "slug": lesson.Slug, "context": lesson.CourseTitle, "via": "course"}
+	if topic != "" {
+		params["context"], params["via"] = topic, "roadmap"
+	}
+	return params, "/learn/" + lesson.Slug
 }
 
 // ReminderHour is the local hour at which learners who have not studied are reminded.

@@ -261,7 +261,7 @@ func checkSlug(v any, kind string, taken func(slug string) (bool, error)) (strin
 		return "", nil, err
 	}
 	if used {
-		return "", []httpx.Issue{issueAt("slug", "slug_taken", "Another "+kind+" already uses this slug.", nil)}, nil
+		return "", []httpx.Issue{slugTaken(kind)}, nil
 	}
 	return s, nil, nil
 }
@@ -479,4 +479,8 @@ func (c *lessonCopy) Apply(ctx context.Context, q *store.Queries, doc Doc, snap 
 		return q.DeleteArchitecture(ctx, doc.ID)
 	}
 	return q.UpsertArchitecture(ctx, store.UpsertArchitectureParams{LessonID: doc.ID, Architecture: marshal(snap["architecture"])})
+}
+
+func slugTaken(kind string) httpx.Issue {
+	return issueAt("slug", "slug_taken", "Another "+kind+" already uses this slug.", nil)
 }

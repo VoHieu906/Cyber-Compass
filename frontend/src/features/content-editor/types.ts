@@ -1,4 +1,5 @@
 import type { Issue } from "@/lib/api/client";
+import type { components } from "@/lib/api/schema";
 /** Content authoring API shapes (backend app/Modules/Content/Http/Resources). */
 
 import type { LessonSection, SectionSource } from "@/features/learning/types";
@@ -30,6 +31,9 @@ export type CourseOptions = {
   domains: { slug: string; name: string }[];
   skills: { slug: string; name: string; domain: string }[];
 };
+
+export type Publication = components["schemas"]["ContentPublication"];
+export type PublicationRun = components["schemas"]["ContentPublicationRun"];
 
 export type LessonStatus = "draft" | "published" | "archived";
 

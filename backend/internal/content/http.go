@@ -453,6 +453,37 @@ func (h *Handler) SetContentCoursePublished(ctx context.Context, req apigen.SetC
 	return apigen.SetContentCoursePublished200JSONResponse(out), err
 }
 
+func (h *Handler) PreviewContentCoursePublication(ctx context.Context, req apigen.PreviewContentCoursePublicationRequestObject) (apigen.PreviewContentCoursePublicationResponseObject, error) {
+	actor, err := me(ctx)
+	if err != nil {
+		return nil, err
+	}
+	view, err := h.svc.PreviewPublication(ctx, actor, uint64(req.Id)) //nolint:gosec // at least 1 by the spec
+	if err != nil {
+		return nil, err
+	}
+	data, err := conv[apigen.ContentPublication](view)
+	return apigen.PreviewContentCoursePublication200JSONResponse{Data: data}, err
+}
+
+func (h *Handler) PublishContentCourseWithLessons(ctx context.Context, req apigen.PublishContentCourseWithLessonsRequestObject) (apigen.PublishContentCourseWithLessonsResponseObject, error) {
+	actor, err := me(ctx)
+	if err != nil {
+		return nil, err
+	}
+	confirmed := make(map[uint64]authoring.ConfirmedLesson, len(req.Body.Lessons))
+	for _, lesson := range req.Body.Lessons {
+		confirmed[uint64(lesson.Id)] = authoring.ConfirmedLesson{Lock: uint32(lesson.LockVersion), Hash: lesson.ContentHash} //nolint:gosec // at least 1 and 0 by the spec
+	}
+	onlyReady := req.Body.OnlyReady != nil && *req.Body.OnlyReady
+	view, err := h.svc.PublishWithLessons(ctx, actor, uint64(req.Id), confirmed, onlyReady) //nolint:gosec // at least 1 by the spec
+	if err != nil {
+		return nil, err
+	}
+	data, err := conv[apigen.ContentPublicationRun](view)
+	return apigen.PublishContentCourseWithLessons200JSONResponse{Data: data}, err
+}
+
 func (h *Handler) GetContentCourseOptions(ctx context.Context, _ apigen.GetContentCourseOptionsRequestObject) (apigen.GetContentCourseOptionsResponseObject, error) {
 	view, err := h.svc.CourseOptions(ctx)
 	if err != nil {

@@ -168,8 +168,7 @@ func (s *Service) CreatePostIn(ctx context.Context, q *store.Queries, tx *sql.Tx
 
 // PublishPost makes the post's working copy live and writes the next revision. Posts raise no event.
 func (s *Service) PublishPost(ctx context.Context, actor, id uint64, lock uint32, note string) error {
-	_, err := s.posts.Publish(ctx, actor, id, lock, noteOf(note))
-	return err
+	return s.posts.Publish(ctx, actor, id, lock, noteOf(note))
 }
 
 // setPostStatus moves a post between published and archived; from is the status it must have.

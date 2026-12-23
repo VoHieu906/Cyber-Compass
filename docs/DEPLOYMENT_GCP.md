@@ -30,6 +30,7 @@ The architecture is in [ARCHITECTURE §8](ARCHITECTURE.md) (D104). GCP is the on
 - [Deploying F20 (recursive layers)](#deploying-f20-recursive-layers)
 - [Deploying 1.2.0](#deploying-120)
 - [See what the new text styles change (F28)](#see-what-the-new-text-styles-change-f28)
+- [List the hidden lessons that count as announced (F30)](#list-the-hidden-lessons-that-count-as-announced-f30)
 - [Test uploads locally before deploying](#test-uploads-locally-before-deploying)
 - [Updates and rollback](#updates-and-rollback)
 - [Pausing to save money](#pausing-to-save-money)
@@ -660,6 +661,40 @@ tail -1 markup-production.txt
 ```
 
 The last line reads `N line(s) in M document(s) render differently. Nothing was changed.`; if it is missing, wait a few seconds and run the `gcloud logging read` line again. Each entry says where the string is, and how it looked `before:` and looks `now:` (`<b>`, `<i>`, `<u>` and `<code>` stand for the styles). A string that should keep its literal `*` goes into `` `code` `` in the editor. `--args` on `execute` holds for that one run, so the job keeps its own command. Delete `markup-production.txt` afterwards: it holds draft text. The same lines stay in Cloud Logging for its 30 days, readable by whoever can read the project's logs.
+
+## List the hidden lessons that count as announced (F30)
+
+Migration `00006_lesson_announced_at.sql` marks lessons that learners were already told about, so publishing them again notifies nobody (ARCHITECTURE §6.5). It also marks a lesson that is **hidden now** when both the lesson and its course were published before. This query lists those lessons (slug, course, lesson status, course status). It only reads and works on the 1.2.0 schema. Run it once, just **before** the release, with the database awake:
+
+```sql
+SELECT lessons.slug, courses.slug AS course, lessons.status AS lesson_status,
+       IF(courses.is_published = 1, 'published', 'hidden') AS course_status
+FROM lessons
+JOIN course_chapters ON course_chapters.id = lessons.course_chapter_id
+JOIN courses ON courses.id = course_chapters.course_id
+WHERE lessons.published_at IS NOT NULL AND courses.published_at IS NOT NULL
+  AND NOT (lessons.status = 'published' AND courses.is_published = 1)
+ORDER BY courses.slug, course_chapters.position, lessons.position;
+```
+
+No rows means that no hidden lesson is affected. A listed lesson that learners never saw would be published later without a notification; decide about it before the release. Publish nothing while `deploy.sh` runs: a new lesson published before the worker pool is updated may not be announced.
+
+**Where to run it:** the instance's **Cloud SQL Studio** page in the Google Cloud console, database `cybercompass`, user `cybercompass`, with the password from Secret Manager (`gcloud secrets versions access latest --secret="${APP}-db-password"`). Your account needs the role Cloud SQL Studio User. It has not been checked that Studio reaches this instance, which has no public address. If it does not, save the query as `hidden-lessons.sql` and run it through a temporary Cloud Run job in the private network, from the repository root in Git Bash:
+
+```bash
+(
+  source infrastructure/gcp/config.sh
+  job="${APP}-hidden-lessons"
+  trap 'gcloud run jobs delete "$job" --region="$REGION" --quiet' EXIT
+  gcloud run jobs deploy "$job" --region="$REGION" --image=mysql:8.4 --service-account="$RUN_SA" --max-retries=0 \
+    --network="$NETWORK" --subnet="$SUBNET" --vpc-egress=private-ranges-only --set-secrets="MYSQL_PWD=${APP}-db-password:latest" \
+    --args="^@^mysql@--host=${DB_PRIVATE_IP}@--user=cybercompass@--table@--execute=$(tr '\n' ' ' < hidden-lessons.sql)@cybercompass" &&
+    gcloud run jobs execute "$job" --region="$REGION" --wait && sleep 15 &&
+    gcloud logging read "resource.type=\"cloud_run_job\" AND resource.labels.job_name=\"${job}\"" --freshness=1h --order=asc --format='value(textPayload)'
+)
+```
+
+No table in the output means no rows, provided that the job finished without an error.
 
 ## Test uploads locally before deploying
 

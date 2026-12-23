@@ -75,6 +75,7 @@ func (s *Service) BulkLessons(ctx context.Context, actor uint64, action string, 
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), BulkDeadline)
 	defer cancel()
 	results := make([]Obj, len(items))
+	var published []uint64
 	for i, it := range items {
 		if ctx.Err() != nil {
 			results[i] = notAttempted(it.ID)
@@ -83,7 +84,9 @@ func (s *Service) BulkLessons(ctx context.Context, actor uint64, action string, 
 		var err error
 		switch action {
 		case BulkPublish:
-			err = s.Publish(ctx, actor, it.ID, *it.Lock, "")
+			if err = s.lessons.Publish(ctx, actor, it.ID, *it.Lock, nil); err == nil {
+				published = append(published, it.ID)
+			}
 		case BulkArchive:
 			err = s.Archive(ctx, actor, it.ID)
 		case BulkDiscardDraft:
@@ -98,6 +101,7 @@ func (s *Service) BulkLessons(ctx context.Context, actor uint64, action string, 
 			results[i]["error"] = bulkError(ctx, it.ID, err)
 		}
 	}
+	s.announceCoursesOf(ctx, published)
 	return results, nil
 }
 

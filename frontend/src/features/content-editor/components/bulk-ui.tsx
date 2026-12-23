@@ -184,10 +184,21 @@ export function BulkDialog({ bulk }: { bulk: Bulk }) {
   );
 }
 
+/** Why the server refused one lesson, in the UI language. */
+export function useItemErrorText() {
+  const t = useTranslations("content.bulk");
+  const { text } = useIssueText();
+  return (error: ItemError, action: BulkAction = "publish"): string => {
+    if (error.code === "conflict") return t(action === "delete" ? "reason.conflict_delete" : "reason.conflict_publish");
+    if (error.code === "validation_failed" && error.issues?.[0]) return t("reason.validation_failed", { detail: text(error.issues[0]) });
+    return t.has(`reason.${error.code}`) ? t(`reason.${error.code}`) : error.message || t("reason.unknown");
+  };
+}
+
 /** "4 published, 1 failed" and, under it, each failure with its reason. The failed rows stay selected. */
 export function BulkResult({ outcome: o, onDismiss }: { outcome: BulkOutcome | null; onDismiss: () => void }) {
   const t = useTranslations("content.bulk");
-  const { text } = useIssueText();
+  const reasonOf = useItemErrorText();
   const ref = useRef<HTMLDivElement>(null);
   // A live region: move focus to the summary so a keyboard user lands on it, not on a vanished button.
   useEffect(() => {
@@ -195,11 +206,6 @@ export function BulkResult({ outcome: o, onDismiss }: { outcome: BulkOutcome | n
   }, [o]);
   if (!o) return null;
 
-  const reason = (error: ItemError): string => {
-    if (error.code === "conflict") return t(o.action === "delete" ? "reason.conflict_delete" : "reason.conflict_publish");
-    if (error.code === "validation_failed" && error.issues?.[0]) return t("reason.validation_failed", { detail: text(error.issues[0]) });
-    return t.has(`reason.${error.code}`) ? t(`reason.${error.code}`) : error.message || t("reason.unknown");
-  };
   const stop = o.stoppedBy ? (t.has(`stop.${o.stoppedBy.status}`) ? t(`stop.${o.stoppedBy.status}`) : t("stop.other")) : null;
 
   const parts = [
@@ -225,7 +231,7 @@ export function BulkResult({ outcome: o, onDismiss }: { outcome: BulkOutcome | n
       {o.failed.length > 0 ? (
         <ul className="list-disc pl-5">
           {o.failed.map(({ row, error }) => (
-            <li key={row.id}>{t("result.failure", { title: row.title, reason: reason(error) })}</li>
+            <li key={row.id}>{t("result.failure", { title: row.title, reason: reasonOf(error, o.action) })}</li>
           ))}
         </ul>
       ) : null}

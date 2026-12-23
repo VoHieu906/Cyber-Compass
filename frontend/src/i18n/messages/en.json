@@ -1057,6 +1057,65 @@
         "body": "Learners will see the course and its published lessons.",
         "action": "Publish course"
       },
+      "publication": {
+        "action": "Publish course and lessons",
+        "title": "Publish “{course}” and its lessons?",
+        "body": "Learners see the lessons and the course as soon as they are published.",
+        "bodyLive": "This course is live. Learners see each change as soon as its lesson is published.",
+        "checking": "Checking every lesson",
+        "checkFailed": "The lessons could not be checked.",
+        "counts": {
+          "new": "New",
+          "changed": "With changes",
+          "upToDate": "Already up to date",
+          "archived": "Archived, left alone"
+        },
+        "state": {
+          "new": "New",
+          "changed": "Changed"
+        },
+        "blocked": "{count, plural, one {# lesson cannot be published yet} other {# lessons cannot be published yet}}",
+        "blockedHint": "Nothing is published until these are fixed, unless you choose to publish only the ready lessons.",
+        "reason": "{where}: {text}",
+        "where": {
+          "slug": "Address",
+          "chapter_id": "Chapter",
+          "estimated_minutes": "Reading time",
+          "key_takeaways": "Key takeaways",
+          "resources": "Further reading",
+          "title": "Title",
+          "summary": "Summary",
+          "objectives": "Objectives",
+          "sections": "Content",
+          "block": "Block {number}",
+          "architecture": "Architecture"
+        },
+        "broken": "{count, plural, one {# lesson contains} other {# lessons contain}} broken blocks. Learners see a placeholder there; you can still publish.",
+        "ready": "{count, plural, one {# lesson ready to publish} other {# lessons ready to publish}}",
+        "notify": "{count, plural, one {Learners who are enrolled, or have it on their roadmap, get one notification about the new lesson.} other {Learners who are enrolled, or have one of them on their roadmap, get one notification for all # new lessons.}}",
+        "waiting": "{count, plural, one {# lesson from an earlier run is already visible but not announced. It is} other {# lessons from an earlier run are already visible but not announced. They are}} announced when you confirm.",
+        "nothing": "Every lesson is up to date and the course is live. There is nothing to publish.",
+        "noneReady": "This course has no lesson that can be published yet.",
+        "confirm": "{count, plural, =0 {Publish course} one {Publish course and # lesson} other {Publish course and # lessons}}",
+        "confirmLive": "{count, plural, =0 {Finish and announce} one {Publish # lesson} other {Publish # lessons}}",
+        "onlyReady": "{count, plural, one {Publish only the # ready lesson} other {Publish only the # ready lessons}}",
+        "checkAgain": "Check again",
+        "publishing": "Publishing. This can take up to half a minute.",
+        "changed": "A lesson changed after this list was made, so this attempt published nothing. The list is up to date now: check it again.",
+        "noAnswer": "The server gave no clear answer. Some lessons may have been published. Check again to see what is left.",
+        "result": {
+          "region": "Publishing result",
+          "done": "{count, plural, =0 {The course is live} one {# lesson published, the course is live} other {# lessons published, the course is live}}",
+          "announced": "{count, plural, =0 {There were no new lessons to announce.} one {Learners are notified about the new lesson.} other {Learners get one notification for the # new lessons.}}",
+          "partial": "Not finished: {done} of {total} lessons published",
+          "hidden": "The course is still hidden, so learners see none of it yet.",
+          "waiting": "{count, plural, =0 {No learner has been notified.} one {# new lesson is already visible, but learners have not been notified about it.} other {# new lessons are already visible, but learners have not been notified about them.}} Continue, or the next publish in this course, sends one notification for all of them.",
+          "left": "{count, plural, one {# lesson not reached yet:} other {# lessons not reached yet:}}",
+          "failed": "{count, plural, one {# lesson failed:} other {# lessons failed:}}"
+        },
+        "continue": "Continue",
+        "close": "Close"
+      },
       "unpublish": {
         "title": "Unpublish this course?",
         "body": "Learners no longer see the course. Their enrolments, favourites, progress and roadmaps are kept, and come back when you publish it again.",
@@ -2517,6 +2576,7 @@
     "page": "Page {page} of {total}",
     "items": {
       "recommendation": "New lesson for you: {lesson}, in {context}.",
+      "recommendationCourse": "{count} new lessons in {course}.",
       "lessonCompleted": "You completed {lesson}.",
       "assessmentResult": "Your assessment result is ready: {score}%.",
       "reminder": "You haven't studied yet today. A short lesson keeps you moving.",

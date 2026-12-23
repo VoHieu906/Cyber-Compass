@@ -13,6 +13,8 @@ import (
 	"reflect"
 	"slices"
 
+	"github.com/go-sql-driver/mysql"
+
 	"cybercompass/internal/content/documents"
 	"cybercompass/internal/content/store"
 	"cybercompass/internal/platform/httpx"
@@ -37,9 +39,10 @@ type Auditor interface {
 	Record(ctx context.Context, tx *sql.Tx, e Entry) error
 }
 
-// Publisher raises domain events after a commit (platform/events.Bus).
-type Publisher interface {
-	Publish(ctx context.Context, event any)
+// Announcer queues the message that tells learners about new lessons of one course, inside the
+// caller's transaction (implemented by notifications.Service).
+type Announcer interface {
+	AnnounceLessons(ctx context.Context, tx *sql.Tx, lessonIDs []uint64) error
 }
 
 // Previewer serializes sections the way readers receive them (images resolved, 3D code withheld).
@@ -113,6 +116,24 @@ func InTx(ctx context.Context, db *sql.DB, fn func(q *store.Queries, tx *sql.Tx)
 		return err
 	}
 	return tx.Commit()
+}
+
+const (
+	mysqlDeadlock   = 1213
+	publishAttempts = 8
+)
+
+// inPublishTx is InTx that starts again when MySQL ended the transaction to break a deadlock: two
+// publishes of different new documents wait for each other's gap in the sections table. fn may run
+// more than once, so it changes nothing outside its transaction but its own results.
+func inPublishTx(ctx context.Context, db *sql.DB, fn func(q *store.Queries, tx *sql.Tx) error) error {
+	for attempt := 1; ; attempt++ {
+		err := InTx(ctx, db, fn)
+		var failure *mysql.MySQLError
+		if attempt == publishAttempts || !errors.As(err, &failure) || failure.Number != mysqlDeadlock {
+			return err
+		}
+	}
 }
 
 // Normalize makes a snapshot JSON-native (whole numbers as float64, typed slices as []any).
@@ -191,15 +212,13 @@ func (w *Workflow) SaveIn(ctx context.Context, q *store.Queries, actor, id uint6
 	return w.Repo.SaveDraft(ctx, q, id, draft != nil, snap, actor)
 }
 
-// Publish makes the working copy live and writes revision n+1. first reports that the document
-// was never published before.
-func (w *Workflow) Publish(ctx context.Context, actor, id uint64, lock uint32, note *string) (first bool, err error) {
-	err = InTx(ctx, w.DB, func(q *store.Queries, tx *sql.Tx) error {
+// Publish makes the working copy live and writes revision n+1.
+func (w *Workflow) Publish(ctx context.Context, actor, id uint64, lock uint32, note *string) error {
+	return inPublishTx(ctx, w.DB, func(q *store.Queries, tx *sql.Tx) error {
 		doc, err := w.Repo.Lock(ctx, q, id)
 		if err != nil {
 			return err
 		}
-		first = !doc.Published
 		draft, err := w.Repo.Draft(ctx, q, id)
 		if err != nil {
 			return err
@@ -213,7 +232,6 @@ func (w *Workflow) Publish(ctx context.Context, actor, id uint64, lock uint32, n
 		}
 		return w.publishIn(ctx, q, tx, actor, doc, draft != nil, cur, note)
 	})
-	return first, err
 }
 
 // publishIn makes cur, the working copy of a locked document, live as revision n+1, with its audit entry.
