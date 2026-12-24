@@ -185,6 +185,13 @@ func (s *Service) UploadMedia(ctx context.Context, actor uint64, data []byte, al
 	return mediaView(s, row), nil
 }
 
+// CheckAlt applies the alt text rule alone, for an image that is already stored.
+func CheckAlt(alt, path string) (string, []httpx.Issue) {
+	var issues []httpx.Issue
+	alt = trimmedAlt(alt, path, &issues)
+	return alt, issues
+}
+
 // trimmedAlt checks the alt text (3 to 250 characters after trimming) and returns it trimmed.
 func trimmedAlt(alt, path string, issues *[]httpx.Issue) string {
 	s, found := text(alt, path, altMax, true)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"sort"
 
 	"cybercompass/internal/content/documents"
@@ -71,7 +72,7 @@ func HashMedia(ctx context.Context, db *sql.DB, disk storage.Disk) (*MediaHashes
 			continue
 		}
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s: %w", row.Path, err)
 		}
 		if err := q.SetMediaHash(ctx, store.SetMediaHashParams{ContentSha256: documents.ContentHash(file), Uuid: row.Uuid}); err != nil {
 			return nil, err

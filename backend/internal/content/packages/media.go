@@ -30,17 +30,20 @@ type mediaPlan struct {
 	bundle  *Bundle // nil in a json file
 	pending map[string]pendingImage
 	order   []string
-	ids     map[string]bool     // shared with the validation context
-	stored  map[string][]string // content hash → the ids of the rows that hold these bytes, oldest first
+	ids     map[string]bool                     // shared with the validation context
+	stored  map[string][]store.MediaByHashesRow // content hash → the rows that hold these bytes, oldest first
 }
 
 func newMediaPlan(ctx context.Context, q *store.Queries, b *Bundle) (*mediaPlan, error) {
-	m := &mediaPlan{bundle: b, pending: map[string]pendingImage{}, ids: map[string]bool{}, stored: map[string][]string{}}
+	m := &mediaPlan{bundle: b, pending: map[string]pendingImage{}, ids: map[string]bool{}, stored: map[string][]store.MediaByHashesRow{}}
 	if b == nil {
 		return m, nil
 	}
 	var hashes []sql.NullString
 	for _, name := range b.ImageNames() {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		if data, problem := b.Image(name); problem == "" {
 			hashes = append(hashes, documents.ContentHash(data))
 		}
@@ -53,22 +56,32 @@ func newMediaPlan(ctx context.Context, q *store.Queries, b *Bundle) (*mediaPlan,
 		return nil, err
 	}
 	for _, row := range rows {
-		m.stored[row.ContentSha256.String] = append(m.stored[row.ContentSha256.String], row.Uuid)
+		m.stored[row.ContentSha256.String] = append(m.stored[row.ContentSha256.String], row)
 	}
 	return m, nil
 }
 
 // reused is the stored image with these bytes: the one the file is named after, as an export names
-// it, else the oldest. Without the first rule, two rows with the same bytes would swap on a round trip.
-func (m *mediaPlan) reused(file string, data []byte) (string, bool) {
-	ids := m.stored[documents.ContentHash(data).String]
-	if len(ids) == 0 {
-		return "", false
+// it; else the one this path and these bytes made before; else the oldest. Without the first rule, two
+// rows with the same bytes would swap on a round trip. An image this package already names with another
+// alt text is not shared, or one picture would lose its description.
+func (m *mediaPlan) reused(file string, data []byte, alt string) (store.MediaByHashesRow, bool) {
+	rows := m.stored[documents.ContentHash(data).String]
+	if len(rows) == 0 {
+		return store.MediaByHashesRow{}, false
 	}
-	if named := strings.TrimSuffix(path.Base(file), path.Ext(file)); contains(ids, named) {
-		return named, true
+	choice := rows[0]
+	for _, id := range []string{documents.FileMediaUUID(file, data), strings.TrimSuffix(path.Base(file), path.Ext(file))} {
+		for _, row := range rows {
+			if row.Uuid == id {
+				choice = row
+			}
+		}
 	}
-	return ids[0], true
+	if image, named := m.pending[choice.Uuid]; named && image.file != file && image.alt != alt {
+		return store.MediaByHashesRow{}, false
+	}
+	return choice, true
 }
 
 // context lets validation accept the ids this plan will store.
@@ -114,18 +127,27 @@ func (m *mediaPlan) resolve(ref map[string]any, at string, rep *Report) string {
 		return ""
 	}
 	alt, _ := ref["alt"].(string)
-	webp, alt, issues := authoring.CheckImage(data, alt, at+".file", at+".alt")
+	stored, known := m.reused(file, data, documents.Trim(alt))
+	var webp imaging.WebP
+	var issues []httpx.Issue
+	if known { // the encoder wrote these bytes, and a stored banner may be lower than an upload may be
+		webp.Bytes = data
+		alt, issues = authoring.CheckAlt(alt, at+".alt")
+	} else {
+		webp, alt, issues = authoring.CheckImage(data, alt, at+".file", at+".alt")
+	}
 	for _, is := range issues {
 		rep.add(imageIssue(is, file, data, ref["alt"]))
 	}
 	if len(rep.all) > before {
 		return ""
 	}
-	id, known := m.reused(file, data)
+	id := documents.FileMediaUUID(file, data)
 	if known {
-		webp.Bytes = data // encoding it again would change the bytes of a file that must be written back
-	} else {
-		id = documents.FileMediaUUID(file, data)
+		id = stored.Uuid
+		if stored.Alt != alt {
+			rep.warn(at+".alt", "image_alt_changes", fmt.Sprintf("This image is already stored, and the import changes its alt text everywhere it is used, on published pages too: from %q to %q.", stored.Alt, alt))
+		}
 	}
 	if _, seen := m.pending[id]; !seen {
 		m.order = append(m.order, id)

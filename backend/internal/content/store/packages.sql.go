@@ -121,12 +121,13 @@ func (q *Queries) LessonBySlug(ctx context.Context, slug string) (LessonBySlugRo
 }
 
 const mediaByHashes = `-- name: MediaByHashes :many
-SELECT uuid, content_sha256 FROM lesson_media WHERE content_sha256 IN (/*SLICE:hashes*/?) ORDER BY id
+SELECT uuid, content_sha256, alt FROM lesson_media WHERE content_sha256 IN (/*SLICE:hashes*/?) ORDER BY id
 `
 
 type MediaByHashesRow struct {
 	Uuid          string
 	ContentSha256 sql.NullString
+	Alt           string
 }
 
 func (q *Queries) MediaByHashes(ctx context.Context, hashes []sql.NullString) ([]MediaByHashesRow, error) {
@@ -148,7 +149,7 @@ func (q *Queries) MediaByHashes(ctx context.Context, hashes []sql.NullString) ([
 	var items []MediaByHashesRow
 	for rows.Next() {
 		var i MediaByHashesRow
-		if err := rows.Scan(&i.Uuid, &i.ContentSha256); err != nil {
+		if err := rows.Scan(&i.Uuid, &i.ContentSha256, &i.Alt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

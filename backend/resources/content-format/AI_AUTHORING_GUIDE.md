@@ -845,7 +845,7 @@ A block whose payload breaks its rules does not refuse the package. It is stored
 | `loop_kind_missing` | Add the `loop_kind` the message names |
 | `stale_base` | The document changed since the overview: ask for a new one |
 | `chapter_ignored` | The lesson already exists and stays in its chapter |
-| `new_lesson`, `new_lesson_map`, `has_draft`, `content_file`, `course_published`, `graph_skipped`, `graph_replaced`, and codes that start with `map_` | For the administrator: nothing to change |
+| `new_lesson`, `new_lesson_map`, `has_draft`, `content_file`, `image_alt_changes`, `course_published`, `graph_skipped`, `graph_replaced`, and codes that start with `map_` | For the administrator: nothing to change |
 
 ## 10. For coding agents: check before you hand over
 

@@ -17,7 +17,7 @@ func TestHashMediaFillsOldRowsAndListsMissingFiles(t *testing.T) {
 	if _, err := im.Import(ctx, fsys, false); err != nil {
 		t.Fatal(err)
 	}
-	const byID = `SELECT COALESCE(content_sha256, '') FROM lesson_media WHERE source = 'media/one.png'`
+	const hashOf = `SELECT COALESCE(content_sha256, '') FROM lesson_media WHERE source = 'media/one.png'`
 	path := scalar[string](t, db, `SELECT path FROM lesson_media WHERE source = 'media/one.png'`)
 	file, err := im.disk.Get(ctx, path)
 	if err != nil {
@@ -25,7 +25,7 @@ func TestHashMediaFillsOldRowsAndListsMissingFiles(t *testing.T) {
 	}
 	sum := sha256.Sum256(file)
 	want := hex.EncodeToString(sum[:])
-	if got := scalar[string](t, db, byID); got != want {
+	if got := scalar[string](t, db, hashOf); got != want {
 		t.Fatalf("an import stores the hash: %q", got)
 	}
 
@@ -41,7 +41,7 @@ func TestHashMediaFillsOldRowsAndListsMissingFiles(t *testing.T) {
 			t.Fatalf("run %d: %+v %v", run+1, report, err)
 		}
 	}
-	if got := scalar[string](t, db, byID); got != want {
+	if got := scalar[string](t, db, hashOf); got != want {
 		t.Errorf("got %q", got)
 	}
 	if got := scalar[int](t, db, `SELECT COUNT(*) FROM lesson_media WHERE content_sha256 IS NULL`); got != 1 {
@@ -58,7 +58,7 @@ func TestHashMediaFillsOldRowsAndListsMissingFiles(t *testing.T) {
 	if _, err := im.Import(ctx, fsys, false); err != nil {
 		t.Fatal(err)
 	}
-	if got := scalar[string](t, db, byID); got != want {
+	if got := scalar[string](t, db, hashOf); got != want {
 		t.Errorf("after the restore: %q", got)
 	}
 }

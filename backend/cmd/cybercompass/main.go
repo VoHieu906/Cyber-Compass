@@ -739,9 +739,8 @@ func preflight(_ context.Context, args []string) error {
 // release is what every deployment runs once, as its own task and never on container start (two api
 // tasks would race): the preflight first, so an unsafe configuration stops it before anything
 // changes; then the migrations; then the stored blocks upgraded (D105) and the images hashed
-// (D123); then the content
-// (idempotent, admin edits kept); then the health of the course maps (warnings only) and the replay
-// of every lab's solutions and decoys.
+// (D123); then the content (idempotent, admin edits kept); then the health of the course maps
+// (warnings only) and the replay of every lab's solutions and decoys.
 func release(ctx context.Context, args []string) error {
 	if err := flag.NewFlagSet("cybercompass:release", flag.ExitOnError).Parse(args); err != nil {
 		return err

@@ -44,7 +44,7 @@ INSERT INTO lesson_media (uuid, path, source, alt, width, height, size_bytes, co
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW());
 
 -- name: MediaByHashes :many
-SELECT uuid, content_sha256 FROM lesson_media WHERE content_sha256 IN (sqlc.slice('hashes')) ORDER BY id;
+SELECT uuid, content_sha256, alt FROM lesson_media WHERE content_sha256 IN (sqlc.slice('hashes')) ORDER BY id;
 
 -- name: CourseSlugByID :one
 SELECT slug FROM courses WHERE id = ?;
