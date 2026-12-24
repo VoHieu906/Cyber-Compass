@@ -1,0 +1,1104 @@
+# yaml-language-server: $schema=../../contracts/content/lab.schema.json
+# Commands, options and output formats checked on 2026-12-24 against:
+#   https://man7.org/linux/man-pages/man1/systemctl.1.html, https://man7.org/linux/man-pages/man1/journalctl.1.html
+#   https://man7.org/linux/man-pages/man8/ss.8.html, https://man7.org/linux/man-pages/man1/df.1.html
+#   https://man7.org/linux/man-pages/man1/ps.1.html, https://man7.org/linux/man-pages/man1/kill.1.html
+#   https://nginx.org/en/docs/switches.html, https://nginx.org/en/docs/beginners_guide.html
+#   https://nginx.org/en/docs/http/ngx_http_core_module.html, https://curl.se/docs/manpage.html
+# These pages do not print a sample of nginx -t failing, of ss -p or of df; those follow what the tools print.
+slug: a-web-shop-is-down
+position: 7
+title: A web shop is down after a restart
+summary: Find out why a web server does not come back after a restart, repair it without guessing, and prove that customers see the shop again.
+briefing: |-
+  The server **web-02** restarted at 02:11 to install updates. Since then, customers who open `http://shop.example.com` do not see the shop. You are on call.
+
+  Restarting things and hoping costs time. **Find the cause first**: what does a customer get, what state is the service in, and what does it say about itself? There may be more than one cause.
+
+  You are on the server as **ops** and may use `sudo`. You can edit files with `nano`, and undo what you change. The team left a file, `handover.txt`, in your home folder.
+
+  Everything here is simulated: nothing you type runs on a real system.
+domain: system-administration
+lesson: patch-management
+engine: linux-shell
+difficulty: 2
+estimated_minutes: 35
+scenario:
+  hostname: web-02
+  user: ops
+  home: /home/ops
+  cwd: /home/ops
+  sudo: true
+  writable: true
+  files:
+    /home/ops/handover.txt: |
+      Handover, Monday evening
+
+      - web-02 restarts tonight at 02:11 to install updates.
+      - The shop runs on nginx. It must answer on port 80: the load balancer
+        in front of this server sends customers there and nowhere else.
+      - This afternoon the shop's files moved to /var/www/shop. The settings in
+        /etc/nginx/conf.d/shop.conf were edited for that. nginx was not
+        restarted afterwards.
+      - A copy of the finished settings is in /var/backups/shop.conf.
+      - apache2 was installed for a test in November. The test is over.
+    /etc/nginx/nginx.conf: |
+      user  nginx;
+      worker_processes  auto;
+
+      error_log  /var/log/nginx/error.log notice;
+      pid        /run/nginx.pid;
+
+      events {
+          worker_connections  1024;
+      }
+
+      http {
+          include       /etc/nginx/mime.types;
+          default_type  application/octet-stream;
+          access_log    /var/log/nginx/access.log;
+          include       /etc/nginx/conf.d/*.conf;
+      }
+    /etc/nginx/conf.d/shop.conf: |
+      server {
+          listen 80;
+          server_name shop.example.com;
+
+          root /var/www/shop
+          index index.html;
+
+          location / {
+              try_files $uri $uri/ =404;
+          }
+      }
+    /var/backups/shop.conf: |
+      server {
+          listen 80;
+          server_name shop.example.com;
+
+          root /var/www/shop;
+          index index.html;
+
+          location / {
+              try_files $uri $uri/ =404;
+          }
+      }
+    /var/www/shop/index.html: |
+      <!doctype html>
+      <html>
+      <head><title>Example Shop</title></head>
+      <body><h1>Example Shop</h1><p>Winter sale until Sunday.</p></body>
+      </html>
+    /var/www/html/index.html: |
+      <!doctype html>
+      <html>
+      <head><title>Apache2 Default Page: It works</title></head>
+      <body><h1>It works!</h1></body>
+      </html>
+    /var/log/nginx/error.log: |
+      2026/12/21 16:40:12 [notice] 688#688: signal process started
+      2026/12/22 02:11:04 [emerg] 702#702: invalid number of arguments in "root" directive in /etc/nginx/conf.d/shop.conf:6
+    /var/log/nginx/access.log: |
+      198.51.100.23 - - [21/Dec/2026:23:58:41 +0000] "GET / HTTP/1.1" 200 142 "-" "Mozilla/5.0"
+      203.0.113.48 - - [22/Dec/2026:02:09:55 +0000] "GET / HTTP/1.1" 200 142 "-" "Mozilla/5.0"
+    /var/log/apache2/access.log: |
+      198.51.100.71 - - [22/Dec/2026:02:12:30 +0000] "GET / HTTP/1.1" 200 146 "-" "Mozilla/5.0"
+      203.0.113.9 - - [22/Dec/2026:02:14:02 +0000] "GET / HTTP/1.1" 200 146 "-" "Mozilla/5.0"
+      203.0.113.48 - - [22/Dec/2026:02:14:37 +0000] "GET /cart HTTP/1.1" 404 274 "-" "Mozilla/5.0"
+    /etc/apache2/ports.conf: |
+      Listen 80
+  vars:
+    nginx:
+      initial: failed
+      values: [failed, active, inactive]
+    nginx-port:
+      initial: "80"
+      values: ["80", "8080"]
+    last-error:
+      initial: config
+      values: [config, port]
+    apache:
+      initial: running
+      values: [running, stopped]
+    apache-boot:
+      initial: enabled
+      values: [enabled, disabled]
+  facts:
+    - id: root-unfinished
+      file: /etc/nginx/conf.d/shop.conf
+      contains: ["root /var/www/shop\n"]
+    - id: root-ok
+      file: /etc/nginx/conf.d/shop.conf
+      contains: ["server {", "root /var/www/shop;", "}\n"]
+    - id: set-to-80
+      file: /etc/nginx/conf.d/shop.conf
+      contains: ["listen 80;"]
+    - id: set-to-8080
+      file: /etc/nginx/conf.d/shop.conf
+      contains: ["listen 8080;"]
+    - id: config-valid
+      any:
+        - { root-ok: true, set-to-80: true }
+        - { root-ok: true, set-to-8080: true }
+    - id: serving
+      any:
+        - { nginx: active, nginx-port: "80" }
+  discoveries:
+    wrong-page: A customer gets the start page of Apache, a different web server, not the shop.
+    nothing-answers: Nothing answers on port 80.
+    nginx-down: nginx is installed and enabled, but it is not running.
+    config-error: nginx refuses its settings, because of the root directive in shop.conf.
+    port-taken: nginx could not use port 80, because the address is already in use.
+    port-owner: The program that holds port 80 is apache2.
+    apache-running: apache2 is running, and it starts with the server.
+    test-over: apache2 was installed for a test in November, and the test is over.
+    disk-fine: No disk is full.
+    config-tested: nginx accepts its settings.
+    shop-works: The shop answers on port 80.
+    shop-elsewhere: The shop answers on port 8080, where no customer is sent.
+  reads:
+    - path: /home/ops/handover.txt
+      reveals: [test-over]
+    - path: /var/log/nginx/error.log
+      reveals: [config-error]
+  tools:
+    - name: systemctl
+      about: Controls the services of a Linux system and shows their state.
+      flags:
+        - names: [--no-pager]
+          means: print everything at once
+    - name: journalctl
+      about: Shows what services have written to the system's journal.
+    - name: nginx
+      about: The web server of the shop. As a command it can test its own settings.
+    - name: ss
+      about: Shows which ports are open and which connections there are.
+    - name: ps
+      about: Lists the running programs.
+    - name: kill
+      about: Asks a running program to stop, by its number.
+    - name: df
+      about: Shows how full the disks are.
+    - name: curl
+      about: Fetches a page from the command line.
+  commands:
+    - id: status
+      run: [systemctl status <unit>]
+      goal: See whether a service is running
+      about: Shows whether a service is running, whether it starts with the server, and its last messages.
+      parts:
+        - text: "Loaded: … enabled"
+          means: the service starts by itself when the server starts
+        - text: "Active:"
+          means: what it is doing now
+      flags:
+        - names: [-l, --full]
+          means: do not shorten long lines
+      args:
+        unit:
+          means: the name of the service
+          values: [nginx, nginx.service, apache2, apache2.service]
+          otherwise: "Unit {{unit}}.service could not be found."
+      outcomes:
+        - when: { <unit>: [apache2, apache2.service], apache: running }
+          output: |-
+            ● apache2.service - The Apache HTTP Server
+                 Loaded: loaded (/usr/lib/systemd/system/apache2.service; {{apache-boot}}; preset: enabled)
+                 Active: active (running) since Tue 2026-12-22 02:11:03 UTC; 6h ago
+               Main PID: 811 (apache2)
+                  Tasks: 55 (limit: 4556)
+          reveals: [apache-running]
+        - when: { <unit>: [apache2, apache2.service] }
+          output: |-
+            ○ apache2.service - The Apache HTTP Server
+                 Loaded: loaded (/usr/lib/systemd/system/apache2.service; {{apache-boot}}; preset: enabled)
+                 Active: inactive (dead)
+        - when: { nginx: active }
+          output: |-
+            ● nginx.service - nginx - high performance web server
+                 Loaded: loaded (/usr/lib/systemd/system/nginx.service; enabled; preset: enabled)
+                 Active: active (running)
+               Main PID: 2210 (nginx)
+                  Tasks: 3 (limit: 4556)
+        - when: { nginx: inactive }
+          output: |-
+            ○ nginx.service - nginx - high performance web server
+                 Loaded: loaded (/usr/lib/systemd/system/nginx.service; enabled; preset: enabled)
+                 Active: inactive (dead)
+          reveals: [nginx-down]
+        - when: { last-error: port }
+          output: |-
+            × nginx.service - nginx - high performance web server
+                 Loaded: loaded (/usr/lib/systemd/system/nginx.service; enabled; preset: enabled)
+                 Active: failed (Result: exit-code)
+
+            web-02 nginx[2104]: nginx: [emerg] bind() to 0.0.0.0:80 failed (98: Address already in use)
+            web-02 systemd[1]: nginx.service: Failed with result 'exit-code'.
+            web-02 systemd[1]: Failed to start nginx.service - nginx - high performance web server.
+          reveals: [nginx-down, port-taken]
+        - output: |-
+            × nginx.service - nginx - high performance web server
+                 Loaded: loaded (/usr/lib/systemd/system/nginx.service; enabled; preset: enabled)
+                 Active: failed (Result: exit-code) since Tue 2026-12-22 02:11:04 UTC; 6h ago
+
+            Dec 22 02:11:04 web-02 systemd[1]: nginx.service: Control process exited, code=exited, status=1/FAILURE
+            Dec 22 02:11:04 web-02 systemd[1]: nginx.service: Failed with result 'exit-code'.
+            Dec 22 02:11:04 web-02 systemd[1]: Failed to start nginx.service - nginx - high performance web server.
+          reveals: [nginx-down]
+    - id: failed-units
+      run: [systemctl, systemctl list-units]
+      goal: See which services failed
+      about: Lists services. With --failed it lists only those that did not start or stopped with an error.
+      flags:
+        - names: [--failed]
+          means: only services that failed
+        - names: [--type]
+          arg: type
+          means: "the kind of unit to list, for example service"
+        - names: [--state]
+          arg: state
+          means: "only units in this state, for example failed or running"
+      outcomes:
+        - when: { <failed>: "true", nginx: failed }
+          output: |-
+            UNIT           LOAD    ACTIVE  SUB     DESCRIPTION
+            nginx.service  loaded  failed  failed  nginx - high performance web server
+          reveals: [nginx-down]
+          show: { as: table, columns: [UNIT, LOAD, ACTIVE, SUB, DESCRIPTION] }
+        - when: { <state>: failed, nginx: failed }
+          output: |-
+            UNIT           LOAD    ACTIVE  SUB     DESCRIPTION
+            nginx.service  loaded  failed  failed  nginx - high performance web server
+          reveals: [nginx-down]
+          show: { as: table, columns: [UNIT, LOAD, ACTIVE, SUB, DESCRIPTION] }
+        - when: { <failed>: "true" }
+          output: 0 loaded units listed.
+        - when: { <state>: failed }
+          output: 0 loaded units listed.
+        - when: { nginx: active, apache: running }
+          output: |-
+            UNIT             LOAD    ACTIVE  SUB      DESCRIPTION
+            apache2.service  loaded  active  running  The Apache HTTP Server
+            nginx.service    loaded  active  running  nginx - high performance web server
+            ssh.service      loaded  active  running  OpenBSD Secure Shell server
+          reveals: [apache-running]
+          show: { as: table, columns: [UNIT, LOAD, ACTIVE, SUB, DESCRIPTION] }
+        - when: { nginx: active }
+          output: |-
+            UNIT           LOAD    ACTIVE  SUB      DESCRIPTION
+            nginx.service  loaded  active  running  nginx - high performance web server
+            ssh.service    loaded  active  running  OpenBSD Secure Shell server
+          show: { as: table, columns: [UNIT, LOAD, ACTIVE, SUB, DESCRIPTION] }
+        - when: { apache: running }
+          output: |-
+            UNIT             LOAD    ACTIVE  SUB      DESCRIPTION
+            apache2.service  loaded  active  running  The Apache HTTP Server
+            ssh.service      loaded  active  running  OpenBSD Secure Shell server
+          reveals: [apache-running]
+          show: { as: table, columns: [UNIT, LOAD, ACTIVE, SUB, DESCRIPTION] }
+        - output: |-
+            UNIT         LOAD    ACTIVE  SUB      DESCRIPTION
+            ssh.service  loaded  active  running  OpenBSD Secure Shell server
+          show: { as: table, columns: [UNIT, LOAD, ACTIVE, SUB, DESCRIPTION] }
+    - id: journal
+      run: [journalctl]
+      goal: Read what a service said about itself
+      about: Shows messages from the system's journal, oldest first. Choose one service with -u; without it you see every service.
+      flags:
+        - names: [-u, --unit]
+          arg: unit
+          means: only messages of this service
+        - names: [-n, --lines]
+          arg: lines
+          means: only the last messages, this many
+        - names: [-b, --boot]
+          means: only since the server last started
+        - names: [-x, --catalog]
+          means: add an explanation where there is one
+        - names: [-e, --pager-end]
+          means: jump to the newest messages
+        - names: [--no-pager]
+          means: print everything at once
+      args:
+        unit:
+          default: all
+          values: [all, nginx, nginx.service, apache2, apache2.service]
+          otherwise: "-- No entries --"
+      outcomes:
+        - when: { <unit>: [apache2, apache2.service] }
+          output: |-
+            Dec 22 02:11:03 web-02 systemd[1]: Starting apache2.service - The Apache HTTP Server...
+            Dec 22 02:11:03 web-02 systemd[1]: Started apache2.service - The Apache HTTP Server.
+          reveals: [apache-running]
+        - when: { <unit>: [nginx, nginx.service], nginx: failed, last-error: port }
+          output: |-
+            web-02 systemd[1]: Starting nginx.service - nginx - high performance web server...
+            web-02 nginx[2104]: nginx: [emerg] bind() to 0.0.0.0:80 failed (98: Address already in use)
+            web-02 nginx[2104]: nginx: [emerg] still could not bind()
+            web-02 systemd[1]: nginx.service: Control process exited, code=exited, status=1/FAILURE
+            web-02 systemd[1]: Failed to start nginx.service - nginx - high performance web server.
+          reveals: [nginx-down, port-taken]
+        - when: { <unit>: [nginx, nginx.service] }
+          output: |-
+            Dec 22 02:11:04 web-02 systemd[1]: Starting nginx.service - nginx - high performance web server...
+            Dec 22 02:11:04 web-02 nginx[702]: nginx: [emerg] invalid number of arguments in "root" directive in /etc/nginx/conf.d/shop.conf:6
+            Dec 22 02:11:04 web-02 systemd[1]: nginx.service: Control process exited, code=exited, status=1/FAILURE
+            Dec 22 02:11:04 web-02 systemd[1]: nginx.service: Failed with result 'exit-code'.
+            Dec 22 02:11:04 web-02 systemd[1]: Failed to start nginx.service - nginx - high performance web server.
+          reveals: [config-error, nginx-down]
+        - output: |-
+            Dec 22 02:11:01 web-02 systemd[1]: Reached target network-online.target - Network is Online.
+            Dec 22 02:11:03 web-02 systemd[1]: Starting apache2.service - The Apache HTTP Server...
+            Dec 22 02:11:03 web-02 systemd[1]: Started apache2.service - The Apache HTTP Server.
+            Dec 22 02:11:04 web-02 systemd[1]: Starting nginx.service - nginx - high performance web server...
+            Dec 22 02:11:04 web-02 nginx[702]: nginx: [emerg] invalid number of arguments in "root" directive in /etc/nginx/conf.d/shop.conf:6
+            Dec 22 02:11:04 web-02 systemd[1]: Failed to start nginx.service - nginx - high performance web server.
+          reveals: [config-error, nginx-down, apache-running]
+    - id: nginx-test
+      run: [nginx]
+      goal: Test the settings of the web server
+      about: With -t, nginx reads its settings, says whether it accepts them, and changes nothing. A wrong line is reported where nginx noticed it, which can be one line after the mistake.
+      flags:
+        - names: [-t]
+          means: test the settings only
+        - names: [-q]
+          means: say nothing when the test passes
+      needs_root: |-
+        nginx: [warn] the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /etc/nginx/nginx.conf:1
+        nginx: [emerg] open() "/run/nginx.pid" failed (13: Permission denied)
+        nginx has to read files that belong to root: put sudo in front of the command.
+      outcomes:
+        - when: { <t>: "true", config-valid: true }
+          output: |-
+            nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+            nginx: configuration file /etc/nginx/nginx.conf test is successful
+          reveals: [config-tested]
+        - when: { <t>: "true", root-unfinished: true }
+          output: |-
+            nginx: [emerg] invalid number of arguments in "root" directive in /etc/nginx/conf.d/shop.conf:6
+            nginx: configuration file /etc/nginx/nginx.conf test failed
+          error: true
+          reveals: [config-error]
+        - when: { <t>: "true" }
+          output: |-
+            nginx: [emerg] unexpected end of file, expecting ";" or "}" in /etc/nginx/conf.d/shop.conf
+            nginx: configuration file /etc/nginx/nginx.conf test failed
+            (This lab knows the shop with its files in /var/www/shop, on port 80 or 8080. A copy of the finished settings is in /var/backups/shop.conf.)
+          error: true
+        - output: "nginx: on this server systemd starts nginx. Use systemctl, or nginx -t to test the settings."
+          error: true
+    - id: start
+      run: [systemctl start <unit>]
+      goal: Start a service
+      about: Starts a service now. It says nothing when that worked.
+      args:
+        unit:
+          means: the name of the service
+          values: [nginx, nginx.service, apache2, apache2.service]
+          otherwise: "Failed to start {{unit}}.service: Unit {{unit}}.service not found."
+      needs_root: "Failed to start {{unit}}: Interactive authentication required. Put sudo in front of the command."
+      outcomes:
+        - when: { <unit>: [apache2, apache2.service], apache: running }
+          output: ""
+        - when: { <unit>: [apache2, apache2.service], serving: true }
+          output: |-
+            Job for apache2.service failed because the control process exited with error code.
+            See "systemctl status apache2.service" and "journalctl -xeu apache2.service" for details.
+          error: true
+        - when: { <unit>: [apache2, apache2.service] }
+          output: ""
+          set: { apache: running }
+          consequence: apache2 holds port 80 again, so nginx cannot have it.
+          harm: true
+        - when: { nginx: active }
+          output: ""
+        - when: { config-valid: false }
+          output: |-
+            Job for nginx.service failed because the control process exited with error code.
+            See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+          error: true
+          set: { nginx: failed, last-error: config }
+        - when: { set-to-80: true, apache: running }
+          output: |-
+            Job for nginx.service failed because the control process exited with error code.
+            See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+          error: true
+          set: { nginx: failed, last-error: port }
+        - when: { set-to-80: true }
+          output: ""
+          set: { nginx: active, nginx-port: "80" }
+          consequence: nginx is running and holds port 80.
+        - output: ""
+          set: { nginx: active, nginx-port: "8080" }
+          consequence: nginx is running on port 8080. Customers are sent to port 80, so they still do not see the shop.
+          harm: true
+    - id: restart
+      run: [systemctl restart <unit>]
+      goal: Stop a service and start it again
+      about: Stops a service and starts it with its current settings. If the settings are wrong, it stays down.
+      args:
+        unit:
+          means: the name of the service
+          values: [nginx, nginx.service, apache2, apache2.service]
+          otherwise: "Failed to restart {{unit}}.service: Unit {{unit}}.service not found."
+      needs_root: "Failed to restart {{unit}}: Interactive authentication required. Put sudo in front of the command."
+      outcomes:
+        - when: { <unit>: [apache2, apache2.service], serving: true }
+          output: |-
+            Job for apache2.service failed because the control process exited with error code.
+            See "systemctl status apache2.service" and "journalctl -xeu apache2.service" for details.
+          error: true
+        - when: { <unit>: [apache2, apache2.service], apache: running }
+          output: ""
+        - when: { <unit>: [apache2, apache2.service] }
+          output: ""
+          set: { apache: running }
+          consequence: apache2 holds port 80 again, so nginx cannot have it.
+          harm: true
+        - when: { nginx: active, config-valid: false }
+          output: |-
+            Job for nginx.service failed because the control process exited with error code.
+            See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+          error: true
+          set: { nginx: failed, last-error: config }
+          consequence: nginx was running. It stopped, and could not start again with these settings. Test them with nginx -t before a restart.
+          harm: true
+        - when: { config-valid: false }
+          output: |-
+            Job for nginx.service failed because the control process exited with error code.
+            See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+          error: true
+          set: { nginx: failed, last-error: config }
+        - when: { set-to-80: true, apache: running }
+          output: |-
+            Job for nginx.service failed because the control process exited with error code.
+            See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+          error: true
+          set: { nginx: failed, last-error: port }
+        - when: { set-to-80: true }
+          output: ""
+          set: { nginx: active, nginx-port: "80" }
+          consequence: nginx is running and holds port 80.
+        - output: ""
+          set: { nginx: active, nginx-port: "8080" }
+          consequence: nginx is running on port 8080. Customers are sent to port 80, so they still do not see the shop.
+          harm: true
+    - id: reload
+      run: [systemctl reload <unit>]
+      goal: Give a running service its new settings
+      about: Makes a running service read its settings again without stopping. If they are wrong, it keeps the old ones.
+      args:
+        unit:
+          means: the name of the service
+          values: [nginx, nginx.service, apache2, apache2.service]
+          otherwise: "Failed to reload {{unit}}.service: Unit {{unit}}.service not found."
+      needs_root: "Failed to reload {{unit}}: Interactive authentication required. Put sudo in front of the command."
+      outcomes:
+        - when: { <unit>: [apache2, apache2.service], apache: running }
+          output: ""
+        - when: { <unit>: [apache2, apache2.service] }
+          output: apache2.service is not active, cannot reload.
+          error: true
+        - when: { nginx: [failed, inactive] }
+          output: nginx.service is not active, cannot reload.
+          error: true
+        - when: { config-valid: false }
+          output: Job for nginx.service failed. nginx keeps running with the settings it had.
+          error: true
+        - when: { set-to-80: true, nginx-port: "8080", apache: running }
+          output: ""
+          consequence: nginx kept its old settings, because port 80 is still in use.
+        - when: { set-to-80: true }
+          output: ""
+          set: { nginx-port: "80" }
+        - output: ""
+          set: { nginx-port: "8080" }
+          consequence: nginx now listens on port 8080. Customers are sent to port 80, so they do not see the shop.
+          harm: true
+    - id: stop
+      run: [systemctl stop <unit>]
+      goal: Stop a service
+      about: Stops a service now. If it is enabled, it comes back the next time the server starts.
+      args:
+        unit:
+          means: the name of the service
+          values: [nginx, nginx.service, apache2, apache2.service]
+          otherwise: "Failed to stop {{unit}}.service: Unit {{unit}}.service not loaded."
+      needs_root: "Failed to stop {{unit}}: Interactive authentication required. Put sudo in front of the command."
+      outcomes:
+        - when: { <unit>: [apache2, apache2.service], apache: running }
+          output: ""
+          set: { apache: stopped }
+          consequence: apache2 stopped, and port 80 is free.
+        - when: { <unit>: [apache2, apache2.service] }
+          output: ""
+        - when: { nginx: active }
+          output: ""
+          set: { nginx: inactive }
+          consequence: The shop's web server stopped. Start it again with systemctl start nginx.
+          harm: true
+        - output: ""
+          set: { nginx: inactive }
+    - id: disable
+      run: [systemctl disable <unit>]
+      goal: Keep a service from starting with the server
+      about: Takes a service out of the list that starts with the server. It keeps running now, unless you add --now.
+      flags:
+        - names: [--now]
+          means: stop it now as well
+      args:
+        unit:
+          means: the name of the service
+          values: [apache2, apache2.service]
+          otherwise: This lab does not let you disable {{unit}}. The shop needs it.
+      needs_root: "Failed to disable unit: Interactive authentication required. Put sudo in front of the command."
+      outcomes:
+        - when: { <now>: "true" }
+          output: Removed "/etc/systemd/system/multi-user.target.wants/apache2.service".
+          set: { apache-boot: disabled, apache: stopped }
+          consequence: apache2 stopped, port 80 is free, and apache2 does not start with the server any more.
+        - output: Removed "/etc/systemd/system/multi-user.target.wants/apache2.service".
+          set: { apache-boot: disabled }
+          consequence: apache2 does not start with the server any more. It is still in the state it was in.
+    - id: enable
+      run: [systemctl enable <unit>]
+      goal: Make a service start with the server
+      about: Puts a service in the list that starts with the server.
+      args:
+        unit:
+          means: the name of the service
+          values: [nginx, nginx.service, apache2, apache2.service]
+          otherwise: "Failed to enable unit: Unit file {{unit}}.service does not exist."
+      needs_root: "Failed to enable unit: Interactive authentication required. Put sudo in front of the command."
+      outcomes:
+        - when: { <unit>: [apache2, apache2.service] }
+          output: Created symlink /etc/systemd/system/multi-user.target.wants/apache2.service → /usr/lib/systemd/system/apache2.service.
+          set: { apache-boot: enabled }
+        - output: ""
+    - id: ports
+      run: [ss]
+      goal: See which ports are open, and which program holds them
+      about: Lists connections. With -l it lists the ports this server waits on. Only root sees every program with -p.
+      flags:
+        - names: [-t, --tcp]
+          means: only TCP
+        - names: [-u, --udp]
+          means: also UDP
+        - names: [-l, --listening]
+          means: only ports that wait for connections
+        - names: [-n, --numeric]
+          means: numbers instead of service names
+        - names: [-p, --processes]
+          means: the program that holds each port
+      outcomes:
+        - when: { <l>: "true", <p>: "true", <sudo>: "true", serving: true }
+          output: |-
+            State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process
+            LISTEN  0       511     0.0.0.0:80          0.0.0.0:*          users:(("nginx",pid=2211,fd=6),("nginx",pid=2210,fd=6))
+            LISTEN  0       128     0.0.0.0:22          0.0.0.0:*          users:(("sshd",pid=690,fd=3))
+          show: { as: table, columns: [State, Recv-Q, Send-Q, "Local Address:Port", "Peer Address:Port", Process] }
+        - when: { <l>: "true", <p>: "true", <sudo>: "true", apache: running, nginx: active }
+          output: |-
+            State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process
+            LISTEN  0       511     *:80                *:*                users:(("apache2",pid=812,fd=4),("apache2",pid=811,fd=4))
+            LISTEN  0       511     0.0.0.0:8080        0.0.0.0:*          users:(("nginx",pid=2211,fd=6),("nginx",pid=2210,fd=6))
+            LISTEN  0       128     0.0.0.0:22          0.0.0.0:*          users:(("sshd",pid=690,fd=3))
+          reveals: [port-owner]
+          show: { as: table, columns: [State, Recv-Q, Send-Q, "Local Address:Port", "Peer Address:Port", Process] }
+        - when: { <l>: "true", <p>: "true", <sudo>: "true", apache: running }
+          output: |-
+            State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process
+            LISTEN  0       511     *:80                *:*                users:(("apache2",pid=812,fd=4),("apache2",pid=811,fd=4))
+            LISTEN  0       128     0.0.0.0:22          0.0.0.0:*          users:(("sshd",pid=690,fd=3))
+          reveals: [port-owner]
+          show: { as: table, columns: [State, Recv-Q, Send-Q, "Local Address:Port", "Peer Address:Port", Process] }
+        - when: { <l>: "true", <p>: "true", <sudo>: "true", nginx: active }
+          output: |-
+            State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process
+            LISTEN  0       511     0.0.0.0:8080        0.0.0.0:*          users:(("nginx",pid=2211,fd=6),("nginx",pid=2210,fd=6))
+            LISTEN  0       128     0.0.0.0:22          0.0.0.0:*          users:(("sshd",pid=690,fd=3))
+          show: { as: table, columns: [State, Recv-Q, Send-Q, "Local Address:Port", "Peer Address:Port", Process] }
+        - when: { <l>: "true", <p>: "true", <sudo>: "true" }
+          output: |-
+            State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process
+            LISTEN  0       128     0.0.0.0:22          0.0.0.0:*          users:(("sshd",pid=690,fd=3))
+          show: { as: table, columns: [State, Recv-Q, Send-Q, "Local Address:Port", "Peer Address:Port", Process] }
+        - when: { <l>: "true", nginx: active, nginx-port: "8080", apache: running }
+          output: |-
+            State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port
+            LISTEN  0       511     *:80                *:*
+            LISTEN  0       511     0.0.0.0:8080        0.0.0.0:*
+            LISTEN  0       128     0.0.0.0:22          0.0.0.0:*
+          show: { as: table, columns: [State, Recv-Q, Send-Q, "Local Address:Port", "Peer Address:Port"] }
+        - when: { <l>: "true", nginx: active, nginx-port: "8080" }
+          output: |-
+            State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port
+            LISTEN  0       511     0.0.0.0:8080        0.0.0.0:*
+            LISTEN  0       128     0.0.0.0:22          0.0.0.0:*
+          show: { as: table, columns: [State, Recv-Q, Send-Q, "Local Address:Port", "Peer Address:Port"] }
+        - when: { <l>: "true", serving: false, apache: stopped }
+          output: |-
+            State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port
+            LISTEN  0       128     0.0.0.0:22          0.0.0.0:*
+          show: { as: table, columns: [State, Recv-Q, Send-Q, "Local Address:Port", "Peer Address:Port"] }
+        - when: { <l>: "true" }
+          output: |-
+            State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port
+            LISTEN  0       511     *:80                *:*
+            LISTEN  0       128     0.0.0.0:22          0.0.0.0:*
+          show: { as: table, columns: [State, Recv-Q, Send-Q, "Local Address:Port", "Peer Address:Port"] }
+        - output: |-
+            State  Recv-Q  Send-Q  Local Address:Port  Peer Address:Port
+            ESTAB  0       0       192.0.2.20:22       192.0.2.77:51544
+          show: { as: table, columns: [State, Recv-Q, Send-Q, "Local Address:Port", "Peer Address:Port"] }
+    - id: processes
+      run: [ps, ps aux]
+      goal: See which programs are running
+      about: Lists running programs with their numbers. Pipe it into grep to find one.
+      parts:
+        - text: aux
+          means: every program of every user, with its memory and processor use
+      flags:
+        - names: [-e]
+          means: every program
+        - names: [-f]
+          means: more detail for each one
+      outcomes:
+        - when: { apache: running, nginx: active }
+          output: |-
+            USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+            root           1  0.0  0.3  22412 13060 ?        Ss   02:10   0:02 /sbin/init
+            root         690  0.0  0.2  12020  7940 ?        Ss   02:11   0:00 sshd: /usr/sbin/sshd -D [listener]
+            root         811  0.0  0.4   6800 17120 ?        Ss   02:11   0:01 /usr/sbin/apache2 -k start
+            www-data     812  0.0  0.6 752840 24300 ?        Sl   02:11   0:03 /usr/sbin/apache2 -k start
+            root        2210  0.0  0.1   9684  4080 ?        Ss   08:31   0:00 nginx: master process /usr/sbin/nginx -c /etc/nginx/nginx.conf
+            nginx       2211  0.0  0.2  10112  8210 ?        S    08:31   0:00 nginx: worker process
+          reveals: [apache-running]
+          show: { as: table, columns: [USER, PID, "%CPU", "%MEM", VSZ, RSS, TTY, STAT, START, TIME, COMMAND] }
+        - when: { apache: running }
+          output: |-
+            USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+            root           1  0.0  0.3  22412 13060 ?        Ss   02:10   0:02 /sbin/init
+            root         690  0.0  0.2  12020  7940 ?        Ss   02:11   0:00 sshd: /usr/sbin/sshd -D [listener]
+            root         811  0.0  0.4   6800 17120 ?        Ss   02:11   0:01 /usr/sbin/apache2 -k start
+            www-data     812  0.0  0.6 752840 24300 ?        Sl   02:11   0:03 /usr/sbin/apache2 -k start
+          reveals: [apache-running]
+          show: { as: table, columns: [USER, PID, "%CPU", "%MEM", VSZ, RSS, TTY, STAT, START, TIME, COMMAND] }
+        - when: { nginx: active }
+          output: |-
+            USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+            root           1  0.0  0.3  22412 13060 ?        Ss   02:10   0:02 /sbin/init
+            root         690  0.0  0.2  12020  7940 ?        Ss   02:11   0:00 sshd: /usr/sbin/sshd -D [listener]
+            root        2210  0.0  0.1   9684  4080 ?        Ss   08:31   0:00 nginx: master process /usr/sbin/nginx -c /etc/nginx/nginx.conf
+            nginx       2211  0.0  0.2  10112  8210 ?        S    08:31   0:00 nginx: worker process
+          show: { as: table, columns: [USER, PID, "%CPU", "%MEM", VSZ, RSS, TTY, STAT, START, TIME, COMMAND] }
+        - output: |-
+            USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+            root           1  0.0  0.3  22412 13060 ?        Ss   02:10   0:02 /sbin/init
+            root         690  0.0  0.2  12020  7940 ?        Ss   02:11   0:00 sshd: /usr/sbin/sshd -D [listener]
+          show: { as: table, columns: [USER, PID, "%CPU", "%MEM", VSZ, RSS, TTY, STAT, START, TIME, COMMAND] }
+    - id: kill
+      run: [kill <pid>]
+      goal: Stop a program by its number
+      about: Asks a program to stop. For a service, systemctl stop does the same and keeps the system's records right.
+      args:
+        pid:
+          means: the number of the program, from ss or ps
+          values: ["811", "2210"]
+          otherwise: "kill: ({{pid}}) - No such process, or not one this lab lets you stop. A service has one main process: the lowest of its numbers."
+      needs_root: "kill: ({{pid}}) - Operation not permitted. Put sudo in front of the command."
+      outcomes:
+        - when: { <pid>: "811", apache: running }
+          output: ""
+          set: { apache: stopped }
+          consequence: apache2 stopped, and port 80 is free. It is still set to start with the server.
+        - when: { <pid>: "2210", nginx: active }
+          output: ""
+          set: { nginx: inactive }
+          consequence: The shop's web server stopped. Start it again with systemctl start nginx.
+          harm: true
+        - output: "kill: ({{pid}}) - No such process"
+          error: true
+    - id: disks
+      run: [df, df <path>]
+      goal: See whether a disk is full
+      about: Shows the size of each disk and how much is used. A full disk stops many services.
+      flags:
+        - names: [-h, --human-readable]
+          means: sizes such as 20G instead of blocks
+      args:
+        path:
+          means: a folder, to see only the disk it is on
+      outcomes:
+        - output: |-
+            Filesystem      Size  Used  Avail  Use%  Mounted on
+            /dev/vda1       40G   24G   15G    63%   /
+            /dev/vdb1       20G   17G   2.1G   90%   /var/log
+            tmpfs           2.0G  1.2M  2.0G   1%    /run
+          reveals: [disk-fine]
+          show: { as: table, columns: [Filesystem, Size, Used, Avail, "Use%", Mounted on] }
+    - id: fetch
+      run: [curl <url>]
+      goal: See what a customer gets
+      about: Fetches a page. The status 200 only says that something answered; look at who answered, and what.
+      flags:
+        - names: [-I, --head]
+          means: only the headers of the answer
+        - names: [-s, --silent]
+          means: no progress meter
+        - names: [-i, --include]
+          means: the headers and the page
+        - names: [-m, --max-time]
+          arg: seconds
+          means: give up after this many seconds
+      args:
+        url:
+          means: the address of the page
+          values: ["http://shop.example.com", "http://shop.example.com/", shop.example.com, "http://localhost", "http://localhost/", localhost, "http://127.0.0.1", "http://localhost:80", "http://localhost:8080", "http://localhost:8080/", "localhost:8080", "http://shop.example.com:8080"]
+          otherwise: "curl: this lab answers for http://shop.example.com and http://localhost, on port 80 or 8080"
+      outcomes:
+        - when: { <url>: { contains: "8080" }, nginx: active, nginx-port: "8080" }
+          output: |-
+            <!doctype html>
+            <html>
+            <head><title>Example Shop</title></head>
+            <body><h1>Example Shop</h1><p>Winter sale until Sunday.</p></body>
+            </html>
+          reveals: [shop-elsewhere]
+        - when: { <url>: { contains: "8080" } }
+          output: "curl: (7) Failed to connect to localhost port 8080 after 0 ms: Couldn't connect to server"
+          error: true
+        - when: { serving: true, <I>: "true" }
+          output: |-
+            HTTP/1.1 200 OK
+            Server: nginx
+            Content-Type: text/html
+            Content-Length: 142
+          reveals: [shop-works]
+        - when: { serving: true }
+          output: |-
+            <!doctype html>
+            <html>
+            <head><title>Example Shop</title></head>
+            <body><h1>Example Shop</h1><p>Winter sale until Sunday.</p></body>
+            </html>
+          reveals: [shop-works]
+        - when: { apache: running, <I>: "true" }
+          output: |-
+            HTTP/1.1 200 OK
+            Server: Apache
+            Content-Type: text/html
+            Content-Length: 146
+          reveals: [wrong-page]
+        - when: { apache: running }
+          output: |-
+            <!doctype html>
+            <html>
+            <head><title>Apache2 Default Page: It works</title></head>
+            <body><h1>It works!</h1></body>
+            </html>
+          reveals: [wrong-page]
+        - output: "curl: (7) Failed to connect to shop.example.com port 80 after 0 ms: Couldn't connect to server"
+          error: true
+          reveals: [nothing-answers]
+  picture:
+    title: From the customer to the shop
+    nodes:
+      - id: customers
+        label: Customers
+        icon: group
+        status_after: [wrong-page, nothing-answers, shop-works]
+        states:
+          - when: { serving: true }
+            status: ok
+            text: see the shop
+          - when: { apache: running }
+            status: bad
+            text: see another page
+          - status: bad
+            text: see an error
+      - id: port
+        label: Port 80
+        icon: port
+        status_after: [port-owner, shop-works]
+        states:
+          - when: { serving: true }
+            status: ok
+            text: held by nginx
+          - when: { apache: running }
+            status: bad
+            text: held by apache2
+          - status: warn
+            text: free
+      - id: nginx
+        label: nginx
+        icon: server
+        status_after: [nginx-down, shop-works, shop-elsewhere]
+        states:
+          - when: { serving: true }
+            status: ok
+            text: running
+          - when: { nginx: active }
+            status: warn
+            text: running on 8080
+          - status: bad
+            text: not running
+      - id: other
+        label: apache2
+        icon: server
+        hidden_until: [port-owner, apache-running]
+        states:
+          - when: { apache: running }
+            status: warn
+            text: running
+          - status: "off"
+            text: stopped
+      - id: settings
+        label: Shop settings
+        icon: settings
+        status_after: [config-error, config-tested]
+        states:
+          - when: { config-valid: true }
+            status: ok
+            text: can be used
+          - status: bad
+            text: nginx refuses them
+    links:
+      - from: customers
+        to: port
+        status_after: [wrong-page, nothing-answers, shop-works]
+        states:
+          - when: { serving: true }
+            status: ok
+            text: works
+          - when: { apache: running }
+            status: warn
+            text: answers
+          - status: bad
+            text: no answer
+      - from: port
+        to: nginx
+        status_after: [port-owner, shop-works]
+        states:
+          - when: { serving: true }
+            status: ok
+            text: works
+          - status: bad
+            text: not used
+      - from: port
+        to: other
+        status_after: [port-owner]
+        states:
+          - when: { apache: running }
+            status: warn
+            text: in use
+          - status: "off"
+            text: not used
+      - from: nginx
+        to: settings
+        status_after: [config-error, config-tested]
+        states:
+          - when: { config-valid: true }
+            status: ok
+            text: fine
+          - status: bad
+            text: error
+  phases:
+    - id: find
+      title: Find the cause
+    - id: repair
+      title: Repair it
+    - id: prove
+      title: Prove it, and prevent a repeat
+  checkpoints:
+    - id: see-symptom
+      kind: discover
+      found: [wrong-page, nothing-answers]
+      any: true
+      title: See for yourself what a customer gets at http://shop.example.com.
+      hint: curl fetches a page. Read what comes back, not only the status.
+      phase: find
+      type: investigate
+      why: Something did answer, with status 200. A check that only looks at the status would have said that all is well.
+    - id: service-state
+      kind: discover
+      found: [nginx-down]
+      title: Find out what state the shop's web server, nginx, is in.
+      hint: systemctl shows the state of a service.
+      phase: find
+      type: investigate
+      why: The service was enabled but not running, so it had tried to start and failed. It would have said why.
+    - id: refusal
+      kind: discover
+      found: [config-error]
+      title: Find out why nginx did not start.
+      hint: A service writes its reason into the journal. nginx can also test its own settings.
+      phase: find
+      type: investigate
+      after: [service-state]
+      why: The settings were edited in the afternoon but only read at the restart. An error can wait for hours like that.
+    - id: port-holder
+      kind: discover
+      found: [port-owner, test-over]
+      title: Find out which program holds port 80, and whether anybody still needs it.
+      hint: ss lists open ports. It names the program only when root asks. The handover file knows what each program is for.
+      phase: find
+      type: investigate
+      after: [see-symptom]
+      why: Only one program can hold a port. You also need to know what a program is for before you stop it.
+    - id: diagnosis
+      kind: conclusion
+      title: Say what is wrong, and cite what shows it.
+      question: Why do customers not see the shop?
+      options:
+        - id: disk
+          text: The disk is full, so nginx cannot write its log and stops.
+        - id: only-config
+          text: Only the settings of nginx are wrong. Once they are right, the shop is back.
+        - id: both
+          text: nginx refuses its settings, and another web server has taken port 80.
+        - id: only-port
+          text: Only the port is taken. The settings of nginx are fine.
+      answer: both
+      evidence: [config-error, port-owner, wrong-page, nginx-down, apache-running, port-taken]
+      min_cited: 2
+      max_cited: 4
+      explanation: There were two causes. The root line in shop.conf had no semicolon at its end, so nginx stopped. And apache2, left over from a test, starts with the server and took port 80 first. If you repair only one, the shop stays down with a new error message.
+      phase: find
+      type: decide
+      after: [refusal, port-holder]
+    - id: repair-settings
+      kind: state
+      when: { config-valid: true }
+      title: Repair the settings of the shop, so that nginx accepts them.
+      hint: nginx names the line where it noticed the mistake. Look at the end of the line before it. nano opens the file, and /var/backups has a good copy.
+      phase: repair
+      type: fix
+      after: [diagnosis]
+      why: Every directive in nginx ends with a semicolon. Without it, nginx read two lines as one, and reported the second.
+    - id: free-port
+      kind: state
+      when: { apache: stopped }
+      title: Free port 80 for the shop.
+      hint: Stop the service that holds it. The helper lists the ways to stop something.
+      phase: repair
+      type: fix
+      after: [diagnosis]
+      why: The load balancer sends customers to port 80 only, so the shop has to have that port and the other server has to go.
+    - id: bring-back
+      kind: state
+      when: { serving: true }
+      title: Bring nginx back on port 80.
+      phase: repair
+      type: fix
+      after: [repair-settings, free-port]
+      why: With good settings and a free port, one start is enough.
+    - id: test-first
+      kind: discover
+      found: [config-tested]
+      title: Let nginx test its settings, as you should before every start.
+      hint: "nginx has an option for it: look in the helper."
+      phase: repair
+      type: verify
+      optional: true
+      after: [repair-settings]
+      why: The test takes a second and changes nothing. A restart with wrong settings takes a working shop down.
+    - id: prove-shop
+      kind: discover
+      found: [shop-works]
+      title: "Prove it as a customer would: open the shop again."
+      hint: Use the same command as at the start, and compare.
+      phase: prove
+      type: verify
+      after: [bring-back]
+      why: A running service is not proof. The customer's page is.
+    - id: stay-off
+      kind: state
+      when: { apache-boot: disabled }
+      title: Make sure the other web server does not take the port again at the next restart.
+      hint: A stopped service comes back when the server starts, as long as it is enabled.
+      phase: prove
+      type: protect
+      optional: true
+      after: [prove-shop]
+      why: apache2 was still set to start with the server. The next update night would have taken the shop down again.
+solutions:
+  solutions:
+    - name: Edit the settings, then stop and disable the other server
+      actions:
+        - { type: command, command: cat handover.txt }
+        - { type: command, command: "curl http://shop.example.com" }
+        - { type: command, command: systemctl status nginx }
+        - { type: command, command: journalctl -u nginx -n 20 }
+        - { type: command, command: sudo ss -tlnp }
+        - { type: conclude, checkpoint: diagnosis, option: both, cited: [config-error, port-owner] }
+        - { type: command, command: sudo nano /etc/nginx/conf.d/shop.conf }
+        - type: write
+          path: /etc/nginx/conf.d/shop.conf
+          sudo: true
+          text: |
+            server {
+                listen 80;
+                server_name shop.example.com;
+
+                root /var/www/shop;
+                index index.html;
+
+                location / {
+                    try_files $uri $uri/ =404;
+                }
+            }
+        - { type: command, command: sudo nginx -t }
+        - { type: command, command: sudo systemctl disable --now apache2 }
+        - { type: command, command: sudo systemctl start nginx }
+        - { type: command, command: "curl http://shop.example.com" }
+    - name: Repair one line with sed, and stop the other server
+      actions:
+        - { type: command, command: "curl -I http://localhost" }
+        - { type: command, command: systemctl --failed }
+        - { type: command, command: sudo nginx -t }
+        - { type: command, command: sudo ss -tlnp | grep :80 }
+        - { type: command, command: grep apache2 handover.txt }
+        - { type: conclude, checkpoint: diagnosis, option: both, cited: [config-error, wrong-page, port-owner] }
+        - { type: command, command: "sudo sed -i 's|root /var/www/shop$|root /var/www/shop;|' /etc/nginx/conf.d/shop.conf" }
+        - { type: command, command: sudo systemctl stop apache2 }
+        - { type: command, command: sudo systemctl restart nginx }
+        - { type: command, command: "curl -I http://shop.example.com" }
+    - name: Put the backup back, and stop the other server by its number
+      actions:
+        - { type: command, command: "curl http://shop.example.com" }
+        - { type: command, command: systemctl status nginx }
+        - { type: command, command: tail -n 1 /var/log/nginx/error.log }
+        - { type: command, command: cat handover.txt }
+        - { type: command, command: sudo ss --tcp --listening --numeric --processes }
+        - { type: conclude, checkpoint: diagnosis, option: both, cited: [config-error, port-owner, nginx-down] }
+        - { type: command, command: sudo cp /var/backups/shop.conf /etc/nginx/conf.d/shop.conf }
+        - { type: command, command: sudo kill 811 }
+        - { type: command, command: sudo systemctl start nginx }
+        - { type: command, command: "curl http://shop.example.com" }
+  decoys:
+    - name: Restart it, and restart it again
+      actions:
+        - { type: command, command: "curl http://shop.example.com" }
+        - { type: command, command: systemctl status nginx }
+        - { type: command, command: sudo systemctl restart nginx }
+        - { type: command, command: sudo systemctl restart nginx }
+        - { type: command, command: "curl http://shop.example.com" }
+    - name: Move the shop to a free port
+      actions:
+        - { type: command, command: "curl http://shop.example.com" }
+        - { type: command, command: journalctl -u nginx }
+        - { type: command, command: cat handover.txt }
+        - { type: command, command: sudo ss -tlnp }
+        - { type: conclude, checkpoint: diagnosis, option: both, cited: [config-error, port-owner] }
+        - { type: command, command: sudo cp /var/backups/shop.conf /etc/nginx/conf.d/shop.conf }
+        - { type: command, command: "sudo sed -i 's/listen 80;/listen 8080;/' /etc/nginx/conf.d/shop.conf" }
+        - { type: command, command: sudo systemctl start nginx }
+        - { type: command, command: "curl http://localhost:8080" }
+        - { type: command, command: "curl http://shop.example.com" }
+    - name: Repair the settings but leave the port taken
+      actions:
+        - { type: command, command: sudo cp /var/backups/shop.conf /etc/nginx/conf.d/shop.conf }
+        - { type: command, command: sudo nginx -t }
+        - { type: command, command: sudo systemctl start nginx }
+        - { type: command, command: "curl http://shop.example.com" }
