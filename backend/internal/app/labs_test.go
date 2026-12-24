@@ -406,7 +406,7 @@ func TestADetailRequestReadsOneLabNotAll(t *testing.T) {
 	if len(seen) != 72 {
 		t.Fatalf("every lab is on exactly one page: %d", len(seen))
 	}
-	if _, body := get(t, c, "/api/v1/labs?per_page=50&page=2"); len(list(body["data"])) != 19 {
+	if _, body := get(t, c, "/api/v1/labs?per_page=50&page=2"); len(list(body["data"])) != 22 {
 		t.Fatalf("the second page of 50: %d", len(list(body["data"])))
 	}
 	if code, _ := get(t, c, "/api/v1/labs?per_page=51"); code != 422 && code != 400 {
