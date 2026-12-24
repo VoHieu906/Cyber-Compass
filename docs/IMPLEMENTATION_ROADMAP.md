@@ -73,7 +73,69 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 
 ## Feature report: F21 Reuse identical images on zip import (2026-12-24)
 
-@@
+**Branch `feature/f21-reuse-images`, from main `240a1ba`; not merged, waiting for the owner.** The rule is ARCHITECTURE §6.9 "Images"; the decision is D123.
+
+### What changed
+
+- An image in a package with the bytes and the alt text of a stored one is that image, whatever its name in the zip. A course exported and imported back unchanged writes no draft and stores no image.
+- `lesson_media.content_sha256` (migration `00007`, additive, indexed) holds the SHA-256 of the stored file. Every place that stores an image sets it, and `content:hash-media` fills older rows; `cybercompass:release` runs it after the migrations.
+- A stored image is no longer put through the upload's size rules on its way back in: a 4000 x 100 banner is stored 1600 x 40, and its own export was refused.
+- An import never changes the alt text of a stored image. The same bytes with another text are stored as a second image, so a new description reaches learners only when the draft is published.
+
+### Impact check (CLAUDE.md §5)
+
+| Finding | Kind | What was done |
+|---|---|---|
+| `documents.FileMediaUUID` already gives an image one id per path and bytes (D56) | Extends it | Kept for new images and for content files |
+| `content:check-media` already reads every row and file | Extends it | The new command sits beside it and lists missing files the same way |
+| Neither F32 nor F33 has a migration | None | `00007` is free |
+
+**Libraries:** none needed; SHA-256 is in the Go standard library. No new dependency or setting.
+
+### Choices, and the alternative to each
+
+| Choice | Alternative not taken |
+|---|---|
+| Of several rows with the same bytes and text, the one the file is named after wins, then the one the same path made before, then the oldest | Always the oldest, as the plan said: such rows would swap ids on a round trip |
+| **Owner, 2026-12-24:** a row is reused only when the alt text is the same too | The package's text wins, as the first plan said: it reached published pages at once, and `content:import` undid it for images from content files |
+| Only the raw bytes are compared, as the plan said | Comparing the converted image too: it would also recognise a PNG that was uploaded before |
+
+### Checks
+
+On the final code (`1aeee72`), 2026-12-24, on a copy of the development database, so the shared one has no change:
+
+- **Go:** `go vet` and the whole suite pass, golangci-lint 0 issues; generated code and guides are current. The new tests failed before the code.
+- **Frontend:** TypeScript and ESLint clean, Vitest 1,736 passed.
+- **Playwright, whole suite:** 183 passed, 8 skipped (2 need the local storage profile, 6 only take review screenshots), against an API whose health showed `1aeee72`.
+- **The case of F20, on real content:** Computer Architecture 101 (19 lessons, 74 images) exported and imported back: no draft and no image row changed. The same round trip with 1.3.0 wrote 19 drafts and 74 images.
+- **Migration:** 254 ms on the copy; 276 images hashed, a second run changed nothing.
+- **Rollback:** 1.3.0 on the migrated copy ran its content import, an export and a package import.
+- **Production images:** both build from a clean clone.
+
+### Independent review
+
+No critical findings, 4 important, 7 minor. The review read the first version. The owner's alt text rule came after it and was not reviewed again; its tests are in `internal/app/media_reuse_test.go`. Fixed: this report was missing; two descriptions of one image could collapse into one; an import could change the alt text on published pages (the owner's choice above); stored banners were refused; every reused image was converted again for nothing; a storage error did not name the file; two sentences in the docs were not exact; names and a comment.
+
+**Not fixed, or fixed in part:**
+
+- **Images uploaded while a release runs** have no hash until the next release, or until the job runs with `--args=content:hash-media` (now in DEPLOYMENT_GCP).
+- **A storage error during `content:hash-media` stops the release** before the content import. Running the release again continues where it stopped.
+- **Every image in a zip is read once more** to compute its hash, also images that nothing names.
+- **Older than F21:** an image whose file is written back from a package keeps its recorded size and dimensions; two imports of the same new zip at the same moment could remove each other's image file; a broken block that names an image outside `payload.media` still gets a draft on a round trip.
+- **Without a test:** a storage error in the middle of the backfill, and an image inside a broken block.
+
+### Not checked
+
+- The backfill on real Cloud Storage. The code for a missing file is the one `content:check-media` and the exports use.
+- Nothing was deployed. There is no change to a screen, so there are no screenshots.
+
+### Try it
+
+1. `git switch feature/f21-reuse-images`, then `docker compose restart api worker scheduler`.
+2. `docker compose exec api cybercompass migrate`, then `docker compose exec api cybercompass content:hash-media`. This changes the shared development database: one new column, no content.
+3. Admin, Courses, Computer Architecture 101: "Export course package", then "Import package" with the same file. Every lesson is unchanged, and none gets a new draft.
+
+**Deploy notes:** nothing by hand; the release job runs the migration and the hashes. Rolling back to 1.3.0 is safe: the column can be empty, and the older code does not use it. Images it stores have no hash until the next release.
 
 ## Feature plan: F32 A smaller course overview (next)
 
