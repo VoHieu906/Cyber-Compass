@@ -175,6 +175,8 @@ for (const play of PLAYS)
     await page.goto(`/labs/${play.slug}`);
     await page.getByRole("button", { name: "Start the lab" }).click();
     await expect(page.getByRole("group", { name: play.picture })).toBeVisible();
+    const consoleBox = await page.getByRole("log").locator("..").boundingBox();
+    expect(consoleBox?.height, "the picture leaves the console room to work in").toBeGreaterThan(120);
     await audit(page, `${play.slug}-start`);
     await shots(page, `lab-${play.slug}-1-start`);
     for (const secret of play.secrets) expect(answers.join("\n")).not.toContain(secret);

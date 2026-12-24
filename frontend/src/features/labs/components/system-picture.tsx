@@ -42,9 +42,10 @@ export function SystemPicture({ picture }: { picture: ShellPicture }) {
     <div
       role="group"
       aria-label={picture.title}
-      // A wide system scrolls sideways, so it must be reachable from the keyboard.
+      // A large system scrolls, so it must be reachable from the keyboard. On a wide screen it shares
+      // one screen height with the console, which must keep room to work in.
       tabIndex={0}
-      className="overflow-x-auto rounded-card border border-rule bg-paper p-3 focus-visible:outline-2 focus-visible:outline-accent"
+      className="overflow-auto lg:max-h-[40dvh] rounded-card border border-rule bg-paper p-3 focus-visible:outline-2 focus-visible:outline-accent"
     >
       <div className="relative mx-auto" style={{ width: drawing.width, height: drawing.height }}>
         <svg aria-hidden width={drawing.width} height={drawing.height} className="absolute inset-0">
