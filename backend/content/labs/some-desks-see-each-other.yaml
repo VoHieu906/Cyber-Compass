@@ -3456,7 +3456,7 @@ scenario:
       - my-settings
       states:
       - status: ok
-        text: 192.0.2.101/24
+        text: 192.0.2.101 /24
     - id: switch
       label: Switch
       icon: network
@@ -3484,7 +3484,7 @@ scenario:
           - '24'
           - both
         status: ok
-        text: 192.0.2.20/24
+        text: 192.0.2.20 /24
       - when:
           files-ok: true
         status: warn
@@ -3494,7 +3494,7 @@ scenario:
         status: bad
         text: no address
       - status: bad
-        text: 192.0.2.20/28
+        text: 192.0.2.20 /28
     - id: desk-02
       label: desk-02
       icon: computer
@@ -3502,7 +3502,7 @@ scenario:
       - desk02-near
       states:
       - status: ok
-        text: 192.0.2.25/24
+        text: 192.0.2.25 /24
     - id: desk-12
       label: desk-12
       icon: computer
@@ -3513,13 +3513,13 @@ scenario:
       - when:
           desk12: right
         status: ok
-        text: 192.0.2.112/24
+        text: 192.0.2.112 /24
       - when:
           desk12: none
         status: bad
         text: no address
       - status: bad
-        text: 198.51.100.52/24
+        text: 198.51.100.52 /24
     - id: desk-14
       label: desk-14
       icon: computer
@@ -3529,13 +3529,13 @@ scenario:
       - when:
           desk14: right
         status: ok
-        text: 192.0.2.114/24
+        text: 192.0.2.114 /24
       - when:
           desk14: none
         status: bad
         text: no address
       - status: bad
-        text: 198.51.100.53/24
+        text: 198.51.100.53 /24
     - id: phone
       label: Room telephone
       icon: phone
@@ -3575,20 +3575,20 @@ scenario:
     links:
     - from: desk-01
       to: switch
-    - from: router
-      to: switch
-    - from: files
-      to: switch
     - from: desk-02
       to: switch
     - from: desk-12
       to: switch
     - from: desk-14
       to: switch
-    - from: phone
-      to: switch
-    - from: other
-      to: switch
+    - from: switch
+      to: files
+    - from: switch
+      to: router
+    - from: switch
+      to: phone
+    - from: switch
+      to: other
   phases:
   - id: compare
     title: Compare the machines

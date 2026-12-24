@@ -92,7 +92,7 @@ Content only: a course file, its images and three labs, on `feature/networking-1
 
 - **The course** `computer-networking-101`: 35 lessons in 9 chapters, about 20 hours, 739 sections, 10 images (the picture of the whole journey is used twice), a course map that connects every lesson. English, difficulty 1.
 - **Three labs:** *Some desks see each other, some do not* (easy, lesson 10), *Small pages load, large ones hang* (medium, lesson 31), *It fails only sometimes* (hard, lesson 34). Each has three complete solutions, tempting decoys that can be undone, a decision with a trade-off, a check of side effects, and a prevention step.
-- **One fix in the code:** a feedback loop of three steps drew its lowest arrow partly outside the picture (`frontend/src/lib/graph/loop.ts`, with a test). One drawing of an existing course changed with it, as intended.
+- **Two small fixes in the code.** A feedback loop of three steps drew its lowest arrow partly outside the picture (`frontend/src/lib/graph/loop.ts`, with a test). One drawing of an existing course changed with it, as intended. And a tall system picture in a lab left the console no room on a wide screen; it now takes at most 40% of the screen height and scrolls (`system-picture.tsx`, checked in `networking-labs.spec.ts`). It was found by looking at lab 1, whose picture also cut off the `/28` that the lab is about.
 
 ### Decision log
 
@@ -118,7 +118,7 @@ The owner was asleep; every choice can be changed. Restore point for all of them
 On `feature/networking-101`:
 
 - Go vet, the whole Go suite (38 packages) and golangci-lint clean; generated files and the AI guides current; TypeScript and ESLint clean; Vitest 1,856 passed.
-- The whole Playwright suite on a production build: 197 passed, 2 skipped (the storage specs, which need `E2E_STORAGE=1`; they passed on `integration/1.4.0`, and nothing about storage changed since). `e2e/networking-labs.spec.ts` plays each new lab from the first command to the review, with a wrong repair taken back in two of them, looks for answers in what the server sends, and runs the accessibility audit. After that run two short labels in the picture of the third lab were shortened; the lab check ran again, the browser test did not.
+- The whole Playwright suite on a production build: 197 passed, 2 skipped (the storage specs, which need `E2E_STORAGE=1`; they passed on `integration/1.4.0`, and nothing about storage changed since). `e2e/networking-labs.spec.ts` plays each new lab from the first command to the review, with a wrong repair taken back in two of them, looks for answers in what the server sends, and runs the accessibility audit. After that run the pictures of labs 1 and 3 were corrected (see below), and all 14 browser tests of labs passed again; the other browser tests did not run again.
 - `content:check-labs`: all 12 labs, every solution passes and every decoy fails. The course map has no error.
 - All 35 lessons looked at in the dark theme at 1408 and 390 px: no overflow, broken image, console error or cut text. The slides of a sequence or a step-through after the first were not all looked at.
 - **The dev database before and after** (counts of every table, then every row compared): no row is gone, and in the rows that existed only `updated_at` changed, plus the new column `content_sha256`. Added: 1 course, 9 chapters, 35 lessons, 739 sections, 10 images, 7 labs (4 of F33, 3 of F34).
