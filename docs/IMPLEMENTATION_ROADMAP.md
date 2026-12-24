@@ -65,6 +65,11 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 | F24 Node popovers (2026-12-20) | A clicked node's details in tree, flow (and its loop), topology and cluster open beside the node in the layer stack's popover instead of a panel under the drawing; text versions print in full (D111). Merged `aeb82a1`; the full report is in git history. Released in 1.2.0. |
 | F25 Diagram colours (2026-12-21) | Authors colour nodes and connectors of flow (and its loop), tree, topology and cluster with the palette's six slots, with an optional checked legend shown under the drawing, in the text version and in the popover; an editor picker with live preview (D112). Merged `9643fb0`; the full report is in git history; released in 1.2.0. |
 | F26 Heading levels (2026-12-22) | Sections in lessons and posts take a heading level 1 to 3 (h2, h3, h4, each its own size, weight and colour: orchid, orange, lime); readers fold by heading in the page and in the "On this page" tree; every open heading draws a thread rail to the end of its part, which marks the reading position and folds on a click (D113). Merged `fb4c9b5`; the orchid level 1 and the levels in "The memory hierarchy" merged `eb84dcc`; levels in the eight other long Computer Architecture 101 lessons and `content:apply-heading-levels` for lessons edited in the admin merged with the 1.2.0 release; the full report is in git history; released in 1.2.0. |
+| F27 Code conventions (2026-12-23) | Rules for comments and names in CLAUDE.md §7, linked from `backend/CLAUDE.md` and `frontend/AGENTS.md`; no refactor. Merged for 1.3.0. |
+| F28 Bold, italic and underline (2026-12-23) | `*italic*` and `++underline++` beside bold at 700, with B, I and U buttons; one rule (ARCHITECTURE §6.11) and shared cases for the Go and TypeScript parsers; `content:check-markup` lists what it changes (D114). Merged for 1.3.0. |
+| F29 Wider reading column (2026-12-23) | Drawings, tables and code fill the column up to 64rem and text stops at 68ch, for lessons, posts and the editor preview (D115). Merged for 1.3.0. |
+| F30 Publish a whole course (2026-12-23) | A preview, one transaction per lesson and the course switched on last, with "Continue"; new lessons are announced once, by `lessons.announced_at` (migration `00006`); publishing retries a MySQL deadlock (D116). Merged for 1.3.0. |
+| F31 AI authoring guides (2026-12-24) | One guide of 99,532 characters (143,413 before) with one entry per block, content rules in the same words in both guides, and heading levels in the course overview; a lesson package may name its chapter by number (D117). Two trial packages written from the guide alone validated the first time. Merged for 1.3.0; the full reports of F30 and F31 are in git history (`d0bd2a8`). |
 
 ## Feature plan: F21 Reuse identical images on zip import
 
@@ -86,44 +91,6 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 **Approved scope:** an overview of **one chapter in full**, with the other lessons as **titles and objectives only**. It also gives two facts an author needs and the overview leaves out today: the **addresses of the sources** (it lists only labels), and **which sections an exercise refers to**, so an author knows what cannot be removed.
 
 **For the impact check (CLAUDE.md §5):** the terms already explained take 64,000 characters of that overview, so decide whether they are cut to the chapter too. An exercise reference names the section only, never a question or an answer: ARCHITECTURE §6.9 says today that the overview never reads the exercise tables, so that rule changes first.
-
-## Feature plan: F27 to F31, after 1.2.0
-
-Approved by the owner on 2026-12-23. One branch (`feature/f27-f31-after-1-2-0`), one Part per feature in this order, a stop after each; merged together after the final approval and proposed as 1.3.0. Each Part that makes a decision writes it into ARCHITECTURE under the next free D-number.
-
-| Id | Approved scope |
-|---|---|
-| F27 Code conventions | **Done 2026-12-23.** CLAUDE.md §7, linked from `backend/CLAUDE.md` and `frontend/AGENTS.md`. Rules only: no refactor, no lint rule. |
-| F28 Bold, italic and underline | **Done 2026-12-23 (D114, rule in ARCHITECTURE §6.11).** Extend the tokenizer in `prose.tsx` (no parser dependency); bold at 700 (amends D100); italic in its own font, not preloaded; `++text++`; B, I and U buttons on the prose field. Bold containing code renders as bold with inline code inside (19 shipped runs show literal backticks today) and is part of the list of changed strings. A read-only command lists the strings whose rendering changes in a database (lessons and posts, live and draft): run on the dev database, and handed to the owner for production. |
-| F29 Wider reading column | **Done 2026-12-23 (D115, DESIGN_SYSTEM "Reading column"): 68ch kept, 90 characters a line against 80 before.** Layout B: boxes, diagrams, code and tables fill the column (cap about 64rem), text is capped at a readable measure; one width token for the reader, the blog and the editor preview. First measure characters per line again at 704px and at 68ch on the same paragraphs, without each one's last line. If 68ch is not clearly wider than today, propose a slightly larger cap (about 85 to 90 characters). One dark screenshot at 1408px goes to the owner before the Part is finished. |
-| F30 Publish a whole course | **Built 2026-12-23 (D116, report below).** A preview, then one transaction per lesson with the course switched on last, through the existing `Publish` and `SetCoursePublished` (D90, D103); a content hash beside `lock_version`; a 25 s limit with "Continue". Before any code, ARCHITECTURE §6.5 says exactly who gets the course notification (enrolled learners, learners whose active roadmap holds a topic of its lessons, or both) and what unpublishing and publishing again does: the same learners are not notified again unless there are new lessons. The owner replaced the daily limit by one stored fact per lesson, `announced_at`: no timers. |
-| F31 AI authoring guides | **Built 2026-12-24 (D117, report below).** A review goes to the owner before editing. One guide file under a tested budget of 110,000 characters; each block's rules, schema and example together, so the word-for-word test (D71) compares per block; the owner's content rules in the approved wording: "Visualise every concept, and show it again from another perspective. Choose the simplest visual that shows its structure, order, space or behaviour; never decorate. In theory- or calculation-heavy chapters, complete and connected explanations come before brevity. The text must still make sense without the visuals." |
-
-## Feature report: F30 Publish a whole course
-
-**Built.** "Publish course and lessons" on the Courses page: a preview with what is new, changed, up to date, archived, not ready (why, with a link) and broken; nothing is published by default when a lesson is not ready; a result per lesson; "Continue" after a partial run. `GET` and `POST /admin/content/courses/{id}/publication`, migration `00006`, one announcement per publish action (ARCHITECTURE §6.5, §6.7, D116). `BulkLessons`, the single publish and the course-only button announce by the same rule. DEPLOYMENT_GCP has the read-only query to run before the release.
-
-**Found and fixed.** Two publishes at the same moment could deadlock in MySQL and answer 500 (HANDOFF item 26, seen before with posts): publishing now starts the transaction again. The independent review found no critical issue and four important ones; three are fixed: Escape during a run lost the result and blocked the button (`Dialog` has `locked` now), an error in the last step hid which lessons were already live, and the preview did not count lessons published earlier while the course was hidden. The fourth is documented and open for the owner: a bulk publish of more than 50 lessons from the lessons list sends one message per 50 (HANDOFF item 46).
-
-**Checks (2026-12-23).** Go: every package ok, lint 0 issues. Vitest 1,708 passed. Playwright: 33 tests failed in the full run because the temporary API container handed out image addresses the test build did not allow; all of them passed after its `APP_URL` was set. Not run: the storage specs (before the merge) and the 6 opt-in screenshots.
-
-**Measured.** 55 lessons previewed and published in 1.7 s on the dev stack.
-
-**Search (CLAUDE.md §4).** No library: the work is the existing `Publish` in a loop, and the queue, dialog and audit log are ours already.
-
-## Feature report: F31 AI authoring guides
-
-**Built.** The AI lesson guide is one file of 99,532 characters (143,413 before), under a tested budget of 110,000. Each block's rules, schema and example stand together. A rule for authors is written once and appears in the same words in the AI guide and in CONTENT_AUTHORING_GUIDE (D117); a test compares them. New rules from the owner: notes to the administrator follow the package and never go inside it; what a concept and a second perspective are; at most 60 sections; the audience and level come from the course overview. "Copy errors for the chatbot", the administrator's prompt and both guides agree. The overview shows each section's heading level. The lab guide shares the same fragments (70,886 characters).
-
-**Proof that no constraint changed.** All 146 contract JSON files compared with the commit before, descriptions removed: identical. 17 files differ, in description texts only.
-
-**Trials.** Two fresh subagents saw only the guide and a course overview. A new 48-section lesson for Computer Architecture 101 and a 22-operation change to "DNS and DHCP" both validated the first time: 0 errors, 0 broken blocks, 8 and 5 warnings. What they found unclear is now in the guide: keys on sections without a heading, arithmetic of one's own, formulas, unreadable standards, what a `lesson-sections` package cannot change, broadcasts, links to lessons.
-
-**Found and fixed.** A `lesson` package was refused when it named its chapter by number, although the error message offered numbers. The overview told authors to link to related lessons, which lessons cannot do. The independent review found no critical issue and five important ones, all fixed: the chapter number, `architecture` and the map's relation types missing from the guide, and two examples that broke the guide's own recap and key rules. Its eleven minor findings are fixed too (rules lost in the rewrite, the key limit, a wrong error code, stale lines in ARCHITECTURE and ADDING_AN_ENGINE).
-
-**Checks (2026-12-24).** Go: every package ok, lint 0 issues. Vitest 1,736 passed, tsc clean. Playwright: the two package specs pass; `content-packages.spec.ts` checked the old wording and was updated. The whole Playwright suite runs again at the final gate.
-
-**Search (CLAUDE.md §4).** No library: the generator and its fragments are ours already, and the schemas stay the source.
 
 ## Release 1.3.0: deploy notes (F27 to F31)
 

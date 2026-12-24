@@ -695,7 +695,12 @@ If a check fails, roll back with `ROLLBACK_TAG=<the 1.1.2 image tag> infrastruct
 
   The database stays as it is: 1.2.0 was tested on the schema of 1.3.0. Restore the backup of step 3 only if data was damaged, because everything written since is lost: `gcloud sql backups restore <ID> --restore-instance="$SQL_INSTANCE"`. While 1.2.0 runs again, do not publish new lessons (it does not record that they were announced, so 1.3.0 could announce them a second time later), and expect `*italic*` and `++underline++` to show their markers.
 
-- [ ] **10. Sleep,** when you are done:
+- [ ] **10. Optional: heading levels of lessons edited in the admin.** Needed only if step 3 of [Deploying 1.2.0](#deploying-120) was never run; if you are not sure, the dry run tells you and changes nothing. Do it only when the live checks of step 8 pass.
+  1. Run the **dry run** from that step 3, with your admin account's email, and read its log with the commands there.
+  2. If the last line says `Dry run, nothing changed: 0 headings in 0 lessons`, there is nothing to do: go to step 11. Look first for `LESSON SKIPPED` lines: a lesson with unpublished changes is not counted.
+  3. If it lists lessons to change and you agree with them, do the **real run** from the same step; its log ends with a line that starts with `Done:`. It publishes one new revision of each of those lessons and notifies no learner. The backup of step 3 above covers it, unless you have published since: then make a new one first.
+
+- [ ] **11. Sleep,** when you are done:
 
   ```bash
   infrastructure/gcp/scripts/sleep.sh
