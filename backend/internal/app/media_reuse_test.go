@@ -232,3 +232,29 @@ func TestTwoNamesOfOneFileKeepTheirImagesOnTheNextImport(t *testing.T) {
 		t.Errorf("the images were %s, then %s", pictures[0], pictures[1])
 	}
 }
+
+// A corrected alt text in a later zip, for a file that had to be converted: the first image keeps its
+// text, which published pages may show, and the new draft gets an image of its own.
+func TestACorrectedAltTextInALaterZipIsANewImage(t *testing.T) {
+	w := authoringWorld(t)
+	admin, _ := adminOf(t, w)
+	png := pngBytes(t, 97)
+	rows := w.count(`SELECT COUNT(*) FROM lesson_media`)
+	for index, alt := range []string{"The first words", "Better words"} {
+		slug := newSlug()
+		importZip(t, w, admin, zipOf(t, map[string][]byte{
+			"manifest.json": pkgJSON(t, obj{"format": "cybercompass.content", "format_version": 1, "kind": "post", "target": obj{},
+				"document": obj{"slug": slug, "title": "Cover", "summary": "S", "tags": []any{}, "cover": obj{"file": "a.png", "alt": alt}, "sections": []any{prose("Text")}}}),
+			"a.png": png,
+		}))
+		if got := w.count(`SELECT COUNT(*) FROM lesson_media`); got != rows+index+1 {
+			t.Errorf("%q: %d rows, want %d", alt, got, rows+index+1)
+		}
+		if w.count(`SELECT COUNT(*) FROM post_drafts d JOIN posts p ON p.id = d.post_id JOIN lesson_media m ON m.uuid = JSON_UNQUOTE(JSON_EXTRACT(d.snapshot, '$.cover')) WHERE p.slug = ? AND m.alt = ?`, slug, alt) != 1 {
+			t.Errorf("the draft does not show the image described as %q", alt)
+		}
+	}
+	if w.count(`SELECT COUNT(*) FROM lesson_media WHERE alt = 'The first words'`) != 1 {
+		t.Error("the first image lost its text")
+	}
+}
