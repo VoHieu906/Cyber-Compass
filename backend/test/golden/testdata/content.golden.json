@@ -2891,6 +2891,16 @@
       "type": "builds-on"
      },
      {
+      "from": "layers-read-only-your-own-label",
+      "to": "ipv4-addresses-that-say-where",
+      "type": "requires"
+     },
+     {
+      "from": "ipv4-addresses-that-say-where",
+      "to": "subnetting-step-by-step",
+      "type": "builds-on"
+     },
+     {
       "from": "arp-who-has-this-address",
       "to": "dhcp-getting-an-address",
       "type": "requires"
@@ -2899,6 +2909,16 @@
       "from": "subnetting-step-by-step",
       "to": "dhcp-getting-an-address",
       "type": "requires"
+     },
+     {
+      "from": "subnetting-step-by-step",
+      "to": "private-addresses-and-sharing-one",
+      "type": "requires"
+     },
+     {
+      "from": "ipv4-addresses-that-say-where",
+      "to": "ipv6-a-bigger-map",
+      "type": "builds-on"
      },
      {
       "from": "subnetting-step-by-step",
@@ -2922,6 +2942,11 @@
      },
      {
       "from": "layers-read-only-your-own-label",
+      "to": "ports-and-udp",
+      "type": "requires"
+     },
+     {
+      "from": "ipv4-addresses-that-say-where",
       "to": "ports-and-udp",
       "type": "requires"
      },
@@ -42057,8 +42082,7 @@
       "value": 51000
      }
     ],
-    "scale": "linear",
-    "unit": "ports"
+    "scale": "linear"
    },
    "position": 4,
    "sources": [
@@ -44138,21 +44162,21 @@
     ],
     "rows": [
      {
-      "label": "`errors`",
+      "label": "errors",
       "values": [
        "Frames that arrived damaged",
        "Look at the cable, the plug, the port of the switch"
       ]
      },
      {
-      "label": "`missed`",
+      "label": "missed",
       "values": [
        "No free slot in the ring",
        "The kernel does not collect fast enough"
       ]
      },
      {
-      "label": "`dropped`",
+      "label": "dropped",
       "values": [
        "Received, but not processed. For example, a protocol nobody here speaks",
        "A few are normal. Thousands per second are not"
@@ -49439,14 +49463,14 @@
     ],
     "rows": [
      {
-      "label": "`dev eth0`",
+      "label": "dev eth0",
       "values": [
        "The network card this neighbour is behind. Linux calls it an *interface*",
        "`eth0` is a common name for the first cable card"
       ]
      },
      {
-      "label": "`lladdr 00:00:5e:00:53:01`",
+      "label": "lladdr 00:00:5e:00:53:01",
       "values": [
        "The MAC address that belongs to this IP address",
        "\"Link layer address\" is the general name"
@@ -50643,7 +50667,7 @@
      {
       "address": "mail.example.net",
       "color": "k1",
-      "detail": "Takes the message, stores it on its disk, and says: *mine now.* Nia may close the laptop.",
+      "detail": "Takes the message, stores it on its disk, and says: “mine now”. Nia may close the laptop.",
       "id": "out",
       "kind": "server",
       "label": "Nia's mail server",
@@ -50662,7 +50686,7 @@
      {
       "address": "mail.example.com",
       "color": "k1",
-      "detail": "Accepts mail only for example.com. Checks the sender, puts the message into the mailbox *orders*.",
+      "detail": "Accepts mail only for example.com. Checks the sender, puts the message into the mailbox “orders”.",
       "id": "in",
       "kind": "server",
       "label": "Otto's mail server",
@@ -52153,35 +52177,35 @@
     ],
     "rows": [
      {
-      "label": "`56(84) bytes`",
+      "label": "56(84) bytes",
       "values": [
        "56 bytes of data. With 8 bytes ICMP header and 20 bytes IP header: 84",
        "The size of each packet"
       ]
      },
      {
-      "label": "`icmp_seq=1`",
+      "label": "icmp_seq=1",
       "values": [
        "The number of the question",
        "A missing number is a lost packet"
       ]
      },
      {
-      "label": "`ttl=60`",
+      "label": "ttl=60",
       "values": [
        "What is left of the TTL of the **answer**",
        "64 at the start, 60 now: four routers on the way back"
       ]
      },
      {
-      "label": "`time=18.4 ms`",
+      "label": "time=18.4 ms",
       "values": [
        "There and back",
        "About 9 ms each way, if both ways are equal. You cannot know that they are"
       ]
      },
      {
-      "label": "`0% packet loss`",
+      "label": "0% packet loss",
       "values": [
        "Every question got an answer",
        "The road works, in both directions"
@@ -53642,7 +53666,7 @@
       "id": "p32",
       "label": "/32",
       "note": "1 address",
-      "value": 1
+      "value": 0
      },
      {
       "detail": "8 bits are free: 2⁸ = 256. The usual size for a home.",
@@ -53650,21 +53674,21 @@
       "label": "/24",
       "note": "256",
       "tone": "accent",
-      "value": 256
+      "value": 8
      },
      {
       "detail": "16 bits are free: 256 times as many as a /24.",
       "id": "p16",
       "label": "/16",
       "note": "65,536",
-      "value": 65536
+      "value": 16
      },
      {
       "detail": "24 bits are free: 256 times as many again.",
       "id": "p8",
       "label": "/8",
       "note": "16.8 million",
-      "value": 16777216
+      "value": 24
      },
      {
       "detail": "No bit is fixed, so every address fits. Routers use 0.0.0.0/0 to say: everything else.",
@@ -53672,11 +53696,11 @@
       "label": "/0",
       "note": "4.3 billion",
       "tone": "attn",
-      "value": 4294967296
+      "value": 32
      }
     ],
-    "scale": "log",
-    "unit": "addresses"
+    "scale": "linear",
+    "unit": "bits"
    },
    "position": 13,
    "sources": [
@@ -54131,7 +54155,7 @@
      },
      {
       "id": "else",
-      "name": "Some invented address"
+      "name": "Invented address"
      }
     ],
     "messages": [
@@ -55758,42 +55782,42 @@
     ],
     "rows": [
      {
-      "label": "`A`",
+      "label": "A",
       "values": [
        "Which IPv4 address?",
        "`cake.example.com` → `198.51.100.20`"
       ]
      },
      {
-      "label": "`AAAA`",
+      "label": "AAAA",
       "values": [
        "Which IPv6 address?",
        "`cake.example.com` → `2001:db8:20::20`"
       ]
      },
      {
-      "label": "`CNAME`",
+      "label": "CNAME",
       "values": [
        "Is this only another name for something?",
        "`pie.example.com` → `cake.example.com`"
       ]
      },
      {
-      "label": "`MX`",
+      "label": "MX",
       "values": [
        "Who takes the mail for this domain?",
        "`example.com` → `mail.example.com` (lesson 30)"
       ]
      },
      {
-      "label": "`NS`",
+      "label": "NS",
       "values": [
        "Which name servers are responsible?",
        "`example.com` → `ns.example.com`"
       ]
      },
      {
-      "label": "`TXT`",
+      "label": "TXT",
       "values": [
        "Any text. Often used to prove something",
        "A rule about who may send mail for this domain"
@@ -59712,7 +59736,7 @@
       ]
      },
      {
-      "label": "`4xx`, `5xx`",
+      "label": "4xx, 5xx",
       "values": [
        "The whole network works",
        "The request, or the program on the server"
@@ -60594,56 +60618,56 @@
     ],
     "rows": [
      {
-      "label": "`door = socket.socket()`",
+      "label": "door = socket.socket()",
       "values": [
        "Prepare a socket, I call it *door*",
        "The same as in the client"
       ]
      },
      {
-      "label": "`door.bind((\"0.0.0.0\", 7000))`",
+      "label": "door.bind((\"0.0.0.0\", 7000))",
       "values": [
        "My door is port 7000, at every address of this machine",
        "Fails if another program has this port already: *Address already in use*"
       ]
      },
      {
-      "label": "`door.listen()`",
+      "label": "door.listen()",
       "values": [
        "Open",
        "From now on the kernel accepts handshakes for port 7000"
       ]
      },
      {
-      "label": "`while True:`",
+      "label": "while True:",
       "values": [
        "Do the following again and again, for ever",
        "Everything below it is repeated"
       ]
      },
      {
-      "label": "`table, guest = door.accept()`",
+      "label": "table, guest = door.accept()",
       "values": [
        "The next guest, please",
        "Gives **two** things: a new socket (*table*) and the address of the guest"
       ]
      },
      {
-      "label": "`table.recv(1024)`",
+      "label": "table.recv(1024)",
       "values": [
        "Listen to this guest",
        "Sleeps until something has arrived"
       ]
      },
      {
-      "label": "`table.sendall(…)`",
+      "label": "table.sendall(…)",
       "values": [
        "Answer this guest",
        "This first version does not read the question. Later, Otto gives it a list of cakes"
       ]
      },
      {
-      "label": "`table.close()`",
+      "label": "table.close()",
       "values": [
        "Goodbye",
        "Only this conversation ends. The door stays open"
@@ -64811,12 +64835,12 @@
      },
      {
       "from": "q",
-      "label": "An answer covers it",
+      "label": "An answer comes",
       "to": "ok"
      },
      {
       "from": "q",
-      "label": "Same answer 3 times more",
+      "label": "Three repeats",
       "to": "fast"
      },
      {
@@ -67750,7 +67774,7 @@
       "to": "root"
      },
      {
-      "explanation": "Not an answer, but a direction, with names and addresses. Exactly like a router: *I do not know the end, but I know the next step.*",
+      "explanation": "Not an answer, but a direction, with names and addresses. Exactly like a router: “I do not know the end, but I know the next step.”",
       "from": "root",
       "label": "Ask the servers of com",
       "states": {
@@ -67781,7 +67805,7 @@
      },
      {
       "detail": "valid for 300 seconds",
-      "explanation": "This server is responsible for the name. It does not guess and does not quote: it *knows*. Its answer is called authoritative.",
+      "explanation": "This server is responsible for the name. It does not guess and does not quote: it “knows”. Its answer is called authoritative.",
       "from": "ex",
       "label": "198.51.100.20",
       "states": {
@@ -71156,7 +71180,7 @@
     "messages": [
      {
       "detail": "UDP, port 443",
-      "explanation": "This single packet is two greetings: *let us open a connection* and *this is my half of the key exchange*. It is filled up to at least 1,200 bytes. You will soon see why.",
+      "explanation": "This single packet is two greetings: “let us open a connection” and “this is my half of the key exchange”. It is filled up to at least 1,200 bytes. You will soon see why.",
       "from": "lena",
       "label": "Hello, with my key share",
       "to": "srv"
@@ -74104,31 +74128,31 @@
     ],
     "zones": [
      {
-      "h": 42,
+      "h": 18,
       "id": "dmz",
       "label": "DMZ: for everybody",
       "tone": "dmz",
-      "w": 46,
-      "x": 2,
-      "y": 56
+      "w": 34,
+      "x": 8,
+      "y": 70
      },
      {
-      "h": 46,
+      "h": 32,
       "id": "inside",
       "label": "Inside: for Otto",
       "tone": "trusted",
-      "w": 46,
-      "x": 52,
-      "y": 4
+      "w": 32,
+      "x": 61,
+      "y": 10
      },
      {
-      "h": 42,
+      "h": 18,
       "id": "guest",
       "label": "Visitors",
       "tone": "untrusted",
-      "w": 46,
-      "x": 52,
-      "y": 56
+      "w": 28,
+      "x": 63,
+      "y": 70
      }
     ]
    },
@@ -78323,7 +78347,7 @@
     ],
     "rows": [
      {
-      "label": "`GET`",
+      "label": "GET",
       "values": [
        "Give me this",
        "No",
@@ -78331,7 +78355,7 @@
       ]
      },
      {
-      "label": "`HEAD`",
+      "label": "HEAD",
       "values": [
        "Only the headers, please",
        "No",
@@ -78339,7 +78363,7 @@
       ]
      },
      {
-      "label": "`PUT`",
+      "label": "PUT",
       "values": [
        "Put this here, exactly like this",
        "Yes",
@@ -78347,7 +78371,7 @@
       ]
      },
      {
-      "label": "`DELETE`",
+      "label": "DELETE",
       "values": [
        "Take this away",
        "Yes",
@@ -78355,7 +78379,7 @@
       ]
      },
      {
-      "label": "`POST`",
+      "label": "POST",
       "values": [
        "Here is something, do your work with it",
        "Yes",
@@ -78529,7 +78553,7 @@
       "to": "ip"
      },
      {
-      "detail": "20 bytes IP, 14 bytes Ethernet",
+      "detail": "+ 34 bytes",
       "explanation": "IP asks the routing table: 203.0.113.7 is far away, so next hop 198.51.100.1. The ARP table knows its MAC address. Both headers are written, and the frame goes into a slot of the send ring.",
       "from": "ip",
       "label": "A frame in the ring",
@@ -78852,7 +78876,7 @@
       "label": "Does it care about the cake?",
       "values": [
        "Yes: its program wants the answer",
-       "False",
+       "No: it only carries",
        "No: it works with the address"
       ]
      },
@@ -81543,7 +81567,7 @@
     ],
     "rows": [
      {
-      "label": "`ping`",
+      "label": "ping",
       "values": [
        "Losses or long times",
        "Quick and complete"
@@ -81557,14 +81581,14 @@
       ]
      },
      {
-      "label": "`ip -s link`",
+      "label": "ip -s link",
       "values": [
        "Perhaps `errors`",
        "Quiet. Or `missed`, if the kernel is too slow"
       ]
      },
      {
-      "label": "`ss -tln` and `ss -tn`",
+      "label": "ss -tln and ss -tn",
       "values": [
        "Empty lines",
        "A full `Recv-Q`"
@@ -82554,49 +82578,49 @@
     ],
     "rows": [
      {
-      "label": "`import socket`",
+      "label": "import socket",
       "values": [
        "I will need the network tools of Python",
        "Nothing"
       ]
      },
      {
-      "label": "`line = socket.socket()`",
+      "label": "line = socket.socket()",
       "values": [
        "Please prepare a conversation. I call it *line*",
        "Makes a socket and gives back its number"
       ]
      },
      {
-      "label": "`line.connect(…)`",
+      "label": "line.connect(…)",
       "values": [
        "To this address, to this port",
        "Chooses a free port for Nia, looks at the routes, does the three-way handshake"
       ]
      },
      {
-      "label": "`line.sendall(…)`",
+      "label": "line.sendall(…)",
       "values": [
        "Send these 14 bytes. (The `b` means: bytes)",
        "Takes a copy, puts a TCP and an IP header in front, and sends"
       ]
      },
      {
-      "label": "`line.recv(1024)`",
+      "label": "line.recv(1024)",
       "values": [
        "Give me what has come, at most 1,024 bytes",
        "Nothing there yet? Puts the program to sleep, and wakes it when something arrives"
       ]
      },
      {
-      "label": "`print(…)`",
+      "label": "print(…)",
       "values": [
        "Turn the bytes into letters and show them",
        "Nothing to do with the network"
       ]
      },
      {
-      "label": "`line.close()`",
+      "label": "line.close()",
       "values": [
        "I am finished",
        "Sends `FIN` and clears away the socket after a while"
@@ -87833,22 +87857,22 @@
     ],
     "zones": [
      {
-      "h": 92,
+      "h": 70,
       "id": "pub",
       "label": "Public subnet 10.50.1.0/24",
       "tone": "dmz",
-      "w": 34,
-      "x": 26,
-      "y": 4
+      "w": 20,
+      "x": 33,
+      "y": 14
      },
      {
-      "h": 92,
+      "h": 70,
       "id": "priv",
       "label": "Private subnet 10.50.2.0/24",
       "tone": "trusted",
-      "w": 34,
-      "x": 64,
-      "y": 4
+      "w": 22,
+      "x": 71,
+      "y": 14
      }
     ]
    },
@@ -88899,13 +88923,13 @@
       "to": "a"
      },
      {
-      "explanation": "The sender on the **envelope**. The server answers each line with a short *250 OK*. We leave these out. If something goes wrong, the message comes back to this address.",
+      "explanation": "The sender on the envelope. The server answers each line with a short “250 OK”. We leave these out. If something goes wrong, the message comes back to this address.",
       "from": "a",
       "label": "MAIL FROM:\u003cnia@example.net\u003e",
       "to": "b"
      },
      {
-      "explanation": "The receiver on the envelope. Now the server can still say no: *550, nobody here by that name.*",
+      "explanation": "The receiver on the envelope. Now the server can still say no: “550, nobody here by that name.”",
       "from": "a",
       "label": "RCPT TO:\u003corders@example.com\u003e",
       "to": "b"
@@ -88917,7 +88941,7 @@
       "to": "b"
      },
      {
-      "explanation": "The most important line. From now on **this** server is responsible. The first one may delete its copy.",
+      "explanation": "The most important line. From now on this server is responsible. The first one may delete its copy.",
       "from": "b",
       "label": "250 OK, queued",
       "states": {
@@ -93194,7 +93218,7 @@
       ]
      },
      {
-      "label": "Port 443, and *All* from sg-shop-test",
+      "label": "Port 443, and All from sg-shop-test",
       "values": [
        "Guests on the website; his own machines among themselves",
        "Exactly that. 443 is meant for everybody",
@@ -95860,49 +95884,49 @@
     ],
     "rows": [
      {
-      "label": "`default via 192.168.1.1`",
+      "label": "default via 192.168.1.1",
       "values": [
        "The default route, and its next hop",
        "Everything far away goes to Bram"
       ]
      },
      {
-      "label": "`192.168.1.0/24 … scope link`",
+      "label": "192.168.1.0/24 … scope link",
       "values": [
        "This network is directly on the link: no next hop needed",
        "Neighbours are found with ARP"
       ]
      },
      {
-      "label": "`dev wlan0`",
+      "label": "dev wlan0",
       "values": [
        "The network card to use. `wlan0` is a common name for a Wi-Fi card",
        "Out over the air"
       ]
      },
      {
-      "label": "`proto dhcp`, `proto kernel`",
+      "label": "proto dhcp, proto kernel",
       "values": [
        "Who wrote the line",
        "DHCP brought the first. The system made the second when the card got its address"
       ]
      },
      {
-      "label": "`src 192.168.1.23`",
+      "label": "src 192.168.1.23",
       "values": [
        "The *from* address to use on this way",
        "The laptop's own address"
       ]
      },
      {
-      "label": "`metric 600`",
+      "label": "metric 600",
       "values": [
        "If two lines are equally exact, the smaller number wins",
        "With a cable plugged in, the cable usually has the smaller number"
       ]
      },
      {
-      "label": "`ip route get …`",
+      "label": "ip route get …",
       "values": [
        "Ask the table: what would you do with this address?",
        "To Bram, with 192.168.1.23 as the *from* address"
@@ -101174,7 +101198,7 @@
      }
     ],
     "scale": "log",
-    "unit": "nanoseconds"
+    "unit": "ns"
    },
    "position": 3,
    "sources": [
@@ -102084,28 +102108,28 @@
     ],
     "rows": [
      {
-      "label": "`State`",
+      "label": "State",
       "values": [
        "`ESTAB`, established: the connection is open",
        "All three"
       ]
      },
      {
-      "label": "`Recv-Q`",
+      "label": "Recv-Q",
       "values": [
        "Bytes on the shelf in: arrived, not yet read by the program",
        "8,420 in the last line. That program is slow or busy"
       ]
      },
      {
-      "label": "`Send-Q`",
+      "label": "Send-Q",
       "values": [
        "Bytes on the shelf out: not yet confirmed by the other side",
        "36 in the second line. They are on the road at this moment"
       ]
      },
      {
-      "label": "`Local`, `Peer`",
+      "label": "Local, Peer",
       "values": [
        "The four numbers: this side and the other side",
        "Compare with the table above"
@@ -102463,7 +102487,7 @@
       ]
      },
      {
-      "label": "The *from* address in Otto's log",
+      "label": "The from address in Otto's log",
       "values": [
        "The guest",
        "The helper. The guest's address stands in a header that it adds"

@@ -18,7 +18,7 @@ const PLAYS: Play[] = [
     slug: "some-desks-see-each-other",
     learner: "officeLab",
     picture: "The office",
-    secrets: ["so it has no way to send answers", "is behind port swp7"],
+    secrets: ["the server has no router for anything far away", "is behind port swp7"],
     steps: [
       "ping -c 2 files",
       "ping -c 2 desk-12",
