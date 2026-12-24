@@ -632,3 +632,160 @@ func BenchmarkACommandInTheLargestLab(b *testing.B) {
 		}
 	}
 }
+
+func TestALineCanStandForSeveral(t *testing.T) {
+	lab := labOfFile(t, "laptop-cannot-reach-the-internet")
+	provider := Default()
+	for count, answers := range map[string]int{"-c 1": 1, "-c 3": 3, "": 4} {
+		out, _ := run(t, lab, provider, cmd("ping "+count+" 192.0.2.1"))
+		if got := strings.Count(text(out), "64 bytes from 192.0.2.1"); got != answers || !strings.Contains(text(out), fmt.Sprintf("icmp_seq=%d ", answers)) || !strings.Contains(text(out), fmt.Sprintf("%d packets transmitted, %d received", answers, answers)) {
+			t.Errorf("ping %s printed %d answers, want %d:\n%s", count, got, answers, text(out))
+		}
+	}
+	if out, _ := run(t, lab, provider, cmd("ping -c 2 192.0.2.254")); strings.Count(text(out), "Host Unreachable") != 2 || !strings.Contains(text(out), "+2 errors") {
+		t.Errorf("a machine that is gone: %s", text(out))
+	}
+	for _, count := range []string{"0", "many", "5000"} {
+		if out, _ := run(t, lab, provider, cmd("ping -c "+count+" 192.0.2.1")); out["error"] != true || strings.Contains(text(out), "64 bytes") {
+			t.Errorf("ping -c %s: %v", count, out)
+		}
+	}
+}
+
+func TestASettingAddedToADeploymentShowsInItsList(t *testing.T) {
+	lab := labOfFile(t, "a-release-breaks-the-orders-service")
+	provider := Default()
+	const set, list, describe = "kubectl set env deployment/orders ", "kubectl set env deployment/orders --list", "kubectl describe deployment orders"
+	out, _ := run(t, lab, provider, cmd(set+"FEATURE=on"), cmd(set+"LOG_LEVEL=debug"), cmd(set+"'FEATURE={{release}}'"), cmd(list))
+	if want := "# Deployment orders, container orders\nDATABASE_HOST=orders-db\nLOG_LEVEL=debug\nFEATURE={{release}}"; text(out) != want {
+		t.Errorf("the list is\n%s\nwant\n%s", text(out), want)
+	}
+	if out, _ = run(t, lab, provider, cmd(set+"FEATURE=on"), cmd(describe)); !strings.Contains(text(out), "FEATURE:  on") {
+		t.Errorf("describe does not show the setting:\n%s", text(out))
+	}
+	if out, _ = run(t, lab, provider, cmd(set+"FEATURE=on"), cmd(set+"DB_HOST=orders-db"), cmd(list)); !strings.Contains(text(out), "FEATURE=on") || !strings.Contains(text(out), "DB_HOST=orders-db") {
+		t.Errorf("both settings should be there:\n%s", text(out))
+	}
+	if out, _ = run(t, lab, provider, cmd(set+"FEATURE=on"), cmd("kubectl rollout undo deployment/orders"), cmd(list)); strings.Contains(text(out), "FEATURE") {
+		t.Errorf("the version before did not have it:\n%s", text(out))
+	}
+	if out, _ = run(t, lab, provider, cmd(set+"DB_HOST=localhost"), cmd(list)); !strings.Contains(text(out), "DB_HOST=localhost") {
+		t.Errorf("a wrong value should be shown as it is:\n%s", text(out))
+	}
+	if out, _ = run(t, lab, provider, cmd(set+"DB_HOST=orders-db"), cmd("kubectl rollout undo deployment/orders"), cmd("kubectl rollout undo deployment/orders"), cmd(list)); strings.Count(text(out), "DB_HOST=orders-db") != 1 {
+		t.Errorf("undoing twice brings the setting back:\n%s", text(out))
+	}
+	many := make([]engine.Obj, 0, 41)
+	for number := range 41 {
+		many = append(many, cmd(fmt.Sprintf("%sNAME%d=x", set, number)))
+	}
+	if out, _ = run(t, lab, provider, many...); out["error"] != true {
+		t.Error("a list grows without an end")
+	}
+}
+
+func TestApacheMayMoveToAnotherPort(t *testing.T) {
+	lab := labOfFile(t, "a-web-shop-is-down")
+	provider := Default()
+	settings := cmd("sudo cp /var/backups/shop.conf /etc/nginx/conf.d/shop.conf")
+	move := cmd("sudo sed -i 's/^Listen 80$/Listen 8080/' /etc/apache2/ports.conf")
+	start, page := cmd("sudo systemctl start nginx"), cmd("curl http://shop.example.com")
+	const shop = "<h1>Example Shop</h1>"
+	for name, apply := range map[string][]engine.Obj{
+		"restart":        {cmd("sudo systemctl restart apache2")},
+		"reload":         {cmd("sudo systemctl reload apache2")},
+		"stop and start": {cmd("sudo systemctl stop apache2"), cmd("sudo systemctl start apache2")},
+		"kill and start": {cmd("sudo kill 811"), cmd("sudo systemctl start apache2")},
+	} {
+		repaired := append([]engine.Obj{settings, move}, append(apply, start)...)
+		out, _ := run(t, lab, provider, append(repaired, page)...)
+		if !strings.Contains(text(out), shop) {
+			t.Errorf("%s: customers get %s", name, text(out))
+		}
+		out, _ = run(t, lab, provider, append(repaired, cmd("sudo ss -tlnp"))...)
+		if !strings.Contains(text(out), "0.0.0.0:80 ") || !strings.Contains(text(out), "*:8080") {
+			t.Errorf("%s: both servers should hold a port:\n%s", name, text(out))
+		}
+		if out, _ = run(t, lab, provider, append(repaired, cmd("curl http://localhost:8080"))...); !strings.Contains(text(out), "It works!") {
+			t.Errorf("%s: apache2 does not answer on its new port: %s", name, text(out))
+		}
+	}
+	// The file alone changes nothing: apache2 has to read it.
+	if out, _ := run(t, lab, provider, settings, move, start); out["error"] != true {
+		t.Error("nginx started while apache2 still held port 80")
+	}
+	// Two servers never share a port, whichever comes second.
+	shopTo8080 := cmd("sudo sed -i 's/listen 80;/listen 8080;/' /etc/nginx/conf.d/shop.conf")
+	apacheMoves := cmd("sudo systemctl restart apache2")
+	if out, _ := run(t, lab, provider, settings, shopTo8080, move, apacheMoves, start); out["error"] != true {
+		t.Error("nginx took port 8080 from apache2")
+	}
+	if out, _ := run(t, lab, provider, settings, shopTo8080, start, move, apacheMoves); out["error"] != true {
+		t.Error("apache2 took port 8080 from nginx")
+	}
+	if out, _ := run(t, lab, provider, settings, cmd("sudo systemctl stop apache2"), start, apacheMoves); out["error"] != true {
+		t.Error("apache2 took port 80 from nginx")
+	}
+	// A line that is commented out does not count, and a port the lab does not know is explained.
+	note, other := cmd("sudo sed -i 's/^Listen 80$/#Listen 80/' /etc/apache2/ports.conf"), cmd(`echo "Listen 8081" | sudo tee -a /etc/apache2/ports.conf`)
+	if out, _ := run(t, lab, provider, settings, note, other, apacheMoves, start, page); !strings.Contains(text(out), shop) {
+		t.Errorf("a commented line still counts: %s", text(out))
+	}
+	if out, _ := run(t, lab, provider, cmd("sudo sed -i 's/^Listen 80$/Listen 9999/' /etc/apache2/ports.conf"), apacheMoves); out["error"] != true || !strings.Contains(text(out), "8081") {
+		t.Errorf("an unknown port: %s", text(out))
+	}
+}
+
+func TestNginxTestsQuietly(t *testing.T) {
+	lab := labOfFile(t, "a-web-shop-is-down")
+	provider := Default()
+	settings := cmd("sudo cp /var/backups/shop.conf /etc/nginx/conf.d/shop.conf")
+	for _, form := range []string{"sudo nginx -tq", "sudo nginx -t -q", "sudo nginx -qt"} {
+		out, step := run(t, lab, provider, settings, cmd(form))
+		if text(out) != "" || out["error"] != false || !strings.Contains(fmt.Sprint(step.State), "config-tested") {
+			t.Errorf("%s: %v", form, out)
+		}
+		if out, _ = run(t, lab, provider, cmd(form)); out["error"] != true || !strings.Contains(text(out), "root") {
+			t.Errorf("%s says nothing about a wrong line: %v", form, out)
+		}
+	}
+}
+
+// Ways that are as right as those of the reference solutions, one task each.
+func TestOtherCommonFixesCountToo(t *testing.T) {
+	const settings = "sudo cp /var/backups/shop.conf /etc/nginx/conf.d/shop.conf"
+	const limit = `gcloud compute security-policies rules create 1000 --security-policy=shop-policy --expression="request.path.startsWith('/search')" --action=throttle --rate-limit-threshold-count=60 --rate-limit-threshold-interval-sec=60 --exceed-action=deny-429 --enforce-on-key=IP`
+	for _, example := range []struct {
+		slug, id string
+		fact     string
+		commands []string
+	}{
+		{"a-web-shop-is-down", "service", "serving", []string{settings, "sudo service apache2 stop", "sudo service nginx start"}},
+		{"a-web-shop-is-down", "pkill", "serving", []string{settings, "sudo pkill apache2", "sudo systemctl start nginx"}},
+		{"a-web-shop-is-down", "kill with a signal", "serving", []string{settings, "sudo kill -9 811", "sudo systemctl start nginx"}},
+		{"a-web-shop-is-down", "apachectl", "serving", []string{settings, "sudo apachectl stop", "sudo systemctl start nginx"}},
+		{"a-web-shop-is-down", "enable --now", "serving", []string{settings, "sudo killall apache2", "sudo systemctl enable --now nginx"}},
+		{"a-web-shop-is-down", "default server", "serving", []string{settings, "sudo sed -i 's/listen 80;/listen 80 default_server;/' /etc/nginx/conf.d/shop.conf", "sudo systemctl stop apache2", "sudo systemctl start nginx"}},
+		{"a-web-shop-is-down", "slash after the folder", "serving", []string{"sudo sed -i 's|root /var/www/shop$|root /var/www/shop/;|' /etc/nginx/conf.d/shop.conf", "sudo systemctl stop apache2", "sudo systemctl start nginx"}},
+		{"a-web-shop-is-down", "moved", "stays-off", []string{"sudo sed -i 's/^Listen 80$/Listen 8081/' /etc/apache2/ports.conf"}},
+		{"laptop-cannot-reach-the-internet", "both settings at once", "online", []string{"nmcli connection modify office ipv4.gateway 192.0.2.1 ipv4.dns 192.0.2.53", "nmcli connection up office"}},
+		{"laptop-cannot-reach-the-internet", "the other way round", "online", []string{"nmcli con mod office ipv4.dns 192.0.2.53 ipv4.gateway 192.0.2.1", "nmcli device reapply wlan0"}},
+		{"laptop-cannot-reach-the-internet", "short ip", "internet", []string{"sudo ip r del default via 192.0.2.254 dev wlan0", "sudo ip r add default via 192.0.2.1"}},
+		{"laptop-cannot-reach-the-internet", "short replace", "internet", []string{"sudo ip r replace default via 192.0.2.1"}},
+		{"a-release-breaks-the-orders-service", "words instead of a slash", "serving", []string{"kubectl set image deploy orders orders=registry.example.com/shop/orders:2.3.1"}},
+		{"a-release-breaks-the-orders-service", "the address of the database", "serving", []string{"kubectl set env deployment/orders DB_HOST=10.96.12.77"}},
+		{"a-release-breaks-the-orders-service", "undo with words", "serving", []string{"kubectl rollout undo deploy orders"}},
+		{"a-sale-or-a-flood", "the number that was worked out", "right-size", []string{limit, "gcloud run services update shop-web --region=europe-west1 --max-instances=27"}},
+		{"a-sale-or-a-flood", "a limit for the whole service", "right-size", []string{limit, "gcloud run services update shop-web --region=europe-west1 --max=35"}},
+	} {
+		lab := labOfFile(t, example.slug)
+		lab.Scenario["checkpoints"] = append(engine.Items(lab.Scenario, "checkpoints"), engine.Obj{"id": "goal", "kind": "state", "title": "x", "when": engine.Obj{example.fact: true}})
+		var actions []engine.Obj
+		for _, command := range example.commands {
+			actions = append(actions, cmd(command))
+		}
+		if out, step := run(t, lab, Default(), actions...); !slices.Contains(step.Passed, "goal") {
+			t.Errorf("%s: %s: not there yet, the last answer was %q", example.slug, example.id, text(out))
+		}
+	}
+}

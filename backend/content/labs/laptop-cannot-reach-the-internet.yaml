@@ -175,7 +175,7 @@ scenario:
             2: wlan0: <BROADCAST,MULTICAST> mtu 1500 qdisc noqueue state DOWN mode DORMANT group default qlen 1000
                 link/ether 00:00:5e:00:53:22 brd ff:ff:ff:ff:ff:ff
     - id: ip-link-down
-      run: [ip link set <device> down]
+      run: [ip link set <device> down, ip link set dev <device> down]
       goal: Switch a network card off
       about: Takes the card down. The laptop leaves the network and loses its routes until the card is up again.
       args:
@@ -193,7 +193,7 @@ scenario:
           harm: true
         - output: ""
     - id: ip-link-up
-      run: [ip link set <device> up]
+      run: [ip link set <device> up, ip link set dev <device> up]
       goal: Switch a network card on
       about: Brings the card up. NetworkManager then connects it with the saved connection.
       args:
@@ -226,7 +226,7 @@ scenario:
             default via {{gateway}} dev wlan0 proto static metric 600
             192.0.2.0/24 dev wlan0 proto kernel scope link src 192.0.2.34 metric 600
     - id: ip-route-replace
-      run: [ip route replace default via <gateway>, ip route replace default via <gateway> dev <device>, ip route change default via <gateway>, ip route change default via <gateway> dev <device>]
+      run: [ip route replace default via <gateway>, ip route|r replace|change default via <gateway>, ip route|r replace|change default via <gateway> dev <device>]
       goal: Change the router my traffic goes through
       about: Puts a new default route in place of the one that is there. It holds until the network restarts, because it does not change the saved connection.
       parts:
@@ -259,7 +259,7 @@ scenario:
           reveals: [gateway-used]
           consequence: Traffic to other networks now goes to {{gateway}}, until the network restarts.
     - id: ip-route-add
-      run: [ip route add default via <gateway>, ip route add default via <gateway> dev <device>]
+      run: [ip route add default via <gateway>, ip route|r add default via <gateway>, ip route|r add default via <gateway> dev <device>]
       goal: Set a router when there is none
       about: Adds a default route. It is refused when there already is one; delete that first, or replace it.
       args:
@@ -284,7 +284,7 @@ scenario:
         - output: "RTNETLINK answers: File exists"
           error: true
     - id: ip-route-delete
-      run: [ip route del default, ip route delete default, ip r del default]
+      run: [ip route del default, ip route|r del|delete default]
       goal: Remove the router from my settings
       about: Deletes the default route. Without one, only machines in this network can be reached.
       needs_root: "RTNETLINK answers: Operation not permitted. Put sudo in front of the command."
@@ -297,12 +297,16 @@ scenario:
           reveals: [gateway-used]
           consequence: There is no way out of this network now, until you add a default route.
     - id: ip-route-delete-via
-      run: [ip route del default via <gateway>, ip route delete default via <gateway>]
+      run: [ip route del default via <gateway>, ip route|r del|delete default via <gateway>, ip route|r del|delete default via <gateway> dev <device>]
       goal: Remove one router from my settings, by its address
       about: Deletes the default route, but only if it goes to this router.
       args:
         gateway:
           means: the router of the route to delete
+        device:
+          default: wlan0
+          values: [wlan0]
+          otherwise: Cannot find device "{{device}}"
       needs_root: "RTNETLINK answers: Operation not permitted. Put sudo in front of the command."
       outcomes:
         - when: { gateway: 192.0.2.254, <gateway>: 192.0.2.254 }
@@ -373,11 +377,13 @@ scenario:
           otherwise: "ping: {{host}}: this lab does not have that machine. Try an address you found, or 198.51.100.80 or www.example.com outside the office."
         count:
           default: "4"
+          values: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"]
+          otherwise: "ping: this lab sends 1 to 20 packets, not {{count}}."
       outcomes:
         - when: { <host>: [127.0.0.1, localhost] }
           output: |-
             PING {{host}} (127.0.0.1) 56(84) bytes of data.
-            64 bytes from 127.0.0.1: icmp_seq=1 ttl=64 time=0.041 ms
+            64 bytes from 127.0.0.1: icmp_seq={{#count}} ttl=64 time=0.041 ms
 
             --- {{host}} ping statistics ---
             {{count}} packets transmitted, {{count}} received, 0% packet loss
@@ -391,7 +397,7 @@ scenario:
         - when: { <host>: 192.0.2.254 }
           output: |-
             PING 192.0.2.254 (192.0.2.254) 56(84) bytes of data.
-            From 192.0.2.34 icmp_seq=1 Destination Host Unreachable
+            From 192.0.2.34 icmp_seq={{#count}} Destination Host Unreachable
 
             --- 192.0.2.254 ping statistics ---
             {{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss
@@ -400,7 +406,7 @@ scenario:
         - when: { <host>: 192.0.2.5 }
           output: |-
             PING 192.0.2.5 (192.0.2.5) 56(84) bytes of data.
-            From 192.0.2.34 icmp_seq=1 Destination Host Unreachable
+            From 192.0.2.34 icmp_seq={{#count}} Destination Host Unreachable
 
             --- 192.0.2.5 ping statistics ---
             {{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss
@@ -409,7 +415,7 @@ scenario:
         - when: { <host>: 192.0.2.1 }
           output: |-
             PING 192.0.2.1 (192.0.2.1) 56(84) bytes of data.
-            64 bytes from 192.0.2.1: icmp_seq=1 ttl=64 time=2.31 ms
+            64 bytes from 192.0.2.1: icmp_seq={{#count}} ttl=64 time=2.31 ms
 
             --- 192.0.2.1 ping statistics ---
             {{count}} packets transmitted, {{count}} received, 0% packet loss
@@ -417,7 +423,7 @@ scenario:
         - when: { <host>: 192.0.2.53 }
           output: |-
             PING 192.0.2.53 (192.0.2.53) 56(84) bytes of data.
-            64 bytes from 192.0.2.53: icmp_seq=1 ttl=64 time=2.74 ms
+            64 bytes from 192.0.2.53: icmp_seq={{#count}} ttl=64 time=2.74 ms
 
             --- 192.0.2.53 ping statistics ---
             {{count}} packets transmitted, {{count}} received, 0% packet loss
@@ -425,7 +431,7 @@ scenario:
         - when: { <host>: [192.0.2.34, 192.0.2.77] }
           output: |-
             PING {{host}} ({{host}}) 56(84) bytes of data.
-            64 bytes from {{host}}: icmp_seq=1 ttl=64 time=0.62 ms
+            64 bytes from {{host}}: icmp_seq={{#count}} ttl=64 time=0.62 ms
 
             --- {{host}} ping statistics ---
             {{count}} packets transmitted, {{count}} received, 0% packet loss
@@ -436,7 +442,7 @@ scenario:
         - when: { internet: false }
           output: |-
             PING {{host}} (198.51.100.80) 56(84) bytes of data.
-            From 192.0.2.34 icmp_seq=1 Destination Host Unreachable
+            From 192.0.2.34 icmp_seq={{#count}} Destination Host Unreachable
 
             --- {{host}} ping statistics ---
             {{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss
@@ -445,14 +451,14 @@ scenario:
         - when: { <host>: 198.51.100.80 }
           output: |-
             PING 198.51.100.80 (198.51.100.80) 56(84) bytes of data.
-            64 bytes from 198.51.100.80: icmp_seq=1 ttl=57 time=9.84 ms
+            64 bytes from 198.51.100.80: icmp_seq={{#count}} ttl=57 time=9.84 ms
 
             --- 198.51.100.80 ping statistics ---
             {{count}} packets transmitted, {{count}} received, 0% packet loss
           reveals: [outside-works]
         - output: |-
             PING {{host}} (198.51.100.80) 56(84) bytes of data.
-            64 bytes from 198.51.100.80 (198.51.100.80): icmp_seq=1 ttl=57 time=9.79 ms
+            64 bytes from 198.51.100.80 (198.51.100.80): icmp_seq={{#count}} ttl=57 time=9.79 ms
 
             --- {{host}} ping statistics ---
             {{count}} packets transmitted, {{count}} received, 0% packet loss
@@ -736,7 +742,7 @@ scenario:
             ipv4.gateway:                           {{saved-gateway}}
             ipv4.dns:                               {{saved-dns}}
     - id: nmcli-modify-gateway
-      run: [nmcli connection modify <name> ipv4.gateway <gateway>, nmcli con modify <name> ipv4.gateway <gateway>, nmcli con mod <name> ipv4.gateway <gateway>]
+      run: [nmcli connection modify <name> ipv4.gateway <gateway>, nmcli connection|con|c modify|mod <name> ipv4.gateway <gateway>]
       goal: Save another router in a connection
       about: Changes the saved connection. The card goes on with its old settings until the connection is started again.
       parts:
@@ -757,7 +763,7 @@ scenario:
           reveals: [gateway-used]
           consequence: The connection office now saves the router {{gateway}}. It is used from the next time the connection starts.
     - id: nmcli-modify-dns
-      run: [nmcli connection modify <name> ipv4.dns <server>, nmcli con modify <name> ipv4.dns <server>, nmcli con mod <name> ipv4.dns <server>]
+      run: [nmcli connection modify <name> ipv4.dns <server>, nmcli connection|con|c modify|mod <name> ipv4.dns <server>]
       goal: Save another name server in a connection
       about: Changes the saved connection. The card goes on with its old settings until the connection is started again.
       parts:
@@ -777,8 +783,51 @@ scenario:
           set: { saved-dns: "{{server}}" }
           reveals: [dns-used]
           consequence: The connection office now saves the name server {{server}}. It is used from the next time the connection starts.
+    - id: nmcli-modify-both
+      run: [nmcli connection modify <name> ipv4.gateway <gateway> ipv4.dns <server>, nmcli connection|con|c modify|mod <name> ipv4.gateway <gateway> ipv4.dns <server>, nmcli connection|con|c modify|mod <name> ipv4.dns <server> ipv4.gateway <gateway>]
+      goal: Save another router and another name server at once
+      about: Changes two settings of the saved connection. The card goes on with its old settings until the connection is started again.
+      parts:
+        - text: ipv4.gateway
+          means: the router
+        - text: ipv4.dns
+          means: the name server
+      args:
+        name:
+          means: the name of the connection
+          values: [office]
+          otherwise: "Error: unknown connection '{{name}}'."
+        gateway:
+          means: the address of the router
+          values: [192.0.2.1, 192.0.2.254, 192.0.2.53, 192.0.2.5]
+          otherwise: "Error: failed to modify ipv4.gateway: {{gateway}} is not an address of this lab's network."
+        server:
+          means: the address of the name server
+          values: [192.0.2.53, 192.0.2.5, 192.0.2.1, 192.0.2.254]
+          otherwise: "Error: failed to modify ipv4.dns: {{server}} is not an address of this lab's network."
+      outcomes:
+        - output: ""
+          set: { saved-gateway: "{{gateway}}", saved-dns: "{{server}}" }
+          reveals: [gateway-used, dns-used]
+          consequence: The connection office now saves the router {{gateway}} and the name server {{server}}. They are used from the next time the connection starts.
+    - id: nmcli-reapply
+      run: [nmcli device reapply <device>, nmcli device|dev|d reapply|connect <device>]
+      goal: Use the saved settings on a network card
+      about: Brings the settings of the saved connection to the card. reapply changes a card that is connected; connect also starts one that is not.
+      args:
+        device:
+          means: the name of the card, from nmcli device
+          values: [wlan0]
+          otherwise: "Error: Device '{{device}}' not found."
+      outcomes:
+        - when: { link: down }
+          output: "Error: the card is switched off. Switch it on with ip link set wlan0 up."
+          error: true
+        - output: ""
+          set: { gateway: "{{saved-gateway}}", dns: "{{saved-dns}}" }
+          consequence: The card now uses the settings saved in the connection office.
     - id: nmcli-up
-      run: [nmcli connection up <name>, nmcli con up <name>]
+      run: [nmcli connection up <name>, nmcli connection|con|c up <name>]
       goal: Start a saved connection
       about: Connects the card with the saved settings. If it is already connected, it starts again with them, and changes made by hand are gone.
       args:
@@ -795,6 +844,15 @@ scenario:
       goal: Restart the network service
       about: Stops NetworkManager and starts it again. Every card then connects with its saved settings, and changes made by hand are gone.
       needs_root: "Failed to restart NetworkManager.service: Interactive authentication required. Put sudo in front of the command."
+      outcomes:
+        - output: ""
+          set: { link: up, gateway: "{{saved-gateway}}", dns: "{{saved-dns}}" }
+          consequence: The network service started again with the saved settings.
+    - id: service-network-manager
+      run: [service NetworkManager restart, service network-manager restart]
+      goal: Restart the network service, the older way
+      about: Does the same as systemctl restart NetworkManager.
+      needs_root: "This needs root. Put sudo in front of the command."
       outcomes:
         - output: ""
           set: { link: up, gateway: "{{saved-gateway}}", dns: "{{saved-dns}}" }

@@ -101,7 +101,9 @@
             "otherwise": "ping: {{host}}: Name or service not known"
           },
           "count": {
-            "default": "4"
+            "default": "4",
+            "values": ["1", "2", "3", "4", "5"],
+            "otherwise": "This lab sends 1 to 5 packets."
           }
         },
         "outcomes": [
@@ -124,7 +126,7 @@
             "error": true
           },
           {
-            "output": "PING {{host}} (192.0.2.20) 56(84) bytes of data.\n64 bytes from 192.0.2.20: icmp_seq=1 ttl=64 time=0.4 ms\n\n--- {{host}} ping statistics ---\n{{count}} packets transmitted, {{count}} received, 0% packet loss"
+            "output": "PING {{host}} (192.0.2.20) 56(84) bytes of data.\n64 bytes from 192.0.2.20: icmp_seq={{#count}} ttl=64 time=0.4 ms\n\n--- {{host}} ping statistics ---\n{{count}} packets transmitted, {{count}} received, 0% packet loss"
           }
         ]
       },

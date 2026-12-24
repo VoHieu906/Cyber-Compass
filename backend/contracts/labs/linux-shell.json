@@ -20,17 +20,18 @@
     "writable": { "description": "true: files can be changed with nano, cp, mv, rm, truncate, tee and sed.", "type": "boolean" },
     "sudo": { "description": "true: the user may put sudo in front of a command.", "type": "boolean" },
     "vars": {
-      "description": "What can change in the simulated system. Each variable has a few named values.",
+      "description": "What can change in the simulated system. Each variable has a few named values, or `lines: true` when it keeps the NAME=value lines a learner types.",
       "type": "object",
       "maxProperties": 40,
       "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$", "maxLength": 40 },
       "additionalProperties": {
         "type": "object",
-        "required": ["initial", "values"],
+        "required": ["initial"],
         "additionalProperties": false,
         "properties": {
           "initial": { "$ref": "#/$defs/value" },
-          "values": { "type": "array", "minItems": 2, "maxItems": 12, "uniqueItems": true, "items": { "$ref": "#/$defs/value" } }
+          "values": { "type": "array", "minItems": 2, "maxItems": 12, "uniqueItems": true, "items": { "$ref": "#/$defs/value" } },
+          "lines": { "const": true }
         }
       }
     },
@@ -121,9 +122,10 @@
               "additionalProperties": false,
               "properties": {
                 "when": { "$ref": "#/$defs/when" },
-                "output": { "type": "string", "maxLength": 8000 },
+                "output": { "description": "What it prints; {{name}} is a variable or what was typed. A line with {{#count}} is printed once for each number up to that argument, and a line with {{#name}} once for each line of a variable that has `lines`.", "type": "string", "maxLength": 8000 },
                 "error": { "type": "boolean" },
                 "set": { "type": "object", "maxProperties": 12, "additionalProperties": { "$ref": "#/$defs/value" } },
+                "add": { "description": "A NAME=value line for a variable that has `lines`; it takes the place of the line with the same name.", "type": "object", "maxProperties": 4, "additionalProperties": { "$ref": "#/$defs/value" } },
                 "write": { "description": "Files it writes: path and text, or null to remove one.", "type": "object", "maxProperties": 6, "propertyNames": { "pattern": "^/" }, "additionalProperties": { "type": ["string", "null"], "maxLength": 8000 } },
                 "reveals": { "$ref": "#/$defs/ids" },
                 "consequence": { "description": "What it did to the system, as the learner reads it.", "type": "string", "minLength": 1, "maxLength": 400 },

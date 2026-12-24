@@ -16,19 +16,20 @@ import (
 const maxSystemBytes = 160 * 1024
 
 // digitFlagRe is an option such as ip -4, which counts as one only when a tool declares it: -5 may be a value.
-var digitFlagRe = regexp.MustCompile(`^-[0-9]$`)
+var digitFlagRe = regexp.MustCompile(`^-[0-9]{1,2}$`)
 
 type checker struct {
 	sc          engine.Obj
 	errs        engine.Errors
 	vars        map[string][]string // variable -> its values
+	lines       map[string]bool     // variables that hold lines a learner types
 	facts       map[string]bool     // facts defined so far
 	discoveries map[string]any
 	revealed    map[string]bool
 }
 
 func systemProblems(sc engine.Obj, errs engine.Errors) {
-	checking := checker{sc: sc, errs: errs, vars: map[string][]string{}, facts: map[string]bool{}, discoveries: engine.Map(sc, "discoveries"), revealed: map[string]bool{}}
+	checking := checker{sc: sc, errs: errs, vars: map[string][]string{}, lines: map[string]bool{}, facts: map[string]bool{}, discoveries: engine.Map(sc, "discoveries"), revealed: map[string]bool{}}
 	size := 0
 	for _, part := range []string{"commands", "facts", "tools", "picture", "discoveries", "reads"} {
 		if value, ok := sc[part]; ok {
@@ -41,6 +42,12 @@ func systemProblems(sc engine.Obj, errs engine.Errors) {
 	for id, value := range engine.Map(sc, "vars") {
 		def := engine.AsMap(value)
 		checking.vars[id] = engine.Strings(def, "values")
+		if checking.lines[id] = def["lines"] == true; checking.lines[id] == (len(checking.vars[id]) > 0) {
+			errs.Mismatch(engine.Path("vars", id), "required", "A variable has named values, or holds the lines a learner types.", "`values`, or `lines: true`, not both", "both or neither")
+		}
+		if checking.lines[id] {
+			continue
+		}
 		if initial := engine.Str(def, "initial"); !slices.Contains(checking.vars[id], initial) {
 			errs.Mismatch(engine.Path("vars", id, "initial"), "unknown_reference", "A variable starts at a value it does not have.", "one of: "+strings.Join(checking.vars[id], ", "), fmt.Sprintf("%q", initial))
 		}
@@ -160,6 +167,24 @@ func (c *checker) places(at, text string, args []string) {
 	}
 }
 
+// withoutSpread checks the places that make a line stand for several, and leaves the others.
+func (c *checker) withoutSpread(at string, command commandDef, text string) string {
+	for _, line := range strings.Split(text, "\n") {
+		id := ""
+		for _, place := range spreadRe.FindAllStringSubmatch(line, -1) {
+			isCount := place[2] == "" && len(command.Args[place[1]].Values) > 0 && !slices.ContainsFunc(command.Args[place[1]].Values, func(value string) bool {
+				number, err := strconv.Atoi(value)
+				return err != nil || number < 1 || number > maxLines
+			})
+			if !isCount && !c.lines[place[1]] || id != "" && id != place[1] {
+				c.errs.Mismatch(at, "unknown_reference", "A line can stand for several of one thing only.", fmt.Sprintf("`{{#name}}` for one argument whose `values` are numbers from 1 to %d, or one variable with `lines`", maxLines), place[0])
+			}
+			id = place[1]
+		}
+	}
+	return spreadRe.ReplaceAllString(text, "")
+}
+
 func orNone(list []string) string {
 	if len(list) == 0 {
 		return "none"
@@ -261,9 +286,13 @@ func (c *checker) checkOutcome(at string, command commandDef, answer outcome, ar
 		c.errs.Mismatch(at, "unreachable", "The outcomes after this one can never happen.", "`when` on every outcome but the last", "none")
 	}
 	c.condition(at+".when", answer.When, args)
-	c.places(at+".output", answer.Output, args)
+	c.places(at+".output", c.withoutSpread(at+".output", command, answer.Output), args)
 	c.places(at+".consequence", answer.Consequence, args)
 	for _, id := range sortedNames(answer.Set) {
+		if c.lines[id] {
+			c.places(at+".set", answer.Set[id], nil)
+			continue
+		}
 		values, ok := c.vars[id]
 		if !ok || !strings.Contains(answer.Set[id], "{{") && !slices.Contains(values, answer.Set[id]) {
 			c.errs.Mismatch(at+".set", "unknown_reference", "The command sets something the lab does not have.", "a variable and one of its values", fmt.Sprintf("%s: %s", id, answer.Set[id]))
@@ -279,6 +308,12 @@ func (c *checker) checkOutcome(at string, command commandDef, answer outcome, ar
 			}
 			c.typedValues(at+".set", id, name, allowed)
 		}
+	}
+	for _, id := range sortedNames(answer.Add) {
+		if !c.lines[id] {
+			c.errs.Mismatch(at+".add", "unknown_reference", "The command adds a line to something that holds none.", "a variable with `lines: true`", fmt.Sprintf("%q", id))
+		}
+		c.places(at+".add", answer.Add[id], args)
 	}
 	for _, path := range sortedNames(answer.Write) {
 		if normalize(path, "/", "/") != path {

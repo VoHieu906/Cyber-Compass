@@ -106,6 +106,7 @@ scenario:
       203.0.113.9 - - [22/Dec/2026:02:14:02 +0000] "GET / HTTP/1.1" 200 146 "-" "Mozilla/5.0"
       203.0.113.48 - - [22/Dec/2026:02:14:37 +0000] "GET /cart HTTP/1.1" 404 274 "-" "Mozilla/5.0"
     /etc/apache2/ports.conf: |
+      # The ports apache2 listens on, one Listen line for each.
       Listen 80
   vars:
     nginx:
@@ -116,10 +117,13 @@ scenario:
       values: ["80", "8080"]
     last-error:
       initial: config
-      values: [config, port]
+      values: [config, port, port-8080]
     apache:
       initial: running
       values: [running, stopped]
+    apache-port:
+      initial: "80"
+      values: ["80", "8080", "8081"]
     apache-boot:
       initial: enabled
       values: [enabled, disabled]
@@ -127,12 +131,26 @@ scenario:
     - id: root-unfinished
       file: /etc/nginx/conf.d/shop.conf
       contains: ["root /var/www/shop\n"]
-    - id: root-ok
+    - id: root-plain
       file: /etc/nginx/conf.d/shop.conf
       contains: ["server {", "root /var/www/shop;", "}\n"]
-    - id: set-to-80
+    - id: root-slash
+      file: /etc/nginx/conf.d/shop.conf
+      contains: ["server {", "root /var/www/shop/;", "}\n"]
+    - id: root-ok
+      any:
+        - { root-plain: true }
+        - { root-slash: true }
+    - id: listen-80
       file: /etc/nginx/conf.d/shop.conf
       contains: ["listen 80;"]
+    - id: listen-80-default
+      file: /etc/nginx/conf.d/shop.conf
+      contains: ["listen 80 default_server;"]
+    - id: set-to-80
+      any:
+        - { listen-80: true }
+        - { listen-80-default: true }
     - id: set-to-8080
       file: /etc/nginx/conf.d/shop.conf
       contains: ["listen 8080;"]
@@ -143,6 +161,32 @@ scenario:
     - id: serving
       any:
         - { nginx: active, nginx-port: "80" }
+    - id: apache-wants-80
+      file: /etc/apache2/ports.conf
+      contains: ["\nListen 80\n"]
+    - id: apache-wants-8080
+      file: /etc/apache2/ports.conf
+      contains: ["\nListen 8080\n"]
+      lacks: ["\nListen 80\n"]
+    - id: apache-wants-8081
+      file: /etc/apache2/ports.conf
+      contains: ["\nListen 8081\n"]
+      lacks: ["\nListen 80\n", "\nListen 8080\n"]
+    - id: apache-on-80
+      any:
+        - { apache: running, apache-port: "80" }
+    - id: apache-on-8080
+      any:
+        - { apache: running, apache-port: "8080" }
+    - id: apache-blocked
+      any:
+        - { apache-wants-80: true, serving: true }
+        - { apache-wants-8080: true, nginx: active, nginx-port: "8080" }
+    - id: stays-off
+      any:
+        - { apache-boot: disabled }
+        - { apache-wants-8080: true }
+        - { apache-wants-8081: true }
   discoveries:
     wrong-page: Customers got the start page of Apache, a different web server, instead of the shop.
     nothing-answers: Nothing answers on port 80.
@@ -179,6 +223,12 @@ scenario:
       about: Lists the running programs.
     - name: kill
       about: Asks a running program to stop, by its number.
+    - name: pkill
+      about: Asks running programs to stop, by their name.
+    - name: service
+      about: The older way to control a service. On this server it does the same as systemctl.
+    - name: apachectl
+      about: Controls apache2, the other web server on this machine.
     - name: df
       about: Shows how full the disks are.
     - name: curl
@@ -227,6 +277,16 @@ scenario:
             ○ nginx.service - nginx - high performance web server
                  Loaded: loaded (/usr/lib/systemd/system/nginx.service; enabled; preset: enabled)
                  Active: inactive (dead)
+          reveals: [nginx-down]
+        - when: { last-error: port-8080 }
+          output: |-
+            × nginx.service - nginx - high performance web server
+                 Loaded: loaded (/usr/lib/systemd/system/nginx.service; enabled; preset: enabled)
+                 Active: failed (Result: exit-code)
+
+            web-02 nginx[2104]: nginx: [emerg] bind() to 0.0.0.0:8080 failed (98: Address already in use)
+            web-02 systemd[1]: nginx.service: Failed with result 'exit-code'.
+            web-02 systemd[1]: Failed to start nginx.service - nginx - high performance web server.
           reveals: [nginx-down]
         - when: { last-error: port }
           output: |-
@@ -332,6 +392,14 @@ scenario:
             Dec 22 02:11:03 web-02 systemd[1]: Starting apache2.service - The Apache HTTP Server...
             Dec 22 02:11:03 web-02 systemd[1]: Started apache2.service - The Apache HTTP Server.
           reveals: [apache-running]
+        - when: { <unit>: [nginx, nginx.service], nginx: failed, last-error: port-8080 }
+          output: |-
+            web-02 systemd[1]: Starting nginx.service - nginx - high performance web server...
+            web-02 nginx[2104]: nginx: [emerg] bind() to 0.0.0.0:8080 failed (98: Address already in use)
+            web-02 nginx[2104]: nginx: [emerg] still could not bind()
+            web-02 systemd[1]: nginx.service: Control process exited, code=exited, status=1/FAILURE
+            web-02 systemd[1]: Failed to start nginx.service - nginx - high performance web server.
+          reveals: [nginx-down]
         - when: { <unit>: [nginx, nginx.service], nginx: failed, last-error: port }
           output: |-
             web-02 systemd[1]: Starting nginx.service - nginx - high performance web server...
@@ -370,6 +438,9 @@ scenario:
         nginx: [emerg] open() "/run/nginx.pid" failed (13: Permission denied)
         nginx has to read files that belong to root: put sudo in front of the command.
       outcomes:
+        - when: { <t>: "true", <q>: "true", config-valid: true }
+          output: ""
+          reveals: [config-tested]
         - when: { <t>: "true", config-valid: true }
           output: |-
             nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
@@ -402,16 +473,39 @@ scenario:
       outcomes:
         - when: { <unit>: [apache2, apache2.service], apache: running }
           output: ""
-        - when: { <unit>: [apache2, apache2.service], serving: true }
+        - when: { <unit>: [apache2, apache2.service], apache-blocked: true }
           output: |-
             Job for apache2.service failed because the control process exited with error code.
             See "systemctl status apache2.service" and "journalctl -xeu apache2.service" for details.
           error: true
-        - when: { <unit>: [apache2, apache2.service] }
+        - when: { <unit>: [apache2, apache2.service], apache-wants-8080: true, apache-on-80: true }
           output: ""
-          set: { apache: running }
+          set: { apache: running, apache-port: "8080" }
+          reveals: [port-owner]
+          consequence: apache2 now listens on port 8080, and port 80 is free.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-8080: true }
+          output: ""
+          set: { apache: running, apache-port: "8080" }
+          consequence: apache2 is running on port 8080.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-8081: true, apache-on-80: true }
+          output: ""
+          set: { apache: running, apache-port: "8081" }
+          reveals: [port-owner]
+          consequence: apache2 now listens on port 8081, and port 80 is free.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-8081: true }
+          output: ""
+          set: { apache: running, apache-port: "8081" }
+          consequence: apache2 is running on port 8081.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-80: true, apache-on-80: true }
+          output: ""
+        - when: { <unit>: [apache2, apache2.service], apache-wants-80: true }
+          output: ""
+          set: { apache: running, apache-port: "80" }
           consequence: apache2 holds port 80 again, so nginx cannot have it.
           harm: true
+        - when: { <unit>: [apache2, apache2.service] }
+          output: "This lab knows apache2 on port 80, 8080 or 8081. Its ports are in /etc/apache2/ports.conf, one Listen line for each."
+          error: true
         - when: { nginx: active }
           output: ""
         - when: { config-valid: false }
@@ -420,12 +514,18 @@ scenario:
             See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
           error: true
           set: { nginx: failed, last-error: config }
-        - when: { set-to-80: true, apache: running }
+        - when: { set-to-80: true, apache-on-80: true }
           output: |-
             Job for nginx.service failed because the control process exited with error code.
             See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
           error: true
           set: { nginx: failed, last-error: port }
+        - when: { set-to-80: false, apache-on-8080: true }
+          output: |-
+            Job for nginx.service failed because the control process exited with error code.
+            See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+          error: true
+          set: { nginx: failed, last-error: port-8080 }
         - when: { set-to-80: true }
           output: ""
           set: { nginx: active, nginx-port: "80" }
@@ -445,18 +545,40 @@ scenario:
           otherwise: "Failed to restart {{unit}}.service: Unit {{unit}}.service not found."
       needs_root: "Failed to restart {{unit}}: Interactive authentication required. Put sudo in front of the command."
       outcomes:
-        - when: { <unit>: [apache2, apache2.service], serving: true }
+        - when: { <unit>: [apache2, apache2.service], apache-blocked: true }
           output: |-
             Job for apache2.service failed because the control process exited with error code.
             See "systemctl status apache2.service" and "journalctl -xeu apache2.service" for details.
           error: true
-        - when: { <unit>: [apache2, apache2.service], apache: running }
+          set: { apache: stopped }
+        - when: { <unit>: [apache2, apache2.service], apache-wants-8080: true, apache-on-80: true }
           output: ""
-        - when: { <unit>: [apache2, apache2.service] }
+          set: { apache: running, apache-port: "8080" }
+          reveals: [port-owner]
+          consequence: apache2 now listens on port 8080, and port 80 is free.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-8080: true }
           output: ""
-          set: { apache: running }
+          set: { apache: running, apache-port: "8080" }
+          consequence: apache2 is running on port 8080.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-8081: true, apache-on-80: true }
+          output: ""
+          set: { apache: running, apache-port: "8081" }
+          reveals: [port-owner]
+          consequence: apache2 now listens on port 8081, and port 80 is free.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-8081: true }
+          output: ""
+          set: { apache: running, apache-port: "8081" }
+          consequence: apache2 is running on port 8081.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-80: true, apache-on-80: true }
+          output: ""
+        - when: { <unit>: [apache2, apache2.service], apache-wants-80: true }
+          output: ""
+          set: { apache: running, apache-port: "80" }
           consequence: apache2 holds port 80 again, so nginx cannot have it.
           harm: true
+        - when: { <unit>: [apache2, apache2.service] }
+          output: "This lab knows apache2 on port 80, 8080 or 8081. Its ports are in /etc/apache2/ports.conf, one Listen line for each."
+          error: true
         - when: { nginx: active, config-valid: false }
           output: |-
             Job for nginx.service failed because the control process exited with error code.
@@ -471,12 +593,18 @@ scenario:
             See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
           error: true
           set: { nginx: failed, last-error: config }
-        - when: { set-to-80: true, apache: running }
+        - when: { set-to-80: true, apache-on-80: true }
           output: |-
             Job for nginx.service failed because the control process exited with error code.
             See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
           error: true
           set: { nginx: failed, last-error: port }
+        - when: { set-to-80: false, apache-on-8080: true }
+          output: |-
+            Job for nginx.service failed because the control process exited with error code.
+            See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+          error: true
+          set: { nginx: failed, last-error: port-8080 }
         - when: { set-to-80: true }
           output: ""
           set: { nginx: active, nginx-port: "80" }
@@ -496,10 +624,41 @@ scenario:
           otherwise: "Failed to reload {{unit}}.service: Unit {{unit}}.service not found."
       needs_root: "Failed to reload {{unit}}: Interactive authentication required. Put sudo in front of the command."
       outcomes:
-        - when: { <unit>: [apache2, apache2.service], apache: running }
-          output: ""
-        - when: { <unit>: [apache2, apache2.service] }
+        - when: { <unit>: [apache2, apache2.service], apache: stopped }
           output: apache2.service is not active, cannot reload.
+          error: true
+        - when: { <unit>: [apache2, apache2.service], apache-blocked: true }
+          output: Job for apache2.service failed.
+          error: true
+          set: { apache: stopped }
+          consequence: apache2 stopped, because nginx has the port it wants.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-8080: true, apache-on-80: true }
+          output: ""
+          set: { apache: running, apache-port: "8080" }
+          reveals: [port-owner]
+          consequence: apache2 now listens on port 8080, and port 80 is free.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-8080: true }
+          output: ""
+          set: { apache: running, apache-port: "8080" }
+          consequence: apache2 is running on port 8080.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-8081: true, apache-on-80: true }
+          output: ""
+          set: { apache: running, apache-port: "8081" }
+          reveals: [port-owner]
+          consequence: apache2 now listens on port 8081, and port 80 is free.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-8081: true }
+          output: ""
+          set: { apache: running, apache-port: "8081" }
+          consequence: apache2 is running on port 8081.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-80: true, apache-on-80: true }
+          output: ""
+        - when: { <unit>: [apache2, apache2.service], apache-wants-80: true }
+          output: ""
+          set: { apache: running, apache-port: "80" }
+          consequence: apache2 holds port 80 again, so nginx cannot have it.
+          harm: true
+        - when: { <unit>: [apache2, apache2.service] }
+          output: "This lab knows apache2 on port 80, 8080 or 8081. Its ports are in /etc/apache2/ports.conf, one Listen line for each."
           error: true
         - when: { nginx: [failed, inactive] }
           output: nginx.service is not active, cannot reload.
@@ -507,9 +666,12 @@ scenario:
         - when: { config-valid: false }
           output: Job for nginx.service failed. nginx keeps running with the settings it had.
           error: true
-        - when: { set-to-80: true, nginx-port: "8080", apache: running }
+        - when: { set-to-80: true, nginx-port: "8080", apache-on-80: true }
           output: ""
           consequence: nginx kept its old settings, because port 80 is still in use.
+        - when: { set-to-80: false, nginx-port: "80", apache-on-8080: true }
+          output: ""
+          consequence: nginx kept its old settings, because port 8080 is in use.
         - when: { set-to-80: true }
           output: ""
           set: { nginx-port: "80" }
@@ -532,7 +694,7 @@ scenario:
           output: ""
           set: { apache: stopped }
           reveals: [port-owner]
-          consequence: apache2 stopped, and port 80 is free.
+          consequence: apache2 stopped, and gave its port back.
         - when: { <unit>: [apache2, apache2.service] }
           output: ""
         - when: { nginx: active }
@@ -560,14 +722,17 @@ scenario:
           output: Removed "/etc/systemd/system/multi-user.target.wants/apache2.service".
           set: { apache-boot: disabled, apache: stopped }
           reveals: [port-owner]
-          consequence: apache2 stopped, port 80 is free, and apache2 does not start with the server any more.
+          consequence: apache2 stopped and gave its port back, and it does not start with the server any more.
         - output: Removed "/etc/systemd/system/multi-user.target.wants/apache2.service".
           set: { apache-boot: disabled }
           consequence: apache2 does not start with the server any more. It is still in the state it was in.
     - id: enable
       run: [systemctl enable <unit>]
       goal: Make a service start with the server
-      about: Puts a service in the list that starts with the server.
+      about: Puts a service in the list that starts with the server. With --now it also starts now.
+      flags:
+        - names: [--now]
+          means: start it now as well
       args:
         unit:
           means: the name of the service
@@ -575,9 +740,41 @@ scenario:
           otherwise: "Failed to enable unit: Unit file {{unit}}.service does not exist."
       needs_root: "Failed to enable unit: Interactive authentication required. Put sudo in front of the command."
       outcomes:
+        - when: { <unit>: [apache2, apache2.service], <now>: "true" }
+          output: "This lab takes enable and start one after the other for apache2."
+          error: true
         - when: { <unit>: [apache2, apache2.service] }
           output: Created symlink /etc/systemd/system/multi-user.target.wants/apache2.service → /usr/lib/systemd/system/apache2.service.
           set: { apache-boot: enabled }
+        - when: { <now>: "true", nginx: active }
+          output: ""
+        - when: { <now>: "true", config-valid: false }
+          output: |-
+            Job for nginx.service failed because the control process exited with error code.
+            See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+          error: true
+          set: { nginx: failed, last-error: config }
+        - when: { <now>: "true", set-to-80: true, apache-on-80: true }
+          output: |-
+            Job for nginx.service failed because the control process exited with error code.
+            See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+          error: true
+          set: { nginx: failed, last-error: port }
+        - when: { <now>: "true", set-to-80: false, apache-on-8080: true }
+          output: |-
+            Job for nginx.service failed because the control process exited with error code.
+            See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+          error: true
+          set: { nginx: failed, last-error: port-8080 }
+        - when: { <now>: "true", set-to-80: true }
+          output: ""
+          set: { nginx: active, nginx-port: "80" }
+          consequence: nginx is running and holds port 80.
+        - when: { <now>: "true" }
+          output: ""
+          set: { nginx: active, nginx-port: "8080" }
+          consequence: nginx is running on port 8080. Customers are sent to port 80, so they still do not see the shop.
+          harm: true
         - output: ""
     - id: ports
       run: [ss]
@@ -595,31 +792,25 @@ scenario:
         - names: [-p, --processes]
           means: the program that holds each port
       outcomes:
-        - when: { <l>: "true", <p>: "true", <sudo>: "true", serving: true }
-          output: |-
-            State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process
-            LISTEN  0       511     0.0.0.0:80          0.0.0.0:*          users:(("nginx",pid=2211,fd=6),("nginx",pid=2210,fd=6))
-            LISTEN  0       128     0.0.0.0:22          0.0.0.0:*          users:(("sshd",pid=690,fd=3))
-          show: { as: table, columns: [State, Recv-Q, Send-Q, "Local Address:Port", "Peer Address:Port", Process] }
         - when: { <l>: "true", <p>: "true", <sudo>: "true", apache: running, nginx: active }
           output: |-
             State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process
-            LISTEN  0       511     *:80                *:*                users:(("apache2",pid=812,fd=4),("apache2",pid=811,fd=4))
-            LISTEN  0       511     0.0.0.0:8080        0.0.0.0:*          users:(("nginx",pid=2211,fd=6),("nginx",pid=2210,fd=6))
+            LISTEN  0       511     *:{{apache-port}}              *:*                users:(("apache2",pid=812,fd=4),("apache2",pid=811,fd=4))
+            LISTEN  0       511     0.0.0.0:{{nginx-port}}          0.0.0.0:*          users:(("nginx",pid=2211,fd=6),("nginx",pid=2210,fd=6))
             LISTEN  0       128     0.0.0.0:22          0.0.0.0:*          users:(("sshd",pid=690,fd=3))
           reveals: [port-owner]
           show: { as: table, columns: [State, Recv-Q, Send-Q, "Local Address:Port", "Peer Address:Port", Process] }
         - when: { <l>: "true", <p>: "true", <sudo>: "true", apache: running }
           output: |-
             State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process
-            LISTEN  0       511     *:80                *:*                users:(("apache2",pid=812,fd=4),("apache2",pid=811,fd=4))
+            LISTEN  0       511     *:{{apache-port}}              *:*                users:(("apache2",pid=812,fd=4),("apache2",pid=811,fd=4))
             LISTEN  0       128     0.0.0.0:22          0.0.0.0:*          users:(("sshd",pid=690,fd=3))
           reveals: [port-owner]
           show: { as: table, columns: [State, Recv-Q, Send-Q, "Local Address:Port", "Peer Address:Port", Process] }
         - when: { <l>: "true", <p>: "true", <sudo>: "true", nginx: active }
           output: |-
             State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process
-            LISTEN  0       511     0.0.0.0:8080        0.0.0.0:*          users:(("nginx",pid=2211,fd=6),("nginx",pid=2210,fd=6))
+            LISTEN  0       511     0.0.0.0:{{nginx-port}}          0.0.0.0:*          users:(("nginx",pid=2211,fd=6),("nginx",pid=2210,fd=6))
             LISTEN  0       128     0.0.0.0:22          0.0.0.0:*          users:(("sshd",pid=690,fd=3))
           show: { as: table, columns: [State, Recv-Q, Send-Q, "Local Address:Port", "Peer Address:Port", Process] }
         - when: { <l>: "true", <p>: "true", <sudo>: "true" }
@@ -627,28 +818,28 @@ scenario:
             State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process
             LISTEN  0       128     0.0.0.0:22          0.0.0.0:*          users:(("sshd",pid=690,fd=3))
           show: { as: table, columns: [State, Recv-Q, Send-Q, "Local Address:Port", "Peer Address:Port", Process] }
-        - when: { <l>: "true", nginx: active, nginx-port: "8080", apache: running }
+        - when: { <l>: "true", apache: running, nginx: active }
           output: |-
             State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port
-            LISTEN  0       511     *:80                *:*
-            LISTEN  0       511     0.0.0.0:8080        0.0.0.0:*
+            LISTEN  0       511     *:{{apache-port}}              *:*
+            LISTEN  0       511     0.0.0.0:{{nginx-port}}          0.0.0.0:*
             LISTEN  0       128     0.0.0.0:22          0.0.0.0:*
           show: { as: table, columns: [State, Recv-Q, Send-Q, "Local Address:Port", "Peer Address:Port"] }
-        - when: { <l>: "true", nginx: active, nginx-port: "8080" }
+        - when: { <l>: "true", apache: running }
           output: |-
             State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port
-            LISTEN  0       511     0.0.0.0:8080        0.0.0.0:*
+            LISTEN  0       511     *:{{apache-port}}              *:*
             LISTEN  0       128     0.0.0.0:22          0.0.0.0:*
           show: { as: table, columns: [State, Recv-Q, Send-Q, "Local Address:Port", "Peer Address:Port"] }
-        - when: { <l>: "true", serving: false, apache: stopped }
+        - when: { <l>: "true", nginx: active }
           output: |-
             State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port
+            LISTEN  0       511     0.0.0.0:{{nginx-port}}          0.0.0.0:*
             LISTEN  0       128     0.0.0.0:22          0.0.0.0:*
           show: { as: table, columns: [State, Recv-Q, Send-Q, "Local Address:Port", "Peer Address:Port"] }
         - when: { <l>: "true" }
           output: |-
             State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port
-            LISTEN  0       511     *:80                *:*
             LISTEN  0       128     0.0.0.0:22          0.0.0.0:*
           show: { as: table, columns: [State, Recv-Q, Send-Q, "Local Address:Port", "Peer Address:Port"] }
         - output: |-
@@ -705,6 +896,11 @@ scenario:
       run: [kill <pid>]
       goal: Stop a program by its number
       about: Asks a program to stop. For a service, systemctl stop does the same and keeps the system's records right.
+      flags:
+        - names: ["-9", -KILL, -SIGKILL]
+          means: end it at once, without letting it finish
+        - names: ["-15", -TERM, -SIGTERM]
+          means: ask it to stop, as kill does by itself
       args:
         pid:
           means: the number of the program, from ss or ps
@@ -716,13 +912,263 @@ scenario:
           output: ""
           set: { apache: stopped }
           reveals: [port-owner]
-          consequence: apache2 stopped, and port 80 is free. It is still set to start with the server.
+          consequence: apache2 stopped. It is still set to start with the server.
         - when: { <pid>: "2210", nginx: active }
           output: ""
           set: { nginx: inactive }
           consequence: The shop's web server stopped. Start it again with systemctl start nginx.
           harm: true
         - output: "kill: ({{pid}}) - No such process"
+          error: true
+    - id: kill-by-name
+      run: [pkill <name>]
+      goal: Stop a program by its name
+      about: Asks every program with this name to stop. For a service, systemctl stop does the same and keeps the system's records right.
+      args:
+        name:
+          means: the name of the program, from ss or ps
+          values: [apache2, nginx]
+          otherwise: This lab does not let you stop {{name}} by its name.
+      needs_root: "Operation not permitted. Put sudo in front of the command."
+      outcomes:
+        - when: { <name>: apache2, apache: running }
+          output: ""
+          set: { apache: stopped }
+          reveals: [port-owner]
+          consequence: apache2 stopped. It is still set to start with the server.
+        - when: { <name>: nginx, nginx: active }
+          output: ""
+          set: { nginx: inactive }
+          consequence: The shop's web server stopped. Start it again with systemctl start nginx.
+          harm: true
+        - output: ""
+          error: true
+    - id: killall
+      run: [killall <name>]
+      goal: Stop every program with a name
+      about: Asks every program with this name to stop. For a service, systemctl stop does the same and keeps the system's records right.
+      args:
+        name:
+          means: the name of the program, from ss or ps
+          values: [apache2, nginx]
+          otherwise: This lab does not let you stop {{name}} by its name.
+      needs_root: "Operation not permitted. Put sudo in front of the command."
+      outcomes:
+        - when: { <name>: apache2, apache: running }
+          output: ""
+          set: { apache: stopped }
+          reveals: [port-owner]
+          consequence: apache2 stopped. It is still set to start with the server.
+        - when: { <name>: nginx, nginx: active }
+          output: ""
+          set: { nginx: inactive }
+          consequence: The shop's web server stopped. Start it again with systemctl start nginx.
+          harm: true
+        - output: "{{name}}: no process found"
+          error: true
+    - id: service-start
+      run: [service <unit> start]
+      goal: Start a service, the older way
+      about: Does the same as systemctl start.
+      args:
+        unit:
+          means: the name of the service
+          values: [nginx, nginx.service, apache2, apache2.service]
+          otherwise: "Failed to start {{unit}}.service: Unit {{unit}}.service not found."
+      needs_root: "Failed to start {{unit}}: Interactive authentication required. Put sudo in front of the command."
+      outcomes:
+        - when: { <unit>: [apache2, apache2.service], apache: running }
+          output: ""
+        - when: { <unit>: [apache2, apache2.service], apache-blocked: true }
+          output: |-
+            Job for apache2.service failed because the control process exited with error code.
+            See "systemctl status apache2.service" and "journalctl -xeu apache2.service" for details.
+          error: true
+        - when: { <unit>: [apache2, apache2.service], apache-wants-8080: true, apache-on-80: true }
+          output: ""
+          set: { apache: running, apache-port: "8080" }
+          reveals: [port-owner]
+          consequence: apache2 now listens on port 8080, and port 80 is free.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-8080: true }
+          output: ""
+          set: { apache: running, apache-port: "8080" }
+          consequence: apache2 is running on port 8080.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-8081: true, apache-on-80: true }
+          output: ""
+          set: { apache: running, apache-port: "8081" }
+          reveals: [port-owner]
+          consequence: apache2 now listens on port 8081, and port 80 is free.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-8081: true }
+          output: ""
+          set: { apache: running, apache-port: "8081" }
+          consequence: apache2 is running on port 8081.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-80: true, apache-on-80: true }
+          output: ""
+        - when: { <unit>: [apache2, apache2.service], apache-wants-80: true }
+          output: ""
+          set: { apache: running, apache-port: "80" }
+          consequence: apache2 holds port 80 again, so nginx cannot have it.
+          harm: true
+        - when: { <unit>: [apache2, apache2.service] }
+          output: "This lab knows apache2 on port 80, 8080 or 8081. Its ports are in /etc/apache2/ports.conf, one Listen line for each."
+          error: true
+        - when: { nginx: active }
+          output: ""
+        - when: { config-valid: false }
+          output: |-
+            Job for nginx.service failed because the control process exited with error code.
+            See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+          error: true
+          set: { nginx: failed, last-error: config }
+        - when: { set-to-80: true, apache-on-80: true }
+          output: |-
+            Job for nginx.service failed because the control process exited with error code.
+            See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+          error: true
+          set: { nginx: failed, last-error: port }
+        - when: { set-to-80: false, apache-on-8080: true }
+          output: |-
+            Job for nginx.service failed because the control process exited with error code.
+            See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+          error: true
+          set: { nginx: failed, last-error: port-8080 }
+        - when: { set-to-80: true }
+          output: ""
+          set: { nginx: active, nginx-port: "80" }
+          consequence: nginx is running and holds port 80.
+        - output: ""
+          set: { nginx: active, nginx-port: "8080" }
+          consequence: nginx is running on port 8080. Customers are sent to port 80, so they still do not see the shop.
+          harm: true
+    - id: service-stop
+      run: [service <unit> stop]
+      goal: Stop a service, the older way
+      about: Does the same as systemctl stop.
+      args:
+        unit:
+          means: the name of the service
+          values: [nginx, nginx.service, apache2, apache2.service]
+          otherwise: "Failed to stop {{unit}}.service: Unit {{unit}}.service not loaded."
+      needs_root: "Failed to stop {{unit}}: Interactive authentication required. Put sudo in front of the command."
+      outcomes:
+        - when: { <unit>: [apache2, apache2.service], apache: running }
+          output: ""
+          set: { apache: stopped }
+          reveals: [port-owner]
+          consequence: apache2 stopped, and gave its port back.
+        - when: { <unit>: [apache2, apache2.service] }
+          output: ""
+        - when: { nginx: active }
+          output: ""
+          set: { nginx: inactive }
+          consequence: The shop's web server stopped. Start it again with systemctl start nginx.
+          harm: true
+        - output: ""
+          set: { nginx: inactive }
+    - id: service-restart
+      run: [service <unit> restart]
+      goal: Restart a service, the older way
+      about: Does the same as systemctl restart.
+      args:
+        unit:
+          means: the name of the service
+          values: [nginx, nginx.service, apache2, apache2.service]
+          otherwise: "Failed to restart {{unit}}.service: Unit {{unit}}.service not found."
+      needs_root: "Failed to restart {{unit}}: Interactive authentication required. Put sudo in front of the command."
+      outcomes:
+        - when: { <unit>: [apache2, apache2.service], apache-blocked: true }
+          output: |-
+            Job for apache2.service failed because the control process exited with error code.
+            See "systemctl status apache2.service" and "journalctl -xeu apache2.service" for details.
+          error: true
+          set: { apache: stopped }
+        - when: { <unit>: [apache2, apache2.service], apache-wants-8080: true, apache-on-80: true }
+          output: ""
+          set: { apache: running, apache-port: "8080" }
+          reveals: [port-owner]
+          consequence: apache2 now listens on port 8080, and port 80 is free.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-8080: true }
+          output: ""
+          set: { apache: running, apache-port: "8080" }
+          consequence: apache2 is running on port 8080.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-8081: true, apache-on-80: true }
+          output: ""
+          set: { apache: running, apache-port: "8081" }
+          reveals: [port-owner]
+          consequence: apache2 now listens on port 8081, and port 80 is free.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-8081: true }
+          output: ""
+          set: { apache: running, apache-port: "8081" }
+          consequence: apache2 is running on port 8081.
+        - when: { <unit>: [apache2, apache2.service], apache-wants-80: true, apache-on-80: true }
+          output: ""
+        - when: { <unit>: [apache2, apache2.service], apache-wants-80: true }
+          output: ""
+          set: { apache: running, apache-port: "80" }
+          consequence: apache2 holds port 80 again, so nginx cannot have it.
+          harm: true
+        - when: { <unit>: [apache2, apache2.service] }
+          output: "This lab knows apache2 on port 80, 8080 or 8081. Its ports are in /etc/apache2/ports.conf, one Listen line for each."
+          error: true
+        - when: { nginx: active, config-valid: false }
+          output: |-
+            Job for nginx.service failed because the control process exited with error code.
+            See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+          error: true
+          set: { nginx: failed, last-error: config }
+          consequence: nginx was running. It stopped, and could not start again with these settings. Test them with nginx -t before a restart.
+          harm: true
+        - when: { config-valid: false }
+          output: |-
+            Job for nginx.service failed because the control process exited with error code.
+            See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+          error: true
+          set: { nginx: failed, last-error: config }
+        - when: { set-to-80: true, apache-on-80: true }
+          output: |-
+            Job for nginx.service failed because the control process exited with error code.
+            See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+          error: true
+          set: { nginx: failed, last-error: port }
+        - when: { set-to-80: false, apache-on-8080: true }
+          output: |-
+            Job for nginx.service failed because the control process exited with error code.
+            See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+          error: true
+          set: { nginx: failed, last-error: port-8080 }
+        - when: { set-to-80: true }
+          output: ""
+          set: { nginx: active, nginx-port: "80" }
+          consequence: nginx is running and holds port 80.
+        - output: ""
+          set: { nginx: active, nginx-port: "8080" }
+          consequence: nginx is running on port 8080. Customers are sent to port 80, so they still do not see the shop.
+          harm: true
+    - id: apachectl-stop
+      run: [apachectl stop, apachectl graceful-stop]
+      goal: Stop apache2 with its own command
+      about: Does the same as systemctl stop apache2.
+      needs_root: "This needs root. Put sudo in front of the command."
+      outcomes:
+        - when: { apache: running }
+          output: ""
+          set: { apache: stopped }
+          reveals: [port-owner]
+          consequence: apache2 stopped. It is still set to start with the server.
+        - output: apache2 is not running.
+          error: true
+    - id: apache2ctl-stop
+      run: [apache2ctl stop, apache2ctl graceful-stop]
+      goal: Stop apache2 with its own command, by its other name
+      about: Does the same as systemctl stop apache2.
+      needs_root: "This needs root. Put sudo in front of the command."
+      outcomes:
+        - when: { apache: running }
+          output: ""
+          set: { apache: stopped }
+          reveals: [port-owner]
+          consequence: apache2 stopped. It is still set to start with the server.
+        - output: apache2 is not running.
           error: true
     - id: disks
       run: [df, df <path>]
@@ -759,8 +1205,8 @@ scenario:
       args:
         url:
           means: the address of the page
-          values: ["http://shop.example.com", "http://shop.example.com/", shop.example.com, "http://localhost", "http://localhost/", localhost, "http://127.0.0.1", "http://localhost:80", "http://localhost:8080", "http://localhost:8080/", "localhost:8080", "http://shop.example.com:8080"]
-          otherwise: "curl: this lab answers for http://shop.example.com and http://localhost, on port 80 or 8080"
+          values: ["http://shop.example.com", "http://shop.example.com/", shop.example.com, "http://localhost", "http://localhost/", localhost, "http://127.0.0.1", "http://localhost:80", "http://localhost:8080", "http://localhost:8080/", "localhost:8080", "http://shop.example.com:8080", "http://localhost:8081", "http://localhost:8081/", "localhost:8081"]
+          otherwise: "curl: this lab answers for http://shop.example.com and http://localhost, on port 80, 8080 or 8081"
       outcomes:
         - when: { <url>: { contains: "8080" }, nginx: active, nginx-port: "8080" }
           output: |-
@@ -770,6 +1216,23 @@ scenario:
             <body><h1>Example Shop</h1><p>Winter sale until Sunday.</p></body>
             </html>
           reveals: [shop-elsewhere]
+        - when: { <url>: { contains: "8080" }, apache-on-8080: true }
+          output: |-
+            <!doctype html>
+            <html>
+            <head><title>Apache2 Default Page: It works</title></head>
+            <body><h1>It works!</h1></body>
+            </html>
+        - when: { <url>: { contains: "8081" }, apache: running, apache-port: "8081" }
+          output: |-
+            <!doctype html>
+            <html>
+            <head><title>Apache2 Default Page: It works</title></head>
+            <body><h1>It works!</h1></body>
+            </html>
+        - when: { <url>: { contains: "8081" } }
+          output: "curl: (7) Failed to connect to localhost port 8081 after 0 ms: Couldn't connect to server"
+          error: true
         - when: { <url>: { contains: "8080" } }
           output: "curl: (7) Failed to connect to localhost port 8080 after 0 ms: Couldn't connect to server"
           error: true
@@ -788,14 +1251,14 @@ scenario:
             <body><h1>Example Shop</h1><p>Winter sale until Sunday.</p></body>
             </html>
           reveals: [shop-works]
-        - when: { apache: running, <I>: "true" }
+        - when: { apache-on-80: true, <I>: "true" }
           output: |-
             HTTP/1.1 200 OK
             Server: Apache
             Content-Type: text/html
             Content-Length: 146
           reveals: [wrong-page]
-        - when: { apache: running }
+        - when: { apache-on-80: true }
           output: |-
             <!doctype html>
             <html>
@@ -817,7 +1280,7 @@ scenario:
           - when: { serving: true }
             status: ok
             text: see the shop
-          - when: { apache: running }
+          - when: { apache-on-80: true }
             status: bad
             text: see another page
           - status: bad
@@ -830,7 +1293,7 @@ scenario:
           - when: { serving: true }
             status: ok
             text: held by nginx
-          - when: { apache: running }
+          - when: { apache-on-80: true }
             status: bad
             text: held by apache2
           - status: warn
@@ -853,9 +1316,12 @@ scenario:
         icon: server
         hidden_until: [port-owner, apache-running]
         states:
-          - when: { apache: running }
+          - when: { apache-on-80: true }
             status: warn
             text: running
+          - when: { apache: running }
+            status: ok
+            text: running on {{apache-port}}
           - status: "off"
             text: stopped
       - id: settings
@@ -876,7 +1342,7 @@ scenario:
           - when: { serving: true }
             status: ok
             text: works
-          - when: { apache: running }
+          - when: { apache-on-80: true }
             status: warn
             text: answers
           - status: bad
@@ -894,7 +1360,7 @@ scenario:
         to: other
         status_after: [port-owner]
         states:
-          - when: { apache: running }
+          - when: { apache-on-80: true }
             status: warn
             text: in use
           - status: "off"
@@ -974,7 +1440,7 @@ scenario:
       after: [refusal, port-holder]
     - id: clear-the-way
       kind: state
-      when: { config-valid: true, apache: stopped }
+      when: { config-valid: true, apache-on-80: false }
       title: Remove everything that stops the shop's web server from starting.
       hint: Use what you found. The helper lists the ways to edit a file and to manage services, and /var/backups has a copy of the settings from before.
       phase: repair
@@ -1010,14 +1476,14 @@ scenario:
       why: A running service is not proof. The customer's page is.
     - id: stay-off
       kind: state
-      when: { apache-boot: disabled }
+      when: { stays-off: true }
       title: Make sure the repair survives the next restart of the server.
       hint: Which services start with the server? systemctl can show it, and change it.
       phase: prove
       type: protect
       optional: true
       after: [prove-shop]
-      why: apache2 was still set to start with the server. The next update night would have taken the shop down again.
+      why: apache2 was still set to start with the server, on the port of the shop. The next update night would have taken the shop down again.
 solutions:
   solutions:
     - name: Edit the settings, then stop and disable the other server
@@ -1073,6 +1539,20 @@ solutions:
         - { type: command, command: sudo kill 811 }
         - { type: command, command: sudo systemctl restart nginx }
         - { type: command, command: "curl http://shop.example.com" }
+    - name: Move the other server to another port
+      actions:
+        - { type: command, command: "curl http://shop.example.com" }
+        - { type: command, command: systemctl status nginx }
+        - { type: command, command: sudo nginx -t }
+        - { type: command, command: sudo ss -tlnp }
+        - { type: command, command: cat handover.txt }
+        - { type: conclude, checkpoint: diagnosis, option: both, cited: [config-error, port-owner] }
+        - { type: command, command: sudo cp /var/backups/shop.conf /etc/nginx/conf.d/shop.conf }
+        - { type: command, command: "sudo sed -i 's/^Listen 80$/Listen 8080/' /etc/apache2/ports.conf" }
+        - { type: command, command: sudo systemctl restart apache2 }
+        - { type: command, command: sudo nginx -tq }
+        - { type: command, command: sudo systemctl start nginx }
+        - { type: command, command: "curl http://shop.example.com" }
   decoys:
     - name: Restart it, and restart it again
       actions:
@@ -1092,6 +1572,17 @@ solutions:
         - { type: command, command: "sudo sed -i 's/listen 80;/listen 8080;/' /etc/nginx/conf.d/shop.conf" }
         - { type: command, command: sudo systemctl start nginx }
         - { type: command, command: "curl http://localhost:8080" }
+        - { type: command, command: "curl http://shop.example.com" }
+    - name: Change the port of the other server in its file only
+      actions:
+        - { type: command, command: "curl http://shop.example.com" }
+        - { type: command, command: sudo nginx -t }
+        - { type: command, command: sudo ss -tlnp }
+        - { type: command, command: cat handover.txt }
+        - { type: conclude, checkpoint: diagnosis, option: both, cited: [config-error, port-owner] }
+        - { type: command, command: sudo cp /var/backups/shop.conf /etc/nginx/conf.d/shop.conf }
+        - { type: command, command: "sudo sed -i 's/^Listen 80$/Listen 8080/' /etc/apache2/ports.conf" }
+        - { type: command, command: sudo systemctl start nginx }
         - { type: command, command: "curl http://shop.example.com" }
     - name: Repair the settings but leave the port taken
       actions:

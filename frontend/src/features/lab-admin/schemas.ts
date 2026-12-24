@@ -146,6 +146,7 @@ const command = z.strictObject({
         output: z.string().max(8000),
         error: z.boolean().optional(),
         set: z.record(z.string(), value).refine(...atMost(12)).optional(),
+        add: z.record(z.string(), value).refine(...atMost(4)).optional(),
         write: z.record(path, z.string().max(8000).nullable()).refine(...atMost(6)).optional(),
         reveals: ids.optional(),
         consequence: z.string().min(1).max(400).optional(),
@@ -166,7 +167,10 @@ const declaredSystem = {
   writable: z.boolean().optional(),
   sudo: z.boolean().optional(),
   vars: z
-    .record(name, z.strictObject({ initial: value, values: unique(z.array(value).min(2).max(12)) }))
+    .record(
+      name,
+      z.strictObject({ initial: value, values: unique(z.array(value).min(2).max(12)).optional(), lines: z.literal(true).optional() }),
+    )
     .refine(...atMost(40))
     .optional(),
   facts: z

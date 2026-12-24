@@ -416,5 +416,41 @@
    }
   },
   "error": "scenario.commands.0.outcomes.2.set"
+ },
+ {
+  "name": "variable with values and with lines",
+  "check": "reference",
+  "set": {
+   "scenario.vars.mount.lines": true
+  },
+  "error": "scenario.vars.mount"
+ },
+ {
+  "name": "variable with neither values nor lines",
+  "check": "reference",
+  "set": {
+   "scenario.vars.extra": {
+    "initial": "A=1"
+   }
+  },
+  "error": "scenario.vars.extra"
+ },
+ {
+  "name": "line added to a variable with values",
+  "check": "reference",
+  "set": {
+   "scenario.commands.0.outcomes.2.add": {
+    "mount": "{{host}}"
+   }
+  },
+  "error": "scenario.commands.0.outcomes.2.add"
+ },
+ {
+  "name": "line that stands for as many as a word",
+  "check": "reference",
+  "set": {
+   "scenario.commands.0.outcomes.2.output": "answer {{#host}}"
+  },
+  "error": "scenario.commands.0.outcomes.2.output"
  }
 ]

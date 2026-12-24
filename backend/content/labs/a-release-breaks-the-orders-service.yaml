@@ -62,6 +62,9 @@ scenario:
       14:05:23 orders-7c9d8f6b5d-t6v9c level=error msg="required setting is missing" setting=DB_HOST
       14:05:23 orders-7c9d8f6b5d-t6v9c level=error msg="stopping" exit_code=1
   vars:
+    settings:
+      initial: LOG_LEVEL=info
+      lines: true
     release:
       initial: new
       values: [old, old-ready, new, fixed, wrong]
@@ -409,7 +412,7 @@ scenario:
                 Restart Count:  2
                 Environment:
                   DATABASE_HOST:  orders-db
-                  DB_HOST:        (a name that is not a service of this cluster)
+                  {{#settings:name}}:  {{#settings:value}}
           reveals: [crash-loop]
         - output: |-
             Name:             {{pod}}
@@ -429,7 +432,7 @@ scenario:
                 Restart Count:  7
                 Environment:
                   DATABASE_HOST:  orders-db
-                  LOG_LEVEL:      info
+                  {{#settings:name}}:  {{#settings:value}}
             Events:
               Type     Reason   Age                 From     Message
               ----     ------   ---                 ----     -------
@@ -464,26 +467,9 @@ scenario:
                 Port:       8080/TCP
                 Environment:
                   DATABASE_HOST:  orders-db
-                  LOG_LEVEL:      info
+                  {{#settings:name}}:  {{#settings:value}}
             NewReplicaSet:   orders-{{hash}}
           reveals: [new-release, old-name-set]
-        - when: { release: wrong }
-          output: |-
-            Name:               orders
-            Namespace:          shop
-            Replicas:           {{replicas}} desired
-            StrategyType:       Recreate
-            Pod Template:
-              Labels:  app=orders
-              Containers:
-               orders:
-                Image:      registry.example.com/shop/orders:{{tag}}
-                Port:       8080/TCP
-                Environment:
-                  DATABASE_HOST:  orders-db
-                  DB_HOST:        (a name that is not a service of this cluster)
-                  LOG_LEVEL:      info
-            NewReplicaSet:   orders-{{hash}}
         - output: |-
             Name:               orders
             Namespace:          shop
@@ -497,8 +483,7 @@ scenario:
                 Port:       8080/TCP
                 Environment:
                   DATABASE_HOST:  orders-db
-                  DB_HOST:        orders-db
-                  LOG_LEVEL:      info
+                  {{#settings:name}}:  {{#settings:value}}
             NewReplicaSet:   orders-{{hash}}
     - id: describe-service
       run: [kubectl describe service|services|svc orders, kubectl describe service/orders, kubectl describe svc/orders]
@@ -622,7 +607,7 @@ scenario:
             level=error msg="stopping" exit_code=1
           reveals: [missing-setting]
     - id: rollout-status
-      run: [kubectl rollout status deployment/orders, kubectl rollout status deploy/orders, kubectl rollout status deployment orders]
+      run: [kubectl rollout status deployment/orders, kubectl rollout status deploy/orders, kubectl rollout status deployment|deployments|deploy orders]
       goal: See whether a rollout has finished
       about: Says whether the latest change of a deployment has finished, or did not finish in time.
       args:
@@ -641,7 +626,7 @@ scenario:
           reveals: [rollout-failed]
         - output: 'Waiting for deployment "orders" rollout to finish: 0 of {{replicas}} updated replicas are available...'
     - id: rollout-history
-      run: [kubectl rollout history deployment/orders, kubectl rollout history deploy/orders, kubectl rollout history deployment orders]
+      run: [kubectl rollout history deployment/orders, kubectl rollout history deploy/orders, kubectl rollout history deployment|deployments|deploy orders]
       goal: See the earlier versions of a deployment
       about: Lists the changes of a deployment that Kubernetes still knows and can go back to.
       flags:
@@ -705,7 +690,7 @@ scenario:
             5         <none>
           reveals: [new-release]
     - id: rollout-undo
-      run: [kubectl rollout undo deployment/orders, kubectl rollout undo deploy/orders, kubectl rollout undo deployment orders]
+      run: [kubectl rollout undo deployment/orders, kubectl rollout undo deploy/orders, kubectl rollout undo deployment|deployments|deploy orders]
       goal: Go back to the version before
       about: Puts a deployment back to its previous revision. Undo a second time returns to the one you left.
       flags:
@@ -724,31 +709,31 @@ scenario:
       outcomes:
         - when: { <revision>: "3" }
           output: deployment.apps/orders rolled back
-          set: { release: old, hash: "5f6c7d9b8c", tag: "2.3.1", previous: "{{release}}", change: undo, age: 1m, restarts: "2 (14s ago) " }
+          set: { release: old, hash: "5f6c7d9b8c", tag: "2.3.1", previous: "{{release}}", change: undo, age: 1m, restarts: "2 (14s ago) ", settings: LOG_LEVEL=info }
           consequence: orders runs version 2.3.1.
         - when: { previous: old }
           output: deployment.apps/orders rolled back
-          set: { release: old, hash: "5f6c7d9b8c", tag: "2.3.1", previous: "{{release}}", change: undo, age: 1m, restarts: "2 (14s ago) " }
+          set: { release: old, hash: "5f6c7d9b8c", tag: "2.3.1", previous: "{{release}}", change: undo, age: 1m, restarts: "2 (14s ago) ", settings: LOG_LEVEL=info }
           consequence: orders runs version 2.3.1.
         - when: { previous: old-ready }
           output: deployment.apps/orders rolled back
-          set: { release: old-ready, hash: "76c5d8b9f4", tag: "2.3.1", previous: "{{release}}", change: undo, age: 1m, restarts: "2 (14s ago) " }
+          set: { release: old-ready, hash: "76c5d8b9f4", tag: "2.3.1", previous: "{{release}}", change: undo, age: 1m, restarts: "2 (14s ago) ", settings: "LOG_LEVEL=info\nDB_HOST=orders-db" }
           consequence: orders runs version 2.3.1.
         - when: { previous: fixed }
           output: deployment.apps/orders rolled back
-          set: { release: fixed, hash: "6b8f9c7d4f", tag: "2.4.0", previous: "{{release}}", change: undo, age: 1m, restarts: "2 (14s ago) " }
+          set: { release: fixed, hash: "6b8f9c7d4f", tag: "2.4.0", previous: "{{release}}", change: undo, age: 1m, restarts: "2 (14s ago) ", settings: "LOG_LEVEL=info\nDB_HOST=orders-db" }
           consequence: orders runs version 2.4.0 with DB_HOST set.
         - when: { previous: wrong }
           output: deployment.apps/orders rolled back
-          set: { release: wrong, hash: "84d5c6b7f9", tag: "2.4.0", previous: "{{release}}", change: undo, age: 1m, restarts: "2 (14s ago) " }
+          set: { release: wrong, hash: "84d5c6b7f9", tag: "2.4.0", previous: "{{release}}", change: undo, age: 1m, restarts: "2 (14s ago) ", settings: "LOG_LEVEL=info\nDB_HOST=(the wrong name from before)" }
           consequence: orders is back at a version that cannot find its database.
           harm: true
         - output: deployment.apps/orders rolled back
-          set: { release: new, hash: "7c9d8f6b5d", tag: "2.4.0", previous: "{{release}}", change: undo, age: 1m, restarts: "2 (14s ago) " }
+          set: { release: new, hash: "7c9d8f6b5d", tag: "2.4.0", previous: "{{release}}", change: undo, age: 1m, restarts: "2 (14s ago) ", settings: LOG_LEVEL=info }
           consequence: orders is back at the version that cannot start.
           harm: true
     - id: rollout-restart
-      run: [kubectl rollout restart deployment/orders, kubectl rollout restart deploy/orders, kubectl rollout restart deployment orders]
+      run: [kubectl rollout restart deployment/orders, kubectl rollout restart deploy/orders, kubectl rollout restart deployment|deployments|deploy orders]
       goal: Restart every pod of a deployment
       about: Replaces the pods of a deployment by new ones with the same version and settings.
       args:
@@ -765,7 +750,7 @@ scenario:
           set: { age: 1m, restarts: "2 (14s ago) " }
           consequence: New pods took the place of the old ones, with the same version and settings. They stop in the same way.
     - id: list-env
-      run: [kubectl set env deployment/orders, kubectl set env deploy/orders, kubectl set env deployment orders]
+      run: [kubectl set env deployment/orders, kubectl set env deploy/orders, kubectl set env deployment|deployments|deploy orders]
       goal: List the settings a program gets
       about: With --list, prints the environment variables of a deployment and changes nothing.
       flags:
@@ -782,24 +767,17 @@ scenario:
           output: |-
             # Deployment orders, container orders
             DATABASE_HOST=orders-db
-            LOG_LEVEL=info
+            {{#settings}}
           reveals: [old-name-set]
-        - when: { <list>: "true", release: wrong }
-          output: |-
-            # Deployment orders, container orders
-            DATABASE_HOST=orders-db
-            LOG_LEVEL=info
-            DB_HOST=(a name that is not a service of this cluster)
         - when: { <list>: "true" }
           output: |-
             # Deployment orders, container orders
             DATABASE_HOST=orders-db
-            LOG_LEVEL=info
-            DB_HOST=orders-db
+            {{#settings}}
         - output: "error: at least one environment variable must be provided. Add NAME=value, or --list to see what is set."
           error: true
     - id: set-env
-      run: [kubectl set env deployment/orders <setting>, kubectl set env deploy/orders <setting>, kubectl set env deployment orders <setting>]
+      run: [kubectl set env deployment/orders <setting>, kubectl set env deploy/orders <setting>, kubectl set env deployment|deployments|deploy orders <setting>]
       goal: Change a setting of a program
       about: Sets an environment variable of a deployment. Kubernetes then replaces its pods, so that they start with the new setting.
       args:
@@ -811,24 +789,37 @@ scenario:
         setting:
           means: the name of the setting, an equals sign and its new value, such as LOG_LEVEL=debug
       outcomes:
-        - when: { <setting>: ["DB_HOST=orders-db", "DB_HOST=orders-db.shop", "DB_HOST=orders-db.shop.svc", "DB_HOST=orders-db.shop.svc.cluster.local"], release: [new, wrong] }
+        - when: { <setting>: ["DB_HOST=orders-db", "DB_HOST=orders-db.shop", "DB_HOST=orders-db.shop.svc", "DB_HOST=orders-db.shop.svc.cluster.local", "DB_HOST=10.96.12.77"], release: [new, wrong] }
           output: deployment.apps/orders env updated
           set: { release: fixed, hash: "6b8f9c7d4f", tag: "2.4.0", previous: "{{release}}", change: env, age: 1m, restarts: "2 (14s ago) " }
+          add: { settings: "{{setting}}" }
           consequence: orders runs version 2.4.0 with DB_HOST set.
-        - when: { <setting>: ["DB_HOST=orders-db", "DB_HOST=orders-db.shop", "DB_HOST=orders-db.shop.svc", "DB_HOST=orders-db.shop.svc.cluster.local"], release: old }
+        - when: { <setting>: ["DB_HOST=orders-db", "DB_HOST=orders-db.shop", "DB_HOST=orders-db.shop.svc", "DB_HOST=orders-db.shop.svc.cluster.local", "DB_HOST=10.96.12.77"], release: old }
           output: deployment.apps/orders env updated
           set: { release: old-ready, hash: "76c5d8b9f4", tag: "2.3.1", previous: "{{release}}", change: env, age: 1m, restarts: "2 (14s ago) " }
+          add: { settings: "{{setting}}" }
           consequence: orders still runs version 2.3.1, now with DB_HOST set as well. That version does not use it.
-        - when: { <setting>: ["DB_HOST=orders-db", "DB_HOST=orders-db.shop", "DB_HOST=orders-db.shop.svc", "DB_HOST=orders-db.shop.svc.cluster.local"] }
-          output: ""
+        - when: { <setting>: ["DB_HOST=orders-db", "DB_HOST=orders-db.shop", "DB_HOST=orders-db.shop.svc", "DB_HOST=orders-db.shop.svc.cluster.local", "DB_HOST=10.96.12.77"] }
+          output: deployment.apps/orders env updated
+          add: { settings: "{{setting}}" }
         - when: { <setting>: { contains: "DB_HOST=" }, tag: "2.4.0" }
           output: deployment.apps/orders env updated
           set: { release: wrong, hash: "84d5c6b7f9", tag: "2.4.0", previous: "{{release}}", change: env, age: 1m, restarts: "2 (14s ago) " }
+          add: { settings: "{{setting}}" }
           consequence: orders now looks for its database under a name that does not exist in this cluster.
           harm: true
+        - when: { <setting>: { contains: "DB_HOST=" } }
+          output: "In this lab, DB_HOST takes the name or the address of a service of this cluster. kubectl get services lists them."
+          error: true
+        - when: { <setting>: DATABASE_HOST=orders-db }
+          output: ""
+        - when: { <setting>: { contains: "DATABASE_HOST=" } }
+          output: "This lab keeps DATABASE_HOST as it is: version 2.3.1 finds the database by it."
+          error: true
         - when: { <setting>: { contains: "=" } }
           output: deployment.apps/orders env updated
           set: { age: 1m }
+          add: { settings: "{{setting}}" }
           consequence: The pods were replaced. This setting makes no difference to whether orders can start.
         - when: { <setting>: ["DB_HOST-", "DATABASE_HOST-", "LOG_LEVEL-"] }
           output: "In this lab a setting can be added or changed, but not removed. Give it a value, such as LOG_LEVEL=debug, or go back with kubectl rollout undo."
@@ -836,7 +827,7 @@ scenario:
         - output: "error: environment variables must be of the form key=value"
           error: true
     - id: set-image
-      run: [kubectl set image deployment/orders orders=<image>, kubectl set image deploy/orders orders=<image>]
+      run: [kubectl set image deployment/orders orders=<image>, kubectl set image deploy/orders orders=<image>, kubectl set image deployment|deployments|deploy orders orders=<image>]
       goal: Change the version of a program
       about: Gives the container of a deployment another image. Kubernetes then replaces its pods.
       parts:
@@ -872,7 +863,7 @@ scenario:
           harm: true
         - output: ""
     - id: scale
-      run: [kubectl scale deployment/orders, kubectl scale deploy/orders, kubectl scale deployment orders]
+      run: [kubectl scale deployment/orders, kubectl scale deploy/orders, kubectl scale deployment|deployments|deploy orders]
       goal: Run more or fewer copies of a program
       about: Changes how many pods a deployment keeps running. It does not change what they run.
       flags:

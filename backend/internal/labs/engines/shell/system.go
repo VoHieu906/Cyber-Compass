@@ -3,7 +3,9 @@ package shell
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
+	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -20,6 +22,7 @@ import (
 type varDef struct {
 	Initial string   `json:"initial"`
 	Values  []string `json:"values"`
+	Lines   bool     `json:"lines"` // holds NAME=value lines a learner types, instead of one of Values
 }
 
 type fact struct {
@@ -59,6 +62,7 @@ type outcome struct {
 	Output      string            `json:"output"`
 	Error       bool              `json:"error"`
 	Set         map[string]string `json:"set"`
+	Add         map[string]string `json:"add"` // a line for a variable with Lines
 	Write       map[string]any    `json:"write"`
 	Reveals     []string          `json:"reveals"`
 	Consequence string            `json:"consequence"`
@@ -360,15 +364,26 @@ func outcomeOf(command commandDef, sc, state engine.Obj, args map[string]string,
 		if !holds(outcome.When, now, args) {
 			continue
 		}
-		text := fill(outcome.Output, args, now)
+		text := spread(outcome.Output, args, now)
 		consequence := fill(outcome.Consequence, args, now)
 		for path, body := range outcome.Write {
 			if tooMuchWritten(state, path, body) {
 				return result{text: command.tool() + ": this lab keeps at most 32 KB of changed files", failed: true}
 			}
 		}
+		added := map[string]string{}
+		for id, line := range outcome.Add {
+			lines, ok := addLine(fmt.Sprint(now[id]), fill(line, args, now))
+			if !ok {
+				return result{text: fmt.Sprintf("%s: this lab keeps at most %d of these.", command.tool(), maxLines), failed: true}
+			}
+			added[id] = lines
+		}
 		for id, value := range outcome.Set {
 			engine.Map(state, "vars")[id] = fill(value, args, now)
+		}
+		for id, lines := range added {
+			engine.Map(state, "vars")[id] = lines
 		}
 		for path, body := range outcome.Write {
 			if line, ok := body.(string); ok {
@@ -397,6 +412,55 @@ func fill(text string, args map[string]string, now map[string]any) string {
 		}
 	}
 	return strings.NewReplacer(pairs...).Replace(text)
+}
+
+const maxLines = 40
+
+// addLine puts a NAME=value line in the place of the line with the same name, or at the end.
+func addLine(text, line string) (string, bool) {
+	lines := strings.Split(text, "\n")
+	name, _, _ := strings.Cut(line, "=")
+	at := slices.IndexFunc(lines, func(old string) bool { return strings.HasPrefix(old, name+"=") })
+	if at >= 0 {
+		lines[at] = line
+		return strings.Join(lines, "\n"), true
+	}
+	return strings.Join(append(lines, line), "\n"), len(lines) < maxLines
+}
+
+// spreadRe is a place that makes its line stand for several: `{{#count}}` for 1 to the number typed,
+// `{{#settings}}`, `{{#settings:name}}` and `{{#settings:value}}` for each line of a variable.
+var spreadRe = regexp.MustCompile(`\{\{#([a-z][a-z0-9-]*)(:name|:value)?\}\}`)
+
+// spread is fill for an output, whose lines may stand for several.
+func spread(text string, args map[string]string, now map[string]any) string {
+	if !strings.Contains(text, "{{#") {
+		return fill(text, args, now)
+	}
+	var out []string
+	for _, line := range strings.Split(text, "\n") {
+		place := spreadRe.FindStringSubmatch(line)
+		if place == nil {
+			out = append(out, fill(line, args, now))
+			continue
+		}
+		id := place[1]
+		one := maps.Clone(args)
+		if typed, isArg := args[id]; isArg {
+			times, _ := strconv.Atoi(typed)
+			for number := range min(times, maxLines) {
+				one["#"+id] = strconv.Itoa(number + 1)
+				out = append(out, fill(line, one, now))
+			}
+			continue
+		}
+		for _, entry := range strings.Split(fmt.Sprint(now[id]), "\n") {
+			one["#"+id] = entry
+			one["#"+id+":name"], one["#"+id+":value"], _ = strings.Cut(entry, "=")
+			out = append(out, fill(line, one, now))
+		}
+	}
+	return strings.Join(out, "\n")
 }
 
 func sortedNames[Value any](entries map[string]Value) []string {

@@ -1,14 +1,19 @@
 # yaml-language-server: $schema=../../contracts/content/lab.schema.json
-# Commands and options checked on 2026-12-24 against what a search engine quotes of these pages, because
-# the pages themselves could not be opened from here:
-#   https://docs.cloud.google.com/armor/docs/configure-rate-limiting
-#   https://docs.cloud.google.com/armor/docs/request-logging
-#   https://docs.cloud.google.com/armor/docs/rules-language-reference
-#   https://docs.cloud.google.com/armor/docs/configure-adaptive-protection
-#   https://docs.cloud.google.com/sdk/gcloud/reference/compute/security-policies/rules/create
-#   https://docs.cloud.google.com/sdk/gcloud/reference/run/services/update
-#   https://docs.cloud.google.com/run/docs/configuring/max-instances
-# Not confirmed there: the exact text gcloud prints, and the path functions of the rules language.
+# Commands and options checked on 2026-12-24.
+# Read on the pages themselves:
+#   https://docs.cloud.google.com/armor/docs/request-logging (log fields, THROTTLE, RATE_LIMIT_THRESHOLD_EXCEED, statusDetails)
+#   https://docs.cloud.google.com/sdk/gcloud/reference/run/services/update (--max-instances, --max, --region)
+#   https://docs.cloud.google.com/run/docs/configuring/max-instances (cost limit; it can be exceeded briefly)
+#   https://docs.cloud.google.com/sdk/gcloud/reference (--project, --quiet)
+# Read in what a search engine quotes of the page, because the page could not be opened from here:
+#   https://docs.cloud.google.com/armor/docs/rules-language-reference (startsWith, matches, contains, request.path, origin.region_code)
+#   https://docs.cloud.google.com/sdk/gcloud/reference/logging/read (--limit, --freshness, default 1d, newest first)
+#   https://docs.cloud.google.com/armor/docs/configure-rate-limiting (throttle, rate-based-ban, --enforce-on-key)
+#   https://docs.cloud.google.com/sdk/gcloud/reference/compute/security-policies/rules/create and .../update (--[no-]preview)
+#   https://docs.cloud.google.com/armor/docs/adaptive-protection-overview (at least one hour to learn)
+#   https://docs.cloud.google.com/armor/docs/armor-enterprise-overview (suggested rules only with Enterprise)
+# No page prints what gcloud says after a change or when it refuses one, so the lab uses its own plain
+# words there and tells the learner so. Do not add text that only looks like gcloud's.
 # shopstat is a made-up script of the shop's team, and says so in the lab.
 slug: a-sale-or-a-flood
 position: 9
@@ -21,7 +26,7 @@ briefing: |-
 
   The shop is a Cloud Run service, `shop-web` in `europe-west1`, behind a load balancer. A Cloud Armor policy, `shop-policy`, stands in front of it. You use `gcloud`, and `shopstat`, a small script this team wrote to read its own measurements. `notes.md` in your home folder has the facts about the shop.
 
-  Everything here is simulated: nothing you type reaches Google Cloud or costs anything.
+  Everything here is simulated: nothing you type reaches Google Cloud or costs anything. The commands and options are real. What `gcloud` answers is shortened here and in this lab's own words.
 domain: networking
 lesson: application-protocols
 engine: linux-shell
@@ -77,7 +82,7 @@ scenario:
       values: ["true", "false"]
     max:
       initial: "200"
-      values: ["10", "20", "30", "40", "50", "60", "100", "200", "500", "1000"]
+      values: ["10", "20", "27", "30", "35", "40", "50", "60", "100", "200", "500", "1000"]
     adaptive:
       initial: "off"
       values: ["off", "on"]
@@ -97,7 +102,7 @@ scenario:
         - { too-small: true }
     - id: right-size
       any:
-        - { max: ["30", "40", "50", "60"] }
+        - { max: ["27", "30", "35", "40", "50", "60"] }
   discoveries:
     rate-jump: At 09:10 the traffic rose from 120 to about 3,000 requests a second.
     sale-planned: A newsletter about a sale went out at 09:00, to customers in several countries.
@@ -473,14 +478,14 @@ scenario:
     - id: logs
       run: [gcloud logging read <filter>, gcloud logging read]
       goal: Read the load balancer's log
-      about: Prints log entries that fit a filter. A rule in preview is recorded under jsonPayload.previewSecurityPolicy, an active one under jsonPayload.enforcedSecurityPolicy.
+      about: Prints log entries that fit a filter. A rule in preview is recorded under jsonPayload.previewSecurityPolicy, an active one under jsonPayload.enforcedSecurityPolicy. This lab prints a few fields of each entry.
       flags:
         - names: [--limit]
           arg: limit
           means: at most this many entries
         - names: [--freshness]
           arg: freshness
-          means: only entries this new, for example 1h
+          means: only entries this new, for example 1h; one day when you leave it out
       args:
         filter:
           means: "which entries, in quotes, for example 'resource.type=\"http_load_balancer\" AND jsonPayload.previewSecurityPolicy.name=\"shop-policy\"'"
@@ -541,7 +546,7 @@ scenario:
               type: http_load_balancer
           reveals: [preview-bad]
         - when: { <filter>: { contains: "previewSecurityPolicy" } }
-          output: "Listed 0 items."
+          output: "No log entry matches this filter."
         - when: { <filter>: { contains: "enforcedSecurityPolicy" }, trial: "false", rule: [good, whole] }
           output: |-
             ---
@@ -598,7 +603,7 @@ scenario:
               type: http_load_balancer
           reveals: [stops-customers]
         - when: { <filter>: { contains: "enforcedSecurityPolicy" } }
-          output: "Listed 0 items."
+          output: "No log entry matches this filter."
         - output: |-
             ---
             httpRequest:
@@ -622,12 +627,12 @@ scenario:
     - id: list-rules
       run: [gcloud compute security-policies describe <policy>, gcloud compute security-policies rules list <policy>]
       goal: See which rules protect the shop
-      about: Shows the rules of a Cloud Armor policy. The rule with the smallest number is tried first. This lab prints the short form.
+      about: Shows the rules of a Cloud Armor policy. The rule with the smallest number is tried first. This lab prints a short table of its own.
       args:
         policy:
           means: the name of the policy
           values: [shop-policy]
-          otherwise: "ERROR: (gcloud.compute.security-policies) Could not fetch resource: the resource '{{policy}}' was not found"
+          otherwise: "There is no policy named {{policy}} in this project."
       outcomes:
         - when: { rule: none }
           output: |-
@@ -813,7 +818,7 @@ scenario:
           otherwise: "This lab keeps your rule at priority 1000."
         policy:
           values: [shop-policy]
-          otherwise: "ERROR: (gcloud.compute.security-policies.rules.create) Could not fetch resource: the resource '{{policy}}' was not found"
+          otherwise: "There is no policy named {{policy}} in this project."
         action:
           values: [deny-403, deny-404, deny-502, throttle, rate-based-ban]
           otherwise: "This lab knows the actions deny-403, deny-404, deny-502, throttle and rate-based-ban. Requests that match no rule are allowed already."
@@ -829,104 +834,104 @@ scenario:
           otherwise: "--exceed-action is deny-429, deny-403, deny-404 or deny-502 in this lab."
         key:
           values: [IP, ip]
-          otherwise: "This lab counts by address: use --enforce-on-key=IP."
+          otherwise: "This lab counts each address on its own: use --enforce-on-key=IP. ALL would count everybody together, customers and flood."
         preview:
           default: "false"
       outcomes:
         - when: { <policy>: "" }
-          output: "ERROR: (gcloud.compute.security-policies.rules.create) argument --security-policy: Must be specified."
+          output: "This command needs --security-policy."
           error: true
         - when: { rule: [good, strict, loose, block-search, country, everyone, whole, whole-loose, other-path, networks, one] }
-          output: "ERROR: (gcloud.compute.security-policies.rules.create) Cannot create a rule with priority 1000: there already is one. Change it with rules update, or remove it with rules delete."
+          output: "Cannot create a rule with priority 1000: there already is one. Change it with rules update, or remove it with rules delete."
           error: true
         - when: { <action>: "" }
-          output: "ERROR: (gcloud.compute.security-policies.rules.create) argument --action: Must be specified."
+          output: "This command needs --action."
           error: true
         - when: { <expression>: "", <ranges>: "" }
-          output: "ERROR: (gcloud.compute.security-policies.rules.create) Exactly one of --expression and --src-ip-ranges must be specified."
+          output: "Say which requests the rule is about: with --expression or with --src-ip-ranges."
           error: true
         - when: { <action>: [throttle, rate-based-ban], <count>: "" }
-          output: "This rule limits how often somebody may come, so it also needs --rate-limit-threshold-count. The helper explains each option."
+          output: "This rule limits how often somebody may come, so in this lab it also needs --rate-limit-threshold-count. The helper explains each option."
           error: true
         - when: { <action>: [throttle, rate-based-ban], <interval>: "" }
-          output: "This rule limits how often somebody may come, so it also needs --rate-limit-threshold-interval-sec. The helper explains each option."
+          output: "This rule limits how often somebody may come, so in this lab it also needs --rate-limit-threshold-interval-sec. The helper explains each option."
           error: true
         - when: { <action>: [throttle, rate-based-ban], <exceed>: "" }
-          output: "This rule limits how often somebody may come, so it also needs --exceed-action. The helper explains each option."
+          output: "This rule limits how often somebody may come, so in this lab it also needs --exceed-action. The helper explains each option."
           error: true
         - when: { <action>: [throttle, rate-based-ban], <key>: "" }
-          output: "This rule limits how often somebody may come, so it also needs --enforce-on-key. The helper explains each option."
+          output: "Say whom to count, with --enforce-on-key. IP counts each address on its own; ALL counts everybody together."
           error: true
         - when: { <action>: rate-based-ban, <ban>: "" }
           output: "A ban also needs --ban-duration-sec: how long an address stays out."
           error: true
         - when: { <action>: [throttle, rate-based-ban], <expression>: { contains: "/search" }, <count>: { min: 1, max: 9 }, <preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: strict, trial: "true" }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { <action>: [throttle, rate-based-ban], <expression>: { contains: "/search" }, <count>: { min: 1, max: 9 } }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: strict, trial: "false" }
           consequence: "The rule is active. It is so tight that customers who search a few times get 429 as well."
           harm: true
         - when: { <action>: [throttle, rate-based-ban], <expression>: { contains: "/search" }, <count>: { min: 10, max: 500 }, <preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: good, trial: "true" }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { <action>: [throttle, rate-based-ban], <expression>: { contains: "/search" }, <count>: { min: 10, max: 500 } }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: good, trial: "false" }
           consequence: "The rule is active. Addresses that search too often get 429, and everyone else goes on as before."
         - when: { <action>: [throttle, rate-based-ban], <expression>: { contains: "/search" }, <count>: { min: 501 }, <preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: loose, trial: "true" }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { <action>: [throttle, rate-based-ban], <expression>: { contains: "/search" }, <count>: { min: 501 } }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: loose, trial: "false" }
           consequence: "The rule is active, but the flood stays below its limit, so it changes nothing."
         - when: { <action>: [throttle, rate-based-ban], <expression>: { contains: "request.path" }, <count>: { min: 1 }, <preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: other-path, trial: "true" }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { <action>: [throttle, rate-based-ban], <expression>: { contains: "request.path" }, <count>: { min: 1 } }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: other-path, trial: "false" }
           consequence: "The rule is active. It is about pages the flood hardly asks for, so the flood goes on."
         - when: { <action>: [throttle, rate-based-ban], <ranges>: "*", <count>: { min: 1, max: 49 }, <preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: everyone, trial: "true" }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { <action>: [throttle, rate-based-ban], <ranges>: "*", <count>: { min: 1, max: 49 } }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: everyone, trial: "false" }
           consequence: "The rule is active. It counts every picture of a page, so customers who look around reach the limit within a minute."
           harm: true
         - when: { <action>: [throttle, rate-based-ban], <ranges>: "*", <count>: { min: 50, max: 500 }, <preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: whole, trial: "true" }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { <action>: [throttle, rate-based-ban], <ranges>: "*", <count>: { min: 50, max: 500 } }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: whole, trial: "false" }
           consequence: "The rule is active. It counts everything an address asks for. Addresses of the flood get 429, and customers stay below the limit."
         - when: { <action>: [throttle, rate-based-ban], <ranges>: "*", <count>: { min: 501 }, <preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: whole-loose, trial: "true" }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { <action>: [throttle, rate-based-ban], <ranges>: "*", <count>: { min: 501 } }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: whole-loose, trial: "false" }
           consequence: "The rule is active, but the flood stays below its limit, so it changes nothing."
         - when: { <action>: [throttle, rate-based-ban] }
           output: "This lab simulates a limit on a path, or on every request with --src-ip-ranges='*'. Whom do you want to count, and what do they do? The count is a number."
           error: true
         - when: { <expression>: { contains: "/search" }, <preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: block-search, trial: "true" }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { <expression>: { contains: "/search" } }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: block-search, trial: "false" }
           consequence: "The rule is active. Nobody can search any more, and that includes customers."
           harm: true
@@ -937,29 +942,29 @@ scenario:
           output: "That would close the shop for everybody, so this lab stops here."
           error: true
         - when: { <expression>: { contains: "region_code" }, <preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: country, trial: "true" }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { <expression>: { contains: "region_code" } }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: country, trial: "false" }
           consequence: "The rule is active. Every customer in that country is locked out, and the flood goes on from other countries."
           harm: true
         - when: { <ranges>: { contains: "/" }, <preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: networks, trial: "true" }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { <ranges>: { contains: "/" } }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: networks, trial: "false" }
           consequence: "The rule is active. Customers in the same networks are locked out together with the flood."
           harm: true
         - when: { <ranges>: { contains: "." }, <preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: one, trial: "true" }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { <ranges>: { contains: "." } }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: one, trial: "false" }
           consequence: "The rule is active. One address is stopped; more than 300 others go on."
         - output: "This lab simulates conditions on the path, such as request.path.startsWith('/products'), on the country, such as origin.region_code == 'FR', and lists of addresses with --src-ip-ranges."
@@ -986,170 +991,170 @@ scenario:
           otherwise: "This lab keeps your rule at priority 1000."
         policy:
           values: [shop-policy]
-          otherwise: "ERROR: (gcloud.compute.security-policies.rules.update) Could not fetch resource: the resource '{{policy}}' was not found"
+          otherwise: "There is no policy named {{policy}} in this project."
       outcomes:
         - when: { <policy>: "" }
-          output: "ERROR: (gcloud.compute.security-policies.rules.update) argument --security-policy: Must be specified."
+          output: "This command needs --security-policy."
           error: true
         - when: { rule: none }
-          output: "ERROR: (gcloud.compute.security-policies.rules.update) There is no rule with priority 1000 in shop-policy."
+          output: "There is no rule with priority 1000 in shop-policy."
           error: true
         - when: { rule: [good, strict, loose], <count>: { min: 1, max: 9 }, <no-preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: strict, trial: "false" }
           consequence: "The rule is active. It is so tight that customers who search a few times get 429 as well."
           harm: true
         - when: { rule: [good, strict, loose], <count>: { min: 1, max: 9 }, <preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: strict, trial: "true" }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { rule: [good, strict, loose], <count>: { min: 1, max: 9 }, trial: "false" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: strict }
           consequence: "The rule is active. It is so tight that customers who search a few times get 429 as well."
           harm: true
         - when: { rule: [good, strict, loose], <count>: { min: 1, max: 9 } }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: strict }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { rule: [good, strict, loose], <count>: { min: 10, max: 500 }, <no-preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: good, trial: "false" }
           consequence: "The rule is active. Addresses that search too often get 429, and everyone else goes on as before."
         - when: { rule: [good, strict, loose], <count>: { min: 10, max: 500 }, <preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: good, trial: "true" }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { rule: [good, strict, loose], <count>: { min: 10, max: 500 }, trial: "false" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: good }
           consequence: "The rule is active. Addresses that search too often get 429, and everyone else goes on as before."
         - when: { rule: [good, strict, loose], <count>: { min: 10, max: 500 } }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: good }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { rule: [good, strict, loose], <count>: { min: 501 }, <no-preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: loose, trial: "false" }
           consequence: "The rule is active, but the flood stays below its limit, so it changes nothing."
         - when: { rule: [good, strict, loose], <count>: { min: 501 }, <preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: loose, trial: "true" }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { rule: [good, strict, loose], <count>: { min: 501 }, trial: "false" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: loose }
           consequence: "The rule is active, but the flood stays below its limit, so it changes nothing."
         - when: { rule: [good, strict, loose], <count>: { min: 501 } }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: loose }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { rule: [everyone, whole, whole-loose], <count>: { min: 1, max: 49 }, <no-preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: everyone, trial: "false" }
           consequence: "The rule is active. It counts every picture of a page, so customers who look around reach the limit within a minute."
           harm: true
         - when: { rule: [everyone, whole, whole-loose], <count>: { min: 1, max: 49 }, <preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: everyone, trial: "true" }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { rule: [everyone, whole, whole-loose], <count>: { min: 1, max: 49 }, trial: "false" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: everyone }
           consequence: "The rule is active. It counts every picture of a page, so customers who look around reach the limit within a minute."
           harm: true
         - when: { rule: [everyone, whole, whole-loose], <count>: { min: 1, max: 49 } }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: everyone }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { rule: [everyone, whole, whole-loose], <count>: { min: 50, max: 500 }, <no-preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: whole, trial: "false" }
           consequence: "The rule is active. It counts everything an address asks for. Addresses of the flood get 429, and customers stay below the limit."
         - when: { rule: [everyone, whole, whole-loose], <count>: { min: 50, max: 500 }, <preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: whole, trial: "true" }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { rule: [everyone, whole, whole-loose], <count>: { min: 50, max: 500 }, trial: "false" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: whole }
           consequence: "The rule is active. It counts everything an address asks for. Addresses of the flood get 429, and customers stay below the limit."
         - when: { rule: [everyone, whole, whole-loose], <count>: { min: 50, max: 500 } }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: whole }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { rule: [everyone, whole, whole-loose], <count>: { min: 501 }, <no-preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: whole-loose, trial: "false" }
           consequence: "The rule is active, but the flood stays below its limit, so it changes nothing."
         - when: { rule: [everyone, whole, whole-loose], <count>: { min: 501 }, <preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: whole-loose, trial: "true" }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { rule: [everyone, whole, whole-loose], <count>: { min: 501 }, trial: "false" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: whole-loose }
           consequence: "The rule is active, but the flood stays below its limit, so it changes nothing."
         - when: { rule: [everyone, whole, whole-loose], <count>: { min: 501 } }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { rule: whole-loose }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
         - when: { rule: other-path, <count>: { min: 1 } }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
         - when: { rule: good, <no-preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { trial: "false" }
           consequence: "The rule is active. Addresses that search too often get 429, and everyone else goes on as before."
         - when: { rule: strict, <no-preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { trial: "false" }
           consequence: "The rule is active. It is so tight that customers who search a few times get 429 as well."
           harm: true
         - when: { rule: loose, <no-preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { trial: "false" }
           consequence: "The rule is active, but the flood stays below its limit, so it changes nothing."
         - when: { rule: block-search, <no-preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { trial: "false" }
           consequence: "The rule is active. Nobody can search any more, and that includes customers."
           harm: true
         - when: { rule: country, <no-preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { trial: "false" }
           consequence: "The rule is active. Every customer in that country is locked out, and the flood goes on from other countries."
           harm: true
         - when: { rule: everyone, <no-preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { trial: "false" }
           consequence: "The rule is active. It counts every picture of a page, so customers who look around reach the limit within a minute."
           harm: true
         - when: { rule: whole, <no-preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { trial: "false" }
           consequence: "The rule is active. It counts everything an address asks for. Addresses of the flood get 429, and customers stay below the limit."
         - when: { rule: whole-loose, <no-preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { trial: "false" }
           consequence: "The rule is active, but the flood stays below its limit, so it changes nothing."
         - when: { rule: other-path, <no-preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { trial: "false" }
           consequence: "The rule is active. It is about pages the flood hardly asks for, so the flood goes on."
         - when: { rule: networks, <no-preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { trial: "false" }
           consequence: "The rule is active. Customers in the same networks are locked out together with the flood."
           harm: true
         - when: { rule: one, <no-preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { trial: "false" }
           consequence: "The rule is active. One address is stopped; more than 300 others go on."
         - when: { <preview>: "true" }
-          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          output: The policy shop-policy was changed.
           set: { trial: "true" }
           consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
-        - output: "ERROR: (gcloud.compute.security-policies.rules.update) At least one property must be specified, for example --no-preview or --rate-limit-threshold-count."
+        - output: "Nothing to change. Name what to change, for example --no-preview or --rate-limit-threshold-count."
           error: true
     - id: delete-rule
       run: [gcloud compute security-policies rules delete <priority>]
@@ -1166,45 +1171,40 @@ scenario:
           otherwise: "This lab keeps your rule at priority 1000."
         policy:
           values: [shop-policy]
-          otherwise: "ERROR: (gcloud.compute.security-policies.rules.delete) Could not fetch resource: the resource '{{policy}}' was not found"
+          otherwise: "There is no policy named {{policy}} in this project."
       outcomes:
         - when: { <policy>: "" }
-          output: "ERROR: (gcloud.compute.security-policies.rules.delete) argument --security-policy: Must be specified."
+          output: "This command needs --security-policy."
           error: true
         - when: { rule: none }
-          output: "ERROR: (gcloud.compute.security-policies.rules.delete) There is no rule with priority 1000 in shop-policy."
+          output: "There is no rule with priority 1000 in shop-policy."
           error: true
-        - output: Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].
+        - output: The policy shop-policy was changed.
           set: { rule: none, trial: "false" }
           consequence: The rule is gone. The policy lets everybody in again.
     - id: update-policy
       run: [gcloud compute security-policies update <policy>]
       goal: Change how a policy watches the traffic
-      about: Changes the settings of a whole policy. Adaptive Protection learns what usual traffic looks like and warns about an unusual flood. With Cloud Armor Enterprise it also suggests a rule.
+      about: Changes the settings of a whole policy. Adaptive Protection learns what usual traffic looks like and warns about an unusual flood. A suggested rule comes with the warning only in Cloud Armor Enterprise.
       flags:
         - names: [--enable-layer7-ddos-defense]
           means: turn Adaptive Protection on
-        - names: [--no-enable-layer7-ddos-defense]
-          means: turn Adaptive Protection off
       args:
         policy:
           means: the name of the policy
           values: [shop-policy]
-          otherwise: "ERROR: (gcloud.compute.security-policies.update) Could not fetch resource: the resource '{{policy}}' was not found"
+          otherwise: "There is no policy named {{policy}} in this project."
       outcomes:
         - when: { <enable-layer7-ddos-defense>: "true" }
-          output: Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].
+          output: The policy shop-policy was changed.
           set: { adaptive: "on" }
-          consequence: Adaptive Protection is on. It needs some time to learn what is usual before it can warn.
-        - when: { <no-enable-layer7-ddos-defense>: "true" }
-          output: Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].
-          set: { adaptive: "off" }
-        - output: "ERROR: (gcloud.compute.security-policies.update) At least one property must be specified. The helper lists them."
+          consequence: Adaptive Protection is on. It needs at least an hour to learn what is usual before it can warn.
+        - output: "Nothing to change. The helper lists the options."
           error: true
     - id: describe-service
       run: [gcloud run services describe <service>]
       goal: See the settings of the shop's service
-      about: Shows a Cloud Run service. The maximum number of instances is also the most it can cost. This lab prints the short form.
+      about: Shows a Cloud Run service. The maximum number of instances also limits what it can cost, though a sudden spike can pass it for a moment. This lab prints a short form of its own.
       flags:
         - names: [--region]
           arg: region
@@ -1213,10 +1213,10 @@ scenario:
         service:
           means: the name of the service
           values: [shop-web]
-          otherwise: "ERROR: (gcloud.run.services.describe) Cannot find service [{{service}}]"
+          otherwise: "There is no service named {{service}} in this project."
         region:
           values: [europe-west1]
-          otherwise: "ERROR: (gcloud.run.services.describe) Cannot find service [{{service}}] in region {{region}}"
+          otherwise: "There is no service named {{service}} in {{region}}."
       outcomes:
         - when: { flood-stopped: true }
           output: |-
@@ -1238,43 +1238,43 @@ scenario:
         - names: [--region]
           arg: region
           means: where the service runs
-        - names: [--max-instances]
+        - names: [--max-instances, --max]
           arg: count
-          means: the most instances it may start
+          means: the most instances it may start. --max sets it for the whole service, --max-instances for the new revision
       args:
         service:
           means: the name of the service
           values: [shop-web]
-          otherwise: "ERROR: (gcloud.run.services.update) Service [{{service}}] could not be found."
+          otherwise: "There is no service named {{service}} in this project."
         region:
           values: [europe-west1]
-          otherwise: "ERROR: (gcloud.run.services.update) Service [{{service}}] could not be found in region {{region}}."
+          otherwise: "There is no service named {{service}} in {{region}}."
         count:
-          values: ["10", "20", "30", "40", "50", "60", "100", "200", "500", "1000"]
-          otherwise: "This lab takes 10, 20, 30, 40, 50, 60, 100, 200, 500 or 1000 instances."
+          values: ["10", "20", "27", "30", "35", "40", "50", "60", "100", "200", "500", "1000"]
+          otherwise: "This lab knows only some numbers of instances, such as 10, 20, 30, 35, 40, 50, 60, 100, 200 and 500."
       outcomes:
         - when: { <count>: "" }
-          output: "ERROR: (gcloud.run.services.update) No configuration change requested. Did you mean to include --max-instances?"
+          output: "Nothing to change. Name what to change, for example --max-instances."
           error: true
         - when: { <count>: ["500", "1000"] }
-          output: Service [shop-web] has been deployed and is serving 100 percent of traffic.
+          output: A new revision of shop-web is deployed and is serving 100 percent of traffic.
           set: { max: "{{count}}" }
           consequence: The shop may now start {{count}} instances. Every request of a flood gets a server, and you pay for all of them.
           harm: true
         - when: { <count>: "10" }
-          output: Service [shop-web] has been deployed and is serving 100 percent of traffic.
+          output: A new revision of shop-web is deployed and is serving 100 percent of traffic.
           set: { max: "10" }
           consequence: Ten instances handle 150 requests a second. The sale already brings more, so customers have to wait.
           harm: true
         - when: { <count>: "20" }
-          output: Service [shop-web] has been deployed and is serving 100 percent of traffic.
+          output: A new revision of shop-web is deployed and is serving 100 percent of traffic.
           set: { max: "20" }
           consequence: Twenty instances handle 300 requests a second. That is enough now, but not for the newsletter this evening.
-        - when: { <count>: ["30", "40", "50", "60"], flood-stopped: false }
-          output: Service [shop-web] has been deployed and is serving 100 percent of traffic.
+        - when: { <count>: ["27", "30", "35", "40", "50", "60"], flood-stopped: false }
+          output: A new revision of shop-web is deployed and is serving 100 percent of traffic.
           set: { max: "{{count}}" }
           consequence: The bill can grow less, but customers now share {{count}} instances with the flood, and wait longer.
-        - output: Service [shop-web] has been deployed and is serving 100 percent of traffic.
+        - output: A new revision of shop-web is deployed and is serving 100 percent of traffic.
           set: { max: "{{count}}" }
           consequence: The shop may start at most {{count}} instances.
   picture:
@@ -1503,7 +1503,7 @@ scenario:
       phase: verify
       type: decide
       after: [protect-shop]
-      why: 400 requests a second need 27 instances. A maximum of 30 to 60 leaves room and still limits what a flood can cost. The old limit of 200 was a leftover of a test.
+      why: 400 requests a second need 27 instances. A maximum up to 60 leaves room and still limits what a flood can cost. The old limit of 200 was a leftover of a test.
     - id: adaptive
       kind: state
       when: { adaptive: "on" }

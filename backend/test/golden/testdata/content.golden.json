@@ -8379,7 +8379,7 @@
         }
        },
        {
-        "output": "Name:             {{pod}}\nNamespace:        shop\nStatus:           Running\nControlled By:    ReplicaSet/orders-{{hash}}\nContainers:\n  orders:\n    Image:          registry.example.com/shop/orders:{{tag}}\n    State:          Waiting\n      Reason:       CrashLoopBackOff\n    Last State:     Terminated\n      Reason:       Error\n      Exit Code:    1\n    Ready:          False\n    Restart Count:  2\n    Environment:\n      DATABASE_HOST:  orders-db\n      DB_HOST:        (a name that is not a service of this cluster)",
+        "output": "Name:             {{pod}}\nNamespace:        shop\nStatus:           Running\nControlled By:    ReplicaSet/orders-{{hash}}\nContainers:\n  orders:\n    Image:          registry.example.com/shop/orders:{{tag}}\n    State:          Waiting\n      Reason:       CrashLoopBackOff\n    Last State:     Terminated\n      Reason:       Error\n      Exit Code:    1\n    Ready:          False\n    Restart Count:  2\n    Environment:\n      DATABASE_HOST:  orders-db\n      {{#settings:name}}:  {{#settings:value}}",
         "reveals": [
          "crash-loop"
         ],
@@ -8388,7 +8388,7 @@
         }
        },
        {
-        "output": "Name:             {{pod}}\nNamespace:        shop\nNode:             node-2/192.0.2.12\nStatus:           Running\nControlled By:    ReplicaSet/orders-{{hash}}\nContainers:\n  orders:\n    Image:          registry.example.com/shop/orders:{{tag}}\n    State:          Waiting\n      Reason:       CrashLoopBackOff\n    Last State:     Terminated\n      Reason:       Error\n      Exit Code:    1\n    Ready:          False\n    Restart Count:  7\n    Environment:\n      DATABASE_HOST:  orders-db\n      LOG_LEVEL:      info\nEvents:\n  Type     Reason   Age                 From     Message\n  ----     ------   ---                 ----     -------\n  Normal   Pulled   12m (x5 over 14m)   kubelet  Container image \"registry.example.com/shop/orders:2.4.0\" already present on machine\n  Warning  BackOff  2m (x61 over 14m)   kubelet  Back-off restarting failed container orders",
+        "output": "Name:             {{pod}}\nNamespace:        shop\nNode:             node-2/192.0.2.12\nStatus:           Running\nControlled By:    ReplicaSet/orders-{{hash}}\nContainers:\n  orders:\n    Image:          registry.example.com/shop/orders:{{tag}}\n    State:          Waiting\n      Reason:       CrashLoopBackOff\n    Last State:     Terminated\n      Reason:       Error\n      Exit Code:    1\n    Ready:          False\n    Restart Count:  7\n    Environment:\n      DATABASE_HOST:  orders-db\n      {{#settings:name}}:  {{#settings:value}}\nEvents:\n  Type     Reason   Age                 From     Message\n  ----     ------   ---                 ----     -------\n  Normal   Pulled   12m (x5 over 14m)   kubelet  Container image \"registry.example.com/shop/orders:2.4.0\" already present on machine\n  Warning  BackOff  2m (x61 over 14m)   kubelet  Back-off restarting failed container orders",
         "reveals": [
          "crash-loop",
          "old-name-set"
@@ -8426,7 +8426,7 @@
       "id": "describe-deployment",
       "outcomes": [
        {
-        "output": "Name:               orders\nNamespace:          shop\nReplicas:           {{replicas}} desired\nStrategyType:       Recreate\nPod Template:\n  Labels:  app=orders\n  Containers:\n   orders:\n    Image:      registry.example.com/shop/orders:{{tag}}\n    Port:       8080/TCP\n    Environment:\n      DATABASE_HOST:  orders-db\n      LOG_LEVEL:      info\nNewReplicaSet:   orders-{{hash}}",
+        "output": "Name:               orders\nNamespace:          shop\nReplicas:           {{replicas}} desired\nStrategyType:       Recreate\nPod Template:\n  Labels:  app=orders\n  Containers:\n   orders:\n    Image:      registry.example.com/shop/orders:{{tag}}\n    Port:       8080/TCP\n    Environment:\n      DATABASE_HOST:  orders-db\n      {{#settings:name}}:  {{#settings:value}}\nNewReplicaSet:   orders-{{hash}}",
         "reveals": [
          "new-release",
          "old-name-set"
@@ -8439,13 +8439,7 @@
         }
        },
        {
-        "output": "Name:               orders\nNamespace:          shop\nReplicas:           {{replicas}} desired\nStrategyType:       Recreate\nPod Template:\n  Labels:  app=orders\n  Containers:\n   orders:\n    Image:      registry.example.com/shop/orders:{{tag}}\n    Port:       8080/TCP\n    Environment:\n      DATABASE_HOST:  orders-db\n      DB_HOST:        (a name that is not a service of this cluster)\n      LOG_LEVEL:      info\nNewReplicaSet:   orders-{{hash}}",
-        "when": {
-         "release": "wrong"
-        }
-       },
-       {
-        "output": "Name:               orders\nNamespace:          shop\nReplicas:           {{replicas}} desired\nStrategyType:       Recreate\nPod Template:\n  Labels:  app=orders\n  Containers:\n   orders:\n    Image:      registry.example.com/shop/orders:{{tag}}\n    Port:       8080/TCP\n    Environment:\n      DATABASE_HOST:  orders-db\n      DB_HOST:        orders-db\n      LOG_LEVEL:      info\nNewReplicaSet:   orders-{{hash}}"
+        "output": "Name:               orders\nNamespace:          shop\nReplicas:           {{replicas}} desired\nStrategyType:       Recreate\nPod Template:\n  Labels:  app=orders\n  Containers:\n   orders:\n    Image:      registry.example.com/shop/orders:{{tag}}\n    Port:       8080/TCP\n    Environment:\n      DATABASE_HOST:  orders-db\n      {{#settings:name}}:  {{#settings:value}}\nNewReplicaSet:   orders-{{hash}}"
        }
       ],
       "parts": [
@@ -8826,7 +8820,7 @@
       "run": [
        "kubectl rollout status deployment/orders",
        "kubectl rollout status deploy/orders",
-       "kubectl rollout status deployment orders"
+       "kubectl rollout status deployment|deployments|deploy orders"
       ]
      },
      {
@@ -8907,7 +8901,7 @@
       "run": [
        "kubectl rollout history deployment/orders",
        "kubectl rollout history deploy/orders",
-       "kubectl rollout history deployment orders"
+       "kubectl rollout history deployment|deployments|deploy orders"
       ]
      },
      {
@@ -8950,6 +8944,7 @@
          "previous": "{{release}}",
          "release": "old",
          "restarts": "2 (14s ago) ",
+         "settings": "LOG_LEVEL=info",
          "tag": "2.3.1"
         },
         "when": {
@@ -8966,6 +8961,7 @@
          "previous": "{{release}}",
          "release": "old",
          "restarts": "2 (14s ago) ",
+         "settings": "LOG_LEVEL=info",
          "tag": "2.3.1"
         },
         "when": {
@@ -8982,6 +8978,7 @@
          "previous": "{{release}}",
          "release": "old-ready",
          "restarts": "2 (14s ago) ",
+         "settings": "LOG_LEVEL=info\nDB_HOST=orders-db",
          "tag": "2.3.1"
         },
         "when": {
@@ -8998,6 +8995,7 @@
          "previous": "{{release}}",
          "release": "fixed",
          "restarts": "2 (14s ago) ",
+         "settings": "LOG_LEVEL=info\nDB_HOST=orders-db",
          "tag": "2.4.0"
         },
         "when": {
@@ -9015,6 +9013,7 @@
          "previous": "{{release}}",
          "release": "wrong",
          "restarts": "2 (14s ago) ",
+         "settings": "LOG_LEVEL=info\nDB_HOST=(the wrong name from before)",
          "tag": "2.4.0"
         },
         "when": {
@@ -9032,6 +9031,7 @@
          "previous": "{{release}}",
          "release": "new",
          "restarts": "2 (14s ago) ",
+         "settings": "LOG_LEVEL=info",
          "tag": "2.4.0"
         }
        }
@@ -9039,7 +9039,7 @@
       "run": [
        "kubectl rollout undo deployment/orders",
        "kubectl rollout undo deploy/orders",
-       "kubectl rollout undo deployment orders"
+       "kubectl rollout undo deployment|deployments|deploy orders"
       ]
      },
      {
@@ -9078,7 +9078,7 @@
       "run": [
        "kubectl rollout restart deployment/orders",
        "kubectl rollout restart deploy/orders",
-       "kubectl rollout restart deployment orders"
+       "kubectl rollout restart deployment|deployments|deploy orders"
       ]
      },
      {
@@ -9105,7 +9105,7 @@
       "id": "list-env",
       "outcomes": [
        {
-        "output": "# Deployment orders, container orders\nDATABASE_HOST=orders-db\nLOG_LEVEL=info",
+        "output": "# Deployment orders, container orders\nDATABASE_HOST=orders-db\n{{#settings}}",
         "reveals": [
          "old-name-set"
         ],
@@ -9118,14 +9118,7 @@
         }
        },
        {
-        "output": "# Deployment orders, container orders\nDATABASE_HOST=orders-db\nLOG_LEVEL=info\nDB_HOST=(a name that is not a service of this cluster)",
-        "when": {
-         "\u003clist\u003e": "true",
-         "release": "wrong"
-        }
-       },
-       {
-        "output": "# Deployment orders, container orders\nDATABASE_HOST=orders-db\nLOG_LEVEL=info\nDB_HOST=orders-db",
+        "output": "# Deployment orders, container orders\nDATABASE_HOST=orders-db\n{{#settings}}",
         "when": {
          "\u003clist\u003e": "true"
         }
@@ -9138,7 +9131,7 @@
       "run": [
        "kubectl set env deployment/orders",
        "kubectl set env deploy/orders",
-       "kubectl set env deployment orders"
+       "kubectl set env deployment|deployments|deploy orders"
       ]
      },
      {
@@ -9160,6 +9153,9 @@
       "id": "set-env",
       "outcomes": [
        {
+        "add": {
+         "settings": "{{setting}}"
+        },
         "consequence": "orders runs version 2.4.0 with DB_HOST set.",
         "output": "deployment.apps/orders env updated",
         "set": {
@@ -9176,7 +9172,8 @@
           "DB_HOST=orders-db",
           "DB_HOST=orders-db.shop",
           "DB_HOST=orders-db.shop.svc",
-          "DB_HOST=orders-db.shop.svc.cluster.local"
+          "DB_HOST=orders-db.shop.svc.cluster.local",
+          "DB_HOST=10.96.12.77"
          ],
          "release": [
           "new",
@@ -9185,6 +9182,9 @@
         }
        },
        {
+        "add": {
+         "settings": "{{setting}}"
+        },
         "consequence": "orders still runs version 2.3.1, now with DB_HOST set as well. That version does not use it.",
         "output": "deployment.apps/orders env updated",
         "set": {
@@ -9201,23 +9201,31 @@
           "DB_HOST=orders-db",
           "DB_HOST=orders-db.shop",
           "DB_HOST=orders-db.shop.svc",
-          "DB_HOST=orders-db.shop.svc.cluster.local"
+          "DB_HOST=orders-db.shop.svc.cluster.local",
+          "DB_HOST=10.96.12.77"
          ],
          "release": "old"
         }
        },
        {
-        "output": "",
+        "add": {
+         "settings": "{{setting}}"
+        },
+        "output": "deployment.apps/orders env updated",
         "when": {
          "\u003csetting\u003e": [
           "DB_HOST=orders-db",
           "DB_HOST=orders-db.shop",
           "DB_HOST=orders-db.shop.svc",
-          "DB_HOST=orders-db.shop.svc.cluster.local"
+          "DB_HOST=orders-db.shop.svc.cluster.local",
+          "DB_HOST=10.96.12.77"
          ]
         }
        },
        {
+        "add": {
+         "settings": "{{setting}}"
+        },
         "consequence": "orders now looks for its database under a name that does not exist in this cluster.",
         "harm": true,
         "output": "deployment.apps/orders env updated",
@@ -9238,6 +9246,33 @@
         }
        },
        {
+        "error": true,
+        "output": "In this lab, DB_HOST takes the name or the address of a service of this cluster. kubectl get services lists them.",
+        "when": {
+         "\u003csetting\u003e": {
+          "contains": "DB_HOST="
+         }
+        }
+       },
+       {
+        "output": "",
+        "when": {
+         "\u003csetting\u003e": "DATABASE_HOST=orders-db"
+        }
+       },
+       {
+        "error": true,
+        "output": "This lab keeps DATABASE_HOST as it is: version 2.3.1 finds the database by it.",
+        "when": {
+         "\u003csetting\u003e": {
+          "contains": "DATABASE_HOST="
+         }
+        }
+       },
+       {
+        "add": {
+         "settings": "{{setting}}"
+        },
         "consequence": "The pods were replaced. This setting makes no difference to whether orders can start.",
         "output": "deployment.apps/orders env updated",
         "set": {
@@ -9268,7 +9303,7 @@
       "run": [
        "kubectl set env deployment/orders \u003csetting\u003e",
        "kubectl set env deploy/orders \u003csetting\u003e",
-       "kubectl set env deployment orders \u003csetting\u003e"
+       "kubectl set env deployment|deployments|deploy orders \u003csetting\u003e"
       ]
      },
      {
@@ -9386,7 +9421,8 @@
       ],
       "run": [
        "kubectl set image deployment/orders orders=\u003cimage\u003e",
-       "kubectl set image deploy/orders orders=\u003cimage\u003e"
+       "kubectl set image deploy/orders orders=\u003cimage\u003e",
+       "kubectl set image deployment|deployments|deploy orders orders=\u003cimage\u003e"
       ]
      },
      {
@@ -9465,7 +9501,7 @@
       "run": [
        "kubectl scale deployment/orders",
        "kubectl scale deploy/orders",
-       "kubectl scale deployment orders"
+       "kubectl scale deployment|deployments|deploy orders"
       ]
      },
      {
@@ -10201,6 +10237,10 @@
        "g8w2k"
       ]
      },
+     "settings": {
+      "initial": "LOG_LEVEL=info",
+      "lines": true
+     },
      "tag": {
       "initial": "2.4.0",
       "values": [
@@ -10464,7 +10504,7 @@
    "updated_by": null
   },
   {
-   "briefing": "At 09:10 the traffic of an online shop on **Google Cloud** jumped. Pages are slow and the bill is rising. A colleague says \"it is an attack, block everything\". Another says \"it is the sale, add servers\". Both may be wrong, and both answers can hurt.\n\n**Decide from evidence.** Who is coming, and what do they do? Then protect the shop so that customers notice nothing, keep the cost under control, prove it, and prepare for next time.\n\nThe shop is a Cloud Run service, `shop-web` in `europe-west1`, behind a load balancer. A Cloud Armor policy, `shop-policy`, stands in front of it. You use `gcloud`, and `shopstat`, a small script this team wrote to read its own measurements. `notes.md` in your home folder has the facts about the shop.\n\nEverything here is simulated: nothing you type reaches Google Cloud or costs anything.",
+   "briefing": "At 09:10 the traffic of an online shop on **Google Cloud** jumped. Pages are slow and the bill is rising. A colleague says \"it is an attack, block everything\". Another says \"it is the sale, add servers\". Both may be wrong, and both answers can hurt.\n\n**Decide from evidence.** Who is coming, and what do they do? Then protect the shop so that customers notice nothing, keep the cost under control, prove it, and prepare for next time.\n\nThe shop is a Cloud Run service, `shop-web` in `europe-west1`, behind a load balancer. A Cloud Armor policy, `shop-policy`, stands in front of it. You use `gcloud`, and `shopstat`, a small script this team wrote to read its own measurements. `notes.md` in your home folder has the facts about the shop.\n\nEverything here is simulated: nothing you type reaches Google Cloud or costs anything. The commands and options are real. What `gcloud` answers is shortened here and in this lab's own words.",
    "difficulty": 3,
    "domain": "networking",
    "engine": "linux-shell",
@@ -10648,7 +10688,7 @@
        "flood-stopped": true,
        "right-size": true
       },
-      "why": "400 requests a second need 27 instances. A maximum of 30 to 60 leaves room and still limits what a flood can cost. The old limit of 200 was a leftover of a test."
+      "why": "400 requests a second need 27 instances. A maximum up to 60 leaves room and still limits what a flood can cost. The old limit of 200 was a leftover of a test."
      },
      {
       "after": [
@@ -11271,7 +11311,7 @@
       ]
      },
      {
-      "about": "Prints log entries that fit a filter. A rule in preview is recorded under jsonPayload.previewSecurityPolicy, an active one under jsonPayload.enforcedSecurityPolicy.",
+      "about": "Prints log entries that fit a filter. A rule in preview is recorded under jsonPayload.previewSecurityPolicy, an active one under jsonPayload.enforcedSecurityPolicy. This lab prints a few fields of each entry.",
       "args": {
        "filter": {
         "means": "which entries, in quotes, for example 'resource.type=\"http_load_balancer\" AND jsonPayload.previewSecurityPolicy.name=\"shop-policy\"'"
@@ -11287,7 +11327,7 @@
        },
        {
         "arg": "freshness",
-        "means": "only entries this new, for example 1h",
+        "means": "only entries this new, for example 1h; one day when you leave it out",
         "names": [
          "--freshness"
         ]
@@ -11332,7 +11372,7 @@
         }
        },
        {
-        "output": "Listed 0 items.",
+        "output": "No log entry matches this filter.",
         "when": {
          "\u003cfilter\u003e": {
           "contains": "previewSecurityPolicy"
@@ -11375,7 +11415,7 @@
         }
        },
        {
-        "output": "Listed 0 items.",
+        "output": "No log entry matches this filter.",
         "when": {
          "\u003cfilter\u003e": {
           "contains": "enforcedSecurityPolicy"
@@ -11392,11 +11432,11 @@
       ]
      },
      {
-      "about": "Shows the rules of a Cloud Armor policy. The rule with the smallest number is tried first. This lab prints the short form.",
+      "about": "Shows the rules of a Cloud Armor policy. The rule with the smallest number is tried first. This lab prints a short table of its own.",
       "args": {
        "policy": {
         "means": "the name of the policy",
-        "otherwise": "ERROR: (gcloud.compute.security-policies) Could not fetch resource: the resource '{{policy}}' was not found",
+        "otherwise": "There is no policy named {{policy}} in this project.",
         "values": [
          "shop-policy"
         ]
@@ -11813,14 +11853,14 @@
         ]
        },
        "key": {
-        "otherwise": "This lab counts by address: use --enforce-on-key=IP.",
+        "otherwise": "This lab counts each address on its own: use --enforce-on-key=IP. ALL would count everybody together, customers and flood.",
         "values": [
          "IP",
          "ip"
         ]
        },
        "policy": {
-        "otherwise": "ERROR: (gcloud.compute.security-policies.rules.create) Could not fetch resource: the resource '{{policy}}' was not found",
+        "otherwise": "There is no policy named {{policy}} in this project.",
         "values": [
          "shop-policy"
         ]
@@ -11926,14 +11966,14 @@
       "outcomes": [
        {
         "error": true,
-        "output": "ERROR: (gcloud.compute.security-policies.rules.create) argument --security-policy: Must be specified.",
+        "output": "This command needs --security-policy.",
         "when": {
          "\u003cpolicy\u003e": ""
         }
        },
        {
         "error": true,
-        "output": "ERROR: (gcloud.compute.security-policies.rules.create) Cannot create a rule with priority 1000: there already is one. Change it with rules update, or remove it with rules delete.",
+        "output": "Cannot create a rule with priority 1000: there already is one. Change it with rules update, or remove it with rules delete.",
         "when": {
          "rule": [
           "good",
@@ -11952,14 +11992,14 @@
        },
        {
         "error": true,
-        "output": "ERROR: (gcloud.compute.security-policies.rules.create) argument --action: Must be specified.",
+        "output": "This command needs --action.",
         "when": {
          "\u003caction\u003e": ""
         }
        },
        {
         "error": true,
-        "output": "ERROR: (gcloud.compute.security-policies.rules.create) Exactly one of --expression and --src-ip-ranges must be specified.",
+        "output": "Say which requests the rule is about: with --expression or with --src-ip-ranges.",
         "when": {
          "\u003cexpression\u003e": "",
          "\u003cranges\u003e": ""
@@ -11967,7 +12007,7 @@
        },
        {
         "error": true,
-        "output": "This rule limits how often somebody may come, so it also needs --rate-limit-threshold-count. The helper explains each option.",
+        "output": "This rule limits how often somebody may come, so in this lab it also needs --rate-limit-threshold-count. The helper explains each option.",
         "when": {
          "\u003caction\u003e": [
           "throttle",
@@ -11978,7 +12018,7 @@
        },
        {
         "error": true,
-        "output": "This rule limits how often somebody may come, so it also needs --rate-limit-threshold-interval-sec. The helper explains each option.",
+        "output": "This rule limits how often somebody may come, so in this lab it also needs --rate-limit-threshold-interval-sec. The helper explains each option.",
         "when": {
          "\u003caction\u003e": [
           "throttle",
@@ -11989,7 +12029,7 @@
        },
        {
         "error": true,
-        "output": "This rule limits how often somebody may come, so it also needs --exceed-action. The helper explains each option.",
+        "output": "This rule limits how often somebody may come, so in this lab it also needs --exceed-action. The helper explains each option.",
         "when": {
          "\u003caction\u003e": [
           "throttle",
@@ -12000,7 +12040,7 @@
        },
        {
         "error": true,
-        "output": "This rule limits how often somebody may come, so it also needs --enforce-on-key. The helper explains each option.",
+        "output": "Say whom to count, with --enforce-on-key. IP counts each address on its own; ALL counts everybody together.",
         "when": {
          "\u003caction\u003e": [
           "throttle",
@@ -12019,7 +12059,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "strict",
          "trial": "true"
@@ -12042,7 +12082,7 @@
        {
         "consequence": "The rule is active. It is so tight that customers who search a few times get 429 as well.",
         "harm": true,
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "strict",
          "trial": "false"
@@ -12063,7 +12103,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "good",
          "trial": "true"
@@ -12085,7 +12125,7 @@
        },
        {
         "consequence": "The rule is active. Addresses that search too often get 429, and everyone else goes on as before.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "good",
          "trial": "false"
@@ -12106,7 +12146,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "loose",
          "trial": "true"
@@ -12127,7 +12167,7 @@
        },
        {
         "consequence": "The rule is active, but the flood stays below its limit, so it changes nothing.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "loose",
          "trial": "false"
@@ -12147,7 +12187,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "other-path",
          "trial": "true"
@@ -12168,7 +12208,7 @@
        },
        {
         "consequence": "The rule is active. It is about pages the flood hardly asks for, so the flood goes on.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "other-path",
          "trial": "false"
@@ -12188,7 +12228,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "everyone",
          "trial": "true"
@@ -12209,7 +12249,7 @@
        {
         "consequence": "The rule is active. It counts every picture of a page, so customers who look around reach the limit within a minute.",
         "harm": true,
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "everyone",
          "trial": "false"
@@ -12228,7 +12268,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "whole",
          "trial": "true"
@@ -12248,7 +12288,7 @@
        },
        {
         "consequence": "The rule is active. It counts everything an address asks for. Addresses of the flood get 429, and customers stay below the limit.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "whole",
          "trial": "false"
@@ -12267,7 +12307,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "whole-loose",
          "trial": "true"
@@ -12286,7 +12326,7 @@
        },
        {
         "consequence": "The rule is active, but the flood stays below its limit, so it changes nothing.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "whole-loose",
          "trial": "false"
@@ -12314,7 +12354,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "block-search",
          "trial": "true"
@@ -12329,7 +12369,7 @@
        {
         "consequence": "The rule is active. Nobody can search any more, and that includes customers.",
         "harm": true,
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "block-search",
          "trial": "false"
@@ -12360,7 +12400,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "country",
          "trial": "true"
@@ -12375,7 +12415,7 @@
        {
         "consequence": "The rule is active. Every customer in that country is locked out, and the flood goes on from other countries.",
         "harm": true,
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "country",
          "trial": "false"
@@ -12388,7 +12428,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "networks",
          "trial": "true"
@@ -12403,7 +12443,7 @@
        {
         "consequence": "The rule is active. Customers in the same networks are locked out together with the flood.",
         "harm": true,
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "networks",
          "trial": "false"
@@ -12416,7 +12456,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "one",
          "trial": "true"
@@ -12430,7 +12470,7 @@
        },
        {
         "consequence": "The rule is active. One address is stopped; more than 300 others go on.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "one",
          "trial": "false"
@@ -12454,7 +12494,7 @@
       "about": "Changes a rule that is there. --no-preview makes a rule that was only recording act for real, and --preview does the opposite.",
       "args": {
        "policy": {
-        "otherwise": "ERROR: (gcloud.compute.security-policies.rules.update) Could not fetch resource: the resource '{{policy}}' was not found",
+        "otherwise": "There is no policy named {{policy}} in this project.",
         "values": [
          "shop-policy"
         ]
@@ -12500,14 +12540,14 @@
       "outcomes": [
        {
         "error": true,
-        "output": "ERROR: (gcloud.compute.security-policies.rules.update) argument --security-policy: Must be specified.",
+        "output": "This command needs --security-policy.",
         "when": {
          "\u003cpolicy\u003e": ""
         }
        },
        {
         "error": true,
-        "output": "ERROR: (gcloud.compute.security-policies.rules.update) There is no rule with priority 1000 in shop-policy.",
+        "output": "There is no rule with priority 1000 in shop-policy.",
         "when": {
          "rule": "none"
         }
@@ -12515,7 +12555,7 @@
        {
         "consequence": "The rule is active. It is so tight that customers who search a few times get 429 as well.",
         "harm": true,
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "strict",
          "trial": "false"
@@ -12535,7 +12575,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "strict",
          "trial": "true"
@@ -12556,7 +12596,7 @@
        {
         "consequence": "The rule is active. It is so tight that customers who search a few times get 429 as well.",
         "harm": true,
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "strict"
         },
@@ -12575,7 +12615,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "strict"
         },
@@ -12593,7 +12633,7 @@
        },
        {
         "consequence": "The rule is active. Addresses that search too often get 429, and everyone else goes on as before.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "good",
          "trial": "false"
@@ -12613,7 +12653,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "good",
          "trial": "true"
@@ -12633,7 +12673,7 @@
        },
        {
         "consequence": "The rule is active. Addresses that search too often get 429, and everyone else goes on as before.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "good"
         },
@@ -12652,7 +12692,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "good"
         },
@@ -12670,7 +12710,7 @@
        },
        {
         "consequence": "The rule is active, but the flood stays below its limit, so it changes nothing.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "loose",
          "trial": "false"
@@ -12689,7 +12729,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "loose",
          "trial": "true"
@@ -12708,7 +12748,7 @@
        },
        {
         "consequence": "The rule is active, but the flood stays below its limit, so it changes nothing.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "loose"
         },
@@ -12726,7 +12766,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "loose"
         },
@@ -12744,7 +12784,7 @@
        {
         "consequence": "The rule is active. It counts every picture of a page, so customers who look around reach the limit within a minute.",
         "harm": true,
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "everyone",
          "trial": "false"
@@ -12764,7 +12804,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "everyone",
          "trial": "true"
@@ -12785,7 +12825,7 @@
        {
         "consequence": "The rule is active. It counts every picture of a page, so customers who look around reach the limit within a minute.",
         "harm": true,
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "everyone"
         },
@@ -12804,7 +12844,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "everyone"
         },
@@ -12822,7 +12862,7 @@
        },
        {
         "consequence": "The rule is active. It counts everything an address asks for. Addresses of the flood get 429, and customers stay below the limit.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "whole",
          "trial": "false"
@@ -12842,7 +12882,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "whole",
          "trial": "true"
@@ -12862,7 +12902,7 @@
        },
        {
         "consequence": "The rule is active. It counts everything an address asks for. Addresses of the flood get 429, and customers stay below the limit.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "whole"
         },
@@ -12881,7 +12921,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "whole"
         },
@@ -12899,7 +12939,7 @@
        },
        {
         "consequence": "The rule is active, but the flood stays below its limit, so it changes nothing.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "whole-loose",
          "trial": "false"
@@ -12918,7 +12958,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "whole-loose",
          "trial": "true"
@@ -12937,7 +12977,7 @@
        },
        {
         "consequence": "The rule is active, but the flood stays below its limit, so it changes nothing.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "whole-loose"
         },
@@ -12955,7 +12995,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "whole-loose"
         },
@@ -12971,7 +13011,7 @@
         }
        },
        {
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "when": {
          "\u003ccount\u003e": {
           "min": 1
@@ -12981,7 +13021,7 @@
        },
        {
         "consequence": "The rule is active. Addresses that search too often get 429, and everyone else goes on as before.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "trial": "false"
         },
@@ -12993,7 +13033,7 @@
        {
         "consequence": "The rule is active. It is so tight that customers who search a few times get 429 as well.",
         "harm": true,
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "trial": "false"
         },
@@ -13004,7 +13044,7 @@
        },
        {
         "consequence": "The rule is active, but the flood stays below its limit, so it changes nothing.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "trial": "false"
         },
@@ -13016,7 +13056,7 @@
        {
         "consequence": "The rule is active. Nobody can search any more, and that includes customers.",
         "harm": true,
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "trial": "false"
         },
@@ -13028,7 +13068,7 @@
        {
         "consequence": "The rule is active. Every customer in that country is locked out, and the flood goes on from other countries.",
         "harm": true,
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "trial": "false"
         },
@@ -13040,7 +13080,7 @@
        {
         "consequence": "The rule is active. It counts every picture of a page, so customers who look around reach the limit within a minute.",
         "harm": true,
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "trial": "false"
         },
@@ -13051,7 +13091,7 @@
        },
        {
         "consequence": "The rule is active. It counts everything an address asks for. Addresses of the flood get 429, and customers stay below the limit.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "trial": "false"
         },
@@ -13062,7 +13102,7 @@
        },
        {
         "consequence": "The rule is active, but the flood stays below its limit, so it changes nothing.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "trial": "false"
         },
@@ -13073,7 +13113,7 @@
        },
        {
         "consequence": "The rule is active. It is about pages the flood hardly asks for, so the flood goes on.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "trial": "false"
         },
@@ -13085,7 +13125,7 @@
        {
         "consequence": "The rule is active. Customers in the same networks are locked out together with the flood.",
         "harm": true,
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "trial": "false"
         },
@@ -13096,7 +13136,7 @@
        },
        {
         "consequence": "The rule is active. One address is stopped; more than 300 others go on.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "trial": "false"
         },
@@ -13107,7 +13147,7 @@
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "trial": "true"
         },
@@ -13117,7 +13157,7 @@
        },
        {
         "error": true,
-        "output": "ERROR: (gcloud.compute.security-policies.rules.update) At least one property must be specified, for example --no-preview or --rate-limit-threshold-count."
+        "output": "Nothing to change. Name what to change, for example --no-preview or --rate-limit-threshold-count."
        }
       ],
       "run": [
@@ -13128,7 +13168,7 @@
       "about": "Takes a rule out of the policy.",
       "args": {
        "policy": {
-        "otherwise": "ERROR: (gcloud.compute.security-policies.rules.delete) Could not fetch resource: the resource '{{policy}}' was not found",
+        "otherwise": "There is no policy named {{policy}} in this project.",
         "values": [
          "shop-policy"
         ]
@@ -13155,21 +13195,21 @@
       "outcomes": [
        {
         "error": true,
-        "output": "ERROR: (gcloud.compute.security-policies.rules.delete) argument --security-policy: Must be specified.",
+        "output": "This command needs --security-policy.",
         "when": {
          "\u003cpolicy\u003e": ""
         }
        },
        {
         "error": true,
-        "output": "ERROR: (gcloud.compute.security-policies.rules.delete) There is no rule with priority 1000 in shop-policy.",
+        "output": "There is no rule with priority 1000 in shop-policy.",
         "when": {
          "rule": "none"
         }
        },
        {
         "consequence": "The rule is gone. The policy lets everybody in again.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "rule": "none",
          "trial": "false"
@@ -13181,11 +13221,11 @@
       ]
      },
      {
-      "about": "Changes the settings of a whole policy. Adaptive Protection learns what usual traffic looks like and warns about an unusual flood. With Cloud Armor Enterprise it also suggests a rule.",
+      "about": "Changes the settings of a whole policy. Adaptive Protection learns what usual traffic looks like and warns about an unusual flood. A suggested rule comes with the warning only in Cloud Armor Enterprise.",
       "args": {
        "policy": {
         "means": "the name of the policy",
-        "otherwise": "ERROR: (gcloud.compute.security-policies.update) Could not fetch resource: the resource '{{policy}}' was not found",
+        "otherwise": "There is no policy named {{policy}} in this project.",
         "values": [
          "shop-policy"
         ]
@@ -13197,20 +13237,14 @@
         "names": [
          "--enable-layer7-ddos-defense"
         ]
-       },
-       {
-        "means": "turn Adaptive Protection off",
-        "names": [
-         "--no-enable-layer7-ddos-defense"
-        ]
        }
       ],
       "goal": "Change how a policy watches the traffic",
       "id": "update-policy",
       "outcomes": [
        {
-        "consequence": "Adaptive Protection is on. It needs some time to learn what is usual before it can warn.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "consequence": "Adaptive Protection is on. It needs at least an hour to learn what is usual before it can warn.",
+        "output": "The policy shop-policy was changed.",
         "set": {
          "adaptive": "on"
         },
@@ -13219,17 +13253,8 @@
         }
        },
        {
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
-        "set": {
-         "adaptive": "off"
-        },
-        "when": {
-         "\u003cno-enable-layer7-ddos-defense\u003e": "true"
-        }
-       },
-       {
         "error": true,
-        "output": "ERROR: (gcloud.compute.security-policies.update) At least one property must be specified. The helper lists them."
+        "output": "Nothing to change. The helper lists the options."
        }
       ],
       "run": [
@@ -13237,17 +13262,17 @@
       ]
      },
      {
-      "about": "Shows a Cloud Run service. The maximum number of instances is also the most it can cost. This lab prints the short form.",
+      "about": "Shows a Cloud Run service. The maximum number of instances also limits what it can cost, though a sudden spike can pass it for a moment. This lab prints a short form of its own.",
       "args": {
        "region": {
-        "otherwise": "ERROR: (gcloud.run.services.describe) Cannot find service [{{service}}] in region {{region}}",
+        "otherwise": "There is no service named {{service}} in {{region}}.",
         "values": [
          "europe-west1"
         ]
        },
        "service": {
         "means": "the name of the service",
-        "otherwise": "ERROR: (gcloud.run.services.describe) Cannot find service [{{service}}]",
+        "otherwise": "There is no service named {{service}} in this project.",
         "values": [
          "shop-web"
         ]
@@ -13286,11 +13311,13 @@
       "about": "Changes a Cloud Run service. It adds instances by itself when traffic grows, up to the maximum you set here.",
       "args": {
        "count": {
-        "otherwise": "This lab takes 10, 20, 30, 40, 50, 60, 100, 200, 500 or 1000 instances.",
+        "otherwise": "This lab knows only some numbers of instances, such as 10, 20, 30, 35, 40, 50, 60, 100, 200 and 500.",
         "values": [
          "10",
          "20",
+         "27",
          "30",
+         "35",
          "40",
          "50",
          "60",
@@ -13301,14 +13328,14 @@
         ]
        },
        "region": {
-        "otherwise": "ERROR: (gcloud.run.services.update) Service [{{service}}] could not be found in region {{region}}.",
+        "otherwise": "There is no service named {{service}} in {{region}}.",
         "values": [
          "europe-west1"
         ]
        },
        "service": {
         "means": "the name of the service",
-        "otherwise": "ERROR: (gcloud.run.services.update) Service [{{service}}] could not be found.",
+        "otherwise": "There is no service named {{service}} in this project.",
         "values": [
          "shop-web"
         ]
@@ -13324,9 +13351,10 @@
        },
        {
         "arg": "count",
-        "means": "the most instances it may start",
+        "means": "the most instances it may start. --max sets it for the whole service, --max-instances for the new revision",
         "names": [
-         "--max-instances"
+         "--max-instances",
+         "--max"
         ]
        }
       ],
@@ -13335,7 +13363,7 @@
       "outcomes": [
        {
         "error": true,
-        "output": "ERROR: (gcloud.run.services.update) No configuration change requested. Did you mean to include --max-instances?",
+        "output": "Nothing to change. Name what to change, for example --max-instances.",
         "when": {
          "\u003ccount\u003e": ""
         }
@@ -13343,7 +13371,7 @@
        {
         "consequence": "The shop may now start {{count}} instances. Every request of a flood gets a server, and you pay for all of them.",
         "harm": true,
-        "output": "Service [shop-web] has been deployed and is serving 100 percent of traffic.",
+        "output": "A new revision of shop-web is deployed and is serving 100 percent of traffic.",
         "set": {
          "max": "{{count}}"
         },
@@ -13357,7 +13385,7 @@
        {
         "consequence": "Ten instances handle 150 requests a second. The sale already brings more, so customers have to wait.",
         "harm": true,
-        "output": "Service [shop-web] has been deployed and is serving 100 percent of traffic.",
+        "output": "A new revision of shop-web is deployed and is serving 100 percent of traffic.",
         "set": {
          "max": "10"
         },
@@ -13367,7 +13395,7 @@
        },
        {
         "consequence": "Twenty instances handle 300 requests a second. That is enough now, but not for the newsletter this evening.",
-        "output": "Service [shop-web] has been deployed and is serving 100 percent of traffic.",
+        "output": "A new revision of shop-web is deployed and is serving 100 percent of traffic.",
         "set": {
          "max": "20"
         },
@@ -13377,13 +13405,15 @@
        },
        {
         "consequence": "The bill can grow less, but customers now share {{count}} instances with the flood, and wait longer.",
-        "output": "Service [shop-web] has been deployed and is serving 100 percent of traffic.",
+        "output": "A new revision of shop-web is deployed and is serving 100 percent of traffic.",
         "set": {
          "max": "{{count}}"
         },
         "when": {
          "\u003ccount\u003e": [
+          "27",
           "30",
+          "35",
           "40",
           "50",
           "60"
@@ -13393,7 +13423,7 @@
        },
        {
         "consequence": "The shop may start at most {{count}} instances.",
-        "output": "Service [shop-web] has been deployed and is serving 100 percent of traffic.",
+        "output": "A new revision of shop-web is deployed and is serving 100 percent of traffic.",
         "set": {
          "max": "{{count}}"
         }
@@ -13482,7 +13512,9 @@
       "any": [
        {
         "max": [
+         "27",
          "30",
+         "35",
          "40",
          "50",
          "60"
@@ -13848,7 +13880,9 @@
       "values": [
        "10",
        "20",
+       "27",
        "30",
+       "35",
        "40",
        "50",
        "60",
@@ -14262,7 +14296,7 @@
       "title": "Remove everything that stops the shop's web server from starting.",
       "type": "fix",
       "when": {
-       "apache": "stopped",
+       "apache-on-80": false,
        "config-valid": true
       },
       "why": "Two things were in the way. Every directive in nginx ends with a semicolon; without it, nginx read two lines as one and reported the second. And the load balancer sends customers to port 80 only, so the other server had to give that port back."
@@ -14324,9 +14358,9 @@
       "title": "Make sure the repair survives the next restart of the server.",
       "type": "protect",
       "when": {
-       "apache-boot": "disabled"
+       "stays-off": true
       },
-      "why": "apache2 was still set to start with the server. The next update night would have taken the shop down again."
+      "why": "apache2 was still set to start with the server, on the port of the shop. The next update night would have taken the shop down again."
      }
     ],
     "commands": [
@@ -14391,6 +14425,15 @@
         ],
         "when": {
          "nginx": "inactive"
+        }
+       },
+       {
+        "output": "× nginx.service - nginx - high performance web server\n     Loaded: loaded (/usr/lib/systemd/system/nginx.service; enabled; preset: enabled)\n     Active: failed (Result: exit-code)\n\nweb-02 nginx[2104]: nginx: [emerg] bind() to 0.0.0.0:8080 failed (98: Address already in use)\nweb-02 systemd[1]: nginx.service: Failed with result 'exit-code'.\nweb-02 systemd[1]: Failed to start nginx.service - nginx - high performance web server.",
+        "reveals": [
+         "nginx-down"
+        ],
+        "when": {
+         "last-error": "port-8080"
         }
        },
        {
@@ -14653,6 +14696,20 @@
         }
        },
        {
+        "output": "web-02 systemd[1]: Starting nginx.service - nginx - high performance web server...\nweb-02 nginx[2104]: nginx: [emerg] bind() to 0.0.0.0:8080 failed (98: Address already in use)\nweb-02 nginx[2104]: nginx: [emerg] still could not bind()\nweb-02 systemd[1]: nginx.service: Control process exited, code=exited, status=1/FAILURE\nweb-02 systemd[1]: Failed to start nginx.service - nginx - high performance web server.",
+        "reveals": [
+         "nginx-down"
+        ],
+        "when": {
+         "\u003cunit\u003e": [
+          "nginx",
+          "nginx.service"
+         ],
+         "last-error": "port-8080",
+         "nginx": "failed"
+        }
+       },
+       {
         "output": "web-02 systemd[1]: Starting nginx.service - nginx - high performance web server...\nweb-02 nginx[2104]: nginx: [emerg] bind() to 0.0.0.0:80 failed (98: Address already in use)\nweb-02 nginx[2104]: nginx: [emerg] still could not bind()\nweb-02 systemd[1]: nginx.service: Control process exited, code=exited, status=1/FAILURE\nweb-02 systemd[1]: Failed to start nginx.service - nginx - high performance web server.",
         "reveals": [
          "nginx-down",
@@ -14713,6 +14770,17 @@
       "id": "nginx-test",
       "needs_root": "nginx: [warn] the \"user\" directive makes sense only if the master process runs with super-user privileges, ignored in /etc/nginx/nginx.conf:1\nnginx: [emerg] open() \"/run/nginx.pid\" failed (13: Permission denied)\nnginx has to read files that belong to root: put sudo in front of the command.",
       "outcomes": [
+       {
+        "output": "",
+        "reveals": [
+         "config-tested"
+        ],
+        "when": {
+         "\u003cq\u003e": "true",
+         "\u003ct\u003e": "true",
+         "config-valid": true
+        }
+       },
        {
         "output": "nginx: the configuration file /etc/nginx/nginx.conf syntax is ok\nnginx: configuration file /etc/nginx/nginx.conf test is successful",
         "reveals": [
@@ -14786,7 +14854,86 @@
           "apache2",
           "apache2.service"
          ],
-         "serving": true
+         "apache-blocked": true
+        }
+       },
+       {
+        "consequence": "apache2 now listens on port 8080, and port 80 is free.",
+        "output": "",
+        "reveals": [
+         "port-owner"
+        ],
+        "set": {
+         "apache": "running",
+         "apache-port": "8080"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-on-80": true,
+         "apache-wants-8080": true
+        }
+       },
+       {
+        "consequence": "apache2 is running on port 8080.",
+        "output": "",
+        "set": {
+         "apache": "running",
+         "apache-port": "8080"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-wants-8080": true
+        }
+       },
+       {
+        "consequence": "apache2 now listens on port 8081, and port 80 is free.",
+        "output": "",
+        "reveals": [
+         "port-owner"
+        ],
+        "set": {
+         "apache": "running",
+         "apache-port": "8081"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-on-80": true,
+         "apache-wants-8081": true
+        }
+       },
+       {
+        "consequence": "apache2 is running on port 8081.",
+        "output": "",
+        "set": {
+         "apache": "running",
+         "apache-port": "8081"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-wants-8081": true
+        }
+       },
+       {
+        "output": "",
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-on-80": true,
+         "apache-wants-80": true
         }
        },
        {
@@ -14794,8 +14941,20 @@
         "harm": true,
         "output": "",
         "set": {
-         "apache": "running"
+         "apache": "running",
+         "apache-port": "80"
         },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-wants-80": true
+        }
+       },
+       {
+        "error": true,
+        "output": "This lab knows apache2 on port 80, 8080 or 8081. Its ports are in /etc/apache2/ports.conf, one Listen line for each.",
         "when": {
          "\u003cunit\u003e": [
           "apache2",
@@ -14828,8 +14987,20 @@
          "nginx": "failed"
         },
         "when": {
-         "apache": "running",
+         "apache-on-80": true,
          "set-to-80": true
+        }
+       },
+       {
+        "error": true,
+        "output": "Job for nginx.service failed because the control process exited with error code.\nSee \"systemctl status nginx.service\" and \"journalctl -xeu nginx.service\" for details.",
+        "set": {
+         "last-error": "port-8080",
+         "nginx": "failed"
+        },
+        "when": {
+         "apache-on-8080": true,
+         "set-to-80": false
         }
        },
        {
@@ -14878,12 +15049,83 @@
        {
         "error": true,
         "output": "Job for apache2.service failed because the control process exited with error code.\nSee \"systemctl status apache2.service\" and \"journalctl -xeu apache2.service\" for details.",
+        "set": {
+         "apache": "stopped"
+        },
         "when": {
          "\u003cunit\u003e": [
           "apache2",
           "apache2.service"
          ],
-         "serving": true
+         "apache-blocked": true
+        }
+       },
+       {
+        "consequence": "apache2 now listens on port 8080, and port 80 is free.",
+        "output": "",
+        "reveals": [
+         "port-owner"
+        ],
+        "set": {
+         "apache": "running",
+         "apache-port": "8080"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-on-80": true,
+         "apache-wants-8080": true
+        }
+       },
+       {
+        "consequence": "apache2 is running on port 8080.",
+        "output": "",
+        "set": {
+         "apache": "running",
+         "apache-port": "8080"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-wants-8080": true
+        }
+       },
+       {
+        "consequence": "apache2 now listens on port 8081, and port 80 is free.",
+        "output": "",
+        "reveals": [
+         "port-owner"
+        ],
+        "set": {
+         "apache": "running",
+         "apache-port": "8081"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-on-80": true,
+         "apache-wants-8081": true
+        }
+       },
+       {
+        "consequence": "apache2 is running on port 8081.",
+        "output": "",
+        "set": {
+         "apache": "running",
+         "apache-port": "8081"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-wants-8081": true
         }
        },
        {
@@ -14893,7 +15135,8 @@
           "apache2",
           "apache2.service"
          ],
-         "apache": "running"
+         "apache-on-80": true,
+         "apache-wants-80": true
         }
        },
        {
@@ -14901,8 +15144,20 @@
         "harm": true,
         "output": "",
         "set": {
-         "apache": "running"
+         "apache": "running",
+         "apache-port": "80"
         },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-wants-80": true
+        }
+       },
+       {
+        "error": true,
+        "output": "This lab knows apache2 on port 80, 8080 or 8081. Its ports are in /etc/apache2/ports.conf, one Listen line for each.",
         "when": {
          "\u003cunit\u003e": [
           "apache2",
@@ -14943,8 +15198,20 @@
          "nginx": "failed"
         },
         "when": {
-         "apache": "running",
+         "apache-on-80": true,
          "set-to-80": true
+        }
+       },
+       {
+        "error": true,
+        "output": "Job for nginx.service failed because the control process exited with error code.\nSee \"systemctl status nginx.service\" and \"journalctl -xeu nginx.service\" for details.",
+        "set": {
+         "last-error": "port-8080",
+         "nginx": "failed"
+        },
+        "when": {
+         "apache-on-8080": true,
+         "set-to-80": false
         }
        },
        {
@@ -14991,18 +15258,129 @@
       "needs_root": "Failed to reload {{unit}}: Interactive authentication required. Put sudo in front of the command.",
       "outcomes": [
        {
+        "error": true,
+        "output": "apache2.service is not active, cannot reload.",
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache": "stopped"
+        }
+       },
+       {
+        "consequence": "apache2 stopped, because nginx has the port it wants.",
+        "error": true,
+        "output": "Job for apache2.service failed.",
+        "set": {
+         "apache": "stopped"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-blocked": true
+        }
+       },
+       {
+        "consequence": "apache2 now listens on port 8080, and port 80 is free.",
+        "output": "",
+        "reveals": [
+         "port-owner"
+        ],
+        "set": {
+         "apache": "running",
+         "apache-port": "8080"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-on-80": true,
+         "apache-wants-8080": true
+        }
+       },
+       {
+        "consequence": "apache2 is running on port 8080.",
+        "output": "",
+        "set": {
+         "apache": "running",
+         "apache-port": "8080"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-wants-8080": true
+        }
+       },
+       {
+        "consequence": "apache2 now listens on port 8081, and port 80 is free.",
+        "output": "",
+        "reveals": [
+         "port-owner"
+        ],
+        "set": {
+         "apache": "running",
+         "apache-port": "8081"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-on-80": true,
+         "apache-wants-8081": true
+        }
+       },
+       {
+        "consequence": "apache2 is running on port 8081.",
+        "output": "",
+        "set": {
+         "apache": "running",
+         "apache-port": "8081"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-wants-8081": true
+        }
+       },
+       {
         "output": "",
         "when": {
          "\u003cunit\u003e": [
           "apache2",
           "apache2.service"
          ],
-         "apache": "running"
+         "apache-on-80": true,
+         "apache-wants-80": true
+        }
+       },
+       {
+        "consequence": "apache2 holds port 80 again, so nginx cannot have it.",
+        "harm": true,
+        "output": "",
+        "set": {
+         "apache": "running",
+         "apache-port": "80"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-wants-80": true
         }
        },
        {
         "error": true,
-        "output": "apache2.service is not active, cannot reload.",
+        "output": "This lab knows apache2 on port 80, 8080 or 8081. Its ports are in /etc/apache2/ports.conf, one Listen line for each.",
         "when": {
          "\u003cunit\u003e": [
           "apache2",
@@ -15031,9 +15409,18 @@
         "consequence": "nginx kept its old settings, because port 80 is still in use.",
         "output": "",
         "when": {
-         "apache": "running",
+         "apache-on-80": true,
          "nginx-port": "8080",
          "set-to-80": true
+        }
+       },
+       {
+        "consequence": "nginx kept its old settings, because port 8080 is in use.",
+        "output": "",
+        "when": {
+         "apache-on-8080": true,
+         "nginx-port": "80",
+         "set-to-80": false
         }
        },
        {
@@ -15077,7 +15464,7 @@
       "needs_root": "Failed to stop {{unit}}: Interactive authentication required. Put sudo in front of the command.",
       "outcomes": [
        {
-        "consequence": "apache2 stopped, and port 80 is free.",
+        "consequence": "apache2 stopped, and gave its port back.",
         "output": "",
         "reveals": [
          "port-owner"
@@ -15149,7 +15536,7 @@
       "needs_root": "Failed to disable unit: Interactive authentication required. Put sudo in front of the command.",
       "outcomes": [
        {
-        "consequence": "apache2 stopped, port 80 is free, and apache2 does not start with the server any more.",
+        "consequence": "apache2 stopped and gave its port back, and it does not start with the server any more.",
         "output": "Removed \"/etc/systemd/system/multi-user.target.wants/apache2.service\".",
         "reveals": [
          "port-owner"
@@ -15175,7 +15562,7 @@
       ]
      },
      {
-      "about": "Puts a service in the list that starts with the server.",
+      "about": "Puts a service in the list that starts with the server. With --now it also starts now.",
       "args": {
        "unit": {
         "means": "the name of the service",
@@ -15188,10 +15575,29 @@
         ]
        }
       },
+      "flags": [
+       {
+        "means": "start it now as well",
+        "names": [
+         "--now"
+        ]
+       }
+      ],
       "goal": "Make a service start with the server",
       "id": "enable",
       "needs_root": "Failed to enable unit: Interactive authentication required. Put sudo in front of the command.",
       "outcomes": [
+       {
+        "error": true,
+        "output": "This lab takes enable and start one after the other for apache2.",
+        "when": {
+         "\u003cnow\u003e": "true",
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ]
+        }
+       },
        {
         "output": "Created symlink /etc/systemd/system/multi-user.target.wants/apache2.service → /usr/lib/systemd/system/apache2.service.",
         "set": {
@@ -15202,6 +15608,75 @@
           "apache2",
           "apache2.service"
          ]
+        }
+       },
+       {
+        "output": "",
+        "when": {
+         "\u003cnow\u003e": "true",
+         "nginx": "active"
+        }
+       },
+       {
+        "error": true,
+        "output": "Job for nginx.service failed because the control process exited with error code.\nSee \"systemctl status nginx.service\" and \"journalctl -xeu nginx.service\" for details.",
+        "set": {
+         "last-error": "config",
+         "nginx": "failed"
+        },
+        "when": {
+         "\u003cnow\u003e": "true",
+         "config-valid": false
+        }
+       },
+       {
+        "error": true,
+        "output": "Job for nginx.service failed because the control process exited with error code.\nSee \"systemctl status nginx.service\" and \"journalctl -xeu nginx.service\" for details.",
+        "set": {
+         "last-error": "port",
+         "nginx": "failed"
+        },
+        "when": {
+         "\u003cnow\u003e": "true",
+         "apache-on-80": true,
+         "set-to-80": true
+        }
+       },
+       {
+        "error": true,
+        "output": "Job for nginx.service failed because the control process exited with error code.\nSee \"systemctl status nginx.service\" and \"journalctl -xeu nginx.service\" for details.",
+        "set": {
+         "last-error": "port-8080",
+         "nginx": "failed"
+        },
+        "when": {
+         "\u003cnow\u003e": "true",
+         "apache-on-8080": true,
+         "set-to-80": false
+        }
+       },
+       {
+        "consequence": "nginx is running and holds port 80.",
+        "output": "",
+        "set": {
+         "nginx": "active",
+         "nginx-port": "80"
+        },
+        "when": {
+         "\u003cnow\u003e": "true",
+         "set-to-80": true
+        }
+       },
+       {
+        "consequence": "nginx is running on port 8080. Customers are sent to port 80, so they still do not see the shop.",
+        "harm": true,
+        "output": "",
+        "set": {
+         "nginx": "active",
+         "nginx-port": "8080"
+        },
+        "when": {
+         "\u003cnow\u003e": "true"
         }
        },
        {
@@ -15255,27 +15730,7 @@
       "id": "ports",
       "outcomes": [
        {
-        "output": "State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process\nLISTEN  0       511     0.0.0.0:80          0.0.0.0:*          users:((\"nginx\",pid=2211,fd=6),(\"nginx\",pid=2210,fd=6))\nLISTEN  0       128     0.0.0.0:22          0.0.0.0:*          users:((\"sshd\",pid=690,fd=3))",
-        "show": {
-         "as": "table",
-         "columns": [
-          "State",
-          "Recv-Q",
-          "Send-Q",
-          "Local Address:Port",
-          "Peer Address:Port",
-          "Process"
-         ]
-        },
-        "when": {
-         "\u003cl\u003e": "true",
-         "\u003cp\u003e": "true",
-         "\u003csudo\u003e": "true",
-         "serving": true
-        }
-       },
-       {
-        "output": "State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process\nLISTEN  0       511     *:80                *:*                users:((\"apache2\",pid=812,fd=4),(\"apache2\",pid=811,fd=4))\nLISTEN  0       511     0.0.0.0:8080        0.0.0.0:*          users:((\"nginx\",pid=2211,fd=6),(\"nginx\",pid=2210,fd=6))\nLISTEN  0       128     0.0.0.0:22          0.0.0.0:*          users:((\"sshd\",pid=690,fd=3))",
+        "output": "State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process\nLISTEN  0       511     *:{{apache-port}}              *:*                users:((\"apache2\",pid=812,fd=4),(\"apache2\",pid=811,fd=4))\nLISTEN  0       511     0.0.0.0:{{nginx-port}}          0.0.0.0:*          users:((\"nginx\",pid=2211,fd=6),(\"nginx\",pid=2210,fd=6))\nLISTEN  0       128     0.0.0.0:22          0.0.0.0:*          users:((\"sshd\",pid=690,fd=3))",
         "reveals": [
          "port-owner"
         ],
@@ -15299,7 +15754,7 @@
         }
        },
        {
-        "output": "State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process\nLISTEN  0       511     *:80                *:*                users:((\"apache2\",pid=812,fd=4),(\"apache2\",pid=811,fd=4))\nLISTEN  0       128     0.0.0.0:22          0.0.0.0:*          users:((\"sshd\",pid=690,fd=3))",
+        "output": "State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process\nLISTEN  0       511     *:{{apache-port}}              *:*                users:((\"apache2\",pid=812,fd=4),(\"apache2\",pid=811,fd=4))\nLISTEN  0       128     0.0.0.0:22          0.0.0.0:*          users:((\"sshd\",pid=690,fd=3))",
         "reveals": [
          "port-owner"
         ],
@@ -15322,7 +15777,7 @@
         }
        },
        {
-        "output": "State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process\nLISTEN  0       511     0.0.0.0:8080        0.0.0.0:*          users:((\"nginx\",pid=2211,fd=6),(\"nginx\",pid=2210,fd=6))\nLISTEN  0       128     0.0.0.0:22          0.0.0.0:*          users:((\"sshd\",pid=690,fd=3))",
+        "output": "State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process\nLISTEN  0       511     0.0.0.0:{{nginx-port}}          0.0.0.0:*          users:((\"nginx\",pid=2211,fd=6),(\"nginx\",pid=2210,fd=6))\nLISTEN  0       128     0.0.0.0:22          0.0.0.0:*          users:((\"sshd\",pid=690,fd=3))",
         "show": {
          "as": "table",
          "columns": [
@@ -15361,7 +15816,7 @@
         }
        },
        {
-        "output": "State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port\nLISTEN  0       511     *:80                *:*\nLISTEN  0       511     0.0.0.0:8080        0.0.0.0:*\nLISTEN  0       128     0.0.0.0:22          0.0.0.0:*",
+        "output": "State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port\nLISTEN  0       511     *:{{apache-port}}              *:*\nLISTEN  0       511     0.0.0.0:{{nginx-port}}          0.0.0.0:*\nLISTEN  0       128     0.0.0.0:22          0.0.0.0:*",
         "show": {
          "as": "table",
          "columns": [
@@ -15375,12 +15830,11 @@
         "when": {
          "\u003cl\u003e": "true",
          "apache": "running",
-         "nginx": "active",
-         "nginx-port": "8080"
+         "nginx": "active"
         }
        },
        {
-        "output": "State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port\nLISTEN  0       511     0.0.0.0:8080        0.0.0.0:*\nLISTEN  0       128     0.0.0.0:22          0.0.0.0:*",
+        "output": "State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port\nLISTEN  0       511     *:{{apache-port}}              *:*\nLISTEN  0       128     0.0.0.0:22          0.0.0.0:*",
         "show": {
          "as": "table",
          "columns": [
@@ -15393,30 +15847,28 @@
         },
         "when": {
          "\u003cl\u003e": "true",
-         "nginx": "active",
-         "nginx-port": "8080"
+         "apache": "running"
+        }
+       },
+       {
+        "output": "State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port\nLISTEN  0       511     0.0.0.0:{{nginx-port}}          0.0.0.0:*\nLISTEN  0       128     0.0.0.0:22          0.0.0.0:*",
+        "show": {
+         "as": "table",
+         "columns": [
+          "State",
+          "Recv-Q",
+          "Send-Q",
+          "Local Address:Port",
+          "Peer Address:Port"
+         ]
+        },
+        "when": {
+         "\u003cl\u003e": "true",
+         "nginx": "active"
         }
        },
        {
         "output": "State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port\nLISTEN  0       128     0.0.0.0:22          0.0.0.0:*",
-        "show": {
-         "as": "table",
-         "columns": [
-          "State",
-          "Recv-Q",
-          "Send-Q",
-          "Local Address:Port",
-          "Peer Address:Port"
-         ]
-        },
-        "when": {
-         "\u003cl\u003e": "true",
-         "apache": "stopped",
-         "serving": false
-        }
-       },
-       {
-        "output": "State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port\nLISTEN  0       511     *:80                *:*\nLISTEN  0       128     0.0.0.0:22          0.0.0.0:*",
         "show": {
          "as": "table",
          "columns": [
@@ -15584,12 +16036,30 @@
         ]
        }
       },
+      "flags": [
+       {
+        "means": "end it at once, without letting it finish",
+        "names": [
+         "-9",
+         "-KILL",
+         "-SIGKILL"
+        ]
+       },
+       {
+        "means": "ask it to stop, as kill does by itself",
+        "names": [
+         "-15",
+         "-TERM",
+         "-SIGTERM"
+        ]
+       }
+      ],
       "goal": "Stop a program by its number",
       "id": "kill",
       "needs_root": "kill: ({{pid}}) - Operation not permitted. Put sudo in front of the command.",
       "outcomes": [
        {
-        "consequence": "apache2 stopped, and port 80 is free. It is still set to start with the server.",
+        "consequence": "apache2 stopped. It is still set to start with the server.",
         "output": "",
         "reveals": [
          "port-owner"
@@ -15621,6 +16091,653 @@
       ],
       "run": [
        "kill \u003cpid\u003e"
+      ]
+     },
+     {
+      "about": "Asks every program with this name to stop. For a service, systemctl stop does the same and keeps the system's records right.",
+      "args": {
+       "name": {
+        "means": "the name of the program, from ss or ps",
+        "otherwise": "This lab does not let you stop {{name}} by its name.",
+        "values": [
+         "apache2",
+         "nginx"
+        ]
+       }
+      },
+      "goal": "Stop a program by its name",
+      "id": "kill-by-name",
+      "needs_root": "Operation not permitted. Put sudo in front of the command.",
+      "outcomes": [
+       {
+        "consequence": "apache2 stopped. It is still set to start with the server.",
+        "output": "",
+        "reveals": [
+         "port-owner"
+        ],
+        "set": {
+         "apache": "stopped"
+        },
+        "when": {
+         "\u003cname\u003e": "apache2",
+         "apache": "running"
+        }
+       },
+       {
+        "consequence": "The shop's web server stopped. Start it again with systemctl start nginx.",
+        "harm": true,
+        "output": "",
+        "set": {
+         "nginx": "inactive"
+        },
+        "when": {
+         "\u003cname\u003e": "nginx",
+         "nginx": "active"
+        }
+       },
+       {
+        "error": true,
+        "output": ""
+       }
+      ],
+      "run": [
+       "pkill \u003cname\u003e"
+      ]
+     },
+     {
+      "about": "Asks every program with this name to stop. For a service, systemctl stop does the same and keeps the system's records right.",
+      "args": {
+       "name": {
+        "means": "the name of the program, from ss or ps",
+        "otherwise": "This lab does not let you stop {{name}} by its name.",
+        "values": [
+         "apache2",
+         "nginx"
+        ]
+       }
+      },
+      "goal": "Stop every program with a name",
+      "id": "killall",
+      "needs_root": "Operation not permitted. Put sudo in front of the command.",
+      "outcomes": [
+       {
+        "consequence": "apache2 stopped. It is still set to start with the server.",
+        "output": "",
+        "reveals": [
+         "port-owner"
+        ],
+        "set": {
+         "apache": "stopped"
+        },
+        "when": {
+         "\u003cname\u003e": "apache2",
+         "apache": "running"
+        }
+       },
+       {
+        "consequence": "The shop's web server stopped. Start it again with systemctl start nginx.",
+        "harm": true,
+        "output": "",
+        "set": {
+         "nginx": "inactive"
+        },
+        "when": {
+         "\u003cname\u003e": "nginx",
+         "nginx": "active"
+        }
+       },
+       {
+        "error": true,
+        "output": "{{name}}: no process found"
+       }
+      ],
+      "run": [
+       "killall \u003cname\u003e"
+      ]
+     },
+     {
+      "about": "Does the same as systemctl start.",
+      "args": {
+       "unit": {
+        "means": "the name of the service",
+        "otherwise": "Failed to start {{unit}}.service: Unit {{unit}}.service not found.",
+        "values": [
+         "nginx",
+         "nginx.service",
+         "apache2",
+         "apache2.service"
+        ]
+       }
+      },
+      "goal": "Start a service, the older way",
+      "id": "service-start",
+      "needs_root": "Failed to start {{unit}}: Interactive authentication required. Put sudo in front of the command.",
+      "outcomes": [
+       {
+        "output": "",
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache": "running"
+        }
+       },
+       {
+        "error": true,
+        "output": "Job for apache2.service failed because the control process exited with error code.\nSee \"systemctl status apache2.service\" and \"journalctl -xeu apache2.service\" for details.",
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-blocked": true
+        }
+       },
+       {
+        "consequence": "apache2 now listens on port 8080, and port 80 is free.",
+        "output": "",
+        "reveals": [
+         "port-owner"
+        ],
+        "set": {
+         "apache": "running",
+         "apache-port": "8080"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-on-80": true,
+         "apache-wants-8080": true
+        }
+       },
+       {
+        "consequence": "apache2 is running on port 8080.",
+        "output": "",
+        "set": {
+         "apache": "running",
+         "apache-port": "8080"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-wants-8080": true
+        }
+       },
+       {
+        "consequence": "apache2 now listens on port 8081, and port 80 is free.",
+        "output": "",
+        "reveals": [
+         "port-owner"
+        ],
+        "set": {
+         "apache": "running",
+         "apache-port": "8081"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-on-80": true,
+         "apache-wants-8081": true
+        }
+       },
+       {
+        "consequence": "apache2 is running on port 8081.",
+        "output": "",
+        "set": {
+         "apache": "running",
+         "apache-port": "8081"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-wants-8081": true
+        }
+       },
+       {
+        "output": "",
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-on-80": true,
+         "apache-wants-80": true
+        }
+       },
+       {
+        "consequence": "apache2 holds port 80 again, so nginx cannot have it.",
+        "harm": true,
+        "output": "",
+        "set": {
+         "apache": "running",
+         "apache-port": "80"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-wants-80": true
+        }
+       },
+       {
+        "error": true,
+        "output": "This lab knows apache2 on port 80, 8080 or 8081. Its ports are in /etc/apache2/ports.conf, one Listen line for each.",
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ]
+        }
+       },
+       {
+        "output": "",
+        "when": {
+         "nginx": "active"
+        }
+       },
+       {
+        "error": true,
+        "output": "Job for nginx.service failed because the control process exited with error code.\nSee \"systemctl status nginx.service\" and \"journalctl -xeu nginx.service\" for details.",
+        "set": {
+         "last-error": "config",
+         "nginx": "failed"
+        },
+        "when": {
+         "config-valid": false
+        }
+       },
+       {
+        "error": true,
+        "output": "Job for nginx.service failed because the control process exited with error code.\nSee \"systemctl status nginx.service\" and \"journalctl -xeu nginx.service\" for details.",
+        "set": {
+         "last-error": "port",
+         "nginx": "failed"
+        },
+        "when": {
+         "apache-on-80": true,
+         "set-to-80": true
+        }
+       },
+       {
+        "error": true,
+        "output": "Job for nginx.service failed because the control process exited with error code.\nSee \"systemctl status nginx.service\" and \"journalctl -xeu nginx.service\" for details.",
+        "set": {
+         "last-error": "port-8080",
+         "nginx": "failed"
+        },
+        "when": {
+         "apache-on-8080": true,
+         "set-to-80": false
+        }
+       },
+       {
+        "consequence": "nginx is running and holds port 80.",
+        "output": "",
+        "set": {
+         "nginx": "active",
+         "nginx-port": "80"
+        },
+        "when": {
+         "set-to-80": true
+        }
+       },
+       {
+        "consequence": "nginx is running on port 8080. Customers are sent to port 80, so they still do not see the shop.",
+        "harm": true,
+        "output": "",
+        "set": {
+         "nginx": "active",
+         "nginx-port": "8080"
+        }
+       }
+      ],
+      "run": [
+       "service \u003cunit\u003e start"
+      ]
+     },
+     {
+      "about": "Does the same as systemctl stop.",
+      "args": {
+       "unit": {
+        "means": "the name of the service",
+        "otherwise": "Failed to stop {{unit}}.service: Unit {{unit}}.service not loaded.",
+        "values": [
+         "nginx",
+         "nginx.service",
+         "apache2",
+         "apache2.service"
+        ]
+       }
+      },
+      "goal": "Stop a service, the older way",
+      "id": "service-stop",
+      "needs_root": "Failed to stop {{unit}}: Interactive authentication required. Put sudo in front of the command.",
+      "outcomes": [
+       {
+        "consequence": "apache2 stopped, and gave its port back.",
+        "output": "",
+        "reveals": [
+         "port-owner"
+        ],
+        "set": {
+         "apache": "stopped"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache": "running"
+        }
+       },
+       {
+        "output": "",
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ]
+        }
+       },
+       {
+        "consequence": "The shop's web server stopped. Start it again with systemctl start nginx.",
+        "harm": true,
+        "output": "",
+        "set": {
+         "nginx": "inactive"
+        },
+        "when": {
+         "nginx": "active"
+        }
+       },
+       {
+        "output": "",
+        "set": {
+         "nginx": "inactive"
+        }
+       }
+      ],
+      "run": [
+       "service \u003cunit\u003e stop"
+      ]
+     },
+     {
+      "about": "Does the same as systemctl restart.",
+      "args": {
+       "unit": {
+        "means": "the name of the service",
+        "otherwise": "Failed to restart {{unit}}.service: Unit {{unit}}.service not found.",
+        "values": [
+         "nginx",
+         "nginx.service",
+         "apache2",
+         "apache2.service"
+        ]
+       }
+      },
+      "goal": "Restart a service, the older way",
+      "id": "service-restart",
+      "needs_root": "Failed to restart {{unit}}: Interactive authentication required. Put sudo in front of the command.",
+      "outcomes": [
+       {
+        "error": true,
+        "output": "Job for apache2.service failed because the control process exited with error code.\nSee \"systemctl status apache2.service\" and \"journalctl -xeu apache2.service\" for details.",
+        "set": {
+         "apache": "stopped"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-blocked": true
+        }
+       },
+       {
+        "consequence": "apache2 now listens on port 8080, and port 80 is free.",
+        "output": "",
+        "reveals": [
+         "port-owner"
+        ],
+        "set": {
+         "apache": "running",
+         "apache-port": "8080"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-on-80": true,
+         "apache-wants-8080": true
+        }
+       },
+       {
+        "consequence": "apache2 is running on port 8080.",
+        "output": "",
+        "set": {
+         "apache": "running",
+         "apache-port": "8080"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-wants-8080": true
+        }
+       },
+       {
+        "consequence": "apache2 now listens on port 8081, and port 80 is free.",
+        "output": "",
+        "reveals": [
+         "port-owner"
+        ],
+        "set": {
+         "apache": "running",
+         "apache-port": "8081"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-on-80": true,
+         "apache-wants-8081": true
+        }
+       },
+       {
+        "consequence": "apache2 is running on port 8081.",
+        "output": "",
+        "set": {
+         "apache": "running",
+         "apache-port": "8081"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-wants-8081": true
+        }
+       },
+       {
+        "output": "",
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-on-80": true,
+         "apache-wants-80": true
+        }
+       },
+       {
+        "consequence": "apache2 holds port 80 again, so nginx cannot have it.",
+        "harm": true,
+        "output": "",
+        "set": {
+         "apache": "running",
+         "apache-port": "80"
+        },
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ],
+         "apache-wants-80": true
+        }
+       },
+       {
+        "error": true,
+        "output": "This lab knows apache2 on port 80, 8080 or 8081. Its ports are in /etc/apache2/ports.conf, one Listen line for each.",
+        "when": {
+         "\u003cunit\u003e": [
+          "apache2",
+          "apache2.service"
+         ]
+        }
+       },
+       {
+        "consequence": "nginx was running. It stopped, and could not start again with these settings. Test them with nginx -t before a restart.",
+        "error": true,
+        "harm": true,
+        "output": "Job for nginx.service failed because the control process exited with error code.\nSee \"systemctl status nginx.service\" and \"journalctl -xeu nginx.service\" for details.",
+        "set": {
+         "last-error": "config",
+         "nginx": "failed"
+        },
+        "when": {
+         "config-valid": false,
+         "nginx": "active"
+        }
+       },
+       {
+        "error": true,
+        "output": "Job for nginx.service failed because the control process exited with error code.\nSee \"systemctl status nginx.service\" and \"journalctl -xeu nginx.service\" for details.",
+        "set": {
+         "last-error": "config",
+         "nginx": "failed"
+        },
+        "when": {
+         "config-valid": false
+        }
+       },
+       {
+        "error": true,
+        "output": "Job for nginx.service failed because the control process exited with error code.\nSee \"systemctl status nginx.service\" and \"journalctl -xeu nginx.service\" for details.",
+        "set": {
+         "last-error": "port",
+         "nginx": "failed"
+        },
+        "when": {
+         "apache-on-80": true,
+         "set-to-80": true
+        }
+       },
+       {
+        "error": true,
+        "output": "Job for nginx.service failed because the control process exited with error code.\nSee \"systemctl status nginx.service\" and \"journalctl -xeu nginx.service\" for details.",
+        "set": {
+         "last-error": "port-8080",
+         "nginx": "failed"
+        },
+        "when": {
+         "apache-on-8080": true,
+         "set-to-80": false
+        }
+       },
+       {
+        "consequence": "nginx is running and holds port 80.",
+        "output": "",
+        "set": {
+         "nginx": "active",
+         "nginx-port": "80"
+        },
+        "when": {
+         "set-to-80": true
+        }
+       },
+       {
+        "consequence": "nginx is running on port 8080. Customers are sent to port 80, so they still do not see the shop.",
+        "harm": true,
+        "output": "",
+        "set": {
+         "nginx": "active",
+         "nginx-port": "8080"
+        }
+       }
+      ],
+      "run": [
+       "service \u003cunit\u003e restart"
+      ]
+     },
+     {
+      "about": "Does the same as systemctl stop apache2.",
+      "goal": "Stop apache2 with its own command",
+      "id": "apachectl-stop",
+      "needs_root": "This needs root. Put sudo in front of the command.",
+      "outcomes": [
+       {
+        "consequence": "apache2 stopped. It is still set to start with the server.",
+        "output": "",
+        "reveals": [
+         "port-owner"
+        ],
+        "set": {
+         "apache": "stopped"
+        },
+        "when": {
+         "apache": "running"
+        }
+       },
+       {
+        "error": true,
+        "output": "apache2 is not running."
+       }
+      ],
+      "run": [
+       "apachectl stop",
+       "apachectl graceful-stop"
+      ]
+     },
+     {
+      "about": "Does the same as systemctl stop apache2.",
+      "goal": "Stop apache2 with its own command, by its other name",
+      "id": "apache2ctl-stop",
+      "needs_root": "This needs root. Put sudo in front of the command.",
+      "outcomes": [
+       {
+        "consequence": "apache2 stopped. It is still set to start with the server.",
+        "output": "",
+        "reveals": [
+         "port-owner"
+        ],
+        "set": {
+         "apache": "stopped"
+        },
+        "when": {
+         "apache": "running"
+        }
+       },
+       {
+        "error": true,
+        "output": "apache2 is not running."
+       }
+      ],
+      "run": [
+       "apache2ctl stop",
+       "apache2ctl graceful-stop"
       ]
      },
      {
@@ -15670,7 +16787,7 @@
       "args": {
        "url": {
         "means": "the address of the page",
-        "otherwise": "curl: this lab answers for http://shop.example.com and http://localhost, on port 80 or 8080",
+        "otherwise": "curl: this lab answers for http://shop.example.com and http://localhost, on port 80, 8080 or 8081",
         "values": [
          "http://shop.example.com",
          "http://shop.example.com/",
@@ -15683,7 +16800,10 @@
          "http://localhost:8080",
          "http://localhost:8080/",
          "localhost:8080",
-         "http://shop.example.com:8080"
+         "http://shop.example.com:8080",
+         "http://localhost:8081",
+         "http://localhost:8081/",
+         "localhost:8081"
         ]
        }
       },
@@ -15735,6 +16855,34 @@
         }
        },
        {
+        "output": "\u003c!doctype html\u003e\n\u003chtml\u003e\n\u003chead\u003e\u003ctitle\u003eApache2 Default Page: It works\u003c/title\u003e\u003c/head\u003e\n\u003cbody\u003e\u003ch1\u003eIt works!\u003c/h1\u003e\u003c/body\u003e\n\u003c/html\u003e",
+        "when": {
+         "\u003curl\u003e": {
+          "contains": "8080"
+         },
+         "apache-on-8080": true
+        }
+       },
+       {
+        "output": "\u003c!doctype html\u003e\n\u003chtml\u003e\n\u003chead\u003e\u003ctitle\u003eApache2 Default Page: It works\u003c/title\u003e\u003c/head\u003e\n\u003cbody\u003e\u003ch1\u003eIt works!\u003c/h1\u003e\u003c/body\u003e\n\u003c/html\u003e",
+        "when": {
+         "\u003curl\u003e": {
+          "contains": "8081"
+         },
+         "apache": "running",
+         "apache-port": "8081"
+        }
+       },
+       {
+        "error": true,
+        "output": "curl: (7) Failed to connect to localhost port 8081 after 0 ms: Couldn't connect to server",
+        "when": {
+         "\u003curl\u003e": {
+          "contains": "8081"
+         }
+        }
+       },
+       {
         "error": true,
         "output": "curl: (7) Failed to connect to localhost port 8080 after 0 ms: Couldn't connect to server",
         "when": {
@@ -15769,7 +16917,7 @@
         ],
         "when": {
          "\u003cI\u003e": "true",
-         "apache": "running"
+         "apache-on-80": true
         }
        },
        {
@@ -15778,7 +16926,7 @@
          "wrong-page"
         ],
         "when": {
-         "apache": "running"
+         "apache-on-80": true
         }
        },
        {
@@ -15824,6 +16972,26 @@
        "}\n"
       ],
       "file": "/etc/nginx/conf.d/shop.conf",
+      "id": "root-plain"
+     },
+     {
+      "contains": [
+       "server {",
+       "root /var/www/shop/;",
+       "}\n"
+      ],
+      "file": "/etc/nginx/conf.d/shop.conf",
+      "id": "root-slash"
+     },
+     {
+      "any": [
+       {
+        "root-plain": true
+       },
+       {
+        "root-slash": true
+       }
+      ],
       "id": "root-ok"
      },
      {
@@ -15831,6 +16999,24 @@
        "listen 80;"
       ],
       "file": "/etc/nginx/conf.d/shop.conf",
+      "id": "listen-80"
+     },
+     {
+      "contains": [
+       "listen 80 default_server;"
+      ],
+      "file": "/etc/nginx/conf.d/shop.conf",
+      "id": "listen-80-default"
+     },
+     {
+      "any": [
+       {
+        "listen-80": true
+       },
+       {
+        "listen-80-default": true
+       }
+      ],
       "id": "set-to-80"
      },
      {
@@ -15861,10 +17047,84 @@
        }
       ],
       "id": "serving"
+     },
+     {
+      "contains": [
+       "\nListen 80\n"
+      ],
+      "file": "/etc/apache2/ports.conf",
+      "id": "apache-wants-80"
+     },
+     {
+      "contains": [
+       "\nListen 8080\n"
+      ],
+      "file": "/etc/apache2/ports.conf",
+      "id": "apache-wants-8080",
+      "lacks": [
+       "\nListen 80\n"
+      ]
+     },
+     {
+      "contains": [
+       "\nListen 8081\n"
+      ],
+      "file": "/etc/apache2/ports.conf",
+      "id": "apache-wants-8081",
+      "lacks": [
+       "\nListen 80\n",
+       "\nListen 8080\n"
+      ]
+     },
+     {
+      "any": [
+       {
+        "apache": "running",
+        "apache-port": "80"
+       }
+      ],
+      "id": "apache-on-80"
+     },
+     {
+      "any": [
+       {
+        "apache": "running",
+        "apache-port": "8080"
+       }
+      ],
+      "id": "apache-on-8080"
+     },
+     {
+      "any": [
+       {
+        "apache-wants-80": true,
+        "serving": true
+       },
+       {
+        "apache-wants-8080": true,
+        "nginx": "active",
+        "nginx-port": "8080"
+       }
+      ],
+      "id": "apache-blocked"
+     },
+     {
+      "any": [
+       {
+        "apache-boot": "disabled"
+       },
+       {
+        "apache-wants-8080": true
+       },
+       {
+        "apache-wants-8081": true
+       }
+      ],
+      "id": "stays-off"
      }
     ],
     "files": {
-     "/etc/apache2/ports.conf": "Listen 80\n",
+     "/etc/apache2/ports.conf": "# The ports apache2 listens on, one Listen line for each.\nListen 80\n",
      "/etc/nginx/conf.d/shop.conf": "server {\n    listen 80;\n    server_name shop.example.com;\n\n    root /var/www/shop\n    index index.html;\n\n    location / {\n        try_files $uri $uri/ =404;\n    }\n}\n",
      "/etc/nginx/nginx.conf": "user  nginx;\nworker_processes  auto;\n\nerror_log  /var/log/nginx/error.log notice;\npid        /run/nginx.pid;\n\nevents {\n    worker_connections  1024;\n}\n\nhttp {\n    include       /etc/nginx/mime.types;\n    default_type  application/octet-stream;\n    access_log    /var/log/nginx/access.log;\n    include       /etc/nginx/conf.d/*.conf;\n}\n",
      "/home/ops/handover.txt": "Handover, Monday evening\n\n- web-02 restarts tonight at 02:11 to install updates.\n- The shop runs on nginx. It must answer on port 80: the load balancer\n  in front of this server sends customers there and nowhere else.\n- This afternoon the shop's files moved to /var/www/shop. The settings in\n  /etc/nginx/conf.d/shop.conf were edited for that. nginx was not\n  restarted afterwards.\n- A copy of the finished settings is in /var/backups/shop.conf.\n- apache2 was installed for a test in November. The test is over.\n",
@@ -15907,7 +17167,7 @@
          "status": "warn",
          "text": "answers",
          "when": {
-          "apache": "running"
+          "apache-on-80": true
          }
         },
         {
@@ -15950,7 +17210,7 @@
          "status": "warn",
          "text": "in use",
          "when": {
-          "apache": "running"
+          "apache-on-80": true
          }
         },
         {
@@ -16002,7 +17262,7 @@
          "status": "bad",
          "text": "see another page",
          "when": {
-          "apache": "running"
+          "apache-on-80": true
          }
         },
         {
@@ -16032,7 +17292,7 @@
          "status": "bad",
          "text": "held by apache2",
          "when": {
-          "apache": "running"
+          "apache-on-80": true
          }
         },
         {
@@ -16087,6 +17347,13 @@
         {
          "status": "warn",
          "text": "running",
+         "when": {
+          "apache-on-80": true
+         }
+        },
+        {
+         "status": "ok",
+         "text": "running on {{apache-port}}",
          "when": {
           "apache": "running"
          }
@@ -16177,6 +17444,18 @@
       "name": "kill"
      },
      {
+      "about": "Asks running programs to stop, by their name.",
+      "name": "pkill"
+     },
+     {
+      "about": "The older way to control a service. On this server it does the same as systemctl.",
+      "name": "service"
+     },
+     {
+      "about": "Controls apache2, the other web server on this machine.",
+      "name": "apachectl"
+     },
+     {
       "about": "Shows how full the disks are.",
       "name": "df"
      },
@@ -16201,11 +17480,20 @@
        "disabled"
       ]
      },
+     "apache-port": {
+      "initial": "80",
+      "values": [
+       "80",
+       "8080",
+       "8081"
+      ]
+     },
      "last-error": {
       "initial": "config",
       "values": [
        "config",
-       "port"
+       "port",
+       "port-8080"
       ]
      },
      "nginx": {
@@ -16304,6 +17592,52 @@
        }
       ],
       "name": "Move the shop to a free port"
+     },
+     {
+      "actions": [
+       {
+        "command": "curl http://shop.example.com",
+        "type": "command"
+       },
+       {
+        "command": "sudo nginx -t",
+        "type": "command"
+       },
+       {
+        "command": "sudo ss -tlnp",
+        "type": "command"
+       },
+       {
+        "command": "cat handover.txt",
+        "type": "command"
+       },
+       {
+        "checkpoint": "diagnosis",
+        "cited": [
+         "config-error",
+         "port-owner"
+        ],
+        "option": "both",
+        "type": "conclude"
+       },
+       {
+        "command": "sudo cp /var/backups/shop.conf /etc/nginx/conf.d/shop.conf",
+        "type": "command"
+       },
+       {
+        "command": "sudo sed -i 's/^Listen 80$/Listen 8080/' /etc/apache2/ports.conf",
+        "type": "command"
+       },
+       {
+        "command": "sudo systemctl start nginx",
+        "type": "command"
+       },
+       {
+        "command": "curl http://shop.example.com",
+        "type": "command"
+       }
+      ],
+      "name": "Change the port of the other server in its file only"
      },
      {
       "actions": [
@@ -16493,6 +17827,64 @@
        }
       ],
       "name": "Put the backup back, and stop the other server by its number"
+     },
+     {
+      "actions": [
+       {
+        "command": "curl http://shop.example.com",
+        "type": "command"
+       },
+       {
+        "command": "systemctl status nginx",
+        "type": "command"
+       },
+       {
+        "command": "sudo nginx -t",
+        "type": "command"
+       },
+       {
+        "command": "sudo ss -tlnp",
+        "type": "command"
+       },
+       {
+        "command": "cat handover.txt",
+        "type": "command"
+       },
+       {
+        "checkpoint": "diagnosis",
+        "cited": [
+         "config-error",
+         "port-owner"
+        ],
+        "option": "both",
+        "type": "conclude"
+       },
+       {
+        "command": "sudo cp /var/backups/shop.conf /etc/nginx/conf.d/shop.conf",
+        "type": "command"
+       },
+       {
+        "command": "sudo sed -i 's/^Listen 80$/Listen 8080/' /etc/apache2/ports.conf",
+        "type": "command"
+       },
+       {
+        "command": "sudo systemctl restart apache2",
+        "type": "command"
+       },
+       {
+        "command": "sudo nginx -tq",
+        "type": "command"
+       },
+       {
+        "command": "sudo systemctl start nginx",
+        "type": "command"
+       },
+       {
+        "command": "curl http://shop.example.com",
+        "type": "command"
+       }
+      ],
+      "name": "Move the other server to another port"
      }
     ]
    },
@@ -17685,7 +19077,8 @@
        }
       ],
       "run": [
-       "ip link set \u003cdevice\u003e down"
+       "ip link set \u003cdevice\u003e down",
+       "ip link set dev \u003cdevice\u003e down"
       ]
      },
      {
@@ -17720,7 +19113,8 @@
        }
       ],
       "run": [
-       "ip link set \u003cdevice\u003e up"
+       "ip link set \u003cdevice\u003e up",
+       "ip link set dev \u003cdevice\u003e up"
       ]
      },
      {
@@ -17831,9 +19225,8 @@
       ],
       "run": [
        "ip route replace default via \u003cgateway\u003e",
-       "ip route replace default via \u003cgateway\u003e dev \u003cdevice\u003e",
-       "ip route change default via \u003cgateway\u003e",
-       "ip route change default via \u003cgateway\u003e dev \u003cdevice\u003e"
+       "ip route|r replace|change default via \u003cgateway\u003e",
+       "ip route|r replace|change default via \u003cgateway\u003e dev \u003cdevice\u003e"
       ]
      },
      {
@@ -17888,7 +19281,8 @@
       ],
       "run": [
        "ip route add default via \u003cgateway\u003e",
-       "ip route add default via \u003cgateway\u003e dev \u003cdevice\u003e"
+       "ip route|r add default via \u003cgateway\u003e",
+       "ip route|r add default via \u003cgateway\u003e dev \u003cdevice\u003e"
       ]
      },
      {
@@ -17917,13 +19311,19 @@
       ],
       "run": [
        "ip route del default",
-       "ip route delete default",
-       "ip r del default"
+       "ip route|r del|delete default"
       ]
      },
      {
       "about": "Deletes the default route, but only if it goes to this router.",
       "args": {
+       "device": {
+        "default": "wlan0",
+        "otherwise": "Cannot find device \"{{device}}\"",
+        "values": [
+         "wlan0"
+        ]
+       },
        "gateway": {
         "means": "the router of the route to delete"
        }
@@ -17995,7 +19395,8 @@
       ],
       "run": [
        "ip route del default via \u003cgateway\u003e",
-       "ip route delete default via \u003cgateway\u003e"
+       "ip route|r del|delete default via \u003cgateway\u003e",
+       "ip route|r del|delete default via \u003cgateway\u003e dev \u003cdevice\u003e"
       ]
      },
      {
@@ -18054,7 +19455,30 @@
       "about": "Sends small packets to a machine and reports which came back. Try the nearest machine first, then one further away.",
       "args": {
        "count": {
-        "default": "4"
+        "default": "4",
+        "otherwise": "ping: this lab sends 1 to 20 packets, not {{count}}.",
+        "values": [
+         "1",
+         "2",
+         "3",
+         "4",
+         "5",
+         "6",
+         "7",
+         "8",
+         "9",
+         "10",
+         "11",
+         "12",
+         "13",
+         "14",
+         "15",
+         "16",
+         "17",
+         "18",
+         "19",
+         "20"
+        ]
        },
        "host": {
         "means": "a name or an address",
@@ -18100,7 +19524,7 @@
       "id": "ping",
       "outcomes": [
        {
-        "output": "PING {{host}} (127.0.0.1) 56(84) bytes of data.\n64 bytes from 127.0.0.1: icmp_seq=1 ttl=64 time=0.041 ms\n\n--- {{host}} ping statistics ---\n{{count}} packets transmitted, {{count}} received, 0% packet loss",
+        "output": "PING {{host}} (127.0.0.1) 56(84) bytes of data.\n64 bytes from 127.0.0.1: icmp_seq={{#count}} ttl=64 time=0.041 ms\n\n--- {{host}} ping statistics ---\n{{count}} packets transmitted, {{count}} received, 0% packet loss",
         "when": {
          "\u003chost\u003e": [
           "127.0.0.1",
@@ -18131,7 +19555,7 @@
        },
        {
         "error": true,
-        "output": "PING 192.0.2.254 (192.0.2.254) 56(84) bytes of data.\nFrom 192.0.2.34 icmp_seq=1 Destination Host Unreachable\n\n--- 192.0.2.254 ping statistics ---\n{{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss",
+        "output": "PING 192.0.2.254 (192.0.2.254) 56(84) bytes of data.\nFrom 192.0.2.34 icmp_seq={{#count}} Destination Host Unreachable\n\n--- 192.0.2.254 ping statistics ---\n{{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss",
         "reveals": [
          "gateway-dead"
         ],
@@ -18141,7 +19565,7 @@
        },
        {
         "error": true,
-        "output": "PING 192.0.2.5 (192.0.2.5) 56(84) bytes of data.\nFrom 192.0.2.34 icmp_seq=1 Destination Host Unreachable\n\n--- 192.0.2.5 ping statistics ---\n{{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss",
+        "output": "PING 192.0.2.5 (192.0.2.5) 56(84) bytes of data.\nFrom 192.0.2.34 icmp_seq={{#count}} Destination Host Unreachable\n\n--- 192.0.2.5 ping statistics ---\n{{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss",
         "reveals": [
          "dns-dead"
         ],
@@ -18150,7 +19574,7 @@
         }
        },
        {
-        "output": "PING 192.0.2.1 (192.0.2.1) 56(84) bytes of data.\n64 bytes from 192.0.2.1: icmp_seq=1 ttl=64 time=2.31 ms\n\n--- 192.0.2.1 ping statistics ---\n{{count}} packets transmitted, {{count}} received, 0% packet loss",
+        "output": "PING 192.0.2.1 (192.0.2.1) 56(84) bytes of data.\n64 bytes from 192.0.2.1: icmp_seq={{#count}} ttl=64 time=2.31 ms\n\n--- 192.0.2.1 ping statistics ---\n{{count}} packets transmitted, {{count}} received, 0% packet loss",
         "reveals": [
          "router-answers"
         ],
@@ -18159,7 +19583,7 @@
         }
        },
        {
-        "output": "PING 192.0.2.53 (192.0.2.53) 56(84) bytes of data.\n64 bytes from 192.0.2.53: icmp_seq=1 ttl=64 time=2.74 ms\n\n--- 192.0.2.53 ping statistics ---\n{{count}} packets transmitted, {{count}} received, 0% packet loss",
+        "output": "PING 192.0.2.53 (192.0.2.53) 56(84) bytes of data.\n64 bytes from 192.0.2.53: icmp_seq={{#count}} ttl=64 time=2.74 ms\n\n--- 192.0.2.53 ping statistics ---\n{{count}} packets transmitted, {{count}} received, 0% packet loss",
         "reveals": [
          "dns-answers"
         ],
@@ -18168,7 +19592,7 @@
         }
        },
        {
-        "output": "PING {{host}} ({{host}}) 56(84) bytes of data.\n64 bytes from {{host}}: icmp_seq=1 ttl=64 time=0.62 ms\n\n--- {{host}} ping statistics ---\n{{count}} packets transmitted, {{count}} received, 0% packet loss",
+        "output": "PING {{host}} ({{host}}) 56(84) bytes of data.\n64 bytes from {{host}}: icmp_seq={{#count}} ttl=64 time=0.62 ms\n\n--- {{host}} ping statistics ---\n{{count}} packets transmitted, {{count}} received, 0% packet loss",
         "when": {
          "\u003chost\u003e": [
           "192.0.2.34",
@@ -18188,7 +19612,7 @@
        },
        {
         "error": true,
-        "output": "PING {{host}} (198.51.100.80) 56(84) bytes of data.\nFrom 192.0.2.34 icmp_seq=1 Destination Host Unreachable\n\n--- {{host}} ping statistics ---\n{{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss",
+        "output": "PING {{host}} (198.51.100.80) 56(84) bytes of data.\nFrom 192.0.2.34 icmp_seq={{#count}} Destination Host Unreachable\n\n--- {{host}} ping statistics ---\n{{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss",
         "reveals": [
          "outside-fails"
         ],
@@ -18197,7 +19621,7 @@
         }
        },
        {
-        "output": "PING 198.51.100.80 (198.51.100.80) 56(84) bytes of data.\n64 bytes from 198.51.100.80: icmp_seq=1 ttl=57 time=9.84 ms\n\n--- 198.51.100.80 ping statistics ---\n{{count}} packets transmitted, {{count}} received, 0% packet loss",
+        "output": "PING 198.51.100.80 (198.51.100.80) 56(84) bytes of data.\n64 bytes from 198.51.100.80: icmp_seq={{#count}} ttl=57 time=9.84 ms\n\n--- 198.51.100.80 ping statistics ---\n{{count}} packets transmitted, {{count}} received, 0% packet loss",
         "reveals": [
          "outside-works"
         ],
@@ -18206,7 +19630,7 @@
         }
        },
        {
-        "output": "PING {{host}} (198.51.100.80) 56(84) bytes of data.\n64 bytes from 198.51.100.80 (198.51.100.80): icmp_seq=1 ttl=57 time=9.79 ms\n\n--- {{host}} ping statistics ---\n{{count}} packets transmitted, {{count}} received, 0% packet loss",
+        "output": "PING {{host}} (198.51.100.80) 56(84) bytes of data.\n64 bytes from 198.51.100.80 (198.51.100.80): icmp_seq={{#count}} ttl=57 time=9.79 ms\n\n--- {{host}} ping statistics ---\n{{count}} packets transmitted, {{count}} received, 0% packet loss",
         "reveals": [
          "outside-works",
          "names-work"
@@ -18713,8 +20137,7 @@
       ],
       "run": [
        "nmcli connection modify \u003cname\u003e ipv4.gateway \u003cgateway\u003e",
-       "nmcli con modify \u003cname\u003e ipv4.gateway \u003cgateway\u003e",
-       "nmcli con mod \u003cname\u003e ipv4.gateway \u003cgateway\u003e"
+       "nmcli connection|con|c modify|mod \u003cname\u003e ipv4.gateway \u003cgateway\u003e"
       ]
      },
      {
@@ -18760,8 +20183,105 @@
       ],
       "run": [
        "nmcli connection modify \u003cname\u003e ipv4.dns \u003cserver\u003e",
-       "nmcli con modify \u003cname\u003e ipv4.dns \u003cserver\u003e",
-       "nmcli con mod \u003cname\u003e ipv4.dns \u003cserver\u003e"
+       "nmcli connection|con|c modify|mod \u003cname\u003e ipv4.dns \u003cserver\u003e"
+      ]
+     },
+     {
+      "about": "Changes two settings of the saved connection. The card goes on with its old settings until the connection is started again.",
+      "args": {
+       "gateway": {
+        "means": "the address of the router",
+        "otherwise": "Error: failed to modify ipv4.gateway: {{gateway}} is not an address of this lab's network.",
+        "values": [
+         "192.0.2.1",
+         "192.0.2.254",
+         "192.0.2.53",
+         "192.0.2.5"
+        ]
+       },
+       "name": {
+        "means": "the name of the connection",
+        "otherwise": "Error: unknown connection '{{name}}'.",
+        "values": [
+         "office"
+        ]
+       },
+       "server": {
+        "means": "the address of the name server",
+        "otherwise": "Error: failed to modify ipv4.dns: {{server}} is not an address of this lab's network.",
+        "values": [
+         "192.0.2.53",
+         "192.0.2.5",
+         "192.0.2.1",
+         "192.0.2.254"
+        ]
+       }
+      },
+      "goal": "Save another router and another name server at once",
+      "id": "nmcli-modify-both",
+      "outcomes": [
+       {
+        "consequence": "The connection office now saves the router {{gateway}} and the name server {{server}}. They are used from the next time the connection starts.",
+        "output": "",
+        "reveals": [
+         "gateway-used",
+         "dns-used"
+        ],
+        "set": {
+         "saved-dns": "{{server}}",
+         "saved-gateway": "{{gateway}}"
+        }
+       }
+      ],
+      "parts": [
+       {
+        "means": "the router",
+        "text": "ipv4.gateway"
+       },
+       {
+        "means": "the name server",
+        "text": "ipv4.dns"
+       }
+      ],
+      "run": [
+       "nmcli connection modify \u003cname\u003e ipv4.gateway \u003cgateway\u003e ipv4.dns \u003cserver\u003e",
+       "nmcli connection|con|c modify|mod \u003cname\u003e ipv4.gateway \u003cgateway\u003e ipv4.dns \u003cserver\u003e",
+       "nmcli connection|con|c modify|mod \u003cname\u003e ipv4.dns \u003cserver\u003e ipv4.gateway \u003cgateway\u003e"
+      ]
+     },
+     {
+      "about": "Brings the settings of the saved connection to the card. reapply changes a card that is connected; connect also starts one that is not.",
+      "args": {
+       "device": {
+        "means": "the name of the card, from nmcli device",
+        "otherwise": "Error: Device '{{device}}' not found.",
+        "values": [
+         "wlan0"
+        ]
+       }
+      },
+      "goal": "Use the saved settings on a network card",
+      "id": "nmcli-reapply",
+      "outcomes": [
+       {
+        "error": true,
+        "output": "Error: the card is switched off. Switch it on with ip link set wlan0 up.",
+        "when": {
+         "link": "down"
+        }
+       },
+       {
+        "consequence": "The card now uses the settings saved in the connection office.",
+        "output": "",
+        "set": {
+         "dns": "{{saved-dns}}",
+         "gateway": "{{saved-gateway}}"
+        }
+       }
+      ],
+      "run": [
+       "nmcli device reapply \u003cdevice\u003e",
+       "nmcli device|dev|d reapply|connect \u003cdevice\u003e"
       ]
      },
      {
@@ -18790,7 +20310,7 @@
       ],
       "run": [
        "nmcli connection up \u003cname\u003e",
-       "nmcli con up \u003cname\u003e"
+       "nmcli connection|con|c up \u003cname\u003e"
       ]
      },
      {
@@ -18812,6 +20332,27 @@
       "run": [
        "systemctl restart NetworkManager",
        "systemctl restart NetworkManager.service"
+      ]
+     },
+     {
+      "about": "Does the same as systemctl restart NetworkManager.",
+      "goal": "Restart the network service, the older way",
+      "id": "service-network-manager",
+      "needs_root": "This needs root. Put sudo in front of the command.",
+      "outcomes": [
+       {
+        "consequence": "The network service started again with the saved settings.",
+        "output": "",
+        "set": {
+         "dns": "{{saved-dns}}",
+         "gateway": "{{saved-gateway}}",
+         "link": "up"
+        }
+       }
+      ],
+      "run": [
+       "service NetworkManager restart",
+       "service network-manager restart"
       ]
      },
      {
