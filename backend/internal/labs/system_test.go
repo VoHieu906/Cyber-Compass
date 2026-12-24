@@ -108,6 +108,43 @@ func TestOptionsAreReadWhereverTheyStandAndAWrongOneIsExplained(t *testing.T) {
 	}
 }
 
+func TestAnOptionThatIsADigitWorksOnlyWhereItIsDeclared(t *testing.T) {
+	raw, _, _ := systemLab(t)
+	declared := apply(raw, map[string]any{"scenario.commands.0.flags": []any{map[string]any{"names": []any{"-4"}, "means": "only IPv4"}}, "scenario.commands.0.args.count": map[string]any{"default": "4"}})
+	def := FromContent(declared)
+	l := Lab{Engine: def.Engine, Scenario: def.Scenario}
+	if out, _ := run(t, l, Default(), cmd("ping -4 192.0.2.20")); out["error"] != false {
+		t.Errorf("%v", out)
+	}
+	_, _, plain := systemLab(t)
+	if out, _ := run(t, plain, Default(), cmd("ping -4 192.0.2.20")); out["error"] != true {
+		t.Errorf("not declared: %v", out)
+	}
+}
+
+func TestAnOutcomeCanDependOnSudo(t *testing.T) {
+	raw, _, _ := systemLab(t)
+	outcomes := []any{map[string]any{"when": map[string]any{"<sudo>": "true"}, "output": "all of it"}, map[string]any{"output": "part of it"}}
+	def := FromContent(apply(raw, map[string]any{"scenario.commands.1.outcomes": outcomes, "scenario.commands.1.needs_root": nil}))
+	l := Lab{Engine: def.Engine, Scenario: def.Scenario}
+	for command, want := range map[string]string{"sudo systemctl list-units": "all of it", "systemctl list-units": "part of it"} {
+		if out, _ := run(t, l, Default(), cmd(command)); text(out) != want {
+			t.Errorf("%s: %q", command, text(out))
+		}
+	}
+}
+
+func TestThePictureFillsInWhatIsTrueNow(t *testing.T) {
+	raw, _, _ := systemLab(t)
+	def := FromContent(apply(raw, map[string]any{"scenario.picture.nodes.1.states.1.text": "{{mount}}"}))
+	l := Lab{Engine: def.Engine, Scenario: def.Scenario}
+	_, state := run(t, l, Default(), cmd("cat notes.txt"), cmd("systemctl list-units"))
+	node := engine.AsMap(engine.Items(engine.Map(shellView(Default(), l, state.State), "picture"), "nodes")[1])
+	if node["text"] != "failed" {
+		t.Errorf("%v", node)
+	}
+}
+
 func TestTheEditorSavesWhatItIsAllowedTo(t *testing.T) {
 	_, _, l := systemLab(t)
 	p := Default()

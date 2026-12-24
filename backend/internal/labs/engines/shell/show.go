@@ -84,7 +84,7 @@ func picture(sc, state engine.Obj) any {
 		out["status"] = "plain"
 		for _, s := range engine.Items(item, "states") {
 			if one := engine.AsMap(s); holds(engine.Map(one, "when"), now, nil) {
-				out["status"], out["text"] = one["status"], one["text"]
+				out["status"], out["text"] = one["status"], fill(engine.Str(one, "text"), nil, now)
 				return
 			}
 		}

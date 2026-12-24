@@ -318,6 +318,10 @@ func runDeclared(sys system, sc, state engine.Obj, argv []string, root bool) res
 	return result{text: hint, failed: true}
 }
 
+// sudoArg is what a condition reads as `<sudo>`: "true" when the command ran as root. Some tools, such
+// as ss -p, answer everyone and tell root more.
+const sudoArg = "sudo"
+
 func outcomeOf(c commandDef, sc, state engine.Obj, args map[string]string, root bool) result {
 	for _, name := range sortedNames(c.Args) {
 		def := c.Args[name]
@@ -335,6 +339,7 @@ func outcomeOf(c commandDef, sc, state engine.Obj, args map[string]string, root 
 	if c.Root != "" && !root {
 		return result{text: fill(c.Root, args, values(sc, state)), failed: true}
 	}
+	args[sudoArg] = strconv.FormatBool(root || engine.Str(sc, "user") == "root")
 	now := values(sc, state)
 	for _, o := range c.Outcomes {
 		if !holds(o.When, now, args) {
@@ -411,7 +416,7 @@ func splitFlags(argv []string, flags []flagDef) (words []string, args map[string
 	}
 	for i := 0; i < len(argv) && problem == ""; i++ {
 		word := argv[i]
-		if i == 0 || !isFlag(word) {
+		if i == 0 || !isFlag(word) && findFlag(flags, word) == nil {
 			words = append(words, word)
 			continue
 		}

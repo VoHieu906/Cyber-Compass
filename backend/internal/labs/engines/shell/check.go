@@ -2,6 +2,7 @@ package shell
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,6 +14,9 @@ import (
 // always has an answer, and what is shown as a table is one.
 
 const maxSystemBytes = 160 * 1024
+
+// digitFlagRe is an option such as ip -4, which counts as one only when a tool declares it: -5 may be a value.
+var digitFlagRe = regexp.MustCompile(`^-[0-9]$`)
 
 type checker struct {
 	sc          engine.Obj
@@ -187,7 +191,7 @@ func (c *checker) checkCommands() {
 		}
 		for _, f := range sys.flags(cmd) {
 			for _, n := range f.Names {
-				if !isFlag(n) {
+				if !isFlag(n) && !digitFlagRe.MatchString(n) {
 					c.errs.Mismatch(at+".flags", "invalid_form", "An option starts with - or +.", "names such as -n or --namespace", fmt.Sprintf("%q", n))
 				}
 			}
@@ -206,7 +210,7 @@ func (c *checker) checkCommands() {
 			c.errs.Mismatch(at+".needs_root", "unreachable", "Nobody can run this command.", "`sudo: true` in the scenario, or the user root", "neither")
 		}
 		for j, o := range cmd.Outcomes {
-			c.checkOutcome(engine.Path("commands", i, "outcomes", j), o, args, j == len(cmd.Outcomes)-1)
+			c.checkOutcome(engine.Path("commands", i, "outcomes", j), o, append(args[:len(args):len(args)], sudoArg), j == len(cmd.Outcomes)-1)
 		}
 	}
 }
