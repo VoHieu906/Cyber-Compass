@@ -510,8 +510,8 @@ func TestTheOverviewOfOneChapter(t *testing.T) {
 	}
 	first := others[0].(obj)
 	lesson := list(first["lessons"])[0].(obj)
-	if first["position"] != 1.0 || lesson["slug"] == nil || lesson["title"] == nil || lesson["status"] == nil || len(list(lesson["objectives"])) == 0 || len(lesson) != 4 {
-		t.Errorf("another lesson is its slug, title, status and objectives: %v", lesson)
+	if first["position"] != 1.0 || lesson["slug"] == nil || lesson["title"] == nil || lesson["status"] == nil || lesson["unpublished_draft"] != false || len(list(lesson["objectives"])) == 0 || len(lesson) != 5 {
+		t.Errorf("another lesson is its slug, title, state and objectives: %v", lesson)
 	}
 	// No term is lost: it keeps its places here, or is a name.
 	names := map[string]bool{}
@@ -546,7 +546,7 @@ func TestTheOverviewOfOneChapter(t *testing.T) {
 		for _, section := range list(lesson.(obj)["sections"]) {
 			for _, source := range list(section.(obj)["sources"]) {
 				sources++
-				link := fmt.Sprintf("[%s](%s)", source.(obj)["label"], source.(obj)["url"])
+				link := fmt.Sprintf("[%s](<%s>)", source.(obj)["label"], source.(obj)["url"])
 				if !strings.HasPrefix(str(source.(obj)["url"]), "http") || !strings.Contains(md.Body.String(), strings.ReplaceAll(link, "|", `\|`)) {
 					t.Errorf("%v", source)
 				}
@@ -604,26 +604,111 @@ func TestTheOverviewMarksTheSectionsOfExercisesAndShowsNoQuestion(t *testing.T) 
 		}
 	}
 	md := admin.do("GET", address, nil).Body.String()
+	overview := md + strings.Join(textsOf(decode[any](t, js)), "\n")
 	if !strings.Contains(md, "| keep |") {
 		t.Error("the Markdown marks the sections to keep")
 	}
-	// Not a word of a question.
-	questions, err := w.db.Query(`SELECT q.prompt FROM exercise_questions q JOIN lesson_sections s ON s.id = q.lesson_section_id JOIN lessons l ON l.id = s.lesson_id JOIN course_chapters c ON c.id = l.course_chapter_id WHERE c.course_id = ?`, course)
+	// Not a word of a question, unless it is a sentence of the lesson too. Short options ("TCP") are ordinary words.
+	var lessons string
+	if err := w.db.QueryRow(`SELECT JSON_ARRAYAGG(s.payload) FROM lesson_sections s JOIN lessons l ON l.id = s.lesson_id JOIN course_chapters c ON c.id = l.course_chapter_id WHERE c.course_id = ?`, course).Scan(&lessons); err != nil {
+		t.Fatal(err)
+	}
+	var payloads any
+	if err := json.Unmarshal([]byte(lessons), &payloads); err != nil {
+		t.Fatal(err)
+	}
+	taught := strings.Join(textsOf(payloads), "\n")
+	questions, err := w.db.Query(`SELECT q.prompt, q.explanation, q.payload, q.answer FROM exercise_questions q JOIN exercises e ON e.id = q.exercise_id JOIN lessons l ON l.id = e.lesson_id JOIN course_chapters c ON c.id = l.course_chapter_id WHERE c.course_id = ?`, course)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = questions.Close() }()
 	for questions.Next() {
-		var prompt string
-		if err := questions.Scan(&prompt); err != nil {
+		var prompt, explanation string
+		var payload, answer []byte
+		if err := questions.Scan(&prompt, &explanation, &payload, &answer); err != nil {
 			t.Fatal(err)
 		}
-		if strings.Contains(md, prompt) || strings.Contains(js.Body.String(), prompt) {
-			t.Errorf("the overview holds the question %q", prompt)
+		hidden := []string{prompt, explanation}
+		for _, raw := range [][]byte{payload, answer} {
+			var value any
+			if err := json.Unmarshal(raw, &value); err != nil {
+				t.Fatal(err)
+			}
+			hidden = append(hidden, textsOf(value)...)
+		}
+		for _, text := range hidden {
+			if len(text) >= 30 && !strings.Contains(taught, text) && strings.Contains(overview, text) {
+				t.Errorf("the overview holds %q of the question %q", text, prompt)
+			}
 		}
 	}
 	if err := questions.Err(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// textsOf is every string in a decoded JSON value.
+func textsOf(value any) []string {
+	var texts []string
+	switch v := value.(type) {
+	case string:
+		texts = append(texts, v)
+	case []any:
+		for _, item := range v {
+			texts = append(texts, textsOf(item)...)
+		}
+	case map[string]any:
+		for _, item := range v {
+			texts = append(texts, textsOf(item)...)
+		}
+	}
+	return texts
+}
+
+// An empty chapter, a lesson with unpublished changes in another chapter, a source nobody has checked, no chapters.
+func TestTheOverviewOfAChapterInAnUnfinishedCourse(t *testing.T) {
+	w := authoringWorld(t)
+	admin, _ := adminOf(t, w)
+	course, _, chapter := newCourse(t, w, admin)
+	if rec := admin.do("POST", fmt.Sprintf("%s/courses/%d/chapters", pkgBase, course), obj{"title": "Empty"}); rec.Code != 200 {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	slug := newSlug()
+	id := publishNew(t, admin, chapter, slug)
+	unchecked := prose("Changed")
+	unchecked["sources"] = []any{obj{"label": "Notes [draft]", "url": "https://example.com/a_(b)", "kind": "article", "note": "needs verification"}}
+	lock := data(t, admin.do("GET", lessonURL(id, ""), nil))["lock_version"]
+	if rec := admin.do("PUT", lessonURL(id, "/draft"), copyBody(lock, chapter, slug, "Changed title", unchecked)); rec.Code != 200 {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	address := fmt.Sprintf("%s/courses/%d/overview", pkgBase, course)
+
+	empty := decode[obj](t, admin.do("GET", address+"?format=json&chapter=2", nil))["data"].(obj)
+	if chapters := list(empty["chapters"]); len(chapters) != 1 || len(list(chapters[0].(obj)["lessons"])) != 0 {
+		t.Errorf("%v", empty["chapters"])
+	}
+	other := list(list(empty["other_chapters"])[0].(obj)["lessons"])[0].(obj)
+	if other["title"] != "Changed title" || other["status"] != "published" || other["unpublished_draft"] != true {
+		t.Errorf("%v", other)
+	}
+	if md := admin.do("GET", address+"?chapter=2", nil).Body.String(); !strings.Contains(md, "**Changed title** (`"+slug+"`) (draft, not yet published)") {
+		t.Errorf("%s", md)
+	}
+	full := admin.do("GET", address+"?chapter=1", nil).Body.String()
+	if !strings.Contains(full, `[Notes \[draft\]](<https://example.com/a_(b)>) (needs verification)`) {
+		t.Errorf("an unchecked source says so: %s", full)
+	}
+
+	bare := newSlug()
+	mustExec(t, w, `INSERT INTO courses (domain_id, slug, title, summary, description, difficulty, objectives, is_published, created_at, updated_at)
+		SELECT domain_id, ?, 'Bare', 'Nothing yet.', description, difficulty, '[]', 0, NOW(), NOW() FROM courses ORDER BY id LIMIT 1`, bare)
+	if err := w.db.QueryRow(`SELECT id FROM courses WHERE slug = ?`, bare).Scan(&course); err != nil {
+		t.Fatal(err)
+	}
+	rec := admin.do("GET", fmt.Sprintf("%s/courses/%d/overview?chapter=1", pkgBase, course), nil)
+	if rec.Code != 422 || !strings.Contains(rec.Body.String(), "no chapters yet") {
+		t.Errorf("%d %s", rec.Code, rec.Body.String())
 	}
 }
 

@@ -8,7 +8,7 @@ This guide is complete on its own. Read sections 1 to 5 before you write, look b
 
 ## 1. How to work
 
-1. **Read the course overview first.** It gives the course's summary, difficulty, objectives and prerequisites, every lesson with its sections (`uuid`, `key`, type, heading with its level, and the gist of the text), the terms already explained, and related courses. If it is the overview of one chapter, the other chapters are titles and objectives only: ask for the overview of another chapter before you change its lessons. If you were not given one, ask for it.
+1. **Read the course overview first.** It gives the course's summary, difficulty, objectives and prerequisites, every lesson with its sections (`uuid`, `key`, type, heading with its level, the gist of the text, and its sources with their addresses), the terms already explained, and related courses. If it is the overview of one chapter, the other chapters are titles and objectives only: ask for the overview of another chapter before you change its lessons. If you were not given one, ask for it. When you need a page that a section already cites, use the same address, but only after you have read the page yourself; "(needs verification)" after a source means that nobody has checked it.
 2. **Do not repeat or contradict what exists.** When another lesson or a related course teaches something, refer to it in a sentence ("see the lesson *ARP* in this course"; there is no link to a lesson) and use its terms the same way.
 3. **Fill real gaps.** Objectives marked **no dedicated section found** come first.
 4. **Plan before you write.** List the concepts the lesson teaches. For each one, choose its explanation, its visual and its second perspective (section 3), and order them so that each builds on the one before.
@@ -84,7 +84,7 @@ They are applied in order.
 
 - The `uuid` or `key` of an existing section goes beside `op`, never inside `section` (`section_uuid`). A `key` inside `section` names the new section, and later operations can use it.
 - `replace` needs the complete section, not only what changed. The overview shows only a gist, so ask the administrator for an export of the section before you replace text you have not read.
-- To move a section, remove it and insert it again, complete and with its old `key`, so that it can keep its identity. If the check answers `section_referenced` (a graded exercise uses the section) or `unknown_section` (the course map does), leave it in place and move the others around it. The overview marks the sections an exercise uses with `keep`: never remove them.
+- To move a section, remove it and insert it again, complete and with its old `key`, so that it can keep its identity. If the check answers `section_referenced` (a graded exercise uses the section) or `unknown_section` (the course map does), leave it in place and move the others around it. The overview marks the sections an exercise uses with `keep` (`used_by_exercise` in the JSON overview): never remove them.
 - When your sections make an existing one redundant, remove or replace it only if you have read all of it. Otherwise keep it and name it in your notes.
 - These packages change sections only. If the lesson's `minutes`, summary, objectives or takeaways should change too, say so in your notes.
 

@@ -5,6 +5,17 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html): see "Releasing" in
 [docs/DEPLOYMENT_GCP.md](docs/DEPLOYMENT_GCP.md).
 
+## [Unreleased]
+
+### Added
+
+- **An overview of one chapter for AI chatbots.** "Overview" beside a chapter on the Courses page
+  exports that chapter in full, with the titles and objectives of every other lesson, so a large
+  course fits into a chat. The command line has it as `--chapter`.
+- **The course overview says more:** the address of every source, and which sections cannot be
+  removed because a graded exercise uses them. In the JSON export, `sources` is now a list of
+  `{label, url, note}` instead of labels.
+
 ## [1.3.0] - 2026-12-24
 
 ### Added

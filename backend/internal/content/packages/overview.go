@@ -21,7 +21,8 @@ import (
 )
 
 // Overview is what a chatbot reads before it writes for a course, or for one chapter of it (ARCHITECTURE
-// §6.9, D122). It holds no question and no answer: of the exercises it knows only which sections they use.
+// §6.9, D122). Of the graded exercises it holds only
+// which sections they use, never a question or an answer.
 type Overview struct {
 	Format        string            `json:"format"`
 	FormatVersion int               `json:"format_version"`
@@ -45,15 +46,17 @@ type OverviewOther struct {
 }
 
 type OverviewBrief struct {
-	Slug       string   `json:"slug"`
-	Title      string   `json:"title"`
-	Status     string   `json:"status"`
-	Objectives []string `json:"objectives"`
+	Slug             string   `json:"slug"`
+	Title            string   `json:"title"`
+	Status           string   `json:"status"`
+	UnpublishedDraft bool     `json:"unpublished_draft"`
+	Objectives       []string `json:"objectives"`
 }
 
 type OverviewSource struct {
 	Label string `json:"label"`
 	URL   string `json:"url"`
+	Note  string `json:"note,omitempty"` // "needs verification" must not get lost: an author would cite the page as checked
 }
 
 type OverviewCourse struct {
@@ -223,7 +226,11 @@ func (s *Service) buildOverview(ctx context.Context, q *store.Queries, courseID 
 		return nil, err
 	}
 	if chapter > len(chapters) {
-		return nil, httpx.Validation(documents.Mismatch("chapter", "unknown_chapter", "This course has no chapter with this number.", fmt.Sprintf("a number from 1 to %d", len(chapters)), strconv.Itoa(chapter), nil))
+		expected := fmt.Sprintf("a number from 1 to %d", len(chapters))
+		if len(chapters) == 0 {
+			expected = "no chapter: the course has no chapters yet"
+		}
+		return nil, httpx.Validation(documents.Mismatch("chapter", "unknown_chapter", "This course has no chapter with this number.", expected, strconv.Itoa(chapter), nil))
 	}
 	lessons, err := q.OverviewLessons(ctx, courseID)
 	if err != nil {
@@ -264,7 +271,7 @@ func briefOf(chapter OverviewChapter) OverviewOther {
 		for _, objective := range lesson.Objectives {
 			objectives = append(objectives, objective.Objective)
 		}
-		other.Lessons = append(other.Lessons, OverviewBrief{Slug: lesson.Slug, Title: lesson.Title, Status: lesson.Status, Objectives: objectives})
+		other.Lessons = append(other.Lessons, OverviewBrief{Slug: lesson.Slug, Title: lesson.Title, Status: lesson.Status, UnpublishedDraft: lesson.UnpublishedDraft, Objectives: objectives})
 	}
 	return other
 }
@@ -344,7 +351,7 @@ func (s *Service) overviewLesson(ctx context.Context, q *store.Queries, id uint6
 		srcs, _ := m["sources"].([]any)
 		for _, x := range srcs {
 			xm, _ := x.(map[string]any)
-			os.Sources = append(os.Sources, OverviewSource{Label: stringOf(xm["label"]), URL: stringOf(xm["url"])})
+			os.Sources = append(os.Sources, OverviewSource{Label: stringOf(xm["label"]), URL: stringOf(xm["url"]), Note: stringOf(xm["note"])})
 		}
 		keyOf[os.UUID] = os.Key
 		ol.Sections = append(ol.Sections, os)
@@ -618,7 +625,7 @@ func (o *Overview) Markdown() string {
 				if len(s.Sources) > 0 {
 					var links []string
 					for _, source := range s.Sources {
-						links = append(links, "["+source.Label+"]("+source.URL+")")
+						links = append(links, source.markdown())
 					}
 					src = cell(strings.Join(links, "; "))
 				}
@@ -661,8 +668,8 @@ func (o *Overview) Markdown() string {
 			add("", fmt.Sprintf("### Chapter %d: %s", other.Position, other.Title), "")
 			for _, lesson := range other.Lessons {
 				state := ""
-				if lesson.Status != "published" {
-					state = " (" + lesson.Status + ")"
+				if lesson.UnpublishedDraft {
+					state = " (draft, not yet published)"
 				}
 				add(fmt.Sprintf("- **%s** (`%s`)%s: %s", lesson.Title, lesson.Slug, state, strings.Join(lesson.Objectives, " · ")))
 			}
@@ -688,6 +695,15 @@ func orNone(l []string) string {
 		return "none"
 	}
 	return strings.Join(l, ", ")
+}
+
+// markdown is the source as a link that brackets in the label or the address cannot break.
+func (source OverviewSource) markdown() string {
+	link := "[" + strings.NewReplacer("[", `\[`, "]", `\]`).Replace(source.Label) + "](<" + source.URL + ">)"
+	if source.Note != "" {
+		link += " (" + source.Note + ")"
+	}
+	return link
 }
 
 func cell(t string) string { return strings.NewReplacer("|", `\|`, "\n", " ").Replace(t) }
