@@ -116,7 +116,7 @@ All on the final code (`66d5dd0`), 2026-12-24:
 
 - **Go:** `go vet`, the whole suite and golangci-lint clean. Generated code and both guides are current.
 - **Frontend:** `tsc` and ESLint clean, Vitest 1804 passed.
-- **Playwright, whole suite, production build:** 194 passed, 2 skipped (they need the local storage profile). An earlier run found one real bug, now fixed with a test: after "Start over" the old task panel stayed beside the new one.
+- **Playwright, whole suite, production build:** 194 passed, 2 skipped (they need the local storage profile). The first full run had used an API process built before the review fixes; this result is a second full run, against an API whose health showed this branch's current commit (`2e94eeb`, the same code as `66d5dd0`). An earlier run found one real bug, now fixed with a test: after "Start over" the old task panel stayed beside the new one.
 - **Labs:** all nine replay (`content:check-labs`): every solution passes, every decoy fails. The five older labs are identical in the golden test, and the attempts in progress on four of them in the dev database are unchanged.
 - **Leaks:** every answer of the server on the way through each new lab is searched for undiscovered sentences and for `why`; the browser test repeats it.
 - **Packages:** the four new labs and an older one leave as a package and come back identical; the older example package still imports.
