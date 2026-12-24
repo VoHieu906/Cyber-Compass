@@ -48585,7 +48585,7 @@
       "to": "otto"
      },
      {
-      "detail": "my numbers start at a secret place",
+      "detail": "my secret number",
       "explanation": "The answer goes where the from address points. Mallory cannot see it. Before the attack, she has made sure that the friend is too busy to answer, or his RST would end it all.",
       "from": "otto",
       "label": "SYN, ACK",
@@ -64027,7 +64027,7 @@
     ],
     "messages": [
      {
-      "detail": "ARP, to everybody in the family VLAN",
+      "detail": "ARP, to everybody",
       "explanation": "With /24, .140 looks near. So the laptop does not hand the packet to the router. It shouts.",
       "from": "lena",
       "label": "Who has .140?",
@@ -99999,10 +99999,10 @@
     ],
     "messages": [
      {
-      "detail": "late, from an earlier attempt",
+      "detail": "number 90, very late",
       "explanation": "This one was sent long ago and got stuck on the road. Nia's side has already started again with number 100, but that SYN is still on its way.",
       "from": "nia",
-      "label": "An old SYN, number 90",
+      "label": "Old SYN",
       "states": {
        "nia": "Has started at 100",
        "otto": "Waiting for visitors"

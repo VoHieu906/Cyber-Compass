@@ -139,11 +139,35 @@ A fresh reader read each chapter as a beginner, a second one read the whole cour
 - **Found by the browser test and fixed:** after folding a branch the next heading moved up and took the mark. The mark now stays until the reader scrolls on (`useMarkedHeading`).
 - **Search before building (CLAUDE.md §4):** no library; `useFolding` already held the state, so the list now reads it.
 
+### Second round, part 2: deeper lessons, the pilot
+
+The other 33 lessons wait for the owner's approval of these two. The rule for the length and the time is in `scripts/course-media/computer-networking-101/README.md` ("Length and time"); `measure.mjs` counts and fails when a lesson states a wrong time.
+
+| Lesson | Sections | Words | Visuals | Text sections in a row | Honest minutes (stated) |
+|---|---|---|---|---|---|
+| Subnetting, before | 24 | 1,729 | 5 | 6 | 14 (45) |
+| Subnetting, after | 58 | 5,518 | 22 | 2 | 44 (44) |
+| TCP, before | 19 | 1,691 | 4 | 5 | 13 (35) |
+| TCP, after | 52 | 5,327 | 20 | 2 | 42 (42) |
+
+- **Longer than the target of 20 to 30 minutes.** Both are hard topics. For the others the plan is 3,000 to 4,000 words.
+- **Fact check by separate reviewers who opened the sources:** TCP about 145 claims, 20 corrected; subnetting about 130 claims, 20 corrected. Left out for length or for lack of a source: proxy ARP, subnets in Kubernetes, the promise behind an ACK, and seven smaller sections.
+- **Review findings not fixed:** near and far is shown three times (text, image, flow); the six pieces picture and the five troubles table overlap; "Two ways to notice a loss" repeats its text as a drawing. The commands for a Mac were not tried, and the lesson says so. How Windows and macOS behave with a gateway outside their network was not checked.
+- **All 35 lessons now state honest minutes** (11 to 23 for the 33 short ones; they said 25 to 45).
+- **On a phone, the largest numbers of a `spectrum` scale are cut at the left edge** ("Small, large or gigantic"). This is the drawing component, not the lesson.
+
+### Second round, parts 3 to 5: questions, real Linux, labs
+
+- **Questions.** 99 questions outside the pilot were read. Six needed a fact they did not give and were corrected (lessons 3, 6, 22, 29, 30 and 35).
+- **Real Linux** (throwaway containers with their own networks). The Python program, `nstat`, `ip route get`, both captures, the wrong prefix length, the tunnel that swallows large packets, all its repairs and a `keepalived` failover behaved as described, with two differences, both corrected in lab 3: `ip route get` for one connection names the right way only with `from <address>`, and prints no ports; open connections are not always cut when the shared address moves, some go on and some hang.
+- **Commands that now work.** Lab 2: `iptables -R OUTPUT 1`, `--set-mss 1380`, clamping in `POSTROUTING`, and `-i wg0`. Lab 3: `ip route del`, `add` and `change`, `ss -p`, `tcpdump tcp port 80`. Three new solutions prove them at every import.
+- **Still only an explanation:** several commands in one line (`&&`, `;`), `ifup` and `ifdown`, a login as `root@`, `iptables -L`, `-S FORWARD` and `-I FORWARD 1` in lab 3, `cat` with a pattern, a fixed address on `desk-12`, the filter of the switch, and counters that grow for each rule. Outputs of `ping` and `tracepath` in lab 2 are shortened.
+
 ### Not checked, not verified
 
 - **No real beginner has read the course.** The readers were language models told to read like one.
-- **From own knowledge, no page could be opened:** the behaviour of `keepalived` during a failover (the manual page was not found), the exact output of `nstat`, and the last fields that `ip route get` prints. The counter for datagrams lost to a full buffer (`UdpRcvbufErrors`) is named without a citation of its own.
-- The Python program of chapter 6 and the lab commands were not run on real machines.
+- The counter for datagrams lost to a full buffer (`UdpRcvbufErrors`) is named without a citation of its own.
+- The Python program and the main lab commands ran in containers on one Linux kernel, not on other systems.
 - Not tried with a screen reader or on a real phone. The width of 390 px was checked in a desktop browser.
 - The interface around the course can be Vietnamese; the course and the labs are English only.
 - **A gap that is older:** the package validator accepts an unknown `architecture.shape` and an unknown lesson in a course map edge. The importer refuses the first; the second is dropped in silence. Not fixed here: it is not content.
