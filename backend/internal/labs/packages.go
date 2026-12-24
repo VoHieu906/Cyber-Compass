@@ -159,6 +159,7 @@ type GuideEngine struct {
 	CheckpointKinds  []string
 	CanConclude      bool
 	Schema, Starter  json.RawMessage
+	Example          json.RawMessage // a larger scenario, when the starter leaves out what the engine can do
 }
 
 // Guide is what the guide generator reads from this module: the engines and the limits an author is held to.
@@ -191,6 +192,16 @@ func (a *Admin) Guide() (Guide, error) {
 		if err := json.Unmarshal(starter, &parsed); err != nil {
 			return g, err
 		}
+		canConclude := len(e.CitableIDs(parsed.Scenario)) > 0
+		example, err := fs.ReadFile(contracts.FS, "labs/fixtures/"+key+"/system.json")
+		if err == nil {
+			if err := json.Unmarshal(example, &parsed); err != nil {
+				return g, err
+			}
+			canConclude = canConclude || len(e.CitableIDs(parsed.Scenario)) > 0
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return g, err
+		}
 		var sc struct {
 			Properties struct {
 				Checkpoints struct {
@@ -202,7 +213,7 @@ func (a *Admin) Guide() (Guide, error) {
 			g.MaxCheckpoints = min(g.MaxCheckpoints, sc.Properties.Checkpoints.MaxItems)
 		}
 		g.Engines = append(g.Engines, GuideEngine{Key: key, Description: e.Description(), CheckpointKinds: append([]string{"answer", "conclusion"}, e.CheckpointKinds()...),
-			CanConclude: len(e.CitableIDs(parsed.Scenario)) > 0, Schema: schema, Starter: starter})
+			CanConclude: canConclude, Schema: schema, Starter: starter, Example: example})
 	}
 	raw, err := fs.ReadFile(contracts.FS, "content/lab.schema.json")
 	if err != nil {

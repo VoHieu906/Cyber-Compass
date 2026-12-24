@@ -640,23 +640,31 @@ func TestTheLabGuideAgreesWithTheEngines(t *testing.T) {
 		if !strings.Contains(section, strings.TrimSpace(e.Description)) {
 			t.Errorf("%s: the description is not in its section", e.Key)
 		}
-		// The starter printed in the section is the engine's starter (read back from the fenced block).
-		marker := strings.Index(section, "Starter (`scenario` and `solutions`):")
-		if marker < 0 {
-			t.Errorf("%s: no starter in its section", e.Key)
-			continue
+		// What is printed is what the engine ships (read back from the fenced blocks).
+		printed := map[string]json.RawMessage{"Starter (`scenario` and `solutions`):": e.Starter}
+		if len(e.Example) > 0 {
+			printed["Larger example (`scenario` and `solutions`):"] = e.Example
 		}
-		block := section[marker:]
-		from := strings.Index(block, "```json\n") + len("```json\n")
-		var shown, want any
-		if err := json.Unmarshal([]byte(block[from:from+strings.Index(block[from:], "\n```")]), &shown); err != nil {
-			t.Fatalf("%s: the printed starter is not JSON: %v", e.Key, err)
+		for heading, source := range printed {
+			_, block, found := strings.Cut(section, heading+"\n\n```json\n")
+			if !found {
+				t.Errorf("%s: %q is not in its section", e.Key, heading)
+				continue
+			}
+			body, _, _ := strings.Cut(block, "\n```")
+			var shown, want any
+			if err := json.Unmarshal([]byte(body), &shown); err != nil {
+				t.Fatalf("%s: %q is not JSON: %v", e.Key, heading, err)
+			}
+			if err := json.Unmarshal(source, &want); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(shown, want) {
+				t.Errorf("%s: %q differs from the engine's own", e.Key, heading)
+			}
 		}
-		if err := json.Unmarshal(e.Starter, &want); err != nil {
-			t.Fatal(err)
-		}
-		if !reflect.DeepEqual(shown, want) {
-			t.Errorf("%s: the starter in the guide is not the engine's starter", e.Key)
+		if e.Key == "linux-shell" && (!e.CanConclude || len(e.Example) == 0) {
+			t.Error("the shell's guide entry must show a declared system and say it can host a conclusion")
 		}
 		for _, k := range e.CheckpointKinds {
 			if !strings.Contains(section, "`"+k+"`") {
@@ -890,7 +898,9 @@ func TestTheLabGuideNumbersAreGeneratedFromTheLimits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, bad := range regexp.MustCompile(`\{[a-z_]+\}`).FindAllString(string(shipped), -1) {
+	// The JSON shows an engine's own `{{argument}}` places, so only the prose is searched.
+	prose := regexp.MustCompile("(?s)```json\n.*?\n```").ReplaceAllString(string(shipped), "")
+	for _, bad := range regexp.MustCompile(`\{[a-z_]+\}`).FindAllString(prose, -1) {
 		t.Errorf("the lab guide still holds the unfilled placeholder %s", bad)
 	}
 	// A limit that nothing in the guide uses would be dead weight, and a changed one must show.

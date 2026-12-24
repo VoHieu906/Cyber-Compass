@@ -2,7 +2,7 @@
 
 # CyberCompass AI lab authoring guide
 
-You are writing a **practical lab** for **CyberCompass**, a platform that teaches cybersecurity from the ground up. A lab is a small, safe simulation a learner works through on the platform: reading evidence, investigating a server, writing firewall rules, inspecting web traffic, or responding to an incident. An administrator gives you this guide and a request. You answer with a **lab package**: one JSON document the administrator uploads. It is checked by the platform (including a replay of your reference solutions), shown as a preview, and lands in a **draft**. Nothing you write reaches learners until a person reviews and publishes it.
+You are writing a **practical lab** for **CyberCompass**, a platform that teaches cybersecurity from the ground up. A lab is a small, safe simulation a learner works through on the platform: reading evidence, investigating and repairing a system from the command line, writing firewall rules, inspecting web traffic, or responding to an incident. An administrator gives you this guide and a request. You answer with a **lab package**: one JSON document the administrator uploads. It is checked by the platform (including a replay of your reference solutions), shown as a preview, and lands in a **draft**. Nothing you write reaches learners until a person reviews and publishes it.
 
 This guide is complete on its own: you do not need to browse anything else. It is only about labs; lessons and blog posts have their own guide.
 
@@ -11,7 +11,7 @@ This guide is complete on its own: you do not need to browse anything else. It i
 1. **Start from the labs overview** if the administrator gave you one (`labs-overview.md` or `.json`, from "Export labs overview" on the Labs page). It lists the labs that already exist, so you do not repeat one, and the exact `domain` and `lesson` slugs you may use. It holds no answers. If you were not given it, ask for it before you write, or leave `lesson` null and name the domain you assume.
 2. **Pick the engine that fits the skill.** Section 6 lists the engines; each simulates one kind of work. Do not describe something an engine cannot do.
 3. **Start from the engine's starter scenario** (section 6) and the example package (section 13): copy their shape, then change the content.
-4. **Write the story, then the tasks, then prove it.** A lab has a briefing, a scenario, tasks (checkpoints) and at least one reference solution that completes every task. The platform replays your solutions and refuses the lab if one does not complete it, so work each solution out step by step.
+4. **Write the story, then the tasks, then prove it.** A lab has a briefing, a scenario, tasks (checkpoints) and at least one reference solution that completes every required task. The platform replays your solutions and refuses the lab if one does not complete it, so work each solution out step by step.
 5. **Add decoys.** A decoy is a tempting wrong path (marking every line, powering a host off, restoring too early). The platform checks that no decoy completes the lab.
 6. **Answer with the package**: one valid JSON document, in its own code block or file. Short notes to the administrator (assumptions you made) may follow it, never inside it. If the administrator asked for a zip bundle, see section 8.
 
@@ -66,19 +66,31 @@ CyberCompass is a **technical** site.
 
 ## 4. Tasks (checkpoints)
 
-`scenario.checkpoints` lists the tasks (1 to 20). Each has a stable `id` (lowercase words joined by hyphens, unique in the lab), a `title` (the task as the learner reads it, at most 300 characters), an optional `hint` (at most 500) and a `kind`:
+`scenario.checkpoints` lists the tasks (1 to 40). Each has a stable `id` (lowercase words joined by hyphens, unique in the lab), a `title` (the task as the learner reads it, at most 300 characters), an optional `hint` (at most 500) and a `kind`:
 
 - **`answer`**: the learner types text (`answers`: the accepted texts, compared ignoring case and spacing). Works on every engine.
-- **`conclusion`**: the learner picks a verdict and cites the evidence behind it. Fields: `question`, `options` (2 to 6 `{ "id", "text" }`; the order you write them in is never the order shown), `answer` (an option id), `evidence` (the ids that support it), `min_cited` (default 1), `max_cited` (default 6) and an `explanation` shown in the debrief. What can be cited depends on the engine: marked lines in `evidence-review` (`artifact:view:line`), the state facts `variable:value` in `incident-response`, `rule-N` in `firewall-rules`, `exchange-N` in `http-inspector`. The learner can only cite what they can cite now, so the solution marks or acts first and concludes last. The shell engine has nothing to cite.
+- **`conclusion`**: the learner picks a verdict and cites the evidence behind it. Fields: `question`, `options` (2 to 6 `{ "id", "text" }`; the order you write them in is never the order shown), `answer` (an option id), `evidence` (the ids that support it), `min_cited` (default 1), `max_cited` (default 6) and an `explanation` shown in the debrief. What can be cited depends on the engine: marked lines in `evidence-review` (`artifact:view:line`), the state facts `variable:value` in `incident-response`, `rule-N` in `firewall-rules`, `exchange-N` in `http-inspector`, the ids of the `discoveries` found so far in `linux-shell`. The learner can only cite what they can cite now, so the solution marks or acts first and concludes last.
 - The engine's own kinds (section 6).
 
 Tasks that are already true at the start are shown as conditions to keep, not progress; avoid them unless the lab is about not breaking something.
+
+### The task map
+
+The learner sees the tasks as a map on the left and works on one at a time. These optional fields draw it. A lab without them still works: its tasks stand in one line.
+
+- **`scenario.phases`**: the stages of the lab, in order, each `{ "id", "title" }` (1 to 8). With phases, every task names its `phase`.
+- **`type`**: what the learner does in the task: `investigate`, `fix`, `verify`, `protect` or `decide`.
+- **`optional: true`**: the lab completes without this task. At least one task must be required.
+- **`after`**: ids of the tasks best done before this one, from the same phase or an earlier one. It only guides: a learner who solves a later task first gets credit. Tasks of a phase that do not wait for each other are drawn side by side, "in any order".
+- **`why`**: one or two sentences on why the task mattered. The learner reads it in the review, only once the lab is complete and only for tasks they solved. Write it for every task: this is where the lab teaches.
+
+Every learner sees phase titles, task titles, types and `after` from the start, so none of them may name the cause or the fix: write "Find out why the page fails", not "Find the full disk".
 
 ## 5. Reference solutions and decoys
 
 `solutions` is `{ "solutions": [ … ], "decoys": [ … ] }`, each entry `{ "name": "…", "actions": [ … ] }` (at most 5 of each, 200 actions each). An **action** is exactly what the learner's browser sends; each engine's actions are listed in section 6.
 
-- At least one solution is required, and every solution must complete **every** task from the start.
+- At least one solution is required, and every solution must complete **every required** task from the start.
 - Give two solutions that take different routes when the engine allows several orders.
 - A decoy must **never** complete the lab. Add at least one tempting wrong path.
 - Solutions and decoys hold answers: they are never shown to learners and never written to logs.
@@ -91,7 +103,18 @@ Pick one. Each entry gives what it simulates, the actions solutions use, its che
 
 - **`evidence-review`**: every artifact needs a `max_marks`, the most lines a learner may leave marked in it. Set it **well above** the number of lines your indicators point to (about a third of the artifact's lines, or at least 3 more), so it does not tell how many lines to mark. Marking every line must fail: add a decoy that does. An indicator is found when **any** of its `lines` is marked; list alternatives. An indicator that no `findings` checkpoint lists is a bonus find. Lines are plain text only: write a link as its address, never as markup. Use `view`s for different presentations of one thing (the raw message and what a mail client displays; a log).
 - **`incident-response`**: the incident is a state machine. Keep **variables** few (at most 8, each with 2 to 5 values): the platform walks every reachable state and refuses more than 500, a node nothing reaches, a state with no available choice, a loop with no way to an ending, and a task no sequence of choices makes true. A choice has `requires` (a list of alternatives; any one must hold, each a set of variable values), `effects` (variables it sets), `consequence` (what it did to the state), `attacker` (the attacker's next move), a `tradeoff` (what you teach about it, shown in the debrief with where each other choice would have led) and the `next` node. A node that is not an `ending` always needs a choice that is open. Make tasks `outcome` checkpoints on the state, so several orders can pass, and include a decoy that ends in a dead end (a choice that makes a task impossible; the learner is told plainly and can start over).
-- **`linux-shell`**: put the evidence in files (`files`), keep each file believable, and make tasks `read` a file or `answer` a question about it.
+- **`linux-shell`, files only**: put the evidence in files (`files`), keep each file believable, and make tasks `read` a file or `answer` a question about it.
+- **`linux-shell`, a system the learner repairs**: describe the system as data and the engine plays it. Start from the larger example in the engine's entry.
+  - **State.** `vars` are what can change, each with a few named values. `facts` are true or false, worked out from the variables (`any`) or from a file's text (`file` with `contains` or `lacks`). Use a fact where several fixes are right, and a `state` task on it, so any correct fix passes and not one exact command.
+  - **Commands.** `run` lists the forms a learner may type, **without options**: words, `a|b` for either word, `<name>` for an argument. Options go under `flags` (the command's own) or `tools` (shared by a tool); one with `arg` takes a value. `args` gives an argument its accepted `values`, its `default` and what the tool prints `otherwise`. Put a form with a fixed word (`deployment/<name>`) before one with a bare `<name>`.
+  - **Outcomes.** The first whose `when` holds is what happens; the last has no `when`. A `when` may test a variable, a fact, `<argument>` or `<sudo>` (`"true"` or `"false"`). The name of an argument or a variable in double curly braces prints its value (see `count` in the example). An outcome can `set` variables, `write` files, tell what it `reveals` and state a `consequence`; add `harm: true` when it made something worse.
+  - **Discoveries.** `discoveries` holds what can be found out, each a sentence. An outcome or a `reads` entry lists it under `reveals`, only where the output really shows it. `discover` tasks ask for them, and a `conclusion` cites them.
+  - **The picture.** `picture` draws the parts and their connections. Every learner sees the labels from the start, so keep them neutral. `status_after` keeps a part's condition unknown until one of these discoveries is found, and `hidden_until` hides the part itself.
+  - **Tables and charts.** `show` also draws an output as a table or a chart: name the columns, and keep two or more spaces between the cells of each line.
+  - **Never a dead end.** Every harmful outcome can be undone with the lab's own commands. **A learner who repairs first and investigates afterwards must still find every required discovery**: leave it in a log, a history or the output of the fix.
+  - **Never a leak.** The "What do you want to do?" helper lists every `run`, `goal`, `about`, `parts`, `flags` and `means` from the start, the same list all the time. None may name the cause or say that it solves a task: write `<setting>`, not the setting that is wrong. The accepted `values` are never shown.
+  - **True to the tool.** Use only commands, options and output formats you can point to in the tool's official documentation, and list the pages in your notes to the administrator.
+  - Set `writable: true` for the editor, `cp`, `mv`, `rm`, `truncate`, `tee` and `sed`, and `sudo: true` when a fix needs root (`needs_root` is what the tool prints without it).
 - **`firewall-rules`**: tasks are `traffic` checkpoints (packets with an expected verdict). Make a solution out of different but equivalent rule sets when you can.
 - **`http-inspector`**: every route the learner can reach is listed in `routes`; the learner sees only `captured` exchanges and their own session.
 
@@ -363,7 +386,7 @@ Scenario schema:
           }
         ]
       },
-      "maxItems": 20,
+      "maxItems": 40,
       "minItems": 1,
       "type": "array"
     },
@@ -765,7 +788,7 @@ Scenario schema:
           }
         ]
       },
-      "maxItems": 20,
+      "maxItems": 40,
       "minItems": 1,
       "type": "array"
     },
@@ -1236,7 +1259,7 @@ Scenario schema:
           }
         ]
       },
-      "maxItems": 20,
+      "maxItems": 40,
       "minItems": 1,
       "type": "array"
     },
@@ -1640,7 +1663,7 @@ Scenario schema:
           }
         ]
       },
-      "maxItems": 20,
+      "maxItems": 40,
       "minItems": 1,
       "type": "array"
     },
@@ -1891,14 +1914,20 @@ Starter (`scenario` and `solutions`):
 
 ### `linux-shell`
 
-A Linux command line over a virtual file system. The learner reads files and logs with `ls`, `cd`, `cat`, `grep`, `head`, `tail`, `wc`, `sort`, `uniq`, `cut`, `find` and simple pipes; nothing runs for real. Good for log analysis and file investigation. Tasks are `read` (a file was opened) or typed answers. A `read` task is met when the learner has named the file to `cat`, `head`, `tail`, `grep`, `wc`, `sort`, `uniq` or `cut` (or piped from one of those): the file counts as read even when the command then shows nothing of it (`head -n 0 file`) or fails on another file (`cat file missing` marks `file`). `ls` and `find` read nothing.
+A command line over a virtual system. Nothing runs for real. The learner always has `ls`, `cd`, `cat`, `grep`, `head`, `tail`, `wc`, `sort`, `uniq`, `cut`, `find`, `echo` and simple pipes over the scenario's files, which is enough for log analysis and file investigation. A scenario may also declare a **system**: variables with named values, and the commands of any tool (such as `ip`, `systemctl` or `kubectl`) with what they print in each state and what they change. The learner then finds a cause, repairs it and proves it, with a live picture of the system beside the terminal.
+
+Task kinds:
+- `read`: a file was opened. It is met when the learner has named the file to `cat`, `head`, `tail`, `grep`, `wc`, `sort`, `uniq` or `cut` (or piped from one of those): the file counts as read even when the command then shows nothing of it (`head -n 0 file`) or fails on another file (`cat file missing` marks `file`). `ls` and `find` read nothing.
+- `discover`: the learner has found out what `found` lists (ids of `discoveries`), whichever command or file told them; with `any: true`, one of them is enough.
+- `state`: the system is as `when` says at this moment, whichever fix got it there. A later mistake opens the task again.
 
 Actions a solution or decoy sends:
 - `{"type": "command", "command": "cat notes.txt"}` runs one command (at most 500 characters, at most 5 pipe stages).
+- `{"type": "write", "path": "/etc/hosts", "text": "the whole new text", "sudo": true}` saves a file as the editor does (only with `writable`; `sudo` for a file outside the home folder and `/tmp`; at most 6000 characters).
 - `{"type": "answer", "checkpoint": "id", "value": "text"}` answers an `answer` checkpoint.
-- `{"type": "conclude", "checkpoint": "id", "option": "option-id", "cited": ["evidence-id"]}` answers a `conclusion` checkpoint.
+- `{"type": "conclude", "checkpoint": "id", "option": "option-id", "cited": ["evidence-id"]}` answers a `conclusion` checkpoint. The evidence is the ids of `discoveries` the learner has found.
 
-Checkpoint kinds: `answer`, `conclusion`, `read`. Can host a `conclusion`: no (it has nothing to cite).
+Checkpoint kinds: `answer`, `conclusion`, `read`, `discover`, `state`. Can host a `conclusion`: yes.
 
 Scenario schema:
 
@@ -2029,6 +2058,41 @@ Scenario schema:
       ],
       "type": "object"
     },
+    "flags": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "arg": {
+            "description": "Set when the option takes a value: the name conditions read it by, as \u003cname\u003e.",
+            "maxLength": 40,
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string"
+          },
+          "means": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "names": {
+            "items": {
+              "maxLength": 60,
+              "pattern": "^[-+]",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "names",
+          "means"
+        ],
+        "type": "object"
+      },
+      "maxItems": 30,
+      "type": "array"
+    },
     "hint": {
       "maxLength": 500,
       "type": "string"
@@ -2038,10 +2102,100 @@ Scenario schema:
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
       "type": "string"
     },
+    "ids": {
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "states": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "enum": [
+              "ok",
+              "warn",
+              "bad",
+              "off"
+            ]
+          },
+          "text": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "when": {
+            "$ref": "#/$defs/when"
+          }
+        },
+        "required": [
+          "status",
+          "text"
+        ],
+        "type": "object"
+      },
+      "maxItems": 8,
+      "minItems": 1,
+      "type": "array"
+    },
     "title": {
       "maxLength": 300,
       "minLength": 1,
       "type": "string"
+    },
+    "value": {
+      "maxLength": 100,
+      "minLength": 1,
+      "type": "string"
+    },
+    "when": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": [
+              "string",
+              "boolean"
+            ]
+          },
+          {
+            "items": {
+              "type": [
+                "string",
+                "boolean"
+              ]
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          },
+          {
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+              "contains": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              "max": {
+                "type": "number"
+              },
+              "min": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          }
+        ]
+      },
+      "description": "Every entry must hold: a variable with its value or a list of values, a fact with true or false, or \u003cargument\u003e with a value, a list, {min, max} or {contains}.",
+      "maxProperties": 12,
+      "minProperties": 1,
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -2081,12 +2235,273 @@ Scenario schema:
             "type": "object"
           },
           {
+            "additionalProperties": false,
+            "properties": {
+              "any": {
+                "description": "true: one of them is enough.",
+                "type": "boolean"
+              },
+              "found": {
+                "$ref": "#/$defs/ids"
+              },
+              "hint": {
+                "$ref": "#/$defs/hint"
+              },
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "kind": {
+                "const": "discover"
+              },
+              "title": {
+                "$ref": "#/$defs/title"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "kind",
+              "found"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "hint": {
+                "$ref": "#/$defs/hint"
+              },
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "kind": {
+                "const": "state"
+              },
+              "title": {
+                "$ref": "#/$defs/title"
+              },
+              "when": {
+                "$ref": "#/$defs/when"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "kind",
+              "when"
+            ],
+            "type": "object"
+          },
+          {
             "$ref": "#/$defs/conclusion"
           }
         ]
       },
-      "maxItems": 20,
+      "maxItems": 40,
       "minItems": 1,
+      "type": "array"
+    },
+    "commands": {
+      "description": "The commands of the tools this lab simulates.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "description": "What the command does, in one or two sentences.",
+            "maxLength": 400,
+            "minLength": 1,
+            "type": "string"
+          },
+          "args": {
+            "additionalProperties": {
+              "additionalProperties": false,
+              "properties": {
+                "default": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "means": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "otherwise": {
+                  "description": "What the tool prints for any other value; {{name}} is what was typed.",
+                  "maxLength": 1000,
+                  "type": "string"
+                },
+                "values": {
+                  "description": "The only values that work. Never shown to the learner.",
+                  "items": {
+                    "maxLength": 300,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "maxItems": 40,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "maxProperties": 12,
+            "type": "object"
+          },
+          "flags": {
+            "$ref": "#/$defs/flags"
+          },
+          "goal": {
+            "description": "What a learner wants when they need it, such as See my IP address. Never says that it solves a task.",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "needs_root": {
+            "description": "What the tool prints without sudo.",
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "outcomes": {
+            "description": "The first one whose `when` holds is what happens; the last has no `when`.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "consequence": {
+                  "description": "What it did to the system, as the learner reads it.",
+                  "maxLength": 400,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "error": {
+                  "type": "boolean"
+                },
+                "harm": {
+                  "description": "true: it made something worse.",
+                  "type": "boolean"
+                },
+                "output": {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                "reveals": {
+                  "$ref": "#/$defs/ids"
+                },
+                "set": {
+                  "additionalProperties": {
+                    "$ref": "#/$defs/value"
+                  },
+                  "maxProperties": 12,
+                  "type": "object"
+                },
+                "show": {
+                  "additionalProperties": false,
+                  "description": "The output is also shown as a table, or as a chart of numbers against the first column.",
+                  "properties": {
+                    "as": {
+                      "enum": [
+                        "table",
+                        "chart"
+                      ]
+                    },
+                    "columns": {
+                      "items": {
+                        "maxLength": 40,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "maxItems": 12,
+                      "minItems": 2,
+                      "type": "array"
+                    },
+                    "unit": {
+                      "maxLength": 20,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "as",
+                    "columns"
+                  ],
+                  "type": "object"
+                },
+                "when": {
+                  "$ref": "#/$defs/when"
+                },
+                "write": {
+                  "additionalProperties": {
+                    "maxLength": 8000,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "description": "Files it writes: path and text, or null to remove one.",
+                  "maxProperties": 6,
+                  "propertyNames": {
+                    "pattern": "^/"
+                  },
+                  "type": "object"
+                }
+              },
+              "required": [
+                "output"
+              ],
+              "type": "object"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "type": "array"
+          },
+          "parts": {
+            "description": "What the words of the command mean.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "means": {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "text": {
+                  "maxLength": 80,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text",
+                "means"
+              ],
+              "type": "object"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "run": {
+            "description": "The forms a learner may type, without options: words, a|b for either word, \u003cname\u003e for an argument.",
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "run",
+          "goal",
+          "about",
+          "outcomes"
+        ],
+        "type": "object"
+      },
+      "maxItems": 80,
       "type": "array"
     },
     "cwd": {
@@ -2099,6 +2514,71 @@ Scenario schema:
         "type": "string"
       },
       "maxItems": 100,
+      "type": "array"
+    },
+    "discoveries": {
+      "additionalProperties": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "description": "What the learner can find out: an id and the sentence they read once they have found it.",
+      "maxProperties": 60,
+      "propertyNames": {
+        "maxLength": 60,
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+      },
+      "type": "object"
+    },
+    "facts": {
+      "description": "True or false, worked out from the variables and the files. Use one where several fixes are right.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "any": {
+            "description": "True when any one of these conditions holds.",
+            "items": {
+              "$ref": "#/$defs/when"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "type": "array"
+          },
+          "contains": {
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "file": {
+            "description": "True when this file exists, holds every text of contains and none of lacks.",
+            "pattern": "^/",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 40,
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string"
+          },
+          "lacks": {
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "maxItems": 40,
       "type": "array"
     },
     "files": {
@@ -2120,9 +2600,180 @@ Scenario schema:
       "pattern": "^[a-z][a-z0-9-]{0,31}$",
       "type": "string"
     },
+    "picture": {
+      "additionalProperties": false,
+      "description": "The system as a drawing. A part shows its condition only once the learner has found it out.",
+      "properties": {
+        "links": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "from": {
+                "$ref": "#/$defs/id"
+              },
+              "states": {
+                "$ref": "#/$defs/states"
+              },
+              "status_after": {
+                "$ref": "#/$defs/ids"
+              },
+              "to": {
+                "$ref": "#/$defs/id"
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ],
+            "type": "object"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
+        "nodes": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "hidden_until": {
+                "$ref": "#/$defs/ids"
+              },
+              "icon": {
+                "maxLength": 40,
+                "type": "string"
+              },
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              "states": {
+                "$ref": "#/$defs/states"
+              },
+              "status_after": {
+                "$ref": "#/$defs/ids"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "icon"
+            ],
+            "type": "object"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "type": "array"
+        },
+        "title": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "nodes"
+      ],
+      "type": "object"
+    },
+    "reads": {
+      "description": "What reading a file reveals.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "pattern": "^/",
+            "type": "string"
+          },
+          "reveals": {
+            "$ref": "#/$defs/ids"
+          },
+          "when": {
+            "$ref": "#/$defs/when"
+          }
+        },
+        "required": [
+          "path",
+          "reveals"
+        ],
+        "type": "object"
+      },
+      "maxItems": 40,
+      "type": "array"
+    },
+    "sudo": {
+      "description": "true: the user may put sudo in front of a command.",
+      "type": "boolean"
+    },
+    "tools": {
+      "description": "What the commands of one tool share: a sentence about it and the options they all take.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+          },
+          "flags": {
+            "$ref": "#/$defs/flags"
+          },
+          "name": {
+            "maxLength": 40,
+            "pattern": "^[a-z][a-z0-9._-]*$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "about"
+        ],
+        "type": "object"
+      },
+      "maxItems": 20,
+      "type": "array"
+    },
     "user": {
       "pattern": "^[a-z][a-z0-9-]{0,31}$",
       "type": "string"
+    },
+    "vars": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "initial": {
+            "$ref": "#/$defs/value"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/$defs/value"
+            },
+            "maxItems": 12,
+            "minItems": 2,
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "initial",
+          "values"
+        ],
+        "type": "object"
+      },
+      "description": "What can change in the simulated system. Each variable has a few named values.",
+      "maxProperties": 40,
+      "propertyNames": {
+        "maxLength": 40,
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "type": "object"
+    },
+    "writable": {
+      "description": "true: files can be changed with nano, cp, mv, rm, truncate, tee and sed.",
+      "type": "boolean"
     }
   },
   "required": [
@@ -2202,6 +2853,12 @@ Starter (`scenario` and `solutions`):
 }
 ```
 
+Larger example (`scenario` and `solutions`):
+
+```json
+{"scenario":{"hostname":"desk-07","user":"learner","home":"/home/learner","cwd":"/home/learner","writable":true,"sudo":true,"files":{"/home/learner/notes.txt":"The shared folder is on files.example.test (192.0.2.20).\n","/etc/hosts":"127.0.0.1 localhost\n192.0.2.99 files.example.test\n","/var/log/mount.log":"files.example.test (192.0.2.99): connection timed out\nshared.mount failed\n"},"vars":{"mount":{"initial":"failed","values":["failed","mounted"]}},"facts":[{"id":"name-right","file":"/etc/hosts","contains":["192.0.2.20 files.example.test"]}],"discoveries":{"server-address":"The shared folder is on 192.0.2.20.","wrong-address":"This machine looked for files.example.test at 192.0.2.99.","mount-failed":"The shared folder was not mounted.","mount-works":"The shared folder is mounted again."},"reads":[{"path":"/home/learner/notes.txt","reveals":["server-address"]},{"path":"/etc/hosts","when":{"name-right":false},"reveals":["wrong-address"]},{"path":"/var/log/mount.log","reveals":["wrong-address","mount-failed"]}],"tools":[{"name":"systemctl","about":"Controls the services of a Linux system.","flags":[{"names":["--no-pager"],"means":"print everything at once"}]}],"commands":[{"id":"ping","run":["ping <host>"],"goal":"See whether another machine answers","about":"Sends small packets and reports which came back.","flags":[{"names":["-c"],"arg":"count","means":"how many packets to send"}],"args":{"host":{"means":"a name or an address","values":["files.example.test","192.0.2.20","192.0.2.99"],"otherwise":"ping: {{host}}: Name or service not known"},"count":{"default":"4"}},"outcomes":[{"when":{"<host>":"files.example.test","name-right":false},"output":"PING files.example.test (192.0.2.99) 56(84) bytes of data.\n\n--- files.example.test ping statistics ---\n{{count}} packets transmitted, 0 received, 100% packet loss","error":true,"reveals":["wrong-address"]},{"when":{"<host>":"192.0.2.99"},"output":"PING 192.0.2.99 (192.0.2.99) 56(84) bytes of data.\n\n--- 192.0.2.99 ping statistics ---\n{{count}} packets transmitted, 0 received, 100% packet loss","error":true},{"output":"PING {{host}} (192.0.2.20) 56(84) bytes of data.\n64 bytes from 192.0.2.20: icmp_seq=1 ttl=64 time=0.4 ms\n\n--- {{host}} ping statistics ---\n{{count}} packets transmitted, {{count}} received, 0% packet loss"}]},{"id":"units","run":["systemctl list-units"],"goal":"See which services run","about":"Lists the units systemd has loaded and their state.","outcomes":[{"when":{"mount":"failed"},"output":"UNIT  LOAD  ACTIVE  SUB\nssh.service  loaded  active  running\nshared.mount  loaded  failed  failed","reveals":["mount-failed"],"show":{"as":"table","columns":["UNIT","LOAD","ACTIVE","SUB"]}},{"output":"UNIT  LOAD  ACTIVE  SUB\nssh.service  loaded  active  running\nshared.mount  loaded  active  mounted","reveals":["mount-works"],"show":{"as":"table","columns":["UNIT","LOAD","ACTIVE","SUB"]}}]},{"id":"restart","run":["systemctl restart <unit>"],"goal":"Start a service again","about":"Stops a unit and starts it again.","args":{"unit":{"means":"the name of the unit","values":["shared.mount"],"otherwise":"Failed to restart {{unit}}: Unit {{unit}} not found."}},"needs_root":"Failed to restart {{unit}}: Interactive authentication required. Put sudo in front of the command.","outcomes":[{"when":{"name-right":true},"output":"","set":{"mount":"mounted"},"consequence":"The mount started."},{"output":"Job for shared.mount failed.","error":true,"set":{"mount":"failed"},"consequence":"The mount failed again: nothing answers at that address.","harm":true}]}],"picture":{"title":"This computer and the file server","nodes":[{"id":"desk","label":"This computer","icon":"computer"},{"id":"server","label":"File server","icon":"server","hidden_until":["server-address","wrong-address"],"status_after":["mount-failed","mount-works"],"states":[{"when":{"mount":"mounted"},"status":"ok","text":"mounted"},{"status":"bad","text":"not mounted"}]}],"links":[{"from":"desk","to":"server","status_after":["wrong-address"],"states":[{"when":{"name-right":true},"status":"ok","text":"192.0.2.20"},{"status":"bad","text":"192.0.2.99"}]}]},"phases":[{"id":"find","title":"Find the cause"},{"id":"repair","title":"Repair and prove it"}],"checkpoints":[{"id":"see-failure","kind":"discover","found":["mount-failed"],"title":"Find out what state the shared folder is in.","hint":"systemctl can list the units.","phase":"find","type":"investigate","why":"Start from what is broken, not from a guess."},{"id":"find-address","kind":"discover","found":["wrong-address"],"title":"Find the address this computer uses for the file server.","phase":"find","type":"investigate","why":"The name led to the wrong address, so no restart could help."},{"id":"folder-back","kind":"state","when":{"mount":"mounted","name-right":true},"title":"Get the shared folder mounted.","phase":"repair","type":"fix","after":["see-failure","find-address"],"why":"The address had to be right before the mount could work."},{"id":"prove","kind":"discover","found":["mount-works"],"title":"Prove that the folder is mounted.","phase":"repair","type":"verify","after":["folder-back"],"why":"A command without an error is not proof."},{"id":"backup","kind":"read","path":"/etc/hosts.bak","title":"Keep a backup of the file you change, and look at it.","phase":"repair","type":"protect","optional":true,"why":"With a backup, a wrong edit takes one command to undo."}]},"solutions":{"solutions":[{"name":"Edit in place with sed","actions":[{"type":"command","command":"systemctl list-units"},{"type":"command","command":"ping -c 2 files.example.test"},{"type":"command","command":"cat notes.txt"},{"type":"command","command":"sudo sed -i.bak 's/192.0.2.99/192.0.2.20/' /etc/hosts"},{"type":"command","command":"sudo systemctl restart shared.mount"},{"type":"command","command":"systemctl list-units --no-pager"}]},{"name":"Edit in the editor","actions":[{"type":"command","command":"cat /var/log/mount.log"},{"type":"command","command":"systemctl list-units"},{"type":"command","command":"cat /etc/hosts"},{"type":"command","command":"sudo nano /etc/hosts"},{"type":"write","path":"/etc/hosts","text":"127.0.0.1 localhost\n192.0.2.20 files.example.test\n","sudo":true},{"type":"command","command":"sudo systemctl restart shared.mount"},{"type":"command","command":"systemctl list-units"}]}],"decoys":[{"name":"Restart without finding the cause","actions":[{"type":"command","command":"systemctl list-units"},{"type":"command","command":"sudo systemctl restart shared.mount"},{"type":"command","command":"sudo systemctl restart shared.mount"},{"type":"command","command":"systemctl list-units"}]}]}}
+```
+
 ## 7. JSON pitfalls
 
 - Escape every double quote inside a string as `\"` and every backslash as `\\` (Windows paths, regular expressions).
@@ -2226,7 +2883,7 @@ Labs have no images. Without a zip, write everything inline in the JSON.
 |---|---|
 | Labs in one package | 1 |
 | Title, summary | 255 and 500 characters |
-| Tasks (checkpoints) in a lab | 20 |
+| Tasks (checkpoints) in a lab | 40 |
 | Estimated minutes | 1 to 600 |
 | Reference solutions, and decoys | 5 each |
 | Actions in one solution or decoy | 200 |
@@ -2261,14 +2918,15 @@ Nothing you write goes live. An imported package lands in a **draft**; a person 
 - [ ] The scenario matches the engine's schema exactly, with no extra fields; every id is lowercase words joined by hyphens.
 - [ ] Every task is about technical evidence or a technical action; people appear in at most a sentence of context.
 - [ ] Names and addresses are invented and reserved (`example.com`, `example.net`, `.test`, documentation ranges).
-- [ ] At least one solution completes **every** task (you worked it out step by step), and at least one decoy tempts without completing.
+- [ ] At least one solution completes **every required** task (you worked it out step by step), and at least one decoy tempts without completing.
 - [ ] For `evidence-review`: each artifact has a `max_marks` well above its indicator lines; for `incident-response`: few variables, no stuck state, no loop without an exit.
-- [ ] No answer appears in a title, hint or the briefing.
+- [ ] For a `linux-shell` system: every harmful outcome can be undone, and after repairing first every required discovery can still be found.
+- [ ] No answer appears in a title, hint, phase, picture label, command form or the briefing.
 - [ ] The JSON parses: quotes and backslashes escaped, `\n` for line breaks, no trailing commas.
 
 ## 12. A prompt the administrator can use
 
-> You are writing a lab for CyberCompass. Read the attached AI lab authoring guide and the labs overview. Then write a `lab` package for a new lab on the `<engine>` engine about <the technical skill and situation>. Keep it technical: evidence and actions, with people mentioned in at most one sentence. Use invented names and reserved domains only. Include two reference solutions that complete every task, a decoy that does not, and a briefing that gives no answers. Answer with the package as one valid JSON document in its own code block or file; short notes to me may follow it.
+> You are writing a lab for CyberCompass. Read the attached AI lab authoring guide and the labs overview. Then write a `lab` package for a new lab on the `<engine>` engine about <the technical skill and situation>. Keep it technical: evidence and actions, with people mentioned in at most one sentence. Use invented names and reserved domains only. Include two reference solutions that complete every required task, a decoy that does not, and a briefing that gives no answers. Answer with the package as one valid JSON document in its own code block or file; short notes to me may follow it.
 
 ## 13. Example lab package
 

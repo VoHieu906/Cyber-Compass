@@ -398,6 +398,7 @@ type EngineDoc struct {
 	CanConclude      bool
 	Schema           json.RawMessage // the scenario schema as the validator reads it
 	Starter          json.RawMessage // a valid scenario with its reference solutions
+	Example          json.RawMessage // a larger one, or empty
 }
 
 var leftoverMarker = regexp.MustCompile(`<!-- (shared|generated|fragment)[^>]*-->`)
@@ -449,6 +450,13 @@ func RenderLabGuide(dir fs.FS, d LabGuideData) (string, error) {
 		engines = append(engines, "", "### `"+e.Key+"`", "", e.Description, "",
 			"Checkpoint kinds: "+strings.Join(kinds, ", ")+". Can host a `conclusion`: "+cites+".", "",
 			"Scenario schema:", "", "```json", schema, "```", "", "Starter (`scenario` and `solutions`):", "", "```json", starter, "```")
+		if len(e.Example) > 0 {
+			example, err := compact(e.Example)
+			if err != nil {
+				return "", err
+			}
+			engines = append(engines, "", "Larger example (`scenario` and `solutions`):", "", "```json", example, "```")
+		}
 	}
 	limits := append([]string{
 		"## 9. Limits", "", "| What | Limit |", "|---|---|",
