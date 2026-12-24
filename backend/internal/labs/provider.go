@@ -23,9 +23,9 @@ type Lab struct {
 }
 
 // Provider runs labs on the in-memory engines (D28). The state of a run is an envelope:
-// {engine: the engine's state, answers: {checkpoint id: true}, tries: {checkpoint id: n}}. Answer
-// and conclusion checkpoints work the same for every engine, and their answers never leave the
-// server.
+// {engine: the engine's state, answers: {checkpoint id: true}, tries: {checkpoint id: n}, solved:
+// {checkpoint id: how}}. Answer and conclusion checkpoints work the same for every engine, and their
+// answers never leave the server. `solved` is the action that last passed a task, for the review.
 type Provider struct{ engines map[string]engine.Engine }
 
 // NewProvider builds a provider over the given engines (engines.All() in the app).
@@ -68,6 +68,7 @@ func (p *Provider) Step(l Lab, state, action engine.Obj) (Step, error) {
 	if _, ok := p.engines[l.Engine]; !ok {
 		return Step{}, engine.Reject("This lab uses an engine that is not available.")
 	}
+	before, _ := p.Progress(l, state)
 	state = engine.Clone(state)
 	var res engine.Result
 	var err error
@@ -87,10 +88,11 @@ func (p *Provider) Step(l Lab, state, action engine.Obj) (Step, error) {
 	if err != nil {
 		return Step{}, err
 	}
+	passed, complete := p.Progress(l, res.State)
+	recordSolved(l, res.State, action, before, passed)
 	if engine.Size(res.State) > engine.MaxStateBytes {
 		return Step{}, engine.Reject("This lab has stored as much as it can. Reset it to start over.")
 	}
-	passed, complete := p.Progress(l, res.State)
 	// The output is the caller's to change: never a part of the scenario.
 	return Step{State: res.State, Output: engine.Clone(res.Output), Passed: passed, Complete: complete}, nil
 }
@@ -103,15 +105,16 @@ type Step struct {
 	Complete bool
 }
 
-// Progress says which checkpoints a state has passed and whether it has passed them all.
+// Progress says which checkpoints a state has passed and whether the lab is complete: every required
+// one is passed. An optional task never holds completion back (D118).
 func (p *Provider) Progress(l Lab, state engine.Obj) (passed []string, complete bool) {
 	e, ok := p.engines[l.Engine]
 	if !ok {
 		return nil, false
 	}
 	answers := engine.Map(state, "answers")
-	cps := engine.Items(l.Scenario, "checkpoints")
-	for _, c := range cps {
+	complete = true
+	for _, c := range engine.Items(l.Scenario, "checkpoints") {
 		cp := engine.AsMap(c)
 		id, kind := engine.Str(cp, "id"), engine.Str(cp, "kind")
 		ok := false
@@ -122,9 +125,11 @@ func (p *Provider) Progress(l Lab, state engine.Obj) (passed []string, complete 
 		}
 		if ok {
 			passed = append(passed, id)
+		} else if !isOptional(cp) {
+			complete = false
 		}
 	}
-	return passed, len(passed) == len(cps)
+	return passed, complete
 }
 
 // Debrief is what a learner may read once the lab is complete: the engine's reasoning and the
@@ -135,22 +140,25 @@ func (p *Provider) Debrief(l Lab, state engine.Obj) engine.Obj {
 		return nil
 	}
 	own := e.Debrief(l.Scenario, engine.Map(state, "engine"))
-	tries := engine.Map(state, "tries")
+	tries, answers := engine.Map(state, "tries"), engine.Map(state, "answers")
 	conclusions := engine.List{}
 	for _, c := range engine.Items(l.Scenario, "checkpoints") {
 		cp := engine.AsMap(c)
-		if engine.Str(cp, "kind") == "conclusion" {
+		if right, _ := answers[engine.Str(cp, "id")].(bool); right && engine.Str(cp, "kind") == "conclusion" { // an optional one still open keeps its answer
 			conclusions = append(conclusions, engine.Obj{"checkpoint": cp["id"], "title": cp["title"], "explanation": cp["explanation"], "tries": tries[engine.Str(cp, "id")]})
 		}
-	}
-	if own == nil && len(conclusions) == 0 {
-		return nil
 	}
 	if own == nil {
 		own = engine.Obj{}
 	}
 	own["conclusions"] = conclusions
+	own["review"] = review(l, state, passedOf(p, l, state))
 	return own
+}
+
+func passedOf(p *Provider, l Lab, state engine.Obj) []string {
+	passed, _ := p.Progress(l, state)
+	return passed
 }
 
 // normalize compares typed answers like blanks in an exercise (ARCHITECTURE §6.4): lowercased,

@@ -3576,16 +3576,26 @@ export interface components {
         };
         /** @description A `conclusion` also carries its question, the options (in this attempt's own order, so the order the author wrote them in cannot tell the answer), `max_cited` and what can be cited now. Never `answer`, `answers`, `evidence` or `explanation`. */
         LabCheckpoint: {
+            /** @description Tasks best done first. They guide; a task solved early still counts. */
+            after?: string[];
+            /** @description It was true (from the start or because I solved it) and no longer is. */
+            broken?: boolean;
             citable?: components["schemas"]["LabCitable"][];
             hint: string | null;
             id: string;
             kind: string;
             max_cited?: number;
+            /** @description The lab completes without this task. */
+            optional?: boolean;
             options?: components["schemas"]["LabOption"][];
             passed: boolean;
+            /** @description The phase of the task map this task belongs to (D118). */
+            phase?: string;
             question?: string;
             starts_true: boolean;
             title: string;
+            /** @enum {string} */
+            type?: "investigate" | "fix" | "verify" | "protect" | "decide";
         };
         LabCitable: {
             id: string;
@@ -3603,6 +3613,8 @@ export interface components {
             engine: "linux-shell" | "firewall-rules" | "http-inspector" | "evidence-review" | "incident-response";
             estimated_minutes: number;
             lesson: components["schemas"]["LabLesson"] | null;
+            /** @description The phases of the task map, in order; absent when the lab has none. */
+            phases?: components["schemas"]["LabPhase"][];
             progress: components["schemas"]["LabProgress"];
             /** @description Only what the learner may see (never answers, hidden test packets, routes or files). */
             scenario: {
@@ -3622,6 +3634,10 @@ export interface components {
         LabOption: {
             id: string;
             text: string;
+        };
+        LabPhase: {
+            id: string;
+            title: string;
         };
         /** @description `passed` and `total` count tasks only; `holds` counts conditions already true at the start (to keep, not earn). */
         LabProgress: {

@@ -1,0 +1,371 @@
+[
+ {
+  "name": "variable starts at an unknown value",
+  "check": "reference",
+  "set": {
+   "scenario.vars.mount.initial": "lost"
+  },
+  "error": "scenario.vars.mount.initial"
+ },
+ {
+  "name": "variable with one value",
+  "check": "schema",
+  "set": {
+   "scenario.vars.mount.values": [
+    "failed"
+   ]
+  },
+  "error": "scenario.vars"
+ },
+ {
+  "name": "fact about a file that never exists",
+  "check": "reference",
+  "set": {
+   "scenario.writable": false,
+   "scenario.facts.0.file": "/etc/none"
+  },
+  "error": "scenario.facts.0.file"
+ },
+ {
+  "name": "fact with neither file nor conditions",
+  "check": "reference",
+  "set": {
+   "scenario.facts.1": {
+    "id": "empty"
+   }
+  },
+  "error": "scenario.facts.1"
+ },
+ {
+  "name": "fact named like a variable",
+  "check": "reference",
+  "set": {
+   "scenario.facts.0.id": "mount"
+  },
+  "error": "scenario.facts.0.id"
+ },
+ {
+  "name": "condition on something unknown",
+  "check": "reference",
+  "set": {
+   "scenario.commands.1.outcomes.0.when": {
+    "weather": "rain"
+   }
+  },
+  "error": "scenario.commands.1.outcomes.0.when"
+ },
+ {
+  "name": "condition with a value the variable never has",
+  "check": "reference",
+  "set": {
+   "scenario.commands.1.outcomes.0.when": {
+    "mount": "lost"
+   }
+  },
+  "error": "scenario.commands.1.outcomes.0.when"
+ },
+ {
+  "name": "fact compared with a text",
+  "check": "reference",
+  "set": {
+   "scenario.commands.1.outcomes.0.when": {
+    "name-right": "yes"
+   }
+  },
+  "error": "scenario.commands.1.outcomes.0.when"
+ },
+ {
+  "name": "condition on an argument the command lacks",
+  "check": "reference",
+  "set": {
+   "scenario.commands.1.outcomes.0.when": {
+    "<host>": "x"
+   }
+  },
+  "error": "scenario.commands.1.outcomes.0.when"
+ },
+ {
+  "name": "last outcome with a condition",
+  "check": "reference",
+  "set": {
+   "scenario.commands.1.outcomes.1.when": {
+    "mount": "mounted"
+   }
+  },
+  "error": "scenario.commands.1.outcomes.1.when"
+ },
+ {
+  "name": "outcome that hides the next",
+  "check": "reference",
+  "set": {
+   "scenario.commands.2.outcomes.0": {
+    "output": "done"
+   }
+  },
+  "error": "scenario.commands.2.outcomes.0"
+ },
+ {
+  "name": "sets an unknown value",
+  "check": "reference",
+  "set": {
+   "scenario.commands.2.outcomes.0.set": {
+    "mount": "lost"
+   }
+  },
+  "error": "scenario.commands.2.outcomes.0.set"
+ },
+ {
+  "name": "reveals an unknown discovery",
+  "check": "reference",
+  "set": {
+   "scenario.commands.1.outcomes.0.reveals": [
+    "nothing"
+   ]
+  },
+  "error": "scenario.commands.1.outcomes.0.reveals"
+ },
+ {
+  "name": "discovery nothing reveals",
+  "check": "reference",
+  "set": {
+   "scenario.discoveries.lonely": "Nobody finds this."
+  },
+  "error": "scenario.discoveries.lonely"
+ },
+ {
+  "name": "harm without a consequence",
+  "check": "reference",
+  "set": {
+   "scenario.commands.1.outcomes.0.harm": true
+  },
+  "error": "scenario.commands.1.outcomes.0.consequence"
+ },
+ {
+  "name": "output that is not the table it says",
+  "check": "reference",
+  "set": {
+   "scenario.commands.1.outcomes.0.show.columns": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ]
+  },
+  "error": "scenario.commands.1.outcomes.0.show"
+ },
+ {
+  "name": "chart without numbers",
+  "check": "reference",
+  "set": {
+   "scenario.commands.1.outcomes.0.show.as": "chart"
+  },
+  "error": "scenario.commands.1.outcomes.0.show"
+ },
+ {
+  "name": "form with an option in it",
+  "check": "reference",
+  "set": {
+   "scenario.commands.0.run": [
+    "ping -c 4 <host>"
+   ]
+  },
+  "error": "scenario.commands.0.run.0"
+ },
+ {
+  "name": "tool the shell already has",
+  "check": "reference",
+  "set": {
+   "scenario.commands.0.run": [
+    "cat <host>"
+   ]
+  },
+  "error": "scenario.commands.0.run"
+ },
+ {
+  "name": "forms of two tools",
+  "check": "reference",
+  "set": {
+   "scenario.commands.0.run": [
+    "ping <host>",
+    "fping <host>"
+   ]
+  },
+  "error": "scenario.commands.0.run.1"
+ },
+ {
+  "name": "argument in no form",
+  "check": "reference",
+  "set": {
+   "scenario.commands.0.args.port": {
+    "default": "80"
+   }
+  },
+  "error": "scenario.commands.0.args.port"
+ },
+ {
+  "name": "root command nobody can run",
+  "check": "reference",
+  "set": {
+   "scenario.sudo": false
+  },
+  "error": "scenario.commands.2.needs_root"
+ },
+ {
+  "name": "tool without a command",
+  "check": "reference",
+  "set": {
+   "scenario.tools.0.name": "journalctl"
+  },
+  "error": "scenario.tools.0.name"
+ },
+ {
+  "name": "two commands with one id",
+  "check": "reference",
+  "set": {
+   "scenario.commands.1.id": "ping"
+  },
+  "error": "scenario.commands.1.id"
+ },
+ {
+  "name": "picture link to nowhere",
+  "check": "reference",
+  "set": {
+   "scenario.picture.links.0.to": "cloud"
+  },
+  "error": "scenario.picture.links.0.to"
+ },
+ {
+  "name": "picture part shown after an unknown discovery",
+  "check": "reference",
+  "set": {
+   "scenario.picture.nodes.1.status_after": [
+    "nothing"
+   ]
+  },
+  "error": "scenario.picture.nodes.1.status_after"
+ },
+ {
+  "name": "picture icon that does not exist",
+  "check": "reference",
+  "set": {
+   "scenario.picture.nodes.0.icon": "spaceship"
+  },
+  "error": "scenario.picture.nodes.0.icon"
+ },
+ {
+  "name": "discover task for an unknown discovery",
+  "check": "reference",
+  "set": {
+   "scenario.checkpoints.0.found": [
+    "nothing"
+   ]
+  },
+  "error": "scenario.checkpoints.0.found"
+ },
+ {
+  "name": "state task on something unknown",
+  "check": "reference",
+  "set": {
+   "scenario.checkpoints.2.when": {
+    "weather": "rain"
+   }
+  },
+  "error": "scenario.checkpoints.2.when"
+ },
+ {
+  "name": "task in an unknown phase",
+  "check": "reference",
+  "set": {
+   "scenario.checkpoints.0.phase": "later"
+  },
+  "error": "scenario.checkpoints.0.phase"
+ },
+ {
+  "name": "task after itself",
+  "check": "reference",
+  "set": {
+   "scenario.checkpoints.0.after": [
+    "see-failure"
+   ]
+  },
+  "error": "scenario.checkpoints.0.after"
+ },
+ {
+  "name": "tasks in a circle",
+  "check": "reference",
+  "set": {
+   "scenario.checkpoints.0.after": [
+    "find-address"
+   ],
+   "scenario.checkpoints.1.after": [
+    "see-failure"
+   ]
+  },
+  "error": "scenario.checkpoints.0.after"
+ },
+ {
+  "name": "task after one of a later phase",
+  "check": "reference",
+  "set": {
+   "scenario.checkpoints.0.after": [
+    "prove"
+   ]
+  },
+  "error": "scenario.checkpoints.0.after"
+ },
+ {
+  "name": "phase without a task",
+  "check": "reference",
+  "set": {
+   "scenario.phases.2": {
+    "id": "rest",
+    "title": "Rest"
+   }
+  },
+  "error": "scenario.phases.2"
+ },
+ {
+  "name": "two phases with one id",
+  "check": "reference",
+  "set": {
+   "scenario.phases.1.id": "find"
+  },
+  "error": "scenario.phases.1.id"
+ },
+ {
+  "name": "unknown task type",
+  "check": "schema",
+  "set": {
+   "scenario.checkpoints.0.type": "guess"
+  },
+  "error": "scenario.checkpoints"
+ },
+ {
+  "name": "optional that is not true or false",
+  "check": "schema",
+  "set": {
+   "scenario.checkpoints.0.optional": "yes"
+  },
+  "error": "scenario.checkpoints"
+ },
+ {
+  "name": "option name without a hyphen",
+  "check": "schema",
+  "set": {
+   "scenario.commands.0.flags.0.names": [
+    "c"
+   ]
+  },
+  "error": "scenario.commands"
+ },
+ {
+  "name": "picture status that does not exist",
+  "check": "schema",
+  "set": {
+   "scenario.picture.nodes.1.states.1.status": "red"
+  },
+  "error": "scenario.picture"
+ }
+]

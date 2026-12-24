@@ -1,10 +1,11 @@
-// Package shell simulates a read-only Linux shell over a virtual file system (ARCHITECTURE §7, §7.1).
+// Package shell simulates a Linux shell over a virtual file system (ARCHITECTURE §7, §7.1, §7.4).
 // Files are a map of absolute path to text in the scenario; nothing touches the real file system
 // and no process runs. Supported: pwd, ls, cd, cat, head, tail, grep, wc, sort, uniq, cut, find,
-// echo, whoami, id, hostname, help, clear, with up to five `|` stages.
+// echo, whoami, id, hostname, help, clear, with up to five `|` stages. A scenario may also declare a
+// system whose commands read it and change it (system.go) and let files be changed (edit.go).
 //
-// Scenario: hostname, user, home, cwd, files {path: text}, dirs (optional extra directories),
-// checkpoints. Checkpoint kind `read`: the learner has read {path} with cat, head, tail, grep or wc.
+// Checkpoint kinds: `read`, the learner has read {path} with cat, head, tail, grep or wc;
+// `discover`, they have found out what `found` lists; `state`, the system is as `when` says now.
 package shell
 
 import (
@@ -29,6 +30,7 @@ var commands = []string{"pwd", "ls", "cd", "cat", "head", "tail", "grep", "wc", 
 const (
 	historyKept        = 40
 	historyOutputBytes = 4096
+	historyBytes       = 160 * 1024 // the whole transcript, of the 256 KB an attempt may hold
 	maxFilesBytes      = 128 * 1024
 	// maxWork bounds what one stage reads: a file named many times cannot multiply into an hour of work.
 	maxWork = 1 << 20
@@ -46,7 +48,7 @@ func (Engine) Description() string {
 }
 
 // CheckpointKinds implements engine.Engine.
-func (Engine) CheckpointKinds() []string { return []string{"read"} }
+func (Engine) CheckpointKinds() []string { return []string{"read", "discover", "state"} }
 
 // ValidateScenario implements engine.Engine.
 func (Engine) ValidateScenario(sc engine.Obj) engine.Errors {
@@ -71,99 +73,283 @@ func (Engine) ValidateScenario(sc engine.Obj) engine.Errors {
 	}
 	for i, c := range engine.Items(sc, "checkpoints") {
 		cp := engine.AsMap(c)
-		if _, ok := files[engine.Str(cp, "path")]; engine.Str(cp, "kind") == "read" && !ok {
+		if known := (&checker{sc: sc}); engine.Str(cp, "kind") == "read" && !known.fileMayExist(engine.Str(cp, "path")) {
 			errs.Mismatch(engine.Path("checkpoints", i, "path"), "unknown_reference", "A read checkpoint names a file that is not in the scenario.", "the path of one of the files", fmt.Sprintf("%q", engine.Str(cp, "path")))
 		}
 	}
+	systemProblems(sc, errs)
 	return errs
 }
 
-// CitableIDs implements engine.Engine: a shell has nothing to cite.
-func (Engine) CitableIDs(engine.Obj) []string { return nil }
+// CitableIDs implements engine.Engine: what can be found out in the lab.
+func (Engine) CitableIDs(sc engine.Obj) []string { return sortedKeys(engine.Map(sc, "discoveries")) }
 
-// Citable implements engine.Engine.
-func (Engine) Citable(_, _ engine.Obj) []engine.Citable { return nil }
+// Citable implements engine.Engine: what the learner has found out so far.
+func (Engine) Citable(sc, state engine.Obj) []engine.Citable {
+	var out []engine.Citable
+	labels := engine.Map(sc, "discoveries")
+	for _, id := range engine.Strings(state, "found") {
+		if label, ok := labels[id].(string); ok {
+			out = append(out, engine.Citable{ID: id, Label: label})
+		}
+	}
+	return out
+}
 
 // Debrief implements engine.Engine.
 func (Engine) Debrief(_, _ engine.Obj) engine.Obj { return nil }
 
 // InitialState implements engine.Engine.
 func (Engine) InitialState(sc engine.Obj) engine.Obj {
-	return engine.Obj{"cwd": sc["cwd"], "read": engine.List{}, "history": engine.List{}}
+	state := engine.Obj{"cwd": sc["cwd"], "read": engine.List{}, "history": engine.List{}}
+	if isSystem(sc) {
+		vars := engine.Obj{}
+		for id, def := range engine.Map(sc, "vars") {
+			vars[id] = engine.AsMap(def)["initial"]
+		}
+		state["vars"], state["files"], state["found"] = vars, engine.Obj{}, engine.List{}
+	}
+	return state
 }
 
 // Apply implements engine.Engine.
 func (Engine) Apply(sc, state, action engine.Obj) (engine.Result, error) {
+	now := withFiles(sc, state)
+	if engine.Str(action, "type") == "write" && sc["writable"] == true {
+		text, isErr, err := write(now, state, action)
+		if err != nil {
+			return engine.Result{}, err
+		}
+		remember(state, engine.Obj{"command": "nano " + engine.Str(action, "path"), "output": text, "error": isErr})
+		return engine.Result{State: state, Output: engine.Obj{"text": text, "error": isErr}}, nil
+	}
 	cmd, isStr := action["command"].(string)
 	if engine.Str(action, "type") != "command" || !isStr {
 		return engine.Result{}, engine.Reject("Send a command.")
 	}
 	command := strings.Trim(cmd, " \t\n\r\x00\x0b")
 	stages, msg := parse(command)
-	var text string
-	isErr := false
+	r := ran{}
 	switch {
 	case msg != "":
-		text, isErr = msg, true
+		r.text, r.failed = msg, true
 	case len(stages) == 0:
 	case stages[0][0] == "clear" && len(stages) == 1:
 		state["history"] = engine.List{}
 		return engine.Result{State: state, Output: engine.Obj{"text": "", "error": false, "clear": true}}, nil
 	default:
-		text, isErr = pipeline(sc, state, stages)
-		text = engine.CapOutput(text, "[output truncated at 64 KB]")
+		r = pipeline(now, state, stages)
+		r.text = engine.CapOutput(r.text, "[output truncated at 64 KB]")
 	}
-	output := engine.Obj{"text": text, "error": isErr}
-	history := append(engine.Items(state, "history"), engine.Obj{"command": cutRunes(command, engine.MaxCommandLength), "output": cutBytes(text, historyOutputBytes), "error": isErr})
-	if len(history) > historyKept {
-		history = history[len(history)-historyKept:]
+	output := engine.Obj{"text": r.text, "error": r.failed}
+	entry := engine.Obj{"command": cutRunes(command, engine.MaxCommandLength), "output": cutBytes(r.text, historyOutputBytes), "error": r.failed}
+	if r.editor != nil {
+		output["edit"] = r.editor
 	}
-	state["history"] = history
+	if r.consequence != "" {
+		entry["consequence"], entry["harm"] = r.consequence, r.harm
+	}
+	if len(r.stages) > 1 {
+		entry["stages"] = r.stages
+	}
+	if r.show != nil && !r.failed {
+		entry["show"] = engine.Clone(engine.Obj{"as": r.show.As, "unit": r.show.Unit, "columns": engine.ToList(r.show.Columns)})
+	}
+	remember(state, entry)
 	return engine.Result{State: state, Output: output}, nil
 }
 
+// remember adds a command to the transcript. The oldest go first, by number and by size: a long lab
+// must never fill the attempt's state and leave the learner stuck.
+func remember(state, entry engine.Obj) {
+	history := append(engine.Items(state, "history"), entry)
+	if len(history) > historyKept {
+		history = history[len(history)-historyKept:]
+	}
+	for len(history) > 1 && engine.Size(history) > historyBytes {
+		history = history[1:]
+	}
+	state["history"] = history
+}
+
 // CheckpointPassed implements engine.Engine.
-func (Engine) CheckpointPassed(_, state, cp engine.Obj) bool {
-	return engine.Str(cp, "kind") == "read" && slices.Contains(engine.Strings(state, "read"), engine.Str(cp, "path"))
+func (Engine) CheckpointPassed(sc, state, cp engine.Obj) bool {
+	switch engine.Str(cp, "kind") {
+	case "read":
+		return slices.Contains(engine.Strings(state, "read"), engine.Str(cp, "path"))
+	case "discover":
+		found := engine.Strings(state, "found")
+		need, have := engine.Strings(cp, "found"), 0
+		for _, id := range need {
+			if slices.Contains(found, id) {
+				have++
+			}
+		}
+		if cp["any"] == true {
+			return have > 0
+		}
+		return have == len(need)
+	case "state":
+		return holds(engine.Map(cp, "when"), values(sc, state), nil)
+	}
+	return false
 }
 
 // PublicScenario implements engine.Engine.
 func (Engine) PublicScenario(sc engine.Obj) engine.Obj {
-	return engine.Obj{"hostname": sc["hostname"], "user": sc["user"], "commands": engine.ToList(commands)}
+	names := slices.Clone(commands)
+	if sc["writable"] == true {
+		names = append(names, fileCommands...)
+	}
+	names = append(names, systemOf(sc).toolNames()...)
+	return engine.Obj{"hostname": sc["hostname"], "user": sc["user"], "commands": engine.ToList(names), "toolbox": toolbox(sc), "changes": isSystem(sc), "sudo": sc["sudo"] == true}
 }
 
 // View implements engine.Engine.
 func (Engine) View(sc, state engine.Obj) engine.Obj {
-	return engine.Obj{"cwd": state["cwd"], "prompt": prompt(sc, engine.Str(state, "cwd")), "history": state["history"]}
+	history := engine.List{}
+	for _, h := range engine.Items(state, "history") {
+		entry := engine.Obj{}
+		for k, v := range engine.AsMap(h) {
+			entry[k] = v
+		}
+		delete(entry, "show")
+		if table := drawn(engine.AsMap(h)); table != nil {
+			entry["table"] = table
+		}
+		history = append(history, entry)
+	}
+	view := engine.Obj{"cwd": state["cwd"], "prompt": prompt(sc, engine.Str(state, "cwd")), "history": history}
+	if p := picture(sc, state); p != nil {
+		view["picture"] = p
+	}
+	if labels := engine.Map(sc, "discoveries"); labels != nil {
+		known := engine.List{}
+		for _, id := range engine.Strings(state, "found") {
+			if label, ok := labels[id].(string); ok {
+				known = append(known, label)
+			}
+		}
+		view["known"] = known
+	}
+	return view
 }
 
+// ran is what a command line did.
+type ran struct {
+	text        string
+	failed      bool
+	consequence string
+	harm        bool
+	show        *show
+	stages      engine.List
+	editor      engine.Obj
+}
+
+const stagePreviewBytes = 240
+
 // pipeline runs the stages, feeding each one's output to the next. The first error stops it.
-func pipeline(sc, state engine.Obj, stages [][]string) (string, bool) {
+func pipeline(sc, state engine.Obj, stages [][]string) ran {
 	var stdin *string
-	for _, argv := range stages {
+	var out ran
+	var sys *system
+	if isSystem(sc) {
+		s := systemOf(sc)
+		sys = &s
+	}
+	for i, argv := range stages {
+		sc = withFiles(sc, state) // an earlier stage may have changed a file
+		root := false
+		if sc["sudo"] == true && argv[0] == "sudo" {
+			root, argv = true, argv[1:]
+			if len(argv) == 0 || isFlag(argv[0]) {
+				return ran{text: "sudo: put it in front of one command, for example sudo cat /var/log/syslog", failed: true}
+			}
+		}
 		name, args := argv[0], argv[1:]
-		var out *string
+		var result *string
 		var errText string
 		switch {
+		case name == "help" && len(args) > 0 && sys != nil:
+			result = ptr(helpFor(sc, *sys, args[0]))
+		case sys != nil && slices.Contains(sys.toolNames(), name):
+			r := runDeclared(*sys, sc, state, argv, root)
+			if r.consequence != "" {
+				out.consequence, out.harm = r.consequence, r.harm
+			}
+			if len(stages) == 1 {
+				out.show = r.show
+			}
+			if r.failed {
+				errText = r.text
+			}
+			result = ptr(strings.TrimRight(r.text, "\n") + "\n")
+			if r.text == "" {
+				result = ptr("")
+			}
+		case sc["writable"] == true && slices.Contains([]string{"nano", "vi", "vim"}, name) && len(stages) == 1:
+			editor, e := openEditor(name, args, sc, state, root)
+			if e == "" {
+				return ran{editor: editor}
+			}
+			errText = e
+		case sc["writable"] == true && slices.Contains(fileCommands, name):
+			result, errText = edit(name, args, stdin, sc, state, root)
 		case slices.Contains(unavailable, name):
-			errText = name + ": not available in this lab. The system is read-only here; type help for the commands you can use."
+			errText = name + ": not available in this lab. " + changesText(sc) + " type help for the commands you can use."
 		case !slices.Contains(commands, name):
-			errText = name + ": command not found. Type help for the commands this lab supports."
+			errText = name + ": command not found." + suggestion(sc, sys, name) + " Type help for the commands this lab supports."
 		default:
-			out, errText = run(name, args, stdin, sc, state)
+			result, errText = run(name, args, stdin, sc, state)
 		}
 		if errText != "" {
-			return errText, true
+			out.text, out.failed = errText, true
+			out.stages = nil
+			return out
 		}
-		stdin = out
+		stage := engine.Obj{"command": strings.Join(stages[i], " "), "received": nil, "passed": float64(strings.Count(*result, "\n")), "preview": cutBytes(*result, stagePreviewBytes)}
+		if stdin != nil {
+			stage["received"] = float64(strings.Count(*stdin, "\n"))
+		}
+		out.stages = append(out.stages, stage)
+		stdin = result
 	}
-	if stdin == nil {
-		return "", false
+	if stdin != nil {
+		out.text = strings.TrimRight(*stdin, "\n")
 	}
-	return strings.TrimRight(*stdin, "\n"), false
+	return out
+}
+
+func changesText(sc engine.Obj) string {
+	if isSystem(sc) {
+		return "It is one this lab does not simulate;"
+	}
+	return "The system is read-only here;"
+}
+
+func suggestion(sc engine.Obj, sys *system, name string) string {
+	names := slices.Clone(commands)
+	if sys != nil {
+		names = append(names, sys.toolNames()...)
+	}
+	if sc["writable"] == true {
+		names = append(names, fileCommands...)
+	}
+	if close := didYouMean(name, names); close != "" {
+		return " Did you mean " + close + "?"
+	}
+	return ""
 }
 
 func ptr(s string) *string { return &s }
+
+// readFile records that the learner has read a file, for `read` tasks and for what the file tells.
+func readFile(sc, state engine.Obj, p string) {
+	if r := engine.Strings(state, "read"); !slices.Contains(r, p) {
+		state["read"] = engine.ToList(append(r, p))
+	}
+	revealRead(sc, state, p)
+}
 
 // run runs one command; it returns its output, or an error message.
 func run(name string, args []string, stdin *string, sc, state engine.Obj) (*string, string) {
@@ -176,9 +362,7 @@ func run(name string, args []string, stdin *string, sc, state engine.Obj) (*stri
 	read := func(arg string) (string, string) {
 		p := resolve(arg)
 		if content, ok := files[p].(string); ok {
-			if r := engine.Strings(state, "read"); !slices.Contains(r, p) {
-				state["read"] = engine.ToList(append(r, p))
-			}
+			readFile(sc, state, p)
 			return content, ""
 		}
 		if dirs[p] {
@@ -220,6 +404,9 @@ func run(name string, args []string, stdin *string, sc, state engine.Obj) (*stri
 	case "echo":
 		return ptr(strings.Join(args, " ") + "\n"), ""
 	case "help":
+		if isSystem(sc) {
+			return ptr(helpAll(sc)), ""
+		}
 		return ptr("Commands: " + strings.Join(commands, ", ") + ".\nPipes work: grep 'Failed' /var/log/auth.log | wc -l\nThe system is read-only; nothing you type changes it.\n"), ""
 	case "cd":
 		target := home

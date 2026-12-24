@@ -1,0 +1,386 @@
+package labs
+
+import (
+	"encoding/json"
+	"io/fs"
+	"strings"
+	"testing"
+
+	contentfiles "cybercompass/content"
+	"cybercompass/internal/labs/engine"
+	"cybercompass/internal/platform/yamlx"
+)
+
+// The declared system of a shell (ARCHITECTURE §7.4, D119, D120) and the task map (§7.3, D118),
+// on the example authors copy (contracts/labs/fixtures/linux-shell/system.json).
+
+func systemLab(t *testing.T) (map[string]any, Definition, Lab) {
+	t.Helper()
+	var raw map[string]any
+	fixture(t, "linux-shell/system.json", &raw)
+	raw["engine"] = "linux-shell"
+	def := FromContent(raw)
+	return raw, def, Lab{Engine: def.Engine, Scenario: def.Scenario}
+}
+
+func text(out engine.Obj) string { return engine.Str(out, "text") }
+
+func shellView(p *Provider, l Lab, state engine.Obj) engine.Obj {
+	e, _ := p.Engine(l.Engine)
+	return e.View(l.Scenario, engine.Map(state, "engine"))
+}
+
+func TestTheSystemExampleWorksAndEveryBrokenCopyIsRefused(t *testing.T) {
+	raw, def, _ := systemLab(t)
+	v := NewValidator(Default())
+	if r := v.Check(def, true); !r.OK() {
+		t.Fatalf("example:\n%s", strings.Join(r.Messages(), "\n"))
+	}
+	var cases []invalidCase
+	fixture(t, "linux-shell/invalid-system.json", &cases)
+	for _, c := range cases {
+		r := v.Check(FromContent(apply(raw, c.Set)), false)
+		found := false
+		for path := range r.Errors {
+			found = found || strings.HasPrefix(path, c.Error)
+		}
+		if !found {
+			t.Errorf("%q should be refused at %s, got %v", c.Name, c.Error, r.Messages())
+		}
+	}
+}
+
+func TestACommandReadsTheSystemAndAFixChangesIt(t *testing.T) {
+	_, _, l := systemLab(t)
+	p := Default()
+	out, _ := run(t, l, p, cmd("ping files.example.test"))
+	if out["error"] != true || !strings.Contains(text(out), "4 packets transmitted, 0 received") {
+		t.Errorf("before the fix: %v", out)
+	}
+	fix := []engine.Obj{cmd("sudo sed -i 's/192.0.2.99/192.0.2.20/' /etc/hosts")}
+	out, _ = run(t, l, p, append(fix, cmd("ping -c 2 files.example.test"))...)
+	if out["error"] != false || !strings.Contains(text(out), "2 packets transmitted, 2 received") {
+		t.Errorf("after the fix: %v", out)
+	}
+	// Any way of making the file right counts, and undoing it breaks it again.
+	for _, way := range []string{"echo '192.0.2.20 files.example.test' | sudo tee /etc/hosts", "sudo sed -i 's/2\\.99/2.20/g' /etc/hosts"} {
+		if out, _ := run(t, l, p, cmd(way), cmd("ping files.example.test")); out["error"] != false {
+			t.Errorf("%s: %v", way, out)
+		}
+	}
+	out, _ = run(t, l, p, cmd("sudo cp /etc/hosts /etc/hosts.bak"), fix[0], cmd("sudo cp /etc/hosts.bak /etc/hosts"), cmd("ping files.example.test"))
+	if out["error"] != true {
+		t.Errorf("the backup put the old file back: %v", out)
+	}
+}
+
+func TestOptionsAreReadWhereverTheyStandAndAWrongOneIsExplained(t *testing.T) {
+	_, _, l := systemLab(t)
+	p := Default()
+	for command, want := range map[string]string{
+		"ping -c 2 192.0.2.20":            "2 packets transmitted",
+		"ping 192.0.2.20 -c 2":            "2 packets transmitted",
+		"ping -c2 192.0.2.20":             "2 packets transmitted",
+		"ping -c=2 192.0.2.20":            "2 packets transmitted",
+		"ping -c 2 -x 192.0.2.20":         `the option -x is not part of this lab. "ping <host>" takes: -c <count>`,
+		"ping 192.0.2.20 -c":              "-c needs a value",
+		"ping nowhere.example":            "Name or service not known",
+		"systemctl list":                  "These work here:\n  systemctl list-units",
+		"systemctl":                       "These work here:",
+		"pign 192.0.2.20":                 "Did you mean ping?",
+		"grpe x /etc/hosts":               "Did you mean grep?",
+		"systemctl restart shared.mount":  "Interactive authentication required",
+		"sudo systemctl restart nothing":  "Unit nothing not found",
+		"sudo":                            "put it in front of one command",
+		"help systemctl":                  "systemctl restart <unit>",
+		"help":                            "systemctl",
+		"ssh somewhere":                   "one this lab does not simulate",
+		"cp /etc/hosts /etc/hosts.bak":    "Permission denied. This file belongs to root: put sudo in front",
+		"rm nothing.txt":                  "cannot remove 'nothing.txt'",
+		"sed -i 's/a/b' notes.txt":        "this lab supports sed 's/old/new/'",
+		"truncate -s 10 notes.txt":        "truncate -s 0 FILE",
+		"mv notes.txt /nowhere/notes.txt": "No such file or directory",
+		"nano /etc":                       "is a directory",
+	} {
+		if out, _ := run(t, l, p, cmd(command)); !strings.Contains(text(out), want) {
+			t.Errorf("%q: %q, want %q", command, text(out), want)
+		}
+	}
+}
+
+func TestTheEditorSavesWhatItIsAllowedTo(t *testing.T) {
+	_, _, l := systemLab(t)
+	p := Default()
+	out, _ := run(t, l, p, cmd("nano /etc/hosts"))
+	if edit := engine.Map(out, "edit"); edit["read_only"] != true || !strings.Contains(engine.Str(edit, "text"), "192.0.2.99") {
+		t.Errorf("%v", out)
+	}
+	write := func(path string, sudo bool) engine.Obj {
+		return engine.Obj{"type": "write", "path": path, "text": "192.0.2.20 files.example.test\n", "sudo": sudo}
+	}
+	if out, _ := run(t, l, p, write("/etc/hosts", false)); out["error"] != true || !strings.Contains(text(out), "Permission denied") {
+		t.Errorf("%v", out)
+	}
+	if out, _ := run(t, l, p, write("/etc/hosts", true), cmd("cat /etc/hosts")); text(out) != "192.0.2.20 files.example.test" {
+		t.Errorf("%v", out)
+	}
+	for _, bad := range []engine.Obj{write("etc/hosts", true), write("/etc", true), write("/none/x", true), {"type": "write", "path": "/tmp/x"}, {"type": "write", "path": "/etc/hosts", "text": strings.Repeat("x", 6001), "sudo": true}} {
+		if _, err := p.Step(l, p.Start(l), bad); err == nil {
+			t.Errorf("%v must be refused", bad["path"])
+		}
+	}
+	// A lab without `writable` keeps its files: the action does not exist there.
+	readOnly := shellLab(engine.Obj{"/home/ana/a": "x\n"})
+	if _, err := p.Step(readOnly, p.Start(readOnly), engine.Obj{"type": "write", "path": "/home/ana/a", "text": "y"}); err == nil {
+		t.Error("a read-only lab must refuse a write")
+	}
+}
+
+func TestWhatIsWrittenAndRememberedStaysWithinTheAttempt(t *testing.T) {
+	_, _, l := systemLab(t)
+	p := Default()
+	state := p.Start(l)
+	refused := false
+	for i := range 12 {
+		step, err := p.Step(l, state, engine.Obj{"type": "write", "path": "/home/learner/f" + string(rune('a'+i)), "text": strings.Repeat("x", 6000)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		refused = refused || strings.Contains(text(step.Output), "at most 32 KB")
+		state = step.State
+	}
+	if !refused {
+		t.Error("changed files must be bounded")
+	}
+	// A transcript of the longest outputs never fills the attempt: the learner can always go on.
+	for range 60 {
+		step, err := p.Step(l, state, cmd("cat fa | cat | cat | cat | cat"))
+		if err != nil {
+			t.Fatalf("the learner is stuck: %v", err)
+		}
+		state = step.State
+	}
+	if size := engine.Size(state); size > engine.MaxStateBytes*4/5 {
+		t.Errorf("%d bytes", size)
+	}
+	// A replacement cannot multiply a file.
+	big := shellLab(engine.Obj{"/home/ana/a": strings.Repeat("a", 100_000)})
+	big.Scenario["writable"] = true
+	if out, _ := run(t, big, p, cmd("sed 's/a/"+strings.Repeat("b", 400)+"/g' a")); len(text(out)) > engine.MaxOutputBytes+100 {
+		t.Errorf("%d bytes", len(text(out)))
+	}
+}
+
+func TestThePictureShowsOnlyWhatWasFoundAndFollowsAFix(t *testing.T) {
+	_, _, l := systemLab(t)
+	p := Default()
+	state := p.Start(l)
+	node := func() engine.Obj {
+		return engine.AsMap(engine.Items(engine.Map(shellView(p, l, state), "picture"), "nodes")[1])
+	}
+	act := func(c string) {
+		step, err := p.Step(l, state, cmd(c))
+		if err != nil {
+			t.Fatal(err)
+		}
+		state = step.State
+	}
+	if n := node(); n["label"] != nil || n["icon"] != nil || n["status"] != "unknown" || n["id"] != "n2" {
+		t.Errorf("undiscovered: %v", n)
+	}
+	act("cat notes.txt")
+	if n := node(); n["label"] != "File server" || n["status"] != "unknown" || n["text"] != nil {
+		t.Errorf("known by name only: %v", n)
+	}
+	act("systemctl list-units")
+	if n := node(); n["status"] != "bad" {
+		t.Errorf("found broken: %v", n)
+	}
+	act("sudo sed -i 's/2.99/2.20/' /etc/hosts")
+	act("sudo systemctl restart shared.mount")
+	if n := node(); n["status"] != "ok" || n["text"] != "mounted" {
+		t.Errorf("after the fix: %v", n)
+	}
+	view := shellView(p, l, state)
+	entry := engine.AsMap(engine.Items(view, "history")[1])
+	table := engine.Map(entry, "table")
+	if rows := engine.Items(table, "rows"); len(rows) != 2 || entry["show"] != nil {
+		t.Errorf("the table of a command: %v", entry)
+	}
+	if last := engine.AsMap(engine.Items(view, "history")[3]); last["consequence"] == nil {
+		t.Errorf("a change says what it did: %v", last)
+	}
+}
+
+func TestAPipeShowsWhatEachStagePassedOn(t *testing.T) {
+	l := shellLab(engine.Obj{"/home/ana/a": "x 1\ny 2\nx 3\n"})
+	_, step := run(t, l, Default(), cmd("cat a | grep x | wc -l"))
+	entry := engine.AsMap(engine.Items(shellView(Default(), l, step.State), "history")[0])
+	stages := engine.Items(entry, "stages")
+	if len(stages) != 3 {
+		t.Fatalf("%v", entry)
+	}
+	first, second := engine.AsMap(stages[0]), engine.AsMap(stages[1])
+	if first["received"] != nil || first["passed"] != 3.0 || second["received"] != 3.0 || second["passed"] != 2.0 || second["preview"] != "x 1\nx 3\n" {
+		t.Errorf("%v", stages)
+	}
+}
+
+func TestAnOptionalTaskNeverHoldsTheLabBackAndTheReviewKeepsItsSecret(t *testing.T) {
+	_, def, l := systemLab(t)
+	p := Default()
+	state := p.Start(l)
+	var step Step
+	for _, a := range def.Solutions[1].Actions { // leaves the optional backup out
+		var err error
+		if step, err = p.Step(l, state, a); err != nil {
+			t.Fatal(err)
+		}
+		state = step.State
+	}
+	if !step.Complete || engine.Contains(step.Passed, "backup") {
+		t.Fatalf("complete=%v passed=%v", step.Complete, step.Passed)
+	}
+	debrief := p.Debrief(l, state)
+	raw, _ := json.Marshal(debrief)
+	if strings.Contains(string(raw), "With a backup") {
+		t.Error("the review tells why an optional task matters before it is solved")
+	}
+	review := engine.Items(debrief, "review")
+	if len(review) != 4 {
+		t.Fatalf("%v", review)
+	}
+	fix := engine.AsMap(review[2])
+	if how := engine.Map(fix, "how"); how["text"] != "sudo systemctl restart shared.mount" || how["by"] != "command" || fix["why"] == nil {
+		t.Errorf("%v", fix)
+	}
+	for _, c := range []string{"sudo cp /etc/hosts /etc/hosts.bak", "cat /etc/hosts.bak"} {
+		step, _ = p.Step(l, state, cmd(c))
+		state = step.State
+	}
+	p.refreshReview(l, state, debrief)
+	if len(engine.Items(debrief, "review")) != 5 {
+		t.Errorf("a task solved later joins the review: %v", debrief["review"])
+	}
+}
+
+func TestTheTaskMapNeverRestartsAnAttempt(t *testing.T) {
+	_, _, l := systemLab(t)
+	bare := engine.Clone(l.Scenario)
+	delete(bare, "phases")
+	for _, c := range engine.Items(bare, "checkpoints") {
+		for _, field := range []string{"phase", "type", "optional", "after", "why"} {
+			delete(engine.AsMap(c), field)
+		}
+	}
+	if breakingKey(l.Engine, bare) != breakingKey(l.Engine, l.Scenario) {
+		t.Error("the task map's fields are words about the tasks, not state (D75, D118)")
+	}
+	other := engine.Clone(l.Scenario)
+	engine.Map(engine.Map(other, "vars"), "mount")["initial"] = "mounted"
+	if breakingKey(l.Engine, other) == breakingKey(l.Engine, l.Scenario) {
+		t.Error("a changed system restarts")
+	}
+}
+
+// A learner's attempt from before the task map has no `solved`: it goes on, and its review says what it can.
+func TestAnAttemptFromBeforeTheTaskMapGoesOn(t *testing.T) {
+	def, _ := loadLab(t, "investigate-a-suspicious-login")
+	l := Lab{Engine: def.Engine, Scenario: def.Scenario}
+	p := Default()
+	state := engine.Obj{"engine": engine.Obj{"cwd": "/home/analyst", "read": engine.List{"/var/log/auth.log"}, "history": engine.List{engine.Obj{"command": "pwd", "output": "/home/analyst", "error": false}}}, "answers": engine.Obj{}, "tries": engine.Obj{}}
+	step, err := p.Step(l, state, engine.Obj{"type": "answer", "checkpoint": "account", "value": "deploy"})
+	if err != nil || len(step.Passed) != 2 {
+		t.Fatalf("%v %v", step.Passed, err)
+	}
+	first := engine.AsMap(engine.Items(p.Debrief(l, step.State), "review")[0])
+	if first["checkpoint"] != "read-auth-log" || first["how"] != nil {
+		t.Errorf("%v", first)
+	}
+}
+
+// Every lab with a system, played through each solution: until it is complete no response holds a
+// discovery not made, a consequence not caused, a `why`, or anything of the definition itself. A
+// decoy can be undone: after it, a solution still completes the lab.
+func TestNoLabTellsWhatTheLearnerHasNotFoundAndEveryDecoyCanBeUndone(t *testing.T) {
+	p := Default()
+	svc := &Service{provider: p}
+	defs := map[string]Definition{}
+	_, defs["the example"], _ = systemLab(t)
+	files, _ := fs.Glob(contentfiles.FS, "labs/*.yaml")
+	for _, f := range files {
+		raw, _ := fs.ReadFile(contentfiles.FS, f)
+		data, err := yamlx.Generic(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if def := FromContent(data.(map[string]any)); len(engine.Items(def.Scenario, "commands")) > 0 {
+			defs[f] = def
+		}
+	}
+	for name, def := range defs {
+		l := lab{scenario: def.Scenario}
+		l.Engine = def.Engine
+		labels := engine.Map(def.Scenario, "discoveries")
+		play := func(state engine.Obj, actions []engine.Obj, each func(state engine.Obj, step Step)) (engine.Obj, bool) {
+			done := false
+			for _, a := range actions {
+				step, err := p.Step(l.run(), state, a)
+				if err != nil {
+					t.Fatalf("%s: %v", name, err)
+				}
+				state, done = step.State, done || step.Complete
+				if each != nil && !done {
+					each(state, step)
+				}
+			}
+			return state, done
+		}
+		look := func(state engine.Obj, step Step) {
+			at := attempt{ID: 1, State: state, Passed: step.Passed, ActionCount: 1}
+			raw, _ := json.Marshal([]any{svc.detail(l, &at), step.Output})
+			seen := string(raw)
+			found := engine.Strings(engine.Map(state, "engine"), "found")
+			for id, label := range labels {
+				if engine.Contains(found, id) {
+					continue
+				}
+				quoted, _ := json.Marshal(label)
+				if strings.Contains(seen, strings.Trim(string(quoted), `"`)) {
+					t.Errorf("%s: a response tells %q before it is found", name, id)
+				}
+			}
+			for _, c := range engine.Items(def.Scenario, "checkpoints") {
+				cp := engine.AsMap(c)
+				for _, secret := range []string{engine.Str(cp, "why"), engine.Str(cp, "explanation")} {
+					quoted, _ := json.Marshal(secret)
+					if secret != "" && strings.Contains(seen, strings.Trim(string(quoted), `"`)) {
+						t.Errorf("%s: a response tells why %s matters before completion", name, cp["id"])
+					}
+				}
+			}
+			for _, field := range []string{`"outcomes"`, `"vars"`, `"facts"`, `"hidden_until"`, `"status_after"`, `"discoveries"`, `"reveals"`, `"when"`, `"solved"`, `"values"`} {
+				if strings.Contains(seen, field) {
+					t.Errorf("%s: a response holds %s", name, field)
+				}
+			}
+		}
+		look(p.Start(l.run()), Step{})
+		for _, s := range def.Solutions {
+			if _, done := play(p.Start(l.run()), s.Actions, look); !done {
+				t.Errorf("%s: %q does not complete the lab", name, s.Name)
+			}
+		}
+		for _, d := range def.Decoys {
+			state, _ := play(p.Start(l.run()), d.Actions, look)
+			undone := false
+			for _, s := range def.Solutions {
+				_, done := play(engine.Clone(state), s.Actions, nil)
+				undone = undone || done
+			}
+			if !undone {
+				t.Errorf("%s: after the decoy %q no solution completes the lab", name, d.Name)
+			}
+		}
+	}
+}

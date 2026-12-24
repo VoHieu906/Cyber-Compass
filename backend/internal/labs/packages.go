@@ -174,7 +174,7 @@ type Guide struct {
 // limits, from the engines and the shipped contracts, so the AI lab guide cannot drift from them.
 func (a *Admin) Guide() (Guide, error) {
 	g := Guide{MaxListed: MaxListed, MaxActions: MaxActions, MaxAnswerLength: engine.MaxAnswerLength, MaxStateKB: engine.MaxStateBytes / 1024, PerMin: engine.ActionsPerMinute, MaxCheckpoints: 1 << 30}
-	combined := withConclusion{contracts.FS}
+	combined := withConclusion{FS: contracts.FS, noPlan: true}
 	for _, key := range a.svc.provider.Keys() {
 		e, _ := a.svc.provider.Engine(key)
 		schema, err := combined.ReadFile("labs/" + key + ".json")

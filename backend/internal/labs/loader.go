@@ -233,7 +233,8 @@ func domainIDs(ctx context.Context, q *store.Queries) (map[string]uint64, error)
 }
 
 // breakingKey identifies what an attempt's state is built from (D75): the engine and the scenario
-// without the words a learner reads (a checkpoint's title and hint, an incident's wording, labels).
+// without the words a learner reads (a checkpoint's title and hint, an incident's wording, labels) and
+// without the task map (D118): neither is part of an attempt's state.
 // A change of the key restarts attempts; texts, difficulty and the lesson link never do. Map keys
 // are sorted by the encoder, so the key does not depend on the order they were written in.
 func breakingKey(engineKey string, scenario engine.Obj) string {
@@ -245,7 +246,8 @@ func breakingKey(engineKey string, scenario engine.Obj) string {
 			}
 		}
 	}
-	strip(engine.Items(sc, "checkpoints"), "title", "hint", "question", "explanation")
+	delete(sc, "phases")
+	strip(engine.Items(sc, "checkpoints"), "title", "hint", "question", "explanation", "phase", "type", "optional", "after", "why")
 	strip(engine.Items(sc, "indicators"), "title", "explanation")
 	for _, n := range engine.Items(sc, "nodes") {
 		node := engine.AsMap(n)
