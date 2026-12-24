@@ -9,9 +9,9 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 
 ### Fixed
 
-- **A course exported as a zip and imported back changes nothing.** An image with the same bytes as
-  a stored one is reused, so unchanged lessons no longer get a draft and images are not stored
-  twice.
+- **A course exported as a zip and imported back changes nothing.** An image with the same bytes
+  and alt text as a stored one is reused, so unchanged lessons no longer get a draft and images are
+  not stored twice. An import no longer changes the alt text of an image that is already stored.
 
 ## [1.3.0] - 2026-12-24
 

@@ -34,18 +34,14 @@ func storedImage(t *testing.T, c *client, url string) []byte {
 	return rec.Body.Bytes()
 }
 
-// importZip checks and applies a package and returns the warnings of its check.
-func importZip(t *testing.T, w *world, c *client, zipped []byte) map[string]string {
+// importZip checks and applies a package.
+func importZip(t *testing.T, w *world, c *client, zipped []byte) {
 	t.Helper()
 	id := upload(t, c, "reuse.ccpkg.zip", zipped)
 	w.drain()
 	checked := transferOf(t, c, id)
 	if checked["status"] != "ready" || checked["report"].(obj)["valid"] != true {
 		t.Fatalf("%v", checked)
-	}
-	warnings := map[string]string{}
-	for _, warning := range list(checked["report"].(obj)["warnings"]) {
-		warnings[str(warning.(obj)["code"])] = str(warning.(obj)["message"])
 	}
 	if rec := c.do("POST", fmt.Sprintf("%s/%d/apply", trBase, id), obj{}); rec.Code != 202 {
 		t.Fatalf("apply: %d %s", rec.Code, rec.Body.String())
@@ -54,7 +50,6 @@ func importZip(t *testing.T, w *world, c *client, zipped []byte) map[string]stri
 	if transfer := transferOf(t, c, id); transfer["status"] != "applied" {
 		t.Fatalf("%v", transfer)
 	}
-	return warnings
 }
 
 func TestAnExportedCourseImportsBackWithoutADraftOrANewImage(t *testing.T) {
@@ -84,10 +79,7 @@ func TestAnExportedCourseImportsBackWithoutADraftOrANewImage(t *testing.T) {
 	export := uint64(data(t, rec)["id"].(float64))
 	w.drain()
 	address := str(data(t, admin.do("GET", fmt.Sprintf("%s/%d/download", trBase, export), nil))["url"])
-	warnings := importZip(t, w, admin, admin.do("GET", address, nil).Body.Bytes())
-	if warning, changed := warnings["image_alt_changes"]; changed {
-		t.Error(warning)
-	}
+	importZip(t, w, admin, admin.do("GET", address, nil).Body.Bytes())
 
 	if got := w.count(`SELECT COUNT(*) FROM lesson_media`); got != rows {
 		t.Errorf("%d image rows, were %d", got, rows)
@@ -104,12 +96,11 @@ func TestAnImageWithKnownBytesIsReusedUnderAnyName(t *testing.T) {
 	w := authoringWorld(t)
 	admin, _ := adminOf(t, w)
 	oldest, url := uploadImage(t, admin, 91, "Before")
-	uploadImage(t, admin, 91, "A later copy")
+	uploadImage(t, admin, 91, "Before")
 	known := storedImage(t, admin, url)
-	var warnings map[string]string
 	coverOf := func(name string, image []byte, alt string) (cover, storedAlt string) {
 		slug := newSlug()
-		warnings = importZip(t, w, admin, zipOf(t, map[string][]byte{
+		importZip(t, w, admin, zipOf(t, map[string][]byte{
 			"manifest.json": pkgJSON(t, obj{"format": "cybercompass.content", "format_version": 1, "kind": "post", "target": obj{},
 				"document": obj{"slug": slug, "title": "Cover", "summary": "S", "tags": []any{}, "cover": obj{"file": name, "alt": alt}, "sections": []any{prose("Text")}}}),
 			name: image,
@@ -125,11 +116,8 @@ func TestAnImageWithKnownBytesIsReusedUnderAnyName(t *testing.T) {
 	}
 
 	rows := w.count(`SELECT COUNT(*) FROM lesson_media`)
-	if cover, alt := coverOf("images/renamed.webp", known, "After"); cover != oldest || alt != "After" {
-		t.Errorf("cover %s with alt %q, want the oldest row %s with the package's alt", cover, alt, oldest)
-	}
-	if warning := warnings["image_alt_changes"]; !strings.Contains(warning, `from "Before" to "After"`) {
-		t.Errorf("the check names the change: %q", warning)
+	if cover, _ := coverOf("images/renamed.webp", known, "Before"); cover != oldest {
+		t.Errorf("cover %s, want the oldest row %s", cover, oldest)
 	}
 	if got := w.count(`SELECT COUNT(*) FROM lesson_media`); got != rows {
 		t.Errorf("%d rows, were %d", got, rows)
@@ -172,12 +160,13 @@ func TestAReusedImageWhoseFileIsGoneIsWrittenBackAsItWas(t *testing.T) {
 	}
 }
 
-// Two pictures of one package with the same bytes and different descriptions stay two images, also the second time.
-func TestSameBytesWithTwoAltTextsStayTwoImages(t *testing.T) {
+// An import never rewrites the description of a stored image, which published pages may use: another
+// description makes another image, once, whether the bytes are a stored file's or an image to convert.
+func TestAnotherAltTextIsAnotherImage(t *testing.T) {
 	w := authoringWorld(t)
 	admin, _ := adminOf(t, w)
 	_, url := uploadImage(t, admin, 94, "Stored")
-	known := storedImage(t, admin, url)
+	known, png := storedImage(t, admin, url), pngBytes(t, 95)
 	pictureOf := func(name, alt string) obj {
 		return obj{"type": "media", "heading": alt, "payload": obj{"media": obj{"file": name, "alt": alt}}}
 	}
@@ -186,14 +175,14 @@ func TestSameBytesWithTwoAltTextsStayTwoImages(t *testing.T) {
 		slug := newSlug()
 		importZip(t, w, admin, zipOf(t, map[string][]byte{
 			"manifest.json": pkgJSON(t, obj{"format": "cybercompass.content", "format_version": 1, "kind": "post", "target": obj{},
-				"document": obj{"slug": slug, "title": "Two", "summary": "S", "tags": []any{}, "cover": nil, "sections": []any{pictureOf("a.webp", "Seen from the left"), pictureOf("b.webp", "Seen from the right")}}}),
-			"a.webp": known, "b.webp": known,
+				"document": obj{"slug": slug, "title": "Two", "summary": "S", "tags": []any{}, "cover": nil, "sections": []any{pictureOf("a.webp", "Seen from the left"), pictureOf("b.webp", "Seen from the right"), pictureOf("c.png", "A new one"), pictureOf("c.png", "Told otherwise")}}}),
+			"a.webp": known, "b.webp": known, "c.png": png,
 		}))
-		if got := w.count(`SELECT COUNT(*) FROM lesson_media`); got != rows+1 {
-			t.Errorf("%d rows, want %d", got, rows+1)
+		if got := w.count(`SELECT COUNT(*) FROM lesson_media`); got != rows+4 {
+			t.Errorf("%d rows, want %d", got, rows+4)
 		}
 	}
-	if w.count(`SELECT COUNT(DISTINCT uuid) FROM lesson_media WHERE alt IN ('Seen from the left', 'Seen from the right')`) != 2 {
+	if w.count(`SELECT COUNT(DISTINCT alt) FROM lesson_media WHERE alt IN ('Stored', 'Seen from the left', 'Seen from the right', 'A new one', 'Told otherwise')`) != 5 {
 		t.Error("each picture keeps its own description")
 	}
 }
