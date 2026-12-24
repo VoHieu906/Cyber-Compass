@@ -811,9 +811,9 @@ scenario:
           reveals: [gateway-used, dns-used]
           consequence: The connection office now saves the router {{gateway}} and the name server {{server}}. They are used from the next time the connection starts.
     - id: nmcli-reapply
-      run: [nmcli device reapply <device>, nmcli device|dev|d reapply|connect <device>]
+      run: [nmcli device reapply <device>, nmcli device|dev|d reapply <device>]
       goal: Use the saved settings on a network card
-      about: Brings the settings of the saved connection to the card. reapply changes a card that is connected; connect also starts one that is not.
+      about: Brings the settings of the saved connection to a card that is connected.
       args:
         device:
           means: the name of the card, from nmcli device
@@ -825,6 +825,19 @@ scenario:
           error: true
         - output: ""
           set: { gateway: "{{saved-gateway}}", dns: "{{saved-dns}}" }
+          consequence: The card now uses the settings saved in the connection office.
+    - id: nmcli-connect
+      run: [nmcli device connect <device>, nmcli device|dev|d connect <device>]
+      goal: Connect a network card
+      about: Finds the saved connection of the card and starts it. A card that is off is switched on.
+      args:
+        device:
+          means: the name of the card, from nmcli device
+          values: [wlan0]
+          otherwise: "Error: Device '{{device}}' not found."
+      outcomes:
+        - output: "Device 'wlan0' successfully activated."
+          set: { link: up, gateway: "{{saved-gateway}}", dns: "{{saved-dns}}" }
           consequence: The card now uses the settings saved in the connection office.
     - id: nmcli-up
       run: [nmcli connection up <name>, nmcli connection|con|c up <name>]

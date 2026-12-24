@@ -762,14 +762,15 @@ func TestOtherCommonFixesCountToo(t *testing.T) {
 	}{
 		{"a-web-shop-is-down", "service", "serving", []string{settings, "sudo service apache2 stop", "sudo service nginx start"}},
 		{"a-web-shop-is-down", "pkill", "serving", []string{settings, "sudo pkill apache2", "sudo systemctl start nginx"}},
-		{"a-web-shop-is-down", "kill with a signal", "serving", []string{settings, "sudo kill -9 811", "sudo systemctl start nginx"}},
-		{"a-web-shop-is-down", "apachectl", "serving", []string{settings, "sudo apachectl stop", "sudo systemctl start nginx"}},
+		{"a-web-shop-is-down", "kill with a signal", "serving", []string{settings, "sudo kill -15 811", "sudo systemctl start nginx"}},
+		{"a-web-shop-is-down", "a new ports file", "serving", []string{settings, `echo "Listen 8080" | sudo tee /etc/apache2/ports.conf`, "sudo systemctl restart apache2", "sudo systemctl start nginx"}},
 		{"a-web-shop-is-down", "enable --now", "serving", []string{settings, "sudo killall apache2", "sudo systemctl enable --now nginx"}},
 		{"a-web-shop-is-down", "default server", "serving", []string{settings, "sudo sed -i 's/listen 80;/listen 80 default_server;/' /etc/nginx/conf.d/shop.conf", "sudo systemctl stop apache2", "sudo systemctl start nginx"}},
 		{"a-web-shop-is-down", "slash after the folder", "serving", []string{"sudo sed -i 's|root /var/www/shop$|root /var/www/shop/;|' /etc/nginx/conf.d/shop.conf", "sudo systemctl stop apache2", "sudo systemctl start nginx"}},
 		{"a-web-shop-is-down", "moved", "stays-off", []string{"sudo sed -i 's/^Listen 80$/Listen 8081/' /etc/apache2/ports.conf"}},
 		{"laptop-cannot-reach-the-internet", "both settings at once", "online", []string{"nmcli connection modify office ipv4.gateway 192.0.2.1 ipv4.dns 192.0.2.53", "nmcli connection up office"}},
 		{"laptop-cannot-reach-the-internet", "the other way round", "online", []string{"nmcli con mod office ipv4.dns 192.0.2.53 ipv4.gateway 192.0.2.1", "nmcli device reapply wlan0"}},
+		{"laptop-cannot-reach-the-internet", "connect a card that is off", "online", []string{"nmcli con mod office ipv4.dns 192.0.2.53 ipv4.gateway 192.0.2.1", "sudo ip link set wlan0 down", "nmcli device connect wlan0"}},
 		{"laptop-cannot-reach-the-internet", "short ip", "internet", []string{"sudo ip r del default via 192.0.2.254 dev wlan0", "sudo ip r add default via 192.0.2.1"}},
 		{"laptop-cannot-reach-the-internet", "short replace", "internet", []string{"sudo ip r replace default via 192.0.2.1"}},
 		{"a-release-breaks-the-orders-service", "words instead of a slash", "serving", []string{"kubectl set image deploy orders orders=registry.example.com/shop/orders:2.3.1"}},
@@ -786,6 +787,102 @@ func TestOtherCommonFixesCountToo(t *testing.T) {
 		}
 		if out, step := run(t, lab, Default(), actions...); !slices.Contains(step.Passed, "goal") {
 			t.Errorf("%s: %s: not there yet, the last answer was %q", example.slug, example.id, text(out))
+		}
+	}
+}
+
+// The way is clear only when nginx can start on the port where customers arrive.
+func TestTheWayIsNotClearWhileNginxWantsAnotherPort(t *testing.T) {
+	lab := labOfFile(t, "a-web-shop-is-down")
+	var goals engine.List
+	for _, entry := range engine.Items(lab.Scenario, "checkpoints") {
+		if task := engine.AsMap(entry); engine.Str(task, "id") == "clear-the-way" || engine.Str(task, "id") == "stay-off" {
+			goals = append(goals, engine.Obj{"id": task["id"], "kind": "state", "title": "x", "when": task["when"]})
+		}
+	}
+	lab.Scenario["checkpoints"] = goals
+	settings := cmd("sudo cp /var/backups/shop.conf /etc/nginx/conf.d/shop.conf")
+	shopTo8080 := cmd("sudo sed -i 's/listen 80;/listen 8080;/' /etc/nginx/conf.d/shop.conf")
+	move := cmd("sudo sed -i 's/^Listen 80$/Listen 8080/' /etc/apache2/ports.conf")
+	restart := cmd("sudo systemctl restart apache2")
+	if _, step := run(t, lab, Default(), settings, shopTo8080, move, restart); len(step.Passed) != 0 {
+		t.Errorf("both servers want port 8080, but these passed: %v", step.Passed)
+	}
+	if _, step := run(t, lab, Default(), settings, move, restart); len(step.Passed) != 2 {
+		t.Errorf("only these passed: %v", step.Passed)
+	}
+}
+
+// The toolbox lists what can be done; the other web server is for the learner to find.
+func TestTheToolboxDoesNotNameTheSecondCause(t *testing.T) {
+	lab := labOfFile(t, "a-web-shop-is-down")
+	for _, tool := range append([]string{""}, systemTools(lab)...) {
+		if out, _ := run(t, lab, Default(), cmd(strings.TrimSpace("help "+tool))); strings.Contains(strings.ToLower(text(out)), "apache") {
+			t.Errorf("help %s names apache2:\n%s", tool, text(out))
+		}
+	}
+}
+
+func systemTools(lab Lab) []string {
+	var names []string
+	for _, entry := range engine.Items(lab.Scenario, "tools") {
+		names = append(names, engine.Str(engine.AsMap(entry), "name"))
+	}
+	return names
+}
+
+func TestAServiceThatCannotStartSaysWhy(t *testing.T) {
+	lab := labOfFile(t, "a-web-shop-is-down")
+	settings := cmd("sudo cp /var/backups/shop.conf /etc/nginx/conf.d/shop.conf")
+	for _, form := range []string{"sudo systemctl start apache2", "sudo systemctl restart apache2", "sudo service apache2 start", "sudo service apache2 restart"} {
+		out, step := run(t, lab, Default(), settings, cmd("sudo systemctl stop apache2"), cmd("sudo systemctl start nginx"), cmd(form))
+		if out["error"] != true || !strings.Contains(fmt.Sprint(step.State), "nginx holds the port") {
+			t.Errorf("%s: %v", form, out)
+		}
+	}
+}
+
+func TestUndoGoesBackOneChange(t *testing.T) {
+	lab := labOfFile(t, "a-release-breaks-the-orders-service")
+	const set, undo, image = "kubectl set env deployment/orders ", "kubectl rollout undo deployment/orders", "kubectl set image deployment/orders orders=registry.example.com/shop/orders:"
+	for name, example := range map[string]struct {
+		commands []string
+		settings string
+		version  string
+		works    bool
+	}{
+		"an ordinary setting":            {[]string{undo, set + "LOG_LEVEL=debug", undo}, "LOG_LEVEL=info", "2.3.1", true},
+		"a wrong name, there and back":   {[]string{set + "DB_HOST=localhost", undo, undo}, "LOG_LEVEL=info\nDB_HOST=localhost", "2.4.0", false},
+		"earlier settings stay":          {[]string{set + "LOG_LEVEL=debug", set + "DB_HOST=10.96.12.77", undo}, "LOG_LEVEL=debug", "2.4.0", false},
+		"the address that was typed":     {[]string{set + "LOG_LEVEL=debug", set + "DB_HOST=10.96.12.77", undo, undo}, "LOG_LEVEL=debug\nDB_HOST=10.96.12.77", "2.4.0", true},
+		"the same setting twice":         {[]string{undo, set + "LOG_LEVEL=debug", set + "LOG_LEVEL=debug", undo}, "LOG_LEVEL=info", "2.3.1", true},
+		"a wrong name and another image": {[]string{set + "DB_HOST=localhost", image + "2.3.1"}, "LOG_LEVEL=info\nDB_HOST=localhost", "2.3.1", true},
+		"and back to the new image":      {[]string{set + "DB_HOST=localhost", image + "2.3.1", image + "2.4.0"}, "LOG_LEVEL=info\nDB_HOST=localhost", "2.4.0", false},
+		"a name that ends the same":      {[]string{set + "DB_HOST=orders-db", set + "OLD_DB_HOST=x"}, "LOG_LEVEL=info\nDB_HOST=orders-db\nOLD_DB_HOST=x", "2.4.0", true},
+	} {
+		var actions []engine.Obj
+		for _, command := range example.commands {
+			actions = append(actions, cmd(command))
+		}
+		out, _ := run(t, lab, Default(), append(actions, cmd(set+"--list"))...)
+		if want := "# Deployment orders, container orders\nDATABASE_HOST=orders-db\n" + example.settings; text(out) != want {
+			t.Errorf("%s: the list is\n%s\nwant\n%s", name, text(out), want)
+		}
+		if out, _ = run(t, lab, Default(), append(actions, cmd("kubectl describe deployment orders"))...); !strings.Contains(text(out), "orders:"+example.version) {
+			t.Errorf("%s: not version %s:\n%s", name, example.version, text(out))
+		}
+		if out, _ = run(t, lab, Default(), append(actions, cmd("curl https://shop.example.com/api/orders"))...); strings.Contains(text(out), `"status":"ok"`) != example.works {
+			t.Errorf("%s: customers get %s", name, text(out))
+		}
+	}
+}
+
+func TestASettingIsOneLineWithAName(t *testing.T) {
+	lab := labOfFile(t, "a-release-breaks-the-orders-service")
+	for _, setting := range []string{"'A=1\nDB_HOST=orders-db'", "'A B=1'", "=x"} {
+		out, step := run(t, lab, Default(), cmd("kubectl set env deployment/orders "+setting))
+		if out["error"] != true || engine.Str(engine.Map(step.State, "vars"), "settings") != "" && engine.Str(engine.Map(step.State, "vars"), "settings") != "LOG_LEVEL=info" {
+			t.Errorf("%q was taken: %v", setting, out)
 		}
 	}
 }

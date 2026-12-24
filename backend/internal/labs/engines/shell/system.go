@@ -168,6 +168,7 @@ func values(sc, state engine.Obj) map[string]any {
 	for _, fact := range declared.Facts {
 		if fact.File != "" {
 			text, exists := files[fact.File].(string)
+			text = "\n" + text + "\n" // so that "\nListen 80\n" finds a whole line, the first and the last too
 			ok := exists
 			for _, want := range fact.Contains {
 				ok = ok && strings.Contains(text, want)
@@ -371,13 +372,22 @@ func outcomeOf(command commandDef, sc, state engine.Obj, args map[string]string,
 				return result{text: command.tool() + ": this lab keeps at most 32 KB of changed files", failed: true}
 			}
 		}
-		added := map[string]string{}
+		added, same := map[string]string{}, len(outcome.Add) > 0
 		for id, line := range outcome.Add {
-			lines, ok := addLine(fmt.Sprint(now[id]), fill(line, args, now))
+			typed := fill(line, args, now)
+			if !lineRe.MatchString(typed) {
+				return result{text: command.tool() + ": this needs a name without spaces, an equals sign and a value, on one line.", failed: true}
+			}
+			lines, ok := addLine(fmt.Sprint(now[id]), typed)
 			if !ok {
 				return result{text: fmt.Sprintf("%s: this lab keeps at most %d of these.", command.tool(), maxLines), failed: true}
 			}
 			added[id] = lines
+			same = same && lines == now[id]
+		}
+		if same { // it was like that already, so there is no change to undo either
+			reveal(state, outcome.Reveals)
+			return result{text: text, failed: outcome.Error, show: outcome.Show}
 		}
 		for id, value := range outcome.Set {
 			engine.Map(state, "vars")[id] = fill(value, args, now)
@@ -415,6 +425,9 @@ func fill(text string, args map[string]string, now map[string]any) string {
 }
 
 const maxLines = 40
+
+// lineRe is what a variable with Lines takes: a break in it would add lines past maxLines.
+var lineRe = regexp.MustCompile(`^[^\s=]+=[^\r\n]*$`)
 
 // addLine puts a NAME=value line in the place of the line with the same name, or at the end.
 func addLine(text, line string) (string, bool) {

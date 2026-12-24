@@ -8760,7 +8760,7 @@
         }
        },
        {
-        "output": "level=info msg=\"orders 2.4.0 starting\"\nlevel=error msg=\"cannot find the database\" setting=DB_HOST error=\"no such host\"",
+        "output": "level=info msg=\"orders 2.4.0 starting\"\nlevel=error msg=\"cannot reach the database\" setting=DB_HOST",
         "when": {
          "release": "wrong"
         }
@@ -8942,6 +8942,7 @@
          "change": "undo",
          "hash": "5f6c7d9b8c",
          "previous": "{{release}}",
+         "previous-settings": "{{settings}}",
          "release": "old",
          "restarts": "2 (14s ago) ",
          "settings": "LOG_LEVEL=info",
@@ -8959,9 +8960,10 @@
          "change": "undo",
          "hash": "5f6c7d9b8c",
          "previous": "{{release}}",
+         "previous-settings": "{{settings}}",
          "release": "old",
          "restarts": "2 (14s ago) ",
-         "settings": "LOG_LEVEL=info",
+         "settings": "{{previous-settings}}",
          "tag": "2.3.1"
         },
         "when": {
@@ -8976,13 +8978,32 @@
          "change": "undo",
          "hash": "76c5d8b9f4",
          "previous": "{{release}}",
+         "previous-settings": "{{settings}}",
          "release": "old-ready",
          "restarts": "2 (14s ago) ",
-         "settings": "LOG_LEVEL=info\nDB_HOST=orders-db",
+         "settings": "{{previous-settings}}",
          "tag": "2.3.1"
         },
         "when": {
          "previous": "old-ready"
+        }
+       },
+       {
+        "consequence": "orders runs version 2.3.1.",
+        "output": "deployment.apps/orders rolled back",
+        "set": {
+         "age": "1m",
+         "change": "undo",
+         "hash": "76c5d8b9f4",
+         "previous": "{{release}}",
+         "previous-settings": "{{settings}}",
+         "release": "old-wrong",
+         "restarts": "2 (14s ago) ",
+         "settings": "{{previous-settings}}",
+         "tag": "2.3.1"
+        },
+        "when": {
+         "previous": "old-wrong"
         }
        },
        {
@@ -8993,9 +9014,10 @@
          "change": "undo",
          "hash": "6b8f9c7d4f",
          "previous": "{{release}}",
+         "previous-settings": "{{settings}}",
          "release": "fixed",
          "restarts": "2 (14s ago) ",
-         "settings": "LOG_LEVEL=info\nDB_HOST=orders-db",
+         "settings": "{{previous-settings}}",
          "tag": "2.4.0"
         },
         "when": {
@@ -9011,9 +9033,10 @@
          "change": "undo",
          "hash": "84d5c6b7f9",
          "previous": "{{release}}",
+         "previous-settings": "{{settings}}",
          "release": "wrong",
          "restarts": "2 (14s ago) ",
-         "settings": "LOG_LEVEL=info\nDB_HOST=(the wrong name from before)",
+         "settings": "{{previous-settings}}",
          "tag": "2.4.0"
         },
         "when": {
@@ -9029,9 +9052,10 @@
          "change": "undo",
          "hash": "7c9d8f6b5d",
          "previous": "{{release}}",
+         "previous-settings": "{{settings}}",
          "release": "new",
          "restarts": "2 (14s ago) ",
-         "settings": "LOG_LEVEL=info",
+         "settings": "{{previous-settings}}",
          "tag": "2.4.0"
         }
        }
@@ -9156,6 +9180,24 @@
         "add": {
          "settings": "{{setting}}"
         },
+        "consequence": "The pods were replaced. This setting makes no difference to whether orders can start.",
+        "output": "deployment.apps/orders env updated",
+        "set": {
+         "age": "1m",
+         "change": "env",
+         "previous": "{{release}}",
+         "previous-settings": "{{settings}}"
+        },
+        "when": {
+         "\u003csetting\u003e": {
+          "contains": "_DB_HOST="
+         }
+        }
+       },
+       {
+        "add": {
+         "settings": "{{setting}}"
+        },
         "consequence": "orders runs version 2.4.0 with DB_HOST set.",
         "output": "deployment.apps/orders env updated",
         "set": {
@@ -9163,6 +9205,7 @@
          "change": "env",
          "hash": "6b8f9c7d4f",
          "previous": "{{release}}",
+         "previous-settings": "{{settings}}",
          "release": "fixed",
          "restarts": "2 (14s ago) ",
          "tag": "2.4.0"
@@ -9192,6 +9235,7 @@
          "change": "env",
          "hash": "76c5d8b9f4",
          "previous": "{{release}}",
+         "previous-settings": "{{settings}}",
          "release": "old-ready",
          "restarts": "2 (14s ago) ",
          "tag": "2.3.1"
@@ -9204,7 +9248,10 @@
           "DB_HOST=orders-db.shop.svc.cluster.local",
           "DB_HOST=10.96.12.77"
          ],
-         "release": "old"
+         "release": [
+          "old",
+          "old-wrong"
+         ]
         }
        },
        {
@@ -9212,6 +9259,12 @@
          "settings": "{{setting}}"
         },
         "output": "deployment.apps/orders env updated",
+        "set": {
+         "age": "1m",
+         "change": "env",
+         "previous": "{{release}}",
+         "previous-settings": "{{settings}}"
+        },
         "when": {
          "\u003csetting\u003e": [
           "DB_HOST=orders-db",
@@ -9226,7 +9279,7 @@
         "add": {
          "settings": "{{setting}}"
         },
-        "consequence": "orders now looks for its database under a name that does not exist in this cluster.",
+        "consequence": "orders now looks for its database where it is not.",
         "harm": true,
         "output": "deployment.apps/orders env updated",
         "set": {
@@ -9234,6 +9287,7 @@
          "change": "env",
          "hash": "84d5c6b7f9",
          "previous": "{{release}}",
+         "previous-settings": "{{settings}}",
          "release": "wrong",
          "restarts": "2 (14s ago) ",
          "tag": "2.4.0"
@@ -9246,8 +9300,21 @@
         }
        },
        {
-        "error": true,
-        "output": "In this lab, DB_HOST takes the name or the address of a service of this cluster. kubectl get services lists them.",
+        "add": {
+         "settings": "{{setting}}"
+        },
+        "consequence": "orders still runs version 2.3.1, which does not use DB_HOST. Version 2.4.0 would look for its database there.",
+        "output": "deployment.apps/orders env updated",
+        "set": {
+         "age": "1m",
+         "change": "env",
+         "hash": "76c5d8b9f4",
+         "previous": "{{release}}",
+         "previous-settings": "{{settings}}",
+         "release": "old-wrong",
+         "restarts": "2 (14s ago) ",
+         "tag": "2.3.1"
+        },
         "when": {
          "\u003csetting\u003e": {
           "contains": "DB_HOST="
@@ -9276,7 +9343,10 @@
         "consequence": "The pods were replaced. This setting makes no difference to whether orders can start.",
         "output": "deployment.apps/orders env updated",
         "set": {
-         "age": "1m"
+         "age": "1m",
+         "change": "env",
+         "previous": "{{release}}",
+         "previous-settings": "{{settings}}"
         },
         "when": {
          "\u003csetting\u003e": {
@@ -9337,6 +9407,7 @@
          "change": "image",
          "hash": "5f6c7d9b8c",
          "previous": "{{release}}",
+         "previous-settings": "{{settings}}",
          "release": "old",
          "restarts": "2 (14s ago) ",
          "tag": "2.3.1"
@@ -9345,10 +9416,7 @@
          "\u003cimage\u003e": {
           "contains": "2.3.1"
          },
-         "release": [
-          "new",
-          "wrong"
-         ]
+         "release": "new"
         }
        },
        {
@@ -9359,6 +9427,48 @@
          "change": "image",
          "hash": "76c5d8b9f4",
          "previous": "{{release}}",
+         "previous-settings": "{{settings}}",
+         "release": "old-wrong",
+         "restarts": "2 (14s ago) ",
+         "tag": "2.3.1"
+        },
+        "when": {
+         "\u003cimage\u003e": {
+          "contains": "2.3.1"
+         },
+         "release": "wrong"
+        }
+       },
+       {
+        "consequence": "orders runs version 2.4.0, but DB_HOST does not lead to its database.",
+        "harm": true,
+        "output": "deployment.apps/orders image updated",
+        "set": {
+         "age": "1m",
+         "change": "image",
+         "hash": "84d5c6b7f9",
+         "previous": "{{release}}",
+         "previous-settings": "{{settings}}",
+         "release": "wrong",
+         "restarts": "2 (14s ago) ",
+         "tag": "2.4.0"
+        },
+        "when": {
+         "\u003cimage\u003e": {
+          "contains": "2.4.0"
+         },
+         "release": "old-wrong"
+        }
+       },
+       {
+        "consequence": "orders runs version 2.3.1.",
+        "output": "deployment.apps/orders image updated",
+        "set": {
+         "age": "1m",
+         "change": "image",
+         "hash": "76c5d8b9f4",
+         "previous": "{{release}}",
+         "previous-settings": "{{settings}}",
          "release": "old-ready",
          "restarts": "2 (14s ago) ",
          "tag": "2.3.1"
@@ -9378,6 +9488,7 @@
          "change": "image",
          "hash": "6b8f9c7d4f",
          "previous": "{{release}}",
+         "previous-settings": "{{settings}}",
          "release": "fixed",
          "restarts": "2 (14s ago) ",
          "tag": "2.4.0"
@@ -9398,6 +9509,7 @@
          "change": "image",
          "hash": "7c9d8f6b5d",
          "previous": "{{release}}",
+         "previous-settings": "{{settings}}",
          "release": "new",
          "restarts": "2 (14s ago) ",
          "tag": "2.4.0"
@@ -9915,6 +10027,7 @@
         "release": [
          "old",
          "old-ready",
+         "old-wrong",
          "fixed"
         ]
        }
@@ -10200,16 +10313,22 @@
       "values": [
        "old",
        "old-ready",
+       "old-wrong",
        "new",
        "fixed",
        "wrong"
       ]
+     },
+     "previous-settings": {
+      "initial": "LOG_LEVEL=info",
+      "lines": true
      },
      "release": {
       "initial": "new",
       "values": [
        "old",
        "old-ready",
+       "old-wrong",
        "new",
        "fixed",
        "wrong"
@@ -14297,7 +14416,8 @@
       "type": "fix",
       "when": {
        "apache-on-80": false,
-       "config-valid": true
+       "config-valid": true,
+       "set-to-80": true
       },
       "why": "Two things were in the way. Every directive in nginx ends with a semicolon; without it, nginx read two lines as one and reported the second. And the load balancer sends customers to port 80 only, so the other server had to give that port back."
      },
@@ -14391,7 +14511,7 @@
       "id": "status",
       "outcomes": [
        {
-        "output": "● apache2.service - The Apache HTTP Server\n     Loaded: loaded (/usr/lib/systemd/system/apache2.service; {{apache-boot}}; preset: enabled)\n     Active: active (running) since Tue 2026-12-22 02:11:03 UTC; 6h ago\n   Main PID: 811 (apache2)\n      Tasks: 55 (limit: 4556)",
+        "output": "● apache2.service - The Apache HTTP Server\n     Loaded: loaded (/usr/lib/systemd/system/apache2.service; {{apache-boot}}; preset: enabled)\n     Active: active (running)\n   Main PID: 811 (apache2)\n      Tasks: 55 (limit: 4556)",
         "reveals": [
          "apache-running"
         ],
@@ -14847,6 +14967,7 @@
         }
        },
        {
+        "consequence": "apache2 did not start, because nginx holds the port it wants.",
         "error": true,
         "output": "Job for apache2.service failed because the control process exited with error code.\nSee \"systemctl status apache2.service\" and \"journalctl -xeu apache2.service\" for details.",
         "when": {
@@ -14855,25 +14976,6 @@
           "apache2.service"
          ],
          "apache-blocked": true
-        }
-       },
-       {
-        "consequence": "apache2 now listens on port 8080, and port 80 is free.",
-        "output": "",
-        "reveals": [
-         "port-owner"
-        ],
-        "set": {
-         "apache": "running",
-         "apache-port": "8080"
-        },
-        "when": {
-         "\u003cunit\u003e": [
-          "apache2",
-          "apache2.service"
-         ],
-         "apache-on-80": true,
-         "apache-wants-8080": true
         }
        },
        {
@@ -14892,25 +14994,6 @@
         }
        },
        {
-        "consequence": "apache2 now listens on port 8081, and port 80 is free.",
-        "output": "",
-        "reveals": [
-         "port-owner"
-        ],
-        "set": {
-         "apache": "running",
-         "apache-port": "8081"
-        },
-        "when": {
-         "\u003cunit\u003e": [
-          "apache2",
-          "apache2.service"
-         ],
-         "apache-on-80": true,
-         "apache-wants-8081": true
-        }
-       },
-       {
         "consequence": "apache2 is running on port 8081.",
         "output": "",
         "set": {
@@ -14923,17 +15006,6 @@
           "apache2.service"
          ],
          "apache-wants-8081": true
-        }
-       },
-       {
-        "output": "",
-        "when": {
-         "\u003cunit\u003e": [
-          "apache2",
-          "apache2.service"
-         ],
-         "apache-on-80": true,
-         "apache-wants-80": true
         }
        },
        {
@@ -15047,6 +15119,7 @@
       "needs_root": "Failed to restart {{unit}}: Interactive authentication required. Put sudo in front of the command.",
       "outcomes": [
        {
+        "consequence": "apache2 did not start, because nginx holds the port it wants.",
         "error": true,
         "output": "Job for apache2.service failed because the control process exited with error code.\nSee \"systemctl status apache2.service\" and \"journalctl -xeu apache2.service\" for details.",
         "set": {
@@ -16038,14 +16111,6 @@
       },
       "flags": [
        {
-        "means": "end it at once, without letting it finish",
-        "names": [
-         "-9",
-         "-KILL",
-         "-SIGKILL"
-        ]
-       },
-       {
         "means": "ask it to stop, as kill does by itself",
         "names": [
          "-15",
@@ -16224,6 +16289,7 @@
         }
        },
        {
+        "consequence": "apache2 did not start, because nginx holds the port it wants.",
         "error": true,
         "output": "Job for apache2.service failed because the control process exited with error code.\nSee \"systemctl status apache2.service\" and \"journalctl -xeu apache2.service\" for details.",
         "when": {
@@ -16232,25 +16298,6 @@
           "apache2.service"
          ],
          "apache-blocked": true
-        }
-       },
-       {
-        "consequence": "apache2 now listens on port 8080, and port 80 is free.",
-        "output": "",
-        "reveals": [
-         "port-owner"
-        ],
-        "set": {
-         "apache": "running",
-         "apache-port": "8080"
-        },
-        "when": {
-         "\u003cunit\u003e": [
-          "apache2",
-          "apache2.service"
-         ],
-         "apache-on-80": true,
-         "apache-wants-8080": true
         }
        },
        {
@@ -16269,25 +16316,6 @@
         }
        },
        {
-        "consequence": "apache2 now listens on port 8081, and port 80 is free.",
-        "output": "",
-        "reveals": [
-         "port-owner"
-        ],
-        "set": {
-         "apache": "running",
-         "apache-port": "8081"
-        },
-        "when": {
-         "\u003cunit\u003e": [
-          "apache2",
-          "apache2.service"
-         ],
-         "apache-on-80": true,
-         "apache-wants-8081": true
-        }
-       },
-       {
         "consequence": "apache2 is running on port 8081.",
         "output": "",
         "set": {
@@ -16300,17 +16328,6 @@
           "apache2.service"
          ],
          "apache-wants-8081": true
-        }
-       },
-       {
-        "output": "",
-        "when": {
-         "\u003cunit\u003e": [
-          "apache2",
-          "apache2.service"
-         ],
-         "apache-on-80": true,
-         "apache-wants-80": true
         }
        },
        {
@@ -16490,6 +16507,7 @@
       "needs_root": "Failed to restart {{unit}}: Interactive authentication required. Put sudo in front of the command.",
       "outcomes": [
        {
+        "consequence": "apache2 did not start, because nginx holds the port it wants.",
         "error": true,
         "output": "Job for apache2.service failed because the control process exited with error code.\nSee \"systemctl status apache2.service\" and \"journalctl -xeu apache2.service\" for details.",
         "set": {
@@ -16683,64 +16701,6 @@
       ]
      },
      {
-      "about": "Does the same as systemctl stop apache2.",
-      "goal": "Stop apache2 with its own command",
-      "id": "apachectl-stop",
-      "needs_root": "This needs root. Put sudo in front of the command.",
-      "outcomes": [
-       {
-        "consequence": "apache2 stopped. It is still set to start with the server.",
-        "output": "",
-        "reveals": [
-         "port-owner"
-        ],
-        "set": {
-         "apache": "stopped"
-        },
-        "when": {
-         "apache": "running"
-        }
-       },
-       {
-        "error": true,
-        "output": "apache2 is not running."
-       }
-      ],
-      "run": [
-       "apachectl stop",
-       "apachectl graceful-stop"
-      ]
-     },
-     {
-      "about": "Does the same as systemctl stop apache2.",
-      "goal": "Stop apache2 with its own command, by its other name",
-      "id": "apache2ctl-stop",
-      "needs_root": "This needs root. Put sudo in front of the command.",
-      "outcomes": [
-       {
-        "consequence": "apache2 stopped. It is still set to start with the server.",
-        "output": "",
-        "reveals": [
-         "port-owner"
-        ],
-        "set": {
-         "apache": "stopped"
-        },
-        "when": {
-         "apache": "running"
-        }
-       },
-       {
-        "error": true,
-        "output": "apache2 is not running."
-       }
-      ],
-      "run": [
-       "apache2ctl stop",
-       "apache2ctl graceful-stop"
-      ]
-     },
-     {
       "about": "Shows the size of each disk and how much is used. A full disk stops many services.",
       "args": {
        "path": {
@@ -16801,6 +16761,7 @@
          "http://localhost:8080/",
          "localhost:8080",
          "http://shop.example.com:8080",
+         "http://shop.example.com:8081",
          "http://localhost:8081",
          "http://localhost:8081/",
          "localhost:8081"
@@ -16842,6 +16803,20 @@
       "id": "fetch",
       "outcomes": [
        {
+        "output": "HTTP/1.1 200 OK\nServer: nginx\nContent-Type: text/html\nContent-Length: 142",
+        "reveals": [
+         "shop-elsewhere"
+        ],
+        "when": {
+         "\u003cI\u003e": "true",
+         "\u003curl\u003e": {
+          "contains": "8080"
+         },
+         "nginx": "active",
+         "nginx-port": "8080"
+        }
+       },
+       {
         "output": "\u003c!doctype html\u003e\n\u003chtml\u003e\n\u003chead\u003e\u003ctitle\u003eExample Shop\u003c/title\u003e\u003c/head\u003e\n\u003cbody\u003e\u003ch1\u003eExample Shop\u003c/h1\u003e\u003cp\u003eWinter sale until Sunday.\u003c/p\u003e\u003c/body\u003e\n\u003c/html\u003e",
         "reveals": [
          "shop-elsewhere"
@@ -16855,12 +16830,33 @@
         }
        },
        {
+        "output": "HTTP/1.1 200 OK\nServer: Apache\nContent-Type: text/html\nContent-Length: 146",
+        "when": {
+         "\u003cI\u003e": "true",
+         "\u003curl\u003e": {
+          "contains": "8080"
+         },
+         "apache-on-8080": true
+        }
+       },
+       {
         "output": "\u003c!doctype html\u003e\n\u003chtml\u003e\n\u003chead\u003e\u003ctitle\u003eApache2 Default Page: It works\u003c/title\u003e\u003c/head\u003e\n\u003cbody\u003e\u003ch1\u003eIt works!\u003c/h1\u003e\u003c/body\u003e\n\u003c/html\u003e",
         "when": {
          "\u003curl\u003e": {
           "contains": "8080"
          },
          "apache-on-8080": true
+        }
+       },
+       {
+        "output": "HTTP/1.1 200 OK\nServer: Apache\nContent-Type: text/html\nContent-Length: 146",
+        "when": {
+         "\u003cI\u003e": "true",
+         "\u003curl\u003e": {
+          "contains": "8081"
+         },
+         "apache": "running",
+         "apache-port": "8081"
         }
        },
        {
@@ -17111,13 +17107,16 @@
      {
       "any": [
        {
-        "apache-boot": "disabled"
+        "apache-boot": "disabled",
+        "set-to-80": true
        },
        {
-        "apache-wants-8080": true
+        "apache-wants-8080": true,
+        "set-to-80": true
        },
        {
-        "apache-wants-8081": true
+        "apache-wants-8081": true,
+        "set-to-80": true
        }
       ],
       "id": "stays-off"
@@ -17450,10 +17449,6 @@
      {
       "about": "The older way to control a service. On this server it does the same as systemctl.",
       "name": "service"
-     },
-     {
-      "about": "Controls apache2, the other web server on this machine.",
-      "name": "apachectl"
      },
      {
       "about": "Shows how full the disks are.",
@@ -20250,7 +20245,7 @@
       ]
      },
      {
-      "about": "Brings the settings of the saved connection to the card. reapply changes a card that is connected; connect also starts one that is not.",
+      "about": "Brings the settings of the saved connection to a card that is connected.",
       "args": {
        "device": {
         "means": "the name of the card, from nmcli device",
@@ -20281,7 +20276,36 @@
       ],
       "run": [
        "nmcli device reapply \u003cdevice\u003e",
-       "nmcli device|dev|d reapply|connect \u003cdevice\u003e"
+       "nmcli device|dev|d reapply \u003cdevice\u003e"
+      ]
+     },
+     {
+      "about": "Finds the saved connection of the card and starts it. A card that is off is switched on.",
+      "args": {
+       "device": {
+        "means": "the name of the card, from nmcli device",
+        "otherwise": "Error: Device '{{device}}' not found.",
+        "values": [
+         "wlan0"
+        ]
+       }
+      },
+      "goal": "Connect a network card",
+      "id": "nmcli-connect",
+      "outcomes": [
+       {
+        "consequence": "The card now uses the settings saved in the connection office.",
+        "output": "Device 'wlan0' successfully activated.",
+        "set": {
+         "dns": "{{saved-dns}}",
+         "gateway": "{{saved-gateway}}",
+         "link": "up"
+        }
+       }
+      ],
+      "run": [
+       "nmcli device connect \u003cdevice\u003e",
+       "nmcli device|dev|d connect \u003cdevice\u003e"
       ]
      },
      {

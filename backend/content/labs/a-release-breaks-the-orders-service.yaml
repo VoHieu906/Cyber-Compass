@@ -65,12 +65,15 @@ scenario:
     settings:
       initial: LOG_LEVEL=info
       lines: true
+    previous-settings:
+      initial: LOG_LEVEL=info
+      lines: true
     release:
       initial: new
-      values: [old, old-ready, new, fixed, wrong]
+      values: [old, old-ready, old-wrong, new, fixed, wrong]
     previous:
       initial: old
-      values: [old, old-ready, new, fixed, wrong]
+      values: [old, old-ready, old-wrong, new, fixed, wrong]
     hash:
       initial: 7c9d8f6b5d
       values: [5f6c7d9b8c, 76c5d8b9f4, 7c9d8f6b5d, 6b8f9c7d4f, 84d5c6b7f9]
@@ -98,7 +101,7 @@ scenario:
   facts:
     - id: healthy
       any:
-        - { release: [old, old-ready, fixed] }
+        - { release: [old, old-ready, old-wrong, fixed] }
     - id: serving
       any:
         - { healthy: true, replicas: ["2", "4"] }
@@ -599,7 +602,7 @@ scenario:
         - when: { release: wrong }
           output: |-
             level=info msg="orders 2.4.0 starting"
-            level=error msg="cannot find the database" setting=DB_HOST error="no such host"
+            level=error msg="cannot reach the database" setting=DB_HOST
         - output: |-
             level=info msg="orders 2.4.0 starting"
             level=info msg="reading settings from the environment"
@@ -709,27 +712,31 @@ scenario:
       outcomes:
         - when: { <revision>: "3" }
           output: deployment.apps/orders rolled back
-          set: { release: old, hash: "5f6c7d9b8c", tag: "2.3.1", previous: "{{release}}", change: undo, age: 1m, restarts: "2 (14s ago) ", settings: LOG_LEVEL=info }
+          set: { release: old, hash: "5f6c7d9b8c", tag: "2.3.1", previous: "{{release}}", previous-settings: "{{settings}}", change: undo, age: 1m, restarts: "2 (14s ago) ", settings: LOG_LEVEL=info }
           consequence: orders runs version 2.3.1.
         - when: { previous: old }
           output: deployment.apps/orders rolled back
-          set: { release: old, hash: "5f6c7d9b8c", tag: "2.3.1", previous: "{{release}}", change: undo, age: 1m, restarts: "2 (14s ago) ", settings: LOG_LEVEL=info }
+          set: { release: old, hash: "5f6c7d9b8c", tag: "2.3.1", previous: "{{release}}", previous-settings: "{{settings}}", change: undo, age: 1m, restarts: "2 (14s ago) ", settings: "{{previous-settings}}" }
           consequence: orders runs version 2.3.1.
         - when: { previous: old-ready }
           output: deployment.apps/orders rolled back
-          set: { release: old-ready, hash: "76c5d8b9f4", tag: "2.3.1", previous: "{{release}}", change: undo, age: 1m, restarts: "2 (14s ago) ", settings: "LOG_LEVEL=info\nDB_HOST=orders-db" }
+          set: { release: old-ready, hash: "76c5d8b9f4", tag: "2.3.1", previous: "{{release}}", previous-settings: "{{settings}}", change: undo, age: 1m, restarts: "2 (14s ago) ", settings: "{{previous-settings}}" }
+          consequence: orders runs version 2.3.1.
+        - when: { previous: old-wrong }
+          output: deployment.apps/orders rolled back
+          set: { release: old-wrong, hash: "76c5d8b9f4", tag: "2.3.1", previous: "{{release}}", previous-settings: "{{settings}}", change: undo, age: 1m, restarts: "2 (14s ago) ", settings: "{{previous-settings}}" }
           consequence: orders runs version 2.3.1.
         - when: { previous: fixed }
           output: deployment.apps/orders rolled back
-          set: { release: fixed, hash: "6b8f9c7d4f", tag: "2.4.0", previous: "{{release}}", change: undo, age: 1m, restarts: "2 (14s ago) ", settings: "LOG_LEVEL=info\nDB_HOST=orders-db" }
+          set: { release: fixed, hash: "6b8f9c7d4f", tag: "2.4.0", previous: "{{release}}", previous-settings: "{{settings}}", change: undo, age: 1m, restarts: "2 (14s ago) ", settings: "{{previous-settings}}" }
           consequence: orders runs version 2.4.0 with DB_HOST set.
         - when: { previous: wrong }
           output: deployment.apps/orders rolled back
-          set: { release: wrong, hash: "84d5c6b7f9", tag: "2.4.0", previous: "{{release}}", change: undo, age: 1m, restarts: "2 (14s ago) ", settings: "LOG_LEVEL=info\nDB_HOST=(the wrong name from before)" }
+          set: { release: wrong, hash: "84d5c6b7f9", tag: "2.4.0", previous: "{{release}}", previous-settings: "{{settings}}", change: undo, age: 1m, restarts: "2 (14s ago) ", settings: "{{previous-settings}}" }
           consequence: orders is back at a version that cannot find its database.
           harm: true
         - output: deployment.apps/orders rolled back
-          set: { release: new, hash: "7c9d8f6b5d", tag: "2.4.0", previous: "{{release}}", change: undo, age: 1m, restarts: "2 (14s ago) ", settings: LOG_LEVEL=info }
+          set: { release: new, hash: "7c9d8f6b5d", tag: "2.4.0", previous: "{{release}}", previous-settings: "{{settings}}", change: undo, age: 1m, restarts: "2 (14s ago) ", settings: "{{previous-settings}}" }
           consequence: orders is back at the version that cannot start.
           harm: true
     - id: rollout-restart
@@ -789,28 +796,36 @@ scenario:
         setting:
           means: the name of the setting, an equals sign and its new value, such as LOG_LEVEL=debug
       outcomes:
+        - when: { <setting>: { contains: "_DB_HOST=" } } # another setting, whose name only ends in the same way
+          output: deployment.apps/orders env updated
+          set: { previous: "{{release}}", previous-settings: "{{settings}}", change: env, age: 1m }
+          add: { settings: "{{setting}}" }
+          consequence: The pods were replaced. This setting makes no difference to whether orders can start.
         - when: { <setting>: ["DB_HOST=orders-db", "DB_HOST=orders-db.shop", "DB_HOST=orders-db.shop.svc", "DB_HOST=orders-db.shop.svc.cluster.local", "DB_HOST=10.96.12.77"], release: [new, wrong] }
           output: deployment.apps/orders env updated
-          set: { release: fixed, hash: "6b8f9c7d4f", tag: "2.4.0", previous: "{{release}}", change: env, age: 1m, restarts: "2 (14s ago) " }
+          set: { release: fixed, hash: "6b8f9c7d4f", tag: "2.4.0", previous: "{{release}}", previous-settings: "{{settings}}", change: env, age: 1m, restarts: "2 (14s ago) " }
           add: { settings: "{{setting}}" }
           consequence: orders runs version 2.4.0 with DB_HOST set.
-        - when: { <setting>: ["DB_HOST=orders-db", "DB_HOST=orders-db.shop", "DB_HOST=orders-db.shop.svc", "DB_HOST=orders-db.shop.svc.cluster.local", "DB_HOST=10.96.12.77"], release: old }
+        - when: { <setting>: ["DB_HOST=orders-db", "DB_HOST=orders-db.shop", "DB_HOST=orders-db.shop.svc", "DB_HOST=orders-db.shop.svc.cluster.local", "DB_HOST=10.96.12.77"], release: [old, old-wrong] }
           output: deployment.apps/orders env updated
-          set: { release: old-ready, hash: "76c5d8b9f4", tag: "2.3.1", previous: "{{release}}", change: env, age: 1m, restarts: "2 (14s ago) " }
+          set: { release: old-ready, hash: "76c5d8b9f4", tag: "2.3.1", previous: "{{release}}", previous-settings: "{{settings}}", change: env, age: 1m, restarts: "2 (14s ago) " }
           add: { settings: "{{setting}}" }
           consequence: orders still runs version 2.3.1, now with DB_HOST set as well. That version does not use it.
         - when: { <setting>: ["DB_HOST=orders-db", "DB_HOST=orders-db.shop", "DB_HOST=orders-db.shop.svc", "DB_HOST=orders-db.shop.svc.cluster.local", "DB_HOST=10.96.12.77"] }
           output: deployment.apps/orders env updated
+          set: { previous: "{{release}}", previous-settings: "{{settings}}", change: env, age: 1m }
           add: { settings: "{{setting}}" }
         - when: { <setting>: { contains: "DB_HOST=" }, tag: "2.4.0" }
           output: deployment.apps/orders env updated
-          set: { release: wrong, hash: "84d5c6b7f9", tag: "2.4.0", previous: "{{release}}", change: env, age: 1m, restarts: "2 (14s ago) " }
+          set: { release: wrong, hash: "84d5c6b7f9", tag: "2.4.0", previous: "{{release}}", previous-settings: "{{settings}}", change: env, age: 1m, restarts: "2 (14s ago) " }
           add: { settings: "{{setting}}" }
-          consequence: orders now looks for its database under a name that does not exist in this cluster.
+          consequence: orders now looks for its database where it is not.
           harm: true
         - when: { <setting>: { contains: "DB_HOST=" } }
-          output: "In this lab, DB_HOST takes the name or the address of a service of this cluster. kubectl get services lists them."
-          error: true
+          output: deployment.apps/orders env updated
+          set: { release: old-wrong, hash: "76c5d8b9f4", tag: "2.3.1", previous: "{{release}}", previous-settings: "{{settings}}", change: env, age: 1m, restarts: "2 (14s ago) " }
+          add: { settings: "{{setting}}" }
+          consequence: orders still runs version 2.3.1, which does not use DB_HOST. Version 2.4.0 would look for its database there.
         - when: { <setting>: DATABASE_HOST=orders-db }
           output: ""
         - when: { <setting>: { contains: "DATABASE_HOST=" } }
@@ -818,7 +833,7 @@ scenario:
           error: true
         - when: { <setting>: { contains: "=" } }
           output: deployment.apps/orders env updated
-          set: { age: 1m }
+          set: { previous: "{{release}}", previous-settings: "{{settings}}", change: env, age: 1m }
           add: { settings: "{{setting}}" }
           consequence: The pods were replaced. This setting makes no difference to whether orders can start.
         - when: { <setting>: ["DB_HOST-", "DATABASE_HOST-", "LOG_LEVEL-"] }
@@ -844,21 +859,30 @@ scenario:
           values: ["registry.example.com/shop/orders:2.3.1", "registry.example.com/shop/orders:2.4.0"]
           otherwise: "This lab's registry has two images: registry.example.com/shop/orders:2.3.1 and registry.example.com/shop/orders:2.4.0"
       outcomes:
-        - when: { <image>: { contains: "2.3.1" }, release: [new, wrong] }
+        - when: { <image>: { contains: "2.3.1" }, release: new }
           output: deployment.apps/orders image updated
-          set: { release: old, hash: "5f6c7d9b8c", tag: "2.3.1", previous: "{{release}}", change: image, age: 1m, restarts: "2 (14s ago) " }
+          set: { release: old, hash: "5f6c7d9b8c", tag: "2.3.1", previous: "{{release}}", previous-settings: "{{settings}}", change: image, age: 1m, restarts: "2 (14s ago) " }
           consequence: orders runs version 2.3.1.
+        - when: { <image>: { contains: "2.3.1" }, release: wrong }
+          output: deployment.apps/orders image updated
+          set: { release: old-wrong, hash: "76c5d8b9f4", tag: "2.3.1", previous: "{{release}}", previous-settings: "{{settings}}", change: image, age: 1m, restarts: "2 (14s ago) " }
+          consequence: orders runs version 2.3.1.
+        - when: { <image>: { contains: "2.4.0" }, release: old-wrong }
+          output: deployment.apps/orders image updated
+          set: { release: wrong, hash: "84d5c6b7f9", tag: "2.4.0", previous: "{{release}}", previous-settings: "{{settings}}", change: image, age: 1m, restarts: "2 (14s ago) " }
+          consequence: orders runs version 2.4.0, but DB_HOST does not lead to its database.
+          harm: true
         - when: { <image>: { contains: "2.3.1" }, release: fixed }
           output: deployment.apps/orders image updated
-          set: { release: old-ready, hash: "76c5d8b9f4", tag: "2.3.1", previous: "{{release}}", change: image, age: 1m, restarts: "2 (14s ago) " }
+          set: { release: old-ready, hash: "76c5d8b9f4", tag: "2.3.1", previous: "{{release}}", previous-settings: "{{settings}}", change: image, age: 1m, restarts: "2 (14s ago) " }
           consequence: orders runs version 2.3.1.
         - when: { <image>: { contains: "2.4.0" }, release: old-ready }
           output: deployment.apps/orders image updated
-          set: { release: fixed, hash: "6b8f9c7d4f", tag: "2.4.0", previous: "{{release}}", change: image, age: 1m, restarts: "2 (14s ago) " }
+          set: { release: fixed, hash: "6b8f9c7d4f", tag: "2.4.0", previous: "{{release}}", previous-settings: "{{settings}}", change: image, age: 1m, restarts: "2 (14s ago) " }
           consequence: orders runs version 2.4.0 with DB_HOST set.
         - when: { <image>: { contains: "2.4.0" }, release: old }
           output: deployment.apps/orders image updated
-          set: { release: new, hash: "7c9d8f6b5d", tag: "2.4.0", previous: "{{release}}", change: image, age: 1m, restarts: "2 (14s ago) " }
+          set: { release: new, hash: "7c9d8f6b5d", tag: "2.4.0", previous: "{{release}}", previous-settings: "{{settings}}", change: image, age: 1m, restarts: "2 (14s ago) " }
           consequence: orders runs version 2.4.0 without the setting it needs, so it cannot start.
           harm: true
         - output: ""

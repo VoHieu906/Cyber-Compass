@@ -46,6 +46,11 @@ func systemProblems(sc engine.Obj, errs engine.Errors) {
 			errs.Mismatch(engine.Path("vars", id), "required", "A variable has named values, or holds the lines a learner types.", "`values`, or `lines: true`, not both", "both or neither")
 		}
 		if checking.lines[id] {
+			for _, line := range strings.Split(engine.Str(def, "initial"), "\n") {
+				if !lineRe.MatchString(line) {
+					errs.Mismatch(engine.Path("vars", id, "initial"), "invalid_form", "A variable with lines starts with lines.", "one or more lines of NAME=value", fmt.Sprintf("%q", line))
+				}
+			}
 			continue
 		}
 		if initial := engine.Str(def, "initial"); !slices.Contains(checking.vars[id], initial) {
@@ -172,12 +177,12 @@ func (c *checker) withoutSpread(at string, command commandDef, text string) stri
 	for _, line := range strings.Split(text, "\n") {
 		id := ""
 		for _, place := range spreadRe.FindAllStringSubmatch(line, -1) {
-			isCount := place[2] == "" && len(command.Args[place[1]].Values) > 0 && !slices.ContainsFunc(command.Args[place[1]].Values, func(value string) bool {
+			isCount := place[2] == "" && command.Args[place[1]].Default != "" && len(command.Args[place[1]].Values) > 0 && !slices.ContainsFunc(command.Args[place[1]].Values, func(value string) bool {
 				number, err := strconv.Atoi(value)
 				return err != nil || number < 1 || number > maxLines
 			})
 			if !isCount && !c.lines[place[1]] || id != "" && id != place[1] {
-				c.errs.Mismatch(at, "unknown_reference", "A line can stand for several of one thing only.", fmt.Sprintf("`{{#name}}` for one argument whose `values` are numbers from 1 to %d, or one variable with `lines`", maxLines), place[0])
+				c.errs.Mismatch(at, "unknown_reference", "A line can stand for several of one thing only.", fmt.Sprintf("`{{#name}}` for one argument with a `default` whose `values` are numbers from 1 to %d, or one variable with `lines`", maxLines), place[0])
 			}
 			id = place[1]
 		}
@@ -249,7 +254,16 @@ func (c *checker) checkCommands() {
 			}
 			args = append(args, name)
 		}
+		if at, text := engine.Path("commands", index, "needs_root"), cmd.Root; spreadRe.MatchString(text) {
+			c.errs.Mismatch(at, "unknown_reference", "Only a line of an `output` can stand for several.", "a text without `{{#...}}`", text)
+		}
 		for _, name := range sortedNames(cmd.Args) {
+			if c.lines[name] {
+				c.errs.Mismatch(engine.Path("commands", index, "args", name), "duplicate_id", "An argument and a variable with lines share a name.", "two different names", fmt.Sprintf("%q", name))
+			}
+			if text := cmd.Args[name].Otherwise; spreadRe.MatchString(text) {
+				c.errs.Mismatch(engine.Path("commands", index, "args", name, "otherwise"), "unknown_reference", "Only a line of an `output` can stand for several.", "a text without `{{#...}}`", text)
+			}
 			if !slices.Contains(args, name) {
 				c.errs.Mismatch(engine.Path("commands", index, "args", name), "unknown_reference", "This argument is in no form and no option of the command.", "one of: "+orNone(args), fmt.Sprintf("%q", name))
 			}
@@ -298,6 +312,9 @@ func (c *checker) checkOutcome(at string, command commandDef, answer outcome, ar
 			c.errs.Mismatch(at+".set", "unknown_reference", "The command sets something the lab does not have.", "a variable and one of its values", fmt.Sprintf("%s: %s", id, answer.Set[id]))
 		}
 		c.places(at+".set", answer.Set[id], args)
+		if name := strings.Trim(answer.Set[id], "{}"); c.lines[name] {
+			c.errs.Mismatch(at+".set", "type", "Lines do not fit in a variable with named values.", "a value of this variable", fmt.Sprintf("%s: %s", id, answer.Set[id]))
+		}
 		if name, isArg := strings.CutPrefix(strings.TrimSuffix(answer.Set[id], "}}"), "{{"); ok && isArg {
 			allowed := command.Args[name].Values
 			switch typed := answer.When["<"+name+">"].(type) { // the outcome may take only some of them
@@ -312,6 +329,9 @@ func (c *checker) checkOutcome(at string, command commandDef, answer outcome, ar
 	for _, id := range sortedNames(answer.Add) {
 		if !c.lines[id] {
 			c.errs.Mismatch(at+".add", "unknown_reference", "The command adds a line to something that holds none.", "a variable with `lines: true`", fmt.Sprintf("%q", id))
+		}
+		if _, both := answer.Set[id]; both {
+			c.errs.Mismatch(at+".add", "duplicate_id", "One outcome sets a variable and adds to it.", "`set` or `add` for one variable", fmt.Sprintf("%q", id))
 		}
 		c.places(at+".add", answer.Add[id], args)
 	}

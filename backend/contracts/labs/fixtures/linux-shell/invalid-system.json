@@ -452,5 +452,49 @@
    "scenario.commands.0.outcomes.2.output": "answer {{#host}}"
   },
   "error": "scenario.commands.0.outcomes.2.output"
+ },
+ {
+  "name": "line that stands for as many as nothing",
+  "check": "reference",
+  "set": {
+   "scenario.commands.0.args.count": {
+    "values": [
+     "1",
+     "2"
+    ],
+    "otherwise": "This lab sends 1 or 2 packets."
+   }
+  },
+  "error": "scenario.commands.0.outcomes.2.output"
+ },
+ {
+  "name": "line that stands for several outside an output",
+  "check": "reference",
+  "set": {
+   "scenario.commands.0.args.count.otherwise": "This lab sends {{#count}} packets."
+  },
+  "error": "scenario.commands.0.args.count.otherwise"
+ },
+ {
+  "name": "first line without a name",
+  "check": "reference",
+  "set": {
+   "scenario.vars.extra": {
+    "initial": "on",
+    "lines": true
+   }
+  },
+  "error": "scenario.vars.extra.initial"
+ },
+ {
+  "name": "argument with the name of a variable with lines",
+  "check": "reference",
+  "set": {
+   "scenario.vars.host": {
+    "initial": "A=1",
+    "lines": true
+   }
+  },
+  "error": "scenario.commands.0.args.host"
  }
 ]

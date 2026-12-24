@@ -128,7 +128,7 @@ All on the final code (`66d5dd0`), 2026-12-24:
 
 - The production deployment, and labs on a real phone or with NVDA or VoiceOver (axe, the keyboard and the live regions were tested in Edge).
 - **Google Cloud, on the pages themselves.** Some official pages could be opened and some could not; for those, only what a search engine quotes was read (the lab file lists which is which). No page shows what gcloud prints after a change, so the lab no longer imitates it (below).
-- **Sample outputs** of `ping`, `nmcli`, `dig` without an answer, `ss`, `df` and a failing `nginx -t`, and the messages of `pkill`, `killall`, `apachectl` and `nmcli device reapply`: the manuals confirm the commands and options but print no sample.
+- **Sample outputs** of `ping`, `nmcli`, `dig` without an answer, `ss`, `df` and a failing `nginx -t`, and the messages of `pkill`, `killall`, `nmcli device reapply` and `nmcli device connect`: the manuals confirm the commands and options but print no sample.
 
 ### After the owner's review (2026-12-24)
 
@@ -137,7 +137,7 @@ All on the final code (`66d5dd0`), 2026-12-24:
 | Lab | Fix |
 |---|---|
 | Web shop | Apache on port 8080 or 8081 through `ports.conf`, applied by restart, reload or stop and start. Two servers never share a port, whichever comes second. The task "survives the next restart" accepts it too |
-| Web shop | `nginx -tq` (nothing when the test passes); `service <name> start`, `stop`, `restart`; `systemctl enable --now nginx`; `pkill`, `killall`; `kill -9`, `-15` and by name; `apachectl stop`, `apache2ctl stop`; `listen 80 default_server;`; `root /var/www/shop/;` |
+| Web shop | `nginx -tq` (nothing when the test passes); `service <name> start`, `stop`, `restart`; `systemctl enable --now nginx`; `pkill`, `killall`; `kill -15`; a `ports.conf` written anew, whatever stands around its `Listen` line; `listen 80 default_server;`; `root /var/www/shop/;` |
 | Laptop | `ping -c N` prints N replies, 1 to 20; router and name server in one `nmcli connection modify`; `nmcli device reapply` and `connect`; the short `ip r add`, `replace`, `change`; `ip route del ... dev wlan0`; `ip link set dev`; `service NetworkManager restart` |
 | Orders | Settings added with `kubectl set env` show in `--list`, in `describe` and go away with `rollout undo`; `DB_HOST` as the address of the database service, which the lab had wrongly called harmful; every command also in the form `deploy orders` |
 | Flood | `--max-instances=27`, the number the notes work out to, and 35; `--max`, which Google recommends for a whole service |
@@ -146,9 +146,9 @@ All on the final code (`66d5dd0`), 2026-12-24:
 
 | Lab | Not simulated |
 |---|---|
-| Web shop | `systemctl mask apache2`; `apt remove apache2`; `nginx -s reload`; `systemctl reload-or-restart`; two services in one command; `fuser -k 80/tcp`; two commands joined by `&&` or `;`; `Listen` with an address, or on another port than 80, 8080 and 8081 |
+| Web shop | `kill -9` (systemd may start apache2 again after it, which we could not confirm); `apachectl` and `apache2ctl` (listing them would name apache2 before the learner finds it); `service <name> status` and `reload`; `systemctl mask apache2`; `apt remove apache2`; `nginx -s reload`; `systemctl reload-or-restart`; two services in one command; `fuser -k 80/tcp`; two commands joined by `&&` or `;`; `Listen` with an address, or on another port than 80, 8080 and 8081 |
 | Laptop | `nmcli connection modify office ipv4.method auto`; `nmcli connection down` and `up`; two name servers at once; `ip route ... metric N`; `nmtui`; `route add default gw`; `dhclient`; `systemd-resolve` |
-| Orders | `kubectl edit`, `apply` and `patch`; two settings in one command, and removing one (`DATABASE_HOST-`); 1 or 3 copies; `--to-revision=2`; `set env` with `-c` |
+| Orders | `kubectl edit`, `apply` and `patch`; two settings in one command, and removing one (`DATABASE_HOST-`); 1 or 3 copies; `--to-revision=2` (3 always works, also when real kubectl would skip it or no longer have it); `set env` with `-c` |
 | Flood | A rule at another priority than 1000; an interval other than 60 seconds; a limit on `request.query` or with a referer; counting by `XFF-IP`; `--ban-threshold-count`; a reCAPTCHA redirect; changing the default rule; other numbers of instances |
 
 **Google Cloud, what changed in the flood lab:**
@@ -161,9 +161,16 @@ All on the final code (`66d5dd0`), 2026-12-24:
 
 ### Independent review
 
-One review of the whole branch: no critical finding, 9 important, 23 minor. **All 9 important ones are fixed**, and of the minor ones M17, M18, M19 and M20 after the owner's review (above). Not fixed:
+**The whole branch:** no critical finding, 9 important, 23 minor. **All 9 important ones are fixed**, and of the minor ones M17, M18, M19 and M20 after the owner's review (above).
 
-1. **M21:** the leak test plays solutions, decoys and repairs-first, not every possible order; ARCHITECTURE says exactly that.
+**The changes after the owner's review:** no critical finding, 8 important, 10 minor. **All 8 important ones are fixed**, each with a test: the toolbox named apache2 from the start (`apachectl`); a `ports.conf` written anew was refused; "Remove everything that stops the web server" passed while nginx wanted a port that was taken; a failed start of apache2 did not say why; `rollout undo` went back two steps after an ordinary setting; undo lost or invented settings; the settings list and the logs disagreed after a change of image; a setting with a line break passed the 40-line limit. Eight of the minor ones are fixed.
+
+**Not fixed:**
+
+1. **The leak test** plays solutions, decoys and repairs-first, not every possible order; ARCHITECTURE says exactly that.
+2. **`rollout undo --to-revision=3`** always works, also when real kubectl would skip it or no longer have that revision.
+3. **The validator** does not refuse `{{#name}}` in the text of a file that a command writes.
+4. **apache2's status** keeps its process number after a restart, and `rollout history` shows at most one new revision.
 
 ### Known limits
 
