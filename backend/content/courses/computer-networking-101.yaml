@@ -47,12 +47,24 @@ graph:
   - from: from-bits-to-frames
     to: wi-fi-sharing-the-air
     type: builds-on
+  - from: layers-read-only-your-own-label
+    to: ipv4-addresses-that-say-where
+    type: requires
+  - from: ipv4-addresses-that-say-where
+    to: subnetting-step-by-step
+    type: builds-on
   - from: arp-who-has-this-address
     to: dhcp-getting-an-address
     type: requires
   - from: subnetting-step-by-step
     to: dhcp-getting-an-address
     type: requires
+  - from: subnetting-step-by-step
+    to: private-addresses-and-sharing-one
+    type: requires
+  - from: ipv4-addresses-that-say-where
+    to: ipv6-a-bigger-map
+    type: builds-on
   - from: subnetting-step-by-step
     to: routers-and-the-next-hop
     type: requires
@@ -66,6 +78,9 @@ graph:
     to: icmp-news-from-the-road
     type: builds-on
   - from: layers-read-only-your-own-label
+    to: ports-and-udp
+    type: requires
+  - from: ipv4-addresses-that-say-where
     to: ports-and-udp
     type: requires
   - from: ports-and-udp
