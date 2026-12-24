@@ -127,18 +127,43 @@ All on the final code (`66d5dd0`), 2026-12-24:
 ### Not checked
 
 - The production deployment, and labs on a real phone or with NVDA or VoiceOver (axe, the keyboard and the live regions were tested in Edge).
-- **Google Cloud output.** The official pages could be read only as search extracts. The rate-limit options, `--preview`, `--security-policy`, `--enable-layer7-ddos-defense`, `origin.region_code` and the log fields are confirmed; `request.path.startsWith`, `gcloud logging read --limit` and `--freshness`, the exact text gcloud prints, and the claim that Adaptive Protection's suggested rules need Cloud Armor Enterprise are not.
-- **Sample outputs** of `ping`, `nmcli`, `dig` without an answer, `ss`, `df`, a failing `nginx -t` and `kubectl set env --list`: the manuals confirm the commands and options but print no sample.
+- **Google Cloud, on the pages themselves.** Some official pages could be opened and some could not; for those, only what a search engine quotes was read (the lab file lists which is which). No page shows what gcloud prints after a change, so the lab no longer imitates it (below).
+- **Sample outputs** of `ping`, `nmcli`, `dig` without an answer, `ss`, `df` and a failing `nginx -t`, and the messages of `pkill`, `killall`, `apachectl` and `nmcli device reapply`: the manuals confirm the commands and options but print no sample.
+
+### After the owner's review (2026-12-24)
+
+**Now works, and was only explained before:**
+
+| Lab | Fix |
+|---|---|
+| Web shop | Apache on port 8080 or 8081 through `ports.conf`, applied by restart, reload or stop and start. Two servers never share a port, whichever comes second. The task "survives the next restart" accepts it too |
+| Web shop | `nginx -tq` (nothing when the test passes); `service <name> start`, `stop`, `restart`; `systemctl enable --now nginx`; `pkill`, `killall`; `kill -9`, `-15` and by name; `apachectl stop`, `apache2ctl stop`; `listen 80 default_server;`; `root /var/www/shop/;` |
+| Laptop | `ping -c N` prints N replies, 1 to 20; router and name server in one `nmcli connection modify`; `nmcli device reapply` and `connect`; the short `ip r add`, `replace`, `change`; `ip route del ... dev wlan0`; `ip link set dev`; `service NetworkManager restart` |
+| Orders | Settings added with `kubectl set env` show in `--list`, in `describe` and go away with `rollout undo`; `DB_HOST` as the address of the database service, which the lab had wrongly called harmful; every command also in the form `deploy orders` |
+| Flood | `--max-instances=27`, the number the notes work out to, and 35; `--max`, which Google recommends for a whole service |
+
+**Common right fixes that still get only an explanation:**
+
+| Lab | Not simulated |
+|---|---|
+| Web shop | `systemctl mask apache2`; `apt remove apache2`; `nginx -s reload`; `systemctl reload-or-restart`; two services in one command; `fuser -k 80/tcp`; two commands joined by `&&` or `;`; `Listen` with an address, or on another port than 80, 8080 and 8081 |
+| Laptop | `nmcli connection modify office ipv4.method auto`; `nmcli connection down` and `up`; two name servers at once; `ip route ... metric N`; `nmtui`; `route add default gw`; `dhclient`; `systemd-resolve` |
+| Orders | `kubectl edit`, `apply` and `patch`; two settings in one command, and removing one (`DATABASE_HOST-`); 1 or 3 copies; `--to-revision=2`; `set env` with `-c` |
+| Flood | A rule at another priority than 1000; an interval other than 60 seconds; a limit on `request.query` or with a referer; counting by `XFF-IP`; `--ban-threshold-count`; a reCAPTCHA redirect; changing the default rule; other numbers of instances |
+
+**Google Cloud, what changed in the flood lab:**
+
+- *Confirmed and kept:* `request.path` with `startsWith`, `matches` and `contains`; `origin.region_code`; `gcloud logging read --limit` and `--freshness`; `--no-preview`; the rate limit options; the log fields and `resource.type`; suggested rules only with Cloud Armor Enterprise.
+- *Reworded:* every message that looked like gcloud's own (`Updated [https://www.googleapis.com/...]`, `ERROR: (gcloud...)`, `Listed 0 items.`) is now in the lab's plain words, and the briefing says so. `describe` says that its short form is the lab's own.
+- *Corrected:* the maximum of instances limits the cost, but a spike can pass it for a moment; Adaptive Protection needs at least an hour to learn; `--enforce-on-key` is no longer called required, the lab asks whom to count.
+- *Added:* `--freshness` is one day when left out; what `ALL` means.
+- *Removed:* `--no-enable-layer7-ddos-defense`, which no page confirmed.
 
 ### Independent review
 
-One review of the whole branch: no critical finding, 9 important, 23 minor. **All 9 important ones are fixed.** Findings not fixed, or fixed in part:
+One review of the whole branch: no critical finding, 9 important, 23 minor. **All 9 important ones are fixed**, and of the minor ones M17, M18, M19 and M20 after the owner's review (above). Not fixed:
 
-1. **M18:** `nginx -tq` and moving apache to another port in `ports.conf` are not simulated in the web shop lab; both get an explanation, not an effect.
-2. **M19, in part:** `kubectl set env ... DB_HOST-` is now answered, but settings a learner adds (such as `LOG_LEVEL=debug`) do not show in `--list`.
-3. **M20:** the Cloud Armor Enterprise note is not confirmed by a page (above).
-4. **M21:** the leak test plays solutions, decoys and repairs-first, not every possible order; ARCHITECTURE now says exactly that.
-5. **M17, in part:** `ping -c 2` prints one reply line and the statistics.
+1. **M21:** the leak test plays solutions, decoys and repairs-first, not every possible order; ARCHITECTURE says exactly that.
 
 ### Known limits
 

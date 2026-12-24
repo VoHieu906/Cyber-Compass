@@ -11,8 +11,8 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 
 - **Four new command line labs**, from easy to hard: a laptop that cannot reach the internet, a web
   shop that is down after a restart, a release that breaks a service on Kubernetes, and a sudden
-  flood of requests on Google Cloud. You find the cause, repair it and prove that it works. Any
-  correct fix counts, and a wrong one shows what it did and can be undone.
+  flood of requests on Google Cloud. You find the cause, repair it and prove that it works. More
+  than one fix counts, and a wrong one shows what it did and can be undone.
 - **See what your commands do.** These labs draw the system beside the terminal and fill it in as
   you find things out. Output can also be shown as a table or a chart, and a piped command shows
   what each step passed on. Every drawing can be hidden.
