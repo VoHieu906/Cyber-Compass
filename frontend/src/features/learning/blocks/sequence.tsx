@@ -9,6 +9,8 @@ const LANE = 150;
 const MARGIN = 75;
 const TOP = 48;
 const GAP = 60;
+/** At 1.2 the 14px labels are the size of the body text; larger looks blown up. */
+const LARGEST_SCALE = 1.2;
 
 /**
  * A sequence diagram drawn one message per step; earlier messages stay, the newest is the accent.
@@ -62,7 +64,7 @@ export function Sequence({ data }: { data: SequenceData }) {
             )
             .join(". ")}
           className="mx-auto block w-full"
-          style={{ minWidth: Math.round(width * 0.85), maxWidth: Math.round(width * 1.5) }}
+          style={{ minWidth: Math.round(width * 0.85), maxWidth: Math.round(width * LARGEST_SCALE) }}
         >
           {data.actors.map((a) => {
             const x = xOf.get(a.id)!;

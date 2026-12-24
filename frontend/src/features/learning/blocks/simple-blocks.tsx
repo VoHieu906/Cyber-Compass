@@ -128,7 +128,7 @@ export function Timeline({ data }: { data: TimelineData }) {
             >
               {e.title}
             </ItemHeader>
-            {e.detail ? <span className="text-sm text-ink-2">{renderInline(e.detail)}</span> : null}
+            {e.detail ? <span className="max-w-measure text-sm text-ink-2">{renderInline(e.detail)}</span> : null}
           </div>
         </li>
       ))}

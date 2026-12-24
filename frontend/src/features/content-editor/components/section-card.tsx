@@ -219,6 +219,7 @@ function Body({
           rows={8}
           error={err("text")}
           hint={t("proseHint")}
+          markup
           onChange={(v) => setPayload({ text: v })}
         />
       );

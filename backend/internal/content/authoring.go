@@ -11,9 +11,9 @@ import (
 )
 
 // NewAuthoring builds the admin authoring service (lessons now, posts in Phase 10b) over the
-// content module: audit entries and events come from the composition root (deps.go).
-func (s *Service) NewAuthoring(audit AuditWriter, pub Publisher) *authoring.Service {
-	return authoring.New(s.db, s.blocks, s, audit, pub, s.disk)
+// content module: audit entries and announcements come from the composition root (deps.go).
+func (s *Service) NewAuthoring(audit AuditWriter, announcer Announcer) *authoring.Service {
+	return authoring.New(s.db, s.blocks, s, audit, announcer, s.disk)
 }
 
 // Preview serializes sections of a working copy exactly as readers receive them.

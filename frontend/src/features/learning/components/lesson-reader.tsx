@@ -82,7 +82,7 @@ function LessonView({ lesson }: { lesson: Lesson }) {
               <Target aria-hidden className="size-4 text-accent" />
               {t("learn.objectives")}
             </h2>
-            <ul className="flex flex-col gap-1.5 pl-5 text-base [list-style:disc] marker:text-muted">
+            <ul className="flex max-w-measure flex-col gap-1.5 pl-5 text-base [list-style:disc] marker:text-muted">
               {lesson.objectives.map((o) => (
                 <li key={o}>{o}</li>
               ))}
@@ -110,7 +110,7 @@ function LessonView({ lesson }: { lesson: Lesson }) {
         <>
           <section className="flex flex-col gap-3 border-t border-rule pt-8">
             <h2 className="font-title text-[length:var(--text-title)]">{t("learn.takeaways")}</h2>
-            <ul className="flex flex-col gap-2.5">
+            <ul className="flex max-w-measure flex-col gap-2.5">
               {lesson.key_takeaways.map((k) => (
                 <li key={k} className="flex gap-2.5">
                   <CircleCheck aria-hidden className="mt-1.5 size-4 shrink-0 text-accent" />
@@ -123,7 +123,7 @@ function LessonView({ lesson }: { lesson: Lesson }) {
           {lesson.resources.length ? (
             <section className="flex flex-col gap-3">
               <h2 className="font-title text-[length:var(--text-lg)]">{t("learn.resources")}</h2>
-              <ul className="flex flex-col gap-2 text-base">
+              <ul className="flex max-w-measure flex-col gap-2 text-base">
                 {lesson.resources.map((r) => (
                   <li key={r.url}>
                     <a

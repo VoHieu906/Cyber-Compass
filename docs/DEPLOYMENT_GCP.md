@@ -4,7 +4,7 @@ This guide takes you from no Google Cloud account to CyberCompass running at `ht
 
 The architecture is in [ARCHITECTURE §8](ARCHITECTURE.md) (D104). GCP is the only deployment target: the AWS setup was removed (D108) and is kept only at the git tag `pre-remove-aws`.
 
-> **What has been checked and what has not.** The scripts in [`infrastructure/gcp/`](../infrastructure/gcp/README.md) were run end to end against stand-in `gcloud` and `docker` commands. The rendered environment passes the production image's own preflight. The flags were checked against Google's reference pages in December 2026. **Nothing here has run against a real GCP project yet.** If a command fails, read its message: it usually names the flag or permission that is wrong. Then fix this guide in the same pull request.
+> **What has been checked and what has not.** The scripts in [`infrastructure/gcp/`](../infrastructure/gcp/README.md) were run end to end against stand-in `gcloud` and `docker` commands. The rendered environment passes the production image's own preflight. The flags were checked against Google's reference pages in December 2026. **The owner has deployed with it since 1.0.0, and 1.2.0 is live.** What nobody has confirmed on the real project yet is the roadmap's [Deployment checks not confirmed yet](IMPLEMENTATION_ROADMAP.md#deployment-checks-not-confirmed-yet). If a command fails, read its message: it usually names the flag or permission that is wrong. Then fix this guide in the same pull request.
 
 ## Contents
 
@@ -29,6 +29,9 @@ The architecture is in [ARCHITECTURE §8](ARCHITECTURE.md) (D104). GCP is the on
 - [Releasing](#releasing)
 - [Deploying F20 (recursive layers)](#deploying-f20-recursive-layers)
 - [Deploying 1.2.0](#deploying-120)
+- [Deploying 1.3.0](#deploying-130)
+- [See what the new text styles change (F28)](#see-what-the-new-text-styles-change-f28)
+- [List the hidden lessons that count as announced (F30)](#list-the-hidden-lessons-that-count-as-announced-f30)
 - [Test uploads locally before deploying](#test-uploads-locally-before-deploying)
 - [Updates and rollback](#updates-and-rollback)
 - [Pausing to save money](#pausing-to-save-money)
@@ -486,7 +489,7 @@ No data means no alert, so nothing fires while the demo is asleep. For graphs, u
 - [ ] **Mail reaches a real inbox** and is not marked as spam (SPF and DKIM pass in the message's headers).
 - [ ] **The worker pool runs**, with its CPU split or the fallback from step 12, and failed jobs stay at zero for a day.
 
-Tick these off in the roadmap's "Deferred until first deployment" list too.
+Tick these off in the roadmap's "Deployment checks not confirmed yet" list too.
 
 ## Step 15. Deploying from GitHub
 
@@ -629,6 +632,144 @@ It adds one migration, `00005_heading_levels.sql`: a `heading_level` column (`NO
    - **Command tooltips:** a lesson with shell commands (for example `hashing-and-passwords` in Applied Cryptography): point at, tap or Tab to an option such as `-n`: its meaning shows straight away, with its source; Escape closes it.
 
 If a check fails, roll back with `ROLLBACK_TAG=<the 1.1.2 image tag> infrastructure/gcp/scripts/deploy.sh` ([Updates and rollback](#updates-and-rollback)); the new column stays and does no harm.
+
+## Deploying 1.3.0
+
+1.3.0 ships text styles (F28), the wider reading column (F29), publishing a whole course (F30) and the new AI authoring guides (F31). It has **one migration**, `00006_lesson_announced_at.sql` (one new column on `lessons`), and no new environment variable. Do the steps in order, in Git Bash, from the repository root, with `CLOUDSDK_PYTHON` set ([Before you start](#before-you-start-install-these)). Publish nothing in the admin from step 3 until step 7 is done, and let no package import or export run.
+
+- [ ] **1. Take the merged commit, clean, with CI green.** Then build both images from it, before you touch production:
+
+  ```bash
+  git checkout main && git pull --ff-only && git status --short      # prints nothing
+  gh run list --branch main --limit 1                                # completed, success
+  infrastructure/gcp/scripts/build-images.sh                         # ends with "Both production images built."
+  source infrastructure/gcp/config.sh
+  ```
+
+- [ ] **2. Wake the app,** if it is asleep ([Pausing](#pausing-to-save-money)), and note what runs now. `sha` is the tag you would roll back to:
+
+  ```bash
+  infrastructure/gcp/scripts/wake.sh
+  curl -s "https://api.${DOMAIN}/api/v1/health"      # "version":"1.2.0","sha":"8d9cb6d"
+  ```
+
+- [ ] **3. Back up the database:**
+
+  ```bash
+  gcloud sql backups create --instance="$SQL_INSTANCE" --description="before 1.3.0"
+  gcloud sql backups list --instance="$SQL_INSTANCE" --limit=1      # STATUS: SUCCESSFUL; note its ID
+  ```
+
+- [ ] **4. Hidden lessons:** run the query of [List the hidden lessons that count as announced](#list-the-hidden-lessons-that-count-as-announced-f30). No rows: go on. A listed lesson will never be announced to learners. If one of them should be, stop here and decide first.
+- [ ] **5. Markup check:** run the commands of [See what the new text styles change](#see-what-the-new-text-styles-change-f28) and read `markup-production.txt`. A text that would look wrong can be fixed in the editor now or after the release.
+- [ ] **6. Clean up and tag.** The two files hold production text and must not stay:
+
+  ```bash
+  rm -f hidden-lessons.sql markup-production.txt && git status --short      # prints nothing
+  git tag -a v1.3.0 -m "CyberCompass 1.3.0" && git push origin v1.3.0
+  ```
+
+- [ ] **7. Deploy from the tag** ([what the script does](#step-12-the-first-deployment)):
+
+  ```bash
+  git checkout v1.3.0
+  source infrastructure/gcp/config.sh && infrastructure/gcp/scripts/deploy.sh      # ends with "Deployed <commit>"
+  ```
+
+  If the release job fails, the script stops and 1.2.0 keeps running: read the job's log (the script prints the command) before trying again.
+
+- [ ] **8. Check the live site:**
+  - **Version:** `curl -s "https://api.${DOMAIN}/api/v1/health"` says `"version":"1.3.0"` and the tagged commit; the footer says `v1.3.0`; the admin overview's About panel shows no "different builds" warning.
+  - **Worker:** `gcloud logging read 'jsonPayload.msg="queue"' --limit=3 --freshness=5m` shows a line every minute with no failed jobs.
+  - **Reading:** a long lesson and a blog post on a computer and on a phone: drawings and tables end at the same right edge, the text stops before it, and nothing scrolls sideways. Bold words are clearly bold.
+  - **Text styles:** in a lesson draft, mark a word with the B, I and U buttons and open the preview; then discard the draft.
+  - **Whole course:** on the Courses page, open "Publish course and lessons" on a live course. The preview lists what is pending; close it without publishing.
+  - **AI guide:** "Download AI guide" and "Export course overview" both download, and the overview's section tables have a `level` column.
+  - **Notifications,** the next time you really publish a new lesson: an enrolled learner gets one message, and publishing it again sends none.
+
+- [ ] **9. If a check fails, roll back** ([Updates and rollback](#updates-and-rollback)):
+
+  ```bash
+  ROLLBACK_TAG=8d9cb6d infrastructure/gcp/scripts/deploy.sh      # the sha of step 2
+  ```
+
+  The database stays as it is: 1.2.0 was tested on the schema of 1.3.0. Restore the backup of step 3 only if data was damaged, because everything written since is lost: `gcloud sql backups restore <ID> --restore-instance="$SQL_INSTANCE"`. While 1.2.0 runs again, do not publish new lessons (it does not record that they were announced, so 1.3.0 could announce them a second time later), and expect `*italic*` and `++underline++` to show their markers.
+
+- [ ] **10. Optional: heading levels of lessons edited in the admin.** Needed only if step 3 of [Deploying 1.2.0](#deploying-120) was never run; if you are not sure, the dry run tells you and changes nothing. Do it only when the live checks of step 8 pass.
+  1. Run the **dry run** from that step 3, with your admin account's email, and read its log with the commands there.
+  2. If the last line says `Dry run, nothing changed: 0 headings in 0 lessons`, there is nothing to do: go to step 11. Look first for `LESSON SKIPPED` lines: a lesson with unpublished changes is not counted.
+  3. If it lists lessons to change and you agree with them, do the **real run** from the same step; its log ends with a line that starts with `Done:`. It publishes one new revision of each of those lessons and notifies no learner. The backup of step 3 above covers it, unless you have published since: then make a new one first.
+
+- [ ] **11. Sleep,** when you are done:
+
+  ```bash
+  infrastructure/gcp/scripts/sleep.sh
+  git checkout main
+  ```
+
+## See what the new text styles change (F28)
+
+`content:check-markup` lists every string of the lessons and posts in the database, live and draft, that is drawn differently after F28 (`*italic*`, `++underline++`, bold around code; D114). Exercises, assessment questions and lab briefings follow the same rule but are not in the list (the shipped ones have no change); check a lab whose briefing was edited in the admin by eye. It opens a read-only transaction, needs no migration and changes nothing. Run it once, just **before** the release: it needs an image that has the command, so the commands build one from the commit to be released, lend it to the release job and give the job its own image back, also when a step fails. They stop by themselves when the job's image cannot be read. The services are not touched. The database must be awake. From the repository root in Git Bash, on a clean checkout of that commit:
+
+```bash
+(
+  source infrastructure/gcp/config.sh
+  job="${APP}-release"
+  check_image="${REGISTRY}/api:markup-check"
+  old_image=$(gcloud run jobs describe "$job" --region="$REGION" --format='value(spec.template.spec.template.spec.containers[0].image)')
+  if [ -z "$old_image" ]; then echo "Stopped: the job's current image could not be read. Nothing was changed." >&2; exit 1; fi
+  echo "The job will get this image back: $old_image"
+
+  gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet &&
+    docker build --platform linux/amd64 --target production -t "$check_image" backend &&
+    docker push "$check_image" || exit 1
+
+  trap 'gcloud run jobs update "$job" --region="$REGION" --image="$old_image"' EXIT   # also after a failure or Ctrl+C
+  gcloud run jobs update "$job" --region="$REGION" --image="$check_image" &&
+    gcloud run jobs execute "$job" --region="$REGION" --args=content:check-markup --wait || exit 1
+)
+
+source infrastructure/gcp/config.sh
+run=$(gcloud run jobs executions list --job="${APP}-release" --region="$REGION" --sort-by='~metadata.creationTimestamp' --limit=1 --format='value(metadata.name)')
+gcloud logging read "resource.type=\"cloud_run_job\" AND labels.\"run.googleapis.com/execution_name\"=\"${run}\"" --order=asc --limit=20000 --format='value(textPayload)' > markup-production.txt
+tail -1 markup-production.txt
+```
+
+The last line reads `N line(s) in M document(s) render differently. Nothing was changed.`; if it is missing, wait a few seconds and run the `gcloud logging read` line again. Each entry says where the string is, and how it looked `before:` and looks `now:` (`<b>`, `<i>`, `<u>` and `<code>` stand for the styles). A string that should keep its literal `*` goes into `` `code` `` in the editor. `--args` on `execute` holds for that one run, so the job keeps its own command. Delete `markup-production.txt` afterwards: it holds draft text. The same lines stay in Cloud Logging for its 30 days, readable by whoever can read the project's logs.
+
+## List the hidden lessons that count as announced (F30)
+
+Migration `00006_lesson_announced_at.sql` marks lessons that learners were already told about, so publishing them again notifies nobody (ARCHITECTURE §6.5). It also marks a lesson that is **hidden now** when both the lesson and its course were published before. This query lists those lessons (slug, course, lesson status, course status). It only reads and works on the 1.2.0 schema. Run it once, just **before** the release, with the database awake:
+
+```sql
+SELECT lessons.slug, courses.slug AS course, lessons.status AS lesson_status,
+       IF(courses.is_published = 1, 'published', 'hidden') AS course_status
+FROM lessons
+JOIN course_chapters ON course_chapters.id = lessons.course_chapter_id
+JOIN courses ON courses.id = course_chapters.course_id
+WHERE lessons.published_at IS NOT NULL AND courses.published_at IS NOT NULL
+  AND NOT (lessons.status = 'published' AND courses.is_published = 1)
+ORDER BY courses.slug, course_chapters.position, lessons.position;
+```
+
+No rows means that no hidden lesson is affected. A listed lesson that learners never saw would be published later without a notification; decide about it before the release. Publish nothing while `deploy.sh` runs: a new lesson published before the worker pool is updated may not be announced.
+
+**Where to run it:** the instance's **Cloud SQL Studio** page in the Google Cloud console, database `cybercompass`, user `cybercompass`, with the password from Secret Manager (`gcloud secrets versions access latest --secret="${APP}-db-password"`). Your account needs the role Cloud SQL Studio User. It has not been checked that Studio reaches this instance, which has no public address. If it does not, save the query as `hidden-lessons.sql` and run it through a temporary Cloud Run job in the private network, from the repository root in Git Bash:
+
+```bash
+(
+  source infrastructure/gcp/config.sh
+  job="${APP}-hidden-lessons"
+  trap 'gcloud run jobs delete "$job" --region="$REGION" --quiet' EXIT
+  gcloud run jobs deploy "$job" --region="$REGION" --image=mysql:8.4 --service-account="$RUN_SA" --max-retries=0 \
+    --network="$NETWORK" --subnet="$SUBNET" --vpc-egress=private-ranges-only --set-secrets="MYSQL_PWD=${APP}-db-password:latest" \
+    --args="^@^mysql@--host=${DB_PRIVATE_IP}@--user=cybercompass@--table@--execute=$(tr '\n' ' ' < hidden-lessons.sql)@cybercompass" &&
+    gcloud run jobs execute "$job" --region="$REGION" --wait && sleep 15 &&
+    gcloud logging read "resource.type=\"cloud_run_job\" AND resource.labels.job_name=\"${job}\"" --freshness=1h --order=asc --format='value(textPayload)'
+)
+```
+
+No table in the output means no rows, provided that the job finished without an error.
 
 ## Test uploads locally before deploying
 

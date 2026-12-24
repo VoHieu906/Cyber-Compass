@@ -2,13 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "flow",
   "x-factual": true,
-  "description": "A process or decision flow, laid out automatically; layout \"loop\" draws a feedback loop as a ring. Node and edge references are checked in FlowBlock.",
+  "description": "A process or decision flow, laid out automatically; layout \"loop\" draws a feedback loop as a ring. Edges name existing nodes.",
   "type": "object",
   "required": ["nodes", "edges"],
   "additionalProperties": false,
   "$defs": {
     "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
-    "slot": { "enum": ["k1", "k2", "k3", "k4", "k5", "k6"], "description": "A colour slot of the categorical palette (DESIGN_SYSTEM.md). Absent: the default look." }
+    "slot": { "enum": ["k1", "k2", "k3", "k4", "k5", "k6"], "description": "A colour slot. Absent: the default look." }
   },
   "properties": {
     "legend": {

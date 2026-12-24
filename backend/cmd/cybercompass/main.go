@@ -58,6 +58,7 @@ var commands = map[string]command{
 	"content:check-graphs":         {"Validate every course map and lesson architecture", checkGraphs},
 	"content:upgrade-blocks":       {"Convert retired block types (zoom) and mark sections that no longer validate as broken, live, drafts and revisions (--dry-run, --report file)", upgradeBlocks},
 	"content:apply-heading-levels": {"Give lessons edited in the admin the heading levels of the content files (--as <admin email>, --dry-run)", applyHeadingLevels},
+	"content:check-markup":         {"List the lines of lessons and posts, live and draft, that render differently from 1.2.0 (changes nothing)", checkMarkup},
 	"content:check-media":          {"List media rows whose file is missing and files with no row (changes nothing)", checkMedia},
 	"db:seed":                      {"Seed the database: the content files and the demo accounts", seed},
 	"cybercompass:make-admin":      {"Promote an existing account to admin (also lifts a suspension)", makeAdmin},
@@ -651,6 +652,22 @@ func applyHeadingLevels(ctx context.Context, args []string) error {
 	}
 	defer done()
 	return a.ApplyHeadingLevels(ctx, contentfiles.FS, *as, *dry, os.Stdout)
+}
+
+func checkMarkup(ctx context.Context, args []string) error {
+	if err := flag.NewFlagSet("content:check-markup", flag.ExitOnError).Parse(args); err != nil {
+		return err
+	}
+	composition, done, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	content, err := composition.Content(ctx)
+	if err != nil {
+		return err
+	}
+	return content.CheckMarkup(ctx, os.Stdout)
 }
 
 func checkMedia(ctx context.Context, args []string) error {

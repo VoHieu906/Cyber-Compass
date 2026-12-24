@@ -12,13 +12,15 @@ type Props = {
   closeLabel: string;
   children?: ReactNode;
   className?: string;
+  /** While true nothing closes the dialog: its content is waiting for an answer the user must see. */
+  locked?: boolean;
 };
 
 /**
  * A modal on the native <dialog> element: the browser provides the focus trap, Escape,
  * the inert background and returning focus to the opener. Opened with showModal().
  */
-export function Dialog({ open, onClose, title, description, closeLabel, children, className }: Props) {
+export function Dialog({ open, onClose, title, description, closeLabel, children, className, locked = false }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -45,15 +47,26 @@ export function Dialog({ open, onClose, title, description, closeLabel, children
     }
   }, [open]);
 
+  const close = () => {
+    if (!locked) onClose();
+  };
+
   return (
     <dialog
       ref={ref}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
-      onClose={onClose}
+      onCancel={(event) => {
+        if (locked) event.preventDefault();
+      }}
+      // A browser may close on a second Escape although cancel was prevented: open it again.
+      onClose={() => {
+        if (locked) ref.current?.showModal();
+        else onClose();
+      }}
       // A click on the backdrop lands on the <dialog> itself, never on its content.
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) close();
       }}
       className={cn(
         "m-auto w-[min(32rem,calc(100vw-2*var(--gutter)))] rounded-card border border-rule bg-paper-2 p-0 text-muted shadow-[var(--shadow-overlay)]",
@@ -75,7 +88,7 @@ export function Dialog({ open, onClose, title, description, closeLabel, children
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             aria-label={closeLabel}
             className="-m-1.5 rounded-control p-1.5 text-muted transition-[color] duration-[var(--dur-micro)] hover:text-ink"
           >

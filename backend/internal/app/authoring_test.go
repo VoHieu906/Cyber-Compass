@@ -12,8 +12,6 @@ import (
 	"testing"
 
 	contentfiles "cybercompass/content"
-	"cybercompass/internal/platform/events"
-	sharedevents "cybercompass/internal/shared/events"
 	"cybercompass/testkit"
 )
 
@@ -320,17 +318,6 @@ func TestPublishingAndItsPreconditions(t *testing.T) {
 	slug := newSlug()
 	id := draftLesson(t, c, chapter, slug)
 
-	var raised []uint64
-	events.On(w.svc.Events, func(ctx context.Context, e sharedevents.LessonPublished) error {
-		var status string
-		_ = w.db.QueryRowContext(ctx, `SELECT status FROM lessons WHERE id = ?`, e.LessonID).Scan(&status)
-		if status != "published" {
-			t.Errorf("LessonPublished must follow the commit, status is %q", status)
-		}
-		raised = append(raised, e.LessonID)
-		return nil
-	})
-
 	// A summary and a section are needed; nothing changes when refused.
 	rec := c.do("POST", lessonURL(id, "/publish"), obj{"lock_version": 1})
 	got := issueCodes(t, rec)
@@ -352,12 +339,11 @@ func TestPublishingAndItsPreconditions(t *testing.T) {
 	if code, _ := get(t, learner, "/api/v1/lessons/"+slug); code != 404 {
 		t.Error("still a draft for learners")
 	}
-	// Publish through the service so the event is observable (the router has a bus of its own).
 	if err := w.svc.Authoring.Publish(context.Background(), adminID, id, 2, "  first  "); err != nil {
 		t.Fatal(err)
 	}
-	if len(raised) != 1 || raised[0] != id {
-		t.Errorf("LessonPublished raised %v", raised)
+	if got := announcements(t, w, id); len(got) != 1 {
+		t.Errorf("announced %v", got)
 	}
 	rec = c.do("GET", lessonURL(id, ""), nil)
 	d := data(t, rec)
@@ -377,7 +363,7 @@ func TestPublishingAndItsPreconditions(t *testing.T) {
 		t.Error("the course page lists the lesson")
 	}
 
-	// A second publication writes revision 2 and does not raise the event again.
+	// A second publication writes revision 2 and announces nothing.
 	kept := data(t, c.do("GET", lessonURL(id, ""), nil))["working_copy"].(obj)["sections"].([]any)
 	second2 := copyBody(0, chapter, "ignored-after-publish", "Second title", prose("More"))
 	second2["sections"] = append(kept, prose("More"))
@@ -387,8 +373,8 @@ func TestPublishingAndItsPreconditions(t *testing.T) {
 	if err := w.svc.Authoring.Publish(context.Background(), adminID, id, 1, ""); err != nil {
 		t.Fatal(err)
 	}
-	if len(raised) != 1 {
-		t.Errorf("republishing raises nothing: %v", raised)
+	if len(announcements(t, w, id)) != 1 {
+		t.Error("republishing announces nothing")
 	}
 	var live string
 	_ = w.db.QueryRow(`SELECT slug FROM lessons WHERE id = ?`, id).Scan(&live)

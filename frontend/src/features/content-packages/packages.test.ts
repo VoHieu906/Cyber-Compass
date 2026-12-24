@@ -20,11 +20,11 @@ describe("chatbotErrorText", () => {
     expect(text).toBe(
       [
         'CyberCompass content package (format "cybercompass.content", version 1): 3 errors.',
-        '- operations.0.key: No section has the key "the-7-layers". Use a key from the overview exactly; keys are not guessed from headings.',
-        "- operations.2.section.payload.text: This can not be empty.",
-        "- operations.2.section.payload.text: Use at most 20000 characters.",
+        '- operations.0.key [unknown_key]: No section has the key "the-7-layers". Use a key from the overview exactly; keys are not guessed from headings.',
+        "- operations.2.section.payload.text [required]: This can not be empty.",
+        "- operations.2.section.payload.text [max_length]: Use at most 20000 characters.",
         "",
-        "Fix only these errors, keep every uuid and key unchanged, and return the complete package as a single JSON document.",
+        "Fix only these errors, keep every uuid and key unchanged, and return the complete package as one valid JSON document in its own code block or file. Short notes to me may follow it, never inside it.",
       ].join("\n"),
     );
   });
@@ -35,7 +35,7 @@ describe("chatbotErrorText", () => {
     });
 
     expect(text.split("\n")[0]).toContain(": 1 error.");
-    expect(text).toContain("- package: This is not valid JSON (<b>Syntax error</b>).");
+    expect(text).toContain("- package [json]: This is not valid JSON (<b>Syntax error</b>).");
   });
 });
 
@@ -51,7 +51,7 @@ describe("chatbotErrorText with many errors", () => {
     expect(lines[0]).toContain(": 125 errors.");
     expect(lines.filter((l) => l.startsWith("- "))).toHaveLength(100);
     expect(lines[101]).toBe("…and 25 more errors. Fix these first; checking again will list the rest.");
-    expect(lines.at(-1)).toContain("return the complete package as a single JSON document");
+    expect(lines.at(-1)).toContain("return the complete package as one valid JSON document");
   });
 });
 
@@ -89,7 +89,7 @@ describe("chatbotErrorText for a lab package (D81)", () => {
     });
 
     expect(text.split("\n")[0]).toBe('CyberCompass lab package (format "cybercompass.content", version 1): 1 error.');
-    expect(text).toContain("- document.solutions.solutions.0: This solution does not complete the lab.");
+    expect(text).toContain("- document.solutions.solutions.0 [solution_incomplete]: This solution does not complete the lab.");
     expect(text).toContain("AI lab authoring guide (LAB_AUTHORING_GUIDE.md)");
     expect(text).toContain("at least one reference solution completes every task and no decoy does");
     expect(text).not.toContain("uuid");

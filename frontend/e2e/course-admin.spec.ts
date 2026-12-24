@@ -39,10 +39,10 @@ test.describe("course admin", () => {
     await dialog.getByRole("button", { name: "Create course" }).click();
     await expect(page).toHaveURL(/\?course=\d+/);
     await expect(page.getByText("This course is not published")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Publish course" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Publish course", exact: true })).toBeVisible();
 
     // 2. Publishing it now is refused: it has no published lesson.
-    await page.getByRole("button", { name: "Publish course" }).click();
+    await page.getByRole("button", { name: "Publish course", exact: true }).click();
     await page
       .getByRole("dialog", { name: "Publish this course?" })
       .getByRole("button", { name: "Publish course" })
@@ -120,7 +120,7 @@ test.describe("course admin", () => {
     await expect(page.getByText("Published. Learners now see this version.")).toBeVisible();
 
     await page.goto(`/admin/courses?course=${await courseId(page, slug)}`);
-    await page.getByRole("button", { name: "Publish course" }).click();
+    await page.getByRole("button", { name: "Publish course", exact: true }).click();
     await page
       .getByRole("dialog", { name: "Publish this course?" })
       .getByRole("button", { name: "Publish course" })

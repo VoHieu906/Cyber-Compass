@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"net/http"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -405,6 +406,60 @@ func TestTheGuideIsServedAsShipped(t *testing.T) {
 	want, _ := resources.FS.ReadFile("content-format/AI_AUTHORING_GUIDE.md")
 	if rec.Code != 200 || rec.Body.String() != string(want) {
 		t.Errorf("%d %v", rec.Code, rec.Header())
+	}
+}
+
+func TestANewLessonNamesItsChapterByNumber(t *testing.T) {
+	w := authoringWorld(t)
+	admin, _ := adminOf(t, w)
+	issuesWith := func(chapter any) map[string]string {
+		return issuePaths(check(t, admin, pkgJSON(t, obj{
+			"format": "cybercompass.content", "format_version": 1, "kind": "lesson",
+			"target":   obj{"course": "networking-fundamentals", "chapter": chapter},
+			"document": lessonDoc(newSlug(), "By number"),
+		})))
+	}
+	if issues := issuesWith(1); len(issues) != 0 {
+		t.Errorf("chapter 1 is refused: %v", issues)
+	}
+	for _, unknown := range []any{0, 1.5, 999} {
+		if issues := issuesWith(unknown); issues["target.chapter"] != "unknown_chapter" {
+			t.Errorf("chapter %v: %v", unknown, issues)
+		}
+	}
+	if issues := issuesWith(true); issues["target.chapter"] != "type" {
+		t.Errorf("chapter true: %v", issues)
+	}
+}
+
+// A chatbot that inserts a section must know the levels around it, or it breaks the heading order.
+func TestTheCourseOverviewShowsHeadingLevels(t *testing.T) {
+	w := authoringWorld(t)
+	admin, _ := adminOf(t, w)
+	var course uint64
+	if err := w.db.QueryRow(`SELECT id FROM courses WHERE slug = 'computer-architecture-101'`).Scan(&course); err != nil {
+		t.Fatal(err)
+	}
+	md := admin.do("GET", fmt.Sprintf("%s/courses/%d/overview", pkgBase, course), nil).Body.String()
+	for _, want := range []string{
+		"| # | key | uuid | type | heading | level | gist | sources |",
+		"**Difficulty:** 1 of 3",
+	} {
+		if !strings.Contains(md, want) {
+			t.Errorf("the overview lacks %q", want)
+		}
+	}
+	for name, row := range map[string]string{
+		"a level 2 heading":         `(?m)^\| \d+ \| .* \| prose \| [^|–]+ \| 2 \| `,
+		"a recap without a heading": `(?m)^\| \d+ \| .* \| callout \| – \| – \| `,
+	} {
+		if !regexp.MustCompile(row).MatchString(md) {
+			t.Errorf("the overview shows no row for %s", name)
+		}
+	}
+	js := admin.do("GET", fmt.Sprintf("%s/courses/%d/overview?format=json", pkgBase, course), nil).Body.String()
+	if !strings.Contains(js, `"heading_level":2`) && !strings.Contains(js, `"heading_level": 2`) {
+		t.Error("the JSON overview has no heading levels")
 	}
 }
 

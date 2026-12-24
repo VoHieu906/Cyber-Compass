@@ -169,6 +169,15 @@ describe("tension block", () => {
     expect(within(screen.getByTestId("tension-print")).getAllByRole("listitem")).toHaveLength(4);
   });
 
+  it("draws inline markup in the text version and in print", () => {
+    const settings = isolation.settings.map((setting) => ({ ...setting, text: "a *marked* word" }));
+    renderWithProviders(<Tension data={{ ...isolation, settings }} />);
+    for (const id of ["tension-text", "tension-print"]) {
+      expect(screen.getByTestId(id)).not.toHaveTextContent("*");
+      expect(screen.getByTestId(id).querySelectorAll("em")).toHaveLength(4);
+    }
+  });
+
   it("with many settings on a narrow block, the stop labels give way to the slider's own value", () => {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       width: 340,

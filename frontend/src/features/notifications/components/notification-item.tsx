@@ -19,6 +19,7 @@ export function useNotificationText() {
     const p = n.params;
     switch (n.type) {
       case "recommendation":
+        if (p.kind === "course") return t("recommendationCourse", { count: Number(p.count ?? 0), course: String(p.course ?? "") });
         return t("recommendation", { lesson: String(p.lesson ?? ""), context: String(p.context ?? "") });
       case "lesson_completed":
         return t("lessonCompleted", { lesson: String(p.lesson ?? "") });

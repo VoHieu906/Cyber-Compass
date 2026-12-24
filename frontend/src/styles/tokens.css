@@ -38,6 +38,7 @@
   /* Faces (variables injected by next/font in app/layout.tsx) */
   --font-display: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-display);
+  --font-emphasis: var(--font-be-vietnam-italic), var(--font-display);
   --font-measured: var(--font-jetbrains), ui-monospace, "Cascadia Mono", monospace;
 
   /* Motion */
@@ -49,6 +50,9 @@
   --container: 1440px; --gutter: 64px; --gap-columns: 32px;
   --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
   --header-height: 64px;
+  /* The reading column of lessons, posts and the editor preview (D115): boxes and drawings fill it, a line of text
+     ends at the measure (about 90 characters; the rem limit keeps larger text on the same right edge). */
+  --reading-width: 64rem; --reading-measure: min(68ch, 49rem);
 
   /* Shape and depth */
   --radius-card: 10px; --radius-control: 6px; --radius-chip: 4px; --rule-hair: 1px;

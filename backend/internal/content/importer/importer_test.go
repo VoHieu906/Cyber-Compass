@@ -531,6 +531,30 @@ func TestACourseWrittenInTheAdminKeepsItsMetadataUnlessForced(t *testing.T) {
 	}
 }
 
+// §6.5: an import announces nothing, and a lesson an interrupted publish left waiting keeps waiting.
+func TestAnImportMarksOnlyTheLessonsItMakesVisibleAsAnnounced(t *testing.T) {
+	im, db := importer(t)
+	ctx := context.Background()
+	if _, err := im.Import(ctx, tree("ann", [][2]string{{"ann-a", "Intro"}}), false); err != nil {
+		t.Fatal(err)
+	}
+	waiting := func() string {
+		return scalar[string](t, db, `SELECT COALESCE(GROUP_CONCAT(slug ORDER BY slug), '') FROM lessons WHERE slug LIKE 'ann-%' AND announced_at IS NULL`)
+	}
+	if got := waiting(); got != "" {
+		t.Fatalf("lessons an import made visible: %q wait", got)
+	}
+	if _, err := db.Exec(`UPDATE lessons SET announced_at = NULL WHERE slug = 'ann-a'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := im.Import(ctx, tree("ann", [][2]string{{"ann-a", "Intro"}, {"ann-b", "Intro"}}), false); err != nil {
+		t.Fatal(err)
+	}
+	if got := waiting(); got != "ann-a" {
+		t.Fatalf("waiting after the next import: %q", got)
+	}
+}
+
 func TestADatabaseOnlyCourseIsLeftAloneByAnImport(t *testing.T) {
 	im, db := importer(t)
 	ctx := context.Background()

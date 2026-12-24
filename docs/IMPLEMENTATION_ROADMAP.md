@@ -19,7 +19,7 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 - **Production build:** both production images build (`backend/Dockerfile`, `frontend/Dockerfile`) and CI is green. A change to uploads, transfers, `platform/storage` or the CSP also passes the local storage run (DEPLOYMENT_GCP "Test uploads locally before deploying"); behaviour on real Cloud Storage and mail is checked on the GCP deployment.
 - **Docs:** if the feature changes anything the owner does when deploying, update DEPLOYMENT_GCP.md in the same change.
 
-**Exception while the app is not deployed (D72):** a feature may finish dev-complete when every deployment step it needs is written on the [Deferred until first deployment](#deferred-until-first-deployment) list.
+**The app is deployed (1.2.0 is live on GCP), so the exception of D72 has ended:** a feature that needs a check on the real deployment adds it to [Deployment checks not confirmed yet](#deployment-checks-not-confirmed-yet).
 
 ## Initial build (v1), all delivered
 
@@ -65,6 +65,11 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 | F24 Node popovers (2026-12-20) | A clicked node's details in tree, flow (and its loop), topology and cluster open beside the node in the layer stack's popover instead of a panel under the drawing; text versions print in full (D111). Merged `aeb82a1`; the full report is in git history. Released in 1.2.0. |
 | F25 Diagram colours (2026-12-21) | Authors colour nodes and connectors of flow (and its loop), tree, topology and cluster with the palette's six slots, with an optional checked legend shown under the drawing, in the text version and in the popover; an editor picker with live preview (D112). Merged `9643fb0`; the full report is in git history; released in 1.2.0. |
 | F26 Heading levels (2026-12-22) | Sections in lessons and posts take a heading level 1 to 3 (h2, h3, h4, each its own size, weight and colour: orchid, orange, lime); readers fold by heading in the page and in the "On this page" tree; every open heading draws a thread rail to the end of its part, which marks the reading position and folds on a click (D113). Merged `fb4c9b5`; the orchid level 1 and the levels in "The memory hierarchy" merged `eb84dcc`; levels in the eight other long Computer Architecture 101 lessons and `content:apply-heading-levels` for lessons edited in the admin merged with the 1.2.0 release; the full report is in git history; released in 1.2.0. |
+| F27 Code conventions (2026-12-23) | Rules for comments and names in CLAUDE.md §7, linked from `backend/CLAUDE.md` and `frontend/AGENTS.md`; no refactor. Merged for 1.3.0. |
+| F28 Bold, italic and underline (2026-12-23) | `*italic*` and `++underline++` beside bold at 700, with B, I and U buttons; one rule (ARCHITECTURE §6.11) and shared cases for the Go and TypeScript parsers; `content:check-markup` lists what it changes (D114). Merged for 1.3.0. |
+| F29 Wider reading column (2026-12-23) | Drawings, tables and code fill the column up to 64rem and text stops at 68ch, for lessons, posts and the editor preview (D115). Merged for 1.3.0. |
+| F30 Publish a whole course (2026-12-23) | A preview, one transaction per lesson and the course switched on last, with "Continue"; new lessons are announced once, by `lessons.announced_at` (migration `00006`); publishing retries a MySQL deadlock (D116). Merged for 1.3.0. |
+| F31 AI authoring guides (2026-12-24) | One guide of 99,532 characters (143,413 before) with one entry per block, content rules in the same words in both guides, and heading levels in the course overview; a lesson package may name its chapter by number (D117). Two trial packages written from the guide alone validated the first time. Merged for 1.3.0; the full reports of F30 and F31 are in git history (`d0bd2a8`). |
 
 ## Feature plan: F21 Reuse identical images on zip import
 
@@ -79,9 +84,24 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 
 **Not included:** de-duplicating images that already exist twice (a separate clean-up command if wanted); comparing images by look rather than bytes (a re-encoded copy is a new image).
 
-## Deferred until first deployment
+## Feature plan: F32 A smaller course overview (next)
 
-The app has not been deployed. Features finish on the development stack and list here what the first deployment must add (D72, an exception to the D54 gate). Do these before or during the first deployment with [DEPLOYMENT_GCP.md](DEPLOYMENT_GCP.md), and tick them off here.
+**Planned 2026-12-24 (owner), not started; not part of 1.3.0.** The course overview a chatbot reads before writing can be larger than it can take: Computer Architecture 101 exports 414,972 characters, four times the AI guide (99,532).
+
+**Approved scope:** an overview of **one chapter in full**, with the other lessons as **titles and objectives only**. It also gives two facts an author needs and the overview leaves out today: the **addresses of the sources** (it lists only labels), and **which sections an exercise refers to**, so an author knows what cannot be removed.
+
+**For the impact check (CLAUDE.md §5):** the terms already explained take 64,000 characters of that overview, so decide whether they are cut to the chapter too. An exercise reference names the section only, never a question or an answer: ARCHITECTURE §6.9 says today that the overview never reads the exercise tables, so that rule changes first.
+
+## Release 1.3.0: deploy notes (F27 to F31)
+
+- **Migration:** `00006` only, additive. **Rehearsed 2026-12-24** on a copy of the development database (89 lessons, 944 sections) taken back to the 1.2.0 schema, which was identical to a fresh 1.2.0 database. It took 35 ms while the 1.2.0 API kept answering, and marked exactly the visible lessons and those the hidden-lessons query lists.
+- **Rollback:** 1.2.0's whole Go suite passes on the new schema. The 1.2.0 API and worker, on the migrated copy, gave the same 211 answers as before and could publish, bulk publish, archive, enrol, complete a lesson and submit an exercise. **One limit:** a new lesson published while 1.2.0 runs again is not marked, so 1.3.0 announces it later, a second time.
+- **Configuration, storage, content files, dependencies:** nothing new.
+- **By hand:** the checklist in [DEPLOYMENT_GCP "Deploying 1.3.0"](DEPLOYMENT_GCP.md#deploying-130).
+
+## Deployment checks not confirmed yet
+
+The app is deployed: 1.2.0 is live on GCP. These checks need the real deployment, and the owner has not confirmed them yet. The steps are in [DEPLOYMENT_GCP.md](DEPLOYMENT_GCP.md); only the owner ticks them off here.
 
 **F19 GCP** (DEPLOYMENT_GCP step 14). **The first four block any real user's sign-up:**
 - [ ] **Blocking: `TRUSTED_PROXIES`.** From two networks and with a forged `X-Forwarded-For`, the API's access log shows each caller's own address, never a Google address, the load balancer's or the forged one.

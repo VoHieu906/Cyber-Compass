@@ -5,6 +5,40 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html): see "Releasing" in
 [docs/DEPLOYMENT_GCP.md](docs/DEPLOYMENT_GCP.md).
 
+## [1.3.0] - 2026-12-24
+
+### Added
+
+- **Publish a course with all its lessons in one step.** "Publish course and lessons" on the
+  Courses page first shows what would go live: new and changed lessons, and any that are not ready
+  and why. It then publishes the lessons one by one and switches the course on last. If it is
+  interrupted, "Continue" picks up where it stopped.
+- **Italic and underline in lessons and blog posts.** Authors can write `*italic*` and
+  `++underline++` as well as `**bold**`, and combine them. The text block of the editor has B, I and
+  U buttons.
+
+### Changed
+
+- **Wider lessons and blog posts.** Drawings, tables and code now use the free space beside "On
+  this page", so they need less scrolling. Lines of text are only a little longer than before, to
+  stay comfortable to read.
+- **Bold text is clearly bold.** It was hard to tell from the text around it. Code inside bold text
+  now shows as code instead of showing its backticks.
+- **One notification about new lessons.** When several lessons are added to a course in one go,
+  learners get one message with their number instead of one per lesson. A lesson is announced only
+  once: hiding it and publishing it again tells nobody a second time.
+- **A shorter, clearer guide for writing lessons with an AI chatbot.** The guide is about a third
+  shorter, explains each kind of block in one place, and asks for every concept to be shown in more
+  than one way, with sources. The course overview that goes with it now shows heading levels, and
+  the errors copied for the chatbot say which rule was broken.
+
+### Fixed
+
+- **Publishing at the same moment.** Two people publishing at once could get an error; the platform
+  now tries again by itself.
+- **Chapter numbers in lesson packages.** A package can name the chapter of a new lesson by its
+  number, as the error messages already said.
+
 ## [1.2.0] - 2026-12-22
 
 ### Changed
@@ -124,6 +158,7 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 - First deployment on Google Cloud: learning paths, lessons, assessments, labs, the blog and the
   admin console, live for the first time.
 
+[1.3.0]: https://github.com/VoHieu906/Cyber-Compass/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/VoHieu906/Cyber-Compass/compare/v1.1.2...v1.2.0
 [1.1.2]: https://github.com/VoHieu906/Cyber-Compass/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/VoHieu906/Cyber-Compass/compare/v1.1.0...v1.1.1

@@ -532,6 +532,55 @@ func (q *Queries) CourseLessonsForMap(ctx context.Context, courseID uint64) ([]C
 	return items, nil
 }
 
+const courseLessonsToPublish = `-- name: CourseLessonsToPublish :many
+SELECT l.id, l.slug, l.title, l.status, ch.title AS chapter_title, d.id IS NOT NULL AS has_draft, l.announced_at IS NOT NULL AS announced
+FROM lessons l JOIN course_chapters ch ON ch.id = l.course_chapter_id
+LEFT JOIN lesson_drafts d ON d.lesson_id = l.id
+WHERE ch.course_id = ? ORDER BY ch.position, l.position, l.id
+`
+
+type CourseLessonsToPublishRow struct {
+	ID           uint64
+	Slug         string
+	Title        string
+	Status       LessonsStatus
+	ChapterTitle string
+	HasDraft     bool
+	Announced    bool
+}
+
+// Every lesson of a course in reading order, with whether it has a working copy (F30).
+func (q *Queries) CourseLessonsToPublish(ctx context.Context, courseID uint64) ([]CourseLessonsToPublishRow, error) {
+	rows, err := q.db.QueryContext(ctx, courseLessonsToPublish, courseID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CourseLessonsToPublishRow
+	for rows.Next() {
+		var i CourseLessonsToPublishRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Title,
+			&i.Status,
+			&i.ChapterTitle,
+			&i.HasDraft,
+			&i.Announced,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const courseLiveSections = `-- name: CourseLiveSections :many
 SELECT l.slug, s.uuid, s.type, s.heading, s.payload
 FROM lesson_sections s JOIN lessons l ON l.id = s.lesson_id JOIN course_chapters ch ON ch.id = l.course_chapter_id
@@ -585,6 +634,44 @@ func (q *Queries) CoursePublishedLessons(ctx context.Context, courseID uint64) (
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const coursesOfLessons = `-- name: CoursesOfLessons :many
+SELECT DISTINCT ch.course_id FROM lessons l JOIN course_chapters ch ON ch.id = l.course_chapter_id
+WHERE l.id IN (/*SLICE:ids*/?) ORDER BY ch.course_id
+`
+
+func (q *Queries) CoursesOfLessons(ctx context.Context, ids []uint64) ([]uint64, error) {
+	query := coursesOfLessons
+	var queryParams []interface{}
+	if len(ids) > 0 {
+		for _, v := range ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uint64
+	for rows.Next() {
+		var course_id uint64
+		if err := rows.Scan(&course_id); err != nil {
+			return nil, err
+		}
+		items = append(items, course_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const deleteLesson = `-- name: DeleteLesson :exec
@@ -1686,6 +1773,25 @@ func (q *Queries) LockPost(ctx context.Context, id uint64) (LockPostRow, error) 
 	return i, err
 }
 
+const markLessonsAnnounced = `-- name: MarkLessonsAnnounced :exec
+UPDATE lessons SET announced_at = NOW() WHERE id IN (/*SLICE:ids*/?)
+`
+
+func (q *Queries) MarkLessonsAnnounced(ctx context.Context, ids []uint64) error {
+	query := markLessonsAnnounced
+	var queryParams []interface{}
+	if len(ids) > 0 {
+		for _, v := range ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	_, err := q.db.ExecContext(ctx, query, queryParams...)
+	return err
+}
+
 const maxChapterPosition = `-- name: MaxChapterPosition :one
 SELECT CAST(COALESCE(MAX(position), 0) AS SIGNED) AS max_position FROM course_chapters WHERE course_id = ? AND position < 10000
 `
@@ -2139,6 +2245,35 @@ func (q *Queries) SlugsInOtherCourses(ctx context.Context, arg SlugsInOtherCours
 			return nil, err
 		}
 		items = append(items, slug)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const unannouncedLessons = `-- name: UnannouncedLessons :many
+SELECT l.id FROM lessons l JOIN course_chapters ch ON ch.id = l.course_chapter_id JOIN courses c ON c.id = ch.course_id
+WHERE c.id = ? AND c.is_published = 1 AND l.status = 'published' AND l.announced_at IS NULL ORDER BY l.id
+`
+
+// The lessons of a course that learners can see and were not told about (ARCHITECTURE §6.5).
+func (q *Queries) UnannouncedLessons(ctx context.Context, id uint64) ([]uint64, error) {
+	rows, err := q.db.QueryContext(ctx, unannouncedLessons, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uint64
+	for rows.Next() {
+		var id uint64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

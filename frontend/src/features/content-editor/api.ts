@@ -18,6 +18,8 @@ import type {
   LessonQuery,
   Media,
   PostQuery,
+  Publication,
+  PublicationRun,
   Revision,
 } from "./types";
 
@@ -63,6 +65,16 @@ export const createCourse = (input: CourseInput) => api.post<CourseMeta>(`${base
 export const updateCourse = (id: number, input: CourseInput) => api.patch<CourseMeta>(`${base}/courses/${id}`, input);
 export const setCoursePublished = (id: number, published: boolean) =>
   api.put<CourseMeta>(`${base}/courses/${id}/published`, { published });
+
+/** What publishing a course with its lessons would do now (F30, D116). */
+export const fetchPublication = (id: number, signal?: AbortSignal) => api.get<Publication>(`${base}/courses/${id}/publication`, { signal });
+
+/** Publishes exactly the lessons shown; sending the same ones again continues an unfinished run. */
+export const publishWithLessons = (id: number, shown: Publication["lessons"], onlyReady: boolean) =>
+  api.post<PublicationRun>(`${base}/courses/${id}/publication`, {
+    lessons: shown.map((lesson) => ({ id: lesson.id, lock_version: lesson.lock_version, content_hash: lesson.content_hash })),
+    only_ready: onlyReady,
+  });
 
 export const createLesson = (input: { chapter_id: number; title: string; slug: string }) =>
   api.post<AdminLesson>(`${base}/lessons`, input);

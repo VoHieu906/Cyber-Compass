@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Check, Eye, EyeOff, FileDown, FileText, FileUp, Pencil, Plus, SquarePen, X } from "lucide-react";
+import { BookOpen, BookUp, Check, Eye, EyeOff, FileDown, FileText, FileUp, Pencil, Plus, SquarePen, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -29,6 +29,7 @@ import { CourseGraphPanel } from "./course-graph-panel";
 import { ConfirmDialog } from "./document-editor";
 import { BrokenChip, LessonStatusBadge, UnpublishedChip } from "./labels";
 import { RowControls } from "./list-editors";
+import { PublishCourseDialog } from "./publish-course-dialog";
 
 /**
  * A course's chapters and lessons in learner order. Order and chapter names apply at once
@@ -111,6 +112,7 @@ function CourseDetails({ course }: { course: AdminCourse }) {
   const publish = useSetCoursePublished(course.id);
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [publishingAll, setPublishingAll] = useState(false);
   const next = !course.is_published;
 
   return (
@@ -124,7 +126,12 @@ function CourseDetails({ course }: { course: AdminCourse }) {
           {next ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
           {next ? t("publish.action") : t("unpublish.action")}
         </Button>
+        <Button size="sm" onClick={() => setPublishingAll(true)}>
+          <BookUp aria-hidden />
+          {t("publication.action")}
+        </Button>
       </div>
+      {publishingAll ? <PublishCourseDialog course={course} onClose={() => setPublishingAll(false)} /> : null}
       {publish.isError && !confirming ? <Alert tone="error">{errorMessage(publish.error)}</Alert> : null}
       {editing && meta.data ? (
         <CourseFormDialog open onClose={() => setEditing(false)} course={meta.data} />

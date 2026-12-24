@@ -402,40 +402,52 @@ func normalizeValue(v any) any {
 	return out
 }
 
-// SetCoursePublished publishes or unpublishes a course. A course is published only with at least one
-// published lesson (422 `no_published_lessons`). The same state does nothing and writes no audit entry.
+// SetCoursePublished publishes or unpublishes a course, and publishing announces its new lessons. A
+// course is published only with at least one published lesson (422 `no_published_lessons`). The same
+// state does nothing and writes no audit entry.
 func (s *Service) SetCoursePublished(ctx context.Context, actor, id uint64, published bool) error {
 	return InTx(ctx, s.db, func(q *store.Queries, tx *sql.Tx) error {
-		row, err := q.LockCourseRow(ctx, id)
+		course, err := q.LockCourseRow(ctx, id)
 		if err != nil {
 			return notFoundOr(err)
 		}
-		if row.IsPublished == published {
+		if course.IsPublished == published {
 			return nil
 		}
-		at := row.PublishedAt
-		if published {
-			n, err := q.CoursePublishedLessons(ctx, id)
-			if err != nil {
-				return err
-			}
-			if n == 0 {
-				return httpx.Validation(issueAt("published", "no_published_lessons", "Publish at least one lesson of this course first.", nil))
-			}
-			if !at.Valid {
-				at = sql.NullTime{Time: time.Now().UTC().Truncate(24 * time.Hour), Valid: true}
-			}
-		}
-		by := sql.NullInt64{Int64: int64(actor), Valid: true} //nolint:gosec // an auto-increment id
-		if err := q.SetCoursePublished(ctx, store.SetCoursePublishedParams{IsPublished: published, PublishedAt: at, UpdatedBy: by, ID: id}); err != nil {
+		if err := s.setPublishedIn(ctx, q, tx, actor, course, published); err != nil {
 			return err
 		}
-		action := "course.unpublished"
-		if published {
-			action = "course.published"
-		}
-		return record(ctx, s.audit, tx, actor, action, "course", id, Obj{"slug": mustSlug(ctx, q, id)})
+		_, err = s.announceIn(ctx, q, tx, id)
+		return err
 	})
+}
+
+// setPublishedIn changes the state of a locked course row.
+func (s *Service) setPublishedIn(ctx context.Context, q *store.Queries, tx *sql.Tx, actor uint64, course store.LockCourseRowRow, published bool) error {
+	publishedAt := course.PublishedAt
+	action := "course.unpublished"
+	if published {
+		action = "course.published"
+		lessons, err := q.CoursePublishedLessons(ctx, course.ID)
+		if err != nil {
+			return err
+		}
+		if lessons == 0 {
+			return errNoPublishedLessons()
+		}
+		if !publishedAt.Valid {
+			publishedAt = sql.NullTime{Time: time.Now().UTC().Truncate(24 * time.Hour), Valid: true}
+		}
+	}
+	by := sql.NullInt64{Int64: int64(actor), Valid: true} //nolint:gosec // an auto-increment id
+	if err := q.SetCoursePublished(ctx, store.SetCoursePublishedParams{IsPublished: published, PublishedAt: publishedAt, UpdatedBy: by, ID: course.ID}); err != nil {
+		return err
+	}
+	return record(ctx, s.audit, tx, actor, action, "course", course.ID, Obj{"slug": mustSlug(ctx, q, course.ID)})
+}
+
+func errNoPublishedLessons() error {
+	return httpx.Validation(issueAt("published", "no_published_lessons", "Publish at least one lesson of this course first.", nil))
 }
 
 func mustSlug(ctx context.Context, q *store.Queries, id uint64) string {

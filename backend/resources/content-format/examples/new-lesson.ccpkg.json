@@ -1,0 +1,29 @@
+{
+  "format": "cybercompass.content", "format_version": 1, "kind": "lesson", "generator": "Example for the AI authoring guide",
+  "target": { "course": "networking-fundamentals", "chapter": "Transport and diagnostics" },
+  "document": {
+    "slug": "the-internet-checksum", "title": "The Internet checksum", "minutes": 12,
+    "summary": "How a receiver uses one small number to notice that a header was damaged on the way, and why that number does not stop an attacker.",
+    "objectives": ["Work out an Internet checksum by hand", "Say which changes the checksum catches and which it misses"],
+    "takeaways": ["The receiver adds the same words as the sender and expects a result of all 1 bits.", "A checksum finds accidents, not attacks: anyone who changes the data can work out a new one."],
+    "resources": [{ "label": "RFC 1071: Computing the Internet Checksum", "url": "https://www.rfc-editor.org/rfc/rfc1071" }],
+    "sections": [
+      { "type": "prose", "heading": "One number that travels with the header",
+        "payload": { "text": "Bits can flip while a packet crosses a cable or a faulty router. The receiver has no second copy to compare with, so the sender adds a **checksum**: a small number worked out from the data itself.\n\nThe sender treats the data as a list of 16-bit words and adds them. If the sum needs a 17th bit, that extra bit, the **carry**, is added back at the right-hand end. This is called a **one's complement sum**. The sender then flips every bit of the sum and stores the result in the checksum field.\n\nThe receiver adds all the words again, this time with the checksum among them. A sum and its own flipped copy always add up to all 1 bits, so any other result means that something changed." },
+        "sources": [{ "label": "RFC 1071: Computing the Internet Checksum, section 1", "url": "https://www.rfc-editor.org/rfc/rfc1071", "kind": "rfc" }] },
+      { "type": "callout", "heading": null,
+        "payload": { "tone": "recap", "text": "Think of a shopkeeper who writes the total on a parcel's packing list. Whoever opens the parcel adds up the prices again: a different total means that something was lost or changed on the way." } },
+      { "type": "steps", "heading": "Working one out by hand", "heading_level": 2,
+        "payload": { "items": ["Take two 16-bit words, written in hexadecimal: `4500` and `0073`.", "Add them: `4500` + `0073` = `4573`. The sum fits in 16 bits, so there is no carry to add back.", "Flip every bit of `4573`. The result, `BA8C`, is the checksum.", "Check it as the receiver does: `4573` + `BA8C` = `FFFF`, which is all 1 bits. The data arrived unchanged."] },
+        "sources": [{ "label": "RFC 1071: Computing the Internet Checksum, section 1", "url": "https://www.rfc-editor.org/rfc/rfc1071", "kind": "rfc" }] },
+      { "type": "flow", "heading": "What the receiver does", "heading_level": 2,
+        "payload": { "nodes": [{ "id": "arrive", "label": "Header arrives", "kind": "start" }, { "id": "add", "label": "Add every word, checksum included", "kind": "step" }, { "id": "ones", "label": "All 1 bits?", "kind": "decision" }, { "id": "keep", "label": "Process the packet", "kind": "end" }, { "id": "drop", "label": "Discard it silently", "kind": "end", "detail": "The sender gets no message. A protocol such as TCP notices the gap and sends the data again." }], "edges": [{ "from": "arrive", "to": "add" }, { "from": "add", "to": "ones" }, { "from": "ones", "to": "keep", "label": "Yes" }, { "from": "ones", "to": "drop", "label": "No" }] },
+        "sources": [{ "label": "RFC 1122: Requirements for Internet Hosts, section 3.2.1.2", "url": "https://www.rfc-editor.org/rfc/rfc1122", "kind": "rfc" }] },
+      { "type": "comparison", "heading": "What it catches, and what it misses",
+        "payload": { "columns": ["Does the sum change?", "Result"], "rows": [{ "label": "One bit flips", "values": ["Yes", "Caught"] }, { "label": "Two words swap places", "values": ["No: the order of an addition does not matter", "Missed"] }, { "label": "Someone changes a word, then works out the checksum again", "values": ["Yes, and the new checksum matches it", "Missed"] }] },
+        "sources": [{ "label": "RFC 1071: Computing the Internet Checksum, section 2", "url": "https://www.rfc-editor.org/rfc/rfc1071", "kind": "rfc" }] },
+      { "type": "knowledge-check", "heading": "Check your understanding",
+        "payload": { "questions": [{ "prompt": "An attacker on the path changes an address in an IPv4 header. The receiver's checksum test still passes. Why?", "options": [{ "text": "The attacker worked out a new checksum for the changed header", "correct": true }, { "text": "The checksum does not cover addresses", "correct": false }, { "text": "The receiver only tests packets that arrive late", "correct": false }], "explanation": "The checksum uses no secret, so anyone who changes the data can make it match again. Detecting a deliberate change needs a key, as in a message authentication code." }] } }
+    ]
+  }
+}

@@ -1,16 +1,12 @@
 package app
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 	"sync/atomic"
 	"testing"
-
-	"cybercompass/internal/platform/events"
-	sharedevents "cybercompass/internal/shared/events"
 )
 
 var orderCounter atomic.Uint32
@@ -52,27 +48,15 @@ func TestPublishRefusesDroppingASectionAnExerciseTeaches(t *testing.T) {
 	}
 }
 
-// §6.7 "Publish": LessonPublished is raised once, after the first publication only, whichever way it is published.
-func TestPublishingOverHTTPRaisesLessonPublishedOnce(t *testing.T) {
+// §6.5: a lesson is announced once, after the first publication only, whichever way it is published.
+func TestPublishingOverHTTPAnnouncesALessonOnce(t *testing.T) {
 	w := authoringWorld(t)
 	c, _ := adminOf(t, w)
 	chapter, _, _ := firstChapter(t, w)
-	var raised []uint64
-	events.On(w.svc.Events, func(_ context.Context, e sharedevents.LessonPublished) error {
-		raised = append(raised, e.LessonID)
-		return nil
-	})
-	count := func(id uint64) (n int) {
-		for _, r := range raised {
-			if r == id {
-				n++
-			}
-		}
-		return
-	}
+	count := func(id uint64) int { return len(announcements(t, w, id)) }
 	id := publishNew(t, c, chapter, newSlug())
 	if count(id) != 1 {
-		t.Fatalf("first publication: %v", raised)
+		t.Fatalf("first publication: %d", count(id))
 	}
 	if rec := c.do("POST", lessonURL(id, "/publish"), obj{"lock_version": 0}); rec.Code != 200 || count(id) != 1 {
 		t.Errorf("republishing: %d %d", rec.Code, count(id))
@@ -84,7 +68,7 @@ func TestPublishingOverHTTPRaisesLessonPublishedOnce(t *testing.T) {
 		t.Errorf("publishing an archived lesson again: %d %d", rec.Code, count(id))
 	}
 	if rec := c.do("POST", lessonURL(id, "/publish"), obj{"lock_version": 9}); rec.Code != 409 || count(id) != 1 {
-		t.Errorf("a refusal raises nothing: %d", rec.Code)
+		t.Errorf("a refusal announces nothing: %d", rec.Code)
 	}
 }
 

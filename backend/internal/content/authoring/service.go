@@ -17,7 +17,6 @@ import (
 	"cybercompass/internal/platform/httpx"
 	"cybercompass/internal/platform/like"
 	"cybercompass/internal/platform/storage"
-	"cybercompass/internal/shared/events"
 )
 
 // Defaults of the lesson list.
@@ -31,21 +30,21 @@ type Obj = map[string]any
 
 // Service is the lesson authoring use cases (ARCHITECTURE §6.7).
 type Service struct {
-	db      *sql.DB
-	reg     *blocks.Registry
-	preview Previewer
-	audit   Auditor
-	events  Publisher
-	disk    storage.Disk
-	lessons *Workflow
-	posts   *Workflow
-	maps    *coursemap.Validator
+	db        *sql.DB
+	reg       *blocks.Registry
+	preview   Previewer
+	audit     Auditor
+	announcer Announcer
+	disk      storage.Disk
+	lessons   *Workflow
+	posts     *Workflow
+	maps      *coursemap.Validator
 }
 
 // New builds the service.
-func New(db *sql.DB, reg *blocks.Registry, preview Previewer, audit Auditor, pub Publisher, disk storage.Disk) *Service {
+func New(db *sql.DB, reg *blocks.Registry, preview Previewer, audit Auditor, announcer Announcer, disk storage.Disk) *Service {
 	maps := coursemap.NewValidator(reg.Schemas())
-	s := &Service{db: db, reg: reg, preview: preview, audit: audit, events: pub, disk: disk, maps: maps}
+	s := &Service{db: db, reg: reg, preview: preview, audit: audit, announcer: announcer, disk: disk, maps: maps}
 	s.lessons = &Workflow{DB: db, Repo: lessonRepo{}, Copy: &lessonCopy{reg: reg, maps: maps}, Audit: audit}
 	s.posts = &Workflow{DB: db, Repo: postRepo{}, Copy: &postCopy{reg: reg}, Audit: audit}
 	return s
@@ -573,15 +572,12 @@ func (s *Service) DiscardDraft(ctx context.Context, actor, id uint64) error {
 	return s.lessons.Discard(ctx, actor, id)
 }
 
-// Publish makes the working copy live; the first publication raises LessonPublished after the commit.
+// Publish makes the working copy live, then announces what is new in its course.
 func (s *Service) Publish(ctx context.Context, actor, id uint64, lock uint32, note string) error {
-	first, err := s.lessons.Publish(ctx, actor, id, lock, noteOf(note))
-	if err != nil {
+	if err := s.lessons.Publish(ctx, actor, id, lock, noteOf(note)); err != nil {
 		return err
 	}
-	if first {
-		s.events.Publish(ctx, events.LessonPublished{LessonID: id})
-	}
+	s.announceCoursesOf(ctx, []uint64{id})
 	return nil
 }
 

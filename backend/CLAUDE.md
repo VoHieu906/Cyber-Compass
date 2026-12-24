@@ -49,6 +49,7 @@ Inside a module:
 
 ## Rules
 
+- **Code style** (comments and names): root [CLAUDE.md §7](../CLAUDE.md#7-code-style).
 - **No imports between modules.** A module imports only the standard library, third-party packages, `internal/platform/...`, `internal/shared/...` and its own subpackages. Another module's data comes through an interface in `deps.go`, implemented in `internal/app`. `internal/app/archtest` (a normal `go test`) fails on any other import; `depguard` shows it in the editor. A new module adds its rule to `.golangci.yml`.
 - **The contract first.** A new or changed endpoint starts in the module's `openapi.yaml`; `go generate ./...` regenerates the server code and the bundle, and `npm run api:types` in `frontend/` regenerates the frontend types. CI fails when any generated file is stale. The bundle refuses duplicate schema names, `operationId`s and path and method pairs across modules.
 - **Request shape lives only in the spec.** `httpx.ValidateRequests` checks every request against its operation before the handler runs; services check business rules and return `httpx.Validation(issues...)`. Multipart and raw-body routes that the strict server does not fit use plain handlers, still fully described in the spec and still validated (owner decision J).

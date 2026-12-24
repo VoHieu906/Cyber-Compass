@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"io/fs"
+	"slices"
 
 	"cybercompass/internal/content/blocks"
 	"cybercompass/internal/content/coursemap"
@@ -68,7 +69,14 @@ func (im *Importer) Import(ctx context.Context, fsys fs.FS, force bool) (*Report
 	if err := media.store(ctx, q, im.disk); err != nil {
 		return nil, err
 	}
+	waiting, err := q.LessonsWaitingToBeAnnounced(ctx)
+	if err != nil {
+		return nil, err
+	}
 	if err := im.writeCourses(ctx, q, courses, force, report); err != nil {
+		return nil, err
+	}
+	if err := markAnnounced(ctx, q, waiting); err != nil {
 		return nil, err
 	}
 	if err := writeTopics(ctx, q, c.topics); err != nil {
@@ -89,6 +97,20 @@ func (im *Importer) Import(ctx context.Context, fsys fs.FS, force bool) (*Report
 	}
 	report.MediaRestored = media.restored
 	return report, tx.Commit()
+}
+
+// markAnnounced: an import tells nobody about the lessons it makes visible, and leaves those already
+// waiting for the next publish action (an interrupted run in the admin) as they are.
+func markAnnounced(ctx context.Context, q *store.Queries, waiting []uint64) error {
+	visible, err := q.LessonsWaitingToBeAnnounced(ctx)
+	if err != nil {
+		return err
+	}
+	shown := slices.DeleteFunc(visible, func(id uint64) bool { return slices.Contains(waiting, id) })
+	if len(shown) == 0 {
+		return nil
+	}
+	return q.MarkLessonsAnnounced(ctx, shown)
 }
 
 func at(format string, args ...any) string { return fmt.Sprintf(format, args...) }

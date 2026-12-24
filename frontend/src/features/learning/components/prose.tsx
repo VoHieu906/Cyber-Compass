@@ -1,10 +1,11 @@
 import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
+import { parseInline, type InlineNode } from "@/lib/inline-markup";
 import { isHttpsUrl } from "../blocks/schemas";
 
 /**
  * Renders the lesson prose format: blank-line separated paragraphs, "- " bullet lists,
- * "1. " numbered lists, `inline code`, **bold** and [links](https://…). Everything becomes
+ * "1. " numbered lists, and the inline markup of lib/inline-markup.ts (D114). Everything becomes
  * React text nodes, never HTML, so content cannot inject markup or script. Only https links
  * become links (the API refuses others on save); anything else stays plain text.
  */
@@ -38,51 +39,60 @@ export function parseBlocks(text: string): Block[] {
     });
 }
 
-const TOKENS = /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]\n]+\]\([^)\s]*\))/g;
-const LINK = /^\[([^\]\n]+)\]\(([^)\s]*)\)$/;
-
 export function renderInline(text: string): ReactNode[] {
-  return text
-    .split(TOKENS)
-    .filter((part) => part !== "")
-    .map((part, i) => {
-      if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+  return renderNodes(parseInline(text));
+}
+
+function renderNodes(nodes: InlineNode[]): ReactNode[] {
+  return nodes.map((node, index) => {
+    switch (node.kind) {
+      case "text":
+        return node.text;
+      case "code":
+        // The code face has no bold or italic file, so inside bold or italic text it keeps its own.
         return (
           <code
-            key={i}
-            className="measured rounded-chip border border-rule bg-paper-3 px-1 py-px text-[0.9em] text-ink"
+            key={index}
+            className="measured rounded-chip border border-rule bg-paper-3 px-1 py-px text-[0.9em] text-ink [em_&]:not-italic [strong_&]:font-medium"
           >
-            {part.slice(1, -1)}
+            {node.text}
           </code>
         );
-      }
-      if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      case "bold":
         return (
-          <strong key={i} className="font-medium text-ink">
-            {part.slice(2, -2)}
+          <strong key={index} className="font-title-strong text-ink">
+            {renderNodes(node.children)}
           </strong>
         );
-      }
-      const link = LINK.exec(part);
-      if (link) {
-        const [, label, url] = link;
-        if (!isHttpsUrl(url)) return label;
+      case "italic":
+        return (
+          <em key={index} className="font-emphasis italic">
+            {renderNodes(node.children)}
+          </em>
+        );
+      case "underline":
+        return (
+          <u key={index} className="underline decoration-current decoration-[1.5px] underline-offset-[0.2em]">
+            {renderNodes(node.children)}
+          </u>
+        );
+      case "link":
+        if (!isHttpsUrl(node.url)) return node.label;
         return (
           <a
-            key={i}
-            href={url}
+            key={index}
+            href={node.url}
             target="_blank"
             rel="noopener noreferrer nofollow"
             referrerPolicy="no-referrer"
             className="text-accent underline decoration-[color-mix(in_oklab,var(--color-accent)_45%,transparent)] underline-offset-2 hover:decoration-accent"
           >
-            {label}
+            {node.label}
             <ExternalLink aria-hidden className="ml-0.5 inline size-3 align-baseline" />
           </a>
         );
-      }
-      return part;
-    });
+    }
+  });
 }
 
 export function Prose({ text }: { text: string }) {
@@ -91,7 +101,7 @@ export function Prose({ text }: { text: string }) {
       {parseBlocks(text).map((block, i) => {
         if (block.kind === "list") {
           return (
-            <ul key={i} className="flex flex-col gap-2 pl-5 [list-style:disc] marker:text-muted">
+            <ul key={i} className="flex max-w-measure flex-col gap-2 pl-5 [list-style:disc] marker:text-muted">
               {block.items.map((item, j) => (
                 <li key={j}>{renderInline(item)}</li>
               ))}
@@ -100,7 +110,7 @@ export function Prose({ text }: { text: string }) {
         }
         if (block.kind === "ordered") {
           return (
-            <ol key={i} start={block.start} className="flex flex-col gap-2 pl-6 [list-style:decimal] marker:text-muted">
+            <ol key={i} start={block.start} className="flex max-w-measure flex-col gap-2 pl-6 [list-style:decimal] marker:text-muted">
               {block.items.map((item, j) => (
                 <li key={j}>{renderInline(item)}</li>
               ))}

@@ -48,10 +48,10 @@ test.describe("content packages", () => {
     expect(overview.file).toBe("system-hardening.overview.md");
     expect(overview.text).toContain(`# Course overview: ${COURSE}`);
     expect(overview.text).toContain("Hardening basics");
-    expect(overview.text).toContain("| # | key | uuid | type | heading | gist | sources |");
+    expect(overview.text).toContain("| # | key | uuid | type | heading | level | gist | sources |");
     const guide = await read("Download AI guide");
     expect(guide.file).toBe("AI_AUTHORING_GUIDE.md");
-    expect(guide.text).toContain("Give a **`key` only to a new section.**");
+    expect(guide.text).toContain("**Naming a section.** To change an existing section, name it by the `uuid` from the overview.");
 
     // 1. A new lesson as a zip: a real image, long text through $file, and 9 MB of filler so the
     //    upload needs two 8 MB parts through the API (the local transfers disk).
@@ -124,8 +124,8 @@ test.describe("content packages", () => {
     await dialog.getByRole("button", { name: "Copy errors for the chatbot" }).click();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toContain('CyberCompass content package (format "cybercompass.content", version 1): 1 error.');
-    expect(copied).toContain("- operations.0.key: ");
-    expect(copied).toContain("return the complete package as a single JSON document");
+    expect(copied).toMatch(/^- operations\.0\.key \[[a-z_]+\]: /m);
+    expect(copied).toContain("return the complete package as one valid JSON document in its own code block or file");
     await dialog.getByRole("button", { name: "Back" }).click();
 
     // 3. Blocks into the draft: a recap after the prose, uploaded as a .ccpkg.json file.

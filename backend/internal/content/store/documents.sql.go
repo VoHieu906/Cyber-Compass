@@ -578,6 +578,35 @@ func (q *Queries) LessonsBySlugs(ctx context.Context, slugs []string) ([]Lessons
 	return items, nil
 }
 
+const lessonsWaitingToBeAnnounced = `-- name: LessonsWaitingToBeAnnounced :many
+SELECT l.id FROM lessons l JOIN course_chapters ch ON ch.id = l.course_chapter_id JOIN courses c ON c.id = ch.course_id
+WHERE c.is_published = 1 AND l.status = 'published' AND l.announced_at IS NULL
+`
+
+// Lessons learners can already see but were not told about: an import leaves them waiting (ARCHITECTURE §6.5).
+func (q *Queries) LessonsWaitingToBeAnnounced(ctx context.Context) ([]uint64, error) {
+	rows, err := q.db.QueryContext(ctx, lessonsWaitingToBeAnnounced)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uint64
+	for rows.Next() {
+		var id uint64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const maxLessonPosition = `-- name: MaxLessonPosition :one
 SELECT CAST(COALESCE(MAX(position), 0) AS SIGNED) AS max_position FROM lessons WHERE course_chapter_id = ? AND position < 10000
 `

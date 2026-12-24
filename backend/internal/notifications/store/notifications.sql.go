@@ -9,6 +9,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"strings"
 	"time"
 )
 
@@ -162,22 +163,6 @@ func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotification
 	return err
 }
 
-const lessonCompletedBy = `-- name: LessonCompletedBy :one
-SELECT COUNT(*) FROM lesson_progress WHERE user_id = ? AND lesson_id = ? AND status = 'completed'
-`
-
-type LessonCompletedByParams struct {
-	UserID   uint64
-	LessonID uint64
-}
-
-func (q *Queries) LessonCompletedBy(ctx context.Context, arg LessonCompletedByParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, lessonCompletedBy, arg.UserID, arg.LessonID)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const lessonTitle = `-- name: LessonTitle :one
 SELECT slug, title FROM lessons WHERE id = ?
 `
@@ -194,30 +179,87 @@ func (q *Queries) LessonTitle(ctx context.Context, id uint64) (LessonTitleRow, e
 	return i, err
 }
 
-const lessonToRecommend = `-- name: LessonToRecommend :one
-SELECT l.slug, l.title, c.id AS course_id, c.title AS course_title
-FROM lessons l JOIN course_chapters ch ON ch.id = l.course_chapter_id JOIN courses c ON c.id = ch.course_id
-WHERE l.id = ? AND l.status = 'published' AND c.is_published = 1
+const lessonsCompletedBy = `-- name: LessonsCompletedBy :one
+SELECT COUNT(*) FROM lesson_progress WHERE user_id = ? AND lesson_id IN (/*SLICE:ids*/?) AND status = 'completed'
 `
 
-type LessonToRecommendRow struct {
+type LessonsCompletedByParams struct {
+	UserID uint64
+	Ids    []uint64
+}
+
+func (q *Queries) LessonsCompletedBy(ctx context.Context, arg LessonsCompletedByParams) (int64, error) {
+	query := lessonsCompletedBy
+	var queryParams []interface{}
+	queryParams = append(queryParams, arg.UserID)
+	if len(arg.Ids) > 0 {
+		for _, v := range arg.Ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(arg.Ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	row := q.db.QueryRowContext(ctx, query, queryParams...)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const lessonsToRecommend = `-- name: LessonsToRecommend :many
+SELECT l.id, l.slug, l.title, c.id AS course_id, c.slug AS course_slug, c.title AS course_title
+FROM lessons l JOIN course_chapters ch ON ch.id = l.course_chapter_id JOIN courses c ON c.id = ch.course_id
+WHERE l.id IN (/*SLICE:ids*/?) AND l.status = 'published' AND c.is_published = 1 ORDER BY l.id
+`
+
+type LessonsToRecommendRow struct {
+	ID          uint64
 	Slug        string
 	Title       string
 	CourseID    uint64
+	CourseSlug  string
 	CourseTitle string
 }
 
-// A lesson a learner can see, with its course.
-func (q *Queries) LessonToRecommend(ctx context.Context, id uint64) (LessonToRecommendRow, error) {
-	row := q.db.QueryRowContext(ctx, lessonToRecommend, id)
-	var i LessonToRecommendRow
-	err := row.Scan(
-		&i.Slug,
-		&i.Title,
-		&i.CourseID,
-		&i.CourseTitle,
-	)
-	return i, err
+// Those of the lessons that a learner can see, with their course.
+func (q *Queries) LessonsToRecommend(ctx context.Context, ids []uint64) ([]LessonsToRecommendRow, error) {
+	query := lessonsToRecommend
+	var queryParams []interface{}
+	if len(ids) > 0 {
+		for _, v := range ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LessonsToRecommendRow
+	for rows.Next() {
+		var i LessonsToRecommendRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Title,
+			&i.CourseID,
+			&i.CourseSlug,
+			&i.CourseTitle,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listNotifications = `-- name: ListNotifications :many
@@ -312,30 +354,40 @@ func (q *Queries) MarkRead(ctx context.Context, arg MarkReadParams) (int64, erro
 	return result.RowsAffected()
 }
 
-const pathLearnersOfLesson = `-- name: PathLearnersOfLesson :many
+const pathLearnersOfLessons = `-- name: PathLearnersOfLessons :many
 SELECT lp.user_id, MIN(t.title) AS topic
 FROM topic_lessons tl
 JOIN learning_path_nodes n ON n.topic_id = tl.topic_id
 JOIN learning_paths lp ON lp.id = n.learning_path_id AND lp.status = 'active'
 JOIN topics t ON t.id = tl.topic_id
-WHERE tl.lesson_id = ? GROUP BY lp.user_id
+WHERE tl.lesson_id IN (/*SLICE:ids*/?) GROUP BY lp.user_id
 `
 
-type PathLearnersOfLessonRow struct {
+type PathLearnersOfLessonsRow struct {
 	UserID uint64
 	Topic  interface{}
 }
 
-// Learners whose active roadmap holds a topic of the lesson, with that topic's title.
-func (q *Queries) PathLearnersOfLesson(ctx context.Context, lessonID uint64) ([]PathLearnersOfLessonRow, error) {
-	rows, err := q.db.QueryContext(ctx, pathLearnersOfLesson, lessonID)
+// Learners whose active roadmap holds a topic of one of the lessons, with that topic's title.
+func (q *Queries) PathLearnersOfLessons(ctx context.Context, ids []uint64) ([]PathLearnersOfLessonsRow, error) {
+	query := pathLearnersOfLessons
+	var queryParams []interface{}
+	if len(ids) > 0 {
+		for _, v := range ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []PathLearnersOfLessonRow
+	var items []PathLearnersOfLessonsRow
 	for rows.Next() {
-		var i PathLearnersOfLessonRow
+		var i PathLearnersOfLessonsRow
 		if err := rows.Scan(&i.UserID, &i.Topic); err != nil {
 			return nil, err
 		}

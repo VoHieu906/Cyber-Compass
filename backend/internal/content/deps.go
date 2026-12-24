@@ -9,5 +9,5 @@ type AuditWriter = authoring.Auditor
 // AuditEntry is one audit entry: actor, action, subject and changes.
 type AuditEntry = authoring.Entry
 
-// Publisher raises domain events after a commit (platform/events.Bus): LessonPublished.
-type Publisher = authoring.Publisher
+// Announcer tells learners about new lessons; the composition root implements it over notifications.
+type Announcer = authoring.Announcer

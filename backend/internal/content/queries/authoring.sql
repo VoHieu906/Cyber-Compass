@@ -348,3 +348,22 @@ SELECT slug, name FROM domains ORDER BY position, name;
 
 -- name: AllCoursePrerequisites :many
 SELECT course_id, prerequisite_course_id FROM course_prerequisites;
+
+-- name: CourseLessonsToPublish :many
+-- Every lesson of a course in reading order, with whether it has a working copy (F30).
+SELECT l.id, l.slug, l.title, l.status, ch.title AS chapter_title, d.id IS NOT NULL AS has_draft, l.announced_at IS NOT NULL AS announced
+FROM lessons l JOIN course_chapters ch ON ch.id = l.course_chapter_id
+LEFT JOIN lesson_drafts d ON d.lesson_id = l.id
+WHERE ch.course_id = ? ORDER BY ch.position, l.position, l.id;
+
+-- name: CoursesOfLessons :many
+SELECT DISTINCT ch.course_id FROM lessons l JOIN course_chapters ch ON ch.id = l.course_chapter_id
+WHERE l.id IN (sqlc.slice('ids')) ORDER BY ch.course_id;
+
+-- name: UnannouncedLessons :many
+-- The lessons of a course that learners can see and were not told about (ARCHITECTURE §6.5).
+SELECT l.id FROM lessons l JOIN course_chapters ch ON ch.id = l.course_chapter_id JOIN courses c ON c.id = ch.course_id
+WHERE c.id = ? AND c.is_published = 1 AND l.status = 'published' AND l.announced_at IS NULL ORDER BY l.id;
+
+-- name: MarkLessonsAnnounced :exec
+UPDATE lessons SET announced_at = NOW() WHERE id IN (sqlc.slice('ids'));

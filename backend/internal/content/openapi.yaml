@@ -189,6 +189,64 @@ paths:
                 $ref: "#/components/schemas/ContentCourseMetaEnvelope"
         default:
           $ref: "../../api/common.yaml#/components/responses/Problem"
+  /api/v1/admin/content/courses/{id}/publication:
+    get:
+      operationId: previewContentCoursePublication
+      tags: [content-admin]
+      summary: What publishing a course with its lessons would do
+      description: >
+        Every lesson that was never published or has unpublished changes, in course order, each tried
+        exactly as publishing would and rolled back: `error` says why it cannot be published, absent
+        when it is ready. Archived lessons are only counted. `waiting` counts lessons learners can already
+        see that were not announced yet (an interrupted run). Writes nothing (F30, D116).
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      responses:
+        "200":
+          description: The plan to confirm.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentPublicationEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
+    post:
+      operationId: publishContentCourseWithLessons
+      tags: [content-admin]
+      summary: Publish a course with all its lessons
+      description: >
+        Publishes the confirmed lessons, each in its own transaction with its own audit entry, then the
+        course, then announces the new lessons once (F30, D116). Everything is checked first: 409
+        `course_changed` when a lesson to publish is missing from `lessons` or its `lock_version` or
+        `content_hash` differs; 422 `lessons_not_ready` when some cannot be published and `only_ready`
+        is not set; 422 `no_published_lessons` when the course would have none; then nothing is written.
+        Confirmed lessons with nothing left to publish are skipped, so sending the same body again
+        continues a run. The run stops after 25 seconds; lessons not reached carry `not_attempted`
+        (503). `finished` is false when any lesson was not published or the last step failed: the course is
+        then not switched on and nothing is announced.
+      x-rate-limit: admin
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: "#/components/parameters/ContentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentPublicationBody"
+      responses:
+        "200":
+          description: One result per lesson the run tried to publish, in course order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentPublicationRunEnvelope"
+        default:
+          $ref: "../../api/common.yaml#/components/responses/Problem"
   /api/v1/admin/content/courses/{id}/chapters:
     post:
       operationId: createContentChapter
@@ -2288,21 +2346,133 @@ components:
         ok:
           type: boolean
         error:
-          description: Present when `ok` is false, the problem the single endpoint would have answered.
-          type: object
-          additionalProperties: false
-          required: [status, code, message]
-          properties:
-            status:
-              type: integer
-            code:
-              type: string
-            message:
-              type: string
-            issues:
-              type: array
-              items:
-                $ref: "../../api/common.yaml#/components/schemas/Issue"
+          $ref: "#/components/schemas/ContentItemError"
+    ContentItemError:
+      description: Present when `ok` is false, the problem the single endpoint would have answered.
+      type: object
+      additionalProperties: false
+      required: [status, code, message]
+      properties:
+        status:
+          type: integer
+        code:
+          type: string
+        message:
+          type: string
+        issues:
+          type: array
+          items:
+            $ref: "../../api/common.yaml#/components/schemas/Issue"
+    ContentPublicationEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ContentPublication"
+    ContentPublication:
+      type: object
+      additionalProperties: false
+      required: [is_published, lessons, up_to_date, archived, waiting, to_announce]
+      properties:
+        is_published:
+          type: boolean
+        lessons:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentPublicationLesson"
+        up_to_date:
+          type: integer
+        archived:
+          type: integer
+        waiting:
+          type: integer
+        to_announce:
+          description: How many lessons learners are told about if the ready ones are published now.
+          type: integer
+    ContentPublicationLesson:
+      type: object
+      additionalProperties: false
+      required: [id, title, chapter, state, lock_version, content_hash, broken_count]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        chapter:
+          type: string
+        state:
+          description: Never published, or published with unpublished changes.
+          type: string
+          enum: [new, changed]
+        lock_version:
+          type: integer
+        content_hash:
+          description: Names the content the admin confirms; lock versions start again with every draft.
+          type: string
+        broken_count:
+          description: Broken blocks (D105) readers would see as placeholders; a warning, not a problem.
+          type: integer
+        error:
+          $ref: "#/components/schemas/ContentItemError"
+    ContentPublicationBody:
+      type: object
+      additionalProperties: false
+      required: [lessons]
+      properties:
+        lessons:
+          type: array
+          maxItems: 1000
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, lock_version, content_hash]
+            properties:
+              id:
+                type: integer
+                minimum: 1
+              lock_version:
+                type: integer
+                minimum: 0
+                maximum: 4294967295
+              content_hash:
+                type: string
+                maxLength: 64
+        only_ready:
+          description: Publish the ready lessons and leave the others as they are.
+          type: boolean
+    ContentPublicationRunEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ContentPublicationRun"
+    ContentPublicationRun:
+      type: object
+      additionalProperties: false
+      required: [results, published, failed, not_attempted, finished, is_published, announced, waiting]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentBulkResult"
+        published:
+          type: integer
+        failed:
+          type: integer
+        not_attempted:
+          type: integer
+        finished:
+          type: boolean
+        is_published:
+          type: boolean
+        announced:
+          description: How many new lessons learners are told about.
+          type: integer
+        waiting:
+          description: Lessons learners can see that are not announced yet.
+          type: integer
     ContentLiveCounts:
       description: >
         The published counts of a row, sent only when the row has live sections and they differ from the

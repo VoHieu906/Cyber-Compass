@@ -19,8 +19,8 @@ import (
 // Limits of a post (ARCHITECTURE §6.7, "Posts differ in").
 const (
 	MaxPostSections = 150
-	maxPostTags     = 8
-	maxTagLength    = 30
+	MaxPostTags     = 8
+	MaxTagLength    = 30
 )
 
 // postRepo is Repo over the post tables.
@@ -162,9 +162,9 @@ func (c *postCopy) Validate(ctx context.Context, q *store.Queries, doc Doc, in m
 		add(found...)
 		slug = s
 	}
-	title, found := text(in["title"], "title", 160, true)
+	title, found := text(in["title"], "title", MaxTitle, true)
 	add(found...)
-	summary, found := text(in["summary"], "summary", 300, false)
+	summary, found := text(in["summary"], "summary", MaxSummary, false)
 	add(found...)
 	cover, found, err := c.cover(ctx, q, in["cover"])
 	if err != nil {
@@ -228,15 +228,15 @@ func tagList(v any) ([]any, []httpx.Issue) {
 	if !ok {
 		return nil, []httpx.Issue{typeIssue("tags", "array")}
 	}
-	if len(list) > maxPostTags {
-		return nil, []httpx.Issue{issueAt("tags", "max_items", fmt.Sprintf("Use at most %d tags.", maxPostTags), map[string]any{"max": maxPostTags})}
+	if len(list) > MaxPostTags {
+		return nil, []httpx.Issue{issueAt("tags", "max_items", fmt.Sprintf("Use at most %d tags.", MaxPostTags), map[string]any{"max": MaxPostTags})}
 	}
 	var issues []httpx.Issue
 	out := make([]any, len(list))
 	seen := map[string]bool{}
 	for i, item := range list {
 		path := fmt.Sprintf("tags.%d", i)
-		s, found := text(item, path, maxTagLength, true)
+		s, found := text(item, path, MaxTagLength, true)
 		if len(found) == 0 {
 			switch {
 			case !slugPattern.MatchString(s):

@@ -31,11 +31,31 @@ describe("Prose", () => {
     expect(container.querySelector("strong")).toHaveTextContent("hidden");
   });
 
+  it("renders italic and underline as elements, nested in bold", () => {
+    const { container } = render(<Prose text={"**a *b* ++c++ `d`**"} />);
+
+    const bold = container.querySelector("strong")!;
+    expect(bold).toHaveTextContent("a b c d");
+    expect(bold.querySelector("em")).toHaveTextContent("b");
+    expect(bold.querySelector("u")).toHaveTextContent("c");
+    expect(bold.querySelector("code")).toHaveTextContent("d");
+  });
+
+  it("never matches a marker across list items", () => {
+    const { container } = render(<Prose text={"- a *b\n- c* d"} />);
+
+    expect(container.querySelector("em")).toBeNull();
+    expect(container).toHaveTextContent("a *bc* d");
+  });
+
   it("never turns content into HTML", () => {
-    const { container } = render(<Prose text={'<img src=x onerror="alert(1)"> and <script>alert(2)</script>'} />);
+    const { container } = render(
+      <Prose text={'<img src=x onerror="alert(1)"> and <script>alert(2)</script> **<b>x</b>**'} />,
+    );
 
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector("script")).toBeNull();
+    expect(container.querySelector("b")).toBeNull();
     expect(screen.getByText(/<img src=x/)).toBeInTheDocument();
   });
 

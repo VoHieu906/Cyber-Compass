@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "spectrum",
   "x-factual": true,
-  "description": "Things placed along one scale: `linear`, `log` (values spanning orders of magnitude; ticks at powers of ten) or `ordinal` (no numbers: evenly spaced in array order). `unit` `ns` (values in nanoseconds, shown as ns, µs, ms, s) and `B` (values in bytes, shown as B, kB, MB, GB, TB, decimal) are scaled for reading; any other unit is shown as written (use a free-text unit for binary sizes: KiB, MiB). Bands shade ranges on numeric scales and must lie inside the markers' range without overlapping. Mirrors frontend/src/features/learning/blocks/schemas.ts.",
+  "description": "Things placed along one scale: `linear`, `log` (values spanning orders of magnitude; ticks at powers of ten) or `ordinal` (no numbers: evenly spaced in array order). `unit` `ns` (values in nanoseconds, shown as ns, µs, ms, s) and `B` (values in bytes, shown as B, kB, MB, GB, TB, decimal) are scaled for reading; any other unit is shown as written (use a free-text unit for binary sizes: KiB, MiB). Bands shade ranges on numeric scales and must lie inside the markers' range without overlapping.",
   "type": "object",
   "required": [
     "scale",

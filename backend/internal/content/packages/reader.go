@@ -98,9 +98,19 @@ func (s *Service) readRoot(obj map[string]any, bundled bool) (*Envelope, []httpx
 		}
 		fail(closed(m, f.name, f.allowed, "the "+f.name+" of a "+kind.Name+" package")...)
 		for k, val := range m {
-			if _, isString := val.(string); !isString && val != nil {
-				fail(documents.Mismatch(f.name+"."+k, "type", "", "text", documents.Describe(val), nil))
+			expected := "text"
+			switch val.(type) {
+			case string, nil:
+				continue
+			case float64:
+				if k == "chapter" {
+					continue
+				}
 			}
+			if k == "chapter" {
+				expected = "text or a number"
+			}
+			fail(documents.Mismatch(f.name+"."+k, "type", "", expected, documents.Describe(val), nil))
 		}
 		*f.dst = m
 	}

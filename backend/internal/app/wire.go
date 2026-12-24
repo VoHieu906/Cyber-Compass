@@ -89,7 +89,7 @@ func (a *App) buildServices() (*Services, error) {
 	streaks.prog = prog
 	listen(bus, prog, notif)
 	adm := admin.New(a.DB, &accountsForAdmin{au}, disk)
-	authoring := cont.NewAuthoring(&auditForContent{adm}, bus)
+	authoring := cont.NewAuthoring(&auditForContent{adm}, notif)
 	labAdmin := labs.NewAdmin(a.DB, labSvc, &auditForLabs{adm})
 	pkgs := cont.NewPackages(&auditForContent{adm}, authoring)
 	pkgs.RegisterLabs(&labsForPackages{labAdmin})
@@ -184,7 +184,6 @@ func listen(bus *events.Bus, prog *progress.Service, notif *notifications.Servic
 	events.On(bus, notif.LessonCompleted)
 	events.On(bus, notif.AssessmentSubmitted)
 	events.On(bus, notif.MilestoneReached)
-	events.On(bus, notif.LessonPublished)
 }
 
 // roadmapForProgress implements progress.Roadmap over the roadmap module.

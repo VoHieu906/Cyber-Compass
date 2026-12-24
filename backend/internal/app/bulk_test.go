@@ -1,15 +1,13 @@
 package app
 
 import (
-	"context"
 	"fmt"
 	"net/http/httptest"
+	"slices"
 	"testing"
 	"time"
 
 	"cybercompass/internal/content/authoring"
-	"cybercompass/internal/platform/events"
-	sharedevents "cybercompass/internal/shared/events"
 )
 
 // F18 Part A (D103): the bulk lesson endpoint runs each item on its own through the single-lesson
@@ -65,11 +63,6 @@ func TestBulkPublishReportsEachLessonOnItsOwn(t *testing.T) {
 	w := authoringWorld(t)
 	c, _ := adminOf(t, w)
 	chapter, _, _ := firstChapter(t, w)
-	var raised []uint64
-	events.On(w.svc.Events, func(ctx context.Context, e sharedevents.LessonPublished) error {
-		raised = append(raised, e.LessonID)
-		return nil
-	})
 
 	a, _ := readyLesson(t, c, chapter)
 	stale, staleSlug := readyLesson(t, c, chapter)
@@ -104,8 +97,8 @@ func TestBulkPublishReportsEachLessonOnItsOwn(t *testing.T) {
 	if w.count(`SELECT COUNT(*) FROM lessons WHERE status = 'published' AND id IN (?, ?, ?, ?)`, a, stale, empty, b) != 2 {
 		t.Error("only a and b are published")
 	}
-	if len(raised) != 2 {
-		t.Errorf("LessonPublished is raised for the two that published: %v", raised)
+	if got := announcements(t, w, a, b, stale, empty); len(got) != 1 || !slices.Equal(got[0], []uint64{a, b}) {
+		t.Errorf("one announcement for the two that published: %v", got)
 	}
 	if w.count(`SELECT COUNT(*) FROM lesson_drafts WHERE lesson_id = ?`, stale) != 1 {
 		t.Error("the stale lesson keeps its draft")
@@ -307,17 +300,12 @@ func TestBulkDeadlineReportsTheRestAsNotAttempted(t *testing.T) {
 
 // The deadline expires while an item's transaction is open: a second connection holds the lesson's
 // row lock, so the item blocks inside `Repo.Lock`. It must be cut off and rolled back: the lesson is
-// unchanged, no audit row, no LessonPublished, and the item is reported 503 not_attempted. The item
+// unchanged, no audit row, not announced, and the item is reported 503 not_attempted. The item
 // before it, which finished in time, keeps its result, audit entry and event.
 func TestBulkDeadlineCutsAnItemOffMidFlight(t *testing.T) {
 	w := authoringWorld(t)
 	c, _ := adminOf(t, w)
 	chapter, _, _ := firstChapter(t, w)
-	var raised []uint64
-	events.On(w.svc.Events, func(ctx context.Context, e sharedevents.LessonPublished) error {
-		raised = append(raised, e.LessonID)
-		return nil
-	})
 	done, _ := readyLesson(t, c, chapter)
 	stuck, _ := readyLesson(t, c, chapter)
 	after, _ := readyLesson(t, c, chapter)
@@ -360,7 +348,7 @@ func TestBulkDeadlineCutsAnItemOffMidFlight(t *testing.T) {
 			t.Errorf("lesson %d must be unchanged: no status change, revision, lost draft or audit row", id)
 		}
 	}
-	if auditCount(t, w, "lesson.published", done) != 1 || len(raised) != 1 || raised[0] != done {
-		t.Errorf("only the item that finished in time is audited and announced: %v", raised)
+	if got := announcements(t, w, done, stuck, after); auditCount(t, w, "lesson.published", done) != 1 || len(got) != 1 || !slices.Equal(got[0], []uint64{done}) {
+		t.Errorf("only the item that finished in time is audited and announced: %v", got)
 	}
 }

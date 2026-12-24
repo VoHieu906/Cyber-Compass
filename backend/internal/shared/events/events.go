@@ -51,7 +51,3 @@ type MilestoneReached struct {
 	Params map[string]any
 	URL    string
 }
-
-// LessonPublished: a lesson was published for the first time. Nothing in Go raises it before the
-// authoring phase (F8 Phase 10); notifications already react to it.
-type LessonPublished struct{ LessonID uint64 }

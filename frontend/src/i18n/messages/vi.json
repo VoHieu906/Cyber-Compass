@@ -1057,6 +1057,65 @@
         "body": "Học viên sẽ thấy khóa học và các bài học đã xuất bản.",
         "action": "Xuất bản khóa học"
       },
+      "publication": {
+        "action": "Xuất bản khóa học và bài học",
+        "title": "Xuất bản “{course}” và các bài học?",
+        "body": "Học viên thấy các bài học và khóa học ngay khi chúng được xuất bản.",
+        "bodyLive": "Khóa học này đang hiển thị. Học viên thấy từng thay đổi ngay khi bài học đó được xuất bản.",
+        "checking": "Đang kiểm tra từng bài học",
+        "checkFailed": "Không kiểm tra được các bài học.",
+        "counts": {
+          "new": "Bài mới",
+          "changed": "Có thay đổi",
+          "upToDate": "Đã mới nhất",
+          "archived": "Đã lưu trữ, giữ nguyên"
+        },
+        "state": {
+          "new": "Mới",
+          "changed": "Có thay đổi"
+        },
+        "blocked": "{count} bài học chưa thể xuất bản",
+        "blockedHint": "Chưa bài nào được xuất bản cho đến khi các bài này được sửa, trừ khi bạn chọn chỉ xuất bản các bài đã sẵn sàng.",
+        "reason": "{where}: {text}",
+        "where": {
+          "slug": "Địa chỉ",
+          "chapter_id": "Chương",
+          "estimated_minutes": "Thời gian đọc",
+          "key_takeaways": "Ý chính",
+          "resources": "Đọc thêm",
+          "title": "Tiêu đề",
+          "summary": "Tóm tắt",
+          "objectives": "Mục tiêu",
+          "sections": "Nội dung",
+          "block": "Khối {number}",
+          "architecture": "Kiến trúc"
+        },
+        "broken": "{count} bài học có khối bị lỗi. Học viên thấy một ô thay thế ở đó; bạn vẫn có thể xuất bản.",
+        "ready": "{count} bài học sẵn sàng xuất bản",
+        "notify": "{count, plural, =1 {Học viên đã ghi danh, hoặc có bài này trong lộ trình, nhận một thông báo về bài học mới.} other {Học viên đã ghi danh, hoặc có một trong các bài này trong lộ trình, nhận một thông báo chung cho cả # bài học mới.}}",
+        "waiting": "{count} bài học từ lần chạy trước đã hiển thị nhưng chưa được thông báo. Chúng sẽ được thông báo khi bạn xác nhận.",
+        "nothing": "Mọi bài học đều đã mới nhất và khóa học đang hiển thị. Không có gì để xuất bản.",
+        "noneReady": "Khóa học này chưa có bài học nào có thể xuất bản.",
+        "confirm": "{count, plural, =0 {Xuất bản khóa học} other {Xuất bản khóa học và # bài học}}",
+        "confirmLive": "{count, plural, =0 {Hoàn tất và thông báo} other {Xuất bản # bài học}}",
+        "onlyReady": "Chỉ xuất bản {count} bài học đã sẵn sàng",
+        "checkAgain": "Kiểm tra lại",
+        "publishing": "Đang xuất bản. Việc này có thể mất đến nửa phút.",
+        "changed": "Một bài học đã thay đổi sau khi danh sách này được tạo, nên lần này không có gì được xuất bản. Danh sách hiện đã được cập nhật: hãy xem lại.",
+        "noAnswer": "Máy chủ không trả lời rõ ràng. Một số bài học có thể đã được xuất bản. Hãy kiểm tra lại để xem còn gì.",
+        "result": {
+          "region": "Kết quả xuất bản",
+          "done": "{count, plural, =0 {Khóa học đang hiển thị} other {Đã xuất bản # bài học, khóa học đang hiển thị}}",
+          "announced": "{count, plural, =0 {Không có bài học mới nào cần thông báo.} =1 {Học viên được thông báo về bài học mới.} other {Học viên nhận một thông báo chung cho # bài học mới.}}",
+          "partial": "Chưa hoàn tất: đã xuất bản {done}/{total} bài học",
+          "hidden": "Khóa học vẫn đang ẩn nên học viên chưa thấy gì.",
+          "waiting": "{count, plural, =0 {Chưa học viên nào được thông báo.} other {# bài học mới đã hiển thị nhưng học viên chưa được thông báo.}} Khi bạn tiếp tục, hoặc ở lần xuất bản kế tiếp trong khóa học này, học viên nhận một thông báo chung cho tất cả.",
+          "left": "{count} bài học chưa thực hiện:",
+          "failed": "{count} bài học bị lỗi:"
+        },
+        "continue": "Tiếp tục",
+        "close": "Đóng"
+      },
       "unpublish": {
         "title": "Ẩn khóa học này?",
         "body": "Học viên sẽ không còn thấy khóa học. Việc ghi danh, mục yêu thích, tiến độ và lộ trình của họ được giữ lại và trở lại khi bạn xuất bản lại.",
@@ -1241,8 +1300,9 @@
       "calloutTitle": "Tiêu đề hộp ghi chú",
       "optional": "không bắt buộc",
       "text": "Nội dung",
-      "proseHint": "Cách các đoạn bằng một dòng trống. Bắt đầu dòng bằng \"- \" để tạo danh sách gạch đầu dòng hoặc \"1. \" để đánh số. Dùng **in đậm**, `mã` và [chữ liên kết](https://...).",
-      "inlineHint": "Dùng **in đậm** và `mã`.",
+      "proseHint": "Cách các đoạn bằng một dòng trống. Bắt đầu dòng bằng \"- \" để tạo danh sách gạch đầu dòng hoặc \"1. \" để đánh số. Dùng **in đậm**, *in nghiêng*, ++gạch chân++, `mã` và [chữ liên kết](https://...).",
+      "markup": { "label": "Kiểu chữ", "bold": "In đậm", "italic": "In nghiêng", "underline": "Gạch chân" },
+      "inlineHint": "Dùng **in đậm**, *in nghiêng*, ++gạch chân++ và `mã`.",
       "tone": "Loại",
       "tones": {
         "info": "Ghi chú",
@@ -2516,6 +2576,7 @@
     "page": "Trang {page} / {total}",
     "items": {
       "recommendation": "Bài học mới cho bạn: {lesson}, trong {context}.",
+      "recommendationCourse": "{count} bài học mới trong {course}.",
       "lessonCompleted": "Bạn đã hoàn thành {lesson}.",
       "assessmentResult": "Đã có kết quả đánh giá của bạn: {score}%.",
       "reminder": "Hôm nay bạn chưa học. Một bài ngắn cũng giúp bạn tiến lên.",

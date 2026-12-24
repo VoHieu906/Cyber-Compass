@@ -9,7 +9,7 @@
     "media": {
       "type": "string",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
-      "description": "uuid of an uploaded lesson_media image; the alt text lives with the image"
+      "description": "The uuid of an uploaded image; its alt text is stored with it."
     },
     "caption": { "type": ["string", "null"], "maxLength": 300 }
   },
