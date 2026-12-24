@@ -16140,15 +16140,15 @@ chapters:
         - id: books
           label: Accounts
           kind: laptop
-          x: 64
-          y: 28
+          x: 66
+          y: 16
           address: 10.0.1.10
           detail: Nobody outside needs this. Nobody.
         - id: oven
           label: Oven
           kind: server
           x: 86
-          y: 28
+          y: 36
           address: 10.0.1.30
           detail: It came online with a password from the factory. Otto alone needs it, for the timer.
         - id: phones
@@ -16167,7 +16167,7 @@ chapters:
           to: mail
         - from: fw
           to: books
-        - from: books
+        - from: fw
           to: oven
         - from: fw
           to: phones
@@ -16196,7 +16196,7 @@ chapters:
         url: https://book.systemsapproach.org/security/systems.html
         kind: book
     - type: comparison
-      heading: Twelve boxes, twelve decisions
+      heading: Who may begin?
       heading_level: 2
       payload:
         columns:
@@ -16215,13 +16215,13 @@ chapters:
         - label: From the DMZ
           values:
           - 'Only what is needed: mail, updates, DNS'
-          - Only what is needed
+          - (does not pass the guard, see below)
           - '**Never.** This is what the DMZ is for'
         - label: From the inside
           values:
           - 'Yes'
           - Yes, also for repairs (22)
-          - 'Yes'
+          - (does not pass the guard, see below)
         - label: From the visitors
           values:
           - 'Yes'
@@ -16346,7 +16346,7 @@ chapters:
           - label: Readable by
             value: only the VPN at the bakery
         - title: Wrapped
-          text: 'Around it comes a new, normal header: a UDP datagram to the public address of the bakery. For all routers this is a packet like any other.'
+          text: 'Around it comes a new, normal header: a UDP datagram to the public address of the bakery. For all routers this is a packet like any other. (Otto''s router at home writes its public address into *from*, as Bram does.)'
           parts:
           - label: IP to 198.51.100.1
             tone: attn
@@ -16356,7 +16356,7 @@ chapters:
             tone: accent
           state:
           - label: From
-            value: 192.0.2.130
+            value: 203.0.113.45
           - label: To
             value: 198.51.100.1
         - title: At the bakery
@@ -16383,6 +16383,14 @@ chapters:
       - label: 'WireGuard: conceptual overview'
         url: https://www.wireguard.com/
         kind: docs
+      - label: 'WireGuard: Protocol and cryptography'
+        url: https://www.wireguard.com/protocol/
+        kind: docs
+    - type: prose
+      heading: null
+      payload:
+        text: 'For this, the guard needs two new rules. One UDP port on the guard **itself** is open to the internet, and whoever has no key gets no answer there. And the tunnel is a zone of its own: from the tunnel to the inside, only what each key needs. The table still holds: from the internet to the inside, never.'
+      sources:
       - label: 'WireGuard: Protocol and cryptography'
         url: https://www.wireguard.com/protocol/
         kind: docs
@@ -16425,7 +16433,7 @@ chapters:
           tone: accent
           description: From laptop to guard. Behind the guard, the packet travels without this protection.
         - id: outer
-          name: 'Outer packet: 192.0.2.130 to 198.51.100.1'
+          name: 'Outer packet: 203.0.113.45 to 198.51.100.1'
           span:
           - home
           - road
@@ -16438,7 +16446,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: 'The keys work as you know them from TLS: each side has a private key and knows the public key of the other. With **WireGuard**, a popular VPN, there is a nice short rule. Each public key has a list of inner addresses. A packet that comes out of the tunnel is accepted only if its *from* address is on the list of the key that encrypted it. So here, for once, an IP address *is* a proof.'
+        text: 'The keys are the pairs you know from TLS, a private and a public one. But here **both** sides have a pair, and there is no CA: Otto wrote the public key of each side into the other one himself, beforehand. With **WireGuard**, a popular VPN, there is a nice short rule. Each public key has a list of inner addresses. A packet that comes out of the tunnel is accepted only if its *from* address is on the list of the key that encrypted it. So here, for once, an IP address *is* a proof.'
       sources:
       - label: 'WireGuard: conceptual overview'
         url: https://www.wireguard.com/
@@ -16454,34 +16462,43 @@ chapters:
       - label: 'RFC 1191: Path MTU Discovery'
         url: https://www.rfc-editor.org/rfc/rfc1191
         kind: rfc
-    - type: bitfield
+    - type: step-through
       heading: One packet of 1,500 bytes, unpacked
       heading_level: 2
       payload:
-        show_decimal: false
-        rows:
-        - label: Outer, 60 bytes
-          fields:
+        steps:
+        - title: One packet of 1,500 bytes
+          text: The outer part is for the road, the inner part for the oven. Everything inside the tunnel is encrypted.
+          parts:
           - label: IPv4 20
-            bits: '0000000000'
             tone: attn
           - label: UDP 8
-            bits: '0000'
             tone: attn
           - label: Tunnel 32
-            bits: '0000000000000000'
             tone: attn
-        - label: Inner, 1,440 bytes
-          fields:
           - label: IPv4 20
-            bits: '0000000000'
             tone: accent
           - label: TCP 20
-            bits: '0000000000'
             tone: accent
           - label: Data 1,400
-            bits: '0000000000'
-            tone: plain
+          state:
+          - label: Outer
+            value: 60 bytes
+          - label: Inner
+            value: 1,440 bytes
+        - title: The same packet without a tunnel
+          text: 'More room for data: 1,460 bytes instead of 1,400.'
+          parts:
+          - label: IPv4 20
+            tone: accent
+          - label: TCP 20
+            tone: accent
+          - label: Data 1,460
+          state:
+          - label: Outer
+            value: none
+          - label: Data
+            value: 60 bytes more
       sources:
       - label: 'WireGuard: Protocol and cryptography'
         url: https://www.wireguard.com/protocol/
@@ -16507,7 +16524,7 @@ chapters:
       heading: null
       payload:
         text: |-
-          The size is not the problem. The problem comes when somebody **does not know** about it. A server behind the tunnel believes that 1,500 fit. It sends a full packet. At the tunnel it does not fit, and it must not be cut. The router drops it and sends the note *too big* (lesson 15).
+          The size is not the problem. The problem comes when somebody **does not know** about it. Otto's laptop knows, because the tunnel begins inside it. But often the tunnel lies in the *middle*, between the routers of two offices. Then neither the laptop in one office nor the server in the other has heard of it. The server believes that 1,500 fit, and sends a full packet. At the tunnel it does not fit, and it must not be cut. The router drops it and sends the note *too big* (lesson 15).
 
           And if a strict firewall blocks this note? Then short questions work, `ping` works, the login works, and the first long answer hangs for ever. Everybody will swear that it cannot be the VPN, because *the VPN is up*.
       sources:
@@ -16714,10 +16731,6 @@ chapters:
       heading: Bigger or more?
       payload:
         text: There are two ways to get more power. You can buy a **bigger** machine, or you can take **more** of the same kind.
-      sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 9.3 Infrastructure Applications'
-        url: https://book.systemsapproach.org/applications/infrastructure.html
-        kind: book
     - type: comparison
       heading: Two ways to grow
       heading_level: 2
@@ -16791,13 +16804,13 @@ chapters:
           - label: 'Server 1: ●●●●●'
             tone: attn
           - label: 'Server 2: ●●'
-            tone: accent
           - label: 'Server 3: ●'
+            tone: accent
           state:
           - label: Next guest goes to
             value: server 3
         - title: A server is ill
-          text: 'Every few seconds the load balancer asks: are you well? Server 2 has not answered three times. It gets no new guests until it answers again.'
+          text: 'Many load balancers ask every few seconds: are you well? Others notice it when real requests fail. Server 2 has not answered three times. It gets no new guests until it answers again.'
           parts:
           - label: 'Server 1: ●●●'
           - label: 'Server 2: ill'
@@ -16817,15 +16830,12 @@ chapters:
       heading: null
       payload:
         tone: tip
-        text: What should the question *are you well?* ask for? If it only opens a TCP connection, the **kernel** answers, even if the program behind it has been stuck for an hour (lesson 21). So let it ask for a real small page that uses the real program.
+        text: What should the question *are you well?* ask for? If it only opens a TCP connection, the **kernel** answers, even if the program behind it is stuck, until the waiting line is full (lesson 21). So let it ask for a real small page that uses the real program.
     - type: prose
       heading: null
       payload:
         text: And who watches the watcher? If the only load balancer breaks, seven healthy servers stand behind a closed door. That is a **single point of failure**. So one takes two of them, and if the first is silent, the second takes over its address. Do you remember the machine in lesson 6 that called into the room *"this IP address is mine now"*? It was a trick there. Here it is a useful tool.
       sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 9.3 Infrastructure Applications'
-        url: https://book.systemsapproach.org/applications/infrastructure.html
-        kind: book
       - label: 'RFC 826: An Ethernet Address Resolution Protocol'
         url: https://www.rfc-editor.org/rfc/rfc826
         kind: rfc
@@ -16937,7 +16947,7 @@ chapters:
           explanation: The first visitor in this city had to wait as before.
         - from: lena
           to: edge
-          label: 'The next person: GET /cake.jpg'
+          label: 'Lena''s neighbour: GET /cake.jpg'
           explanation: Somebody else in the same city, one second later.
         - from: edge
           to: lena
@@ -16998,15 +17008,11 @@ chapters:
           high: Across the ocean
         markers:
         - id: edge
-          label: CDN server in the city
-          value: 5
-          note: 5 ms
-          tone: accent
-          detail: Fibre inside a city, and a few routers.
-        - id: nia
-          label: Nia to Otto
+          label: Lena to the CDN server near her
           value: 20
           note: 20 ms
+          tone: accent
+          detail: Now she is as near as Nia is to Otto.
         - id: cont
           label: Across a continent
           value: 60
@@ -17078,7 +17084,7 @@ chapters:
       heading: null
       payload:
         tone: warning
-        text: 'This mistake really happens, also to large companies: a personal page in a shared cache is a **data leak** without any attacker. The safe way: tell the CDN what it **may** keep, never what it may *not*. It is default deny once more.'
+        text: 'This mistake really happens, also to large companies: a personal page in a shared cache is a **data leak** without any attacker. The safe way is both: let the CDN keep **only** what you have allowed by name, and still mark every personal page `private` or `no-store`. If one of the two is forgotten, the other one holds. It is default deny once more.'
       sources:
       - label: 'RFC 9111: HTTP Caching'
         url: https://www.rfc-editor.org/rfc/rfc9111
@@ -17089,7 +17095,7 @@ chapters:
         text: |-
           Look carefully at what we have done. In lesson 28 we worked hard so that nobody can sit between Nia and Otto. Now we have put somebody there ourselves. TLS ends at the CDN or at the load balancer: it has a certificate for `cake.example.com`, it can read everything, and must be trusted like Otto himself.
 
-          It also brings a present. In front of a network with hundreds of entrances, a flood is spread over all of them, and rubbish can be thrown away near its source (lesson 24). This helps only if attackers cannot walk around it. So the origin should accept connections **only** from the CDN.
+          It also brings a present. In front of a network with hundreds of entrances, a flood is spread over all of them, and rubbish can be thrown away near its source (lesson 24). This helps only if attackers cannot walk around it. So the origin accepts connections **only** from the CDN. That stops requests, but not a flood sent straight to Otto's address: the road would still be full (lesson 24). So he also keeps this address out of public DNS, and his provider should filter in front of it.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 9.4 Overlay Networks'
         url: https://book.systemsapproach.org/applications/overlays.html
@@ -17134,7 +17140,7 @@ chapters:
       heading: Check yourself
       payload:
         questions:
-        - prompt: A load balancer checks its servers by opening a TCP connection. The program on server 4 has been stuck for ten minutes, but guests are still sent there. Why?
+        - prompt: A load balancer checks its servers by opening a TCP connection. The program on server 4 has lost its database and answers every request with `500`, but guests are still sent there. Why?
           options:
           - text: The load balancer is broken
             correct: false
@@ -17224,8 +17230,8 @@ chapters:
         section: whose-job-is-it
       - id: click
         label: Dangerous clicks
-        note: Three mistakes.
-        section: three-clicks-that-opened-a-door
+        note: Two small lines.
+        section: two-clicks-that-opened-a-door
       edges:
       - from: house
         to: over
@@ -17244,7 +17250,7 @@ chapters:
         text: |-
           Nothing magic. Somewhere there are very large buildings, full of computers, with thick cables between them. A company owns them and rents them out by the minute. Otto's "server" was a **virtual machine** (lesson 25): one of many on the same big computer, each with its own kernel, each believing that it is alone. That is the **cloud**.
 
-          The company has such buildings in many places. A **region** is a part of the world, for example one city and its surroundings. In each region there are several **availability zones**: separate buildings, with their own electricity. If one has a fire, the others go on. (Lesson 32 told you why you want two of everything. Here you see where to put the second one: *not* next to the first.)
+          The company has such buildings in many places. A **region** is a part of the world, for example one city and its surroundings. In each region there are several **availability zones**: separate places, each with one or more buildings, planned so that a fault in one does not reach the others. (Lesson 32 told you why you want two of everything. Here you see where to put the second one: *not* next to the first.)
       sources:
       - label: 'Amazon EC2 User Guide: Regions and Zones'
         url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html
@@ -17272,12 +17278,12 @@ chapters:
         - id: z1
           label: Zone 1
           parent: r1
-          note: a building
-          detail: Its own electricity and cooling.
+          note: a separate place
+          detail: Built so that trouble here stays here.
         - id: z2
           label: Zone 2
           parent: r1
-          note: another building
+          note: another place
           detail: Near enough for quick traffic, far enough not to burn at the same time.
         - id: h1
           label: A big computer
@@ -17303,7 +17309,7 @@ chapters:
         text: |-
           Did you see it? Otto's machine and a stranger's machine are on the same computer, and both have the address `10.0.1.10`. Of course: both owners have drawn their own private network, and both like small numbers. On one cable this would be chaos.
 
-          The provider cannot lay new cables for each customer. But you know a trick for this since lesson 31. The big computer puts every packet of Otto **into another packet**. On the outside are the addresses of the big computers. And there is one additional number: *this belongs to customer 5001.*
+          The provider cannot lay new cables for each customer. But you know a trick for this since lesson 31. The big computer puts every packet of Otto **into another packet**. On the outside are the addresses of the big computers. And there is one additional number: *this belongs to network 5001*, and network 5001 is Otto's.
       sources:
       - label: 'RFC 7348: Virtual eXtensible Local Area Network (VXLAN)'
         url: https://www.rfc-editor.org/rfc/rfc7348
@@ -17324,16 +17330,16 @@ chapters:
           - label: Any cake?
             tone: accent
           state:
-          - label: Customer
-            value: 5001 (Otto)
+          - label: Network
+            value: 5001 (Otto's)
           - label: Real cable
             value: not yet
         - title: The big computer wraps it
-          text: 'It looks into a list: *customer 5001, 10.0.2.20 is on computer 77.* It puts an outer header around the packet and writes the customer number into it.'
+          text: 'It looks into a list: *network 5001, 10.0.2.20 is on computer 77.* It puts an outer header around the packet and writes the network number into it.'
           parts:
           - label: computer 12 → computer 77
             tone: attn
-          - label: customer 5001
+          - label: network 5001
             tone: attn
           - label: 10.0.1.10 → 10.0.2.20
             tone: accent
@@ -17343,15 +17349,15 @@ chapters:
           - label: Real cable
             value: sees only computer 12 and computer 77
         - title: Computer 77 unwraps it
-          text: The number says which drawn network it is for. So it goes to Otto's database. The stranger who also has 10.0.2.20 on this machine is customer 7300, and never sees it.
+          text: The number says which drawn network it is for. So it goes to Otto's database. The stranger who also has 10.0.2.20 on this machine is in network 7300, and never sees it.
           parts:
           - label: 10.0.1.10 → 10.0.2.20
             tone: accent
           - label: Any cake?
             tone: accent
           state:
-          - label: Customer
-            value: 5001 (Otto)
+          - label: Network
+            value: 5001 (Otto's)
           - label: The stranger with the same address
             value: sees nothing
       sources:
@@ -17390,7 +17396,7 @@ chapters:
         - label: The extra number
           values:
           - Which key
-          - Which customer
+          - Which drawn network
         - label: The reason
           values:
           - Nobody on the way should read it
@@ -17470,9 +17476,9 @@ chapters:
       heading: Otto draws his network
       payload:
         text: |-
-          This time he does it properly. He takes `10.0.0.0/16` and cuts two subnets out of it. In one he puts what strangers must reach. In the other, what they must never reach.
+          This time he does it properly. He takes `10.50.0.0/16`. Not `10.0.0.0/16`: the bakery already uses `10.0.1.0/24`, and a tunnel cannot join two networks that have the same addresses. He cuts two subnets out of it. In one he puts what strangers must reach. In the other, what they must never reach.
 
-          But what makes a subnet *public*? Not a check mark, and not its name. Only its **route table**. If there is a line *0.0.0.0/0, to the internet gateway*, then it is public. Without this line, no packet finds the way in or out.
+          But what makes a subnet *public*? Not a check mark, and not its name. Only its **route table**. If there is a line *0.0.0.0/0, to the internet gateway*, the subnet is public: a machine in it that also has a public address can be reached from outside, if the firewall allows it. In a private subnet this line is missing, or it leads to the NAT gateway instead. Then the machines can ask outwards, but no stranger can begin a conversation with them.
       sources:
       - label: 'Amazon VPC User Guide: Subnets'
         url: https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html
@@ -17490,14 +17496,14 @@ chapters:
           label: The way of a guest
         zones:
         - id: pub
-          label: Public subnet 10.0.1.0/24
+          label: Public subnet 10.50.1.0/24
           tone: dmz
           x: 26
           y: 4
           w: 34
           h: 92
         - id: priv
-          label: Private subnet 10.0.2.0/24
+          label: Private subnet 10.50.2.0/24
           tone: trusted
           x: 64
           y: 4
@@ -17529,15 +17535,15 @@ chapters:
           x: 80
           y: 34
           color: k4
-          address: 10.0.2.10
+          address: 10.50.2.10
           detail: 'Security group: port 8080, only from the load balancer.'
         - id: db
           label: Database
           kind: database
           x: 80
           y: 74
-          address: 10.0.2.20
-          detail: 'Security group: port 3306, only from the shop. It has no way to the internet at all.'
+          address: 10.50.2.20
+          detail: 'Security group: port 3306, only from the shop. No stranger can reach it. It shares the shop''s route table, so it could still ask outwards through the NAT gateway. A careful owner forbids that too, with an outbound rule.'
         links:
         - from: net
           to: lb
@@ -17574,7 +17580,7 @@ chapters:
     - type: prose
       heading: Whose job is it?
       payload:
-        text: '*"I am in the cloud, so the provider takes care of security."* This sentence is half true, and the other half is expensive. The usual picture: the provider is responsible for the security **of** the cloud, you for the security **in** the cloud. Otto''s old block of flats helps here: the owner of the house cares for walls and stairs. Whether you lock your door is up to you.'
+        text: '*"I am in the cloud, so the provider takes care of security."* This sentence is half true, and the other half is expensive. The usual picture: the provider is responsible for the security **of** the cloud, you for the security **in** the cloud. Our old picture, the block of flats, helps here: the owner of the house cares for the walls and the stairs. Whether you lock your door is up to you.'
       sources:
       - label: 'AWS: Shared Responsibility Model'
         url: https://aws.amazon.com/compliance/shared-responsibility-model/
@@ -17627,7 +17633,7 @@ chapters:
         url: https://aws.amazon.com/compliance/shared-responsibility-model/
         kind: docs
     - type: prose
-      heading: Three clicks that opened a door
+      heading: Two clicks that opened a door
       payload:
         text: Most accidents in the cloud are not clever attacks. They are settings. Here is a list from Otto's first night. Read it like Mallory before you look at the table below it.
       sources:
@@ -17655,7 +17661,7 @@ chapters:
         url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
         kind: docs
     - type: comparison
-      heading: Three small lines
+      heading: Two lines and a promise
       heading_level: 2
       payload:
         columns:
@@ -17681,6 +17687,11 @@ chapters:
           - A quick test
           - Three months later it is still there
           - A rule with an end date, and a look at the list each month
+        - label: Port 443, and *All* from sg-shop-test
+          values:
+          - Guests on the website; his own machines among themselves
+          - Exactly that. 443 is meant for everybody
+          - 443 stays. Inside the group, open only the ports that are needed
       sources:
       - label: 'Amazon VPC User Guide: Security groups'
         url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
@@ -17703,7 +17714,7 @@ chapters:
           options:
           - text: One of them must change the address
             correct: false
-          - text: Each packet is wrapped, and the wrapping says which customer it belongs to
+          - text: Each packet is wrapped, and the wrapping says which network it belongs to
             correct: true
           - text: The packets are encrypted with TLS
             correct: false
