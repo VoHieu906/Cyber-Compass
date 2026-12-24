@@ -1023,6 +1023,7 @@ func TestEveryLabOfTheContentFilesComesBackFromItsOwnPackage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer func() { _ = rows.Close() }()
 	bySlug := map[string]uint64{}
 	for rows.Next() {
 		var id uint64
