@@ -114,7 +114,7 @@ func (h *Handler) UpdatePreferences(ctx context.Context, req apigen.UpdatePrefer
 		return nil, err
 	}
 	b := req.Body
-	in := PreferencesInput{Timezone: b.Timezone, CompassEnabled: b.CompassEnabled}
+	in := PreferencesInput{Timezone: b.Timezone, CompassEnabled: b.CompassEnabled, SyncOutlineFolding: b.SyncOutlineFolding}
 	if b.Locale != nil {
 		s := string(*b.Locale)
 		in.Locale = &s

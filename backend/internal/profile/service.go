@@ -64,7 +64,7 @@ func (s *Service) View(ctx context.Context, userID uint64) (apicommon.User, erro
 	if err != nil {
 		return apicommon.User{}, err
 	}
-	profile := apicommon.UserProfile{Locale: apicommon.UserProfileLocale(i18n.Supported[0]), Theme: apicommon.System, CompassEnabled: true, Shortcuts: apicommon.Shortcuts{}}
+	profile := apicommon.UserProfile{Locale: apicommon.UserProfileLocale(i18n.Supported[0]), Theme: apicommon.System, CompassEnabled: true, SyncOutlineFolding: true, Shortcuts: apicommon.Shortcuts{}}
 	row, err := s.q.ProfileByUser(ctx, userID)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
@@ -89,7 +89,7 @@ func (s *Service) profileView(r store.ProfileByUserRow) apicommon.UserProfile {
 	p := apicommon.UserProfile{
 		Phone: nullStr(r.Phone), Timezone: nullStr(r.Timezone),
 		Locale: apicommon.UserProfileLocale(r.Locale), Theme: apicommon.UserProfileTheme(r.Theme),
-		CompassEnabled: r.CompassEnabled, Shortcuts: apicommon.Shortcuts{},
+		CompassEnabled: r.CompassEnabled, SyncOutlineFolding: r.SyncOutlineFolding, Shortcuts: apicommon.Shortcuts{},
 	}
 	if r.AvatarPath.Valid && r.AvatarPath.String != "" {
 		p.AvatarUrl = new(s.disk.URL(r.AvatarPath.String))
@@ -225,7 +225,9 @@ type PreferencesInput struct {
 	Theme          *string
 	Timezone       *string
 	CompassEnabled *bool
-	Shortcuts      apicommon.Shortcuts
+	// SyncOutlineFolding: "On this page" folds with the content (D113).
+	SyncOutlineFolding *bool
+	Shortcuts          apicommon.Shortcuts
 }
 
 // actionID is the shape of a keyboard shortcut action id (D53).
@@ -234,7 +236,7 @@ var (
 	codeName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]{0,31}$`)
 )
 
-// UpdatePreferences saves language, theme, timezone, the compass switch and shortcuts. The shape of
+// UpdatePreferences saves language, theme, timezone, the two switches and shortcuts. The shape of
 // a shortcut belongs to the web app (D53), so only its form is checked here.
 func (s *Service) UpdatePreferences(ctx context.Context, userID uint64, in PreferencesInput) error {
 	var issues []httpx.Issue
@@ -260,6 +262,9 @@ func (s *Service) UpdatePreferences(ctx context.Context, userID uint64, in Prefe
 	}
 	if in.CompassEnabled != nil {
 		arg.CompassEnabled = sql.NullBool{Bool: *in.CompassEnabled, Valid: true}
+	}
+	if in.SyncOutlineFolding != nil {
+		arg.SyncOutlineFolding = sql.NullBool{Bool: *in.SyncOutlineFolding, Valid: true}
 	}
 	if in.Shortcuts != nil {
 		raw, err := json.Marshal(in.Shortcuts)

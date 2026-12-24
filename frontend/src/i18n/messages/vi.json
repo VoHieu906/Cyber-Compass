@@ -198,7 +198,10 @@
       "timezoneDetected": "Thiết bị này đang dùng {timezone}.",
       "compass": "Menu la bàn",
       "compassHint": "Một menu tròn ở góc mỗi trang để di chuyển bằng chuột hoặc bàn phím. Menu đầu trang luôn được giữ lại.",
-      "compassToggle": "Hiện menu la bàn"
+      "compassToggle": "Hiện menu la bàn",
+      "outline": "Thu gọn trong bài học và bài viết",
+      "outlineHint": "Khi bạn thu gọn một đề mục trong bài, danh sách “Trong bài này” cũng thu gọn theo, và ngược lại. Tắt đi để thu gọn hai nơi riêng biệt.",
+      "outlineToggle": "Thu gọn danh sách và nội dung cùng nhau"
     },
     "goals": {
       "title": "Mục tiêu học tập",
@@ -336,6 +339,7 @@
     "onThisPage": "Trong bài này",
     "foldSection": "Nội dung của “{heading}”",
     "foldOutline": "Mục con của “{heading}”",
+    "outlineFolded": "đã thu gọn nội dung",
     "expandAll": "Mở rộng tất cả",
     "collapseAll": "Thu gọn tất cả",
     "copySectionLink": "Sao chép liên kết tới “{heading}”",

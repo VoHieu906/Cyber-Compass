@@ -198,7 +198,10 @@
       "timezoneDetected": "This device is set to {timezone}.",
       "compass": "Compass menu",
       "compassHint": "A round menu in the corner of every page for moving around with the mouse or the keyboard. The header menu always stays.",
-      "compassToggle": "Show the compass menu"
+      "compassToggle": "Show the compass menu",
+      "outline": "Folding in lessons and posts",
+      "outlineHint": "When you fold a heading in the text, the “On this page” list folds it too, and the other way round. Turn this off to fold the two separately.",
+      "outlineToggle": "Fold the list and the text together"
     },
     "goals": {
       "title": "Learning goals",
@@ -336,6 +339,7 @@
     "onThisPage": "On this page",
     "foldSection": "Contents of “{heading}”",
     "foldOutline": "Sub-headings of “{heading}”",
+    "outlineFolded": "text folded",
     "expandAll": "Expand all",
     "collapseAll": "Collapse all",
     "copySectionLink": "Copy a link to “{heading}”",

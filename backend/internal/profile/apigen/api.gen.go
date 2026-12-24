@@ -132,8 +132,9 @@ type PreferencesInput struct {
 	Locale         *PreferencesInputLocale `json:"locale,omitempty"`
 
 	// Shortcuts Keyboard shortcut overrides by action id (D52, D53): a binding, or null when the learner turned the action off.
-	Shortcuts *externalRef0.Shortcuts `json:"shortcuts,omitempty"`
-	Theme     *PreferencesInputTheme  `json:"theme,omitempty"`
+	Shortcuts          *externalRef0.Shortcuts `json:"shortcuts,omitempty"`
+	SyncOutlineFolding *bool                   `json:"sync_outline_folding,omitempty"`
+	Theme              *PreferencesInputTheme  `json:"theme,omitempty"`
 
 	// Timezone An IANA name such as Asia/Ho_Chi_Minh.
 	Timezone *string `json:"timezone,omitempty"`

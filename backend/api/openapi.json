@@ -6021,6 +6021,9 @@
           "shortcuts": {
             "$ref": "#/components/schemas/Shortcuts"
           },
+          "sync_outline_folding": {
+            "type": "boolean"
+          },
           "theme": {
             "enum": [
               "light",
@@ -7055,6 +7058,10 @@
           "shortcuts": {
             "$ref": "#/components/schemas/Shortcuts"
           },
+          "sync_outline_folding": {
+            "description": "Whether \"On this page\" and the content fold together (D113).",
+            "type": "boolean"
+          },
           "theme": {
             "enum": [
               "light",
@@ -7078,6 +7085,7 @@
           "theme",
           "timezone",
           "compass_enabled",
+          "sync_outline_folding",
           "shortcuts"
         ],
         "type": "object"

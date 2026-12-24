@@ -14,6 +14,9 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
   of both computers, names, encryption, email, the cloud, and how to find a fault.
 - **Three network labs that go with it:** an office where only some computers see each other, a
   tunnel in which small pages load and large ones hang, and a connection that fails only sometimes.
+- **"On this page" and the text fold together.** Folding or opening a heading in one place does the
+  same in the other, in lessons and in blog posts, and a small sign in the list shows which text is
+  folded. Prefer them apart? Turn it off under Settings, Preferences.
 - **Four new command line labs**, from easy to hard: a laptop that cannot reach the internet, a web
   shop that is down after a restart, a release that breaks a service on Kubernetes, and a sudden
   flood of requests on Google Cloud. You find the cause, repair it and prove that it works. More

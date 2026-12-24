@@ -62,19 +62,22 @@ func TestPreferencesChangeOnlyWhatIsSent(t *testing.T) {
 	w := newWorld(t, nil)
 	c := newClient(t, w.h)
 	w.register(c, "Prefs")
+	if !decode[userBody](t, c.do("GET", "/api/v1/me", nil)).Data.Prof.SyncFolds {
+		t.Fatal("the list folds with the content by default (D113)")
+	}
 
-	rec := c.do("PATCH", "/api/v1/me/preferences", map[string]any{"locale": "vi", "theme": "dark", "timezone": "Asia/Ho_Chi_Minh", "compass_enabled": false})
+	rec := c.do("PATCH", "/api/v1/me/preferences", map[string]any{"locale": "vi", "theme": "dark", "timezone": "Asia/Ho_Chi_Minh", "compass_enabled": false, "sync_outline_folding": false})
 	if rec.Code != 200 {
 		t.Fatalf("%d %s", rec.Code, rec.Body.String())
 	}
 	p := decode[userBody](t, rec).Data.Prof
-	if p.Locale != "vi" || p.Theme != "dark" || *p.Timezone != "Asia/Ho_Chi_Minh" || p.Compass {
+	if p.Locale != "vi" || p.Theme != "dark" || *p.Timezone != "Asia/Ho_Chi_Minh" || p.Compass || p.SyncFolds {
 		t.Fatalf("got %+v", p)
 	}
 
 	rec = c.do("PATCH", "/api/v1/me/preferences", map[string]any{"theme": "light"})
 	p = decode[userBody](t, rec).Data.Prof
-	if p.Theme != "light" || p.Locale != "vi" || *p.Timezone != "Asia/Ho_Chi_Minh" || p.Compass {
+	if p.Theme != "light" || p.Locale != "vi" || *p.Timezone != "Asia/Ho_Chi_Minh" || p.Compass || p.SyncFolds {
 		t.Fatalf("an unsent field changed: %+v", p)
 	}
 

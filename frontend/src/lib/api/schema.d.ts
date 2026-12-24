@@ -3926,6 +3926,7 @@ export interface components {
             /** @enum {string} */
             locale?: "en" | "vi";
             shortcuts?: components["schemas"]["Shortcuts"];
+            sync_outline_folding?: boolean;
             /** @enum {string} */
             theme?: "light" | "dark" | "system";
             /** @description An IANA name such as Asia/Ho_Chi_Minh. */
@@ -4197,6 +4198,8 @@ export interface components {
             locale: "en" | "vi";
             phone: string | null;
             shortcuts: components["schemas"]["Shortcuts"];
+            /** @description Whether "On this page" and the content fold together (D113). */
+            sync_outline_folding: boolean;
             /** @enum {string} */
             theme: "light" | "dark" | "system";
             /** @description IANA name; decides "today" for streaks and reminders. Null until the browser reports one. */

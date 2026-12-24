@@ -132,6 +132,13 @@ A fresh reader read each chapter as a beginner, a second one read the whole cour
 - **Counters per firewall rule** are shown only for the rules as they were found.
 - Commands joined with `&&`, `ifup` and `ifdown` are not simulated. The briefing says so.
 
+### Second round, part 1: "On this page" folds with the content (D113 amended)
+
+- **What it does.** One shared state for the list and the text, in lessons and posts: headings, thread rails, Collapse all and Expand all, #links, find-in-page and restored folds. A heading with nothing below it in the list shows three small dots and says "(text folded)" to a screen reader. A section read inside a folded branch marks its nearest visible parent. Folding from the list keeps the text where the reader sees it.
+- **The setting.** Settings, Preferences, "On this page", on by default, stored as `user_profiles.sync_outline_folding` (additive migration `00008`), effective without a reload. Off: the behaviour of F26, with the list's own folds kept. Guests get the default.
+- **Found by the browser test and fixed:** after folding a branch the next heading moved up and took the mark. The mark now stays until the reader scrolls on (`useMarkedHeading`).
+- **Search before building (CLAUDE.md §4):** no library; `useFolding` already held the state, so the list now reads it.
+
 ### Not checked, not verified
 
 - **No real beginner has read the course.** The readers were language models told to read like one.

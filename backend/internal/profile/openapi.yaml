@@ -201,6 +201,8 @@ components:
           description: An IANA name such as Asia/Ho_Chi_Minh.
         compass_enabled:
           type: boolean
+        sync_outline_folding:
+          type: boolean
         shortcuts:
           $ref: "../../api/common.yaml#/components/schemas/Shortcuts"
     LearningGoalInput:

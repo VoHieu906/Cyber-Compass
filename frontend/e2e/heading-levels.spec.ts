@@ -8,8 +8,9 @@ import { expect, pageOverflow, signIn, test } from "./support/test";
 /**
  * Heading levels and folding by heading (F26, D113) in the reader: an e2e post with headings at
  * levels 1, 2 and 3. Levels draw as h2, h3 and h4, each in its own colour; a heading folds with the
- * keyboard; Collapse all and Expand all; "On this page" is a tree that folds on its own and opens
- * the content above an item it follows; a #link to a folded part opens it; folded parts stay
+ * keyboard; Collapse all and Expand all; "On this page" is a tree that folds with the content and
+ * keeps the reader's place, or on its own once a learner turns the setting off, and opens the
+ * content above an item it follows; a #link to a folded part opens it; folded parts stay
  * reachable by find-in-page (hidden="until-found" and beforematch); printing shows everything;
  * the folds are remembered after a reload; nothing animates with reduced motion. Review
  * screenshots are dark only (reviewShot, CLAUDE.md §6). The post belongs to the e2e admin.
@@ -130,27 +131,119 @@ test.describe("heading levels", () => {
     });
   }
 
-  test("shows On this page as a tree that folds on its own and opens the content it follows", async ({ page }) => {
+  test("folds On this page with the content by default, keeps the reader's place and opens what it follows", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto(`/blog/${slug}`);
     const nav = page.getByTestId("on-this-page");
-    const indent = (name: string) =>
-      nav.getByRole("link", { name, exact: true }).evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft));
+    const link = (name: string) => nav.getByRole("link", { name });
+    const branch = (name: string) => nav.getByRole("button", { name: `Sub-headings of “${name}”` });
+    const indent = (name: string) => link(name).evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft));
     expect(await indent("Network basics")).toBeLessThan(await indent("Layers"));
     expect(await indent("Layers")).toBeLessThan(await indent("Physical"));
     await reviewShot(nav, "outline-1280");
 
-    const branch = nav.getByRole("button", { name: "Sub-headings of “Layers”" });
-    await branch.click();
-    await expect(nav.getByRole("link", { name: "Physical" })).toBeHidden();
-    await expect(heading(page, "Physical")).toBeVisible(); // the list folds on its own
+    // Reading "Routing" while "Layers", above it, is folded and opened from the list with the keyboard.
+    const place = async () => Math.round((await heading(page, "Routing").boundingBox())!.y);
+    await expect(async () => {
+      await link("Routing").click();
+      await expect(heading(page, "Routing")).toBeInViewport({ timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect(link("Routing")).toHaveAttribute("aria-current", "location");
+    const before = await place();
+    for (const expanded of ["false", "true"]) {
+      await branch("Layers").press("Enter");
+      await expect(branch("Layers")).toHaveAttribute("aria-expanded", expanded);
+      await expect(fold(page, "Layers")).toHaveAttribute("aria-expanded", expanded);
+      await expect(link("Physical")).toBeVisible({ visible: expanded === "true" });
+      await page.waitForTimeout(150); // the browser's own scroll anchoring must not add to ours
+      expect(Math.abs((await place()) - before)).toBeLessThanOrEqual(1);
+      await expect(branch("Layers")).toBeFocused();
+    }
 
-    await page.getByTestId("fold-all").click();
-    await nav.getByRole("link", { name: "Tables" }).click();
+    // The part being read is folded away: its nearest visible heading comes to the top and is marked.
+    await link("Data link").click();
+    await expect(link("Data link")).toHaveAttribute("aria-current", "location");
+    await page.mouse.move(800, 500); // over the text: the list keeps its own wheel
+    await page.mouse.wheel(0, 250);
+    await expect(heading(page, "Data link")).not.toBeInViewport();
+    await branch("Layers").click();
+    await expect(heading(page, "Layers")).toBeInViewport();
+    await expect(link("Layers")).toHaveAttribute("aria-current", "location");
+    await reviewShot(page, "synced-folded-1280");
+    await fold(page, "Layers").click();
+    await expect(link("Physical")).toBeVisible();
+
+    // A heading without sub-headings: the list says its text is folded.
+    await fold(page, "Physical").click();
+    await expect(link("Physical (text folded)")).toBeVisible();
+    await reviewShot(nav, "synced-leaf-1280");
+
+    await page.getByTestId("fold-all").click(); // Expand all
+    await page.getByTestId("fold-all").click(); // Collapse all
+    await expect(link("Tables")).toBeHidden();
+    await branch("Routing").click();
+    await link("Tables").click();
     await expect(heading(page, "Tables")).toBeInViewport();
-    await expect(fold(page, "Routing")).toHaveAttribute("aria-expanded", "true");
-    await expect(nav.getByRole("link", { name: "Physical" })).toBeHidden(); // the list keeps its fold
+    await expect(link("Physical")).toBeHidden();
+
+    // Remembered in both places.
+    await page.evaluate(() => sessionStorage.setItem("e2e-kept", "1"));
+    await page.reload();
+    await expect(branch("Network basics")).toHaveAttribute("aria-expanded", "false");
+    await expect(branch("Routing")).toHaveAttribute("aria-expanded", "true");
+  });
+
+  test("folds the two apart once a learner turns the setting off, without a reload and losing no fold", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await signIn(page, account("zoomAdmin"));
+    const setTogether = async (on: boolean) => {
+      await page.goto("/settings/preferences");
+      const toggle = page.getByRole("switch", { name: "Fold the list and the text together" });
+      await expect(toggle).toBeChecked({ checked: !on });
+      const saved = page.waitForResponse((r) => r.url().includes("/me/preferences") && r.ok());
+      await toggle.click();
+      await saved;
+      await expect(toggle).toBeChecked({ checked: on });
+      await reviewShot(page, `setting-${on ? "on" : "off"}-1280`);
+    };
+    await setTogether(false);
+    try {
+      await page.goto(`/blog/${slug}`);
+      const nav = page.getByTestId("on-this-page");
+      const branch = nav.getByRole("button", { name: "Sub-headings of “Layers”" });
+      await expect(async () => {
+        await branch.click();
+        await expect(branch).toHaveAttribute("aria-expanded", "false", { timeout: 1_000 });
+      }).toPass({ timeout: 20_000 });
+      await expect(nav.getByRole("link", { name: "Physical" })).toBeHidden();
+      await expect(heading(page, "Physical")).toBeVisible(); // the list folds on its own
+
+      await page.getByTestId("fold-all").click();
+      await nav.getByRole("link", { name: "Tables" }).click();
+      await expect(heading(page, "Tables")).toBeInViewport();
+      await expect(fold(page, "Routing")).toHaveAttribute("aria-expanded", "true");
+      await expect(nav.getByRole("link", { name: "Physical" })).toBeHidden(); // the list keeps its fold
+    } finally {
+      await setTogether(true);
+    }
+  });
+
+  test("shows no list at 390 px, and folding the text is the same", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/blog/${slug}`);
+    await expect(page.getByTestId("on-this-page")).toBeHidden();
+    await expect(async () => {
+      await fold(page, "Layers").click();
+      await expect(fold(page, "Layers")).toHaveAttribute("aria-expanded", "false", { timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect(heading(page, "Physical")).toBeHidden();
+    expect(await pageOverflow(page)).toBe(0);
   });
 
   test("opens folded parts for a #link and for find-in-page, and remembers folds after a reload", async ({ page }) => {
