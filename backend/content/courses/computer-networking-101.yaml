@@ -11324,3 +11324,1723 @@ chapters:
           Seven steps in, about as many out, and one ring of the bell for every packet. For one Pim this takes a few millionths of a second. Nobody notices it.
 
           Then somebody puts a photo of Otto's cake on a very popular website.
+  - slug: when-traffic-is-heavy
+    title: When traffic is heavy
+    minutes: 45
+    summary: A photo of Otto's cake becomes famous, and packets arrive faster than anybody can answer the bell. This lesson shows how a computer handles crowds, where packets fall when it cannot, and how an attacker uses exactly that.
+    objectives:
+    - Calculate why one interrupt for every packet does not work on a fast link
+    - Explain how a kernel collects packets in batches, and what that costs
+    - Say what happens when the ring, a socket buffer or the accept queue is full
+    - Find a full queue on a real machine, and tell a network problem from a problem inside the computer
+    - Explain a SYN flood and a reflection attack, and why a full road cannot be repaired at the server
+    takeaways:
+    - When traffic is heavy, the bell rings **once**. Then the kernel switches it off and collects packets in batches.
+    - 'Every buffer has an end. Ring full, socket buffer full, accept queue full: three places, three counters.'
+    - TCP brakes the sender before the buffer is full. UDP does not, so a full buffer means a lost datagram.
+    - A **SYN flood** fills the kernel's memory of half-open connections. **SYN cookies** let the kernel remember nothing.
+    - A **DDoS** can fill the road itself. Then the packets must be stopped *before* they reach the server.
+    resources:
+    - url: https://docs.kernel.org/networking/napi.html
+      label: 'Linux kernel documentation: NAPI'
+    - url: https://docs.kernel.org/networking/scaling.html
+      label: 'Linux kernel documentation: Scaling in the Linux Networking Stack'
+    - url: https://www.rfc-editor.org/rfc/rfc4987
+      label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
+    architecture:
+      version: 1
+      problem: What happens when packets arrive faster than the computer can work?
+      shape: chain
+      nodes:
+      - id: bell
+        label: Too many bells
+        note: 672 billionths of a second.
+        section: one-bell-for-every-packet
+      - id: batch
+        label: In batches
+        note: Ring once, then collect.
+        section: ring-once-and-then-collect
+      - id: hands
+        label: Many hands
+        note: One queue per processor.
+        section: more-than-one-pair-of-hands
+      - id: full
+        label: Full buffers
+        note: Where packets fall.
+        section: when-a-buffer-is-full
+      - id: line
+        label: The full line
+        note: It looks like the network.
+        section: the-line-in-front-of-the-door
+      - id: attack
+        label: On purpose
+        note: Floods, and lies.
+        section: when-somebody-does-it-on-purpose
+      edges:
+      - from: bell
+        to: batch
+      - from: batch
+        to: hands
+      - from: hands
+        to: full
+      - from: full
+        to: line
+      - from: line
+        to: attack
+    sections:
+    - type: prose
+      heading: One bell for every packet
+      payload:
+        text: |-
+          The photo is very good. One slice, a little cream, evening light. By noon, thousands of people want to know whether there is any left.
+
+          In lesson 22 the card rang the bell once for every frame, and the processor left its work and came. A nice service. Let us see how long it can be offered. The link of Otto's server carries 1 gigabit per second. The smallest Ethernet frame has 64 bytes, and between two frames there are 20 more bytes on the wire: the start signal and a short pause.
+      sources:
+      - label: 'Linux kernel documentation: NAPI'
+        url: https://docs.kernel.org/networking/napi.html
+        kind: docs
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
+        url: https://book.systemsapproach.org/direct/ethernet.html
+        kind: book
+    - type: steps
+      heading: The bell, in numbers
+      heading_level: 2
+      payload:
+        items:
+        - One small frame takes 64 + 20 = 84 bytes on the wire. That is 84 × 8 = **672 bits**.
+        - 1,000,000,000 bits per second ÷ 672 = about **1,488,000 frames per second**.
+        - So a new frame can come every 1,000,000,000 ÷ 1,488,000 = **672 billionths** of a second.
+        - Now suppose that answering a bell costs 2 millionths of a second. (This is our example number; real machines differ.) The processor has to save its work, run a piece of the kernel, and come back.
+        - 1,488,000 bells × 2 millionths = almost **3 seconds of work in every second**. Impossible, and nobody has even looked into a packet yet.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
+        url: https://book.systemsapproach.org/direct/ethernet.html
+        kind: book
+      - label: 'Linux kernel documentation: NAPI'
+        url: https://docs.kernel.org/networking/napi.html
+        kind: docs
+    - type: spectrum
+      heading: How much time is there for one frame?
+      heading_level: 2
+      payload:
+        scale: log
+        unit: nanoseconds
+        ends:
+          low: Very short
+          high: Longer
+        markers:
+        - id: ten
+          label: Small frames, 10 Gbit/s
+          value: 67
+          note: 67 ns
+          detail: Ten times as fast a link, ten times less time.
+        - id: one
+          label: Small frames, 1 Gbit/s
+          value: 672
+          note: 672 ns
+          tone: attn
+          detail: The number from the steps above.
+        - id: bell
+          label: One bell (our example)
+          value: 2000
+          note: 2,000 ns
+          tone: accent
+          detail: While the processor answers one bell, three more small frames have arrived.
+        - id: big
+          label: Large frames, 1 Gbit/s
+          value: 12304
+          note: 12,300 ns
+          detail: 1,518 + 20 bytes. With large frames there is much more time. Work is counted in packets, not in bytes.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
+        url: https://book.systemsapproach.org/direct/ethernet.html
+        kind: book
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: Work is counted in **packets**, not in bytes. A film in large packets is easy for a computer. The same number of bits in tiny packets can bring it to its knees.
+    - type: prose
+      heading: Ring once and then collect
+      payload:
+        text: |-
+          What does a clever caretaker do when parcels come every few seconds? They do not go back to their chair after each one. They come at the first ring, **switch the bell off**, and stay at the entrance, taking parcel after parcel. Only when the shelf is empty do they switch the bell on again and sit down.
+
+          Kit does exactly this. On Linux it is the normal way for a network card.
+      sources:
+      - label: 'Linux kernel documentation: NAPI'
+        url: https://docs.kernel.org/networking/napi.html
+        kind: docs
+    - type: sequence
+      heading: A crowd at the entrance
+      heading_level: 2
+      payload:
+        actors:
+        - id: wire
+          name: The wire
+        - id: card
+          name: Card and ring
+        - id: kit
+          name: Kernel
+        - id: prog
+          name: Otto's program
+        messages:
+        - from: wire
+          to: card
+          label: The first frame
+          explanation: It goes into the ring by DMA, as always.
+          states:
+            card: 1 frame, bell on
+        - from: card
+          to: kit
+          label: The bell
+          explanation: 'One interrupt. The kernel answers it very shortly: it notes that there is work, and switches the bell of this card off.'
+          states:
+            card: bell off
+        - from: wire
+          to: card
+          label: 80 more frames
+          explanation: They go into the ring too, but in silence. Nobody is interrupted.
+          states:
+            card: 81 frames, bell off
+        - from: kit
+          to: card
+          label: Take up to 64
+          explanation: The kernel collects a batch. There is a limit for each round, so that other work and other cards get their turn as well.
+          states:
+            card: 17 frames, bell off
+        - from: kit
+          to: prog
+          label: Wake up
+          explanation: The program is woken once, not 64 times, if the data was all for the same socket. It finds a full shelf.
+        - from: kit
+          to: card
+          label: Take the rest
+          explanation: The next round. 17 is less than the limit, so the ring is empty now.
+          states:
+            card: empty, bell off
+        - from: kit
+          to: card
+          label: Bell on again
+          explanation: Only now is the bell switched on. The next frame will ring.
+          states:
+            card: empty, bell on
+      sources:
+      - label: 'Linux kernel documentation: NAPI'
+        url: https://docs.kernel.org/networking/napi.html
+        kind: docs
+    - type: prose
+      heading: null
+      payload:
+        text: 'Do you remember the table in lesson 22? *Without an interrupt, the processor must ask again and again: anything new?* We laughed about it, because it asks thousands of times for nothing. When traffic is heavy, asking is no longer silly, because the answer is always *yes*. So the system uses each way when it is good: the bell when it is quiet, asking when it is busy. Nobody has to set a switch.'
+      sources:
+      - label: 'Linux kernel documentation: NAPI'
+        url: https://docs.kernel.org/networking/napi.html
+        kind: docs
+    - type: comparison
+      heading: The same crowd, two ways
+      heading_level: 2
+      payload:
+        columns:
+        - label: A bell for each packet
+          icon: interrupt
+        - label: Bell once, then batches
+          icon: archive
+        rows:
+        - label: One packet per second
+          values:
+          - Perfect
+          - 'The same: the bell rings, one packet is taken'
+        - label: A million per second
+          values:
+          - Only bells, no work
+          - A few bells, a lot of work
+        - label: Interrupts for 6,400 packets
+          values:
+          - 6,400
+          - Perhaps only 1, if they never stop coming (then 100 batches of 64)
+        - label: A packet may wait
+          values:
+          - Hardly at all
+          - Until its batch is taken
+      sources:
+      - label: 'Linux kernel documentation: NAPI'
+        url: https://docs.kernel.org/networking/napi.html
+        kind: docs
+    - type: tension
+      heading: Quick or efficient?
+      heading_level: 2
+      payload:
+        left:
+          label: Answer at once
+          description: Every packet waits as short as possible.
+        right:
+          label: Less work per packet
+          description: The processor has time for the programs.
+        initial: normal
+        settings:
+        - id: game
+          label: Ring for everything
+          position: 10
+          text: Good for a game server with few players. In a crowd it breaks down.
+          left_effect: No waiting
+          right_effect: A bell for each packet
+        - id: normal
+          label: Ring, then collect
+          position: 50
+          text: The normal way. Quiet times are quick, busy times are efficient.
+          left_effect: A short wait in a crowd
+          right_effect: Few bells
+        - id: late
+          label: Let the card wait first
+          position: 88
+          text: Many cards can also wait a little before they ring, until several frames are there. Good for large downloads. (`ethtool -c` shows this setting on Linux.)
+          left_effect: Every packet waits a little
+          right_effect: Even fewer bells
+      sources:
+      - label: 'Linux kernel documentation: NAPI'
+        url: https://docs.kernel.org/networking/napi.html
+        kind: docs
+      - label: 'Linux man-pages: ethtool(8)'
+        url: https://man7.org/linux/man-pages/man8/ethtool.8.html
+        kind: docs
+    - type: prose
+      heading: More than one pair of hands
+      payload:
+        text: |-
+          Otto's server has a processor with several cores, as you know them from *Computer Architecture 101*. One entrance and one caretaker would leave the others with nothing to do. So a modern card has **several rings**, and each core looks after one of them.
+
+          But which frame goes into which ring? If the card simply took turns, two packets of the same conversation could be handled by two cores at the same time, and the second could overtake the first. So the card calculates a number from the addresses and ports. The same conversation always gives the same number, and so always the same ring.
+      sources:
+      - label: 'Linux kernel documentation: Scaling in the Linux Networking Stack'
+        url: https://docs.kernel.org/networking/scaling.html
+        kind: docs
+    - type: flow
+      heading: One conversation, one ring
+      heading_level: 2
+      payload:
+        legend:
+        - color: k3
+          label: Nia's conversation
+        nodes:
+        - id: in
+          label: A frame arrives
+          kind: start
+          icon: cable
+        - id: hash
+          label: 'Card: a number from the four numbers'
+          icon: hash
+          detail: From address and port, to address and port. The same four always give the same result.
+        - id: r1
+          label: Ring 1
+          icon: memory
+          color: k3
+        - id: r2
+          label: Ring 2
+          icon: memory
+        - id: r3
+          label: Ring 3
+          icon: memory
+        - id: c1
+          label: Core 1
+          icon: cpu
+          kind: end
+          color: k3
+          detail: All packets of Nia's conversation come here, one after the other, in order.
+        - id: c2
+          label: Core 2
+          icon: cpu
+          kind: end
+        - id: c3
+          label: Core 3
+          icon: cpu
+          kind: end
+        edges:
+        - from: in
+          to: hash
+        - from: hash
+          to: r1
+          color: k3
+        - from: hash
+          to: r2
+        - from: hash
+          to: r3
+        - from: r1
+          to: c1
+          color: k3
+        - from: r2
+          to: c2
+        - from: r3
+          to: c3
+      sources:
+      - label: 'Linux kernel documentation: Scaling in the Linux Networking Stack'
+        url: https://docs.kernel.org/networking/scaling.html
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: This is also a limit. A thousand small conversations are shared nicely between all cores. **One** gigantic conversation stays on one core, however many others are drinking coffee.
+      sources:
+      - label: 'Linux kernel documentation: Scaling in the Linux Networking Stack'
+        url: https://docs.kernel.org/networking/scaling.html
+        kind: docs
+    - type: prose
+      heading: When a buffer is full
+      payload:
+        text: Batches and many hands help a lot. But if more comes in than goes out, for long enough, every shelf is full at some point. A buffer does not solve the problem of too much. It only gives you time. Watch a very small ring.
+      sources:
+      - label: 'Linux kernel documentation: Interface statistics'
+        url: https://docs.kernel.org/networking/statistics.html
+        kind: docs
+    - type: step-through
+      heading: A ring with six slots
+      heading_level: 2
+      payload:
+        steps:
+        - title: A quiet moment
+          text: One frame in, one frame out. The ring is nearly empty. The buffer has nothing to do.
+          parts:
+          - label: '1'
+            tone: accent
+          - label: ·
+          - label: ·
+          - label: ·
+          - label: ·
+          - label: ·
+          state:
+          - label: In the ring
+            value: 1 of 6
+          - label: Missed
+            value: '0'
+        - title: A short crowd
+          text: 'Five come at once, and Kit takes them one by one. This is what a buffer is for: it makes a short crowd harmless. Every frame waits a little, none is lost.'
+          parts:
+          - label: '1'
+            tone: accent
+          - label: '2'
+            tone: accent
+          - label: '3'
+            tone: accent
+          - label: '4'
+            tone: accent
+          - label: '5'
+            tone: accent
+          - label: ·
+          state:
+          - label: In the ring
+            value: 5 of 6
+          - label: Missed
+            value: '0'
+        - title: The crowd stays
+          text: Four come in for every three that go out. It looks harmless. But one is left over each time, and the ring fills.
+          parts:
+          - label: '4'
+            tone: accent
+          - label: '5'
+            tone: accent
+          - label: '6'
+            tone: accent
+          - label: '7'
+            tone: accent
+          - label: '8'
+            tone: accent
+          - label: '9'
+            tone: accent
+          state:
+          - label: In the ring
+            value: 6 of 6
+          - label: Missed
+            value: '0'
+        - title: No free slot
+          text: Frame 10 arrives. The card has no place for it, and it cannot ask the wire to wait. The frame is gone, and the card adds 1 to a counter.
+          parts:
+          - label: '4'
+            tone: accent
+          - label: '5'
+            tone: accent
+          - label: '6'
+            tone: accent
+          - label: '7'
+            tone: accent
+          - label: '8'
+            tone: accent
+          - label: '9'
+            tone: accent
+          - label: '10'
+            tone: attn
+          state:
+          - label: In the ring
+            value: 6 of 6
+          - label: Missed
+            value: '1'
+        - title: Would a bigger ring help?
+          text: With 60 slots the first loss would come ten times later. But it would come. And every frame would now wait behind 59 others. You know this from the long queue in lesson 19.
+          parts:
+          - label: 60 slots, all full
+            tone: attn
+          state:
+          - label: In the ring
+            value: 60 of 60
+          - label: Missed
+            value: growing again
+      sources:
+      - label: 'Linux kernel documentation: Interface statistics'
+        url: https://docs.kernel.org/networking/statistics.html
+        kind: docs
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.2 Queuing Disciplines'
+        url: https://book.systemsapproach.org/congestion/queuing.html
+        kind: book
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: 'A buffer helps against a **short** crowd. Against a crowd that stays, only two things help: work faster, or let fewer in.'
+    - type: prose
+      heading: null
+      payload:
+        text: And who tells the sender? That depends on who is sending. Here is the great difference between the two ways of delivery from chapter 5, seen from the inside.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'Linux man-pages: udp(7)'
+        url: https://man7.org/linux/man-pages/man7/udp.7.html
+        kind: docs
+    - type: comparison
+      heading: Who puts on the brake?
+      heading_level: 2
+      payload:
+        columns:
+        - label: TCP
+          icon: exchange
+        - label: UDP
+          icon: packet
+        rows:
+        - label: The program reads too slowly
+          values:
+          - The free space in every ACK gets smaller
+          - The sender hears nothing
+        - label: The socket buffer is full
+          values:
+          - The window is 0, the sender waits
+          - The datagram is thrown away in the kernel
+        - label: What the program notices
+          values:
+          - Nothing is missing, it is only slower
+          - Something is missing, or nobody notices at all
+        - label: A loss before the socket (ring, router)
+          values:
+          - Is sent again, and the sender slows down
+          - Is lost
+        - label: Where you see it
+          values:
+          - '`ss -tn`: a full Recv-Q'
+          - '`nstat -az UdpRcvbufErrors`: a growing number'
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'Linux man-pages: udp(7)'
+        url: https://man7.org/linux/man-pages/man7/udp.7.html
+        kind: docs
+      - label: 'Linux kernel documentation: SNMP counter'
+        url: https://docs.kernel.org/networking/snmp_counter.html
+        kind: docs
+    - type: prose
+      heading: The line in front of the door
+      payload:
+        text: |-
+          It is one o'clock. Nia tries to ask her question. Her program hangs. Lena, in the same room, gets an answer at once, then her second try hangs too. *"The network is broken,"* says Nia. Is it?
+
+          Otto pings his server: all answers come back, quickly. The card shows no errors and nothing missed. So he looks at the doors.
+      sources:
+      - label: 'Linux man-pages: ss(8)'
+        url: https://man7.org/linux/man-pages/man8/ss.8.html
+        kind: docs
+    - type: code
+      heading: The server, at one o'clock
+      heading_level: 2
+      payload:
+        language: console
+        code: |-
+          $ ss -tln
+          State   Recv-Q  Send-Q  Local Address:Port   Peer Address:Port
+          LISTEN  129     128           0.0.0.0:7000        0.0.0.0:*
+          LISTEN  0       128           0.0.0.0:22          0.0.0.0:*
+
+          $ nstat -az TcpExtListenOverflows
+          #kernel
+          TcpExtListenOverflows           48210              0.0
+
+          $ sleep 10; nstat -az TcpExtListenOverflows
+          #kernel
+          TcpExtListenOverflows           52337              0.0
+      sources:
+      - label: 'Linux man-pages: ss(8)'
+        url: https://man7.org/linux/man-pages/man8/ss.8.html
+        kind: docs
+      - label: 'Linux man-pages: nstat(8)'
+        url: https://man7.org/linux/man-pages/man8/nstat.8.html
+        kind: docs
+      - label: 'Linux kernel documentation: SNMP counter'
+        url: https://docs.kernel.org/networking/snmp_counter.html
+        kind: docs
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          Lesson 21 told you how to read the first table. For a listening door, `Recv-Q` is the number of guests in the line, and `Send-Q` is how long the line may be. At port 7000 the line is full. (It shows 129 and not 128 because Linux lets one more in before it says *full*.)
+
+          The second command counts how many guests were turned away because the line was full. The number has grown since the machine started, so one look says little. Two looks say a lot: 52,337 − 48,210 = **4,127 guests in ten seconds**.
+
+          So all packets arrive. The road is fine, the card is fine, the kernel is fine. Otto's program calls `accept` too slowly, because it prepares every answer with great care. When the line is full, the kernel throws the next `SYN` away. Nia's side hears nothing, waits a second, sends it again, and sometimes she is lucky.
+      sources:
+      - label: 'Linux kernel documentation: SNMP counter'
+        url: https://docs.kernel.org/networking/snmp_counter.html
+        kind: docs
+      - label: 'Linux man-pages: listen(2)'
+        url: https://man7.org/linux/man-pages/man2/listen.2.html
+        kind: docs
+    - type: comparison
+      heading: The same complaint, two causes
+      heading_level: 2
+      payload:
+        columns:
+        - label: The network is guilty
+          icon: network
+        - label: The computer is guilty
+          icon: server
+        rows:
+        - label: '`ping`'
+          values:
+          - Losses or long times
+          - Quick and complete
+        - label: Other doors of the same machine
+          values:
+          - Bad as well
+          - Fine
+        - label: '`ip -s link`'
+          values:
+          - Perhaps `errors`
+          - Quiet. Or `missed`, if the kernel is too slow
+        - label: '`ss -tln` and `ss -tn`'
+          values:
+          - Empty lines
+          - A full `Recv-Q`
+        - label: Packets seen on the server
+          values:
+          - Do not arrive
+          - Arrive, and get no answer
+        - label: What helps
+          values:
+          - Repair the road
+          - A faster program, more helpers, a second server
+      sources:
+      - label: 'Linux man-pages: ss(8)'
+        url: https://man7.org/linux/man-pages/man8/ss.8.html
+        kind: docs
+      - label: 'Linux man-pages: ip-link(8)'
+        url: https://man7.org/linux/man-pages/man8/ip-link.8.html
+        kind: docs
+      - label: 'Linux kernel documentation: SNMP counter'
+        url: https://docs.kernel.org/networking/snmp_counter.html
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: 'The last line of the table matters. You could make the line longer: ask for 1,000 places in `listen`. That is a good answer to a short crowd. But if the program is too slow every minute of the day, guests now wait a long time in a long line, and many give up before it is their turn.'
+      sources:
+      - label: 'Linux man-pages: listen(2)'
+        url: https://man7.org/linux/man-pages/man2/listen.2.html
+        kind: docs
+    - type: prose
+      heading: When somebody does it on purpose
+      payload:
+        text: |-
+          Until now, everybody wanted cake. Now Mallory comes, and she wants no cake. She wants that nobody else gets any. An attack that makes a service unreachable is called **denial of service**. She does not need to break in. She only has to fill something up, and this lesson has just given her a list.
+
+          Her first idea is as old as TCP. For every `SYN`, the kernel remembers a **half-open** connection and waits for the third message of the handshake. So she sends `SYN` after `SYN`, each with an invented *from* address. The third message never comes.
+      sources:
+      - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
+        url: https://www.rfc-editor.org/rfc/rfc4987
+        kind: rfc
+    - type: sequence
+      heading: A SYN flood
+      heading_level: 2
+      payload:
+        actors:
+        - id: mal
+          name: Mallory
+        - id: kit
+          name: Otto's kernel
+        - id: else
+          name: Some invented address
+        messages:
+        - from: mal
+          to: kit
+          label: 'SYN, from: somebody else'
+          explanation: Nobody on the way checked whether the from address is true. The kernel reserves a little memory and waits.
+          states:
+            kit: 1 half-open
+        - from: kit
+          to: else
+          label: SYN-ACK
+          explanation: The answer goes to the invented address. Nobody there has asked for anything. Often there is not even a machine.
+        - from: mal
+          to: kit
+          label: SYN, SYN, SYN …
+          explanation: Each with another from address, thousands in a second. Mallory does not wait for anything, so it costs her almost nothing.
+          states:
+            kit: all places taken
+        - from: kit
+          to: else
+          label: SYN-ACK again
+          explanation: The kernel is patient. It believes that its answer was lost, and repeats it several times before it gives up a place.
+      sources:
+      - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
+        url: https://www.rfc-editor.org/rfc/rfc4987
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          The defence is beautiful, because it turns the idea round. The problem is that the kernel has to *remember*. So when the places run out, it stops remembering. It calculates a secret number from the addresses, the ports and the time, and uses it as its own first sequence number in the `SYN-ACK`. Then it forgets everything.
+
+          A real guest answers with this number plus one. The kernel calculates again: *yes, this number can only come from me.* Now it opens the connection. This is called a **SYN cookie**. Invented addresses never answer, and they have cost nothing.
+      sources:
+      - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
+        url: https://www.rfc-editor.org/rfc/rfc4987
+        kind: rfc
+    - type: comparison
+      heading: Two ways to know a guest again
+      heading_level: 2
+      payload:
+        columns:
+        - label: Remember
+          icon: memory
+        - label: SYN cookie
+          icon: hash
+        rows:
+        - label: After a SYN
+          values:
+          - Write it in a list
+          - Calculate a number, send it, forget
+        - label: 100,000 false SYNs
+          values:
+          - 100,000 places needed
+          - No places needed
+        - label: An honest guest answers
+          values:
+          - Look into the list
+          - Calculate again and compare
+        - label: The price
+          values:
+          - Memory
+          - Some calculating, and some TCP options may be lost
+      sources:
+      - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
+        url: https://www.rfc-editor.org/rfc/rfc4987
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: info
+        text: 'On Linux, SYN cookies are switched on from the beginning, and used only when the list of half-open connections overflows. The kernel''s own documentation warns: they are an emergency exit, not a way to serve more honest guests.'
+      sources:
+      - label: 'Linux kernel documentation: IP Sysctl'
+        url: https://docs.kernel.org/networking/ip-sysctl.html
+        kind: docs
+    - type: prose
+      heading: When the road itself is full
+      heading_level: 2
+      payload:
+        text: |-
+          Mallory's second idea does not care about Otto's kernel at all. She wants to fill the *link* to his server. Her own link is far too small for this. So she lets others do the work.
+
+          She sends small questions to thousands of open servers on the internet, over UDP, and writes **Otto's** address in the *from* field. UDP has no handshake, so nobody notices the lie. All these servers answer politely. To Otto. And the answers are much larger than the questions. This is a **reflection attack**, and because it makes the traffic grow, an **amplification attack** too.
+      sources:
+      - label: 'RFC 5358: Preventing Use of Recursive Nameservers in Reflector Attacks'
+        url: https://www.rfc-editor.org/rfc/rfc5358
+        kind: rfc
+      - label: 'RFC 2827: Network Ingress Filtering'
+        url: https://www.rfc-editor.org/rfc/rfc2827
+        kind: rfc
+    - type: topology
+      heading: The answers nobody asked for
+      heading_level: 3
+      payload:
+        aspect: '16:9'
+        legend:
+        - color: k5
+          label: Small, with a false from address
+        - color: k2
+          label: Large answers
+        devices:
+        - id: mal
+          label: Mallory
+          kind: attacker
+          x: 10
+          y: 50
+          color: k5
+          detail: 'Sends 1 Mbit/s of small questions. From: 198.51.100.20.'
+        - id: s1
+          label: Open server 1
+          kind: server
+          x: 42
+          y: 15
+          detail: Answers everybody, without asking who they are.
+        - id: s2
+          label: Open server 2
+          kind: server
+          x: 42
+          y: 50
+          detail: It has not been attacked and has no fault, except that it answers strangers.
+        - id: s3
+          label: Thousands more
+          kind: server
+          x: 42
+          y: 85
+          detail: Each sends only a little. Together it is a flood.
+        - id: r
+          label: Otto's router
+          kind: router
+          x: 72
+          y: 50
+          detail: The link in front of it is full. Honest packets are lost here, before anything can look at them.
+        - id: otto
+          label: Otto's server
+          kind: server
+          x: 91
+          y: 50
+          detail: 'Has never asked anything. Not even busy: most packets do not reach it.'
+        links:
+        - from: mal
+          to: s1
+          color: k5
+        - from: mal
+          to: s2
+          color: k5
+        - from: mal
+          to: s3
+          color: k5
+        - from: s1
+          to: r
+          color: k2
+        - from: s2
+          to: r
+          color: k2
+        - from: s3
+          to: r
+          color: k2
+        - from: r
+          to: otto
+      sources:
+      - label: 'RFC 5358: Preventing Use of Recursive Nameservers in Reflector Attacks'
+        url: https://www.rfc-editor.org/rfc/rfc5358
+        kind: rfc
+      - label: 'RFC 2827: Network Ingress Filtering'
+        url: https://www.rfc-editor.org/rfc/rfc2827
+        kind: rfc
+    - type: steps
+      heading: The flood, in numbers
+      heading_level: 3
+      payload:
+        items:
+        - Mallory's own link sends 50 Mbit/s of questions.
+        - With certain DNS questions, the answer can be about **80 times** as large as the question (a number from RFC 5358).
+        - 50 × 80 = 4,000 Mbit/s = **4 Gbit/s** arrive in front of Otto.
+        - His link carries 1 Gbit/s. Of four packets, at least three are thrown away, and the router cannot know which one was Nia.
+      sources:
+      - label: 'RFC 5358: Preventing Use of Recursive Nameservers in Reflector Attacks'
+        url: https://www.rfc-editor.org/rfc/rfc5358
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          When many machines attack at the same time, it is a **distributed** denial of service, in short **DDoS**. It does not matter whether they are reflecting servers or a thousand stolen cameras and routers that obey Mallory.
+
+          What can Otto do *on his server*? Almost nothing. A packet that he throws away has already used the road. This is the important point: **a flood must be stopped before the narrow place.** So the help comes from others:
+
+          - His **provider** can throw the flood away earlier, where the links are still wide.
+          - A **large network with many entrances** can stand in front of him and take the flood in many places at once (lesson 32).
+          - Every provider can check at the edge whether a *from* address can be true at all. If all of them did, Mallory's lie would not even leave her street.
+      sources:
+      - label: 'RFC 2827: Network Ingress Filtering'
+        url: https://www.rfc-editor.org/rfc/rfc2827
+        kind: rfc
+      - label: 'RFC 5358: Preventing Use of Recursive Nameservers in Reflector Attacks'
+        url: https://www.rfc-editor.org/rfc/rfc5358
+        kind: rfc
+    - type: comparison
+      heading: Fill what, stop where
+      heading_level: 2
+      payload:
+        columns:
+        - label: What is full
+          icon: archive
+        - label: Where to stop it
+          icon: shield
+        rows:
+        - label: Slow program
+          values:
+          - The accept queue
+          - 'In the program: faster, or more helpers'
+        - label: SYN flood
+          values:
+          - The list of half-open connections
+          - 'In the kernel: SYN cookies'
+        - label: Very many tiny packets
+          values:
+          - The ring, the processor
+          - As early as possible, before much work is done
+        - label: Reflection, DDoS
+          values:
+          - The link
+          - 'Before the link: provider, large network in front'
+      sources:
+      - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
+        url: https://www.rfc-editor.org/rfc/rfc4987
+        kind: rfc
+      - label: 'RFC 2827: Network Ingress Filtering'
+        url: https://www.rfc-editor.org/rfc/rfc2827
+        kind: rfc
+      - label: 'Linux kernel documentation: SNMP counter'
+        url: https://docs.kernel.org/networking/snmp_counter.html
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: warning
+        text: Never try a flood out on machines that are not yours, not even "for a second". It is a crime in many countries, it hits everyone who shares the link, and a test tool is not an excuse. If you want to see it, use two virtual machines of your own, with no connection to the outside.
+    - type: callout
+      heading: null
+      payload:
+        tone: info
+        text: 'A famous photo and an attack can look the same in the first minutes: many addresses, a full line. A few questions help. Do the guests finish their handshakes? Do they ask for something real? Do they come back after an answer? A crowd wants cake. A flood does not wait for it.'
+    - type: knowledge-check
+      heading: Check yourself
+      payload:
+        questions:
+        - prompt: A UDP program is too slow, and its socket buffer is full. The next datagram arrives. What happens?
+          options:
+          - text: The sender is told to wait
+            correct: false
+          - text: It is stored in the program
+            correct: false
+          - text: The kernel throws it away, and only a counter knows
+            correct: true
+          - text: The router keeps it
+            correct: false
+          explanation: UDP has no window and no ACK. The brake must be in the program, or there is none.
+        - prompt: New connections to port 443 hang often. Ping is perfect, SSH to the same machine works, and `ss -tln` shows Recv-Q 512 and Send-Q 511 for port 443. What is the best next step?
+          options:
+          - text: Call the provider
+            correct: false
+          - text: Change the cable
+            correct: false
+          - text: Find out why the program at port 443 accepts so slowly
+            correct: true
+          - text: Switch off SYN cookies
+            correct: false
+          explanation: The network brings everything. The line in front of one door is full, so the problem is behind that door.
+        - prompt: A 10 Gbit/s flood arrives at a 1 Gbit/s link. Otto writes a perfect firewall rule on his server. What changes for Nia?
+          options:
+          - text: Everything works again
+            correct: false
+          - text: 'Almost nothing: her packets are lost before they reach the server'
+            correct: true
+          - text: She needs a new address
+            correct: false
+          - text: Only her answers are slow
+            correct: false
+          explanation: The rule saves the server some work, but the link in front of it is still full.
+    - type: prose
+      heading: The question that is still open
+      payload:
+        text: |-
+          By evening the crowd has gone home, the cake is gone as well, and Kit switches the bell on again.
+
+          One thing stays in the head. A packet that has to be refused should be refused **early**, before it costs time. The program is much too late for that. So where inside the computer can the system say *no*?
+  - slug: where-the-system-can-step-in
+    title: Where the system can step in
+    minutes: 40
+    summary: Every packet passes through the kernel, so the kernel can refuse it, turn it round, or carry it to a computer that does not really exist. This lesson looks at the firewall inside the machine, the loopback, and how containers and virtual machines get their own network.
+    objectives:
+    - Say at which three places the firewall of the kernel looks at packets, and which one a packet meets
+    - Explain why a firewall remembers connections
+    - Follow a packet that never leaves the machine, over the loopback
+    - Explain at a high level how a container and a virtual machine get their own network
+    - Say what is shared between a container and its host, and why that matters for security
+    takeaways:
+    - 'The kernel''s firewall has three gates: **input** (for this machine), **output** (from this machine), **forward** (passing through).'
+    - 'A **stateful** firewall remembers connections: answers to your own questions may come in, strangers may not.'
+    - Packets to 127.0.0.1 never reach a network card. They turn round inside the kernel.
+    - A **container** gets its own view of the network from the *same* kernel. A **virtual machine** brings its *own* kernel and gets a card made of software.
+    - 'Refuse as early as possible, but remember: a rule on the server cannot empty the road in front of it.'
+    resources:
+    - url: https://man7.org/linux/man-pages/man8/iptables.8.html
+      label: 'Linux man-pages: iptables(8)'
+    - url: https://man7.org/linux/man-pages/man7/network_namespaces.7.html
+      label: 'Linux man-pages: network_namespaces(7)'
+    - url: https://man7.org/linux/man-pages/man4/veth.4.html
+      label: 'Linux man-pages: veth(4)'
+    architecture:
+      version: 1
+      problem: Every packet passes the kernel. What can the kernel do with it, except carry it?
+      shape: chain
+      nodes:
+      - id: gates
+        label: Three gates
+        note: In, out, through.
+        section: three-gates-in-the-kernel
+      - id: state
+        label: A good memory
+        note: Answers yes, strangers no.
+        section: a-firewall-with-a-memory
+      - id: loop
+        label: The loopback
+        note: It never leaves.
+        section: a-packet-that-never-leaves-home
+      - id: cont
+        label: Containers
+        note: Own view, same kernel.
+        section: a-flat-that-thinks-it-is-a-house
+      - id: vm
+        label: Virtual machines
+        note: Own kernel, card of software.
+        section: a-house-inside-the-house
+      - id: who
+        label: Who can see what
+        note: Shared things are risks.
+        section: what-is-really-separate
+      edges:
+      - from: gates
+        to: state
+      - from: state
+        to: loop
+      - from: loop
+        to: cont
+      - from: cont
+        to: vm
+      - from: vm
+        to: who
+    sections:
+    - type: prose
+      heading: Three gates in the kernel
+      payload:
+        text: |-
+          A program is too late for refusing. A card knows too little: it sees MAC addresses, but it does not know which guest is welcome. Between the two sits Kit, and every packet goes through their hands, in both directions. If somebody can say *no*, it is Kit.
+
+          On Linux, the kernel looks into a list of rules at certain places on the way. For a beginner, three of them are enough. Think of them as gates:
+
+          - **input**: the packet is for a program on this machine.
+          - **output**: a program on this machine is sending it.
+          - **forward**: it is for somebody else. This machine is only a router on its way.
+      sources:
+      - label: 'Linux man-pages: iptables(8)'
+        url: https://man7.org/linux/man-pages/man8/iptables.8.html
+        kind: docs
+    - type: flow
+      heading: Which gate does a packet meet?
+      heading_level: 2
+      payload:
+        legend:
+        - color: k1
+          label: For this machine
+        - color: k4
+          label: Passing through
+        - color: k3
+          label: From this machine
+        nodes:
+        - id: in
+          label: A packet comes in
+          kind: start
+          icon: download
+        - id: route
+          label: Is it for one of our addresses?
+          kind: decision
+        - id: input
+          label: 'Gate: input'
+          icon: firewall
+          color: k1
+          detail: Most rules of a server are here. Who may reach which port?
+        - id: fwd
+          label: 'Gate: forward'
+          icon: firewall
+          color: k4
+          detail: Used by routers such as Bram, and by a machine with containers. A normal laptop never uses it.
+        - id: prog
+          label: A program
+          icon: code
+          color: k1
+        - id: output
+          label: 'Gate: output'
+          icon: firewall
+          color: k3
+          detail: 'Often everything is allowed here. A careful owner is stricter: a stolen program often wants to call home.'
+        - id: out
+          label: A packet goes out
+          kind: end
+          icon: upload
+        edges:
+        - from: in
+          to: route
+        - from: route
+          to: input
+          label: 'yes'
+          color: k1
+        - from: route
+          to: fwd
+          label: 'no'
+          color: k4
+        - from: input
+          to: prog
+          color: k1
+        - from: prog
+          to: output
+          label: its answer
+          color: k3
+        - from: output
+          to: out
+          color: k3
+        - from: fwd
+          to: out
+          color: k4
+      sources:
+      - label: 'Linux man-pages: iptables(8)'
+        url: https://man7.org/linux/man-pages/man8/iptables.8.html
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: 'Each packet meets exactly **one** of the three gates on its way through the machine. A question to Otto''s server: *input*. The answer: *output*. The same question on its way through Bram: *forward*. (Two programs on the same machine are the exception: their packets leave by *output* and come in again by *input*.)'
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          A rule is a small sentence: *if the packet looks like this, do that.* The kernel reads the list from top to bottom, and the first rule that fits decides. If none fits, the **policy** decides, the general answer of the gate.
+
+          There are two ways to say no. **Drop**: throw the packet away and say nothing. **Reject**: throw it away and send a note. You know from lesson 15 what the difference feels like. With reject, the sender knows at once. With drop, they wait, try again, and wait.
+      sources:
+      - label: 'Linux man-pages: iptables(8)'
+        url: https://man7.org/linux/man-pages/man8/iptables.8.html
+        kind: docs
+    - type: comparison
+      heading: Otto's input gate, read from top to bottom
+      heading_level: 2
+      payload:
+        columns:
+        - label: The rule in words
+          icon: list
+        - label: Nia to port 7000
+          icon: message
+        - label: Mallory to port 8080
+          icon: attacker
+        rows:
+        - label: Rule 1
+          values:
+          - Belongs to a known connection? Let in
+          - 'New: does not fit'
+          - 'New: does not fit'
+        - label: Rule 2
+          values:
+          - New, TCP, port 7000? Let in
+          - '**Fits. Let in**'
+          - Does not fit
+        - label: Rule 3
+          values:
+          - TCP, port 22, from Otto's home? Let in
+          - Not read any more
+          - Does not fit
+        - label: Policy
+          values:
+          - 'Everything else: drop'
+          - Not read any more
+          - '**Drop**'
+      sources:
+      - label: 'Linux man-pages: iptables(8)'
+        url: https://man7.org/linux/man-pages/man8/iptables.8.html
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: Do you remember the forgotten test page at port 8080 in lesson 21? This list protects it, although Otto has forgotten it. *Everything is forbidden, except what is on the list* is called **default deny**. The opposite, forbidding the bad things one by one, works only if you think of everything. Nobody does.
+    - type: prose
+      heading: A firewall with a memory
+      payload:
+        text: |-
+          Look at rule 1 again. Why is it there?
+
+          Nia's laptop has a firewall too. It must let nobody in. But if Nia asks Otto something, the answer has to come in. How does her kernel know the difference between *the answer she waits for* and *a stranger at the door*? Both are packets from outside.
+
+          The firewall remembers. When a packet of a new conversation goes out, it writes down the four numbers and the protocol. When something comes in, it looks whether the conversation is in its notebook. A firewall like this is called **stateful**.
+      sources:
+      - label: 'Linux man-pages: iptables(8)'
+        url: https://man7.org/linux/man-pages/man8/iptables.8.html
+        kind: docs
+      - label: 'Linux kernel documentation: Netfilter conntrack sysctl'
+        url: https://docs.kernel.org/networking/nf_conntrack-sysctl.html
+        kind: docs
+    - type: step-through
+      heading: Two packets from outside
+      heading_level: 2
+      payload:
+        steps:
+        - title: Nia asks
+          text: A SYN goes out through *output*. It is allowed, and the kernel makes a note.
+          parts:
+          - label: 192.168.1.23:51000
+            tone: accent
+          - label: →
+          - label: 198.51.100.20:7000
+            tone: accent
+          state:
+          - label: Gate
+            value: output
+          - label: Notebook
+            value: new conversation with 198.51.100.20:7000
+          - label: Decision
+            value: let out
+        - title: The answer comes
+          text: The same numbers, the other way round. It is in the notebook, so it may come in. Nobody had to open port 51000 for the whole world.
+          parts:
+          - label: 198.51.100.20:7000
+            tone: accent
+          - label: →
+          - label: 192.168.1.23:51000
+            tone: accent
+          state:
+          - label: Gate
+            value: input
+          - label: Notebook
+            value: 'found: established'
+          - label: Decision
+            value: let in
+        - title: A stranger knocks
+          text: Another machine in the café sends a SYN to Nia's laptop. This conversation is not in the notebook, and no rule allows new ones.
+          parts:
+          - label: 192.168.1.66:44321
+            tone: attn
+          - label: →
+          - label: 192.168.1.23:445
+            tone: attn
+          state:
+          - label: Gate
+            value: input
+          - label: Notebook
+            value: not found
+          - label: Decision
+            value: drop
+        - title: Some time later
+          text: The conversation is closed, or nobody has said anything for a long time. The note is thrown away. A late packet of this conversation is a stranger now.
+          parts:
+          - label: 198.51.100.20:7000
+            tone: attn
+          - label: →
+          - label: 192.168.1.23:51000
+            tone: attn
+          state:
+          - label: Gate
+            value: input
+          - label: Notebook
+            value: empty
+          - label: Decision
+            value: drop
+      sources:
+      - label: 'Linux man-pages: iptables(8)'
+        url: https://man7.org/linux/man-pages/man8/iptables.8.html
+        kind: docs
+      - label: 'Linux kernel documentation: Netfilter conntrack sysctl'
+        url: https://docs.kernel.org/networking/nf_conntrack-sysctl.html
+        kind: docs
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          Doesn't this look familiar? Bram has a notebook like this for NAT (lesson 11). On Linux it is even the *same* notebook, used for two jobs: translating addresses, and deciding who may pass.
+
+          And a notebook has a weak side, which you know since the last lesson: it takes memory, and it has a last page. When it is full, new conversations cannot be written down and are dropped. There is a second weak side. If the question goes out through one firewall and the answer comes back through **another one**, the second has never heard of the conversation. Keep this in mind. One day it will cost you an afternoon.
+      sources:
+      - label: 'Linux kernel documentation: Netfilter conntrack sysctl'
+        url: https://docs.kernel.org/networking/nf_conntrack-sysctl.html
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: warning
+        text: A firewall decides by addresses, ports and connections. It does not know whether the *content* is good. If port 7000 is open and the program behind it has a mistake, the attack comes in through the open door, politely, with a correct handshake.
+    - type: prose
+      heading: A packet that never leaves home
+      payload:
+        text: |-
+          Some conversations stay in one computer. Otto's program keeps its list of cakes in a database on the same server. The program connects to `127.0.0.1`, port 3306. Which way do these packets take?
+
+          They go down the stairs, as always: socket, TCP, IP. The routing table says: *this is ourselves*. At this point there is no card. There is only the **loopback**, a network card that does not exist. Everything that goes in comes out again at the same moment, as if it had just arrived. Then up the stairs: IP, TCP, socket.
+      sources:
+      - label: 'Linux man-pages: ip(7)'
+        url: https://man7.org/linux/man-pages/man7/ip.7.html
+        kind: docs
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+    - type: layer-stack
+      heading: Down the stairs, and up again
+      heading_level: 2
+      payload:
+        scopes:
+        - id: a
+          label: Otto's program
+          icon: code
+        - id: b
+          label: The database
+          icon: database
+        - id: net
+          label: Other machines
+          icon: network
+        layers:
+        - id: sock
+          name: Two sockets
+          span:
+          - a
+          - b
+          description: Exactly like two programs on two machines. Neither of them can tell that the other one is next door.
+        - id: tcp
+          name: TCP and IP
+          span:
+          - a
+          - b
+          description: A real handshake, real ports, real sequence numbers. From 127.0.0.1 to 127.0.0.1.
+        - id: lo
+          name: Loopback (lo)
+          span:
+          - a
+          - b
+          tone: accent
+          description: What is sent here comes in again at once. No cable, no MAC address.
+        - id: eth
+          name: Network card (eth0)
+          span:
+          - net
+          description: Sees nothing of all this. So nobody outside can see or reach it either.
+      sources:
+      - label: 'Linux man-pages: ip(7)'
+        url: https://man7.org/linux/man-pages/man7/ip.7.html
+        kind: docs
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+    - type: code
+      heading: The card that does not exist
+      heading_level: 2
+      payload:
+        language: console
+        code: |-
+          $ ip -br address
+          lo               UNKNOWN        127.0.0.1/8 ::1/128
+          eth0             UP             198.51.100.20/24
+
+          $ ip route get 127.0.0.1
+          local 127.0.0.1 dev lo src 127.0.0.1 uid 1000
+              cache <local>
+      sources:
+      - label: 'Linux man-pages: ip-address(8)'
+        url: https://man7.org/linux/man-pages/man8/ip-address.8.html
+        kind: docs
+      - label: 'Linux man-pages: ip-route(8)'
+        url: https://man7.org/linux/man-pages/man8/ip-route.8.html
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: This is why `ping 127.0.0.1` is a small but useful test. It says nothing about your cable or your Wi-Fi. It says that the network part of the kernel is alive. And if a server answers at 127.0.0.1 but not from outside, you know which half of the way to look at.
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: 'Now you can explain the rule from lesson 21 all the way down: a server that listens only on 127.0.0.1 is safe from outside, because packets for this address never come through a card.'
+    - type: prose
+      heading: A flat that thinks it is a house
+      payload:
+        text: |-
+          Otto's program gets famous, and he wants to run three things on one server: the shop, the database and a test version. They should not disturb each other, and please not all fight for port 80.
+
+          Kit can do something clever here. They can show a program **its own network**: its own cards, its own addresses, its own routing table, its own ports, its own firewall rules. The program looks around and believes that it is alone in a house. On Linux this separate view is called a **network namespace**. A **container** is, simply said, a group of programs with several such separate views: one for the network, one for the files, one for the list of programs.
+      sources:
+      - label: 'Linux man-pages: network_namespaces(7)'
+        url: https://man7.org/linux/man-pages/man7/network_namespaces.7.html
+        kind: docs
+      - label: 'Linux man-pages: namespaces(7)'
+        url: https://man7.org/linux/man-pages/man7/namespaces.7.html
+        kind: docs
+    - type: prose
+      heading: null
+      payload:
+        text: 'A lonely house without a street is not much use. So the kernel lays a cable. It is made of software and has two ends: whatever goes in at one end comes out at the other. One end is inside the container and looks like a card with the name `eth0`. The other end is in the main system, plugged into a **switch made of software**, a *bridge*. Everything you learned in chapter 2 works here as well, without one centimetre of copper.'
+      sources:
+      - label: 'Linux man-pages: veth(4)'
+        url: https://man7.org/linux/man-pages/man4/veth.4.html
+        kind: docs
+      - label: 'Docker: Bridge network driver'
+        url: https://docs.docker.com/engine/network/drivers/bridge/
+        kind: docs
+    - type: topology
+      heading: A small network inside one server
+      heading_level: 2
+      payload:
+        aspect: '16:9'
+        legend:
+        - color: k4
+          label: A packet from outside to the shop
+        zones:
+        - id: host
+          label: Otto's server, one kernel
+          tone: neutral
+          x: 24
+          y: 4
+          w: 75
+          h: 92
+        devices:
+        - id: net
+          label: The network
+          kind: cloud
+          x: 10
+          y: 50
+          color: k4
+        - id: eth
+          label: eth0
+          kind: router
+          x: 36
+          y: 50
+          color: k4
+          detail: 'The real card: 198.51.100.20. Behind it, the kernel works as a router: gate forward, and NAT, because the containers have private addresses.'
+        - id: br
+          label: Bridge
+          kind: switch
+          x: 58
+          y: 50
+          color: k4
+          detail: 'A switch made of software. It also has an address, 172.17.0.1: the default gateway of the containers.'
+        - id: shop
+          label: Shop
+          kind: server
+          x: 84
+          y: 20
+          color: k4
+          detail: Container, 172.17.0.2. It listens on port 80 of its own.
+        - id: db
+          label: Database
+          kind: database
+          x: 84
+          y: 50
+          detail: Container, 172.17.0.3. Nothing from outside is passed on to it.
+        - id: test
+          label: Test
+          kind: server
+          x: 84
+          y: 80
+          detail: 'Container, 172.17.0.4. It also listens on port 80. No fight: it has its own ports.'
+        links:
+        - from: net
+          to: eth
+          color: k4
+        - from: eth
+          to: br
+          color: k4
+        - from: br
+          to: shop
+          color: k4
+        - from: br
+          to: db
+        - from: br
+          to: test
+      sources:
+      - label: 'Docker: Bridge network driver'
+        url: https://docs.docker.com/engine/network/drivers/bridge/
+        kind: docs
+      - label: 'Linux man-pages: veth(4)'
+        url: https://man7.org/linux/man-pages/man4/veth.4.html
+        kind: docs
+      - label: 'Linux man-pages: network_namespaces(7)'
+        url: https://man7.org/linux/man-pages/man7/network_namespaces.7.html
+        kind: docs
+    - type: comparison
+      heading: You know all of this already
+      heading_level: 2
+      payload:
+        columns:
+        - label: In chapter 2 to 4
+          icon: cable
+        - label: Inside the server
+          icon: container
+        rows:
+        - label: A machine
+          values:
+          - Nia's laptop
+          - A container with its own namespace
+        - label: A cable
+          values:
+          - Copper
+          - A pair of virtual cards
+        - label: A switch
+          values:
+          - A box on the shelf
+          - A bridge in the kernel
+        - label: The router with NAT
+          values:
+          - Bram
+          - The kernel of the server, at its *forward* gate
+        - label: Private addresses
+          values:
+          - 192.168.1.0/24
+          - Often 172.17.0.0/16
+        - label: Let strangers in
+          values:
+          - Port forwarding at Bram
+          - '"Publish" a port of the container'
+      sources:
+      - label: 'Docker: Bridge network driver'
+        url: https://docs.docker.com/engine/network/drivers/bridge/
+        kind: docs
+      - label: 'Linux man-pages: veth(4)'
+        url: https://man7.org/linux/man-pages/man4/veth.4.html
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: warning
+        text: 'A surprise that has opened many databases to the world: packets for a container go through the gate **forward**, not **input**. So a careful list of rules at *input* may not protect a published container port at all. After you publish a port, check from **outside** who can reach it. If only the server itself needs it, publish it on 127.0.0.1.'
+      sources:
+      - label: 'Docker: Bridge network driver'
+        url: https://docs.docker.com/engine/network/drivers/bridge/
+        kind: docs
+      - label: 'Linux man-pages: iptables(8)'
+        url: https://man7.org/linux/man-pages/man8/iptables.8.html
+        kind: docs
+    - type: prose
+      heading: A house inside the house
+      payload:
+        text: |-
+          A **virtual machine** goes further. It is a complete computer made of software, with its **own kernel**. Its Kit is another Kit, who believes that there is a real card, a real ring, a real bell.
+
+          Below, a program of the main system plays the hardware. When the inner kernel puts a frame into its ring, the outer system takes it out and hands it to a bridge, or to the real card. So a packet for a virtual machine climbs the stairs of one kernel up to the bridge, and then all the stairs of a second one.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.5 Implementation'
+        url: https://book.systemsapproach.org/internetworking/impl.html
+        kind: book
+    - type: layer-stack
+      heading: Who brings what?
+      heading_level: 2
+      payload:
+        scopes:
+        - id: plain
+          label: Plain program
+          icon: code
+        - id: cont
+          label: Container
+          icon: container
+        - id: vm
+          label: Virtual machine
+          icon: vm
+        layers:
+        - id: prog
+          name: Its own programs
+          span:
+          - plain
+          - cont
+          - vm
+          description: They see a socket, always the same kind of socket.
+        - id: view
+          name: Its own view of the network
+          span:
+          - cont
+          - vm
+          description: Own addresses, own routes, own ports.
+        - id: kern
+          name: Its own kernel
+          span:
+          - vm
+          tone: accent
+          description: The whole of chapter 6 a second time, one floor higher.
+        - id: vcard
+          name: A card made of software
+          span:
+          - cont
+          - vm
+          description: One end here, the other end at a bridge.
+        - id: host
+          name: The kernel of the server
+          span:
+          - plain
+          - cont
+          - vm
+          description: All three depend on it.
+        - id: hw
+          name: Processor, memory, network card
+          span:
+          - plain
+          - cont
+          - vm
+          description: Only one of each. Everybody shares the same link to the outside.
+      sources:
+      - label: 'Linux man-pages: namespaces(7)'
+        url: https://man7.org/linux/man-pages/man7/namespaces.7.html
+        kind: docs
+      - label: 'Linux man-pages: network_namespaces(7)'
+        url: https://man7.org/linux/man-pages/man7/network_namespaces.7.html
+        kind: docs
+    - type: prose
+      heading: What is really separate?
+      payload:
+        text: 'Walls are good. But for security you should always ask: which wall is it, and what is still shared behind it?'
+      sources:
+      - label: 'Linux man-pages: namespaces(7)'
+        url: https://man7.org/linux/man-pages/man7/namespaces.7.html
+        kind: docs
+    - type: cluster
+      heading: Two kinds of walls
+      heading_level: 2
+      payload:
+        groups:
+        - id: c
+          label: Container
+          tone: neutral
+          common: Quick to start, small. The wall is drawn by one kernel.
+        - id: v
+          label: Virtual machine
+          tone: trusted
+          common: Heavier, slower to start. The wall is thicker.
+        items:
+        - id: ports
+          label: Own ports and addresses
+          icon: port
+          groups:
+          - c
+          - v
+          detail: Two programs can both listen on port 80.
+        - id: link
+          label: Shares the link
+          icon: cable
+          groups:
+          - c
+          - v
+          detail: If one of them is flooded, all of them suffer (lesson 24).
+        - id: samek
+          label: Same kernel as the host
+          icon: kernel
+          groups:
+          - c
+          detail: A serious mistake in this kernel can open a door between all containers, and to the host.
+        - id: ownk
+          label: Own kernel
+          icon: vm
+          groups:
+          - v
+          detail: 'An attacker has to break out of two things: the inner kernel and the software that plays the hardware.'
+        - id: neigh
+          label: Neighbours on a bridge
+          icon: network
+          groups:
+          - c
+          - v
+          detail: They can usually talk to each other. If one is taken over, it can knock at the others from inside.
+      sources:
+      - label: 'Linux man-pages: namespaces(7)'
+        url: https://man7.org/linux/man-pages/man7/namespaces.7.html
+        kind: docs
+      - label: 'Docker: Bridge network driver'
+        url: https://docs.docker.com/engine/network/drivers/bridge/
+        kind: docs
+    - type: prose
+      heading: Where can the system say no?
+      heading_level: 2
+      payload:
+        text: Back to the question of this lesson. Here are all the places, from the earliest to the latest. Earlier is cheaper. Later knows more.
+    - type: spectrum
+      heading: Early or late?
+      heading_level: 2
+      payload:
+        scale: linear
+        ends:
+          low: 'Early: cheap, knows little'
+          high: 'Late: expensive, knows a lot'
+        markers:
+        - id: prov
+          label: Provider
+          value: 0
+          note: before the link
+          detail: The only place that helps when the road is full.
+        - id: card
+          label: Card
+          value: 22
+          note: wrong MAC
+          detail: Ignores what is for somebody else. No rules about people or programs.
+        - id: fw
+          label: Kernel firewall
+          value: 45
+          note: address, port, state
+          tone: accent
+          detail: The best place for most rules on a server. The program is never woken.
+        - id: listen
+          label: Not listening at all
+          value: 65
+          note: no door
+          detail: No socket, no conversation. The best rule is a program that does not run.
+        - id: app
+          label: Program
+          value: 100
+          note: knows the guest
+          detail: 'Only here can you ask: who are you, and are you allowed to order 400 cakes?'
+      sources:
+      - label: 'Linux man-pages: iptables(8)'
+        url: https://man7.org/linux/man-pages/man8/iptables.8.html
+        kind: docs
+    - type: knowledge-check
+      heading: Check yourself
+      payload:
+        questions:
+        - prompt: Bram passes a packet from Nia's laptop on to the provider. Which gate of Bram's kernel does it meet?
+          options:
+          - text: input
+            correct: false
+          - text: output
+            correct: false
+          - text: forward
+            correct: true
+          - text: All three
+            correct: false
+          explanation: It is not for Bram and not from Bram. It only passes through.
+        - prompt: Nia's firewall lets no new connections in. Why can she still read websites?
+          options:
+          - text: Websites are always allowed
+            correct: false
+          - text: The answers belong to connections that she opened, and the firewall remembers them
+            correct: true
+          - text: Port 443 is open on her laptop
+            correct: false
+          - text: Bram answers for her
+            correct: false
+          explanation: This is the memory of a stateful firewall. The answers are established, not new.
+        - prompt: Two containers on one server both listen on port 80. Why is that no problem?
+          options:
+          - text: The kernel mixes their data
+            correct: false
+          - text: One of them waits
+            correct: false
+          - text: Each has its own network view, with its own addresses and ports
+            correct: true
+          - text: Containers do not use ports
+            correct: false
+          explanation: A port belongs to an address in a namespace. The same number in another namespace is another door.
+    - type: prose
+      heading: The question that is still open
+      payload:
+        text: |-
+          This was the inside of the computer. You can now follow a message from a program, down the stairs, over the road, up the stairs, to another program, and you know who stands at every door.
+
+          But one thing in our story has never been true. Nia has *never* typed `198.51.100.20`. Nobody does. She typed `cake.example.com`, and that is a name, not an address. Who told her laptop where that is?
