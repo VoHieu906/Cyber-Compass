@@ -80,7 +80,8 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 - An image in a package with the bytes and the alt text of a stored one is that image, whatever its name in the zip. A course exported and imported back unchanged writes no draft and stores no image.
 - `lesson_media.content_sha256` (migration `00007`, additive, indexed) holds the SHA-256 of the stored file. Every place that stores an image sets it, and `content:hash-media` fills older rows; `cybercompass:release` runs it after the migrations.
 - A stored image is no longer put through the upload's size rules on its way back in: a 4000 x 100 banner is stored 1600 x 40, and its own export was refused.
-- An import never changes the alt text of a stored image. The same bytes with another text are stored as a second image, so a new description reaches learners only when the draft is published.
+- An import never changes the alt text of a stored image. The same bytes with another text are stored as a second image, so a new description reaches learners only when the draft is published. That second image keeps the stored bytes: it is not checked as an upload nor encoded again.
+- `content:hash-media` prints what it did also when a storage error stops it.
 
 ### Impact check (CLAUDE.md §5)
 
@@ -102,11 +103,11 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 
 ### Checks
 
-On the final code (`1aeee72`), 2026-12-24, on a copy of the development database, so the shared one has no change:
+2026-12-24, on a copy of the development database, so the shared one has no change. **On the final code (`8f8fadd`, tests `d977f58`):** the Go suite, `go vet` and golangci-lint, and with the local S3 storage (`E2E_STORAGE=1`) the storage, content-packages, lab-packages and uploads specs: 5 passed. There `content:hash-media` lists a file that is missing and stops, naming the file, when the storage is down. The other lines ran on `1aeee72`; the code after it changes only what happens to a stored image with another alt text, and the report of a stopped run.
 
-- **Go:** `go vet` and the whole suite pass, golangci-lint 0 issues; generated code and guides are current. The new tests failed before the code.
+- **Go:** generated code and guides are current. The new tests failed before the code.
 - **Frontend:** TypeScript and ESLint clean, Vitest 1,736 passed.
-- **Playwright, whole suite:** 183 passed, 8 skipped (2 need the local storage profile, 6 only take review screenshots), against an API whose health showed `1aeee72`.
+- **Playwright, whole suite:** 183 passed, 8 skipped (2 need the local storage profile, run above; 6 only take review screenshots), against an API whose health showed `1aeee72`.
 - **The case of F20, on real content:** Computer Architecture 101 (19 lessons, 74 images) exported and imported back: no draft and no image row changed. The same round trip with 1.3.0 wrote 19 drafts and 74 images.
 - **Migration:** 254 ms on the copy; 276 images hashed, a second run changed nothing.
 - **Rollback:** 1.3.0 on the migrated copy ran its content import, an export and a package import.
@@ -114,7 +115,9 @@ On the final code (`1aeee72`), 2026-12-24, on a copy of the development database
 
 ### Independent review
 
-No critical findings, 4 important, 7 minor. The review read the first version. The owner's alt text rule came after it and was not reviewed again; its tests are in `internal/app/media_reuse_test.go`. Fixed: this report was missing; two descriptions of one image could collapse into one; an import could change the alt text on published pages (the owner's choice above); stored banners were refused; every reused image was converted again for nothing; a storage error did not name the file; two sentences in the docs were not exact; names and a comment.
+**First version:** no critical findings, 4 important, 7 minor. Fixed: this report was missing; two descriptions of one image could collapse into one; an import could change the alt text on published pages (the owner's choice above); stored banners were refused; every reused image was converted again for nothing; a storage error did not name the file; two sentences in the docs were not exact; names and a comment.
+
+**Final version with the alt text rule (2026-12-24), two rounds:** no critical findings, 3 important, all fixed. A known image with another alt text went through the upload checks, so a stored banner was refused and a second encoding hid the image from the next import. Two rules had no test that fails without them: which of several equal rows a package gets, and that a corrected alt text in a later zip makes a new image. Each now has one, checked by removing the rule.
 
 **Not fixed, or fixed in part:**
 
@@ -122,11 +125,15 @@ No critical findings, 4 important, 7 minor. The review read the first version. T
 - **A storage error during `content:hash-media` stops the release** before the content import. Running the release again continues where it stopped.
 - **Every image in a zip is read once more** to compute its hash, also images that nothing names.
 - **Older than F21:** an image whose file is written back from a package keeps its recorded size and dimensions; two imports of the same new zip at the same moment could remove each other's image file; a broken block that names an image outside `payload.media` still gets a draft on a round trip.
-- **Without a test:** a storage error in the middle of the backfill, and an image inside a broken block.
+- **A new image that a zip holds under two names** is still stored as two images (§6.9 says so).
+- **A package lesson can share an image with a content file**, and `content:import` still updates that image's alt text from the file.
+- **An image stored from a package and then lost from the disk:** if a content file names the same path and bytes, `content:import` can refuse it ("no longer converts"). Very unlikely.
+- **`content:hash-media` stopped by an error** prints its counts first and the error after them, which can look finished for a moment.
+- **Without a test:** an image inside a broken block.
 
 ### Not checked
 
-- The backfill on real Cloud Storage. The code for a missing file is the one `content:check-media` and the exports use.
+- The backfill on real Cloud Storage. It was tried on the local S3 storage (above).
 - Nothing was deployed. There is no change to a screen, so there are no screenshots.
 
 ### Try it
