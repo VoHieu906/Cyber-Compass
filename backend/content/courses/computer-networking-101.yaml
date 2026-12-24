@@ -4029,7 +4029,8 @@ chapters:
       heading: Every step of 8 bits is a factor of 256
       heading_level: 2
       payload:
-        unit: free bits
+        scale: linear
+        unit: bits
         ends:
           low: One host
           high: The whole internet
