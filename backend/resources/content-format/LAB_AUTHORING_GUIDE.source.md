@@ -109,7 +109,7 @@ Pick one. Each entry gives what it simulates, the actions solutions use, its che
   - **Never a dead end.** Every harmful outcome can be undone with the lab's own commands. **A learner who repairs first and investigates afterwards must still find every required discovery**: leave it in a log, a history or the output of the fix.
   - **Never a leak.** The "What do you want to do?" helper lists every `run`, `goal`, `about`, `parts`, `flags` and `means` from the start, the same list all the time. None may name the cause or say that it solves a task: write `<setting>`, not the setting that is wrong. The accepted `values` are never shown.
   - **True to the tool.** Use only commands, options and output formats you can point to in the tool's official documentation, and list the pages in your notes to the administrator.
-  - Set `writable: true` for the editor, `cp`, `mv`, `rm`, `truncate`, `tee` and `sed`, and `sudo: true` when a fix needs root (`needs_root` is what the tool prints without it).
+  - Set `writable: true` for the editor, `cp`, `mv`, `rm`, `truncate`, `tee` and `sed`, and `sudo: true` when a fix needs root (`needs_root` is what the tool prints without it). A file that alone tells something cannot be removed or changed until the learner has read it.
 - **`firewall-rules`**: tasks are `traffic` checkpoints (packets with an expected verdict). Make a solution out of different but equivalent rule sets when you can.
 - **`http-inspector`**: every route the learner can reach is listed in `routes`; the learner sees only `captured` exchanges and their own session.
 

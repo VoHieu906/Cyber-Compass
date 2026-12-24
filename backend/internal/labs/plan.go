@@ -126,8 +126,8 @@ func review(l Lab, state engine.Obj, passed []string) engine.List {
 // refreshReview brings a stored debrief up to date with the tasks solved since it was written.
 func (p *Provider) refreshReview(l Lab, state, debrief engine.Obj) {
 	fresh := p.Debrief(l, state)
-	for _, part := range []string{"review", "conclusions"} {
-		if fresh != nil {
+	for _, part := range []string{"review", "conclusions", "indicators"} {
+		if fresh != nil && fresh[part] != nil {
 			debrief[part] = fresh[part]
 		}
 	}

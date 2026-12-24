@@ -16,7 +16,7 @@ var fileCommands = []string{"cp", "mv", "rm", "tee", "truncate", "sed", "nano", 
 
 const (
 	maxWritten = 32 * 1024 // all changed files together, so an attempt stays far from its cap
-	maxEdit    = 6000      // one file in the editor: it travels inside one action
+	maxEdit    = 6000      // bytes of one file in the editor: it travels inside one action
 )
 
 func mayWrite(sc engine.Obj, p string, root bool) bool {
@@ -33,19 +33,65 @@ func put(sc, state engine.Obj, name, shown, p string, text any, root bool) strin
 		}
 		return msg
 	}
-	if s, ok := text.(string); ok {
-		size := len(s)
-		for other, t := range engine.Map(state, "files") {
-			if o, isText := t.(string); isText && other != p {
-				size += len(o)
-			}
-		}
-		if size > maxWritten {
-			return name + ": this lab keeps at most 32 KB of changed files"
-		}
+	if old, exists := engine.Map(sc, "files")[p]; exists && old != text && onlySource(sc, state, p) {
+		return keepUnread(name, shown)
+	}
+	if tooMuchWritten(state, p, text) {
+		return name + ": this lab keeps at most 32 KB of changed files"
 	}
 	engine.Map(state, "files")[p] = text
 	return ""
+}
+
+func keepUnread(name, shown string) string {
+	return name + ": " + shown + ": this lab keeps the file as it is until you have read it"
+}
+
+// tooMuchWritten says whether the changed files, names included, would pass maxWritten with this one.
+func tooMuchWritten(state engine.Obj, p string, text any) bool {
+	size := 0
+	for other, body := range engine.Map(state, "files") {
+		if other != p {
+			written, _ := body.(string)
+			size += len(other) + len(written)
+		}
+	}
+	written, _ := text.(string)
+	return size+len(p)+len(written) > maxWritten
+}
+
+// onlySource says whether losing a file of the scenario now would leave the learner stuck: a task asks
+// to read it, or it tells something that nothing else in the lab does.
+func onlySource(sc, state engine.Obj, p string) bool {
+	if slices.Contains(engine.Strings(state, "read"), p) {
+		return false
+	}
+	for _, c := range engine.Items(sc, "checkpoints") {
+		if cp := engine.AsMap(c); engine.Str(cp, "kind") == "read" && engine.Str(cp, "path") == p && isOriginal(state, p) {
+			return true
+		}
+	}
+	tells, elsewhere := []string{}, []string{}
+	for _, r := range engine.Items(sc, "reads") {
+		if rule := engine.AsMap(r); engine.Str(rule, "path") == p {
+			tells = append(tells, engine.Strings(rule, "reveals")...)
+		} else {
+			elsewhere = append(elsewhere, engine.Strings(rule, "reveals")...)
+		}
+	}
+	for _, c := range engine.Items(sc, "commands") {
+		for _, o := range engine.Items(engine.AsMap(c), "outcomes") {
+			elsewhere = append(elsewhere, engine.Strings(engine.AsMap(o), "reveals")...)
+		}
+	}
+	found := engine.Strings(state, "found")
+	return slices.ContainsFunc(tells, func(id string) bool { return !slices.Contains(elsewhere, id) && !slices.Contains(found, id) })
+}
+
+// isOriginal says whether the learner has not written the file: one they made, such as a backup, is theirs.
+func isOriginal(state engine.Obj, p string) bool {
+	_, written := engine.Map(state, "files")[p]
+	return !written
 }
 
 // edit runs one of fileCommands. sc has the files as they are now.
@@ -54,7 +100,7 @@ func edit(name string, args []string, stdin *string, sc, state engine.Obj, root 
 	resolve := func(p string) string { return normalize(p, engine.Str(state, "cwd"), engine.Str(sc, "home")) }
 	var operands []string
 	given := map[string]bool{}
-	allowed := map[string]string{"cp": "-p -f", "mv": "-f", "rm": "-f", "tee": "-a", "truncate": "-s", "sed": "-i -E -n"}[name]
+	allowed := map[string]string{"cp": "-p -f", "mv": "-f", "rm": "-f", "tee": "-a", "truncate": "-s", "sed": "-i -E"}[name]
 	size := ""
 	backup := ""
 	for i := 0; i < len(args); i++ {
@@ -104,6 +150,9 @@ func edit(name string, args []string, stdin *string, sc, state engine.Obj, root 
 		if from == to {
 			return nil, name + ": '" + operands[0] + "' and '" + operands[1] + "' are the same file"
 		}
+		if name == "mv" && onlySource(sc, state, from) {
+			return nil, keepUnread(name, operands[0])
+		}
 		if name == "mv" && !mayWrite(sc, from, root) {
 			return nil, put(sc, state, name, operands[0], from, nil, root)
 		}
@@ -145,22 +194,25 @@ func edit(name string, args []string, stdin *string, sc, state engine.Obj, root 
 		}
 		body := *stdin
 		if old, ok := files[p].(string); ok && given["-a"] {
-			body = strings.TrimRight(old, "\n") + "\n" + body
+			if old != "" && !strings.HasSuffix(old, "\n") {
+				old += "\n"
+			}
+			body = old + body
 		}
 		return stdin, put(sc, state, name, operands[0], p, body, root)
 	case "sed":
 		return sed(operands, given, backup, stdin, text, func(shown, p, body string) string {
 			return put(sc, state, name, shown, p, body, root)
-		}, resolve)
+		}, resolve, func(p string) { readFile(sc, state, p) })
 	}
 	return nil, name + ": open one file on its own, for example nano /etc/hosts"
 }
 
 // sed supports the one form people reach for, `s/old/new/` with the flags g and i, printed or saved
 // with -i (-i.bak keeps the old file).
-func sed(operands []string, given map[string]bool, backup string, stdin *string, read func(string) (string, string), write func(shown, p, body string) string, resolve func(string) string) (*string, string) {
+func sed(operands []string, given map[string]bool, backup string, stdin *string, read func(string) (string, string), write func(shown, p, body string) string, resolve func(string) string, wasRead func(p string)) (*string, string) {
 	const usage = `sed: this lab supports sed 's/old/new/' FILE, with -i to save the change. Or open the file with nano.`
-	if len(operands) == 0 || len(operands[0]) < 4 || operands[0][0] != 's' || given["-n"] {
+	if len(operands) == 0 || len(operands[0]) < 4 || operands[0][0] != 's' {
 		return nil, usage
 	}
 	delimiter := operands[0][1]
@@ -186,8 +238,8 @@ func sed(operands []string, given map[string]bool, backup string, stdin *string,
 	if strings.ContainsAny(replacement, `&\`) {
 		return nil, `sed: & and \1 in the replacement are not supported in this lab`
 	}
-	if !given["-E"] { // in a basic expression these are ordinary characters
-		pattern = strings.NewReplacer("+", `\+`, "?", `\?`, "(", `\(`, ")", `\)`, "{", `\{`, "}", `\}`, "|", `\|`).Replace(pattern)
+	if !given["-E"] {
+		pattern = basicPattern(pattern)
 	}
 	re, msg := engine.CompileRegex(pattern, strings.Contains(field.String(), "i"))
 	if msg != "" {
@@ -195,6 +247,10 @@ func sed(operands []string, given map[string]bool, backup string, stdin *string,
 	}
 	everywhere := strings.Contains(field.String(), "g")
 	change := func(text string) (string, string) {
+		text, ending := strings.CutSuffix(text, "\n")
+		if text == "" && !ending {
+			return "", ""
+		}
 		lines := strings.Split(text, "\n")
 		size := 0
 		for i := range lines {
@@ -202,6 +258,9 @@ func sed(operands []string, given map[string]bool, backup string, stdin *string,
 			if size += len(lines[i]) + 1; size > maxWork {
 				return "", "sed: too much output for this lab"
 			}
+		}
+		if ending {
+			lines = append(lines, "")
 		}
 		return strings.Join(lines, "\n"), ""
 	}
@@ -222,16 +281,39 @@ func sed(operands []string, given map[string]bool, backup string, stdin *string,
 	if e != "" {
 		return nil, e
 	}
+	p := resolve(operands[1])
 	if !given["-i"] {
+		wasRead(p)
 		return &changed, ""
 	}
-	p := resolve(operands[1])
 	if backup != "" {
 		if e := write(operands[1]+backup, p+backup, body); e != "" {
 			return nil, e
 		}
 	}
 	return ptr(""), write(operands[1], p, changed)
+}
+
+// basicPattern turns GNU sed's basic expression into the extended form: there `(` is a character and
+// `\(` a group, and the other way round without -E.
+func basicPattern(pattern string) string {
+	const swapped = "+?(){}|"
+	var out strings.Builder
+	for i := 0; i < len(pattern); i++ {
+		switch {
+		case pattern[i] == '\\' && i+1 < len(pattern):
+			i++
+			if !strings.ContainsRune(swapped, rune(pattern[i])) {
+				out.WriteByte('\\')
+			}
+			out.WriteByte(pattern[i])
+		case strings.ContainsRune(swapped, rune(pattern[i])):
+			out.WriteString(`\` + pattern[i:i+1])
+		default:
+			out.WriteByte(pattern[i])
+		}
+	}
+	return out.String()
 }
 
 // openEditor answers `nano FILE`: the browser shows the text and sends a `write` action to save it.
@@ -246,7 +328,7 @@ func openEditor(name string, args []string, sc, state engine.Obj, root bool) (en
 	}
 	text, _ := engine.Map(sc, "files")[p].(string)
 	if len(text) > maxEdit {
-		return nil, name + ": the file is too large for this lab's editor (at most 6,000 characters). Use sed, head or grep."
+		return nil, name + ": the file is too large for this lab's editor (at most 6,000 bytes). Use sed, head or grep."
 	}
 	readFile(sc, state, p)
 	return engine.Obj{"path": p, "text": text, "sudo": root, "read_only": !mayWrite(sc, p, root)}, ""
@@ -257,7 +339,7 @@ func write(sc, state, action engine.Obj) (string, bool, error) {
 	p, text := engine.Str(action, "path"), engine.Str(action, "text")
 	_, isText := action["text"].(string)
 	if !strings.HasPrefix(p, "/") || normalize(p, "/", "/") != p || !isText || len(text) > maxEdit {
-		return "", false, engine.Reject("Save a file by its full path, with at most 6,000 characters.")
+		return "", false, engine.Reject("Save a file by its full path, with at most 6,000 bytes.")
 	}
 	if dirs := dirsOf(sc); dirs[p] || !dirs[parentOf(p)] {
 		return "", false, engine.Reject("There is no such place in this lab.")

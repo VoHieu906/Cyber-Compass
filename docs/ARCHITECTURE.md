@@ -567,17 +567,17 @@ A `linux-shell` scenario may describe a system that its commands read and change
 | `writable`, `sudo` | Files can be changed (`cp`, `mv`, `rm`, `truncate`, `tee`, `sed`, and an editor through the `write` action); root is needed outside the home folder and `/tmp`. |
 | `picture` | The system as parts and connections (below). |
 
-**A condition** (`when`) holds when every entry does. Its keys are a variable, a fact, `<argument>` or `<sudo>`; its values one value, a list, `{min, max}` or `{contains}`.
+**A condition** (`when`) holds when every entry does. Its keys are a variable, a fact, `<argument>` or `<sudo>`; its values one value or a list. What the learner typed (`<argument>`) can also be tested with `{min, max}` or `{contains}`.
 
 **Tasks.** `discover` passes when the learner has found what it lists; `state` passes while the system is as it says, whichever fix got it there. `read` and `answer` are unchanged, and a `conclusion` cites discoveries.
 
 **What a learner is told, and when.** The scenario's variables, facts, accepted argument values, outcomes and undiscovered sentences never leave the server. The learner gets the toolbox (every command the lab runs, explained: the same list in every state, so it cannot say which one solves a task), what they have found (`known`), and the picture. **The picture shows only what was discovered**: a part whose `status_after` has not been found reads "not checked", and one whose `hidden_until` has not is unnamed ("Not found yet"). Its ids are positions, never the author's.
 
-**Never a dead end.** An unknown command gets "Did you mean", an unknown form gets the forms that work, an unknown option gets the options the command takes, and `help` lists them. A harmful outcome can be undone. A learner who repairs first and investigates afterwards can still find every required discovery, because a log, a history or the output of the fix tells it. `TestNoLabTellsWhatTheLearnerHasNotFoundAndEveryDecoyCanBeUndone` proves the last two, and that nothing undiscovered is sent, for every lab of the content files.
+**Never a dead end.** An unknown command gets "Did you mean", an unknown form gets the forms that work, an unknown option gets the options the command takes, and `help` lists them. A harmful outcome can be undone. A learner who repairs first and investigates afterwards can still find every required discovery, because a log, a history or the output of the fix tells it. A file that is the only source of a discovery, or that an open `read` task asks for, cannot be removed, moved or changed until it was read. `TestNoLabTellsWhatTheLearnerHasNotFoundAndEveryDecoyCanBeUndone` plays every lab with a declared system through its solutions, its decoys and the repairs alone: no answer on the way holds an undiscovered sentence or a `why`, and a solution still completes the lab afterwards. It does not try other orders, and it cannot judge what a title gives away: that is for the author and the review.
 
 **Visuals.** An outcome's `show` draws its output again as a table or a chart. The server reads the rows from the printed text, so the two cannot differ. A piped command also reports what each stage passed on (the first 240 bytes). The raw terminal is always there, and every visual can be hidden and has a text version.
 
-**Limits:** 40 tasks for this engine (others keep 20); 40 variables, 40 facts, 60 discoveries, 80 commands of at most 30 outcomes, a picture of 12 parts and 20 connections; 160 KB for the declared system; 32 KB of changed files; a transcript of 40 commands and 160 KB, the oldest dropped first, inside the 256 KB state.
+**Limits:** 40 tasks, as in every engine; 40 variables, 40 facts, 60 discoveries, 80 commands of at most 40 outcomes, a picture of 12 parts and 20 connections; 160 KB for the declared system; 32 KB of changed files, their names included, and 6,000 bytes for one in the editor; a transcript of 40 commands and 160 KB, the oldest dropped first, inside the 256 KB state.
 
 ## 8. Deployment architecture (GCP)
 
@@ -745,7 +745,7 @@ Configuration is read from environment variables only; secrets come from Secret 
 | D118 | The task map: optional phases, types, order and reasons on lab tasks, shared by every engine; a review after completion | Active |
 | D119 | A lab's system and its command line tools are data in the scenario, in the one shell engine | Active |
 | D120 | Lab visuals show only what was discovered; the helper offers only what the lab runs | Active |
-| D121 | Up to 40 tasks in a command line lab, bounded by the size of the state | Active |
+| D121 | Up to 40 tasks in a lab, bounded by the size of the state | Active |
 
 ### Decisions
 
@@ -871,7 +871,7 @@ Configuration is read from environment variables only; secrets come from Secret 
 | D118 | **The task map (F33, owner, 2026-12-24).** Long labs were a flat list of boxes that had to be scrolled. Tasks now take optional `phase`, `type`, `optional`, `after` and `why` (rules: §7.3), and the learner works on one selected task beside a map of all. The fields belong to the core, not to an engine, live in one contract file and never restart an attempt. The map is an HTML list with CSS lines. | `lib/graph` (its node boxes are unreadable at 320 px, and a list is already right for a keyboard and a screen reader); a git-graph or tree package (none kept roles, states and keyboard use together, see the F33 report); locking tasks by order (it punishes a learner who sees the cause early) | F33. |
 | D119 | **A lab's system is data, in the one shell engine (F33, owner, 2026-12-24).** Commands, states, outcomes and fixes are declared in the scenario (§7.4), so an administrator or a chatbot writes a lab about any tool without Go, and a `state` task accepts any correct fix. | A simulated `ip`, `systemctl` and `kubectl` in Go (each a project of its own, and wrong in its own ways); a second shell engine (two parsers, two consoles); running just-bash or a container (it executes code, and knows none of the tools the labs are about) | F33. |
 | D120 | **Visuals show only what was discovered (F33, owner, 2026-12-24).** The system picture, tables, charts, pipe stages and the "What do you want to do?" helper come from the server, which sends no undiscovered fact and one unchanging list of commands. Tables and charts are read from the printed text. | A picture the browser works out from the scenario (it would have to be sent the cause); suggesting the next command (it solves the task for the learner) | F33. |
-| D121 | **40 tasks in a command line lab (F33, owner, 2026-12-24).** The attempt's state grows with the transcript, not with the tasks, so the transcript is bounded at 160 KB and the limit went from 20 to 40 for `linux-shell` only. | Raising it for every engine (no lab needs it, and an incident's walk grows with its tasks) | F33. |
+| D121 | **40 tasks in a lab (F33, owner, 2026-12-24).** The attempt's state grows with the transcript, not with the tasks, so the transcript is bounded at 160 KB and the limit went from 20 to 40 for every engine. An incident's walk is bounded by its own 500 states. | A limit per engine (the task map and the state are the same for all, so it would only be one more rule for authors) | F33. |
 
 ## 10. Risks
 

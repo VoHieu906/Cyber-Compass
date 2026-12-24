@@ -65,9 +65,9 @@ test.describe("the longer command line labs", () => {
     await audit(page, "shop-editor");
     await editor.fill((await editor.inputValue()).replace("root /var/www/shop\n", "root /var/www/shop;\n"));
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(mapTask(page, "Repair the settings")).toHaveAttribute("data-state", "done");
     await expect(page.locator("#lab-command")).toBeFocused();
     await run(page, "sudo systemctl disable --now apache2");
+    await expect(mapTask(page, "Remove everything that stops")).toHaveAttribute("data-state", "done");
     await run(page, "sudo systemctl start nginx");
     await run(page, "curl http://shop.example.com");
     await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();

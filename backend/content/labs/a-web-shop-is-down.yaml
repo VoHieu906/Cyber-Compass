@@ -945,7 +945,7 @@ scenario:
     - id: port-holder
       kind: discover
       found: [port-owner, test-over]
-      title: Find out which program holds port 80, and whether anybody still needs it.
+      title: "Check port 80, where customers arrive: is it in use, by which program, and does anybody need that program?"
       hint: ss lists open ports. It names the program only when root asks. The handover file knows what each program is for.
       phase: find
       type: investigate
@@ -972,31 +972,22 @@ scenario:
       phase: find
       type: decide
       after: [refusal, port-holder]
-    - id: repair-settings
+    - id: clear-the-way
       kind: state
-      when: { config-valid: true }
-      title: Repair the settings of the shop, so that nginx accepts them.
-      hint: nginx names the line where it noticed the mistake. Look at the end of the line before it. nano opens the file, and /var/backups has a good copy.
+      when: { config-valid: true, apache: stopped }
+      title: Remove everything that stops the shop's web server from starting.
+      hint: Use what you found. The helper lists the ways to edit a file and to manage services, and /var/backups has a copy of the settings from before.
       phase: repair
       type: fix
       after: [diagnosis]
-      why: Every directive in nginx ends with a semicolon. Without it, nginx read two lines as one, and reported the second.
-    - id: free-port
-      kind: state
-      when: { apache: stopped }
-      title: Free port 80 for the shop.
-      hint: Stop the service that holds it. The helper lists the ways to stop something.
-      phase: repair
-      type: fix
-      after: [diagnosis]
-      why: The load balancer sends customers to port 80 only, so the shop has to have that port and the other server has to go.
+      why: Two things were in the way. Every directive in nginx ends with a semicolon; without it, nginx read two lines as one and reported the second. And the load balancer sends customers to port 80 only, so the other server had to give that port back.
     - id: bring-back
       kind: state
       when: { serving: true }
       title: Bring nginx back on port 80.
       phase: repair
       type: fix
-      after: [repair-settings, free-port]
+      after: [clear-the-way]
       why: With good settings and a free port, one start is enough.
     - id: test-first
       kind: discover
@@ -1006,7 +997,7 @@ scenario:
       phase: repair
       type: verify
       optional: true
-      after: [repair-settings]
+      after: [clear-the-way]
       why: The test takes a second and changes nothing. A restart with wrong settings takes a working shop down.
     - id: prove-shop
       kind: discover
@@ -1020,8 +1011,8 @@ scenario:
     - id: stay-off
       kind: state
       when: { apache-boot: disabled }
-      title: Make sure the other web server does not take the port again at the next restart.
-      hint: A stopped service comes back when the server starts, as long as it is enabled.
+      title: Make sure the repair survives the next restart of the server.
+      hint: Which services start with the server? systemctl can show it, and change it.
       phase: prove
       type: protect
       optional: true

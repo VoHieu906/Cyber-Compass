@@ -367,5 +367,54 @@
    "scenario.picture.nodes.1.states.1.status": "red"
   },
   "error": "scenario.picture"
+ },
+ {
+  "name": "command form that is blank",
+  "check": "schema",
+  "set": {
+   "scenario.commands.0.run": [
+    " "
+   ]
+  },
+  "error": "scenario.commands"
+ },
+ {
+  "name": "task that comes twice after another",
+  "check": "schema",
+  "set": {
+   "scenario.checkpoints.2.after": [
+    "see-failure",
+    "see-failure"
+   ]
+  },
+  "error": "scenario.checkpoints"
+ },
+ {
+  "name": "sudo as true instead of text",
+  "check": "reference",
+  "set": {
+   "scenario.commands.0.outcomes.0.when": {
+    "<sudo>": true
+   }
+  },
+  "error": "scenario.commands.0.outcomes.0.when"
+ },
+ {
+  "name": "text with a place nothing fills",
+  "check": "reference",
+  "set": {
+   "scenario.commands.0.outcomes.2.output": "Hello {{nobody}}"
+  },
+  "error": "scenario.commands.0.outcomes.2.output"
+ },
+ {
+  "name": "variable set to whatever is typed",
+  "check": "reference",
+  "set": {
+   "scenario.commands.0.outcomes.2.set": {
+    "mount": "{{count}}"
+   }
+  },
+  "error": "scenario.commands.0.outcomes.2.set"
  }
 ]

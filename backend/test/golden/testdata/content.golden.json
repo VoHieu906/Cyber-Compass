@@ -9251,6 +9251,17 @@
        },
        {
         "error": true,
+        "output": "In this lab a setting can be added or changed, but not removed. Give it a value, such as LOG_LEVEL=debug, or go back with kubectl rollout undo.",
+        "when": {
+         "\u003csetting\u003e": [
+          "DB_HOST-",
+          "DATABASE_HOST-",
+          "LOG_LEVEL-"
+         ]
+        }
+       },
+       {
+        "error": true,
         "output": "error: environment variables must be of the form key=value"
        }
       ],
@@ -10511,11 +10522,11 @@
       "found": [
        "flood-pattern"
       ],
-      "hint": "Compare the visitors with each other, not their countries.",
+      "hint": "Look at what they do, not at their countries.",
       "id": "behaviour",
       "kind": "discover",
       "phase": "understand",
-      "title": "Find out what tells the visitors of the flood from customers.",
+      "title": "Compare the visitors with each other. Do they all behave alike?",
       "type": "investigate",
       "why": "What a visitor does is better evidence than where the visitor comes from. A browser loads pictures, and a person does not search 500 times a minute."
      },
@@ -10586,7 +10597,7 @@
       "id": "protect-shop",
       "kind": "state",
       "phase": "protect",
-      "title": "Hold the flood back with a Cloud Armor rule, without stopping customers.",
+      "title": "Protect the shop with a Cloud Armor rule that fits your verdict.",
       "type": "protect",
       "when": {
        "protected": true
@@ -10604,7 +10615,7 @@
       "id": "flood-held",
       "kind": "discover",
       "phase": "verify",
-      "title": "Check that the flood no longer reaches the shop.",
+      "title": "Check what your rule did to the traffic.",
       "type": "verify",
       "why": "The traffic fell to what the sale brings, about 170 requests a second."
      },
@@ -10631,7 +10642,7 @@
       "id": "limit-cost",
       "kind": "state",
       "phase": "verify",
-      "title": "Set the maximum number of instances so that it fits the sale, also this evening, and limits the cost.",
+      "title": "Set the maximum number of instances so that it is enough for this evening and limits the cost.",
       "type": "decide",
       "when": {
        "flood-stopped": true,
@@ -10654,7 +10665,7 @@
       "when": {
        "adaptive": "on"
       },
-      "why": "Adaptive Protection reports a flood that does not look like your usual traffic, and suggests a rule for it. Next time you start with a warning and not with a slow shop."
+      "why": "Adaptive Protection reports a flood that does not look like your usual traffic. Next time you start with a warning and not with a slow shop."
      }
     ],
     "commands": [
@@ -10937,7 +10948,7 @@
       "id": "clients",
       "outcomes": [
        {
-        "output": "Group             Addresses  Requests-each  Searches-each  Pictures-each  Orders\nonly-search       342        509            509            0              0\nbrowse-and-buy    96         74             2              61             32\nbrowse            410        38             1              31             0",
+        "output": "Group             Addresses  Requests-each  Searches-each  Pictures-each  Orders\nonly-search       342        508            508            0              0\nbrowse-and-buy    96         25             2              16             6\nbrowse            410        11             1              7              0",
         "reveals": [
          "flood-pattern"
         ],
@@ -10964,7 +10975,7 @@
       "id": "places",
       "outcomes": [
        {
-        "output": "Country  Network          Only-search  Ordered\nFR       203.0.113.0/24   71           6\nFR       198.51.100.0/24  38           5\nDE       203.0.113.0/24   62           7\nDE       198.51.100.0/24  49           4\nVN       192.0.2.0/24     122          10",
+        "output": "Country  Network          Only-search  Ordered\nFR       203.0.113.0/24   71           1\nFR       198.51.100.0/24  38           1\nDE       203.0.113.0/24   62           1\nDE       198.51.100.0/24  49           1\nVN       192.0.2.0/24     122          2",
         "reveals": [
          "same-places"
         ],
@@ -11043,7 +11054,10 @@
          ]
         },
         "when": {
-         "rule": "good",
+         "rule": [
+          "good",
+          "whole"
+         ],
          "trial": "true"
         }
        },
@@ -11151,7 +11165,10 @@
          ]
         },
         "when": {
-         "rule": "good",
+         "rule": [
+          "good",
+          "whole"
+         ],
          "trial": "false"
         }
        },
@@ -11288,7 +11305,10 @@
          "\u003cfilter\u003e": {
           "contains": "previewSecurityPolicy"
          },
-         "rule": "good",
+         "rule": [
+          "good",
+          "whole"
+         ],
          "trial": "true"
         }
        },
@@ -11328,7 +11348,10 @@
          "\u003cfilter\u003e": {
           "contains": "enforcedSecurityPolicy"
          },
-         "rule": "good",
+         "rule": [
+          "good",
+          "whole"
+         ],
          "trial": "false"
         }
        },
@@ -11465,7 +11488,7 @@
         }
        },
        {
-        "output": "PRIORITY    ACTION                                    PREVIEW   MATCH\n1000        throttle, by IP address, very high limit  True      requests that match your condition\n2147483647  allow                                     False     every request",
+        "output": "PRIORITY    ACTION                                    PREVIEW   MATCH\n1000        throttle, by IP address, very high limit  True      request.path starts with /search\n2147483647  allow                                     False     every request",
         "show": {
          "as": "table",
          "columns": [
@@ -11481,7 +11504,7 @@
         }
        },
        {
-        "output": "PRIORITY    ACTION                                    PREVIEW   MATCH\n1000        throttle, by IP address, very high limit  False     requests that match your condition\n2147483647  allow                                     False     every request",
+        "output": "PRIORITY    ACTION                                    PREVIEW   MATCH\n1000        throttle, by IP address, very high limit  False     request.path starts with /search\n2147483647  allow                                     False     every request",
         "show": {
          "as": "table",
          "columns": [
@@ -11493,6 +11516,102 @@
         },
         "when": {
          "rule": "loose",
+         "trial": "false"
+        }
+       },
+       {
+        "output": "PRIORITY    ACTION                                    PREVIEW   MATCH\n1000        throttle, by IP address                   True      every request\n2147483647  allow                                     False     every request",
+        "show": {
+         "as": "table",
+         "columns": [
+          "PRIORITY",
+          "ACTION",
+          "PREVIEW",
+          "MATCH"
+         ]
+        },
+        "when": {
+         "rule": "whole",
+         "trial": "true"
+        }
+       },
+       {
+        "output": "PRIORITY    ACTION                                    PREVIEW   MATCH\n1000        throttle, by IP address                   False     every request\n2147483647  allow                                     False     every request",
+        "show": {
+         "as": "table",
+         "columns": [
+          "PRIORITY",
+          "ACTION",
+          "PREVIEW",
+          "MATCH"
+         ]
+        },
+        "when": {
+         "rule": "whole",
+         "trial": "false"
+        }
+       },
+       {
+        "output": "PRIORITY    ACTION                                    PREVIEW   MATCH\n1000        throttle, by IP address, very high limit  True      every request\n2147483647  allow                                     False     every request",
+        "show": {
+         "as": "table",
+         "columns": [
+          "PRIORITY",
+          "ACTION",
+          "PREVIEW",
+          "MATCH"
+         ]
+        },
+        "when": {
+         "rule": "whole-loose",
+         "trial": "true"
+        }
+       },
+       {
+        "output": "PRIORITY    ACTION                                    PREVIEW   MATCH\n1000        throttle, by IP address, very high limit  False     every request\n2147483647  allow                                     False     every request",
+        "show": {
+         "as": "table",
+         "columns": [
+          "PRIORITY",
+          "ACTION",
+          "PREVIEW",
+          "MATCH"
+         ]
+        },
+        "when": {
+         "rule": "whole-loose",
+         "trial": "false"
+        }
+       },
+       {
+        "output": "PRIORITY    ACTION                                    PREVIEW   MATCH\n1000        throttle, by IP address                   True      another path than /search\n2147483647  allow                                     False     every request",
+        "show": {
+         "as": "table",
+         "columns": [
+          "PRIORITY",
+          "ACTION",
+          "PREVIEW",
+          "MATCH"
+         ]
+        },
+        "when": {
+         "rule": "other-path",
+         "trial": "true"
+        }
+       },
+       {
+        "output": "PRIORITY    ACTION                                    PREVIEW   MATCH\n1000        throttle, by IP address                   False     another path than /search\n2147483647  allow                                     False     every request",
+        "show": {
+         "as": "table",
+         "columns": [
+          "PRIORITY",
+          "ACTION",
+          "PREVIEW",
+          "MATCH"
+         ]
+        },
+        "when": {
+         "rule": "other-path",
          "trial": "false"
         }
        },
@@ -11561,7 +11680,7 @@
         }
        },
        {
-        "output": "PRIORITY    ACTION                                    PREVIEW   MATCH\n1000        throttle, by IP address                   True      every request\n2147483647  allow                                     False     every request",
+        "output": "PRIORITY    ACTION                                    PREVIEW   MATCH\n1000        throttle, by IP address, low limit        True      every request\n2147483647  allow                                     False     every request",
         "show": {
          "as": "table",
          "columns": [
@@ -11577,7 +11696,7 @@
         }
        },
        {
-        "output": "PRIORITY    ACTION                                    PREVIEW   MATCH\n1000        throttle, by IP address                   False     every request\n2147483647  allow                                     False     every request",
+        "output": "PRIORITY    ACTION                                    PREVIEW   MATCH\n1000        throttle, by IP address, low limit        False     every request\n2147483647  allow                                     False     every request",
         "show": {
          "as": "table",
          "columns": [
@@ -11823,6 +11942,9 @@
           "block-search",
           "country",
           "everyone",
+          "whole",
+          "whole-loose",
+          "other-path",
           "networks",
           "one"
          ]
@@ -11908,7 +12030,7 @@
           "rate-based-ban"
          ],
          "\u003ccount\u003e": {
-          "max": 19,
+          "max": 9,
           "min": 1
          },
          "\u003cexpression\u003e": {
@@ -11931,7 +12053,7 @@
           "rate-based-ban"
          ],
          "\u003ccount\u003e": {
-          "max": 19,
+          "max": 9,
           "min": 1
          },
          "\u003cexpression\u003e": {
@@ -11952,8 +12074,8 @@
           "rate-based-ban"
          ],
          "\u003ccount\u003e": {
-          "max": 400,
-          "min": 20
+          "max": 500,
+          "min": 10
          },
          "\u003cexpression\u003e": {
           "contains": "/search"
@@ -11974,8 +12096,8 @@
           "rate-based-ban"
          ],
          "\u003ccount\u003e": {
-          "max": 400,
-          "min": 20
+          "max": 500,
+          "min": 10
          },
          "\u003cexpression\u003e": {
           "contains": "/search"
@@ -11995,7 +12117,7 @@
           "rate-based-ban"
          ],
          "\u003ccount\u003e": {
-          "min": 401
+          "min": 501
          },
          "\u003cexpression\u003e": {
           "contains": "/search"
@@ -12016,10 +12138,51 @@
           "rate-based-ban"
          ],
          "\u003ccount\u003e": {
-          "min": 401
+          "min": 501
          },
          "\u003cexpression\u003e": {
           "contains": "/search"
+         }
+        }
+       },
+       {
+        "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "rule": "other-path",
+         "trial": "true"
+        },
+        "when": {
+         "\u003caction\u003e": [
+          "throttle",
+          "rate-based-ban"
+         ],
+         "\u003ccount\u003e": {
+          "min": 1
+         },
+         "\u003cexpression\u003e": {
+          "contains": "request.path"
+         },
+         "\u003cpreview\u003e": "true"
+        }
+       },
+       {
+        "consequence": "The rule is active. It is about pages the flood hardly asks for, so the flood goes on.",
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "rule": "other-path",
+         "trial": "false"
+        },
+        "when": {
+         "\u003caction\u003e": [
+          "throttle",
+          "rate-based-ban"
+         ],
+         "\u003ccount\u003e": {
+          "min": 1
+         },
+         "\u003cexpression\u003e": {
+          "contains": "request.path"
          }
         }
        },
@@ -12036,14 +12199,15 @@
           "rate-based-ban"
          ],
          "\u003ccount\u003e": {
-          "max": 400,
+          "max": 49,
           "min": 1
          },
-         "\u003cpreview\u003e": "true"
+         "\u003cpreview\u003e": "true",
+         "\u003cranges\u003e": "*"
         }
        },
        {
-        "consequence": "The rule is active. It counts every picture of a page, so customers reach the limit after two pages.",
+        "consequence": "The rule is active. It counts every picture of a page, so customers who look around reach the limit within a minute.",
         "harm": true,
         "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
         "set": {
@@ -12056,16 +12220,17 @@
           "rate-based-ban"
          ],
          "\u003ccount\u003e": {
-          "max": 400,
+          "max": 49,
           "min": 1
-         }
+         },
+         "\u003cranges\u003e": "*"
         }
        },
        {
         "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
         "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
         "set": {
-         "rule": "loose",
+         "rule": "whole",
          "trial": "true"
         },
         "when": {
@@ -12074,16 +12239,18 @@
           "rate-based-ban"
          ],
          "\u003ccount\u003e": {
-          "min": 401
+          "max": 500,
+          "min": 50
          },
-         "\u003cpreview\u003e": "true"
+         "\u003cpreview\u003e": "true",
+         "\u003cranges\u003e": "*"
         }
        },
        {
-        "consequence": "The rule is active, but the flood stays below its limit, so it changes nothing.",
+        "consequence": "The rule is active. It counts everything an address asks for. Addresses of the flood get 429, and customers stay below the limit.",
         "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
         "set": {
-         "rule": "loose",
+         "rule": "whole",
          "trial": "false"
         },
         "when": {
@@ -12092,7 +12259,102 @@
           "rate-based-ban"
          ],
          "\u003ccount\u003e": {
-          "min": 401
+          "max": 500,
+          "min": 50
+         },
+         "\u003cranges\u003e": "*"
+        }
+       },
+       {
+        "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "rule": "whole-loose",
+         "trial": "true"
+        },
+        "when": {
+         "\u003caction\u003e": [
+          "throttle",
+          "rate-based-ban"
+         ],
+         "\u003ccount\u003e": {
+          "min": 501
+         },
+         "\u003cpreview\u003e": "true",
+         "\u003cranges\u003e": "*"
+        }
+       },
+       {
+        "consequence": "The rule is active, but the flood stays below its limit, so it changes nothing.",
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "rule": "whole-loose",
+         "trial": "false"
+        },
+        "when": {
+         "\u003caction\u003e": [
+          "throttle",
+          "rate-based-ban"
+         ],
+         "\u003ccount\u003e": {
+          "min": 501
+         },
+         "\u003cranges\u003e": "*"
+        }
+       },
+       {
+        "error": true,
+        "output": "This lab simulates a limit on a path, or on every request with --src-ip-ranges='*'. Whom do you want to count, and what do they do? The count is a number.",
+        "when": {
+         "\u003caction\u003e": [
+          "throttle",
+          "rate-based-ban"
+         ]
+        }
+       },
+       {
+        "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "rule": "block-search",
+         "trial": "true"
+        },
+        "when": {
+         "\u003cexpression\u003e": {
+          "contains": "/search"
+         },
+         "\u003cpreview\u003e": "true"
+        }
+       },
+       {
+        "consequence": "The rule is active. Nobody can search any more, and that includes customers.",
+        "harm": true,
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "rule": "block-search",
+         "trial": "false"
+        },
+        "when": {
+         "\u003cexpression\u003e": {
+          "contains": "/search"
+         }
+        }
+       },
+       {
+        "error": true,
+        "output": "This lab does not simulate closing these pages. Compare which pages the traffic asks for before you close one.",
+        "when": {
+         "\u003cexpression\u003e": {
+          "contains": "request.path"
+         }
+        }
+       },
+       {
+        "error": true,
+        "output": "That would close the shop for everybody, so this lab stops here.",
+        "when": {
+         "\u003cranges\u003e": {
+          "contains": "*"
          }
         }
        },
@@ -12121,34 +12383,6 @@
         "when": {
          "\u003cexpression\u003e": {
           "contains": "region_code"
-         }
-        }
-       },
-       {
-        "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
-        "set": {
-         "rule": "block-search",
-         "trial": "true"
-        },
-        "when": {
-         "\u003cexpression\u003e": {
-          "contains": "/search"
-         },
-         "\u003cpreview\u003e": "true"
-        }
-       },
-       {
-        "consequence": "The rule is active. Nobody can search any more, and that includes customers.",
-        "harm": true,
-        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
-        "set": {
-         "rule": "block-search",
-         "trial": "false"
-        },
-        "when": {
-         "\u003cexpression\u003e": {
-          "contains": "/search"
          }
         }
        },
@@ -12209,7 +12443,7 @@
        },
        {
         "error": true,
-        "output": "This lab understands conditions on the path, such as request.path.startsWith('/products'), and on the country, such as origin.region_code == 'FR'."
+        "output": "This lab simulates conditions on the path, such as request.path.startsWith('/products'), on the country, such as origin.region_code == 'FR', and lists of addresses with --src-ip-ranges."
        }
       ],
       "run": [
@@ -12288,7 +12522,7 @@
         },
         "when": {
          "\u003ccount\u003e": {
-          "max": 19,
+          "max": 9,
           "min": 1
          },
          "\u003cno-preview\u003e": "true",
@@ -12308,7 +12542,7 @@
         },
         "when": {
          "\u003ccount\u003e": {
-          "max": 19,
+          "max": 9,
           "min": 1
          },
          "\u003cpreview\u003e": "true",
@@ -12328,7 +12562,7 @@
         },
         "when": {
          "\u003ccount\u003e": {
-          "max": 19,
+          "max": 9,
           "min": 1
          },
          "rule": [
@@ -12347,7 +12581,7 @@
         },
         "when": {
          "\u003ccount\u003e": {
-          "max": 19,
+          "max": 9,
           "min": 1
          },
          "rule": [
@@ -12366,8 +12600,8 @@
         },
         "when": {
          "\u003ccount\u003e": {
-          "max": 400,
-          "min": 20
+          "max": 500,
+          "min": 10
          },
          "\u003cno-preview\u003e": "true",
          "rule": [
@@ -12386,8 +12620,8 @@
         },
         "when": {
          "\u003ccount\u003e": {
-          "max": 400,
-          "min": 20
+          "max": 500,
+          "min": 10
          },
          "\u003cpreview\u003e": "true",
          "rule": [
@@ -12405,8 +12639,8 @@
         },
         "when": {
          "\u003ccount\u003e": {
-          "max": 400,
-          "min": 20
+          "max": 500,
+          "min": 10
          },
          "rule": [
           "good",
@@ -12424,8 +12658,8 @@
         },
         "when": {
          "\u003ccount\u003e": {
-          "max": 400,
-          "min": 20
+          "max": 500,
+          "min": 10
          },
          "rule": [
           "good",
@@ -12443,7 +12677,7 @@
         },
         "when": {
          "\u003ccount\u003e": {
-          "min": 401
+          "min": 501
          },
          "\u003cno-preview\u003e": "true",
          "rule": [
@@ -12462,7 +12696,7 @@
         },
         "when": {
          "\u003ccount\u003e": {
-          "min": 401
+          "min": 501
          },
          "\u003cpreview\u003e": "true",
          "rule": [
@@ -12480,7 +12714,7 @@
         },
         "when": {
          "\u003ccount\u003e": {
-          "min": 401
+          "min": 501
          },
          "rule": [
           "good",
@@ -12498,13 +12732,251 @@
         },
         "when": {
          "\u003ccount\u003e": {
-          "min": 401
+          "min": 501
          },
          "rule": [
           "good",
           "strict",
           "loose"
          ]
+        }
+       },
+       {
+        "consequence": "The rule is active. It counts every picture of a page, so customers who look around reach the limit within a minute.",
+        "harm": true,
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "rule": "everyone",
+         "trial": "false"
+        },
+        "when": {
+         "\u003ccount\u003e": {
+          "max": 49,
+          "min": 1
+         },
+         "\u003cno-preview\u003e": "true",
+         "rule": [
+          "everyone",
+          "whole",
+          "whole-loose"
+         ]
+        }
+       },
+       {
+        "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "rule": "everyone",
+         "trial": "true"
+        },
+        "when": {
+         "\u003ccount\u003e": {
+          "max": 49,
+          "min": 1
+         },
+         "\u003cpreview\u003e": "true",
+         "rule": [
+          "everyone",
+          "whole",
+          "whole-loose"
+         ]
+        }
+       },
+       {
+        "consequence": "The rule is active. It counts every picture of a page, so customers who look around reach the limit within a minute.",
+        "harm": true,
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "rule": "everyone"
+        },
+        "when": {
+         "\u003ccount\u003e": {
+          "max": 49,
+          "min": 1
+         },
+         "rule": [
+          "everyone",
+          "whole",
+          "whole-loose"
+         ],
+         "trial": "false"
+        }
+       },
+       {
+        "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "rule": "everyone"
+        },
+        "when": {
+         "\u003ccount\u003e": {
+          "max": 49,
+          "min": 1
+         },
+         "rule": [
+          "everyone",
+          "whole",
+          "whole-loose"
+         ]
+        }
+       },
+       {
+        "consequence": "The rule is active. It counts everything an address asks for. Addresses of the flood get 429, and customers stay below the limit.",
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "rule": "whole",
+         "trial": "false"
+        },
+        "when": {
+         "\u003ccount\u003e": {
+          "max": 500,
+          "min": 50
+         },
+         "\u003cno-preview\u003e": "true",
+         "rule": [
+          "everyone",
+          "whole",
+          "whole-loose"
+         ]
+        }
+       },
+       {
+        "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "rule": "whole",
+         "trial": "true"
+        },
+        "when": {
+         "\u003ccount\u003e": {
+          "max": 500,
+          "min": 50
+         },
+         "\u003cpreview\u003e": "true",
+         "rule": [
+          "everyone",
+          "whole",
+          "whole-loose"
+         ]
+        }
+       },
+       {
+        "consequence": "The rule is active. It counts everything an address asks for. Addresses of the flood get 429, and customers stay below the limit.",
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "rule": "whole"
+        },
+        "when": {
+         "\u003ccount\u003e": {
+          "max": 500,
+          "min": 50
+         },
+         "rule": [
+          "everyone",
+          "whole",
+          "whole-loose"
+         ],
+         "trial": "false"
+        }
+       },
+       {
+        "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "rule": "whole"
+        },
+        "when": {
+         "\u003ccount\u003e": {
+          "max": 500,
+          "min": 50
+         },
+         "rule": [
+          "everyone",
+          "whole",
+          "whole-loose"
+         ]
+        }
+       },
+       {
+        "consequence": "The rule is active, but the flood stays below its limit, so it changes nothing.",
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "rule": "whole-loose",
+         "trial": "false"
+        },
+        "when": {
+         "\u003ccount\u003e": {
+          "min": 501
+         },
+         "\u003cno-preview\u003e": "true",
+         "rule": [
+          "everyone",
+          "whole",
+          "whole-loose"
+         ]
+        }
+       },
+       {
+        "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "rule": "whole-loose",
+         "trial": "true"
+        },
+        "when": {
+         "\u003ccount\u003e": {
+          "min": 501
+         },
+         "\u003cpreview\u003e": "true",
+         "rule": [
+          "everyone",
+          "whole",
+          "whole-loose"
+         ]
+        }
+       },
+       {
+        "consequence": "The rule is active, but the flood stays below its limit, so it changes nothing.",
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "rule": "whole-loose"
+        },
+        "when": {
+         "\u003ccount\u003e": {
+          "min": 501
+         },
+         "rule": [
+          "everyone",
+          "whole",
+          "whole-loose"
+         ],
+         "trial": "false"
+        }
+       },
+       {
+        "consequence": "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped.",
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "rule": "whole-loose"
+        },
+        "when": {
+         "\u003ccount\u003e": {
+          "min": 501
+         },
+         "rule": [
+          "everyone",
+          "whole",
+          "whole-loose"
+         ]
+        }
+       },
+       {
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "when": {
+         "\u003ccount\u003e": {
+          "min": 1
+         },
+         "rule": "other-path"
         }
        },
        {
@@ -12566,7 +13038,7 @@
         }
        },
        {
-        "consequence": "The rule is active. It counts every picture of a page, so customers reach the limit after two pages.",
+        "consequence": "The rule is active. It counts every picture of a page, so customers who look around reach the limit within a minute.",
         "harm": true,
         "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
         "set": {
@@ -12575,6 +13047,39 @@
         "when": {
          "\u003cno-preview\u003e": "true",
          "rule": "everyone"
+        }
+       },
+       {
+        "consequence": "The rule is active. It counts everything an address asks for. Addresses of the flood get 429, and customers stay below the limit.",
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "trial": "false"
+        },
+        "when": {
+         "\u003cno-preview\u003e": "true",
+         "rule": "whole"
+        }
+       },
+       {
+        "consequence": "The rule is active, but the flood stays below its limit, so it changes nothing.",
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "trial": "false"
+        },
+        "when": {
+         "\u003cno-preview\u003e": "true",
+         "rule": "whole-loose"
+        }
+       },
+       {
+        "consequence": "The rule is active. It is about pages the flood hardly asks for, so the flood goes on.",
+        "output": "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].",
+        "set": {
+         "trial": "false"
+        },
+        "when": {
+         "\u003cno-preview\u003e": "true",
+         "rule": "other-path"
         }
        },
        {
@@ -12676,7 +13181,7 @@
       ]
      },
      {
-      "about": "Changes the settings of a whole policy. Adaptive Protection learns what usual traffic looks like, warns about an unusual flood, and suggests a rule for it.",
+      "about": "Changes the settings of a whole policy. Adaptive Protection learns what usual traffic looks like and warns about an unusual flood. With Cloud Armor Enterprise it also suggests a rule.",
       "args": {
        "policy": {
         "means": "the name of the policy",
@@ -12922,7 +13427,10 @@
      {
       "any": [
        {
-        "rule": "good",
+        "rule": [
+         "good",
+         "whole"
+        ],
         "trial": "false"
        }
       ],
@@ -12933,6 +13441,7 @@
        {
         "rule": [
          "good",
+         "whole",
          "strict",
          "block-search",
          "everyone",
@@ -13180,7 +13689,10 @@
          "status": "ok",
          "text": "limits the flood",
          "when": {
-          "rule": "good"
+          "rule": [
+           "good",
+           "whole"
+          ]
          }
         },
         {
@@ -13189,6 +13701,8 @@
          "when": {
           "rule": [
            "loose",
+           "whole-loose",
+           "other-path",
            "one"
           ]
          }
@@ -13354,6 +13868,9 @@
        "block-search",
        "country",
        "everyone",
+       "whole",
+       "whole-loose",
+       "other-path",
        "networks",
        "one"
       ]
@@ -13688,7 +14205,7 @@
       "id": "port-holder",
       "kind": "discover",
       "phase": "find",
-      "title": "Find out which program holds port 80, and whether anybody still needs it.",
+      "title": "Check port 80, where customers arrive: is it in use, by which program, and does anybody need that program?",
       "type": "investigate",
       "why": "Only one program can hold a port. You also need to know what a program is for before you stop it."
      },
@@ -13738,36 +14255,21 @@
       "after": [
        "diagnosis"
       ],
-      "hint": "nginx names the line where it noticed the mistake. Look at the end of the line before it. nano opens the file, and /var/backups has a good copy.",
-      "id": "repair-settings",
+      "hint": "Use what you found. The helper lists the ways to edit a file and to manage services, and /var/backups has a copy of the settings from before.",
+      "id": "clear-the-way",
       "kind": "state",
       "phase": "repair",
-      "title": "Repair the settings of the shop, so that nginx accepts them.",
+      "title": "Remove everything that stops the shop's web server from starting.",
       "type": "fix",
       "when": {
+       "apache": "stopped",
        "config-valid": true
       },
-      "why": "Every directive in nginx ends with a semicolon. Without it, nginx read two lines as one, and reported the second."
+      "why": "Two things were in the way. Every directive in nginx ends with a semicolon; without it, nginx read two lines as one and reported the second. And the load balancer sends customers to port 80 only, so the other server had to give that port back."
      },
      {
       "after": [
-       "diagnosis"
-      ],
-      "hint": "Stop the service that holds it. The helper lists the ways to stop something.",
-      "id": "free-port",
-      "kind": "state",
-      "phase": "repair",
-      "title": "Free port 80 for the shop.",
-      "type": "fix",
-      "when": {
-       "apache": "stopped"
-      },
-      "why": "The load balancer sends customers to port 80 only, so the shop has to have that port and the other server has to go."
-     },
-     {
-      "after": [
-       "repair-settings",
-       "free-port"
+       "clear-the-way"
       ],
       "id": "bring-back",
       "kind": "state",
@@ -13781,7 +14283,7 @@
      },
      {
       "after": [
-       "repair-settings"
+       "clear-the-way"
       ],
       "found": [
        "config-tested"
@@ -13814,12 +14316,12 @@
       "after": [
        "prove-shop"
       ],
-      "hint": "A stopped service comes back when the server starts, as long as it is enabled.",
+      "hint": "Which services start with the server? systemctl can show it, and change it.",
       "id": "stay-off",
       "kind": "state",
       "optional": true,
       "phase": "prove",
-      "title": "Make sure the other web server does not take the port again at the next restart.",
+      "title": "Make sure the repair survives the next restart of the server.",
       "type": "protect",
       "when": {
        "apache-boot": "disabled"
@@ -17032,36 +17534,21 @@
       "after": [
        "diagnosis"
       ],
-      "hint": "IT's notice has the address of the new router. The helper lists the ways to change the router.",
-      "id": "repair-route",
+      "hint": "IT's notice in your home folder tells what changed. Test a new setting before you rely on it.",
+      "id": "repair-connection",
       "kind": "state",
       "phase": "repair",
-      "title": "Give the laptop a working way out of the office network.",
+      "title": "Repair the connection, so that the laptop reaches other networks and finds websites by name.",
       "type": "fix",
       "when": {
-       "internet": true
-      },
-      "why": "With the right default route, packets for every other network reach a router that passes them on."
-     },
-     {
-      "after": [
-       "diagnosis"
-      ],
-      "hint": "Test the new name server with dig before you set it.",
-      "id": "repair-names",
-      "kind": "state",
-      "phase": "repair",
-      "title": "Make names turn into addresses again.",
-      "type": "fix",
-      "when": {
+       "internet": true,
        "names": true
       },
-      "why": "The laptop now asks a name server that answers."
+      "why": "With the right default route, packets for every other network reach a router that passes them on. And the laptop now asks a name server that answers."
      },
      {
       "after": [
-       "repair-route",
-       "repair-names"
+       "repair-connection"
       ],
       "found": [
        "web-works"
@@ -17406,11 +17893,6 @@
      },
      {
       "about": "Deletes the default route. Without one, only machines in this network can be reached.",
-      "args": {
-       "gateway": {
-        "means": "the router of the route to delete"
-       }
-      },
       "goal": "Remove the router from my settings",
       "id": "ip-route-delete",
       "needs_root": "RTNETLINK answers: Operation not permitted. Put sudo in front of the command.",
@@ -17436,6 +17918,82 @@
       "run": [
        "ip route del default",
        "ip route delete default",
+       "ip r del default"
+      ]
+     },
+     {
+      "about": "Deletes the default route, but only if it goes to this router.",
+      "args": {
+       "gateway": {
+        "means": "the router of the route to delete"
+       }
+      },
+      "goal": "Remove one router from my settings, by its address",
+      "id": "ip-route-delete-via",
+      "needs_root": "RTNETLINK answers: Operation not permitted. Put sudo in front of the command.",
+      "outcomes": [
+       {
+        "consequence": "There is no way out of this network now, until you add a default route.",
+        "output": "",
+        "reveals": [
+         "gateway-used"
+        ],
+        "set": {
+         "gateway": "none"
+        },
+        "when": {
+         "\u003cgateway\u003e": "192.0.2.254",
+         "gateway": "192.0.2.254"
+        }
+       },
+       {
+        "consequence": "There is no way out of this network now, until you add a default route.",
+        "output": "",
+        "reveals": [
+         "gateway-used"
+        ],
+        "set": {
+         "gateway": "none"
+        },
+        "when": {
+         "\u003cgateway\u003e": "192.0.2.1",
+         "gateway": "192.0.2.1"
+        }
+       },
+       {
+        "consequence": "There is no way out of this network now, until you add a default route.",
+        "output": "",
+        "reveals": [
+         "gateway-used"
+        ],
+        "set": {
+         "gateway": "none"
+        },
+        "when": {
+         "\u003cgateway\u003e": "192.0.2.53",
+         "gateway": "192.0.2.53"
+        }
+       },
+       {
+        "consequence": "There is no way out of this network now, until you add a default route.",
+        "output": "",
+        "reveals": [
+         "gateway-used"
+        ],
+        "set": {
+         "gateway": "none"
+        },
+        "when": {
+         "\u003cgateway\u003e": "192.0.2.5",
+         "gateway": "192.0.2.5"
+        }
+       },
+       {
+        "error": true,
+        "output": "RTNETLINK answers: No such process"
+       }
+      ],
+      "run": [
        "ip route del default via \u003cgateway\u003e",
        "ip route delete default via \u003cgateway\u003e"
       ]
@@ -18305,7 +18863,7 @@
         ]
        },
        {
-        "means": "no progress meter",
+        "means": "silent: no progress meter, and no error messages either",
         "names": [
          "-s",
          "--silent"
@@ -18323,6 +18881,28 @@
       "goal": "Open a website without a browser",
       "id": "curl",
       "outcomes": [
+       {
+        "error": true,
+        "output": "",
+        "reveals": [
+         "names-fail"
+        ],
+        "when": {
+         "\u003cs\u003e": "true",
+         "names": false
+        }
+       },
+       {
+        "error": true,
+        "output": "",
+        "reveals": [
+         "outside-fails"
+        ],
+        "when": {
+         "\u003cs\u003e": "true",
+         "internet": false
+        }
+       },
        {
         "error": true,
         "output": "curl: (6) Could not resolve host: www.example.com",

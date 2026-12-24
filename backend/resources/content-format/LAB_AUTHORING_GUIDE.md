@@ -114,7 +114,7 @@ Pick one. Each entry gives what it simulates, the actions solutions use, its che
   - **Never a dead end.** Every harmful outcome can be undone with the lab's own commands. **A learner who repairs first and investigates afterwards must still find every required discovery**: leave it in a log, a history or the output of the fix.
   - **Never a leak.** The "What do you want to do?" helper lists every `run`, `goal`, `about`, `parts`, `flags` and `means` from the start, the same list all the time. None may name the cause or say that it solves a task: write `<setting>`, not the setting that is wrong. The accepted `values` are never shown.
   - **True to the tool.** Use only commands, options and output formats you can point to in the tool's official documentation, and list the pages in your notes to the administrator.
-  - Set `writable: true` for the editor, `cp`, `mv`, `rm`, `truncate`, `tee` and `sed`, and `sudo: true` when a fix needs root (`needs_root` is what the tool prints without it).
+  - Set `writable: true` for the editor, `cp`, `mv`, `rm`, `truncate`, `tee` and `sed`, and `sudo: true` when a fix needs root (`needs_root` is what the tool prints without it). A file that alone tells something cannot be removed or changed until the learner has read it.
 - **`firewall-rules`**: tasks are `traffic` checkpoints (packets with an expected verdict). Make a solution out of different but equivalent rule sets when you can.
 - **`http-inspector`**: every route the learner can reach is listed in `routes`; the learner sees only `captured` exchanges and their own session.
 
@@ -1923,7 +1923,7 @@ Task kinds:
 
 Actions a solution or decoy sends:
 - `{"type": "command", "command": "cat notes.txt"}` runs one command (at most 500 characters, at most 5 pipe stages).
-- `{"type": "write", "path": "/etc/hosts", "text": "the whole new text", "sudo": true}` saves a file as the editor does (only with `writable`; `sudo` for a file outside the home folder and `/tmp`; at most 6000 characters).
+- `{"type": "write", "path": "/etc/hosts", "text": "the whole new text", "sudo": true}` saves a file as the editor does (only with `writable`; `sudo` for a file outside the home folder and `/tmp`; at most 6000 bytes).
 - `{"type": "answer", "checkpoint": "id", "value": "text"}` answers an `answer` checkpoint.
 - `{"type": "conclude", "checkpoint": "id", "option": "option-id", "cited": ["evidence-id"]}` answers a `conclusion` checkpoint. The evidence is the ids of `discoveries` the learner has found.
 
@@ -2451,7 +2451,7 @@ Scenario schema:
               ],
               "type": "object"
             },
-            "maxItems": 30,
+            "maxItems": 40,
             "minItems": 1,
             "type": "array"
           },
@@ -2484,7 +2484,7 @@ Scenario schema:
             "description": "The forms a learner may type, without options: words, a|b for either word, \u003cname\u003e for an argument.",
             "items": {
               "maxLength": 200,
-              "minLength": 1,
+              "pattern": "^\\S",
               "type": "string"
             },
             "maxItems": 12,

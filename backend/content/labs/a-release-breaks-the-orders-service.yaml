@@ -830,6 +830,9 @@ scenario:
           output: deployment.apps/orders env updated
           set: { age: 1m }
           consequence: The pods were replaced. This setting makes no difference to whether orders can start.
+        - when: { <setting>: ["DB_HOST-", "DATABASE_HOST-", "LOG_LEVEL-"] }
+          output: "In this lab a setting can be added or changed, but not removed. Give it a value, such as LOG_LEVEL=debug, or go back with kubectl rollout undo."
+          error: true
         - output: "error: environment variables must be of the form key=value"
           error: true
     - id: set-image

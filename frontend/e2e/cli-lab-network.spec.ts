@@ -95,10 +95,12 @@ test.describe("a command line lab that changes a system", () => {
 
     // A fix shows at once; a wrong one shows too, and can be undone.
     await run(page, "sudo ip route replace default via 192.0.2.1");
-    await expect(mapTask(page, "working way out")).toHaveAttribute("data-state", "done");
+    await expect(picture.getByText("192.0.2.1", { exact: true })).toBeVisible();
+    await run(page, "sudo resolvectl dns wlan0 192.0.2.53");
+    await expect(mapTask(page, "Repair the connection")).toHaveAttribute("data-state", "done");
     await run(page, "sudo ip link set wlan0 down");
     await expect(page.getByText("This made something worse:")).toBeVisible();
-    await expect(mapTask(page, "working way out")).toHaveAttribute("data-state", "broken");
+    await expect(mapTask(page, "Repair the connection")).toHaveAttribute("data-state", "broken");
     await shots(page, "network-4-broken");
     await run(page, "nmcli con mod office ipv4.gateway 192.0.2.1");
     await run(page, "nmcli con mod office ipv4.dns 192.0.2.53");

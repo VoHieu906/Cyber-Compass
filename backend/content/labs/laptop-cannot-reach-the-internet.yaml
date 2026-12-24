@@ -284,12 +284,9 @@ scenario:
         - output: "RTNETLINK answers: File exists"
           error: true
     - id: ip-route-delete
-      run: [ip route del default, ip route delete default, ip route del default via <gateway>, ip route delete default via <gateway>]
+      run: [ip route del default, ip route delete default, ip r del default]
       goal: Remove the router from my settings
       about: Deletes the default route. Without one, only machines in this network can be reached.
-      args:
-        gateway:
-          means: the router of the route to delete
       needs_root: "RTNETLINK answers: Operation not permitted. Put sudo in front of the command."
       outcomes:
         - when: { gateway: none }
@@ -299,6 +296,37 @@ scenario:
           set: { gateway: none }
           reveals: [gateway-used]
           consequence: There is no way out of this network now, until you add a default route.
+    - id: ip-route-delete-via
+      run: [ip route del default via <gateway>, ip route delete default via <gateway>]
+      goal: Remove one router from my settings, by its address
+      about: Deletes the default route, but only if it goes to this router.
+      args:
+        gateway:
+          means: the router of the route to delete
+      needs_root: "RTNETLINK answers: Operation not permitted. Put sudo in front of the command."
+      outcomes:
+        - when: { gateway: 192.0.2.254, <gateway>: 192.0.2.254 }
+          output: ""
+          set: { gateway: none }
+          reveals: [gateway-used]
+          consequence: There is no way out of this network now, until you add a default route.
+        - when: { gateway: 192.0.2.1, <gateway>: 192.0.2.1 }
+          output: ""
+          set: { gateway: none }
+          reveals: [gateway-used]
+          consequence: There is no way out of this network now, until you add a default route.
+        - when: { gateway: 192.0.2.53, <gateway>: 192.0.2.53 }
+          output: ""
+          set: { gateway: none }
+          reveals: [gateway-used]
+          consequence: There is no way out of this network now, until you add a default route.
+        - when: { gateway: 192.0.2.5, <gateway>: 192.0.2.5 }
+          output: ""
+          set: { gateway: none }
+          reveals: [gateway-used]
+          consequence: There is no way out of this network now, until you add a default route.
+        - output: "RTNETLINK answers: No such process"
+          error: true
     - id: ip-neighbour
       run: [ip neigh, ip neigh show, ip neighbour, ip neighbour show, ip n]
       goal: See which machines near me answered
@@ -792,7 +820,7 @@ scenario:
         - names: [-I, --head]
           means: only the headers of the answer
         - names: [-s, --silent]
-          means: no progress meter
+          means: "silent: no progress meter, and no error messages either"
         - names: [-m, --max-time]
           arg: seconds
           means: give up after this many seconds
@@ -802,6 +830,14 @@ scenario:
           values: ["https://www.example.com", "https://www.example.com/", "http://www.example.com", "http://www.example.com/", www.example.com, "https://example.com", "https://example.com/", example.com]
           otherwise: "curl: this lab has one website: https://www.example.com"
       outcomes:
+        - when: { names: false, <s>: "true" }
+          output: ""
+          error: true
+          reveals: [names-fail]
+        - when: { internet: false, <s>: "true" }
+          output: ""
+          error: true
+          reveals: [outside-fails]
         - when: { names: false }
           output: "curl: (6) Could not resolve host: www.example.com"
           error: true
@@ -954,24 +990,15 @@ scenario:
       phase: find
       type: decide
       after: [check-router, check-names]
-    - id: repair-route
+    - id: repair-connection
       kind: state
-      when: { internet: true }
-      title: Give the laptop a working way out of the office network.
-      hint: IT's notice has the address of the new router. The helper lists the ways to change the router.
+      when: { internet: true, names: true }
+      title: Repair the connection, so that the laptop reaches other networks and finds websites by name.
+      hint: IT's notice in your home folder tells what changed. Test a new setting before you rely on it.
       phase: repair
       type: fix
       after: [diagnosis]
-      why: With the right default route, packets for every other network reach a router that passes them on.
-    - id: repair-names
-      kind: state
-      when: { names: true }
-      title: Make names turn into addresses again.
-      hint: Test the new name server with dig before you set it.
-      phase: repair
-      type: fix
-      after: [diagnosis]
-      why: The laptop now asks a name server that answers.
+      why: With the right default route, packets for every other network reach a router that passes them on. And the laptop now asks a name server that answers.
     - id: prove-website
       kind: discover
       found: [web-works]
@@ -979,7 +1006,7 @@ scenario:
       hint: curl fetches a page. A line that starts with HTTP and 200 is a good answer.
       phase: prove
       type: verify
-      after: [repair-route, repair-names]
+      after: [repair-connection]
       why: A command without an error is not proof. The problem was a website that did not open, so a website that opens is the proof.
     - id: make-it-last
       kind: state

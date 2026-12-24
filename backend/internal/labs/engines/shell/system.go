@@ -3,6 +3,7 @@ package shell
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"slices"
 	"sort"
 	"strconv"
@@ -77,7 +78,14 @@ type commandDef struct {
 	Outcomes []outcome         `json:"outcomes"`
 }
 
-func (c commandDef) tool() string { return strings.Fields(c.Run[0])[0] }
+// tool is the first word of the command; "" for a form without words, which the validator refuses.
+func (c commandDef) tool() string {
+	if len(c.Run) == 0 {
+		return ""
+	}
+	name, _, _ := strings.Cut(strings.TrimSpace(c.Run[0]), " ")
+	return name
+}
 
 type toolDef struct {
 	Name  string    `json:"name"`
@@ -209,7 +217,7 @@ func meets(got, want any) bool {
 		_, hasMax := w["max"]
 		if hasMin || hasMax {
 			n, err := strconv.ParseFloat(text, 64)
-			if err != nil || (hasMin && n < w["min"].(float64)) || (hasMax && n > w["max"].(float64)) {
+			if err != nil || math.IsNaN(n) || math.IsInf(n, 0) || (hasMin && n < w["min"].(float64)) || (hasMax && n > w["max"].(float64)) {
 				return false
 			}
 		}
@@ -224,6 +232,10 @@ func withFiles(sc, state engine.Obj) engine.Obj {
 	changed := engine.Map(state, "files")
 	if len(changed) == 0 {
 		return sc
+	}
+	original := sc["original"]
+	if original == nil {
+		original = sc["files"]
 	}
 	files := engine.Obj{}
 	for p, text := range engine.Map(sc, "files") {
@@ -242,7 +254,7 @@ func withFiles(sc, state engine.Obj) engine.Obj {
 	for k, v := range sc {
 		out[k] = v
 	}
-	out["files"], out["dirs"] = files, dirs
+	out["files"], out["dirs"], out["original"] = files, dirs, original
 	return out
 }
 
@@ -270,9 +282,12 @@ func revealRead(sc, state engine.Obj, p string) {
 		return
 	}
 	now := values(sc, state)
+	text := engine.Str(engine.Map(sc, "files"), p)
 	for _, r := range engine.Items(sc, "reads") {
 		rule := engine.AsMap(r)
-		if engine.Str(rule, "path") == p && holds(engine.Map(rule, "when"), now, nil) {
+		// A copy of the file tells the same.
+		same := text != "" && engine.Str(engine.Map(sc, "original"), engine.Str(rule, "path")) == text
+		if (engine.Str(rule, "path") == p || same) && holds(engine.Map(rule, "when"), now, nil) {
 			reveal(state, engine.Strings(rule, "reveals"))
 		}
 	}
@@ -347,6 +362,11 @@ func outcomeOf(c commandDef, sc, state engine.Obj, args map[string]string, root 
 		}
 		text := fill(o.Output, args, now)
 		consequence := fill(o.Consequence, args, now)
+		for p, body := range o.Write {
+			if tooMuchWritten(state, p, body) {
+				return result{text: c.tool() + ": this lab keeps at most 32 KB of changed files", failed: true}
+			}
+		}
 		for id, value := range o.Set {
 			engine.Map(state, "vars")[id] = fill(value, args, now)
 		}

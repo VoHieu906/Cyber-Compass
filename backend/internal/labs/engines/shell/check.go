@@ -115,6 +115,9 @@ func (c *checker) condition(at string, when engine.Obj, args []string) {
 			if !slices.Contains(args, name) {
 				c.errs.Mismatch(at, "unknown_reference", "A condition names an argument this command does not have.", "`<name>` for one of: "+orNone(args), key)
 			}
+			if hasBool(when[key]) {
+				c.errs.Mismatch(at, "type", "What a learner types is text.", "\"true\" or \"false\" in quotes", "true or false without quotes")
+			}
 			continue
 		}
 		wanted := when[key]
@@ -133,6 +136,26 @@ func (c *checker) condition(at string, when engine.Obj, args []string) {
 			} else if _, isBool := o.(bool); !isVar && !isBool {
 				c.errs.Mismatch(at, "type", fmt.Sprintf("%q is a fact.", key), "true or false", fmt.Sprint(o))
 			}
+		}
+	}
+}
+
+func hasBool(wanted any) bool {
+	list, isList := wanted.(engine.List)
+	if !isList {
+		list = engine.List{wanted}
+	}
+	return slices.ContainsFunc(list, func(one any) bool { _, is := one.(bool); return is })
+}
+
+// placeholderRe is a place `fill` puts a value into.
+var placeholderRe = regexp.MustCompile(`\{\{([^{}]*)\}\}`)
+
+// places checks that every `{{name}}` of a text has a value: one that has none would be shown as it is.
+func (c *checker) places(at, text string, args []string) {
+	for _, m := range placeholderRe.FindAllStringSubmatch(text, -1) {
+		if _, isVar := c.vars[m[1]]; !isVar && !c.facts[m[1]] && !slices.Contains(args, m[1]) {
+			c.errs.Mismatch(at, "unknown_reference", "A text has a place for something this command does not have.", "`{{name}}` for a variable, a fact or one of: "+orNone(args), m[0])
 		}
 	}
 }
@@ -210,12 +233,27 @@ func (c *checker) checkCommands() {
 			c.errs.Mismatch(at+".needs_root", "unreachable", "Nobody can run this command.", "`sudo: true` in the scenario, or the user root", "neither")
 		}
 		for j, o := range cmd.Outcomes {
-			c.checkOutcome(engine.Path("commands", i, "outcomes", j), o, append(args[:len(args):len(args)], sudoArg), j == len(cmd.Outcomes)-1)
+			c.checkOutcome(engine.Path("commands", i, "outcomes", j), cmd, o, append(args[:len(args):len(args)], sudoArg), j == len(cmd.Outcomes)-1)
 		}
 	}
 }
 
-func (c *checker) checkOutcome(at string, o outcome, args []string, last bool) {
+// typedValues checks that a variable can hold whatever the learner may type into it.
+func (c *checker) typedValues(at, variable, argument string, allowed []string) {
+	if _, isVar := c.vars[argument]; isVar {
+		return
+	}
+	if len(allowed) == 0 {
+		c.errs.Mismatch(at, "unknown_reference", "The command would store whatever is typed.", fmt.Sprintf("`values` on the argument %q, or a condition on it, that lists only values of %q", argument, variable), "neither")
+	}
+	for _, value := range allowed {
+		if !slices.Contains(c.vars[variable], value) {
+			c.errs.Mismatch(at, "unknown_reference", fmt.Sprintf("The argument %q takes a value that %q never has.", argument, variable), "one of: "+strings.Join(c.vars[variable], ", "), fmt.Sprintf("%q", value))
+		}
+	}
+}
+
+func (c *checker) checkOutcome(at string, command commandDef, o outcome, args []string, last bool) {
 	switch {
 	case last && len(o.When) > 0:
 		c.errs.Mismatch(at+".when", "no_default", "A command must always answer.", "a last outcome without `when`", "a condition on the last outcome")
@@ -223,10 +261,23 @@ func (c *checker) checkOutcome(at string, o outcome, args []string, last bool) {
 		c.errs.Mismatch(at, "unreachable", "The outcomes after this one can never happen.", "`when` on every outcome but the last", "none")
 	}
 	c.condition(at+".when", o.When, args)
+	c.places(at+".output", o.Output, args)
+	c.places(at+".consequence", o.Consequence, args)
 	for _, id := range sortedNames(o.Set) {
 		values, ok := c.vars[id]
 		if !ok || !strings.Contains(o.Set[id], "{{") && !slices.Contains(values, o.Set[id]) {
 			c.errs.Mismatch(at+".set", "unknown_reference", "The command sets something the lab does not have.", "a variable and one of its values", fmt.Sprintf("%s: %s", id, o.Set[id]))
+		}
+		c.places(at+".set", o.Set[id], args)
+		if name, isArg := strings.CutPrefix(strings.TrimSuffix(o.Set[id], "}}"), "{{"); ok && isArg {
+			allowed := command.Args[name].Values
+			switch typed := o.When["<"+name+">"].(type) { // the outcome may take only some of them
+			case string:
+				allowed = []string{typed}
+			case []any:
+				allowed = engine.Strings(engine.Obj{"typed": typed}, "typed")
+			}
+			c.typedValues(at+".set", id, name, allowed)
 		}
 	}
 	for _, p := range sortedNames(o.Write) {

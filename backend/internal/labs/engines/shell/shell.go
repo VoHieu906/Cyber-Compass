@@ -44,7 +44,7 @@ func (Engine) Key() string { return "linux-shell" }
 
 // Description implements engine.Engine.
 func (Engine) Description() string {
-	return strings.NewReplacer("{chars}", strconv.Itoa(engine.MaxCommandLength), "{stages}", strconv.Itoa(engine.MaxPipeStages), "{edit}", strconv.Itoa(maxEdit)).Replace("A command line over a virtual system. Nothing runs for real. The learner always has `ls`, `cd`, `cat`, `grep`, `head`, `tail`, `wc`, `sort`, `uniq`, `cut`, `find`, `echo` and simple pipes over the scenario's files, which is enough for log analysis and file investigation. A scenario may also declare a **system**: variables with named values, and the commands of any tool (such as `ip`, `systemctl` or `kubectl`) with what they print in each state and what they change. The learner then finds a cause, repairs it and proves it, with a live picture of the system beside the terminal.\n\nTask kinds:\n- `read`: a file was opened. It is met when the learner has named the file to `cat`, `head`, `tail`, `grep`, `wc`, `sort`, `uniq` or `cut` (or piped from one of those): the file counts as read even when the command then shows nothing of it (`head -n 0 file`) or fails on another file (`cat file missing` marks `file`). `ls` and `find` read nothing.\n- `discover`: the learner has found out what `found` lists (ids of `discoveries`), whichever command or file told them; with `any: true`, one of them is enough.\n- `state`: the system is as `when` says at this moment, whichever fix got it there. A later mistake opens the task again.\n\nActions a solution or decoy sends:\n- `{\"type\": \"command\", \"command\": \"cat notes.txt\"}` runs one command (at most {chars} characters, at most {stages} pipe stages).\n- `{\"type\": \"write\", \"path\": \"/etc/hosts\", \"text\": \"the whole new text\", \"sudo\": true}` saves a file as the editor does (only with `writable`; `sudo` for a file outside the home folder and `/tmp`; at most {edit} characters).\n- `{\"type\": \"answer\", \"checkpoint\": \"id\", \"value\": \"text\"}` answers an `answer` checkpoint.\n- `{\"type\": \"conclude\", \"checkpoint\": \"id\", \"option\": \"option-id\", \"cited\": [\"evidence-id\"]}` answers a `conclusion` checkpoint. The evidence is the ids of `discoveries` the learner has found.")
+	return strings.NewReplacer("{chars}", strconv.Itoa(engine.MaxCommandLength), "{stages}", strconv.Itoa(engine.MaxPipeStages), "{edit}", strconv.Itoa(maxEdit)).Replace("A command line over a virtual system. Nothing runs for real. The learner always has `ls`, `cd`, `cat`, `grep`, `head`, `tail`, `wc`, `sort`, `uniq`, `cut`, `find`, `echo` and simple pipes over the scenario's files, which is enough for log analysis and file investigation. A scenario may also declare a **system**: variables with named values, and the commands of any tool (such as `ip`, `systemctl` or `kubectl`) with what they print in each state and what they change. The learner then finds a cause, repairs it and proves it, with a live picture of the system beside the terminal.\n\nTask kinds:\n- `read`: a file was opened. It is met when the learner has named the file to `cat`, `head`, `tail`, `grep`, `wc`, `sort`, `uniq` or `cut` (or piped from one of those): the file counts as read even when the command then shows nothing of it (`head -n 0 file`) or fails on another file (`cat file missing` marks `file`). `ls` and `find` read nothing.\n- `discover`: the learner has found out what `found` lists (ids of `discoveries`), whichever command or file told them; with `any: true`, one of them is enough.\n- `state`: the system is as `when` says at this moment, whichever fix got it there. A later mistake opens the task again.\n\nActions a solution or decoy sends:\n- `{\"type\": \"command\", \"command\": \"cat notes.txt\"}` runs one command (at most {chars} characters, at most {stages} pipe stages).\n- `{\"type\": \"write\", \"path\": \"/etc/hosts\", \"text\": \"the whole new text\", \"sudo\": true}` saves a file as the editor does (only with `writable`; `sudo` for a file outside the home folder and `/tmp`; at most {edit} bytes).\n- `{\"type\": \"answer\", \"checkpoint\": \"id\", \"value\": \"text\"}` answers an `answer` checkpoint.\n- `{\"type\": \"conclude\", \"checkpoint\": \"id\", \"option\": \"option-id\", \"cited\": [\"evidence-id\"]}` answers a `conclusion` checkpoint. The evidence is the ids of `discoveries` the learner has found.")
 }
 
 // CheckpointKinds implements engine.Engine.
@@ -300,7 +300,7 @@ func pipeline(sc, state engine.Obj, stages [][]string) ran {
 		case !slices.Contains(commands, name):
 			errText = name + ": command not found." + suggestion(sc, sys, name) + " Type help for the commands this lab supports."
 		default:
-			result, errText = run(name, args, stdin, sc, state)
+			result, errText = run(name, args, stdin, sc, state, root)
 		}
 		if errText != "" {
 			out.text, out.failed = errText, true
@@ -352,7 +352,7 @@ func readFile(sc, state engine.Obj, p string) {
 }
 
 // run runs one command; it returns its output, or an error message.
-func run(name string, args []string, stdin *string, sc, state engine.Obj) (*string, string) {
+func run(name string, args []string, stdin *string, sc, state engine.Obj, root bool) (*string, string) {
 	files := engine.Map(sc, "files")
 	cwd := engine.Str(state, "cwd")
 	home := engine.Str(sc, "home")
@@ -391,7 +391,10 @@ func run(name string, args []string, stdin *string, sc, state engine.Obj) (*stri
 		}
 		return b.String(), ""
 	}
-	user := engine.Str(sc, "user")
+	user, userID := engine.Str(sc, "user"), 1000
+	if root || user == "root" {
+		user, userID = "root", 0
+	}
 	switch name {
 	case "pwd":
 		return ptr(cwd + "\n"), ""
@@ -400,7 +403,7 @@ func run(name string, args []string, stdin *string, sc, state engine.Obj) (*stri
 	case "hostname":
 		return ptr(engine.Str(sc, "hostname") + "\n"), ""
 	case "id":
-		return ptr(fmt.Sprintf("uid=1000(%s) gid=1000(%s) groups=1000(%s)\n", user, user, user)), ""
+		return ptr(fmt.Sprintf("uid=%[1]d(%[2]s) gid=%[1]d(%[2]s) groups=%[1]d(%[2]s)\n", userID, user)), ""
 	case "echo":
 		return ptr(strings.Join(args, " ") + "\n"), ""
 	case "help":

@@ -2,13 +2,16 @@ package labs
 
 import (
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
 	contentfiles "cybercompass/content"
 	"cybercompass/internal/labs/engine"
+	"cybercompass/internal/labs/engines/evidence"
 	"cybercompass/internal/platform/yamlx"
 )
 
@@ -482,6 +485,150 @@ func TestRewordingADeclaredSystemRestartsNobody(t *testing.T) {
 	} {
 		if key(change) == before {
 			t.Errorf("%s: a real change must restart attempts", name)
+		}
+	}
+}
+
+func labOfFile(t *testing.T, slug string) Lab {
+	t.Helper()
+	raw, err := fs.ReadFile(contentfiles.FS, "labs/"+slug+".yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := yamlx.Generic(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	def := FromContent(data.(map[string]any))
+	return Lab{Engine: def.Engine, Scenario: def.Scenario}
+}
+
+// Losing a file must not lose the lab: the shop's handover file is the only place that says whether
+// anybody still needs the other web server.
+func TestAFileOnlyItTellsIsKeptUntilItWasRead(t *testing.T) {
+	l := labOfFile(t, "a-web-shop-is-down")
+	p := Default()
+	for _, command := range []string{"rm handover.txt", "mv handover.txt x", "truncate -s 0 handover.txt", "echo gone | tee handover.txt", "cp /var/backups/shop.conf handover.txt", "sed -i 's/a/b/' handover.txt"} {
+		out, _ := run(t, l, p, cmd(command))
+		if out["error"] != true || !strings.Contains(text(out), "until you have read it") {
+			t.Errorf("%s: %v", command, out)
+		}
+	}
+	if out, _ := run(t, l, p, cmd("cat handover.txt"), cmd("rm handover.txt")); out["error"] != false {
+		t.Errorf("a file that was read is the learner's to remove: %v", out)
+	}
+	// Reading it in any way counts, also as a copy.
+	for _, way := range [][]engine.Obj{{cmd("sed 's/a/b/' handover.txt")}, {cmd("cp handover.txt x"), cmd("cat x")}, {cmd("nano handover.txt")}} {
+		if _, step := run(t, l, p, way...); !strings.Contains(fmt.Sprint(step.State), "test-over") {
+			t.Errorf("%v did not count as reading the file", way)
+		}
+	}
+}
+
+func TestEditingKeepsLinesAndUnderstandsBasicExpressions(t *testing.T) {
+	_, _, l := systemLab(t)
+	p := Default()
+	for command, want := range map[string]string{
+		"sed 's/^/# /' /etc/hosts":                          "# 127.0.0.1 localhost\n# 192.0.2.99 files.example.test",
+		"sed 's/\\(local\\)host/x/' /etc/hosts | head -n 1": "127.0.0.1 x",
+		"sed 's/9\\+ files/9 x/' /etc/hosts | tail -n 1":    "192.0.2.9 x.example.test",
+		"sed -E 's/9+ files/9 x/' /etc/hosts | tail -n 1":   "192.0.2.9 x.example.test",
+		"sudo whoami": "root",
+		"whoami":      "learner",
+		"sudo id":     "uid=0(root) gid=0(root) groups=0(root)",
+	} {
+		if out, _ := run(t, l, p, cmd(command)); text(out) != want {
+			t.Errorf("%s: %q, want %q", command, text(out), want)
+		}
+	}
+	if out, _ := run(t, l, p, cmd("cat notes.txt"), cmd("truncate -s 0 notes.txt"), cmd("echo one | tee -a notes.txt"), cmd("cat notes.txt")); text(out) != "one" {
+		t.Errorf("tee -a on an empty file: %q", text(out))
+	}
+}
+
+func TestALimitThatIsNotANumberMeetsNoRange(t *testing.T) {
+	l := labOfFile(t, "a-sale-or-a-flood")
+	p := Default()
+	command := `gcloud compute security-policies rules create 1000 --security-policy=shop-policy --expression="request.path.startsWith('/search')" --action=throttle --rate-limit-threshold-count=%s --rate-limit-threshold-interval-sec=60 --exceed-action=deny-429 --enforce-on-key=IP`
+	for _, count := range []string{"NaN", "Inf", "many"} {
+		if out, _ := run(t, l, p, cmd(fmt.Sprintf(command, count))); out["error"] != true {
+			t.Errorf("%s: %v", count, out)
+		}
+	}
+}
+
+// Which limits are right follows from the lab's own table: a customer sends 25 requests a minute, 2 of
+// them searches, and the flood 508.
+func TestTheFloodLabJudgesALimitByItsOwnNumbers(t *testing.T) {
+	l := labOfFile(t, "a-sale-or-a-flood")
+	p := Default()
+	limit := func(match, count string) engine.Obj {
+		return cmd("gcloud compute security-policies rules create 1000 --security-policy=shop-policy " + match + " --action=throttle --rate-limit-threshold-count=" + count + " --rate-limit-threshold-interval-sec=60 --exceed-action=deny-429 --enforce-on-key=IP")
+	}
+	const search, all = `--expression="request.path.startsWith('/search')"`, `--src-ip-ranges='*'`
+	for _, c := range []struct {
+		match, count string
+		protects     bool
+	}{
+		{search, "5", false}, {search, "10", true}, {search, "450", true}, {search, "600", false},
+		{all, "30", false}, {all, "100", true}, {all, "450", true}, {all, "600", false},
+	} {
+		_, step := run(t, l, p, limit(c.match, c.count))
+		if slices.Contains(step.Passed, "protect-shop") != c.protects {
+			t.Errorf("%s %s: passed %v", c.match, c.count, step.Passed)
+		}
+		// Changing the limit judges it in the same way.
+		_, step = run(t, l, p, limit(c.match, "20"), cmd("gcloud compute security-policies rules update 1000 --security-policy=shop-policy --rate-limit-threshold-count="+c.count))
+		if slices.Contains(step.Passed, "protect-shop") != c.protects {
+			t.Errorf("update %s %s: passed %v", c.match, c.count, step.Passed)
+		}
+	}
+}
+
+// An evidence lab that is complete still keeps what an open optional task asks for.
+func TestTheEvidenceReviewKeepsTheIndicatorsOfAnOpenOptionalTask(t *testing.T) {
+	l := Lab{Engine: "evidence-review", Scenario: engine.Obj{
+		"indicators": engine.List{
+			engine.Obj{"id": "sender", "title": "A false sender", "explanation": "The domain is wrong.", "lines": engine.List{engine.Obj{"artifact": "mail", "view": "text", "line": float64(1)}}},
+			engine.Obj{"id": "link", "title": "A false link", "explanation": "It leads elsewhere.", "lines": engine.List{engine.Obj{"artifact": "mail", "view": "text", "line": float64(2)}}},
+		},
+		"checkpoints": engine.List{
+			engine.Obj{"id": "first", "kind": "findings", "indicators": engine.List{"sender"}},
+			engine.Obj{"id": "second", "kind": "findings", "indicators": engine.List{"link"}, "optional": true},
+		},
+	}}
+	eng := evidence.Engine{}
+	ids := func(marks ...any) string {
+		out := []string{}
+		for _, i := range engine.Items(eng.Debrief(l.Scenario, engine.Obj{"marks": marks}), "indicators") {
+			out = append(out, engine.Str(engine.AsMap(i), "id"))
+		}
+		return strings.Join(out, " ")
+	}
+	if got := ids("mail:text:1"); got != "sender" {
+		t.Errorf("with the optional task open: %q", got)
+	}
+	if got := ids("mail:text:1", "mail:text:2"); got != "sender link" {
+		t.Errorf("with both solved: %q", got)
+	}
+}
+
+func BenchmarkACommandInTheLargestLab(b *testing.B) {
+	raw, _ := fs.ReadFile(contentfiles.FS, "labs/a-sale-or-a-flood.yaml")
+	data, _ := yamlx.Generic(raw)
+	def := FromContent(data.(map[string]any))
+	l, p := Lab{Engine: def.Engine, Scenario: def.Scenario}, Default()
+	state := p.Start(l)
+	for _, a := range def.Solutions[0].Actions {
+		step, err := p.Step(l, state, a)
+		if err != nil {
+			b.Fatal(err)
+		}
+		state = step.State
+	}
+	for b.Loop() {
+		if _, err := p.Step(l, state, def.Solutions[0].Actions[0]); err != nil {
+			b.Fatal(err)
 		}
 	}
 }

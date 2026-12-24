@@ -24,6 +24,9 @@ const ident = z
     "Use lowercase letters, digits and hyphens, starting with a letter (at most 32 characters).",
   );
 
+const unique = <List extends z.ZodType<string[]>>(list: List) =>
+  list.refine((items) => new Set(items).size === items.length, "Name each one once.");
+
 /** What every task has: its text and its place on the task map (core/plan.json, D118). */
 const task = {
   id,
@@ -32,7 +35,7 @@ const task = {
   phase: id.optional(),
   type: z.enum(["investigate", "fix", "verify", "protect", "decide"]).optional(),
   optional: z.boolean().optional(),
-  after: z.array(id).max(10).optional(),
+  after: unique(z.array(id).max(10)).optional(),
   why: z.string().min(1).max(600).optional(),
 };
 /** What every scenario has besides its engine's fields. */
@@ -78,7 +81,7 @@ const name = z
   .regex(/^[a-z][a-z0-9-]*$/, "Use lowercase letters, digits and hyphens, starting with a letter.")
   .max(40);
 const value = z.string().min(1).max(100);
-const ids = z.array(id).min(1).max(20);
+const ids = unique(z.array(id).min(1).max(20));
 const atMost = (count: number) => [(entries: object) => Object.keys(entries).length <= count, `Use at most ${count}.`] as const;
 const when = z
   .record(
@@ -115,7 +118,7 @@ const pictureStates = z
   .max(8);
 const command = z.strictObject({
   id,
-  run: z.array(z.string().min(1).max(200)).min(1).max(12),
+  run: z.array(z.string().regex(/^\S/, "Start with the name of the tool.").max(200)).min(1).max(12),
   goal: z.string().min(1).max(100),
   about: z.string().min(1).max(400),
   parts: z
@@ -157,13 +160,13 @@ const command = z.strictObject({
       }),
     )
     .min(1)
-    .max(30),
+    .max(40),
 });
 const declaredSystem = {
   writable: z.boolean().optional(),
   sudo: z.boolean().optional(),
   vars: z
-    .record(name, z.strictObject({ initial: value, values: z.array(value).min(2).max(12) }))
+    .record(name, z.strictObject({ initial: value, values: unique(z.array(value).min(2).max(12)) }))
     .refine(...atMost(40))
     .optional(),
   facts: z
