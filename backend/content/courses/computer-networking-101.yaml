@@ -11,7 +11,7 @@ description: |-
 
   You need no background. By the end you can tell the whole story of what happens when you open a web page, inside both computers and across the network between them, and you know where an attacker would try to step in.
 difficulty: 1
-published_at: '2026-12-25'
+published_at: '2026-12-24'
 objectives:
 - Explain how a message travels from one program to another across the internet, layer by layer
 - Read and work out IPv4 addresses, prefixes and subnets, and explain DHCP, NAT and IPv6
@@ -3598,7 +3598,7 @@ chapters:
 
           These are **IP addresses**, version 4, or **IPv4** for short. Every packet carries two of them: where it comes from, and where it is going.
 
-          The dots are only there for our eyes. For the computer an IPv4 address is one row of **32 bits**. We cut the row into four groups of 8 bits and write each group as an ordinary number. Eight bits can make 256 different values, so every number is between 0 and 255. An address with a 300 in it is a typing mistake, or a film.
+          The dots are only there for our eyes. For the computer an IPv4 address is one row of **32 bits**. We cut the row into four groups of 8 bits and write each group as an ordinary number. Eight bits can make 256 different values, so every number is between 0 and 255. An address with a 300 in it is a typing mistake.
       sources:
       - label: 'RFC 791: Internet Protocol'
         url: https://www.rfc-editor.org/rfc/rfc791
@@ -3924,7 +3924,7 @@ chapters:
           - The **first** one, with all host bits 0, is the name of the network itself: `198.51.100.0`.
           - The **last** one, with all host bits 1, is the **broadcast address**: `198.51.100.255`. A packet to it is meant for every machine in that network.
 
-          So there is room for 256 − 2 = **254 hosts**. The router needs one of the 254 too. It is a machine like all the others, and it likes to be asked.
+          So there is room for 256 − 2 = **254 hosts**. The router needs one of the 254 too, because it is a machine in this network like all the others.
       sources:
       - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
         url: https://www.rfc-editor.org/rfc/rfc1122
@@ -4008,7 +4008,7 @@ chapters:
       heading: null
       payload:
         tone: warning
-        text: The *from* address in a packet is written by the sender, and no router on the way has to check it. Anyone who can send raw packets can write a false one. This is called **IP spoofing**. The answer then goes to the false address, not to the attacker, so it is useless for stealing cake but useful for hiding, and for sending a flood of answers to somebody else.
+        text: The *from* address in a packet is written by the sender, and no router on the way has to check it. Anyone who can write a packet by hand, byte by byte, can write a false one. This is called **IP spoofing**. The answer then goes to the false address, not to the attacker, so it is useless for stealing cake but useful for hiding, and for sending a flood of answers to somebody else.
       sources:
       - label: 'RFC 791: Internet Protocol'
         url: https://www.rfc-editor.org/rfc/rfc791
@@ -4272,7 +4272,7 @@ chapters:
         text: |-
           Nobody wants to write 32 bits for every question. There is a shortcut, and it always works.
 
-          Look at the byte in which the cut falls. If *h* host bits are left in it, the networks there are blocks of 2 to the power of *h* addresses, and every block starts at a multiple of that number.
+          Look at the byte in which the cut falls. If *h* host bits are left **in that byte**, the networks start at every multiple of 2 to the power of *h* **in that number**. When the cut is in the last number, as here, this is also how many addresses each block has.
       sources:
       - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
         url: https://www.rfc-editor.org/rfc/rfc4632
@@ -4362,8 +4362,17 @@ chapters:
     - type: callout
       heading: null
       payload:
+        tone: info
+        text: The minus 2 is for ordinary networks. A /32 names one single host, and a /31 is a special case for a link between two routers.
+      sources:
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
         tone: tip
-        text: 'The last column is a second shortcut for masks written with dots: **block size = 256 − the mask''s last interesting number**. A mask of 255.255.255.224 has blocks of 256 − 224 = 32, so it is a /27.'
+        text: 'The last column is a second shortcut for masks written with dots: **block size = 256 − the one number in the mask that is neither 255 nor 0**. A mask of 255.255.255.224 has blocks of 256 − 224 = 32, so it is a /27.'
       sources:
       - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
         url: https://www.rfc-editor.org/rfc/rfc4632
@@ -4465,7 +4474,7 @@ chapters:
         text: |-
           Lena sets her laptop by hand and is in a hurry. Her address is right, `192.168.1.40`. But for the length she types /27 instead of /25.
 
-          The laptop does not complain. It simply draws its border in another place.
+          Some systems warn that the router does not fit, and many people click the warning away. The laptop cannot know which number is wrong. It simply draws its border in another place.
       sources:
       - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
         url: https://www.rfc-editor.org/rfc/rfc1122
@@ -4513,7 +4522,7 @@ chapters:
         text: |-
           This is what makes a wrong prefix length such a nasty fault: **some things work.** A completely dead network is quickly blamed on the cable. A network where the tablet answers and the printer does not makes people doubt the printer. When only *some* neighbours can be reached, compare addresses and prefix lengths first. The first lab of this course is about exactly that.
 
-          Subnets also have a security side. Two groups in two subnets can only reach each other through the router, and the router can be told what to let through. A single big network has no such door.
+          Subnets also have a security side. Two groups in two **VLANs**, each with its own subnet, can only reach each other through the router, and the router can be told what to let through. Different addresses alone are not a wall: on one shared network, a guest could simply type a family address.
       sources:
       - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
         url: https://www.rfc-editor.org/rfc/rfc1122
@@ -4806,7 +4815,7 @@ chapters:
       heading: When the wrong one answers
       payload:
         text: |-
-          The opposite can happen too: *two* answers. In the middle of the party Tom wants better Wi-Fi in the garden. He found an old router in his bag (Tom is that kind of person) and plugs it into Nia's switch.
+          The opposite can happen too: *two* answers. In the middle of the party Tom wants better Wi-Fi in the garden. He found an old router in his bag (Tom is that kind of person) and plugs it into Nia's switch, into the one port that she has set to VLAN 20 for the guests.
 
           That router also has a DHCP server, fresh from the factory. It has never heard of Nia's plan. From now on, each new phone gets the offer that arrives **first**, and that is a matter of milliseconds.
       sources:
@@ -4871,9 +4880,11 @@ chapters:
           color: k5
         - from: sw
           to: p1
+          style: wireless
           color: k4
         - from: sw
           to: p2
+          style: wireless
           color: k5
       sources:
       - label: 'RFC 2131: Dynamic Host Configuration Protocol'
@@ -4894,7 +4905,7 @@ chapters:
       heading: null
       payload:
         tone: warning
-        text: 'Tom did it by accident. Mallory would do it on purpose: her DHCP server gives out correct addresses, but names **her** laptop as the router or as the name server. All traffic then goes through her. DHCP has no proof of who is answering, just like ARP. Good switches can be told on which port a real DHCP server lives, and they drop offers from all other ports.'
+        text: 'Tom did it by accident. Mallory would do it on purpose: her DHCP server gives out correct addresses, but names **her** laptop as the router or as the name server. As the router, she receives everything the phone sends far away. As the name server, she decides which address each name leads to. DHCP has no proof of who is answering, just like ARP. Good switches can be told on which port a real DHCP server lives, and they drop offers from all other ports.'
       sources:
       - label: 'RFC 2131: Dynamic Host Configuration Protocol'
         url: https://www.rfc-editor.org/rfc/rfc2131
@@ -4945,7 +4956,7 @@ chapters:
       heading: The question that is still open
       payload:
         text: |-
-          All guests are online. Ana, who is curious, looks at her phone. "Funny," she says, "it says `192.168.1.131`. My phone at home had exactly the same address yesterday."
+          All guests are online. Ana, who is curious, looks at her phone. "Funny," she says, "it says `192.168.1.131`. My brother's laptop at home has exactly the same address."
 
           "So does my printer at work," says Ben, who is online too now.
 
@@ -4953,7 +4964,7 @@ chapters:
   - slug: private-addresses-and-sharing-one
     title: Private addresses, and sharing one with NAT
     minutes: 30
-    summary: Three machines in three homes have the same address, and everything still works. This lesson shows why private addresses may repeat, how Bram lets a whole party share one public address, and why his small notebook is not a wall.
+    summary: Three machines in three places have the same address, and everything still works. This lesson shows why private addresses may repeat, how Bram lets a whole party share one public address, and why his small notebook is not a wall.
     objectives:
     - Explain what private addresses are, and why they can repeat
     - Follow a packet through NAT, out and back, with addresses and ports
@@ -5011,7 +5022,7 @@ chapters:
       heading: Three machines with one address
       payload:
         text: |-
-          Ana's phone at Nia's party, Ana's phone at home yesterday, and Ben's printer at work: all three have been `192.168.1.131`. Nothing is broken. It was planned.
+          Ana's phone at Nia's party, her brother's laptop at home, and Ben's printer at work: all three have the address `192.168.1.131`. Nothing is broken. It was planned.
 
           Some ranges of addresses are **private**. Anyone may use them inside a home or a company, without asking anybody. The price is a clear rule: they have a meaning only inside. Routers on the internet do not carry packets to them.
       sources:
@@ -5063,7 +5074,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: Why do it this way? Because there are not enough addresses. IPv4 has about 4.3 billion, and there are more people than that, many of them with a phone, a laptop, a television and a lamp that wants to go online. If every lamp needed a public address, they would have run out long ago.
+        text: Why do it this way? Because there are not enough addresses. IPv4 has about 4.3 billion, and there are more people than that, many of them with a phone, a laptop, a television and a lamp that wants to go online. If every lamp needed a public address, the internet would have stopped growing long ago. Even so, new IPv4 addresses are now very hard to get.
       sources:
       - label: 'RFC 1918: Address Allocation for Private Internets'
         url: https://www.rfc-editor.org/rfc/rfc1918
@@ -5075,7 +5086,7 @@ chapters:
       heading: A question without a way back
       payload:
         text: |-
-          Pim leaves Nia's laptop. On him is written: *from 192.168.1.23, to 198.51.100.20*. Suppose Bram simply passed him on. Pim would arrive at Otto's server without any problem: the *to* address is public.
+          Pim leaves Nia's laptop. On him is written: *from 192.168.1.23, to 198.51.100.20*. Suppose Bram simply passed him on. If no router on the way objected to his strange *from* address, Pim would even arrive: the *to* address is public.
 
           Then Otto's server writes the answer: *to 192.168.1.23*. And which of the millions of machines with this address is that? No router has a way to it. The answer dies at the first corner.
 
@@ -5226,7 +5237,7 @@ chapters:
             bram: No line for 6000
         - from: tom
           to: bram
-          label: Open 6000
+          label: Nia adds a line
           detail: a fixed line
           explanation: 'Tom asks Nia, and Nia adds a fixed line in Bram''s settings: whatever comes to port 6000 goes to 192.168.1.130, port 6000. This is called port forwarding.'
           states:
@@ -5579,6 +5590,15 @@ chapters:
       - label: 'RFC 4291: IP Version 6 Addressing Architecture'
         url: https://www.rfc-editor.org/rfc/rfc4291
         kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: 'Careful: these signs are not ordinary numbers. Each sign stands for 4 bits: 2 is `0010` and 3 is `0011`. So the `23` here is not the 23 of lesson 8. It only looks the same, so that you can recognise Nia''s laptop.'
+      sources:
+      - label: 'RFC 4291: IP Version 6 Addressing Architecture'
+        url: https://www.rfc-editor.org/rfc/rfc4291
+        kind: rfc
     - type: comparison
       heading: The two versions
       heading_level: 2
@@ -5640,13 +5660,13 @@ chapters:
     - type: prose
       heading: A laptop that makes its own address
       payload:
-        text: With so many addresses, nobody has to hand them out one by one. The router only says which network this is, and the laptop chooses the second half by itself. This way of getting an address is called **SLAAC** (stateless address autoconfiguration, a name that only its parents can love).
+        text: With so many addresses, nobody has to hand them out one by one. The router only says which network this is, and the laptop chooses the second half by itself. This way of getting an address is called **SLAAC** (stateless address autoconfiguration, a long name for a simple idea).
       sources:
       - label: 'RFC 4862: IPv6 Stateless Address Autoconfiguration'
         url: https://www.rfc-editor.org/rfc/rfc4862
         kind: rfc
     - type: sequence
-      heading: Three messages and an address
+      heading: How the laptop gets its address
       heading_level: 2
       payload:
         actors:
@@ -5668,7 +5688,7 @@ chapters:
           to: nia
           label: I am
           detail: 2001:db8:0:1::/64
-          explanation: Yes, me. This network is 2001:db8:0:1::/64, and you can send everything that is far away to me. This message is called a router advertisement, and Bram also sends it from time to time without being asked.
+          explanation: Yes, me. This network is 2001:db8:0:1::/64, and you can send everything that is far away to me. The message can also name a name server, or tell the laptop to ask a DHCP server for one. It is called a router advertisement, and Bram also sends it from time to time without being asked.
           states:
             bram: Router
         - from: nia
@@ -5965,7 +5985,7 @@ chapters:
     - type: prose
       heading: Bram's table
       payload:
-        text: 'The answers stand in a **routing table**. Each line says: for addresses that begin like this, go there. "Begin like this" is a prefix, as in lesson 8. Bram''s table is one of the shortest in the world.'
+        text: 'The answers stand in a **routing table**. Each line says: for addresses that begin like this, go there. "Begin like this" is a prefix, as in lesson 8. The party is over, Nia has put her home back into one /24, and Bram''s table is one of the shortest in the world.'
       sources:
       - label: 'RFC 1812: Requirements for IP Version 4 Routers'
         url: https://www.rfc-editor.org/rfc/rfc1812
@@ -6212,7 +6232,7 @@ chapters:
       heading: null
       payload:
         tone: tip
-        text: This gives you a useful rule for later. If you look at a packet and want to know where it comes from in the end, read the IP address. If you want to know which machine put it on **this** cable, read the MAC address.
+        text: 'This gives you a useful rule for later. The *from* MAC address names the machine that put the frame on **this** link. The *from* IP address names the sender as the packet tells it: behind NAT that is the home router, and, as you will see at the end of this lesson, it can be false.'
     - type: prose
       heading: A table on your own laptop
       payload:
@@ -6232,6 +6252,7 @@ chapters:
           192.168.1.0/24 dev wlan0 proto kernel scope link src 192.168.1.23 metric 600
           $ ip route get 198.51.100.20
           198.51.100.20 via 192.168.1.1 dev wlan0 src 192.168.1.23 uid 1000
+              cache
       sources:
       - label: 'Linux man-pages: ip-route(8)'
         url: https://man7.org/linux/man-pages/man8/ip-route.8.html
@@ -6262,6 +6283,14 @@ chapters:
           values:
           - Who wrote the line
           - DHCP brought the first. The system made the second when the card got its address
+        - label: '`src 192.168.1.23`'
+          values:
+          - The *from* address to use on this way
+          - The laptop's own address
+        - label: '`metric 600`'
+          values:
+          - If two lines are equally exact, the smaller number wins
+          - With a cable plugged in, the cable usually has the smaller number
         - label: '`ip route get …`'
           values:
           - 'Ask the table: what would you do with this address?'
@@ -6274,9 +6303,9 @@ chapters:
       heading: The address nobody checks
       payload:
         text: |-
-          Did you notice what the router did **not** do? It never asked whether the *from* address is true. For its work it does not matter. But Mallory can use this: he sends packets to somebody and writes another person's address in the *from* field. This is called **IP spoofing**. The answers go to the wrong person, who never asked for anything. In lesson 24 a very large attack is made of exactly this.
+          Did you notice what the router did **not** do? It never asked whether the *from* address is true. For its work it does not matter. But Mallory can use this. It is the **IP spoofing** from lesson 8: she writes another person's address in the *from* field, and the answers go to somebody who never asked for anything. In lesson 24 a very large attack is made of exactly this.
 
-          The best place to stop it is the first router after Mallory. His provider knows which addresses belong to that link. A packet that comes from there with a different *from* address is a lie, and the provider can drop it. Farther away, nobody can see the lie any more.
+          The best place to stop it is the first router after Mallory. Her provider knows which addresses belong to that link. A packet that comes from there with a different *from* address is a lie, and the provider can drop it. Farther away, nobody can see the lie any more.
       sources:
       - label: 'RFC 2827: Network Ingress Filtering'
         url: https://www.rfc-editor.org/rfc/rfc2827
@@ -6446,7 +6475,7 @@ chapters:
       heading: Everybody draws the same map
       payload:
         text: |-
-          Let us first look inside **one** network, the one of provider A. It has several routers, and all belong to the same company, so they trust each other.
+          Let us first look inside **one** network, the one of provider A. On our big map it is one box. In reality it is several routers, and all belong to the same company, so they trust each other. (After this lesson we count each provider as one router again, to keep the numbers small.)
 
           The idea is simple and beautiful:
 
@@ -6724,7 +6753,7 @@ chapters:
       heading: null
       payload:
         text: |-
-          Why the whole path, and not just "it costs 2"? Because of a clever check: if a network sees **its own number** in the path, the promise has come back to where it started, and is thrown away. Nobody can be sent round in a circle by a promise like that.
+          Why the whole path, and not just "it costs 2"? Because of a clever check: if a network sees **its own number** in the path, the promise has come back to where it started, and is thrown away. So a promise cannot travel in a circle. While news is still spreading, packets sometimes can: that is the next part.
 
           And why "fits the contracts"? Because carrying packets costs money. A provider prefers a way through a customer who pays for it to a way it has to pay for itself. So the road your packets take is not always the shortest one on the map. It is sometimes the one with the best lawyers.
       sources:
@@ -6743,7 +6772,7 @@ chapters:
       heading: Going round in circles
       payload:
         text: |-
-          News needs time to spread. For a short moment, one router has heard that the cable is broken and its neighbour has not. So South thinks: "To East? By North." And North still thinks: "To East? By South." Poor Pim goes back and forth between the two, and so do all the others behind him, until the link is full of packets that will never arrive.
+          News needs time to spread. Look at the map of provider A again, and suppose the link between South and East breaks. South knows it at once. North has not heard it yet. So South thinks: "To East? By North." And North still thinks: "To East? By South." Poor Pim goes back and forth between the two, and so do all the others behind him, until the link is full of packets that will never arrive.
 
           This is why Pim carries a number in his IP header that you have not met yet: the **TTL**, time to live. A usual start value is 64. Every router takes 1 away. The router that makes it 0 throws the packet away.
       sources:
@@ -6817,6 +6846,8 @@ chapters:
           BGP is a talk between neighbours who believe each other. Now put two things together: *promises are believed*, and *the longest prefix wins*.
 
           Mallory gets control of a router in some small network, and announces: "`198.51.100.0/25`? Through me, please." That is half of Otto's network, and `.20` is in it. The real promise is for a /24. The false one is a /25, so it is more exact, so it **wins**, wherever it is believed. Questions about cake now travel to Mallory. This is called a **prefix hijack**. Often there is no Mallory at all: one wrong line, typed by a tired person, does the same.
+
+          In practice most providers refuse prefixes longer than /24, so this lie would not travel far. An owner of a bigger block, such as a /16, has less luck: there a false /24 passes that filter, and wins.
       sources:
       - label: 'RFC 7454: BGP Operations and Security'
         url: https://www.rfc-editor.org/rfc/rfc7454
@@ -6846,10 +6877,17 @@ chapters:
           values:
           - 'Loses: 24 bits'
           - 'Wins: 25 bits'
-        - label: What stops it
-          values:
-          - The owner signs who may announce these addresses, and how exactly
-          - Neighbours check the signature and refuse what does not fit
+      sources:
+      - label: 'RFC 6811: BGP Prefix Origin Validation'
+        url: https://www.rfc-editor.org/rfc/rfc6811
+        kind: rfc
+      - label: 'RFC 7454: BGP Operations and Security'
+        url: https://www.rfc-editor.org/rfc/rfc7454
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: What stops it? The owner of the addresses **signs** who may announce them, and how exact the announcement may be. Neighbours check the signature and refuse what does not fit.
       sources:
       - label: 'RFC 6811: BGP Prefix Origin Validation'
         url: https://www.rfc-editor.org/rfc/rfc6811
@@ -6910,7 +6948,7 @@ chapters:
       heading: The question that is still open
       payload:
         text: |-
-          The cable is being repaired, the packets go the other way, and all is well. But a few Pims were unlucky. They were just on the road when it happened. They went round in circles, their number reached 0, and a router dropped them.
+          The cable is being repaired, the packets go the other way, and all is well. But a few Pims were unlucky. They were just on the road while the routers were still talking. They went round in circles, their number reached 0, and a router dropped them.
 
           Should nobody at least send a card to the family?
   - slug: icmp-news-from-the-road
@@ -7115,7 +7153,7 @@ chapters:
 
           --- 198.51.100.20 ping statistics ---
           3 packets transmitted, 3 received, 0% packet loss, time 2003ms
-          rtt min/avg/max/mdev = 18.1/19.4/21.7/1.6 ms
+          rtt min/avg/max/mdev = 18.100/19.400/21.700/1.631 ms
       sources:
       - label: 'Linux man-pages: ping(8)'
         url: https://man7.org/linux/man-pages/man8/ping.8.html
@@ -7215,7 +7253,7 @@ chapters:
           to: nia
           label: Time exceeded
           detail: from 203.0.113.1
-          explanation: The second router is known. In the same way TTL 3 finds provider B, and TTL 4 Otto's router.
+          explanation: The second router is known. In the same way a packet with TTL 3 dies at provider B, and one with TTL 4 at Otto's router.
           states:
             nia: '2: 203.0.113.1'
         - from: nia
@@ -7245,11 +7283,11 @@ chapters:
         code: |-
           $ traceroute -n 198.51.100.20
           traceroute to 198.51.100.20 (198.51.100.20), 30 hops max, 60 byte packets
-           1  192.168.1.1     1.9 ms   1.7 ms   1.8 ms
-           2  203.0.113.1     8.2 ms   8.0 ms   8.4 ms
+           1  192.168.1.1     1.912 ms   1.704 ms   1.821 ms
+           2  203.0.113.1     8.215 ms   8.037 ms   8.402 ms
            3  * * *
-           4  192.0.2.130    17.2 ms  17.5 ms  17.1 ms
-           5  198.51.100.20  18.3 ms  18.0 ms  18.6 ms
+           4  192.0.2.130    17.226 ms  17.508 ms  17.113 ms
+           5  198.51.100.20  18.307 ms  18.044 ms  18.612 ms
       sources:
       - label: 'Linux man-pages: traceroute(8)'
         url: https://man7.org/linux/man-pages/man8/traceroute.8.html
@@ -7260,7 +7298,7 @@ chapters:
         text: |-
           Three packets are sent for each step, so there are three times. Line 4 is Otto's router, with the address it has on the outside: a router has one address on every link. And line 3? No note came back. Is the road broken there?
 
-          No! Lines 4 and 5 have answers, so the packets went **through** number 3. This router simply does not write notes, or not to everybody. Three stars in the middle are nothing to worry about. If the stars begin somewhere and **never stop**, then you should look near the place where they begin.
+          No! Lines 4 and 5 have answers, so the packets went **through** number 3. This router simply does not write notes, or not to everybody. Three stars in the middle are nothing to worry about. If the stars begin somewhere and **never stop**, then look near the place where they begin. Or the server simply does not answer such packets: test its program before you blame the road.
       sources:
       - label: 'Linux man-pages: traceroute(8)'
         url: https://man7.org/linux/man-pages/man8/traceroute.8.html
@@ -7269,12 +7307,12 @@ chapters:
       heading: null
       payload:
         tone: recap
-        text: 'Ping asks the last house: are you there? Traceroute asks every corner on the way: who are you? Ping for *whether*, traceroute for *how far*.'
+        text: 'Ping asks the last house: are you there? Traceroute asks every corner on the way: who are you? Ping for *whether*, traceroute for *which way*.'
     - type: prose
       heading: A packet that does not fit
       payload:
         text: |-
-          There is one more note, and it is the most important one. Every link has a largest packet that it can carry: its **MTU**, maximum transmission unit. For Ethernet it is 1,500 bytes. Some links carry less, for example a tunnel, which needs part of the room for its own wrapping.
+          There is one more note, and it is the most important one. Remember the **MTU** from lesson 4, the largest packet a link can carry. For Ethernet it is 1,500 bytes. Here is the strange fault I promised you there. Some links carry less, for example a tunnel, which needs part of the room for its own wrapping.
 
           What if a packet of 1,500 bytes reaches a link of 1,400? IPv4 routers can cut it into pieces, but that is slow and gives trouble, so most senders today put a mark on the packet: *do not cut*. Then the router can do only one thing. It drops the packet and writes home: *too big, at most 1,400 please.*
       sources:
@@ -7339,9 +7377,9 @@ chapters:
       heading: null
       payload:
         text: |-
-          The smallest MTU on a road is the **path MTU**, and this way of finding it is called *path MTU discovery*. Notice how much it depends on the note. If the note does not arrive, the laptop sends the same big packet again, and again, and it is dropped every time, in silence.
+          The smallest MTU on a road is the **path MTU**, and this way of finding it is called *path MTU discovery*. Notice how much it depends on the note. If the note does not arrive, the sender sends the same big packet again, and again, and it is dropped every time, in silence.
 
-          The strange part: small packets still get through. So a page begins to load, and then hangs for ever. Remember this picture. After lesson 31 you will meet it in a lab.
+          The strange part: small packets still get through. When a page loads, the big packets come from the **server**, so it is the server that must get the note. If the note is blocked, the page begins to load, and then hangs for ever. Remember this picture. After lesson 31 you will meet it in a lab.
       sources:
       - label: 'RFC 1191: Path MTU Discovery'
         url: https://www.rfc-editor.org/rfc/rfc1191
@@ -7357,8 +7395,11 @@ chapters:
       - label: 'RFC 2923: TCP Problems with Path MTU Discovery'
         url: https://www.rfc-editor.org/rfc/rfc2923
         kind: rfc
-      - label: 'RFC 7454: BGP Operations and Security'
-        url: https://www.rfc-editor.org/rfc/rfc7454
+      - label: 'RFC 1191: Path MTU Discovery'
+        url: https://www.rfc-editor.org/rfc/rfc1191
+        kind: rfc
+      - label: 'RFC 4443: ICMPv6'
+        url: https://www.rfc-editor.org/rfc/rfc4443
         kind: rfc
     - type: tension
       heading: Quiet or repairable?
@@ -7444,3 +7485,1875 @@ chapters:
           Pim can now cross the whole internet, and if something happens to him, there is a card. He reaches the bakery. The frame is opened, the IP header is read: `198.51.100.20`, yes, that is us.
 
           But on this server a dozen programs are running. One of them bakes statistics, one makes backups, and one knows about cake. Whose packet is this?
+- title: Reliable delivery
+  lessons:
+  - slug: ports-and-udp
+    title: 'Ports and UDP: which program?'
+    minutes: 25
+    summary: The address brought Pim to the right machine. A small number brings him to the right program. This lesson explains ports, meets the shortest useful header on the internet, and shows when "send it and hope" is a good plan.
+    objectives:
+    - Say what a port is, and why both sides need one
+    - Tell the ports of servers and the ports of clients apart
+    - Read a UDP header
+    - Decide whether a program is better served by speed or by certainty
+    - Explain what an open port means for an attacker
+    takeaways:
+    - The IP address finds the machine, the **port** finds the program on it.
+    - A server waits at a port that everybody knows. A client gets a free one for a short time.
+    - '**UDP** adds only ports, a length and a checksum. It does not promise that data arrives, or in which order.'
+    - UDP is right when late data is worthless, or when one question and one answer are enough.
+    - Every open port is a door with a program behind it. Close what nobody needs.
+    resources:
+    - url: https://www.rfc-editor.org/rfc/rfc768
+      label: 'RFC 768: User Datagram Protocol'
+    - url: https://www.rfc-editor.org/rfc/rfc6335
+      label: 'RFC 6335: Service Name and Port Number Registry Procedures'
+    - url: https://man7.org/linux/man-pages/man7/udp.7.html
+      label: 'Linux man-pages: udp(7)'
+    architecture:
+      version: 1
+      problem: The packet has reached the right machine. Which program gets it?
+      shape: chain
+      nodes:
+      - id: door
+        label: Ports
+        note: A number for each door.
+        section: a-dozen-programs-and-one-address
+      - id: two
+        label: Two sides
+        note: Known doors and borrowed ones.
+        section: known-doors-and-borrowed-doors
+      - id: udp
+        label: UDP
+        note: Eight bytes and no promise.
+        section: the-shortest-header
+      - id: when
+        label: When it fits
+        note: Late is worse than lost.
+        section: when-hoping-is-good-enough
+      - id: open
+        label: Open doors
+        note: What an attacker looks for.
+        section: someone-tries-all-the-doors
+      edges:
+      - from: door
+        to: two
+      - from: two
+        to: udp
+      - from: udp
+        to: when
+      - from: when
+        to: open
+    sections:
+    - type: prose
+      heading: A dozen programs and one address
+      payload:
+        text: |-
+          A block of flats has one address, and behind the front door live many people. That is why a good letter also carries the number of the flat. Without it, somebody would have to walk from door to door with your letter and ask: "Cake? Anyone?"
+
+          For programs, this number is the **port**. It is a number of 16 bits, so it lies between 0 and 65,535. You met it in lesson 3 on Pim's TCP header, and in lesson 11 in Bram's notebook. Now it gets to do its real job.
+      sources:
+      - label: 'RFC 768: User Datagram Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc768
+        kind: rfc
+      - label: 'RFC 6335: Service Name and Port Number Registry Procedures'
+        url: https://www.rfc-editor.org/rfc/rfc6335
+        kind: rfc
+    - type: tree
+      heading: One house, many doors
+      heading_level: 2
+      payload:
+        legend:
+        - color: k4
+          label: Found by the IP address
+        - color: k3
+          label: Found by the port
+        nodes:
+        - id: m
+          label: 198.51.100.20
+          icon: server
+          color: k4
+          note: Otto's server
+          detail: The IP header brings every packet exactly this far, and not farther.
+        - id: ssh
+          label: Port 22
+          parent: m
+          color: k3
+          edge_color: k3
+          note: Remote login
+          detail: The program with which Otto looks after the server from home.
+        - id: web
+          label: Port 443
+          parent: m
+          color: k3
+          edge_color: k3
+          note: The website
+          detail: Web servers wait here. Lessons 27 and 28.
+        - id: cake
+          label: Port 7000
+          parent: m
+          color: k3
+          edge_color: k3
+          note: The cake program
+          detail: Pim wants to come here. Otto has chosen the number himself.
+        - id: none
+          label: Port 6000
+          parent: m
+          note: Nobody lives here
+          detail: No program is waiting. A packet for this port is refused.
+      sources:
+      - label: 'RFC 6335: Service Name and Port Number Registry Procedures'
+        url: https://www.rfc-editor.org/rfc/rfc6335
+        kind: rfc
+      - label: 'RFC 768: User Datagram Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc768
+        kind: rfc
+    - type: prose
+      heading: Known doors and borrowed doors
+      payload:
+        text: |-
+          A conversation has two ends, so it has two ports. They are chosen in very different ways.
+
+          - **The server's port must be known before.** Otto's program waits at 7000, always. If it moved every morning, nobody would find it. For common services there are agreed numbers, such as 443 for secure websites and 53 for names.
+          - **The client's port only has to be free.** Nobody calls Nia's laptop, so nobody needs to know the number before. The system takes a free one, here 51000, writes it on the question as the *from* port, and the answer comes back to it. When the conversation ends, the port can be used again.
+      sources:
+      - label: 'RFC 6335: Service Name and Port Number Registry Procedures'
+        url: https://www.rfc-editor.org/rfc/rfc6335
+        kind: rfc
+    - type: spectrum
+      heading: The whole range
+      heading_level: 2
+      payload:
+        scale: linear
+        unit: ports
+        ends:
+          low: '0'
+          high: 65,535
+        bands:
+        - from: 0
+          to: 1023
+          label: System ports
+          tone: attn
+        - from: 1024
+          to: 49151
+          label: Registered ports
+          tone: muted
+        - from: 49152
+          to: 65535
+          label: Only borrowed
+          tone: accent
+        markers:
+        - id: low
+          label: '0'
+          value: 0
+          note: never a real door
+          tone: muted
+        - id: top
+          label: '65535'
+          value: 65535
+          note: 'the last one: 2¹⁶ − 1'
+          tone: muted
+        - id: web
+          label: '443'
+          value: 443
+          note: secure websites
+          tone: attn
+          detail: On Linux a program normally needs special rights to wait at a port below 1024. So not just anybody on the machine can pretend to be the web server.
+        - id: cake
+          label: '7000'
+          value: 7000
+          note: Otto's program
+          detail: Above 1023, everyone may choose. Other programs in the world may use 7000 for something else.
+        - id: nia
+          label: '51000'
+          value: 51000
+          note: Nia's client
+          tone: accent
+          detail: Linux normally borrows ports between 32768 and 60999. This is a little different from the official range for borrowed ports, and it works all the same.
+      sources:
+      - label: 'RFC 6335: Service Name and Port Number Registry Procedures'
+        url: https://www.rfc-editor.org/rfc/rfc6335
+        kind: rfc
+      - label: 'Linux kernel documentation: IP Sysctl'
+        url: https://docs.kernel.org/networking/ip-sysctl.html
+        kind: docs
+      - label: 'Linux man-pages: ip(7)'
+        url: https://man7.org/linux/man-pages/man7/ip.7.html
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: 'A pizza shop has one telephone number, and it is printed on every box. Your own number does not matter to the shop until you call. Server: a number that everyone knows. Client: any number will do, as long as the shop can call back.'
+    - type: prose
+      heading: The shortest header
+      payload:
+        text: 'Two ports are almost all you need to bring data to a program. There is a transport protocol that does this and hardly anything more: **UDP**, the User Datagram Protocol. A single UDP message is called a **datagram**. This is its whole header, 8 bytes, filled in for Nia''s question:'
+      sources:
+      - label: 'RFC 768: User Datagram Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc768
+        kind: rfc
+    - type: bitfield
+      heading: A complete UDP header
+      heading_level: 2
+      payload:
+        rows:
+        - label: Bytes 1 to 4
+          fields:
+          - label: From port
+            bits: '1100011100111000'
+            tone: accent
+          - label: To port
+            bits: '0001101101011000'
+            tone: accent
+        - label: Bytes 5 to 8
+          fields:
+          - label: Length
+            bits: '0000000000010110'
+            tone: attn
+          - label: Checksum
+            bits: '0000010101101010'
+            tone: muted
+      sources:
+      - label: 'RFC 768: User Datagram Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc768
+        kind: rfc
+    - type: comparison
+      heading: The four numbers, one by one
+      heading_level: 2
+      payload:
+        columns:
+        - label: Value
+          icon: hash
+        - label: What it is good for
+          icon: idea
+        rows:
+        - label: From port
+          values:
+          - '51000'
+          - The answer must know where to go
+        - label: To port
+          values:
+          - '7000'
+          - The cake program
+        - label: Length
+          values:
+          - '22'
+          - 8 bytes header and 14 bytes of question
+        - label: Checksum
+          values:
+          - a sum over the data, the ports and the addresses
+          - The receiver finds out if something was damaged on the way
+      sources:
+      - label: 'RFC 768: User Datagram Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc768
+        kind: rfc
+    - type: prose
+      heading: When hoping is good enough
+      payload:
+        text: |-
+          Now look at what is **not** there. No number that says "I am piece 5 of 12". No confirmation. No repeat. If a datagram is lost, UDP does not notice, and if two arrive in the wrong order, it hands them over in the wrong order. It passes on the promise of the network without any change, and you remember what the network promises: nothing.
+
+          Who would want that? More programs than you think. Lena calls her friend. Her voice is cut into small pieces, one every 20 milliseconds, and one of them gets lost.
+      sources:
+      - label: 'RFC 768: User Datagram Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc768
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 9.2 Multimedia Applications'
+        url: https://book.systemsapproach.org/applications/multimedia.html
+        kind: book
+    - type: sequence
+      heading: A lost piece of a call
+      heading_level: 2
+      payload:
+        actors:
+        - id: lena
+          name: Lena's laptop
+        - id: friend
+          name: Her friend
+        messages:
+        - from: lena
+          to: friend
+          label: 'Sound 1: "the"'
+          explanation: Arrives and is played at once.
+        - from: lena
+          to: friend
+          label: 'Sound 2: lost'
+          explanation: Dropped somewhere on the way. UDP does not know, and nobody says a word. The friend hears a tiny click.
+          states:
+            friend: 2 is missing
+        - from: lena
+          to: friend
+          label: 'Sound 3: "beach"'
+          explanation: Arrives and is played at once. The conversation goes on. The friend's program filled the small hole by guessing.
+        - from: friend
+          to: lena
+          label: What if we waited?
+          explanation: Suppose we asked for sound 2 again. It would come at least one round trip later. By then sound 3, 4 and 5 should have been heard. Either everybody waits, and the call stops for a moment, or sound 2 comes too late and is thrown away. Late is worse than lost.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 9.2 Multimedia Applications'
+        url: https://book.systemsapproach.org/applications/multimedia.html
+        kind: book
+    - type: prose
+      heading: null
+      payload:
+        text: The second good case is very short talks. "What is the address of cake.example.com?" "This one." One datagram there, one back. To open a careful conversation first would take longer than the talk itself. If no answer comes, the program simply asks again. Lesson 26 shows exactly this.
+      sources:
+      - label: 'RFC 1035: Domain Names: Implementation and Specification'
+        url: https://www.rfc-editor.org/rfc/rfc1035
+        kind: rfc
+      - label: 'RFC 768: User Datagram Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc768
+        kind: rfc
+    - type: tension
+      heading: What does the program need?
+      heading_level: 2
+      payload:
+        left:
+          label: At once
+          description: Every piece is used the moment it arrives.
+        right:
+          label: Complete
+          description: Nothing is missing, and all is in order.
+        settings:
+        - id: call
+          label: A video call
+          position: 10
+          text: A small hole is better than a pause. UDP, and the program hides the holes.
+          left_effect: No waiting
+          right_effect: A click now and then
+        - id: name
+          label: One short question
+          position: 35
+          text: One datagram each way. If nothing comes back, ask again.
+          left_effect: No preparation
+          right_effect: The program must repeat
+        - id: film
+          label: A film from a server
+          position: 72
+          text: A few seconds are kept ready in advance, so there is time to send lost pieces again.
+          left_effect: It starts a little later
+          right_effect: The picture is perfect
+        - id: file
+          label: A recipe or a payment
+          position: 96
+          text: One wrong byte is one too many. Waiting is no problem.
+          left_effect: Waits for every repeat
+          right_effect: Every byte is right
+        initial: call
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 9.2 Multimedia Applications'
+        url: https://book.systemsapproach.org/applications/multimedia.html
+        kind: book
+      - label: 'RFC 768: User Datagram Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc768
+        kind: rfc
+    - type: prose
+      heading: Someone tries all the doors
+      payload:
+        text: |-
+          What happens when Pim knocks at port 6000, where nobody lives? For UDP, the kernel of the server (the core of its operating system) sends the ICMP note *port unreachable*. This is the note that traceroute was waiting for in the last lesson.
+
+          So a machine answers differently for a door with somebody behind it and for one without. Mallory uses that. She knocks at one port after another and makes a list: this is a **port scan**. The scan itself breaks nothing. But the list tells her which programs run here, and each of them is a piece of software in which there may be a mistake.
+      sources:
+      - label: 'RFC 792: Internet Control Message Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc792
+        kind: rfc
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: warning
+        text: The best protection for a program nobody needs is to stop it. A port is "open" only because a program waits there. No program, no door. A firewall is the second step, not the first.
+    - type: knowledge-check
+      heading: Check yourself
+      payload:
+        questions:
+        - prompt: Why does Nia's program need a port number of its own?
+          options:
+          - text: So that others can call it at any time
+            correct: false
+          - text: So that the answer finds the right program on her laptop
+            correct: true
+          - text: Because the server's port is too large
+            correct: false
+          - text: It does not need one
+            correct: false
+          explanation: The answer comes to the laptop's address, and there the port says which program it is for.
+        - prompt: A UDP datagram arrives damaged. What does the receiver do?
+          options:
+          - text: It asks for a new one
+            correct: false
+          - text: It repairs the data
+            correct: false
+          - text: The checksum does not fit, so the datagram is thrown away
+            correct: true
+          - text: It hands it over with a warning
+            correct: false
+          explanation: UDP can notice damage, but it does nothing more. If the data is needed, the program must ask again.
+        - prompt: Which program is a good fit for UDP alone?
+          options:
+          - text: Sending a tax form
+            correct: false
+          - text: The sound of a live call
+            correct: true
+          - text: Downloading a program
+            correct: false
+          - text: Sending a photo that must be perfect
+            correct: false
+          explanation: In a live call, a repeated piece would come too late. For the other three, a hole is not acceptable.
+    - type: prose
+      heading: The question that is still open
+      payload:
+        text: |-
+          Pim knocks at door 7000, and the program opens. "Is there cake?" "Yes. One slice."
+
+          Nia is so happy that she writes back: "Could I have the recipe?" Otto is proud, and the answer is long: many packets, one after the other. In this recipe stands "do **not** add salt". Now imagine that exactly one packet gets lost on the way.
+
+          How do you send something on a network that promises nothing, so that every byte arrives?
+  - slug: tcp-a-reliable-conversation
+    title: 'TCP: a reliable conversation'
+    minutes: 35
+    summary: Otto sends his whole recipe over a network that promises nothing, and not one byte is missing at the end. This lesson shows how two programs do that with three simple tricks - numbers, answers and patience.
+    objectives:
+    - Name the things that can go wrong on the way, and the trick TCP uses against each
+    - Read sequence and acknowledgement numbers
+    - Follow the three messages that open a connection
+    - Explain how a lost segment is noticed and sent again
+    - Say what TCP does not protect against
+    takeaways:
+    - '**TCP** gives every byte a number. The receiver puts the pieces in order and throws away what came twice.'
+    - An **acknowledgement** names the next byte the receiver is waiting for. Everything before it has arrived.
+    - 'Three messages open a connection: SYN, SYN-ACK, ACK. After them, both sides know the other''s first number.'
+    - A segment is sent again when three repeated answers point to a hole, or when no answer comes for too long.
+    - TCP makes a connection reliable. It does not make it secret, and it does not check who you are talking to.
+    resources:
+    - url: https://www.rfc-editor.org/rfc/rfc9293
+      label: 'RFC 9293: Transmission Control Protocol (TCP)'
+    - url: https://book.systemsapproach.org/congestion/tcpcc.html
+      label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
+    - url: https://man7.org/linux/man-pages/man7/tcp.7.html
+      label: 'Linux man-pages: tcp(7)'
+    architecture:
+      version: 1
+      problem: How do you build a reliable conversation on a network that promises nothing?
+      shape: chain
+      nodes:
+      - id: trouble
+        label: Three troubles
+        note: Lost, mixed up, twice.
+        section: what-can-happen-to-a-recipe
+      - id: num
+        label: Numbers
+        note: Each byte has one.
+        section: every-byte-gets-a-number
+      - id: open
+        label: Opening
+        note: Three messages.
+        section: hello-three-times
+      - id: lost
+        label: A loss
+        note: Notice and repeat.
+        section: one-piece-is-missing
+      - id: end
+        label: The end
+        note: Goodbye, both ways.
+        section: saying-goodbye
+      - id: not
+        label: Its limits
+        note: Reliable is not secret.
+        section: what-tcp-does-not-do
+      edges:
+      - from: trouble
+        to: num
+      - from: num
+        to: open
+      - from: open
+        to: lost
+      - from: lost
+        to: end
+      - from: end
+        to: not
+    sections:
+    - type: prose
+      heading: What can happen to a recipe
+      payload:
+        text: |-
+          The recipe is 43,800 bytes long. A packet carries at most 1,460 of them, so it becomes 30 packets. Every one travels alone, and every one can have an adventure.
+
+          Imagine you send a friend a book as 30 postcards. What can go wrong, and what would you do about it? Think for a moment before you look at the table. You will probably invent most of TCP yourself.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: comparison
+      heading: Five troubles, five simple ideas
+      heading_level: 2
+      payload:
+        columns:
+        - label: What you would do
+          icon: idea
+        - label: What TCP calls it
+          icon: exchange
+        rows:
+        - label: A postcard is lost
+          values:
+          - Ask your friend to tell you what has arrived, and send the rest again
+          - Acknowledgement and retransmission
+        - label: Card 7 arrives before card 6
+          values:
+          - Write a number on every card
+          - Sequence number
+        - label: Card 9 arrives twice
+          values:
+          - Your friend looks at the number and throws one away
+          - The same sequence number helps
+        - label: Rain has made card 12 unreadable
+          values:
+          - Treat it like a lost one
+          - Checksum
+        - label: Your friend is not at home
+          values:
+          - Call first
+          - The handshake, before any data
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: 'These ideas together are **TCP**, the Transmission Control Protocol. The unit it sends is called a **segment**: a TCP header and a piece of the data. The segment travels inside a packet, and Pim and his friends still know nothing about it. All the cleverness is in the two computers at the ends. The network in the middle remains as simple as before.'
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+    - type: prose
+      heading: Every byte gets a number
+      payload:
+        text: |-
+          TCP does not number the segments. It numbers the **bytes**. The header says: *the first byte in here is number 1,501.* This **sequence number** is enough to put everything in order, even if the pieces have different sizes.
+
+          The receiver answers with an **acknowledgement**, in short **ACK**. It names the number of the byte it wants next: *2,501, please.* That one number says a lot: everything up to 2,500 is safely here.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: bitfield
+      heading: The header of one recipe segment
+      heading_level: 2
+      payload:
+        show_decimal: false
+        rows:
+        - label: The doors
+          fields:
+          - label: From port
+            bits: '0001101101011000'
+            tone: plain
+          - label: To port
+            bits: '1100011100111000'
+            tone: plain
+        - label: Sequence number 1501
+          fields:
+          - label: The first byte in here
+            bits: '00000000000000000000010111011101'
+            tone: accent
+        - label: Acknowledgement 115
+          fields:
+          - label: The next byte I want
+            bits: '00000000000000000000000001110011'
+            tone: attn
+        - label: The rest of 16 bytes
+          fields:
+          - label: Header size
+            bits: '0101'
+            tone: muted
+          - label: Reserved
+            bits: '0000'
+            tone: muted
+          - label: Flags
+            bits: '00010000'
+            tone: attn
+          - label: Window
+            bits: '1111101000000000'
+            tone: muted
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: 'The **flags** are single bits that say what kind of message this is. Three matter here: `SYN` (let us begin), `ACK` (my acknowledgement number counts) and `FIN` (I have nothing more to send). The *window* gets the whole next lesson. A checksum and one more field follow, and make the header 20 bytes long.'
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: prose
+      heading: Hello three times
+      payload:
+        text: Before the first byte of data, both sides must agree on where to start counting. Each side chooses its **own** first number, because data flows in both directions. This beginning is called the **three-way handshake**. We use small numbers here so that you can add them in your head.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: sequence
+      heading: The connection opens
+      heading_level: 2
+      payload:
+        actors:
+        - id: nia
+          name: Nia's program, 51000
+        - id: otto
+          name: Otto's program, 7000
+        messages:
+        - from: nia
+          to: otto
+          label: SYN
+          detail: my numbers start at 100
+          explanation: Nia's side wants to begin, and says from where it counts. The SYN itself uses up number 100, so the first byte of data will be 101.
+          states:
+            nia: Waiting for an answer
+        - from: otto
+          to: nia
+          label: SYN, ACK 101
+          detail: my numbers start at 500
+          explanation: Two things in one message. I have heard you, next I expect 101. And my own numbers start at 500.
+          states:
+            otto: Waiting for the last hello
+        - from: nia
+          to: otto
+          label: ACK 501
+          explanation: I have heard you too. Now each side knows that the other can hear it. The connection is open.
+          states:
+            nia: Connected
+            otto: Connected
+        - from: nia
+          to: otto
+          label: Is there cake?
+          detail: bytes 101 to 114, ACK 501
+          explanation: '14 bytes of data: 101, 102, and so on up to 114.'
+        - from: otto
+          to: nia
+          label: Yes. One slice.
+          detail: bytes 501 to 515, ACK 115
+          explanation: 'The answer has 15 bytes and says at the same time: your bytes up to 114 are here, I want 115 next.'
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: 'Why three messages, not two? After two, Nia knows that both directions work. Otto does not: perhaps his answer never arrived. The third message tells him. It is like a telephone call. "Hello, can you hear me?" "Yes, can you hear me?" "Yes." Now you can talk.'
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: Real connections do not start at 100 or 500, but at a number that others cannot guess. If Mallory could guess it, she could send a segment with a false *from* address into the middle of someone's conversation, and it would fit.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: prose
+      heading: One piece is missing
+      payload:
+        text: |-
+          Now the recipe. To keep the numbers easy, let the segments carry 1,000 bytes, and let the first one begin with byte 1,501. Otto's side sends five of them, one after the other. The second is dropped by a router with a full queue. Of course it is the one with the salt.
+
+          Watch the memory of Nia's side: what is there, and which number does it ask for?
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'RFC 5681: TCP Congestion Control'
+        url: https://www.rfc-editor.org/rfc/rfc5681
+        kind: rfc
+    - type: step-through
+      heading: The hole in the recipe
+      heading_level: 2
+      payload:
+        steps:
+        - title: The first piece arrives
+          text: 'Bytes 1501 to 2500 are here. The program can read them. The answer: 2501, please.'
+          parts:
+          - label: '1501'
+            tone: accent
+          - label: '2501'
+            tone: muted
+          - label: '3501'
+            tone: muted
+          - label: '4501'
+            tone: muted
+          - label: '5501'
+            tone: muted
+          state:
+          - label: Answer
+            value: ACK 2501
+          - label: The program can read up to
+            value: '2500'
+        - title: The second is lost, the third arrives
+          text: 'There is a hole. The third piece is good, so it is kept, but the program may not have it yet: it would read the recipe without the salt line. The answer is again 2501. Nothing else would be true.'
+          parts:
+          - label: '1501'
+            tone: accent
+          - label: 2501 missing
+            tone: attn
+          - label: '3501'
+            tone: plain
+          - label: '4501'
+            tone: muted
+          - label: '5501'
+            tone: muted
+          state:
+          - label: Answer
+            value: ACK 2501, repeated once
+          - label: The program can read up to
+            value: '2500'
+        - title: The fourth and fifth arrive
+          text: 'Both are kept. Both cause the same answer: 2501, 2501. Now Otto''s side has heard the same answer **three times more** than needed. It understands: something is still arriving over there, but 2501 is not.'
+          parts:
+          - label: '1501'
+            tone: accent
+          - label: 2501 missing
+            tone: attn
+          - label: '3501'
+            tone: plain
+          - label: '4501'
+            tone: plain
+          - label: '5501'
+            tone: plain
+          state:
+          - label: Answer
+            value: ACK 2501, repeated three times
+          - label: The program can read up to
+            value: '2500'
+        - title: The missing piece comes again
+          text: Otto's side sends 2501 once more, without waiting any longer. The hole is closed, and with one step everything up to 6500 is complete. One answer is enough for all of it.
+          parts:
+          - label: '1501'
+            tone: accent
+          - label: '2501'
+            tone: accent
+          - label: '3501'
+            tone: accent
+          - label: '4501'
+            tone: accent
+          - label: '5501'
+            tone: accent
+          state:
+          - label: Answer
+            value: ACK 6501
+          - label: The program can read up to
+            value: '6500'
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'RFC 5681: TCP Congestion Control'
+        url: https://www.rfc-editor.org/rfc/rfc5681
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          This is called **fast retransmit**. But what if the *last* segment is lost? Then nothing comes after it, there are no repeated answers, and both sides would wait politely for ever.
+
+          So the sender also has a clock. It has measured how long an answer usually takes. If one takes much longer, it sends the segment again without being asked. If there is still no answer, it waits twice as long, then again twice as long. This patience is important: perhaps the road is only full, and shouting louder would not make it emptier.
+      sources:
+      - label: 'RFC 6298: Computing TCP''s Retransmission Timer'
+        url: https://www.rfc-editor.org/rfc/rfc6298
+        kind: rfc
+      - label: 'RFC 5681: TCP Congestion Control'
+        url: https://www.rfc-editor.org/rfc/rfc5681
+        kind: rfc
+    - type: flow
+      heading: Two ways to notice a loss
+      heading_level: 2
+      payload:
+        nodes:
+        - id: send
+          label: Send a segment and start the clock
+          kind: start
+        - id: q
+          label: What happens first?
+          kind: decision
+        - id: ok
+          label: Done with it
+          kind: end
+          detail: The bytes can be thrown out of the sender's memory. Until this moment it had to keep a copy.
+        - id: fast
+          label: Send the missing piece at once
+          detail: 'Fast retransmit: other pieces are arriving, so the road is open.'
+        - id: slow
+          label: Send it again, wait twice as long
+          detail: Nothing arrives at all. The sender becomes careful.
+        edges:
+        - from: send
+          to: q
+        - from: q
+          to: ok
+          label: An answer covers it
+        - from: q
+          to: fast
+          label: Same answer 3 times more
+        - from: q
+          to: slow
+          label: The clock runs out
+        - from: slow
+          to: q
+        - from: fast
+          to: q
+      sources:
+      - label: 'RFC 5681: TCP Congestion Control'
+        url: https://www.rfc-editor.org/rfc/rfc5681
+        kind: rfc
+      - label: 'RFC 6298: Computing TCP''s Retransmission Timer'
+        url: https://www.rfc-editor.org/rfc/rfc6298
+        kind: rfc
+    - type: prose
+      heading: Saying goodbye
+      payload:
+        text: |-
+          When Otto's side has sent everything, it sends a `FIN`: *nothing more from me.* Nia's side confirms it. That closes only one direction. Nia may still talk, and when she has finished too, she sends her own `FIN`, and it is confirmed as well. A connection is two one-way streets, and each is closed on its own.
+
+          There is also an impolite way: `RST`, reset. It means *there is no such conversation, stop.* You get one, for example, when you knock at a TCP port where no program waits. The error message you see then is usually *connection refused*.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'Linux man-pages: connect(2)'
+        url: https://man7.org/linux/man-pages/man2/connect.2.html
+        kind: docs
+    - type: comparison
+      heading: Hope or certainty
+      heading_level: 2
+      payload:
+        columns:
+        - label: UDP
+          icon: flag
+        - label: TCP
+          icon: repeat
+        rows:
+        - label: Before the first data
+          values:
+          - Nothing
+          - A handshake, one round trip
+        - label: Lost data
+          values:
+          - Stays lost
+          - Is sent again
+        - label: Order
+          values:
+          - As it arrives
+          - As it was sent
+        - label: What the program sees
+          values:
+          - Single messages
+          - One long stream of bytes, without borders between messages
+        - label: What the two sides must remember
+          values:
+          - Nothing
+          - Numbers, copies, clocks, for each connection
+        - label: Good for
+          values:
+          - Calls, games, short questions
+          - Files, web pages, email, recipes
+      sources:
+      - label: 'RFC 768: User Datagram Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc768
+        kind: rfc
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: prose
+      heading: What TCP does not do
+      payload:
+        text: |-
+          TCP is so careful that people trust it too much. It protects against accidents, not against people.
+
+          - **It hides nothing.** Everyone on the road can read the recipe.
+          - **It does not check who answers.** It only knows that somebody at this address counts correctly.
+          - **It has to remember.** For every `SYN`, a server reserves a little memory and waits for the third message. Mallory can send thousands of `SYN`s and never finish one. This is a **SYN flood**, and in lesson 24 we will see it from the inside.
+
+          For the first two, lesson 28 brings help.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
+        url: https://www.rfc-editor.org/rfc/rfc4987
+        kind: rfc
+    - type: knowledge-check
+      heading: Check yourself
+      payload:
+        questions:
+        - prompt: Segments with the bytes 101-200, 201-300 and 401-500 have arrived. What does the ACK say?
+          options:
+          - text: '200'
+            correct: false
+          - text: '300'
+            correct: false
+          - text: '301'
+            correct: true
+          - text: '501'
+            correct: false
+          explanation: The ACK names the next byte that is missing. 401 to 500 are kept, but 301 is the hole.
+        - prompt: The very last segment of a file is lost. How does the sender notice?
+          options:
+          - text: By three repeated answers
+            correct: false
+          - text: Its clock runs out
+            correct: true
+          - text: The router tells it
+            correct: false
+          - text: It does not notice
+            correct: false
+          explanation: After the last segment nothing else arrives, so there are no repeated answers. The clock is the safety net.
+        - prompt: A program gets the answer "connection refused". What do you know?
+          options:
+          - text: The network cable is broken
+            correct: false
+          - text: The machine is switched off
+            correct: false
+          - text: The machine was reached, and nobody is waiting at this port
+            correct: true
+          - text: The password was wrong
+            correct: false
+          explanation: A refusal is an answer, and an answer means that the way there and back works. A dead machine cannot refuse.
+    - type: prose
+      heading: The question that is still open
+      payload:
+        text: |-
+          The recipe has arrived, every byte of it. No salt.
+
+          But Nia has looked at the clock. Her link carries 100 megabits per second, so 43,800 bytes should need less than 4 thousandths of a second. It took much longer. Nothing was lost this time, and nobody else was on the road.
+
+          Where did the time go?
+  - slug: latency-bandwidth-and-flow-control
+    title: Latency, bandwidth and the window
+    minutes: 35
+    summary: A faster link does not always make things faster. This lesson separates two kinds of fast, calculates where the time goes, and shows how a sender keeps the road busy without drowning the receiver.
+    objectives:
+    - Tell bandwidth and latency apart
+    - Estimate how long a transfer takes, and say which of the two limits it
+    - Explain why waiting for every answer wastes the road
+    - Follow a sliding window
+    - Explain how a slow receiver slows the sender down
+    takeaways:
+    - '**Bandwidth** is how much fits through in a second. **Latency** is how long one bit is on the way.'
+    - You can buy bandwidth. You cannot buy a faster speed of light.
+    - 'A sender must have many segments on the road at once. How many: bandwidth times round-trip time.'
+    - A **sliding window** says how much may be on the road without an answer. Every answer moves it forward.
+    - 'The receiver writes its free space into every answer. That is **flow control**: it protects the receiver.'
+    resources:
+    - url: https://book.systemsapproach.org/foundation/performance.html
+      label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+    - url: https://www.rfc-editor.org/rfc/rfc9293
+      label: 'RFC 9293: Transmission Control Protocol (TCP)'
+    - url: https://www.rfc-editor.org/rfc/rfc7323
+      label: 'RFC 7323: TCP Extensions for High Performance'
+    architecture:
+      version: 1
+      problem: The link is fast and nothing was lost. Why did the recipe take so long?
+      shape: chain
+      nodes:
+      - id: two
+        label: Two kinds of fast
+        note: How much and how soon.
+        section: two-kinds-of-fast
+      - id: where
+        label: Where time goes
+        note: Four parts of a delay.
+        section: where-does-the-time-go
+      - id: wait
+        label: Waiting
+        note: One piece per round trip.
+        section: one-at-a-time-is-slow
+      - id: win
+        label: The window
+        note: Many on the road.
+        section: keep-the-road-busy
+      - id: flow
+        label: Flow control
+        note: Slow down, I am full.
+        section: when-the-reader-is-slow
+      edges:
+      - from: two
+        to: where
+      - from: where
+        to: wait
+      - from: wait
+        to: win
+      - from: win
+        to: flow
+    sections:
+    - type: prose
+      heading: Two kinds of fast
+      payload:
+        text: |-
+          Otto wants to bring cake to a party. He can send one slice by bicycle: it arrives in ten minutes. Or he can load a truck with ten thousand slices: it needs an hour. Which one is faster?
+
+          It depends on the question. For *one* slice, the bicycle. For *ten thousand*, the truck, by far. For a network we need two different words for this:
+
+          - **Bandwidth**: how much gets through in one second. The size of the truck.
+          - **Latency**: how long it takes until something arrives. The travel time.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+        url: https://book.systemsapproach.org/foundation/performance.html
+        kind: book
+    - type: comparison
+      heading: Wide or short
+      heading_level: 2
+      payload:
+        columns:
+        - label: Bandwidth
+          icon: performance
+        - label: Latency
+          icon: time
+        rows:
+        - label: Measured in
+          values:
+          - Bits per second
+          - Milliseconds
+        - label: A picture
+          values:
+          - How wide the road is
+          - How long the road is
+        - label: You notice it when
+          values:
+          - A film loads, a large file is copied
+          - You click, speak or play
+        - label: How to make it better
+          values:
+          - Buy a faster link
+          - Come nearer. Or ask fewer times
+        - label: Which tool shows it
+          values:
+          - A speed test
+          - ping
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+        url: https://book.systemsapproach.org/foundation/performance.html
+        kind: book
+    - type: prose
+      heading: Where does the time go?
+      payload:
+        text: |-
+          The time a packet needs for one way has four parts. Two of them we can calculate.
+
+          - **Travel time.** In a glass fibre, light goes about 200,000 kilometres in a second. That is 200 kilometres in a millisecond. No provider can do it faster.
+          - **Sending time.** The packet must be put on the link, bit by bit. You did this calculation in lesson 2.
+          - **Waiting time** in the queues of the routers.
+          - **Working time** in the routers and the two computers. Usually very small.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+        url: https://book.systemsapproach.org/foundation/performance.html
+        kind: book
+    - type: spectrum
+      heading: How long is a millisecond?
+      heading_level: 2
+      payload:
+        scale: log
+        unit: ms
+        ends:
+          low: Quick
+          high: Slow
+        markers:
+        - id: send
+          label: Put on a 100 Mbit/s link
+          value: 0.12
+          note: 1,500 bytes
+          detail: 12,000 bits at 100 million bits per second.
+        - id: city
+          label: Across a city
+          value: 0.15
+          note: 30 km of fibre
+          detail: 30 km divided by 200 km per millisecond. The rest of the way is routers, queues and the last part to the house.
+        - id: country
+          label: Across a country
+          value: 5
+          note: 1,000 km
+          detail: And 5 more for the way back.
+        - id: rtt
+          label: Nia's round trip
+          value: 20
+          note: there and back
+          tone: accent
+          detail: 'What ping measured in lesson 15, rounded. Only a small part of it is travel: her link to the provider and the machines on the way need the rest.'
+        - id: world
+          label: Around half the world
+          value: 100
+          note: 20,000 km, one way
+          tone: attn
+          detail: The way back needs another 100. Whoever sits at the other end of the world always waits at least 200 ms for an answer, with every link you can buy.
+        - id: eye
+          label: A blink of an eye
+          value: 300
+          note: roughly
+          detail: To compare.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+        url: https://book.systemsapproach.org/foundation/performance.html
+        kind: book
+    - type: prose
+      heading: One at a time is slow
+      payload:
+        text: 'Now we can find Nia''s lost time. Suppose Otto''s side is very careful: it sends one segment, waits for the answer, then sends the next. The road there and back takes 20 ms.'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.5 Reliable Transmission'
+        url: https://book.systemsapproach.org/direct/reliable.html
+        kind: book
+    - type: steps
+      heading: The careful sender, in numbers
+      heading_level: 2
+      payload:
+        items:
+        - The recipe has 43,800 bytes. At 1,460 bytes in a segment, that is 43,800 ÷ 1,460 = 30 segments.
+        - 'Each needs one round trip: 30 × 20 ms = **600 ms**.'
+        - So 1,460 bytes in every 20 ms. That is 1,460 × 50 = 73,000 bytes per second, or about 0.6 Mbit/s.
+        - The link can carry 100 Mbit/s. More than 99 percent of it stays empty.
+        - Lena's film of 1 gigabyte would need 1,000,000,000 ÷ 73,000 = about 13,700 seconds. That is nearly **four hours** instead of 80 seconds.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.5 Reliable Transmission'
+        url: https://book.systemsapproach.org/direct/reliable.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+        url: https://book.systemsapproach.org/foundation/performance.html
+        kind: book
+    - type: media
+      heading: null
+      payload:
+        media:
+          file: courses/media/computer-networking-101/pipe.webp
+          alt: Two roads between Nia's laptop and Otto's server. On the upper one a single piece of the recipe is on its way and the rest is empty. On the lower one many pieces travel to the laptop while small answers saying got it travel back.
+        caption: The same road, the same bandwidth. Only the courage of the sender is different.
+    - type: prose
+      heading: null
+      payload:
+        text: A faster link would not help at all here. The time is lost by *waiting*, and waiting does not get shorter when the road gets wider. This is why your new, expensive internet connection makes films start faster, but not every click.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+        url: https://book.systemsapproach.org/foundation/performance.html
+        kind: book
+    - type: prose
+      heading: Keep the road busy
+      payload:
+        text: |-
+          The cure: do not wait. Send the second segment while the first is still on the road, and the third, and so on. How many can be on the road at once? As many as the road can hold:
+
+          *bandwidth × round-trip time* = 100,000,000 bits per second × 0.02 seconds = 2,000,000 bits = **250,000 bytes**, or about 171 segments.
+
+          This number is called the **bandwidth-delay product**. Think of a garden hose: how much water is in it depends on how wide **and** how long it is.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+        url: https://book.systemsapproach.org/foundation/performance.html
+        kind: book
+    - type: prose
+      heading: null
+      payload:
+        text: 'But the sender must not forget anything. For each byte without an answer it keeps a copy, in case it must be sent again. So it works with a limit, the **window**: *this many bytes may be on the road without an answer.* When an answer comes, the window moves forward and makes room for new ones. That is why it is called a **sliding window**.'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.5 Reliable Transmission'
+        url: https://book.systemsapproach.org/direct/reliable.html
+        kind: book
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: step-through
+      heading: The window slides
+      heading_level: 2
+      payload:
+        steps:
+        - title: Four may go
+          text: The window has room for four segments. All four leave at once, without waiting. Then the sender must stop.
+          parts:
+          - label: '1'
+            tone: attn
+          - label: '2'
+            tone: attn
+          - label: '3'
+            tone: attn
+          - label: '4'
+            tone: attn
+          - label: '5'
+            tone: muted
+          - label: '6'
+            tone: muted
+          - label: '7'
+            tone: muted
+          - label: '8'
+            tone: muted
+          state:
+          - label: On the road
+            value: 1, 2, 3, 4
+          - label: May I send?
+            value: no, the window is full
+        - title: The first answer
+          text: Segment 1 has arrived. The window moves one place, and 5 may leave.
+          parts:
+          - label: '1'
+            tone: accent
+          - label: '2'
+            tone: attn
+          - label: '3'
+            tone: attn
+          - label: '4'
+            tone: attn
+          - label: '5'
+            tone: attn
+          - label: '6'
+            tone: muted
+          - label: '7'
+            tone: muted
+          - label: '8'
+            tone: muted
+          state:
+          - label: On the road
+            value: 2, 3, 4, 5
+          - label: Copy no longer needed
+            value: '1'
+        - title: One answer for two
+          text: 'An answer says: everything up to 3 is here. The window moves two places at once. 6 and 7 leave.'
+          parts:
+          - label: '1'
+            tone: accent
+          - label: '2'
+            tone: accent
+          - label: '3'
+            tone: accent
+          - label: '4'
+            tone: attn
+          - label: '5'
+            tone: attn
+          - label: '6'
+            tone: attn
+          - label: '7'
+            tone: attn
+          - label: '8'
+            tone: muted
+          state:
+          - label: On the road
+            value: 4, 5, 6, 7
+          - label: Copies no longer needed
+            value: 1, 2, 3
+        - title: The rhythm
+          text: From now on, every answer that comes in lets new data out. The road is always busy, and never more than four segments are without an answer.
+          parts:
+          - label: '1'
+            tone: accent
+          - label: '2'
+            tone: accent
+          - label: '3'
+            tone: accent
+          - label: '4'
+            tone: accent
+          - label: '5'
+            tone: attn
+          - label: '6'
+            tone: attn
+          - label: '7'
+            tone: attn
+          - label: '8'
+            tone: attn
+          state:
+          - label: On the road
+            value: 5, 6, 7, 8
+          - label: Copies no longer needed
+            value: 1 to 4
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.5 Reliable Transmission'
+        url: https://book.systemsapproach.org/direct/reliable.html
+        kind: book
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: 'Four segments per round trip instead of one: four times as fast, on the same link. With a window of 171 segments, Nia''s link is completely used. The size of the window decides the speed: **window ÷ round-trip time**.'
+    - type: prose
+      heading: When the reader is slow
+      payload:
+        text: |-
+          So why not take an enormous window, always? Because somebody has to receive all this. When data arrives, it first waits in a piece of memory, a **buffer**, until the program reads it. If the program is busy (Nia is printing the recipe, page by page), the buffer fills up. When it is full, everything else would have to be thrown away.
+
+          So the receiver writes a number into every answer: **the free space in its buffer**. The sender may never have more than that on the road. This is **flow control**, and the number lives in the *window* field of the TCP header you saw in the last lesson.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: sequence
+      heading: Stop, I am full
+      heading_level: 2
+      payload:
+        actors:
+        - id: prog
+          name: Nia's program
+        - id: nia
+          name: The buffer on Nia's laptop
+        - id: otto
+          name: Otto's side
+        messages:
+        - from: otto
+          to: nia
+          label: 4,000 bytes
+          explanation: The buffer has room for 8,000 bytes. 4,000 arrive.
+          states:
+            nia: 4,000 full, 4,000 free
+        - from: nia
+          to: otto
+          label: 'Got it. Free: 4,000'
+          explanation: The answer says how much room is left.
+        - from: otto
+          to: nia
+          label: 4,000 bytes
+          explanation: Otto's side uses exactly this room.
+          states:
+            nia: 8,000 full, 0 free
+        - from: nia
+          to: otto
+          label: 'Got it. Free: 0'
+          explanation: Stop. Nothing is lost, nobody is angry. The sender simply waits. From time to time it asks with a tiny segment whether there is room again.
+          states:
+            otto: Waits
+        - from: nia
+          to: prog
+          label: 6,000 bytes
+          explanation: At last the program reads. Now there is room again.
+          states:
+            nia: 2,000 full, 6,000 free
+        - from: nia
+          to: otto
+          label: 'Free: 6,000'
+          explanation: The good news goes out, and the sending continues.
+          states:
+            otto: Sends again
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: info
+        text: 'The window field has 16 bits, so it can say at most 65,535. With a round trip of 20 ms that would allow only 65,535 ÷ 0.02 = 3.3 million bytes per second, about 26 Mbit/s, on any link. So at the handshake both sides can agree on a factor: *multiply my numbers by 128*. This is called window scaling. Forgotten devices on the road that remove this option are a classic reason for a slow connection on a fast link.'
+      sources:
+      - label: 'RFC 7323: TCP Extensions for High Performance'
+        url: https://www.rfc-editor.org/rfc/rfc7323
+        kind: rfc
+    - type: knowledge-check
+      heading: Check yourself
+      payload:
+        questions:
+        - prompt: 'Nia replaces her 100 Mbit/s link by one of 1,000 Mbit/s. A tiny question to a server on another continent, answered in 200 ms, now takes:'
+          options:
+          - text: 20 ms
+            correct: false
+          - text: 100 ms
+            correct: false
+          - text: Still about 200 ms
+            correct: true
+          - text: 2,000 ms
+            correct: false
+          explanation: A tiny question is limited by latency, the length of the road. More bandwidth does not make the road shorter.
+        - prompt: A window of 50,000 bytes, a round trip of 100 ms, a very fast link. How fast can the transfer be?
+          options:
+          - text: 50,000 bytes per second
+            correct: false
+          - text: 500,000 bytes per second
+            correct: true
+          - text: 5,000,000 bytes per second
+            correct: false
+          - text: As fast as the link
+            correct: false
+          explanation: 'One window for each round trip: 50,000 ÷ 0.1 s = 500,000 bytes per second. To go faster, the window must grow.'
+        - prompt: The receiver sends the window 0. What has happened?
+          options:
+          - text: The connection is closed
+            correct: false
+          - text: A segment was lost
+            correct: false
+          - text: Its program is not reading fast enough, and the buffer is full
+            correct: true
+          - text: The road is full
+            correct: false
+          explanation: Window 0 is a message about the receiver, not about the road. The sender waits until there is room again.
+    - type: prose
+      heading: The question that is still open
+      payload:
+        text: |-
+          Nia's laptop has plenty of room. "Send, send!" say its answers. So may Otto's side put 250,000 bytes on the road at once?
+
+          Look at the evening. Lena streams a film, the neighbours stream films, the whole street does. The road between the two providers is full. Nia's laptop knows nothing about that, and Otto's server knows nothing either. Both ends say yes, and in the middle a router is drowning.
+
+          Who speaks for the road?
+  - slug: congestion-control-sharing-the-road
+    title: 'Congestion control: sharing the road'
+    minutes: 35
+    summary: Nobody directs the traffic on the internet, and still millions of senders share it. This lesson shows how each of them feels its way to the right speed, why a lost packet is a useful message, and why slowing down is fair.
+    objectives:
+    - Explain how repeating lost packets can make a full road worse
+    - Tell flow control and congestion control apart
+    - Follow how a sender doubles, meets a loss, halves and grows slowly
+    - Show with numbers why this leads to equal shares
+    - Say who does not follow these rules, and why that matters
+    takeaways:
+    - 'Every sender keeps a second limit, the **congestion window**: its own guess of what the road can carry.'
+    - It starts small and doubles in every round trip. This is called **slow start**, and it is not slow.
+    - 'A loss means: the road is full. The sender cuts its window, then grows again in small steps.'
+    - Equal growth and shared halving lead to **equal shares**, although nobody gives orders.
+    - The rules live in the end machines, and they are voluntary. A sender that ignores them can fill a road alone.
+    resources:
+    - url: https://www.rfc-editor.org/rfc/rfc5681
+      label: 'RFC 5681: TCP Congestion Control'
+    - url: https://book.systemsapproach.org/congestion/tcpcc.html
+      label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
+    - url: https://www.rfc-editor.org/rfc/rfc9438
+      label: 'RFC 9438: CUBIC for Fast and Long-Distance Networks'
+    architecture:
+      version: 1
+      problem: Millions of senders share the same roads. Who tells them how fast they may go?
+      shape: chain
+      nodes:
+      - id: worse
+        label: It gets worse
+        note: Repeats fill the road.
+        section: when-help-makes-it-worse
+      - id: guess
+        label: A guess
+        note: The road says nothing.
+        section: a-road-that-says-nothing
+      - id: find
+        label: Finding the speed
+        note: Double, then be careful.
+        section: feel-your-way-to-the-limit
+      - id: fair
+        label: Fair shares
+        note: Halving makes equal.
+        section: why-lena-and-nia-end-up-equal
+      - id: queue
+        label: Long queues
+        note: Full but not lost.
+        section: a-queue-that-is-too-long
+      - id: rude
+        label: Rude senders
+        note: Nobody forces them.
+        section: who-does-not-play-along
+      edges:
+      - from: worse
+        to: guess
+      - from: guess
+        to: find
+      - from: find
+        to: fair
+      - from: fair
+        to: queue
+      - from: queue
+        to: rude
+    sections:
+    - type: prose
+      heading: When help makes it worse
+      payload:
+        text: |-
+          A road is full. Packets wait in the queue of a router, the queue overflows, some are dropped. What does TCP do with a lost segment? It sends it again. Good.
+
+          But now think of everybody at once. All senders lose something, and all of them send it again, **in addition** to their new data. The road was full before, and now it is fuller. More is lost, more is repeated.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
+        url: https://book.systemsapproach.org/congestion/tcpcc.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.1 Issues in Resource Allocation'
+        url: https://book.systemsapproach.org/congestion/issues.html
+        kind: book
+    - type: flow
+      heading: The circle of good intentions
+      heading_level: 2
+      payload:
+        layout: loop
+        loop:
+        - full
+        - lost
+        - again
+        loop_kind: reinforcing
+        loop_label: worse each time
+        nodes:
+        - id: full
+          label: The road is fuller
+          detail: More packets arrive at the router than the next link can take.
+        - id: lost
+          label: More packets are lost
+          detail: The queue is full, so everything else is dropped.
+        - id: again
+          label: More is sent again
+          detail: Each sender believes it is helping.
+        - id: brake
+          label: Everyone slows down
+          kind: lever
+          detail: 'The only way out: a loss must make a sender go slower, not only repeat.'
+        edges:
+        - from: full
+          to: lost
+          effect: same
+        - from: lost
+          to: again
+          effect: same
+        - from: again
+          to: full
+          effect: same
+        - from: brake
+          to: again
+          effect: opposite
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.1 Issues in Resource Allocation'
+        url: https://book.systemsapproach.org/congestion/issues.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
+        url: https://book.systemsapproach.org/congestion/tcpcc.html
+        kind: book
+    - type: prose
+      heading: null
+      payload:
+        text: 'This really happened. In the 1980s, the young internet suffered from it: all links were busy, and almost nothing useful arrived. It was called **congestion collapse**. The cure was not a faster link or a police officer at every router. It was a change in the behaviour of the senders: *a loss is not an accident. A loss is a message. It says: too fast.*'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
+        url: https://book.systemsapproach.org/congestion/tcpcc.html
+        kind: book
+    - type: prose
+      heading: A road that says nothing
+      payload:
+        text: |-
+          The sender now needs two limits. One you know: the free space of the receiver, written in every answer. The other is for the road, and here is the problem. The road does not write anything into any answer. Nobody knows how many other senders are there, and a second later it may be different.
+
+          So the sender keeps its own **guess**: the **congestion window**. It never has more on the road than the smaller of the two windows allows.
+      sources:
+      - label: 'RFC 5681: TCP Congestion Control'
+        url: https://www.rfc-editor.org/rfc/rfc5681
+        kind: rfc
+    - type: comparison
+      heading: Two brakes for two reasons
+      heading_level: 2
+      payload:
+        columns:
+        - label: Flow control
+          icon: laptop
+        - label: Congestion control
+          icon: network
+        rows:
+        - label: Protects
+          values:
+          - The receiver
+          - The road between, and everyone on it
+        - label: The limit is
+          values:
+          - Told by the receiver in every answer
+          - Guessed by the sender itself
+        - label: Sign of trouble
+          values:
+          - '"Free: 0"'
+          - A lost segment
+        - label: In our story
+          values:
+          - Nia's program is busy printing
+          - The whole street is watching films
+      sources:
+      - label: 'RFC 5681: TCP Congestion Control'
+        url: https://www.rfc-editor.org/rfc/rfc5681
+        kind: rfc
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: prose
+      heading: Feel your way to the limit
+      payload:
+        text: |-
+          How do you find the limit of something you cannot see? Like in a dark room: carefully forward until you touch the wall, then a step back.
+
+          1. **Start small.** A usual first window is 10 segments.
+          2. **Double it.** If all 10 are confirmed, send 20. Then 40. Each round trip doubles it. This phase is called **slow start**. The name is a little unfair: after ten round trips the window would be a thousand times as large. Only the *start* is slow.
+          3. **A loss: that was the wall.** Cut the window, in the classic rules to **half**.
+          4. **From now on, small steps.** One segment more in each round trip, until the next loss. Then halve again, and so on, for ever.
+      sources:
+      - label: 'RFC 5681: TCP Congestion Control'
+        url: https://www.rfc-editor.org/rfc/rfc5681
+        kind: rfc
+      - label: 'RFC 6928: Increasing TCP''s Initial Window'
+        url: https://www.rfc-editor.org/rfc/rfc6928
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
+        url: https://book.systemsapproach.org/congestion/tcpcc.html
+        kind: book
+    - type: media
+      heading: null
+      payload:
+        media:
+          file: courses/media/computer-networking-101/sawtooth.webp
+          alt: A graph of the segments on the road over time. The line doubles quickly, reaches a dashed limit marked the road is full, drops to half at a loss, grows slowly to the limit again, and repeats, so that it looks like the teeth of a saw.
+        caption: 'The shape has a name: a sawtooth. Not to scale: the slow growth takes many more round trips than you see here.'
+    - type: step-through
+      heading: The film, round by round
+      heading_level: 2
+      payload:
+        steps:
+        - title: Round trips 1 to 3
+          text: Lena watches a film from a server. The window is 10, then 20, then 40. Everything is confirmed.
+          state:
+          - label: Congestion window
+            value: 10 → 20 → 40
+          - label: What the sender thinks
+            value: still room, double it
+          parts:
+          - label: '10'
+            tone: accent
+          - label: '20'
+            tone: accent
+          - label: '40'
+            tone: accent
+        - title: 'Round trip 4: a loss'
+          text: '80 segments are too many for this road: it holds about 60 at the moment. Some are dropped. The same answer comes three times more, and the sender understands.'
+          state:
+          - label: Congestion window
+            value: 80, then cut to 40
+          - label: What the sender thinks
+            value: too fast, half of it
+          parts:
+          - label: '10'
+          - label: '20'
+          - label: '40'
+          - label: '80'
+            tone: attn
+        - title: Round trips 5 to 25
+          text: 'The missing pieces are sent again, and then the window grows by one in each round trip: 41, 42, 43. With 20 ms for a round trip, it climbs from 40 to 60 in 20 × 20 = 400 ms.'
+          state:
+          - label: Congestion window
+            value: 40 → 60, one by one
+          - label: What the sender thinks
+            value: carefully, the wall is near
+          parts:
+          - label: '80'
+          - label: '40'
+            tone: accent
+          - label: '50'
+            tone: accent
+          - label: '60'
+            tone: accent
+        - title: And again
+          text: 'Just above 60, the next loss. Half: 30. Then up again. If a neighbour switches off the television in the meantime, the wall moves back, and the sender finds that out by itself, simply because no loss comes.'
+          state:
+          - label: Congestion window
+            value: 60 → 30 → 31 → …
+          - label: What the sender thinks
+            value: that is life on a road
+          parts:
+          - label: '60'
+            tone: attn
+          - label: '30'
+            tone: accent
+          - label: '31'
+            tone: accent
+          - label: '32'
+            tone: accent
+      sources:
+      - label: 'RFC 5681: TCP Congestion Control'
+        url: https://www.rfc-editor.org/rfc/rfc5681
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: 'And Otto''s recipe with its 30 segments? 10 in the first round trip, 20 in the second, finished: about 40 ms instead of the 600 ms of the careful sender in lesson 18. Small files are over before slow start is. That is why, for small things, the *number of round trips* counts, and not the bandwidth you bought.'
+      sources:
+      - label: 'RFC 6928: Increasing TCP''s Initial Window'
+        url: https://www.rfc-editor.org/rfc/rfc6928
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+        url: https://book.systemsapproach.org/foundation/performance.html
+        kind: book
+    - type: callout
+      heading: null
+      payload:
+        tone: info
+        text: 'The numbers above are the classic rules. Today''s systems use refined versions. The usual one in Linux is called **CUBIC**: after a loss it goes down to 70 percent, not to 50, and it climbs fast at first, slowly near the place of the last loss, then faster again. Others also watch whether the round trip gets *longer*, and brake before something is lost. The idea has stayed the same: feel your way, and step back.'
+      sources:
+      - label: 'RFC 9438: CUBIC for Fast and Long-Distance Networks'
+        url: https://www.rfc-editor.org/rfc/rfc9438
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.4 Advanced Congestion Control'
+        url: https://book.systemsapproach.org/congestion/avoidance.html
+        kind: book
+    - type: prose
+      heading: Why Lena and Nia end up equal
+      payload:
+        text: Lena's film has been running for an hour and has 36 segments on the road. Now Nia starts a download, with 4. Together 40, and the road holds exactly 40. Is that fair? Watch what the simple rules do with it. Both grow by the same number, both are cut to half at a loss.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
+        url: https://book.systemsapproach.org/congestion/tcpcc.html
+        kind: book
+      - label: 'RFC 5681: TCP Congestion Control'
+        url: https://www.rfc-editor.org/rfc/rfc5681
+        kind: rfc
+    - type: comparison
+      heading: Three losses later
+      heading_level: 2
+      payload:
+        columns:
+        - label: Lena
+          icon: user
+        - label: Nia
+          icon: user
+        - label: The difference
+          icon: exchange
+        rows:
+        - label: The road is full (40)
+          values:
+          - '36'
+          - '4'
+          - '32'
+        - label: 'Loss: both take half'
+          values:
+          - '18'
+          - '2'
+          - '16'
+        - label: Ten round trips, +10 each
+          values:
+          - '28'
+          - '12'
+          - '16'
+        - label: 'Full again. Loss: half'
+          values:
+          - '14'
+          - '6'
+          - '8'
+        - label: Ten round trips, +10 each
+          values:
+          - '24'
+          - '16'
+          - '8'
+        - label: 'Full again. Loss: half'
+          values:
+          - '12'
+          - '8'
+          - '4'
+        - label: Ten round trips, +10 each
+          values:
+          - '22'
+          - '18'
+          - '4'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
+        url: https://book.systemsapproach.org/congestion/tcpcc.html
+        kind: book
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: 'Growing by the **same amount** leaves the difference as it is. **Halving** cuts the difference in half. So with every round the two come nearer to each other: 32, 16, 8, 4. Nobody has counted, nobody has complained, and there is no boss. Two sisters who share a cake like this would be a miracle.'
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: 'It is fair for each **connection**, not for each person. A program that opens eight connections gets about eight shares. This is the point from lesson 2 that we left open: who brings more items still gets more turns. The rule is also only roughly fair: a connection with a short round trip grows more often than one with a long one.'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
+        url: https://book.systemsapproach.org/congestion/tcpcc.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.1 Issues in Resource Allocation'
+        url: https://book.systemsapproach.org/congestion/issues.html
+        kind: book
+    - type: prose
+      heading: A queue that is too long
+      payload:
+        text: |-
+          One more thing can go wrong, and you may know it from home. Lena uploads her film, and Nia's video call begins to stutter, although nothing is lost.
+
+          The reason is a router with *too much* memory for its queue. TCP slows down only when something is lost. If the queue is enormous, nothing is lost for a long time. It only gets longer and longer, and every packet must stand in line, also the small ones of the call.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.2 Queuing Disciplines'
+        url: https://book.systemsapproach.org/congestion/queuing.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.4 Advanced Congestion Control'
+        url: https://book.systemsapproach.org/congestion/avoidance.html
+        kind: book
+    - type: steps
+      heading: How long is the line?
+      heading_level: 2
+      payload:
+        items:
+        - Bram's link out carries 10 Mbit/s in the direction of the internet. (At many homes, sending is much slower than receiving.)
+        - 'His queue can hold 1 megabyte: 8,000,000 bits.'
+        - 8,000,000 ÷ 10,000,000 = **0.8 seconds** of waiting, for every packet that joins a full line.
+        - Nia's call needs an answer in about 0.2 seconds to feel natural. It has no chance.
+        - 'Better: a short queue, or a separate line for each conversation. Many home routers can do this today.'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+        url: https://book.systemsapproach.org/foundation/performance.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.2 Queuing Disciplines'
+        url: https://book.systemsapproach.org/congestion/queuing.html
+        kind: book
+    - type: prose
+      heading: Who does not play along
+      payload:
+        text: |-
+          All of this lives in the two machines at the ends. No router checks whether you really halve your window. The internet works because almost everybody is polite.
+
+          Who is not? A program that uses UDP has no brake built in, so a good one brings its own (lesson 29 shows a famous one). And Mallory does not want a brake. If she controls a thousand machines and all of them send as fast as they can, the polite connections find losses everywhere and slow down, more and more, until almost nothing is left for them. The road then belongs to her. This is one form of a **denial of service** attack. Chapter 6 shows what it does inside the server.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.1 Issues in Resource Allocation'
+        url: https://book.systemsapproach.org/congestion/issues.html
+        kind: book
+      - label: 'RFC 5681: TCP Congestion Control'
+        url: https://www.rfc-editor.org/rfc/rfc5681
+        kind: rfc
+    - type: knowledge-check
+      heading: Check yourself
+      payload:
+        questions:
+        - prompt: 'The receiver says "free: 500,000 bytes". The congestion window is 60,000 bytes. How much may be on the road?'
+          options:
+          - text: 500,000 bytes
+            correct: false
+          - text: 560,000 bytes
+            correct: false
+          - text: 60,000 bytes
+            correct: true
+          - text: 440,000 bytes
+            correct: false
+          explanation: The smaller of the two limits counts. The receiver has room, but the road, as far as the sender can guess, does not.
+        - prompt: A connection starts with a window of 10 and doubles each round trip. After how many round trips have 70 segments been sent?
+          options:
+          - text: '2'
+            correct: false
+          - text: '3'
+            correct: true
+          - text: '7'
+            correct: false
+          - text: '10'
+            correct: false
+          explanation: 10 + 20 + 40 = 70. This is why small files depend on the round-trip time.
+        - prompt: Why does TCP slow down after a loss, instead of only sending the lost segment again?
+          options:
+          - text: Because the receiver asks for it
+            correct: false
+          - text: To save electricity
+            correct: false
+          - text: Because a loss usually means that a queue on the road was full
+            correct: true
+          - text: Because the router orders it
+            correct: false
+          explanation: If everyone only repeated, the full road would become fuller. The loss is the only message the road can give.
+    - type: prose
+      heading: The question that is still open
+      payload:
+        text: |-
+          Stop for a moment and look back. You can now bring any number of bytes from one computer to another, across strangers' networks, complete and in order, and fairly.
+
+          But we have said one thing far too often: "Nia's side", "Otto's side", "the laptop answers". *Who* answers? Who keeps the copies, runs the clocks and counts the windows? It is not the cake program. Otto wrote that one himself, on a Sunday, and it has twenty lines.
+
+          It is time to open the computer.

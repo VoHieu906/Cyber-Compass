@@ -194,6 +194,40 @@ const drawings = {
     svg += text(125, 545, "network", { size: 32 }) + text(500, 545, "30 hosts", { size: 32, bold: true }) + text(875, 545, "broadcast", { size: 32 });
     return [svg, 590];
   },
+  "pipe": () => {
+    let svg = text(500, 45, "Otto sends the recipe", { size: 42, bold: true });
+    const road = (y, title, full) => {
+      svg += text(40, y, title, { size: 34, bold: true, anchor: "start" });
+      svg += laptop(100, y + 60, 110) + server(900, y + 45, 110);
+      svg += `<rect x="190" y="${y + 45}" width="630" height="56" fill="${LIGHT}" stroke="${GREY}" stroke-width="3"/>`;
+      svg += `<rect x="190" y="${y + 121}" width="630" height="56" fill="${LIGHT}" stroke="${GREY}" stroke-width="3"/>`;
+      for (let index = 0; index < 9; index++) {
+        const x = 200 + index * 69;
+        if (full || index === 4) svg += box(x, y + 52, 58, 42, "", { color: APP, stroke: 3, radius: 6 });
+        if (full) svg += box(x + 14, y + 135, 30, 28, "", { color: TCP, stroke: 3, radius: 6 });
+      }
+    };
+    road(110, "One piece, then wait: most of the road is empty", false);
+    road(360, "Many pieces on the way: the road is used", true);
+    svg += box(150, 590, 44, 34, "", { color: APP, stroke: 3, radius: 6 }) + arrow([[300, 607], [210, 607]], { color: APP }) + text(320, 607, "recipe", { size: 32, anchor: "start" });
+    svg += box(540, 593, 30, 28, "", { color: TCP, stroke: 3, radius: 6 }) + arrow([[584, 607], [674, 607]], { color: TCP }) + text(694, 607, "\u201cgot it\u201d", { size: 32, anchor: "start" });
+    return [svg, 650];
+  },
+  "sawtooth": () => {
+    let svg = text(500, 45, "Faster, faster, too fast, slower", { size: 42, bold: true });
+    const x = (round) => 110 + round * 48;
+    const y = (size) => 590 - size * 9;
+    svg += line([[110, 110], [110, 590], [960, 590]], { color: INK, width: 5 });
+    svg += line([[110, y(42)], [960, y(42)]], { color: BAD, width: 5, dash: true }) + text(955, y(42) - 28, "the road is full", { size: 32, bold: true, color: BAD, anchor: "end" });
+    const points = [[x(0), y(10)], [x(1), y(20)], [x(2), y(40)], [x(2.3), y(42)], [x(2.3), y(21)], [x(7.5), y(42)], [x(7.5), y(21)], [x(12.7), y(42)], [x(12.7), y(21)], [x(16.5), y(36.5)]];
+    svg += line(points, { color: TCP, width: 9 });
+    for (const round of [2.3, 7.5, 12.7]) svg += `<circle cx="${x(round)}" cy="${y(42)}" r="16" fill="${BAD}"/>`;
+    svg += text(x(2.6), y(42) - 28, "loss", { size: 32, bold: true, color: BAD, anchor: "start" });
+    svg += text(x(1.3), y(9), "doubles", { size: 32, bold: true, color: TCP, anchor: "start" });
+    svg += text(x(5.2), y(15), "grows slowly", { size: 32, bold: true, color: TCP, anchor: "start" });
+    svg += text(535, 630, "time", { size: 32 }) + `<g transform="rotate(-90 55 350)">${text(55, 350, "segments on the road", { size: 32 })}</g>`;
+    return [svg, 670];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });

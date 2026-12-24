@@ -15,13 +15,13 @@ The design notes of the course `backend/content/courses/computer-networking-101.
 
 | Who | What they are | How they behave |
 |---|---|---|
-| **Nia** | A person with a laptop | Hungry. Her program asks the question |
-| **Otto** | A baker with a server | His program knows how much cake is left |
-| **Pim** | A packet (from lesson 2) | Small, brave, in a hurry, lives for a few hundredths of a second. Reads only the label meant for the current step |
-| **Bram** | Nia's home router | Polite and very fast. Knows only the next step. At home he also keeps one small notebook (NAT, lesson 11) |
-| **Kit** | A kernel (from lesson 20; every computer has one; Nia's and Otto's look alike) | The strict caretaker of the building: holds every key, and carries every parcel between the door and the flats |
-| **Lena** | Nia's sister | Sends and streams films. Stands for everybody else on the network |
-| **Mallory** | A guest who is not there for the cake | The attacker, always. Lessons 6, 26, 28 and wherever someone lies |
+| **Nia** (she) | A person with a laptop | Hungry. Her program asks the question |
+| **Otto** (he) | A baker with a server | His program knows how much cake is left |
+| **Pim** (he) | A packet (from lesson 2) | Small, brave, in a hurry, lives for a few hundredths of a second. Reads only the label meant for the current step |
+| **Bram** (he) | Nia's home router | Polite and very fast. Knows only the next step. At home he also keeps one small notebook (NAT, lesson 11) |
+| **Kit** (they) | A kernel (from lesson 20; every computer has one; Nia's and Otto's look alike) | The strict caretaker of the building: holds every key, and carries every parcel between the door and the flats |
+| **Lena** (she) | Nia's sister | Sends and streams films. Stands for everybody else on the network |
+| **Mallory** (she) | A guest who is not there for the cake | The attacker, always. Lessons 6, 26, 28 and wherever someone lies |
 
 A character arrives when the story needs them, never in a list.
 
