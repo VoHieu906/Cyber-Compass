@@ -21,7 +21,7 @@ briefing: |-
   - *"The provider worked on the line. It loses packets."*
   - *"The firewalls block us."* The firewall team answers: *"Both have the same rules, and nobody has changed them for months."*
 
-  You sit at `office-gw`, the router of the office, as **kim**, and you may use `sudo`. The firewalls and the server you reach with `ssh`: `ssh fw1 ip address` runs `ip address` on `fw1`. Your home folder has notes and a small test, `try-orders.sh`. You can edit files with `nano`. `help` shows the commands of this lab.
+  You sit at `office-gw`, the router of the office, as **kim**, and you may use `sudo`. The firewalls and the server you reach with `ssh`: `ssh fw1 ip address` runs `ip address` on `fw1`. Your home folder has notes and a small test, `try-orders.sh`. You can edit files with `nano`; the network of `office-gw` itself cannot be restarted here, so a file counts from the next start. `help` shows the commands of this lab.
 
   An error that comes and goes is a riddle about **difference**: what do the good ones have in common, and the bad ones?
 
@@ -90,9 +90,11 @@ scenario:
 
       14:10  data centre: no power at fw1 for ten minutes. fw2 took over.
       14:12  office-gw: Lena changed something by hand, so that the office
-             could work again. "Only until fw1 is back."
-      14:12  orders: everybody signed in again at the same moment
+             could work again.
+      14:12  orders: 314 programs and hand scanners signed in again at the
+             same moment
       14:20  fw1 is running again
+      14:25  office-gw: Lena: "fw1 is back, all good again."
       15:00  provider: line measured after the power cut, no errors found
       15:30  first complaint: "It hangs, but only sometimes."
     /home/kim/notes/rules-of-the-house.txt: |
@@ -132,11 +134,15 @@ scenario:
       values:
       - 'off'
       - 'on'
+      - narrow
+      - invalid
     loose2:
       initial: 'off'
       values:
       - 'off'
       - 'on'
+      - narrow
+      - invalid
     turn:
       initial: '1'
       values:
@@ -175,18 +181,74 @@ scenario:
       vip: fw2
   - id: lax
     any:
-    - loose1: 'on'
+    - loose1:
+      - 'on'
+      - narrow
+      - invalid
       vip: fw1
-    - loose2: 'on'
+    - loose2:
+      - 'on'
+      - narrow
+      - invalid
       vip: fw2
-  - id: new-line
+  - id: lax-ping
+    any:
+    - loose1:
+      - 'on'
+      - invalid
+      vip: fw1
+    - loose2:
+      - 'on'
+      - invalid
+      vip: fw2
+  - id: line-0
     file: /etc/network/interfaces
     contains:
-    - up ip route add 198.51.100.0/24 via 203.0.113.10
-  - id: new-line-2
+    - |2-
+
+          up ip route add 198.51.100.0/24 via 203.0.113.10
+  - id: line-1
     file: /etc/network/interfaces
     contains:
-    - up ip route replace 198.51.100.0/24 via 203.0.113.10
+    - |2-
+
+          up ip route replace 198.51.100.0/24 via 203.0.113.10
+  - id: line-2
+    file: /etc/network/interfaces
+    contains:
+    - |2-
+
+          up /sbin/ip route add 198.51.100.0/24 via 203.0.113.10
+  - id: line-3
+    file: /etc/network/interfaces
+    contains:
+    - |2-
+
+          up /sbin/ip route replace 198.51.100.0/24 via 203.0.113.10
+  - id: line-4
+    file: /etc/network/interfaces
+    contains:
+    - |2-
+
+          post-up ip route add 198.51.100.0/24 via 203.0.113.10
+  - id: line-5
+    file: /etc/network/interfaces
+    contains:
+    - |2-
+
+          post-up ip route replace 198.51.100.0/24 via 203.0.113.10
+  - id: line-6
+    file: /etc/network/interfaces
+    contains:
+    - |2-
+
+          post-up /sbin/ip route add 198.51.100.0/24 via 203.0.113.10
+  - id: line-7
+    file: /etc/network/interfaces
+    contains:
+    - |2-
+
+          post-up /sbin/ip route replace 198.51.100.0/24 via 203.0.113.10
   - id: old-gone
     file: /etc/network/interfaces
     contains:
@@ -198,12 +260,43 @@ scenario:
     - |2-
 
           up ip route add 198.51.100.0/24 via 203.0.113.12
+    - |2-
+
+          up ip route replace 198.51.100.0/24 via 203.0.113.11
+    - |2-
+
+          up ip route replace 198.51.100.0/24 via 203.0.113.12
+    - |2-
+
+          post-up ip route add 198.51.100.0/24 via 203.0.113.11
+    - |2-
+
+          post-up ip route add 198.51.100.0/24 via 203.0.113.12
+    - |2-
+
+          post-up ip route replace 198.51.100.0/24 via 203.0.113.11
+    - |2-
+
+          post-up ip route replace 198.51.100.0/24 via 203.0.113.12
     - nexthop
   - id: saved
     any:
-    - new-line: true
+    - line-0: true
       old-gone: true
-    - new-line-2: true
+    - line-1: true
+      old-gone: true
+    - line-2: true
+      old-gone: true
+    - line-3: true
+      old-gone: true
+    - line-4: true
+      old-gone: true
+    - line-5: true
+      old-gone: true
+    - line-6: true
+      old-gone: true
+    - line-7: true
+      old-gone: true
   - id: repaired
     any:
     - route: r10
@@ -216,7 +309,8 @@ scenario:
       route: r10
       moved: 'yes'
   discoveries:
-    some-fail: Some connections to orders got no answer, others worked at once.
+    some-fail: The same port gives the same result every time.
+    got-nothing: Some connections to orders got no answer.
     same-ports: 'The port of the client decides: the same four ports failed, the other four worked.'
     program-fine: On the server itself, the program answers at once.
     queue-empty: The accept queue of the server is empty.
@@ -409,7 +503,6 @@ scenario:
         tested: 'yes'
       reveals:
       - some-fail
-      - all-ok
     - when:
         route: r12
         vip: fw2
@@ -428,7 +521,6 @@ scenario:
         tested: 'yes'
       reveals:
       - some-fail
-      - all-ok
     - output: |-
         from port 40001   no answer after 5 seconds
         from port 40002   no answer after 5 seconds
@@ -611,7 +703,6 @@ scenario:
         tested: 'yes'
       reveals:
       - some-fail
-      - all-ok
     - when:
         route: r12
         vip: fw2
@@ -630,7 +721,6 @@ scenario:
         tested: 'yes'
       reveals:
       - some-fail
-      - all-ok
     - output: |-
         from port 40001   no answer after 5 seconds
         from port 40002   no answer after 5 seconds
@@ -676,6 +766,7 @@ scenario:
         values:
         - http://orders/health
         - http://orders/
+        - http://198.51.100.10/health
         otherwise: 'curl: this lab has http://orders/health and http://orders/'
       port:
         means: 40001 to 40008
@@ -710,7 +801,9 @@ scenario:
         otherwise: 'curl: this lab knows 1, 2, 3, 4, 5, 8, 10, 15, 20, 30 or 60 seconds.'
     outcomes:
     - when:
-        <url>: http://orders/health
+        <url>:
+        - http://orders/health
+        - http://198.51.100.10/health
         <port>:
         - '40001'
         - '40004'
@@ -728,7 +821,7 @@ scenario:
         ok-a: true
       output: |-
         <h1>Orders</h1>
-        <p>The program of the warehouse. 14 people signed in.</p>
+        <p>The program of the warehouse. 314 devices signed in.</p>
     - when:
         <port>:
         - '40001'
@@ -750,6 +843,7 @@ scenario:
         - '60'
       output: 'curl: (28) Operation timed out after {{m}}001 milliseconds with 0 bytes received'
       reveals:
+      - got-nothing
       - some-fail
       error: true
     - when:
@@ -772,6 +866,7 @@ scenario:
         - '60'
       output: 'curl: (28) Connection timed out after {{m}}001 milliseconds'
       reveals:
+      - got-nothing
       - some-fail
       error: true
     - when:
@@ -784,10 +879,13 @@ scenario:
         ^C
         (One minute without an answer. You stopped it with Ctrl+C. With -m 5, curl gives up by itself after five seconds.)
       reveals:
+      - got-nothing
       - some-fail
       error: true
     - when:
-        <url>: http://orders/health
+        <url>:
+        - http://orders/health
+        - http://198.51.100.10/health
         <port>:
         - '40002'
         - '40003'
@@ -805,7 +903,7 @@ scenario:
         ok-b: true
       output: |-
         <h1>Orders</h1>
-        <p>The program of the warehouse. 14 people signed in.</p>
+        <p>The program of the warehouse. 314 devices signed in.</p>
     - when:
         <port>:
         - '40002'
@@ -827,6 +925,7 @@ scenario:
         - '60'
       output: 'curl: (28) Operation timed out after {{m}}001 milliseconds with 0 bytes received'
       reveals:
+      - got-nothing
       - some-fail
       error: true
     - when:
@@ -849,6 +948,7 @@ scenario:
         - '60'
       output: 'curl: (28) Connection timed out after {{m}}001 milliseconds'
       reveals:
+      - got-nothing
       - some-fail
       error: true
     - when:
@@ -861,10 +961,13 @@ scenario:
         ^C
         (One minute without an answer. You stopped it with Ctrl+C. With -m 5, curl gives up by itself after five seconds.)
       reveals:
+      - got-nothing
       - some-fail
       error: true
     - when:
-        <url>: http://orders/health
+        <url>:
+        - http://orders/health
+        - http://198.51.100.10/health
         turn: '1'
         ok-a: true
       output: '{"status":"ok"}'
@@ -876,7 +979,7 @@ scenario:
         ok-a: true
       output: |-
         <h1>Orders</h1>
-        <p>The program of the warehouse. 14 people signed in.</p>
+        <p>The program of the warehouse. 314 devices signed in.</p>
       set:
         turn: '2'
     - when:
@@ -895,7 +998,7 @@ scenario:
         - '60'
       output: 'curl: (28) Connection timed out after {{m}}001 milliseconds'
       reveals:
-      - some-fail
+      - got-nothing
       error: true
       set:
         turn: '2'
@@ -905,12 +1008,14 @@ scenario:
         ^C
         (One minute without an answer. You stopped it with Ctrl+C. With -m 5, curl gives up by itself after five seconds.)
       reveals:
-      - some-fail
+      - got-nothing
       error: true
       set:
         turn: '2'
     - when:
-        <url>: http://orders/health
+        <url>:
+        - http://orders/health
+        - http://198.51.100.10/health
         turn: '2'
         ok-b: true
       output: '{"status":"ok"}'
@@ -922,7 +1027,7 @@ scenario:
         ok-b: true
       output: |-
         <h1>Orders</h1>
-        <p>The program of the warehouse. 14 people signed in.</p>
+        <p>The program of the warehouse. 314 devices signed in.</p>
       set:
         turn: '3'
     - when:
@@ -941,7 +1046,7 @@ scenario:
         - '60'
       output: 'curl: (28) Connection timed out after {{m}}001 milliseconds'
       reveals:
-      - some-fail
+      - got-nothing
       error: true
       set:
         turn: '3'
@@ -951,12 +1056,14 @@ scenario:
         ^C
         (One minute without an answer. You stopped it with Ctrl+C. With -m 5, curl gives up by itself after five seconds.)
       reveals:
-      - some-fail
+      - got-nothing
       error: true
       set:
         turn: '3'
     - when:
-        <url>: http://orders/health
+        <url>:
+        - http://orders/health
+        - http://198.51.100.10/health
         turn: '3'
         ok-b: true
       output: '{"status":"ok"}'
@@ -968,7 +1075,7 @@ scenario:
         ok-b: true
       output: |-
         <h1>Orders</h1>
-        <p>The program of the warehouse. 14 people signed in.</p>
+        <p>The program of the warehouse. 314 devices signed in.</p>
       set:
         turn: '4'
     - when:
@@ -987,7 +1094,7 @@ scenario:
         - '60'
       output: 'curl: (28) Connection timed out after {{m}}001 milliseconds'
       reveals:
-      - some-fail
+      - got-nothing
       error: true
       set:
         turn: '4'
@@ -997,12 +1104,14 @@ scenario:
         ^C
         (One minute without an answer. You stopped it with Ctrl+C. With -m 5, curl gives up by itself after five seconds.)
       reveals:
-      - some-fail
+      - got-nothing
       error: true
       set:
         turn: '4'
     - when:
-        <url>: http://orders/health
+        <url>:
+        - http://orders/health
+        - http://198.51.100.10/health
         turn: '4'
         ok-a: true
       output: '{"status":"ok"}'
@@ -1014,7 +1123,7 @@ scenario:
         ok-a: true
       output: |-
         <h1>Orders</h1>
-        <p>The program of the warehouse. 14 people signed in.</p>
+        <p>The program of the warehouse. 314 devices signed in.</p>
       set:
         turn: '1'
     - when:
@@ -1033,7 +1142,7 @@ scenario:
         - '60'
       output: 'curl: (28) Connection timed out after {{m}}001 milliseconds'
       reveals:
-      - some-fail
+      - got-nothing
       error: true
       set:
         turn: '1'
@@ -1043,7 +1152,7 @@ scenario:
         ^C
         (One minute without an answer. You stopped it with Ctrl+C. With -m 5, curl gives up by itself after five seconds.)
       reveals:
-      - some-fail
+      - got-nothing
       error: true
       set:
         turn: '1'
@@ -1115,6 +1224,17 @@ scenario:
         {{count}} packets transmitted, {{count}} received, 0% packet loss
       reveals:
       - ping-fine
+    - when:
+        <host>:
+        - orders
+        - 198.51.100.10
+        lax-ping: true
+      output: |-
+        PING orders (198.51.100.10) 56(84) bytes of data.
+        64 bytes from 198.51.100.10: icmp_seq={{#count}} ttl=63 time=4.31 ms
+
+        --- orders ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
     - when:
         <host>:
         - orders
@@ -1203,20 +1323,20 @@ scenario:
     - when:
         route: both
       output: |-
-        198.51.100.10 via 203.0.113.12 dev eth1 src 203.0.113.1 uid 0
+        198.51.100.10 via 203.0.113.12 dev eth1 src 203.0.113.1 uid 1000
             cache
     - when:
         route: r10
       output: |-
-        198.51.100.10 via 203.0.113.10 dev eth1 src 203.0.113.1 uid 0
+        198.51.100.10 via 203.0.113.10 dev eth1 src 203.0.113.1 uid 1000
             cache
     - when:
         route: r11
       output: |-
-        198.51.100.10 via 203.0.113.11 dev eth1 src 203.0.113.1 uid 0
+        198.51.100.10 via 203.0.113.11 dev eth1 src 203.0.113.1 uid 1000
             cache
     - output: |-
-        198.51.100.10 via 203.0.113.12 dev eth1 src 203.0.113.1 uid 0
+        198.51.100.10 via 203.0.113.12 dev eth1 src 203.0.113.1 uid 1000
             cache
   - id: route-get-port
     run:
@@ -1250,7 +1370,7 @@ scenario:
         - '40005'
         - '40007'
       output: |-
-        198.51.100.10 via 203.0.113.12 dev eth1 src 203.0.113.1 uid 0 ipproto tcp sport {{port}} dport 80
+        198.51.100.10 via 203.0.113.12 dev eth1 src 203.0.113.1 uid 1000 ipproto tcp sport {{port}} dport 80
             cache
       reveals:
       - way-out
@@ -1262,22 +1382,22 @@ scenario:
         - '40006'
         - '40008'
       output: |-
-        198.51.100.10 via 203.0.113.11 dev eth1 src 203.0.113.1 uid 0 ipproto tcp sport {{port}} dport 80
+        198.51.100.10 via 203.0.113.11 dev eth1 src 203.0.113.1 uid 1000 ipproto tcp sport {{port}} dport 80
             cache
       reveals:
       - way-out
     - when:
         route: r10
       output: |-
-        198.51.100.10 via 203.0.113.10 dev eth1 src 203.0.113.1 uid 0 ipproto tcp sport {{port}} dport 80
+        198.51.100.10 via 203.0.113.10 dev eth1 src 203.0.113.1 uid 1000 ipproto tcp sport {{port}} dport 80
             cache
     - when:
         route: r11
       output: |-
-        198.51.100.10 via 203.0.113.11 dev eth1 src 203.0.113.1 uid 0 ipproto tcp sport {{port}} dport 80
+        198.51.100.10 via 203.0.113.11 dev eth1 src 203.0.113.1 uid 1000 ipproto tcp sport {{port}} dport 80
             cache
     - output: |-
-        198.51.100.10 via 203.0.113.12 dev eth1 src 203.0.113.1 uid 0 ipproto tcp sport {{port}} dport 80
+        198.51.100.10 via 203.0.113.12 dev eth1 src 203.0.113.1 uid 1000 ipproto tcp sport {{port}} dport 80
             cache
   - id: route-replace
     run:
@@ -1370,21 +1490,31 @@ scenario:
         means: the next hop
     needs_root: 'RTNETLINK answers: Operation not permitted'
     outcomes:
-    - output: 'The lab stops you here: between two such commands, the office would have no way to the servers, or two again. To change a route in one step, use replace.'
+    - output: 'The lab stops you here: between two such commands, the office would have no way to the servers for a moment. To change a route in one step, use replace.'
       error: true
   - id: sysctl
     run:
     - sysctl <name>
     goal: Read one setting of the kernel
     about: 'Prints a setting. net.ipv4.fib_multipath_hash_policy says how the kernel shares connections between several next hops: 0 by the addresses, 1 also by the ports.'
+    flags:
+    - names:
+      - -w
+      means: 'write a setting: name=value'
     args:
       name:
         means: a setting
         values:
         - net.ipv4.fib_multipath_hash_policy
         - net.ipv4.ip_forward
+        - net.ipv4.fib_multipath_hash_policy=0
+        - net.ipv4.fib_multipath_hash_policy=1
         otherwise: 'sysctl: cannot stat /proc/sys/{{name}}: No such file or directory'
     outcomes:
+    - when:
+        <w>: 'true'
+      output: The lab does not change this. With 0, every pair of addresses would keep to one next hop. Whether it is the right one would then be a matter of luck, for each computer of the office.
+      error: true
     - when:
         <name>: net.ipv4.fib_multipath_hash_policy
       output: net.ipv4.fib_multipath_hash_policy = 1
@@ -1408,7 +1538,7 @@ scenario:
     - names:
       - -c
       arg: c
-      means: stop after so many packets
+      means: stop after so many packets (this lab always shows the two connections completely)
     args:
       if:
         means: a card
@@ -1647,7 +1777,7 @@ scenario:
     - names:
       - -c
       arg: c
-      means: stop after so many packets
+      means: stop after so many packets (this lab always shows the two connections completely)
     args:
       if:
         means: a card
@@ -1997,7 +2127,7 @@ scenario:
     - names:
       - -c
       arg: c
-      means: stop after so many packets
+      means: stop after so many packets (this lab always shows the two connections completely)
     args:
       if:
         means: a card
@@ -2347,7 +2477,7 @@ scenario:
     - names:
       - -c
       arg: c
-      means: stop after so many packets
+      means: stop after so many packets (this lab always shows the two connections completely)
     args:
       if:
         means: a card
@@ -2741,6 +2871,21 @@ scenario:
       delete:
         means: a chain
         default: none
+      p:
+        means: a protocol
+        default: any
+      sport:
+        means: a port
+        default: any
+      ctstate:
+        means: a state
+        default: any
+      s:
+        means: an address
+        default: any
+      i:
+        means: a card
+        default: any
     outcomes:
     - when:
         <L>: 'true'
@@ -2750,6 +2895,54 @@ scenario:
         <t>: nat
       output: 'This table is not used in this lab. If you think of hiding the addresses of the office behind the address of the firewall: accounting needs them in the log of orders (see the notes).'
       error: true
+    - when:
+        <S>: 'true'
+        <v>: 'true'
+        loose1: 'on'
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP -c 0 0
+        -P OUTPUT ACCEPT
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A INPUT -p vrrp -j ACCEPT
+        -A INPUT -i eth0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p tcp -m tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p icmp -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -i eth1 -o eth0 -j ACCEPT
+    - when:
+        <S>: 'true'
+        <v>: 'true'
+        loose1: narrow
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP -c 0 0
+        -P OUTPUT ACCEPT
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A INPUT -p vrrp -j ACCEPT
+        -A INPUT -i eth0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p tcp -m tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p icmp -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -i eth1 -o eth0 -p tcp -m tcp --sport 80 -j ACCEPT
+    - when:
+        <S>: 'true'
+        <v>: 'true'
+        loose1: invalid
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP -c 0 0
+        -P OUTPUT ACCEPT
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A INPUT -p vrrp -j ACCEPT
+        -A INPUT -i eth0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p tcp -m tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p icmp -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -i eth1 -o eth0 -m conntrack --ctstate INVALID -j ACCEPT
     - when:
         <S>: 'true'
         loose1: 'on'
@@ -2765,6 +2958,57 @@ scenario:
         -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p tcp -m tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT
         -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p icmp -m conntrack --ctstate NEW -j ACCEPT
         -A FORWARD -i eth1 -o eth0 -j ACCEPT
+      reveals:
+      - same-rules
+    - when:
+        <S>: 'true'
+        loose1: narrow
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP
+        -P OUTPUT ACCEPT
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A INPUT -p vrrp -j ACCEPT
+        -A INPUT -i eth0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p tcp -m tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p icmp -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -i eth1 -o eth0 -p tcp -m tcp --sport 80 -j ACCEPT
+      reveals:
+      - same-rules
+    - when:
+        <S>: 'true'
+        loose1: invalid
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP
+        -P OUTPUT ACCEPT
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A INPUT -p vrrp -j ACCEPT
+        -A INPUT -i eth0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p tcp -m tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p icmp -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -i eth1 -o eth0 -m conntrack --ctstate INVALID -j ACCEPT
+      reveals:
+      - same-rules
+    - when:
+        <S>: 'true'
+        <v>: 'true'
+        vip: fw1
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP -c 318 19080
+        -P OUTPUT ACCEPT
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A INPUT -p vrrp -j ACCEPT
+        -A INPUT -i eth0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p tcp -m tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p icmp -m conntrack --ctstate NEW -j ACCEPT
       reveals:
       - same-rules
     - when:
@@ -2802,6 +3046,56 @@ scenario:
         <append>: FORWARD
         <i>: eth1
         <j>: ACCEPT
+        <s>: any
+        <p>: any
+        <sport>: any
+        <ctstate>: any
+      output: ''
+      set:
+        loose1: 'on'
+        tested: 'no'
+      consequence: fw1 now lets every packet of the servers out, whether somebody asked for it or not. A server that has been broken into could now talk to everybody.
+      harm: true
+    - when:
+        <append>: FORWARD
+        <i>: eth1
+        <j>: ACCEPT
+        <s>: any
+        <p>: tcp
+        <sport>:
+        - '80'
+        - http
+        <ctstate>: any
+      output: ''
+      set:
+        loose1: narrow
+        tested: 'no'
+      consequence: fw1 now lets out everything that comes from port 80 of a server, whether somebody asked for it or not.
+      harm: true
+    - when:
+        <append>: FORWARD
+        <i>: eth1
+        <j>: ACCEPT
+        <s>: any
+        <p>:
+        - any
+        - tcp
+        <sport>: any
+        <ctstate>: INVALID
+      output: ''
+      set:
+        loose1: invalid
+        tested: 'no'
+      consequence: fw1 now lets out packets of the servers that belong to no connection it knows.
+      harm: true
+    - when:
+        <insert>: FORWARD
+        <i>: eth1
+        <j>: ACCEPT
+        <s>: any
+        <p>: any
+        <sport>: any
+        <ctstate>: any
       output: ''
       set:
         loose1: 'on'
@@ -2812,17 +3106,73 @@ scenario:
         <insert>: FORWARD
         <i>: eth1
         <j>: ACCEPT
+        <s>: any
+        <p>: tcp
+        <sport>:
+        - '80'
+        - http
+        <ctstate>: any
       output: ''
       set:
-        loose1: 'on'
+        loose1: narrow
         tested: 'no'
-      consequence: fw1 now lets every packet of the servers out, whether somebody asked for it or not. A server that has been broken into could now talk to everybody.
+      consequence: fw1 now lets out everything that comes from port 80 of a server, whether somebody asked for it or not.
+      harm: true
+    - when:
+        <insert>: FORWARD
+        <i>: eth1
+        <j>: ACCEPT
+        <s>: any
+        <p>:
+        - any
+        - tcp
+        <sport>: any
+        <ctstate>: INVALID
+      output: ''
+      set:
+        loose1: invalid
+        tested: 'no'
+      consequence: fw1 now lets out packets of the servers that belong to no connection it knows.
       harm: true
     - when:
         <delete>: FORWARD
         <i>: eth1
         <j>: ACCEPT
+        <s>: any
+        <p>: any
+        <sport>: any
+        <ctstate>: any
         loose1: 'on'
+      output: ''
+      set:
+        loose1: 'off'
+      consequence: fw1 lets out only answers to connections it knows.
+    - when:
+        <delete>: FORWARD
+        <i>: eth1
+        <j>: ACCEPT
+        <s>: any
+        <p>: tcp
+        <sport>:
+        - '80'
+        - http
+        <ctstate>: any
+        loose1: narrow
+      output: ''
+      set:
+        loose1: 'off'
+      consequence: fw1 lets out only answers to connections it knows.
+    - when:
+        <delete>: FORWARD
+        <i>: eth1
+        <j>: ACCEPT
+        <s>: any
+        <p>:
+        - any
+        - tcp
+        <sport>: any
+        <ctstate>: INVALID
+        loose1: invalid
       output: ''
       set:
         loose1: 'off'
@@ -2932,6 +3282,21 @@ scenario:
       delete:
         means: a chain
         default: none
+      p:
+        means: a protocol
+        default: any
+      sport:
+        means: a port
+        default: any
+      ctstate:
+        means: a state
+        default: any
+      s:
+        means: an address
+        default: any
+      i:
+        means: a card
+        default: any
     outcomes:
     - when:
         <L>: 'true'
@@ -2941,6 +3306,54 @@ scenario:
         <t>: nat
       output: 'This table is not used in this lab. If you think of hiding the addresses of the office behind the address of the firewall: accounting needs them in the log of orders (see the notes).'
       error: true
+    - when:
+        <S>: 'true'
+        <v>: 'true'
+        loose2: 'on'
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP -c 8123 487380
+        -P OUTPUT ACCEPT
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A INPUT -p vrrp -j ACCEPT
+        -A INPUT -i eth0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p tcp -m tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p icmp -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -i eth1 -o eth0 -j ACCEPT
+    - when:
+        <S>: 'true'
+        <v>: 'true'
+        loose2: narrow
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP -c 8123 487380
+        -P OUTPUT ACCEPT
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A INPUT -p vrrp -j ACCEPT
+        -A INPUT -i eth0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p tcp -m tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p icmp -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -i eth1 -o eth0 -p tcp -m tcp --sport 80 -j ACCEPT
+    - when:
+        <S>: 'true'
+        <v>: 'true'
+        loose2: invalid
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP -c 8123 487380
+        -P OUTPUT ACCEPT
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A INPUT -p vrrp -j ACCEPT
+        -A INPUT -i eth0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p tcp -m tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p icmp -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -i eth1 -o eth0 -m conntrack --ctstate INVALID -j ACCEPT
     - when:
         <S>: 'true'
         loose2: 'on'
@@ -2956,6 +3369,40 @@ scenario:
         -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p tcp -m tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT
         -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p icmp -m conntrack --ctstate NEW -j ACCEPT
         -A FORWARD -i eth1 -o eth0 -j ACCEPT
+      reveals:
+      - same-rules
+    - when:
+        <S>: 'true'
+        loose2: narrow
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP
+        -P OUTPUT ACCEPT
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A INPUT -p vrrp -j ACCEPT
+        -A INPUT -i eth0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p tcp -m tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p icmp -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -i eth1 -o eth0 -p tcp -m tcp --sport 80 -j ACCEPT
+      reveals:
+      - same-rules
+    - when:
+        <S>: 'true'
+        loose2: invalid
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP
+        -P OUTPUT ACCEPT
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A INPUT -p vrrp -j ACCEPT
+        -A INPUT -i eth0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p tcp -m tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -d 198.51.100.10/32 -i eth0 -o eth1 -p icmp -m conntrack --ctstate NEW -j ACCEPT
+        -A FORWARD -i eth1 -o eth0 -m conntrack --ctstate INVALID -j ACCEPT
       reveals:
       - same-rules
     - when:
@@ -2994,6 +3441,56 @@ scenario:
         <append>: FORWARD
         <i>: eth1
         <j>: ACCEPT
+        <s>: any
+        <p>: any
+        <sport>: any
+        <ctstate>: any
+      output: ''
+      set:
+        loose2: 'on'
+        tested: 'no'
+      consequence: fw2 now lets every packet of the servers out, whether somebody asked for it or not. A server that has been broken into could now talk to everybody.
+      harm: true
+    - when:
+        <append>: FORWARD
+        <i>: eth1
+        <j>: ACCEPT
+        <s>: any
+        <p>: tcp
+        <sport>:
+        - '80'
+        - http
+        <ctstate>: any
+      output: ''
+      set:
+        loose2: narrow
+        tested: 'no'
+      consequence: fw2 now lets out everything that comes from port 80 of a server, whether somebody asked for it or not.
+      harm: true
+    - when:
+        <append>: FORWARD
+        <i>: eth1
+        <j>: ACCEPT
+        <s>: any
+        <p>:
+        - any
+        - tcp
+        <sport>: any
+        <ctstate>: INVALID
+      output: ''
+      set:
+        loose2: invalid
+        tested: 'no'
+      consequence: fw2 now lets out packets of the servers that belong to no connection it knows.
+      harm: true
+    - when:
+        <insert>: FORWARD
+        <i>: eth1
+        <j>: ACCEPT
+        <s>: any
+        <p>: any
+        <sport>: any
+        <ctstate>: any
       output: ''
       set:
         loose2: 'on'
@@ -3004,17 +3501,73 @@ scenario:
         <insert>: FORWARD
         <i>: eth1
         <j>: ACCEPT
+        <s>: any
+        <p>: tcp
+        <sport>:
+        - '80'
+        - http
+        <ctstate>: any
       output: ''
       set:
-        loose2: 'on'
+        loose2: narrow
         tested: 'no'
-      consequence: fw2 now lets every packet of the servers out, whether somebody asked for it or not. A server that has been broken into could now talk to everybody.
+      consequence: fw2 now lets out everything that comes from port 80 of a server, whether somebody asked for it or not.
+      harm: true
+    - when:
+        <insert>: FORWARD
+        <i>: eth1
+        <j>: ACCEPT
+        <s>: any
+        <p>:
+        - any
+        - tcp
+        <sport>: any
+        <ctstate>: INVALID
+      output: ''
+      set:
+        loose2: invalid
+        tested: 'no'
+      consequence: fw2 now lets out packets of the servers that belong to no connection it knows.
       harm: true
     - when:
         <delete>: FORWARD
         <i>: eth1
         <j>: ACCEPT
+        <s>: any
+        <p>: any
+        <sport>: any
+        <ctstate>: any
         loose2: 'on'
+      output: ''
+      set:
+        loose2: 'off'
+      consequence: fw2 lets out only answers to connections it knows.
+    - when:
+        <delete>: FORWARD
+        <i>: eth1
+        <j>: ACCEPT
+        <s>: any
+        <p>: tcp
+        <sport>:
+        - '80'
+        - http
+        <ctstate>: any
+        loose2: narrow
+      output: ''
+      set:
+        loose2: 'off'
+      consequence: fw2 lets out only answers to connections it knows.
+    - when:
+        <delete>: FORWARD
+        <i>: eth1
+        <j>: ACCEPT
+        <s>: any
+        <p>:
+        - any
+        - tcp
+        <sport>: any
+        <ctstate>: INVALID
+        loose2: invalid
       output: ''
       set:
         loose2: 'off'
@@ -3230,6 +3783,10 @@ scenario:
              Active: inactive (dead)
     - when:
         <do>: start
+        ka1: 'on'
+      output: ''
+    - when:
+        <do>: start
       output: ''
       set:
         ka1: 'on'
@@ -3331,6 +3888,10 @@ scenario:
              Active: inactive (dead)
     - when:
         <do>: start
+        ka2: 'on'
+      output: ''
+    - when:
+        <do>: start
       output: ''
       set:
         ka2: 'on'
@@ -3412,7 +3973,7 @@ scenario:
     run:
     - ssh orders ss
     goal: See the waiting programs and the connections of the server
-    about: 'With -l: programs that wait for guests. Recv-Q is then the number of guests in the accept queue, and Send-Q the places in it. Without -l: the connections.'
+    about: 'With -l: programs that wait for connections. Recv-Q is then the number of connections in the accept queue, and Send-Q the places in it. Without -l: the connections.'
     flags:
     - names:
       - -t
@@ -3461,7 +4022,7 @@ scenario:
     run:
     - ssh orders nstat
     goal: Read the counters of the server
-    about: 'With -a: the totals since the start. Without: only what was added since the last time you asked.'
+    about: 'With -a: the totals since the start. Without: only what was added since the last reading. (On this server, a job reads them every five minutes.)'
     flags:
     - names:
       - -a
@@ -3527,7 +4088,7 @@ scenario:
     - output: ''
       set:
         turn: '2'
-      consequence: The program was away for three seconds. Fourteen people had to sign in again. Nothing else has changed.
+      consequence: The program was away for three seconds. Everybody had to sign in again. Nothing else has changed.
       harm: true
   picture:
     title: From the office to the server
@@ -3555,9 +4116,12 @@ scenario:
       - way-back
       states:
       - when:
-          loose1: 'on'
+          loose1:
+          - 'on'
+          - narrow
+          - invalid
         status: bad
-        text: lets everything out
+        text: lets too much out
       - when:
           vip: fw1
         status: ok
@@ -3575,9 +4139,12 @@ scenario:
       - way-back
       states:
       - when:
-          loose2: 'on'
+          loose2:
+          - 'on'
+          - narrow
+          - invalid
         status: bad
-        text: lets everything out
+        text: lets too much out
       - when:
           vip: fw2
         status: ok
@@ -3623,7 +4190,7 @@ scenario:
     hint: One test tells little here. Do several, and compare good and bad ones. What is different between two connections from the same machine to the same server?
     phase: see
     type: investigate
-    why: '"Sometimes" was not chance. The same ports always failed, and the others always worked. A bad line or a tired server does not care about port numbers.'
+    why: '"Sometimes" was not chance. The same ports failed every time, and the others worked every time. A bad line or a tired server does not care about port numbers.'
   - id: server
     kind: discover
     found:
@@ -3634,7 +4201,7 @@ scenario:
     type: investigate
     after:
     - pattern
-    why: 'The program was well. The 212 overflows were real, but old: on Friday at 14:12 everybody signed in at the same moment. A total says that something happened, only a growing number says that it happens now.'
+    why: 'The program was well. The 212 overflows were real, but old: on Friday at 14:12, 314 devices signed in at the same moment. A total says that something happened, only a growing number says that it happens now.'
   - id: arrives
     kind: discover
     found:
@@ -3651,7 +4218,7 @@ scenario:
     found:
     - way-out
     - way-back
-    title: Draw the way there and the way back.
+    title: Find out which machines a connection passes.
     hint: Who decides about the way there, and who about the way back? Look at the routes of office-gw, and at where the shared addresses are now.
     phase: place
     type: investigate
@@ -3664,7 +4231,7 @@ scenario:
     question: Why do some connections to orders get no answer?
     options:
     - id: queue
-      text: The accept queue of the server is full, so the server ignores some of the guests.
+      text: The accept queue of the server is full, so the server ignores some new connections.
     - id: line
       text: The line loses packets since the power cut, and sometimes the first packet is hit.
     - id: two
@@ -3685,7 +4252,7 @@ scenario:
     - many-dropped
     min_cited: 2
     max_cited: 4
-    explanation: 'A firewall with memory lets an answer pass only if it has seen the question. Half of the questions went through fw1, but all answers went to the shared address, and that was at fw2. Not the queue: it was empty, and the server did answer. Not the line: ping lost nothing, and a bad line would hit all ports. Not a forbidden port: both firewalls had the same rules. Ping looked perfect because it has no ports: all pings took the same way, and it was the good one.'
+    explanation: 'A firewall with memory lets an answer pass only if it has seen the question. Half of the questions went through fw1, but all answers went to the shared address, and that was at fw2. Not the queue: it was empty, and the server did answer. Not the line: every SYN arrived at the server, and a bad line would hit all ports. Not a forbidden port: both firewalls had the same rules. And the perfect ping proved little: it has no ports, so all pings took the same way, and it was the good one.'
     phase: place
     type: decide
     after:
@@ -3745,8 +4312,8 @@ scenario:
     kind: discover
     found:
     - works-after-move
-    title: Prove that it still works when the other firewall takes over.
-    hint: 'Do on purpose what happened on Friday by accident, but gently: which service holds the shared addresses? Then test again.'
+    title: Prove that it survives the next failure.
+    hint: 'Do on purpose what happened on Friday by accident, but gently: which service moves the shared addresses? Then test again.'
     phase: prove
     type: verify
     after:
@@ -3773,7 +4340,7 @@ scenario:
     type: protect
     after:
     - fix
-    why: The old line pointed to fw1 itself. After a restart, all connections would have gone there, and the riddle would have come back in a new dress.
+    why: The old line pointed to fw1 itself. After a restart, all connections would have gone there, and the trouble would have come back in another form.
 solutions:
   solutions:
   - name: From the pattern to the shared address
@@ -3843,7 +4410,7 @@ solutions:
             address 203.0.113.1/24
             up ip route add 198.51.100.0/24 via 203.0.113.10
       sudo: true
-  - name: Stop the pain first, then repair, and give the work back to fw1
+  - name: Help the office first, then repair, and give the work back to fw1
     actions:
     - type: command
       command: curl -m 5 http://orders/health
@@ -4027,19 +4594,7 @@ solutions:
       command: ./try-orders.sh
     - type: command
       command: ssh fw1 ip address
-  - name: Restart the program
-    actions:
-    - type: command
-      command: ./try-orders.sh
-    - type: command
-      command: ssh orders nstat -a
-    - type: command
-      command: ssh orders systemctl restart orders
-    - type: command
-      command: curl -m 5 http://orders/health
-    - type: command
-      command: ./try-orders.sh
-  - name: Repair only the running route
+  - name: A line that is only a comment
     actions:
     - type: command
       command: ./try-orders.sh
@@ -4068,6 +4623,36 @@ solutions:
     - type: command
       command: ./try-orders.sh
     - type: command
-      command: ssh fw2 systemctl stop keepalived
+      command: ssh fw2 systemctl restart keepalived
+    - type: command
+      command: ./try-orders.sh
+    - type: command
+      command: cat /etc/network/interfaces
+    - type: write
+      path: /etc/network/interfaces
+      text: |
+        # The network cards of office-gw. Read at every start.
+
+        auto eth0
+        iface eth0 inet static
+            address 192.0.2.1/24
+            gateway 192.0.2.254
+
+        # To the firewalls of the data centre
+        auto eth1
+        iface eth1 inet static
+            address 203.0.113.1/24
+            # up ip route add 198.51.100.0/24 via 203.0.113.10
+      sudo: true
+  - name: Restart the program
+    actions:
+    - type: command
+      command: ./try-orders.sh
+    - type: command
+      command: ssh orders nstat -a
+    - type: command
+      command: ssh orders systemctl restart orders
+    - type: command
+      command: curl -m 5 http://orders/health
     - type: command
       command: ./try-orders.sh
