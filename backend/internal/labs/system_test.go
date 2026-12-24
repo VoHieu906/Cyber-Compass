@@ -444,3 +444,44 @@ func TestNoLabTellsWhatTheLearnerHasNotFoundAndEveryDecoyCanBeUndone(t *testing.
 		}
 	}
 }
+
+// Words and the drawing of a declared system are not part of an attempt's state, so changing them
+// restarts nobody (D75); what a command prints or does still does.
+func TestRewordingADeclaredSystemRestartsNobody(t *testing.T) {
+	var original struct {
+		Scenario engine.Obj `json:"scenario"`
+	}
+	fixture(t, "linux-shell/system.json", &original)
+	key := func(change func(sc engine.Obj)) string {
+		sc := engine.Clone(original.Scenario)
+		change(sc)
+		return breakingKey("linux-shell", sc)
+	}
+	before := key(func(engine.Obj) {})
+	command := func(sc engine.Obj, index int) engine.Obj { return engine.AsMap(engine.Items(sc, "commands")[index]) }
+	for name, change := range map[string]func(sc engine.Obj){
+		"goal":      func(sc engine.Obj) { command(sc, 0)["goal"] = "Other words" },
+		"about":     func(sc engine.Obj) { command(sc, 0)["about"] = "Other words" },
+		"option":    func(sc engine.Obj) { engine.AsMap(engine.Items(command(sc, 0), "flags")[0])["means"] = "Other words" },
+		"argument":  func(sc engine.Obj) { engine.Map(engine.Map(command(sc, 0), "args"), "host")["means"] = "Other words" },
+		"tool":      func(sc engine.Obj) { engine.AsMap(engine.Items(sc, "tools")[0])["about"] = "Other words" },
+		"discovery": func(sc engine.Obj) { engine.Map(sc, "discoveries")["mount-failed"] = "Other words" },
+		"consequence": func(sc engine.Obj) {
+			engine.AsMap(engine.Items(command(sc, 2), "outcomes")[0])["consequence"] = "Other words"
+		},
+		"picture": func(sc engine.Obj) { delete(sc, "picture") },
+	} {
+		if key(change) != before {
+			t.Errorf("%s: a change of words restarts attempts", name)
+		}
+	}
+	for name, change := range map[string]func(sc engine.Obj){
+		"output":    func(sc engine.Obj) { engine.AsMap(engine.Items(command(sc, 0), "outcomes")[0])["output"] = "other" },
+		"discovery": func(sc engine.Obj) { engine.Map(sc, "discoveries")["one-more"] = "New" },
+		"variable":  func(sc engine.Obj) { engine.Map(engine.Map(sc, "vars"), "mount")["initial"] = "mounted" },
+	} {
+		if key(change) == before {
+			t.Errorf("%s: a real change must restart attempts", name)
+		}
+	}
+}

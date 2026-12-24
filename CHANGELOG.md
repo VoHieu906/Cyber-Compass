@@ -5,6 +5,28 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html): see "Releasing" in
 [docs/DEPLOYMENT_GCP.md](docs/DEPLOYMENT_GCP.md).
 
+## [Unreleased]
+
+### Added
+
+- **Four new command line labs**, from easy to hard: a laptop that cannot reach the internet, a web
+  shop that is down after a restart, a release that breaks a service on Kubernetes, and a sudden
+  flood of requests on Google Cloud. You find the cause, repair it and prove that it works. Any
+  correct fix counts, and a wrong one shows what it did and can be undone.
+- **See what your commands do.** These labs draw the system beside the terminal and fill it in as
+  you find things out. Output can also be shown as a table or a chart, and a piped command shows
+  what each step passed on. Every drawing can be hidden.
+- **Less to memorise.** "What do you want to do?" leads from an aim to a command with its parts
+  explained, Tab completes what you type, and a mistyped command gets a suggestion.
+- **For authors:** a lab can describe its own system and its own command line tools, in the lab
+  editor or in a package written by an AI chatbot. The lab guide explains how, with a full example.
+
+### Changed
+
+- **A task map for every lab.** Tasks are shown as a map with one open task beside it, so a long
+  lab needs no scrolling back and forth. After you finish, the map becomes a review of how you
+  solved each task and why it mattered.
+
 ## [1.3.0] - 2026-12-24
 
 ### Added
