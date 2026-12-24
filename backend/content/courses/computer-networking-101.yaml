@@ -2979,11 +2979,11 @@ chapters:
         - label: What to do or know
           icon: check
         rows:
-        - label: '`dev eth0`'
+        - label: dev eth0
           values:
           - The network card this neighbour is behind. Linux calls it an *interface*
           - '`eth0` is a common name for the first cable card'
-        - label: '`lladdr 00:00:5e:00:53:01`'
+        - label: lladdr 00:00:5e:00:53:01
           values:
           - The MAC address that belongs to this IP address
           - '"Link layer address" is the general name'
@@ -4029,35 +4029,35 @@ chapters:
       heading: Every step of 8 bits is a factor of 256
       heading_level: 2
       payload:
-        scale: log
+        unit: free bits
         ends:
           low: One host
           high: The whole internet
         markers:
         - id: p32
           label: /32
-          value: 1
+          value: 0
           note: 1 address
           detail: All 32 bits are fixed. Exactly one machine.
         - id: p24
           label: /24
-          value: 256
+          value: 8
           note: '256'
           tone: accent
           detail: '8 bits are free: 2⁸ = 256. The usual size for a home.'
         - id: p16
           label: /16
-          value: 65536
+          value: 16
           note: 65,536
           detail: '16 bits are free: 256 times as many as a /24.'
         - id: p8
           label: /8
-          value: 16777216
+          value: 24
           note: 16.8 million
           detail: '24 bits are free: 256 times as many again.'
         - id: p0
           label: /0
-          value: 4294967296
+          value: 32
           note: 4.3 billion
           tone: attn
           detail: 'No bit is fixed, so every address fits. Routers use 0.0.0.0/0 to say: everything else.'
@@ -6417,31 +6417,31 @@ chapters:
         - label: For Nia
           icon: laptop
         rows:
-        - label: '`default via 192.168.1.1`'
+        - label: default via 192.168.1.1
           values:
           - The default route, and its next hop
           - Everything far away goes to Bram
-        - label: '`192.168.1.0/24 … scope link`'
+        - label: 192.168.1.0/24 … scope link
           values:
           - 'This network is directly on the link: no next hop needed'
           - Neighbours are found with ARP
-        - label: '`dev wlan0`'
+        - label: dev wlan0
           values:
           - The network card to use. `wlan0` is a common name for a Wi-Fi card
           - Out over the air
-        - label: '`proto dhcp`, `proto kernel`'
+        - label: proto dhcp, proto kernel
           values:
           - Who wrote the line
           - DHCP brought the first. The system made the second when the card got its address
-        - label: '`src 192.168.1.23`'
+        - label: src 192.168.1.23
           values:
           - The *from* address to use on this way
           - The laptop's own address
-        - label: '`metric 600`'
+        - label: metric 600
           values:
           - If two lines are equally exact, the smaller number wins
           - With a cable plugged in, the cable usually has the smaller number
-        - label: '`ip route get …`'
+        - label: ip route get …
           values:
           - 'Ask the table: what would you do with this address?'
           - To Bram, with 192.168.1.23 as the *from* address
@@ -7318,23 +7318,23 @@ chapters:
         - label: What you learn
           icon: idea
         rows:
-        - label: '`56(84) bytes`'
+        - label: 56(84) bytes
           values:
           - '56 bytes of data. With 8 bytes ICMP header and 20 bytes IP header: 84'
           - The size of each packet
-        - label: '`icmp_seq=1`'
+        - label: icmp_seq=1
           values:
           - The number of the question
           - A missing number is a lost packet
-        - label: '`ttl=60`'
+        - label: ttl=60
           values:
           - What is left of the TTL of the **answer**
           - '64 at the start, 60 now: four routers on the way back'
-        - label: '`time=18.4 ms`'
+        - label: time=18.4 ms
           values:
           - There and back
           - About 9 ms each way, if both ways are equal. You cannot know that they are
-        - label: '`0% packet loss`'
+        - label: 0% packet loss
           values:
           - Every question got an answer
           - The road works, in both directions
@@ -9818,31 +9818,31 @@ chapters:
         - label: What Kit does
           icon: kernel
         rows:
-        - label: '`import socket`'
+        - label: import socket
           values:
           - I will need the network tools of Python
           - Nothing
-        - label: '`line = socket.socket()`'
+        - label: line = socket.socket()
           values:
           - Please prepare a conversation. I call it *line*
           - Makes a socket and gives back its number
-        - label: '`line.connect(…)`'
+        - label: line.connect(…)
           values:
           - To this address, to this port
           - Chooses a free port for Nia, looks at the routes, does the three-way handshake
-        - label: '`line.sendall(…)`'
+        - label: line.sendall(…)
           values:
           - 'Send these 14 bytes. (The `b` means: bytes)'
           - Takes a copy, puts a TCP and an IP header in front, and sends
-        - label: '`line.recv(1024)`'
+        - label: line.recv(1024)
           values:
           - Give me what has come, at most 1,024 bytes
           - Nothing there yet? Puts the program to sleep, and wakes it when something arrives
-        - label: '`print(…)`'
+        - label: print(…)
           values:
           - Turn the bytes into letters and show them
           - Nothing to do with the network
-        - label: '`line.close()`'
+        - label: line.close()
           values:
           - I am finished
           - Sends `FIN` and clears away the socket after a while
@@ -9958,19 +9958,19 @@ chapters:
         - label: In this output
           icon: idea
         rows:
-        - label: '`State`'
+        - label: State
           values:
           - '`ESTAB`, established: the connection is open'
           - All three
-        - label: '`Recv-Q`'
+        - label: Recv-Q
           values:
           - 'Bytes on the shelf in: arrived, not yet read by the program'
           - 8,420 in the last line. That program is slow or busy
-        - label: '`Send-Q`'
+        - label: Send-Q
           values:
           - 'Bytes on the shelf out: not yet confirmed by the other side'
           - 36 in the second line. They are on the road at this moment
-        - label: '`Local`, `Peer`'
+        - label: Local, Peer
           values:
           - 'The four numbers: this side and the other side'
           - Compare with the table above
@@ -10141,35 +10141,35 @@ chapters:
         - label: What it does
           icon: kernel
         rows:
-        - label: '`door = socket.socket()`'
+        - label: door = socket.socket()
           values:
           - Prepare a socket, I call it *door*
           - The same as in the client
-        - label: '`door.bind(("0.0.0.0", 7000))`'
+        - label: door.bind(("0.0.0.0", 7000))
           values:
           - My door is port 7000, at every address of this machine
           - 'Fails if another program has this port already: *Address already in use*'
-        - label: '`door.listen()`'
+        - label: door.listen()
           values:
           - Open
           - From now on the kernel accepts handshakes for port 7000
-        - label: '`while True:`'
+        - label: 'while True:'
           values:
           - Do the following again and again, for ever
           - Everything below it is repeated
-        - label: '`table, guest = door.accept()`'
+        - label: table, guest = door.accept()
           values:
           - The next guest, please
           - 'Gives **two** things: a new socket (*table*) and the address of the guest'
-        - label: '`table.recv(1024)`'
+        - label: table.recv(1024)
           values:
           - Listen to this guest
           - Sleeps until something has arrived
-        - label: '`table.sendall(…)`'
+        - label: table.sendall(…)
           values:
           - Answer this guest
           - This first version does not read the question. Later, Otto gives it a list of cakes
-        - label: '`table.close()`'
+        - label: table.close()
           values:
           - Goodbye
           - Only this conversation ends. The door stays open
@@ -11014,15 +11014,15 @@ chapters:
         - label: If it grows
           icon: search
         rows:
-        - label: '`errors`'
+        - label: errors
           values:
           - Frames that arrived damaged
           - Look at the cable, the plug, the port of the switch
-        - label: '`missed`'
+        - label: missed
           values:
           - No free slot in the ring
           - The kernel does not collect fast enough
-        - label: '`dropped`'
+        - label: dropped
           values:
           - Received, but not processed. For example, a protocol nobody here speaks
           - A few are normal. Thousands per second are not
@@ -12022,7 +12022,7 @@ chapters:
         - label: The computer is guilty
           icon: server
         rows:
-        - label: '`ping`'
+        - label: ping
           values:
           - Losses or long times
           - Quick and complete
@@ -12030,11 +12030,11 @@ chapters:
           values:
           - Bad as well
           - Fine
-        - label: '`ip -s link`'
+        - label: ip -s link
           values:
           - Perhaps `errors`
           - Quiet. Or `missed`, if the kernel is too slow
-        - label: '`ss -tln` and `ss -tn`'
+        - label: ss -tln and ss -tn
           values:
           - Empty lines
           - A full `Recv-Q`
@@ -13539,27 +13539,27 @@ chapters:
         - label: An example
           icon: list
         rows:
-        - label: '`A`'
+        - label: A
           values:
           - Which IPv4 address?
           - '`cake.example.com` → `198.51.100.20`'
-        - label: '`AAAA`'
+        - label: AAAA
           values:
           - Which IPv6 address?
           - '`cake.example.com` → `2001:db8:20::20`'
-        - label: '`CNAME`'
+        - label: CNAME
           values:
           - Is this only another name for something?
           - '`pie.example.com` → `cake.example.com`'
-        - label: '`MX`'
+        - label: MX
           values:
           - Who takes the mail for this domain?
           - '`example.com` → `mail.example.com` (lesson 30)'
-        - label: '`NS`'
+        - label: NS
           values:
           - Which name servers are responsible?
           - '`example.com` → `ns.example.com`'
-        - label: '`TXT`'
+        - label: TXT
           values:
           - Any text. Often used to prove something
           - A rule about who may send mail for this domain
@@ -13962,27 +13962,27 @@ chapters:
         - label: Harmless to repeat?
           icon: repeat
         rows:
-        - label: '`GET`'
+        - label: GET
           values:
           - Give me this
           - 'No'
           - 'Yes'
-        - label: '`HEAD`'
+        - label: HEAD
           values:
           - Only the headers, please
           - 'No'
           - 'Yes'
-        - label: '`PUT`'
+        - label: PUT
           values:
           - Put this here, exactly like this
           - 'Yes'
           - 'Yes: twice the same is the same'
-        - label: '`DELETE`'
+        - label: DELETE
           values:
           - Take this away
           - 'Yes'
           - 'Yes: gone is gone'
-        - label: '`POST`'
+        - label: POST
           values:
           - Here is something, do your work with it
           - 'Yes'
@@ -18075,7 +18075,7 @@ chapters:
           values:
           - TCP works, but the proof does not fit
           - Name, date, your own clock. Or Mallory
-        - label: '`4xx`, `5xx`'
+        - label: 4xx, 5xx
           values:
           - The whole network works
           - The request, or the program on the server
