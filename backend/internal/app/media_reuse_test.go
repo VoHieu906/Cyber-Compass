@@ -56,9 +56,9 @@ func TestAnExportedCourseImportsBackWithoutADraftOrANewImage(t *testing.T) {
 	w := authoringWorld(t)
 	admin, _ := adminOf(t, w)
 	course, _, chapter := newCourse(t, w, admin)
-	// Two rows with the same bytes, as imports before F21 left them: each comes back as itself.
-	first, _ := uploadImage(t, admin, 90, "The first copy")
-	second, _ := uploadImage(t, admin, 90, "The second copy")
+	// Two rows with the same bytes and text, as imports before F21 left them: each comes back as itself.
+	first, _ := uploadImage(t, admin, 90, "Two copies")
+	second, _ := uploadImage(t, admin, 90, "Two copies")
 	// A banner is stored 1600 wide and so lower than an upload may be: its own export must still import.
 	banner, _ := uploadPNG(t, admin, pngOf(4000, 100), "A low banner")
 	picture := func(id string) obj { return obj{"type": "media", "heading": "Picture", "payload": obj{"media": id}} }
@@ -86,9 +86,6 @@ func TestAnExportedCourseImportsBackWithoutADraftOrANewImage(t *testing.T) {
 	}
 	if drafts := w.count(`SELECT COUNT(*) FROM lesson_drafts WHERE lesson_id = ?`, lesson); drafts != 0 {
 		t.Error("an unchanged lesson got a draft")
-	}
-	if w.count(`SELECT COUNT(*) FROM lesson_media WHERE uuid = ? AND alt = 'The first copy'`, first) != 1 || w.count(`SELECT COUNT(*) FROM lesson_media WHERE uuid = ? AND alt = 'The second copy'`, second) != 1 {
-		t.Error("each copy keeps its own alt text")
 	}
 }
 
@@ -184,5 +181,54 @@ func TestAnotherAltTextIsAnotherImage(t *testing.T) {
 	}
 	if w.count(`SELECT COUNT(DISTINCT alt) FROM lesson_media WHERE alt IN ('Stored', 'Seen from the left', 'Seen from the right', 'A new one', 'Told otherwise')`) != 5 {
 		t.Error("each picture keeps its own description")
+	}
+}
+
+// A stored file that comes back with another description is stored as it is: it is not put through the
+// upload's size rules, nor encoded again, so the next package recognises it too.
+func TestAKnownFileWithAnotherAltTextKeepsItsBytes(t *testing.T) {
+	w := authoringWorld(t)
+	admin, _ := adminOf(t, w)
+	_, url := uploadPNG(t, admin, pngOf(4000, 100), "Low banner")
+	known := storedImage(t, admin, url)
+	rows := w.count(`SELECT COUNT(*) FROM lesson_media`)
+	for _, name := range []string{"a.webp", "b.webp"} {
+		importZip(t, w, admin, zipOf(t, map[string][]byte{
+			"manifest.json": pkgJSON(t, obj{"format": "cybercompass.content", "format_version": 1, "kind": "post", "target": obj{},
+				"document": obj{"slug": newSlug(), "title": "Cover", "summary": "S", "tags": []any{}, "cover": obj{"file": name, "alt": "Told again"}, "sections": []any{prose("Text")}}}),
+			name: known,
+		}))
+		if got := w.count(`SELECT COUNT(*) FROM lesson_media`); got != rows+1 {
+			t.Errorf("%s: %d rows, want %d", name, got, rows+1)
+		}
+	}
+	if same := w.count(`SELECT COUNT(*) FROM lesson_media one JOIN lesson_media other USING (content_sha256, width, height, size_bytes) WHERE one.alt = 'Low banner' AND other.alt = 'Told again'`); same != 1 {
+		t.Error("the second image is the same file, described otherwise")
+	}
+}
+
+// One file under two names in a zip is two images; the next import of that zip finds each of them again.
+func TestTwoNamesOfOneFileKeepTheirImagesOnTheNextImport(t *testing.T) {
+	w := authoringWorld(t)
+	admin, _ := adminOf(t, w)
+	_, url := uploadImage(t, admin, 96, "Before")
+	known := storedImage(t, admin, url)
+	pictureOf := func(name string) obj {
+		return obj{"type": "media", "heading": name, "payload": obj{"media": obj{"file": name, "alt": "Same words"}}}
+	}
+	var pictures [2]string
+	for index := range pictures {
+		slug := newSlug()
+		importZip(t, w, admin, zipOf(t, map[string][]byte{
+			"manifest.json": pkgJSON(t, obj{"format": "cybercompass.content", "format_version": 1, "kind": "post", "target": obj{},
+				"document": obj{"slug": slug, "title": "Two", "summary": "S", "tags": []any{}, "cover": nil, "sections": []any{pictureOf("a.webp"), pictureOf("b.webp")}}}),
+			"a.webp": known, "b.webp": known,
+		}))
+		if err := w.db.QueryRow(`SELECT JSON_EXTRACT(d.snapshot, '$.sections[*].payload.media') FROM post_drafts d JOIN posts p ON p.id = d.post_id WHERE p.slug = ?`, slug).Scan(&pictures[index]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if pictures[0] != pictures[1] {
+		t.Errorf("the images were %s, then %s", pictures[0], pictures[1])
 	}
 }

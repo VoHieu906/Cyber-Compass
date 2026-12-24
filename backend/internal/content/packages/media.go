@@ -99,7 +99,7 @@ func (m *mediaPlan) newID(file string, data []byte, alt string) string {
 	storedAlt, stored := m.alts[id]
 	image, named := m.pending[id]
 	if (stored && storedAlt != alt) || (named && image.alt != alt) {
-		return documents.FileMediaUUID(file+"#"+alt, data)
+		return documents.FileMediaUUID(file+"\x00"+alt, data)
 	}
 	return id
 }
@@ -150,10 +150,19 @@ func (m *mediaPlan) resolve(ref map[string]any, at string, rep *Report) string {
 	id, known := m.reused(file, data, documents.Trim(alt))
 	var webp imaging.WebP
 	var issues []httpx.Issue
-	if known { // the encoder wrote these bytes, and a stored banner may be lower than an upload may be
-		webp.Bytes = data
+	switch {
+	case known:
+		alt, webp.Bytes = documents.Trim(alt), data
+	case len(m.stored[documents.ContentHash(data).String]) > 0:
+		// Our encoder wrote these bytes: a stored banner may be lower than an upload may be, and
+		// encoding it again would lose quality and hide it from the next import.
 		alt, issues = authoring.CheckAlt(alt, at+".alt")
-	} else {
+		webp.Bytes = data
+		var err error
+		if _, webp.Width, webp.Height, err = imaging.Inspect(data); err != nil {
+			issues = append(issues, httpx.Issue{Path: at + ".file", Code: "image"})
+		}
+	default:
 		webp, alt, issues = authoring.CheckImage(data, alt, at+".file", at+".alt")
 	}
 	for _, is := range issues {

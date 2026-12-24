@@ -58,6 +58,7 @@ type MediaHashes struct {
 }
 
 // HashMedia fills the content hash of the rows that have none (D123). Running it again changes nothing more.
+// An error comes with the report of what was done before it.
 func HashMedia(ctx context.Context, db *sql.DB, disk storage.Disk) (*MediaHashes, error) {
 	q := store.New(db)
 	rows, err := q.MediaWithoutHash(ctx)
@@ -72,10 +73,10 @@ func HashMedia(ctx context.Context, db *sql.DB, disk storage.Disk) (*MediaHashes
 			continue
 		}
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", row.Path, err)
+			return out, fmt.Errorf("%s: %w", row.Path, err)
 		}
 		if err := q.SetMediaHash(ctx, store.SetMediaHashParams{ContentSha256: documents.ContentHash(file), Uuid: row.Uuid}); err != nil {
-			return nil, err
+			return out, err
 		}
 		out.Hashed++
 	}

@@ -715,14 +715,13 @@ func hashMedia(ctx context.Context, args []string) error {
 		return err
 	}
 	report, err := content.HashMedia(ctx)
-	if err != nil {
-		return err
+	if report != nil {
+		for _, missing := range report.Missing {
+			fmt.Println("  missing " + missing)
+		}
+		fmt.Printf("Image hashes: %d filled, %d without a file.\n", report.Hashed, len(report.Missing))
 	}
-	for _, missing := range report.Missing {
-		fmt.Println("  missing " + missing)
-	}
-	fmt.Printf("Image hashes: %d filled, %d without a file.\n", report.Hashed, len(report.Missing))
-	return nil
+	return err
 }
 
 func preflight(_ context.Context, args []string) error {
