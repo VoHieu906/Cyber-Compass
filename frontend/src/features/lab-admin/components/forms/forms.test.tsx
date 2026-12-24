@@ -61,6 +61,7 @@ function Harness({
       kinds={["answer", "traffic"]}
       errors={{}}
       onChange={(checkpoints) => update({ ...def, scenario: { ...def.scenario, checkpoints } })}
+      onPhases={() => undefined}
       onValidity={() => undefined}
     />
   );

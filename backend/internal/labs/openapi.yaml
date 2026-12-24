@@ -654,6 +654,14 @@ components:
         hint: { type: string, nullable: true }
         passed: { type: boolean }
         starts_true: { type: boolean }
+        phase: { type: string, description: "The phase of the task map this task belongs to (D118)." }
+        type: { type: string, enum: [investigate, fix, verify, protect, decide] }
+        optional: { type: boolean, description: The lab completes without this task. }
+        after:
+          description: Tasks best done first. They guide; a task solved early still counts.
+          type: array
+          items: { type: string }
+        broken: { type: boolean, description: It was true (from the start or because I solved it) and no longer is. }
         question: { type: string }
         options:
           type: array
@@ -664,6 +672,13 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/LabCitable"
+    LabPhase:
+      type: object
+      additionalProperties: false
+      required: [id, title]
+      properties:
+        id: { type: string }
+        title: { type: string }
     LabAttempt:
       type: object
       additionalProperties: false
@@ -711,6 +726,11 @@ components:
           description: Only what the learner may see (never answers, hidden test packets, routes or files).
           type: object
           additionalProperties: true
+        phases:
+          description: The phases of the task map, in order; absent when the lab has none.
+          type: array
+          items:
+            $ref: "#/components/schemas/LabPhase"
         checkpoints:
           type: array
           items:

@@ -357,6 +357,11 @@ function Editor({ lab }: { lab: AdminLab }) {
             kinds={kinds}
             errors={errors}
             onChange={(checkpoints) => change({ scenario: { ...def.scenario, checkpoints } })}
+            onPhases={(phases) => {
+              const { phases: _phases, ...rest } = def.scenario;
+              void _phases;
+              change({ scenario: (phases.length ? { ...rest, phases } : rest) as typeof def.scenario });
+            }}
             onValidity={reportValidity}
           />
         ) : null}

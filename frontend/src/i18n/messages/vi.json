@@ -1301,7 +1301,12 @@
       "optional": "không bắt buộc",
       "text": "Nội dung",
       "proseHint": "Cách các đoạn bằng một dòng trống. Bắt đầu dòng bằng \"- \" để tạo danh sách gạch đầu dòng hoặc \"1. \" để đánh số. Dùng **in đậm**, *in nghiêng*, ++gạch chân++, `mã` và [chữ liên kết](https://...).",
-      "markup": { "label": "Kiểu chữ", "bold": "In đậm", "italic": "In nghiêng", "underline": "Gạch chân" },
+      "markup": {
+        "label": "Kiểu chữ",
+        "bold": "In đậm",
+        "italic": "In nghiêng",
+        "underline": "Gạch chân"
+      },
       "inlineHint": "Dùng **in đậm**, *in nghiêng*, ++gạch chân++ và `mã`.",
       "tone": "Loại",
       "tones": {
@@ -2322,9 +2327,6 @@
     "tasks": "Nhiệm vụ",
     "complete": "Đã hoàn thành bài thực hành. Làm tốt lắm.",
     "completedBefore": "Bạn đã hoàn thành bài này trước đó. Bạn đã bắt đầu lại nên các nhiệm vụ được mở lại.",
-    "taskNumber": "Nhiệm vụ {number}",
-    "done": "đã xong",
-    "notDone": "chưa xong",
     "yourAnswer": "Câu trả lời của bạn",
     "check": "Kiểm tra",
     "notQuite": "Chưa đúng. Hãy xem lại rồi thử câu trả lời khác.",
@@ -2338,10 +2340,61 @@
     "shell": {
       "label": "Shell trên {host}",
       "readOnly": "Chỉ đọc",
-      "welcome": "Gõ help để xem các lệnh. Phím lên và xuống gọi lại các lệnh trước.",
+      "welcome": "Gõ help để xem các lệnh.",
       "transcript": "Nội dung shell",
       "command": "Lệnh",
-      "commands": "Các lệnh: {list}"
+      "practice": "Hệ thống thực hành: lệnh của bạn làm thay đổi nó",
+      "keys": "Lên và Xuống: các lệnh trước. Tab: hoàn thành từ; nhấn lần nữa, hoặc Shift+Tab, để rời ô nhập.",
+      "completions": "Có thể là: {list}",
+      "visualsToggle": "Bảng và biểu đồ",
+      "asText": "Xem dạng chữ",
+      "asTable": "Xem dạng bảng",
+      "asChart": "Xem dạng biểu đồ",
+      "chartOf": "{column} theo {by}",
+      "chartTable": "Các số liệu dạng bảng",
+      "effect": "Tác động:",
+      "harm": "Bước này làm tình hình xấu đi:",
+      "known": "Những gì bạn đã tìm ra ({count})",
+      "picture": {
+        "toggle": "Hình hệ thống",
+        "unknownPart": "Chưa tìm ra",
+        "connected": "có kết nối",
+        "link": "{from} đến {to}: {status}",
+        "status": {
+          "unknown": "chưa kiểm tra",
+          "ok": "hoạt động",
+          "warn": "có nguy cơ",
+          "bad": "không hoạt động",
+          "off": "đang tắt"
+        }
+      },
+      "pipe": {
+        "title": "Mỗi phần trong {count} phần đã chuyển đi những gì",
+        "first": "Chuyển đi {passed} dòng",
+        "counts": "Nhận {received} dòng, chuyển đi {passed}"
+      },
+      "helper": {
+        "open": "Bạn muốn làm gì?",
+        "title": "Bạn muốn làm gì?",
+        "intro": "Mọi lệnh của bài này, xếp theo mục đích. Chọn một lệnh để xem các phần của nó.",
+        "close": "Đóng",
+        "search": "Tìm lệnh",
+        "placeholder": "Ví dụ: address",
+        "count": "{count, plural, =0 {Không có lệnh nào như vậy. Hãy thử từ khác.} other {# lệnh}}",
+        "use": "Đưa vào terminal:",
+        "root": "Lệnh này thay đổi hệ thống nên cần đặt sudo ở trước."
+      },
+      "editor": {
+        "file": "Đang sửa {path}",
+        "readOnly": "Bạn đọc được tệp này nhưng không lưu được. Hãy mở bằng sudo để sửa.",
+        "save": "Lưu",
+        "cancel": "Đóng, không lưu",
+        "close": "Đóng",
+        "tooLong": "Nội dung quá dài nên không lưu được. Mỗi tệp ở đây chứa được 6.000 chữ cái không dấu, còn một chữ có dấu tính bằng hai hoặc ba.",
+        "unsaved": "Bạn có thay đổi chưa lưu.",
+        "keep": "Tiếp tục sửa",
+        "discard": "Bỏ các thay đổi"
+      }
     },
     "firewall": {
       "label": "Tường lửa của {server}",
@@ -2393,7 +2446,6 @@
     "restarted": "Bài thực hành này đã được cập nhật kể từ lần làm trước, nên đã bắt đầu lại. Nếu bạn đã hoàn thành trước đó, điều đó vẫn được ghi nhận.",
     "dismiss": "Đóng thông báo",
     "holdsSummary": "{ok}/{total} điều kiện vẫn đúng",
-    "conditionNumber": "Điều kiện {number}",
     "holdingOk": "Đã đúng sẵn. Hãy giữ nguyên như vậy.",
     "holdingBroken": "Không còn đúng. Hãy làm cho nó đúng trở lại.",
     "evidence": {
@@ -2446,6 +2498,53 @@
       "deadEndReset": "Hãy bắt đầu lại để thử một cách tiếp cận khác.",
       "changed": "Những gì đã thay đổi: {changes}.",
       "attackerNext": "Bước tiếp theo của kẻ tấn công: {text}"
+    },
+    "briefing": "Tình huống",
+    "map": {
+      "label": "Bản đồ nhiệm vụ",
+      "review": "Xem lại",
+      "reviewIntro": "Đã hoàn thành bài thực hành. Chọn một nhiệm vụ để xem bạn đã giải thế nào và vì sao nó quan trọng.",
+      "details": "Nhiệm vụ đang chọn",
+      "position": "Nhiệm vụ {number}/{total}",
+      "open": "Mở bản đồ",
+      "close": "Đóng bản đồ",
+      "previous": "Nhiệm vụ trước",
+      "next": "Nhiệm vụ sau",
+      "nextOpen": "Nhiệm vụ chưa xong tiếp theo",
+      "taskNumber": "Nhiệm vụ {number}:",
+      "conditionNumber": "Điều kiện {number}:",
+      "current": "Đang làm",
+      "anyOrder": "Thứ tự nào cũng được",
+      "required": "Bắt buộc",
+      "optional": "Tùy chọn",
+      "optionalSummary": "{passed}/{total} tùy chọn",
+      "easierAfter": "Dễ hơn sau khi làm: {tasks}",
+      "brokenAgain": "Bạn đã đạt được điều này nhưng một thay đổi sau đó làm mất nó. Hãy khôi phục lại.",
+      "checkedByItself": "Hãy làm việc trong bảng điều khiển. Nhiệm vụ này được kiểm tra sau mỗi bước của bạn ở đó.",
+      "why": "Vì sao quan trọng",
+      "how": {
+        "command": "Lệnh đã giải quyết",
+        "write": "Tệp bạn đã lưu",
+        "answer": "Câu trả lời của bạn",
+        "action": "Bước đã giải quyết"
+      },
+      "state": {
+        "done": "Đã xong",
+        "open": "Chưa xong",
+        "later": "Nên làm sau",
+        "broken": "Không còn đúng",
+        "holding": "Đã đúng sẵn"
+      },
+      "type": {
+        "investigate": "Điều tra",
+        "fix": "Sửa",
+        "verify": "Kiểm chứng",
+        "protect": "Bảo vệ",
+        "decide": "Quyết định"
+      },
+      "announceDone": "Đã xong nhiệm vụ: {task}",
+      "announceBroken": "Không còn đúng: {task}",
+      "announceNext": "Nhiệm vụ tiếp theo: {task}"
     }
   },
   "dashboard": {
@@ -2870,7 +2969,9 @@
         "request": "Gửi một yêu cầu thành công",
         "findings": "Đánh dấu đúng chứng cứ",
         "conclusion": "Kết luận kèm chứng cứ",
-        "outcome": "Sự cố đạt đến một trạng thái"
+        "outcome": "Sự cố đạt đến một trạng thái",
+        "discover": "Tìm ra một điều",
+        "state": "Hệ thống đạt một trạng thái"
       },
       "title": "Nhiệm vụ",
       "titleHint": "Đúng như người học đọc.",
@@ -2882,7 +2983,31 @@
       "parseError": "Đây chưa phải JSON hợp lệ: {message}",
       "add": "Thêm nhiệm vụ",
       "problems": "Vấn đề trong các nhiệm vụ",
-      "view": "Cách sửa các trường của nhiệm vụ {number}"
+      "view": "Cách sửa các trường của nhiệm vụ {number}",
+      "phases": "Các giai đoạn",
+      "phasesIntro": "Các giai đoạn của bài, theo thứ tự. Bản đồ nhiệm vụ nhóm nhiệm vụ theo giai đoạn. Bài ngắn có thể để trống.",
+      "phaseId": "Id của giai đoạn {number}",
+      "phaseTitle": "Tên giai đoạn {number}",
+      "addPhase": "Thêm giai đoạn",
+      "removePhase": "Xóa giai đoạn {number}",
+      "map": "Trên bản đồ nhiệm vụ",
+      "phase": "Giai đoạn",
+      "noPhase": "Không có giai đoạn",
+      "missing": "{id} (không còn trong bài này)",
+      "type": "Người học làm gì",
+      "noType": "Không nêu",
+      "types": {
+        "investigate": "Điều tra",
+        "fix": "Sửa",
+        "verify": "Kiểm chứng",
+        "protect": "Bảo vệ",
+        "decide": "Quyết định"
+      },
+      "optional": "Tùy chọn: bài hoàn thành mà không cần nhiệm vụ này",
+      "after": "Nên làm sau",
+      "afterHint": "Chỉ để hướng dẫn người học, không bao giờ khóa nhiệm vụ.",
+      "why": "Vì sao quan trọng (không bắt buộc)",
+      "whyHint": "Hiện trong phần xem lại, khi bài đã hoàn thành."
     },
     "solutions": {
       "secret": "Lời giải là đáp án. Chúng được chạy lại trên máy chủ để chứng minh bài chạy được và không bao giờ gửi cho người học.",
@@ -2952,7 +3077,12 @@
         "contentHint": "Văn bản của tệp.",
         "removeFile": "Xóa tệp này",
         "dirs": "Thư mục thêm (không bắt buộc)",
-        "dirsHint": "Mỗi dòng một thư mục, cho các thư mục rỗng mà tệp chưa tạo ra."
+        "dirsHint": "Mỗi dòng một thư mục, cho các thư mục rỗng mà tệp chưa tạo ra.",
+        "system": "Hệ thống mà lệnh làm thay đổi",
+        "systemIntro": "Các lệnh, kết quả và tác động của chúng được viết trong chế độ JSON: commands, vars, facts, discoveries, reads, tools và picture. Hướng dẫn soạn bài thực hành giải thích từng phần.",
+        "writable": "Người học được sửa tệp (cp, mv, rm, sed, tee, nano)",
+        "sudo": "Người học được dùng sudo",
+        "systemCount": "{commands, plural, =0 {Chưa khai báo lệnh} other {# lệnh}}, {vars} biến, {discoveries} điều có thể tìm ra, {picture, select, yes {có hình hệ thống} other {không có hình hệ thống}}."
       },
       "firewall": {
         "serverName": "Tên máy chủ",

@@ -232,8 +232,32 @@ func domainIDs(ctx context.Context, q *store.Queries) (map[string]uint64, error)
 	return out, nil
 }
 
+// stripSystemWords leaves out what a declared system (D119) only says or draws; what a command
+// prints, sets or reveals stays, because an attempt was played against it.
+func stripSystemWords(sc engine.Obj, strip func(items engine.List, fields ...string)) {
+	delete(sc, "picture")
+	discoveries := engine.Map(sc, "discoveries")
+	for id := range discoveries {
+		discoveries[id] = ""
+	}
+	strip(engine.Items(sc, "tools"), "about")
+	for _, tool := range engine.Items(sc, "tools") {
+		strip(engine.Items(engine.AsMap(tool), "flags"), "means")
+	}
+	strip(engine.Items(sc, "commands"), "goal", "about", "parts")
+	for _, c := range engine.Items(sc, "commands") {
+		command := engine.AsMap(c)
+		strip(engine.Items(command, "flags"), "means")
+		for _, argument := range engine.Map(command, "args") {
+			delete(engine.AsMap(argument), "means")
+		}
+		strip(engine.Items(command, "outcomes"), "consequence", "show")
+	}
+}
+
 // breakingKey identifies what an attempt's state is built from (D75): the engine and the scenario
-// without the words a learner reads (a checkpoint's title and hint, an incident's wording, labels).
+// without the words a learner reads (a checkpoint's title and hint, an incident's wording, labels) and
+// without the task map (D118): neither is part of an attempt's state.
 // A change of the key restarts attempts; texts, difficulty and the lesson link never do. Map keys
 // are sorted by the encoder, so the key does not depend on the order they were written in.
 func breakingKey(engineKey string, scenario engine.Obj) string {
@@ -245,7 +269,8 @@ func breakingKey(engineKey string, scenario engine.Obj) string {
 			}
 		}
 	}
-	strip(engine.Items(sc, "checkpoints"), "title", "hint", "question", "explanation")
+	delete(sc, "phases")
+	strip(engine.Items(sc, "checkpoints"), "title", "hint", "question", "explanation", "phase", "type", "optional", "after", "why")
 	strip(engine.Items(sc, "indicators"), "title", "explanation")
 	for _, n := range engine.Items(sc, "nodes") {
 		node := engine.AsMap(n)
@@ -257,6 +282,7 @@ func breakingKey(engineKey string, scenario engine.Obj) string {
 		delete(variable, "label")
 		strip(engine.Items(variable, "values"), "label")
 	}
+	stripSystemWords(sc, strip)
 	raw, _ := json.Marshal(map[string]any{"engine": engineKey, "scenario": sc})
 	sum := sha256.Sum256(raw)
 	return hex.EncodeToString(sum[:])

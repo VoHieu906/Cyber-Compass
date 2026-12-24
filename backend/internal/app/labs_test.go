@@ -58,7 +58,7 @@ func TestTheLabListAndDetailShowOnlyWhatALearnerMaySee(t *testing.T) {
 	c, _ := signedIn(t, w)
 	code, body := get(t, c, "/api/v1/labs")
 	items := list(body["data"])
-	if code != 200 || len(items) != 5 {
+	if code != 200 || len(items) != 9 {
 		t.Fatalf("%d %v", code, body)
 	}
 	first := items[0].(obj)
@@ -316,8 +316,8 @@ func TestTheLabLoaderIsIdempotentArchivesAndLeavesAdminLabsAlone(t *testing.T) {
 	if err != nil || len(rep.Archived) != 1 || rep.Archived[0] != "zz-extra" || w.count(`SELECT COUNT(*) FROM labs WHERE slug = 'zz-extra' AND is_archived = 1`) != 1 {
 		t.Fatalf("%v %+v", err, rep)
 	}
-	if w.count(`SELECT COUNT(*) FROM labs WHERE is_archived = 0`) != 5 {
-		t.Fatal("the five labs of the files are still offered")
+	if w.count(`SELECT COUNT(*) FROM labs WHERE is_archived = 0`) != 9 {
+		t.Fatal("the nine labs of the files are still offered")
 	}
 	// A file with problems loads nothing and says where.
 	_, err = loader.Load(ctx, files(map[string][]byte{"zz-bad": []byte(strings.Replace(string(copyOf("zz-bad", "Bad")), "domain: system-administration", "domain: nowhere", 1))}), false)
@@ -384,12 +384,12 @@ func TestADetailRequestReadsOneLabNotAll(t *testing.T) {
 			SELECT ?, 'many', 'many', 'many', domain_id, engine, provider, 'published', 1, 1, scenario, 1, 5, 900 + ?, 0, NOW(), NOW() FROM labs WHERE slug = 'lock-down-a-web-server'`, fmt.Sprintf("zz-many-%d", i), i)
 	}
 	if many := detail(); many != few || few > 8 {
-		t.Fatalf("a detail request runs %d queries with 5 labs and %d with 65 (at most 8, and the same)", few, many)
+		t.Fatalf("a detail request runs %d queries with 9 labs and %d with 69 (at most 8, and the same)", few, many)
 	}
 	// The list is paginated like every list: 12 a page by default, meta says how many there are.
 	code, body := get(t, c, "/api/v1/labs")
 	meta := body["meta"].(obj)
-	if code != 200 || len(list(body["data"])) != 12 || meta["total"] != float64(65) || meta["last_page"] != float64(6) || meta["page"] != float64(1) || meta["per_page"] != float64(12) {
+	if code != 200 || len(list(body["data"])) != 12 || meta["total"] != float64(69) || meta["last_page"] != float64(6) || meta["page"] != float64(1) || meta["per_page"] != float64(12) {
 		t.Fatalf("%d %d %v", code, len(list(body["data"])), meta)
 	}
 	seen := map[string]bool{}
@@ -403,10 +403,10 @@ func TestADetailRequestReadsOneLabNotAll(t *testing.T) {
 			seen[slug] = true
 		}
 	}
-	if len(seen) != 65 {
+	if len(seen) != 69 {
 		t.Fatalf("every lab is on exactly one page: %d", len(seen))
 	}
-	if _, body := get(t, c, "/api/v1/labs?per_page=50&page=2"); len(list(body["data"])) != 15 {
+	if _, body := get(t, c, "/api/v1/labs?per_page=50&page=2"); len(list(body["data"])) != 19 {
 		t.Fatalf("the second page of 50: %d", len(list(body["data"])))
 	}
 	if code, _ := get(t, c, "/api/v1/labs?per_page=51"); code != 422 && code != 400 {

@@ -24,19 +24,38 @@ const ident = z
     "Use lowercase letters, digits and hyphens, starting with a letter (at most 32 characters).",
   );
 
-const answer = z.strictObject({
+const unique = <List extends z.ZodType<string[]>>(list: List) =>
+  list.refine((items) => new Set(items).size === items.length, "Name each one once.");
+
+/** What every task has: its text and its place on the task map (core/plan.json, D118). */
+const task = {
   id,
   title,
   hint,
+  phase: id.optional(),
+  type: z.enum(["investigate", "fix", "verify", "protect", "decide"]).optional(),
+  optional: z.boolean().optional(),
+  after: unique(z.array(id).max(10)).optional(),
+  why: z.string().min(1).max(600).optional(),
+};
+/** What every scenario has besides its engine's fields. */
+const plan = {
+  phases: z
+    .array(z.strictObject({ id, title: z.string().min(1).max(80) }))
+    .min(1)
+    .max(8)
+    .optional(),
+};
+
+const answer = z.strictObject({
+  ...task,
   kind: z.literal("answer"),
   answers: z.array(z.string().min(1).max(200)).min(1).max(20),
 });
 
 /** The core `conclusion` checkpoint (D80), added to every engine like the backend does. */
 const conclusion = z.strictObject({
-  id,
-  title,
-  hint,
+  ...task,
   kind: z.literal("conclusion"),
   question: z.string().min(1).max(500),
   options: z
@@ -50,13 +69,164 @@ const conclusion = z.strictObject({
   explanation: z.string().max(600).optional(),
 });
 
-const checkpoints = <T extends z.core.$ZodTypeDiscriminable>(...kinds: T[]) =>
+const checkpoints = <T extends z.core.$ZodTypeDiscriminable[]>(...kinds: T) =>
   z
-    .array(z.discriminatedUnion("kind", [answer, conclusion, ...kinds] as [typeof answer, typeof conclusion, ...T[]]))
+    .array(z.discriminatedUnion("kind", [answer, conclusion, ...kinds] as [typeof answer, typeof conclusion, ...T]))
     .min(1)
-    .max(20);
+    .max(40);
+
+/** The declared system of a shell (D119): what its commands read and change. */
+const name = z
+  .string()
+  .regex(/^[a-z][a-z0-9-]*$/, "Use lowercase letters, digits and hyphens, starting with a letter.")
+  .max(40);
+const value = z.string().min(1).max(100);
+const ids = unique(z.array(id).min(1).max(20));
+const atMost = (count: number) => [(entries: object) => Object.keys(entries).length <= count, `Use at most ${count}.`] as const;
+const when = z
+  .record(
+    z.string(),
+    z.union([
+      z.string(),
+      z.boolean(),
+      z.array(z.union([z.string(), z.boolean()])).min(1).max(20),
+      z
+        .strictObject({
+          min: z.number().optional(),
+          max: z.number().optional(),
+          contains: z.string().min(1).max(200).optional(),
+        })
+        .refine((range) => Object.keys(range).length > 0, "Say min, max or contains."),
+    ]),
+  )
+  .refine((entries) => Object.keys(entries).length >= 1, "Name at least one condition.")
+  .refine(...atMost(12));
+const flags = z
+  .array(
+    z.strictObject({
+      names: z.array(z.string().regex(/^[-+]/, "Start with - or +.").max(60)).min(1).max(4),
+      arg: name.optional(),
+      means: z.string().min(1).max(200),
+    }),
+  )
+  .max(30);
+const pictureStates = z
+  .array(
+    z.strictObject({ when: when.optional(), status: z.enum(["ok", "warn", "bad", "off"]), text: z.string().min(1).max(60) }),
+  )
+  .min(1)
+  .max(8);
+const command = z.strictObject({
+  id,
+  run: z.array(z.string().regex(/^\S/, "Start with the name of the tool.").max(200)).min(1).max(12),
+  goal: z.string().min(1).max(100),
+  about: z.string().min(1).max(400),
+  parts: z
+    .array(z.strictObject({ text: z.string().min(1).max(80), means: z.string().min(1).max(200) }))
+    .max(10)
+    .optional(),
+  flags: flags.optional(),
+  args: z
+    .record(
+      z.string(),
+      z.strictObject({
+        means: z.string().max(200).optional(),
+        values: z.array(z.string().min(1).max(300)).min(1).max(40).optional(),
+        default: z.string().max(200).optional(),
+        otherwise: z.string().max(1000).optional(),
+      }),
+    )
+    .refine(...atMost(12))
+    .optional(),
+  needs_root: z.string().min(1).max(500).optional(),
+  outcomes: z
+    .array(
+      z.strictObject({
+        when: when.optional(),
+        output: z.string().max(8000),
+        error: z.boolean().optional(),
+        set: z.record(z.string(), value).refine(...atMost(12)).optional(),
+        add: z.record(z.string(), value).refine(...atMost(4)).optional(),
+        write: z.record(path, z.string().max(8000).nullable()).refine(...atMost(6)).optional(),
+        reveals: ids.optional(),
+        consequence: z.string().min(1).max(400).optional(),
+        harm: z.boolean().optional(),
+        show: z
+          .strictObject({
+            as: z.enum(["table", "chart"]),
+            columns: z.array(z.string().min(1).max(40)).min(2).max(12),
+            unit: z.string().max(20).optional(),
+          })
+          .optional(),
+      }),
+    )
+    .min(1)
+    .max(40),
+});
+const declaredSystem = {
+  writable: z.boolean().optional(),
+  sudo: z.boolean().optional(),
+  vars: z
+    .record(
+      name,
+      z.strictObject({ initial: value, values: unique(z.array(value).min(2).max(12)).optional(), lines: z.literal(true).optional() }),
+    )
+    .refine(...atMost(40))
+    .optional(),
+  facts: z
+    .array(
+      z.strictObject({
+        id: name,
+        any: z.array(when).min(1).max(12).optional(),
+        file: path.optional(),
+        contains: z.array(z.string().min(1).max(200)).max(10).optional(),
+        lacks: z.array(z.string().min(1).max(200)).max(10).optional(),
+      }),
+    )
+    .max(40)
+    .optional(),
+  discoveries: z.record(id, z.string().min(1).max(200)).refine(...atMost(60)).optional(),
+  reads: z
+    .array(z.strictObject({ path, when: when.optional(), reveals: ids }))
+    .max(40)
+    .optional(),
+  tools: z
+    .array(
+      z.strictObject({
+        name: z.string().regex(/^[a-z][a-z0-9._-]*$/, "Use the name of a command.").max(40),
+        about: z.string().min(1).max(300),
+        flags: flags.optional(),
+      }),
+    )
+    .max(20)
+    .optional(),
+  commands: z.array(command).max(80).optional(),
+  picture: z
+    .strictObject({
+      title: z.string().min(1).max(100),
+      nodes: z
+        .array(
+          z.strictObject({
+            id,
+            label: z.string().min(1).max(40),
+            icon: z.string().max(40),
+            hidden_until: ids.optional(),
+            status_after: ids.optional(),
+            states: pictureStates.optional(),
+          }),
+        )
+        .min(1)
+        .max(12),
+      links: z
+        .array(z.strictObject({ from: id, to: id, status_after: ids.optional(), states: pictureStates.optional() }))
+        .max(20)
+        .optional(),
+    })
+    .optional(),
+};
 
 const shell = z.strictObject({
+  ...plan,
   hostname: ident,
   user: ident,
   home: path,
@@ -65,7 +235,12 @@ const shell = z.strictObject({
     .record(path, z.string())
     .refine((f) => Object.keys(f).length >= 1 && Object.keys(f).length <= 200, "Use 1 to 200 files."),
   dirs: z.array(path).max(100).optional(),
-  checkpoints: checkpoints(z.strictObject({ id, title, hint, kind: z.literal("read"), path })),
+  ...declaredSystem,
+  checkpoints: checkpoints(
+    z.strictObject({ ...task, kind: z.literal("read"), path }),
+    z.strictObject({ ...task, kind: z.literal("discover"), found: ids, any: z.boolean().optional() }),
+    z.strictObject({ ...task, kind: z.literal("state"), when }),
+  ),
 });
 
 const rule = z.strictObject({
@@ -76,14 +251,13 @@ const rule = z.strictObject({
 });
 
 const firewall = z.strictObject({
+  ...plan,
   server: z.strictObject({ name: z.string().min(1).max(60), ip: z.string().max(15) }),
   default: z.enum(["allow", "deny"]),
   rules: z.array(rule).max(20),
   checkpoints: checkpoints(
     z.strictObject({
-      id,
-      title,
-      hint,
+      ...task,
       kind: z.literal("traffic"),
       packets: z
         .array(
@@ -114,6 +288,7 @@ const response = z.strictObject({
 const urlPath = z.string().regex(/^\//, "Start with /.").max(200);
 
 const http = z.strictObject({
+  ...plan,
   app: z.strictObject({ name: z.string().min(1).max(60), origin: z.string().max(200) }),
   session: z.strictObject({ name: z.string().min(1).max(64), value: z.string().min(1).max(200) }),
   captured: z
@@ -144,10 +319,11 @@ const http = z.strictObject({
     .min(1)
     .max(40),
   not_found: response.optional(),
-  checkpoints: checkpoints(z.strictObject({ id, title, hint, kind: z.literal("request"), route: id })),
+  checkpoints: checkpoints(z.strictObject({ ...task, kind: z.literal("request"), route: id })),
 });
 
 const evidence = z.strictObject({
+  ...plan,
   artifacts: z
     .array(
       z.strictObject({
@@ -184,7 +360,7 @@ const evidence = z.strictObject({
     .min(1)
     .max(20),
   checkpoints: checkpoints(
-    z.strictObject({ id, title, hint, kind: z.literal("findings"), indicators: z.array(id).min(1).max(20) }),
+    z.strictObject({ ...task, kind: z.literal("findings"), indicators: z.array(id).min(1).max(20) }),
   ),
 });
 
@@ -198,6 +374,7 @@ const assignments = z.union([
 ]);
 
 const incident = z.strictObject({
+  ...plan,
   variables: z
     .array(
       z.strictObject({
@@ -239,7 +416,7 @@ const incident = z.strictObject({
     .min(1)
     .max(40),
   checkpoints: checkpoints(
-    z.strictObject({ id, title, hint, kind: z.literal("outcome"), when: conditions, ending: z.boolean().optional() }),
+    z.strictObject({ ...task, kind: z.literal("outcome"), when: conditions, ending: z.boolean().optional() }),
   ),
 });
 

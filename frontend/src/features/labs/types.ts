@@ -17,9 +17,54 @@ export type LabSummary = Schemas["LabSummary"];
 /** A `conclusion` checkpoint also carries its question, the options (already in this attempt's own order) and what can be cited now. */
 export type Checkpoint = Schemas["LabCheckpoint"];
 
-export type ShellEntry = { command: string; output: string; error: boolean };
-export type ShellScenario = { hostname: string; user: string; commands: string[] };
-export type ShellState = { cwd: string; prompt: string; history: ShellEntry[] };
+/** An output read as rows (D120): a table, or a chart of the numbers against the first column. */
+export type ShellTable = { as: "table" | "chart"; unit: string; columns: string[]; rows: string[][] };
+/** One part of a pipe: how many lines it received and passed on, and the start of them. */
+export type ShellStage = { command: string; received: number | null; passed: number; preview: string };
+export type ShellEntry = {
+  command: string;
+  output: string;
+  error: boolean;
+  /** What the command did to the system; `harm` when it made something worse. */
+  consequence?: string;
+  harm?: boolean;
+  stages?: ShellStage[];
+  table?: ShellTable | null;
+};
+/** A command this lab runs, explained for the helper and for Tab completion. */
+export type ShellTool = {
+  tool: string;
+  usage: string[];
+  goal: string;
+  about: string;
+  parts: { text: string; means: string }[];
+  flags: { names: string[]; value: string; means: string }[];
+  root: boolean;
+};
+export type ShellScenario = {
+  hostname: string;
+  user: string;
+  commands: string[];
+  toolbox?: ShellTool[];
+  /** Commands can change this system. */
+  changes?: boolean;
+  sudo?: boolean;
+};
+export type PictureStatus = "unknown" | "plain" | "ok" | "warn" | "bad" | "off";
+/** The system as the learner knows it: a part without a label has not been found yet. */
+export type ShellPicture = {
+  title: string;
+  nodes: { id: string; label: string | null; icon: string | null; status: PictureStatus; text: string | null }[];
+  links: { from: string; to: string; status: PictureStatus; text: string | null }[];
+};
+export type ShellState = {
+  cwd: string;
+  prompt: string;
+  history: ShellEntry[];
+  picture?: ShellPicture;
+  known?: string[];
+};
+export type ShellEdit = { path: string; text: string; sudo: boolean; read_only: boolean };
 
 export type FirewallRule = { action: "allow" | "deny"; proto: "tcp" | "udp" | "any"; port: number | null; source: string };
 export type Packet = { proto: "tcp" | "udp"; port: number; source: string };
@@ -62,6 +107,9 @@ export type IncidentState = {
   dead_end: { unreachable: string[] } | null;
 };
 
+/** How a task was solved and why it mattered (D118), for the tasks solved so far. */
+export type TaskReview = { checkpoint: string; how: { by: LabAction["type"]; text: string } | null; why: string | null };
+
 type DebriefLine = { artifact: string; view: string; line: number; text: string };
 /** What a learner may read once the lab is complete (D80). Never present during play. */
 export type Debrief = {
@@ -70,6 +118,7 @@ export type Debrief = {
   /** Incident response: the learner's path, each decision with its trade-off and where another choice would have led. */
   path?: { decision: string; tradeoff: string; alternatives: { label: string; tradeoff: string; keeps_open: boolean }[] }[];
   final?: { label: string; value: string }[];
+  review?: TaskReview[];
   /** `tries` counts the submissions up to the right one. */
   conclusions: { checkpoint: string; title: string; explanation: string | null; tries: number | null }[];
 };
@@ -84,6 +133,7 @@ export type LabDetail = Omit<Schemas["LabDetail"], "scenario" | "attempt"> & {
 
 export type LabAction =
   | { type: "command"; command: string }
+  | { type: "write"; path: string; text: string; sudo: boolean }
   | { type: "answer"; checkpoint: string; value: string }
   | { type: "add_rule"; rule: FirewallRule; position?: number }
   | { type: "remove_rule"; index: number }
@@ -100,6 +150,7 @@ export type LabActionResult = {
     text?: string;
     error?: boolean;
     clear?: boolean;
+    edit?: ShellEdit;
     verdict?: "allow" | "deny";
     rule?: number | null;
     response?: HttpMessage;

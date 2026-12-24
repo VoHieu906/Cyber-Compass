@@ -70,6 +70,132 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 | F29 Wider reading column (2026-12-23) | Drawings, tables and code fill the column up to 64rem and text stops at 68ch, for lessons, posts and the editor preview (D115). Merged for 1.3.0. |
 | F30 Publish a whole course (2026-12-23) | A preview, one transaction per lesson and the course switched on last, with "Continue"; new lessons are announced once, by `lessons.announced_at` (migration `00006`); publishing retries a MySQL deadlock (D116). Merged for 1.3.0. |
 | F31 AI authoring guides (2026-12-24) | One guide of 99,532 characters (143,413 before) with one entry per block, content rules in the same words in both guides, and heading levels in the course overview; a lesson package may name its chapter by number (D117). Two trial packages written from the guide alone validated the first time. Merged for 1.3.0; the full reports of F30 and F31 are in git history (`d0bd2a8`). |
+| F33 Command line labs that are visual (2026-12-24) | A task map with a review for every lab; `linux-shell` scenarios that describe a system their commands change, a picture that shows only what was found, tables, charts and a command helper; four new labs (D118 to D121). On `feature/f33-cli-labs`, waiting for the owner; the report is below. |
+
+## Feature report: F33 Command line labs that are visual (2026-12-24)
+
+**Branch `feature/f33-cli-labs`, from main `240a1ba`; not merged, waiting for the owner.** The rules are ARCHITECTURE §7.3 (task map) and §7.4 (declared systems); the decisions are D118 to D121.
+
+### What changed
+
+- **A task map for every lab (Part A, D118).** The list of boxes became a map of phases and tasks beside one open task with Previous, Next and "Next open task". State, type and importance are shown by icon, text and colour. The map scrolls by itself, the briefing folds away after the start, and on a phone the map is a bar that opens. After completion the map is the review: how you solved each task and why it mattered.
+- **Commands that change things (Part B, D119, D121).** `linux-shell` can describe a system (variables, facts, commands with an output for each state, files that can be edited). The new task kind `state` passes when the system is right, whichever fix got it there; `discover` passes when something was found out. No tool is written in Go: `ip`, `systemctl`, `kubectl` and `gcloud` are data in the lab files. A lab may hold 40 tasks.
+- **Seeing it (Part C, D120).** A system picture that names only what was discovered, outputs drawn as tables or charts, what each stage of a pipe passed on, Tab completion, "Did you mean", and "What do you want to do?".
+- **Four labs (Part D):** `laptop-cannot-reach-the-internet` (beginner), `a-web-shop-is-down` and `a-release-breaks-the-orders-service` (intermediate), `a-sale-or-a-flood` (advanced). Each has phases, required and optional tasks, a picture, a review, at least two solutions and at least one tempting decoy. The sources are at the top of each file.
+- **For authors:** the lab editor, its preview and validation, lab packages, LAB_AUTHORING_GUIDE (with a full example), CONTENT_AUTHORING_GUIDE and ADDING_AN_ENGINE cover all of it.
+
+### Impact check (CLAUDE.md §5)
+
+| Finding | Kind | What was done |
+|---|---|---|
+| `linux-shell` exists and is read-only | Duplicate if a second shell were added | Extended; a lab without a declared system behaves as before |
+| §7.1: engines are pure, nothing runs | Possible conflict | Kept; the import scan and the replay still hold |
+| D75: a changed scenario restarts attempts | Possible conflict | Task map fields, wording and the picture are left out of the breaking key |
+| D28: every command runs on the server | None | Kept; Tab completion uses only the command list the learner may see |
+| HANDOFF item 13: a popover could promise a flag the lab refuses | Answered | The helper lists only what the lab declares |
+
+No migration, new dependency, environment variable or external origin.
+
+### Choices, and the alternative to each
+
+| Choice | Alternative not taken |
+|---|---|
+| Tools are declared in the scenario | One Go implementation per tool: every new lab would need a release |
+| The map is a small list with drawn lines | `lib/graph`: unreadable at the width of the left column |
+| A repaired system is judged by its state | Accepting listed commands: a right but unlisted fix would fail |
+| The picture's parts are filled in only by discoveries | Showing the whole system: it would give the cause away |
+| 40 tasks for every engine | Only for `linux-shell`: one more rule for authors, no gain |
+| A file that alone tells something is kept until it was read | Letting it be deleted: a learner could be stuck and have to start again |
+| Two repairs with one cause are one task ("remove everything that stops the shop's web server") | One task per repair: the titles gave the diagnosis away |
+
+**Libraries looked at (CLAUDE.md §4):** [just-bash](https://github.com/vercel-labs/just-bash) (a real shell in JavaScript; D28 keeps commands on the server), [docopt.go](https://github.com/docopt/docopt-go) (parses one usage text, cannot say which part was wrong), [react-git-log](https://github.com/tomplum/react-git-log), `@gitgraph/react` and [react-path-tree](https://github.com/awesome31/react-path-tree) (drawn for commits or paths, no keyboard use). None fits, so the parser and the map are small code of our own. Not looked at: mvdan/sh, Cobra's suggestions, xterm.js.
+
+### Checks
+
+All on the final code (`66d5dd0`), 2026-12-24:
+
+- **Go:** `go vet`, the whole suite and golangci-lint clean. Generated code and both guides are current.
+- **Frontend:** `tsc` and ESLint clean, Vitest 1804 passed.
+- **Playwright, whole suite, production build:** 194 passed, 2 skipped (they need the local storage profile). The first full run had used an API process built before the review fixes; this result is a second full run, against an API whose health showed this branch's current commit (`2e94eeb`, the same code as `66d5dd0`). An earlier run found one real bug, now fixed with a test: after "Start over" the old task panel stayed beside the new one.
+- **Labs:** all nine replay (`content:check-labs`): every solution passes, every decoy fails. The five older labs are identical in the golden test, and the attempts in progress on four of them in the dev database are unchanged.
+- **Leaks:** every answer of the server on the way through each new lab is searched for undiscovered sentences and for `why`; the browser test repeats it.
+- **Packages:** the four new labs and an older one leave as a package and come back identical; the older example package still imports.
+- **Accessibility:** axe on the main screens, one lab operated from the keyboard alone; no sideways scroll at 390, 768, 1408 and 1920.
+- **Speed:** a command in the largest lab takes 2 ms on the server.
+- **Production images:** both build from a clean checkout.
+
+### Not checked
+
+- The production deployment, and labs on a real phone or with NVDA or VoiceOver (axe, the keyboard and the live regions were tested in Edge).
+- **Google Cloud, on the pages themselves.** Some official pages could be opened and some could not; for those, only what a search engine quotes was read (the lab file lists which is which). No page shows what gcloud prints after a change, so the lab no longer imitates it (below).
+- **Sample outputs** of `ping`, `nmcli`, `dig` without an answer, `ss`, `df` and a failing `nginx -t`, and the messages of `pkill`, `killall`, `nmcli device reapply` and `nmcli device connect`: the manuals confirm the commands and options but print no sample.
+
+### After the owner's review (2026-12-24)
+
+**Now works, and was only explained before:**
+
+| Lab | Fix |
+|---|---|
+| Web shop | Apache on port 8080 or 8081 through `ports.conf`, applied by restart, reload or stop and start. Two servers never share a port, whichever comes second. The task "survives the next restart" accepts it too |
+| Web shop | `nginx -tq` (nothing when the test passes); `service <name> start`, `stop`, `restart`; `systemctl enable --now nginx`; `pkill`, `killall`; `kill -15`; a `ports.conf` written anew, whatever stands around its `Listen` line; `listen 80 default_server;`; `root /var/www/shop/;` |
+| Laptop | `ping -c N` prints N replies, 1 to 20; router and name server in one `nmcli connection modify`; `nmcli device reapply` and `connect`; the short `ip r add`, `replace`, `change`; `ip route del ... dev wlan0`; `ip link set dev`; `service NetworkManager restart` |
+| Orders | Settings added with `kubectl set env` show in `--list`, in `describe` and go away with `rollout undo`; `DB_HOST` as the address of the database service, which the lab had wrongly called harmful; every command also in the form `deploy orders` |
+| Flood | `--max-instances=27`, the number the notes work out to, and 35; `--max`, which Google recommends for a whole service |
+
+**Common right fixes that still get only an explanation:**
+
+| Lab | Not simulated |
+|---|---|
+| Web shop | `kill -9` (systemd may start apache2 again after it, which we could not confirm); `apachectl` and `apache2ctl` (listing them would name apache2 before the learner finds it); `service <name> status` and `reload`; `systemctl mask apache2`; `apt remove apache2`; `nginx -s reload`; `systemctl reload-or-restart`; two services in one command; `fuser -k 80/tcp`; two commands joined by `&&` or `;`; `Listen` with an address, or on another port than 80, 8080 and 8081 |
+| Laptop | `nmcli connection modify office ipv4.method auto`; `nmcli connection down` and `up`; two name servers at once; `ip route ... metric N`; `nmtui`; `route add default gw`; `dhclient`; `systemd-resolve` |
+| Orders | `kubectl edit`, `apply` and `patch`; two settings in one command, and removing one (`DATABASE_HOST-`); 1 or 3 copies; `--to-revision=2` (3 always works, also when real kubectl would skip it or no longer have it); `set env` with `-c` |
+| Flood | A rule at another priority than 1000; an interval other than 60 seconds; a limit on `request.query` or with a referer; counting by `XFF-IP`; `--ban-threshold-count`; a reCAPTCHA redirect; changing the default rule; other numbers of instances |
+
+**Google Cloud, what changed in the flood lab:**
+
+- *Confirmed and kept:* `request.path` with `startsWith`, `matches` and `contains`; `origin.region_code`; `gcloud logging read --limit` and `--freshness`; `--no-preview`; the rate limit options; the log fields and `resource.type`; suggested rules only with Cloud Armor Enterprise.
+- *Reworded:* every message that looked like gcloud's own (`Updated [https://www.googleapis.com/...]`, `ERROR: (gcloud...)`, `Listed 0 items.`) is now in the lab's plain words, and the briefing says so. `describe` says that its short form is the lab's own.
+- *Corrected:* the maximum of instances limits the cost, but a spike can pass it for a moment; Adaptive Protection needs at least an hour to learn; `--enforce-on-key` is no longer called required, the lab asks whom to count.
+- *Added:* `--freshness` is one day when left out; what `ALL` means.
+- *Removed:* `--no-enable-layer7-ddos-defense`, which no page confirmed.
+
+### Independent review
+
+**The whole branch:** no critical finding, 9 important, 23 minor. **All 9 important ones are fixed**, and of the minor ones M17, M18, M19 and M20 after the owner's review (above).
+
+**The changes after the owner's review:** no critical finding, 8 important, 10 minor. **All 8 important ones are fixed**, each with a test: the toolbox named apache2 from the start (`apachectl`); a `ports.conf` written anew was refused; "Remove everything that stops the web server" passed while nginx wanted a port that was taken; a failed start of apache2 did not say why; `rollout undo` went back two steps after an ordinary setting; undo lost or invented settings; the settings list and the logs disagreed after a change of image; a setting with a line break passed the 40-line limit. Eight of the minor ones are fixed.
+
+**Not fixed:**
+
+1. **The leak test** plays solutions, decoys and repairs-first, not every possible order; ARCHITECTURE says exactly that.
+2. **`rollout undo --to-revision=3`** always works, also when real kubectl would skip it or no longer have that revision.
+3. **The validator** does not refuse `{{#name}}` in the text of a file that a command writes.
+4. **apache2's status** keeps its process number after a restart, and `rollout history` shows at most one new revision.
+
+### Known limits
+
+- A fact about a file looks for text, so an unusual way to break `shop.conf` can go unnoticed.
+- The flood lab simulates one rule, at priority 1000, counted per minute.
+- On a phone the system picture scrolls sideways.
+
+### Screenshots (dark, local: `docs/private/f33/a/`)
+
+Task map: `network-1-start-*`, `network-2-halfway-*`, `network-5-complete-*` at 390, 768, 1408 and 1920. System picture before and after the fix: `network-1-start-*` or `network-4-broken-*`, and `network-5-complete-*`. The other labs: `shop-*`, `release-*`, `flood-*` at 390 and 1408.
+
+### Try it
+
+1. `git switch feature/f33-cli-labs`, `docker compose up -d`, `docker compose exec api cybercompass content:import-labs`, `npm run dev` in `frontend/`.
+2. Open `/labs/laptop-cannot-reach-the-internet` and start it. Type `ip a`, then `ip route`: the router appears in the picture.
+3. Choose "What do you want to do?", search "change the router", and put the command in the terminal.
+4. Break something: `sudo ip link set wlan0 down`. The picture and the consequence show it; `sudo ip link set wlan0 up` undoes it.
+5. Finish the lab, then choose tasks in the map to read the review.
+6. In the admin, open Labs, then a new lab, to see the task map fields, the system as JSON, and the preview.
+
+### Deploy notes
+
+- **Migrations, configuration, edge, storage, jobs:** not applicable.
+- **Release task:** `cybercompass:release` imports the four labs; labs changed in the admin are left alone (D73).
+- **By hand:** nothing. Attempts in progress on the five older labs go on: their definitions are byte for byte the same in the golden test.
 
 ## Feature plan: F21 Reuse identical images on zip import
 

@@ -201,10 +201,13 @@ describe("labs", () => {
     // Tasks count only what is earned; the condition that already holds is its own line.
     expect(await screen.findByText("0 of 1 tasks done")).toBeInTheDocument();
     expect(screen.getByText("1 of 1 conditions still true")).toBeInTheDocument();
-    const keep = screen.getByText("HTTPS answers.").closest("li")!;
-    expect(within(keep).getByText("Already true. Keep it that way.")).toBeInTheDocument();
-    expect(keep).toHaveAttribute("data-holding", "true");
-    expect(within(keep).getByText(/Condition 1, Already true/)).toBeInTheDocument();
+    const map = screen.getByRole("navigation", { name: "Task map" });
+    const keep = within(map).getByRole("button", { name: /Condition 1:\s*HTTPS answers/ });
+    expect(within(keep).getByText("Already true")).toBeInTheDocument();
+    // The first task to earn is the one selected.
+    expect(within(map).getByRole("button", { name: /Task 2:\s*SSH is refused/ })).toHaveAttribute("aria-current", "step");
+    await userEvent.click(keep);
+    expect(screen.getByText("Already true. Keep it that way.")).toBeInTheDocument();
   });
 
   it("says when a kept condition is broken", async () => {
@@ -217,8 +220,8 @@ describe("labs", () => {
     } satisfies LabDetail);
     renderWithProviders(<LabView slug={summary.slug} />);
 
-    const item = (await screen.findByText("HTTPS answers.")).closest("li")!;
-    expect(within(item).getByText("No longer true. Make it true again.")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /HTTPS answers.*No longer true/ })).toBeInTheDocument();
+    expect(screen.getByText("No longer true. Make it true again.")).toBeInTheDocument();
   });
 
   it("tells a learner once that the lab started over, and keeps the notice through a refetch", async () => {

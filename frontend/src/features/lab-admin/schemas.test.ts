@@ -58,6 +58,22 @@ describe.each(engines)("%s contract", (engine) => {
   );
 });
 
+describe("the declared system of a shell and the task map", () => {
+  const example = read<{ scenario: Record<string, unknown> }>("fixtures/linux-shell/system.json");
+  const cases = read<Invalid[]>("fixtures/linux-shell/invalid-system.json");
+
+  it("accepts the example authors copy", () => {
+    expect(checkScenario("linux-shell", example.scenario)).toEqual({});
+  });
+
+  it.each(cases.map((c) => [c.name, c] as const))("agrees with the server on: %s", (_name, c) => {
+    const def = apply({ scenario: example.scenario }, c.set);
+    const found = Object.keys(checkScenario("linux-shell", def.scenario));
+    if (c.check === "schema") expect(found.some((path) => path.startsWith(c.error)) || found.includes("scenario")).toBe(true);
+    else expect(found).toEqual([]);
+  });
+});
+
 it("reads an empty header object that came back from the server as an empty list", () => {
   const starter = read<{ scenario: Record<string, unknown> }>("fixtures/http-inspector/starter.json");
   const scenario = structuredClone(starter.scenario) as { routes: { response: { headers: unknown } }[] };

@@ -33,6 +33,8 @@ export const LEARNER = {
   uiPolish: 20,
   nodePopover: 21,
   publishCourse: 22,
+  cliLabs: 23,
+  cliLabs2: 24,
 } as const;
 
 export type Account = { email: string; password: string };

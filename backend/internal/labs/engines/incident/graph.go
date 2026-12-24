@@ -50,6 +50,8 @@ type checkpoint struct {
 	Kind   string            `json:"kind"`
 	When   map[string]string `json:"when"`
 	Ending bool              `json:"ending"`
+	// Optional tasks (D118) never hold the ending back, so a run that loses one is not a dead end.
+	Optional bool `json:"optional"`
 }
 
 type scenario struct {
@@ -222,7 +224,7 @@ func build(s scenario) *table {
 		all := true
 		for _, c := range outcomes {
 			ok := holds(c, n.Ending, r.vars)
-			all = all && ok
+			all = all && (ok || c.Optional)
 			if ok {
 				r.reach = append(r.reach, c.ID)
 			}

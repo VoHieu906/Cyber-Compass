@@ -230,8 +230,15 @@ func (Engine) View(_, state engine.Obj) engine.Obj { return engine.Obj{"marks": 
 func (Engine) Debrief(sc, state engine.Obj) engine.Obj {
 	marks := engine.Strings(state, "marks")
 	required := map[string]bool{}
+	stillOpen := map[string]bool{} // of an optional task the learner may still solve (D118)
 	for _, c := range engine.Items(sc, "checkpoints") {
 		cp := engine.AsMap(c)
+		if engine.Str(cp, "kind") == "findings" && cp["optional"] == true && !(Engine{}).CheckpointPassed(sc, state, cp) {
+			for _, id := range engine.Strings(cp, "indicators") {
+				stillOpen[id] = true
+			}
+			continue
+		}
 		if engine.Str(cp, "kind") == "findings" {
 			for _, id := range engine.Strings(cp, "indicators") {
 				required[id] = true
@@ -250,6 +257,9 @@ func (Engine) Debrief(sc, state engine.Obj) engine.Obj {
 		}
 		if lines == nil {
 			lines = engine.List{}
+		}
+		if id := engine.Str(ind, "id"); stillOpen[id] && !required[id] && !found(ind, marks) {
+			continue
 		}
 		indicators = append(indicators, engine.Obj{
 			"id": ind["id"], "title": ind["title"], "explanation": ind["explanation"],
