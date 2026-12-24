@@ -8449,10 +8449,10 @@ chapters:
           to: q
         - from: q
           to: ok
-          label: An answer covers it
+          label: An answer comes
         - from: q
           to: fast
-          label: Same answer 3 times more
+          label: Three repeats
         - from: q
           to: slow
           label: The clock runs out
@@ -13350,7 +13350,7 @@ chapters:
         - from: root
           to: res
           label: Ask the servers of com
-          explanation: 'Not an answer, but a direction, with names and addresses. Exactly like a router: *I do not know the end, but I know the next step.*'
+          explanation: 'Not an answer, but a direction, with names and addresses. Exactly like a router: “I do not know the end, but I know the next step.”'
           states:
             res: knows com
         - from: res
@@ -13371,7 +13371,7 @@ chapters:
           to: res
           label: 198.51.100.20
           detail: valid for 300 seconds
-          explanation: 'This server is responsible for the name. It does not guess and does not quote: it *knows*. Its answer is called authoritative.'
+          explanation: 'This server is responsible for the name. It does not guess and does not quote: it “knows”. Its answer is called authoritative.'
           states:
             res: knows the answer, for 300 s
         - from: res
@@ -15029,7 +15029,7 @@ chapters:
           to: srv
           label: Hello, with my key share
           detail: UDP, port 443
-          explanation: 'This single packet is two greetings: *let us open a connection* and *this is my half of the key exchange*. It is filled up to at least 1,200 bytes. You will soon see why.'
+          explanation: 'This single packet is two greetings: “let us open a connection” and “this is my half of the key exchange”. It is filled up to at least 1,200 bytes. You will soon see why.'
         - from: srv
           to: lena
           label: Hello, my key share, certificate
@@ -15544,7 +15544,7 @@ chapters:
           y: 65
           color: k1
           address: mail.example.net
-          detail: 'Takes the message, stores it on its disk, and says: *mine now.* Nia may close the laptop.'
+          detail: 'Takes the message, stores it on its disk, and says: “mine now”. Nia may close the laptop.'
         - id: dns
           label: DNS
           kind: server
@@ -15559,7 +15559,7 @@ chapters:
           y: 65
           color: k1
           address: mail.example.com
-          detail: Accepts mail only for example.com. Checks the sender, puts the message into the mailbox *orders*.
+          detail: Accepts mail only for example.com. Checks the sender, puts the message into the mailbox “orders”.
         - id: otto
           label: Otto's laptop
           kind: laptop
@@ -15644,11 +15644,11 @@ chapters:
         - from: a
           to: b
           label: MAIL FROM:<nia@example.net>
-          explanation: The sender on the **envelope**. The server answers each line with a short *250 OK*. We leave these out. If something goes wrong, the message comes back to this address.
+          explanation: The sender on the envelope. The server answers each line with a short “250 OK”. We leave these out. If something goes wrong, the message comes back to this address.
         - from: a
           to: b
           label: RCPT TO:<orders@example.com>
-          explanation: 'The receiver on the envelope. Now the server can still say no: *550, nobody here by that name.*'
+          explanation: 'The receiver on the envelope. Now the server can still say no: “550, nobody here by that name.”'
         - from: a
           to: b
           label: DATA … the letter … .
@@ -15656,7 +15656,7 @@ chapters:
         - from: b
           to: a
           label: 250 OK, queued
-          explanation: The most important line. From now on **this** server is responsible. The first one may delete its copy.
+          explanation: The most important line. From now on this server is responsible. The first one may delete its copy.
           states:
             a: deletes its copy
             b: has the mail
@@ -16101,24 +16101,24 @@ chapters:
         - id: dmz
           label: 'DMZ: for everybody'
           tone: dmz
-          x: 2
-          y: 56
-          w: 46
-          h: 42
+          x: 8
+          y: 70
+          w: 34
+          h: 18
         - id: inside
           label: 'Inside: for Otto'
           tone: trusted
-          x: 52
-          y: 4
-          w: 46
-          h: 46
+          x: 61
+          y: 10
+          w: 32
+          h: 32
         - id: guest
           label: Visitors
           tone: untrusted
-          x: 52
-          y: 56
-          w: 46
-          h: 42
+          x: 63
+          y: 70
+          w: 28
+          h: 18
         devices:
         - id: net
           label: The internet
@@ -17126,7 +17126,7 @@ chapters:
           values:
           - Otto's server
           - The helper. From there to Otto, encrypt **again**
-        - label: The *from* address in Otto's log
+        - label: The from address in Otto's log
           values:
           - The guest
           - The helper. The guest's address stands in a header that it adds
@@ -17507,17 +17507,17 @@ chapters:
         - id: pub
           label: Public subnet 10.50.1.0/24
           tone: dmz
-          x: 26
-          y: 4
-          w: 34
-          h: 92
+          x: 33
+          y: 14
+          w: 20
+          h: 70
         - id: priv
           label: Private subnet 10.50.2.0/24
           tone: trusted
-          x: 64
-          y: 4
-          w: 34
-          h: 92
+          x: 71
+          y: 14
+          w: 22
+          h: 70
         devices:
         - id: net
           label: Internet
@@ -17696,7 +17696,7 @@ chapters:
           - A quick test
           - Three months later it is still there
           - A rule with an end date, and a look at the list each month
-        - label: Port 443, and *All* from sg-shop-test
+        - label: Port 443, and All from sg-shop-test
           values:
           - Guests on the website; his own machines among themselves
           - Exactly that. 443 is meant for everybody
