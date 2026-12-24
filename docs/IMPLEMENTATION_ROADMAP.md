@@ -71,7 +71,22 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 | F30 Publish a whole course (2026-12-23) | A preview, one transaction per lesson and the course switched on last, with "Continue"; new lessons are announced once, by `lessons.announced_at` (migration `00006`); publishing retries a MySQL deadlock (D116). Merged for 1.3.0. |
 | F31 AI authoring guides (2026-12-24) | One guide of 99,532 characters (143,413 before) with one entry per block, content rules in the same words in both guides, and heading levels in the course overview; a lesson package may name its chapter by number (D117). Two trial packages written from the guide alone validated the first time. Merged for 1.3.0; the full reports of F30 and F31 are in git history (`d0bd2a8`). |
 | F33 Command line labs that are visual (2026-12-24) | A task map with a review for every lab; `linux-shell` scenarios that describe a system their commands change, a picture that shows only what was found, tables, charts and a command helper; four new labs (D118 to D121). On `feature/f33-cli-labs`, waiting for the owner; the report is below. |
+| F34 Computer Networking 101 (2026-12-24) | A new beginner course that follows one message from a program to a program and back, with a chapter inside the computer, and three command line labs. Content only. On `feature/networking-101`; report below. |
 | F32 A smaller course overview (2026-12-24) | The overview of one chapter in full, with the other lessons as titles and objectives; source addresses and the sections exercises use in every overview (D122). On `feature/f32-smaller-overview`, waiting for the owner; the report is below. |
+
+## Feature report: F34 Computer Networking 101 (2026-12-24)
+
+Content only: a course file, its images and three labs, on `feature/networking-101`, which starts from `integration/1.4.0` (F33, F32 and F21 merged, with a green gate). The design notes (cast, story, addresses, terms, colours, image rules) and the image source are in `scripts/course-media/computer-networking-101/`.
+
+### Impact check (CLAUDE.md §5)
+
+| Finding | Class | Handling |
+|---|---|---|
+| Networking Fundamentals teaches many of the same topics | Duplicate, asked for by the owner | The old course is unchanged. The new one has its own slugs, story and order, and goes inside the computer. A recommendation is in the decision log |
+| Computer Architecture 101 teaches interrupts, DMA and processes | Overlap | Chapter 6 refers to those lessons by title |
+| `public_test.go` expects Computer Architecture 101 as the newest course | Test follows the content | Updated with the course |
+| Topics, assessment and roadmap | None | The course is not in `topics.yaml`, like Computer Architecture 101 |
+| Block types, engines, migrations, API | None | Nothing new |
 
 ## Feature report: F33 Command line labs that are visual (2026-12-24)
 
@@ -124,6 +139,7 @@ All on the final code (`66d5dd0`), 2026-12-24:
 - **Accessibility:** axe on the main screens, one lab operated from the keyboard alone; no sideways scroll at 390, 768, 1408 and 1920.
 - **Speed:** a command in the largest lab takes 2 ms on the server.
 - **Production images:** both build from a clean checkout.
+- **Merged with F32 and F21** (`a1bff05`, pushed as `integration/1.4.0`): Go vet, the whole suite (38 packages) and golangci-lint clean, all nine labs, guides current, `tsc` and ESLint clean, Vitest 1812 passed, storage specs 5 passed, both production images built. Playwright: 186 passed, 8 skipped (storage), 2 failed because files written into `backend/content` during the run restarted the API; both specs passed when run again.
 
 ### Not checked
 
