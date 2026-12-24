@@ -7774,8 +7774,8 @@ chapters:
         messages:
         - from: lena
           to: friend
-          label: 'Sound 1: "the"'
-          explanation: Arrives and is played at once.
+          label: Sound 1
+          explanation: A small part of a word. It arrives and is played at once.
         - from: lena
           to: friend
           label: 'Sound 2: lost'
@@ -7784,7 +7784,7 @@ chapters:
             friend: 2 is missing
         - from: lena
           to: friend
-          label: 'Sound 3: "beach"'
+          label: Sound 3
           explanation: Arrives and is played at once. The conversation goes on. The friend's program filled the small hole by guessing.
         - from: friend
           to: lena
@@ -7797,7 +7797,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: The second good case is very short talks. "What is the address of cake.example.com?" "This one." One datagram there, one back. To open a careful conversation first would take longer than the talk itself. If no answer comes, the program simply asks again. Lesson 26 shows exactly this.
+        text: The second good case is very short talks. "What is the address of cake.example.com?" "This one." One datagram there, one back. To open a careful conversation first would take as long as the talk itself, so everything would need twice the time. If no answer comes, the program simply asks again. Lesson 26 shows exactly this.
       sources:
       - label: 'RFC 1035: Domain Names: Implementation and Specification'
         url: https://www.rfc-editor.org/rfc/rfc1035
@@ -7916,7 +7916,7 @@ chapters:
   - slug: tcp-a-reliable-conversation
     title: 'TCP: a reliable conversation'
     minutes: 35
-    summary: Otto sends his whole recipe over a network that promises nothing, and not one byte is missing at the end. This lesson shows how two programs do that with three simple tricks - numbers, answers and patience.
+    summary: Otto sends his whole recipe over a network that promises nothing, and not one byte is missing at the end. This lesson shows how two programs do that with a few simple tricks - numbers, answers and patience.
     objectives:
     - Name the things that can go wrong on the way, and the trick TCP uses against each
     - Read sequence and acknowledgement numbers
@@ -7942,7 +7942,7 @@ chapters:
       shape: chain
       nodes:
       - id: trouble
-        label: Three troubles
+        label: Five troubles
         note: Lost, mixed up, twice.
         section: what-can-happen-to-a-recipe
       - id: num
@@ -8063,12 +8063,12 @@ chapters:
           - label: The first byte in here
             bits: '00000000000000000000010111011101'
             tone: accent
-        - label: Acknowledgement 115
+        - label: Acknowledgement 139
           fields:
           - label: The next byte I want
-            bits: '00000000000000000000000001110011'
+            bits: '00000000000000000000000010001011'
             tone: attn
-        - label: The rest of 16 bytes
+        - label: Size, flags, window
           fields:
           - label: Header size
             bits: '0101'
@@ -8323,7 +8323,7 @@ chapters:
         text: |-
           When Otto's side has sent everything, it sends a `FIN`: *nothing more from me.* Nia's side confirms it. That closes only one direction. Nia may still talk, and when she has finished too, she sends her own `FIN`, and it is confirmed as well. A connection is two one-way streets, and each is closed on its own.
 
-          There is also an impolite way: `RST`, reset. It means *there is no such conversation, stop.* You get one, for example, when you knock at a TCP port where no program waits. The error message you see then is usually *connection refused*.
+          There is also an impolite way: `RST`, reset. It means *there is no such conversation, stop.* You get one, for example, when you knock at a TCP port where no program waits. The error message you see then is usually *connection refused*. Sometimes a firewall refuses in its place.
       sources:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
@@ -8422,18 +8422,18 @@ chapters:
             correct: false
           - text: The machine is switched off
             correct: false
-          - text: The machine was reached, and nobody is waiting at this port
+          - text: Most likely the machine was reached, and nobody is waiting at this port
             correct: true
           - text: The password was wrong
             correct: false
-          explanation: A refusal is an answer, and an answer means that the way there and back works. A dead machine cannot refuse.
+          explanation: A refusal is an answer, and an answer means that the way there and back works. A dead machine cannot refuse. (Sometimes a firewall on the way refuses in its place.)
     - type: prose
       heading: The question that is still open
       payload:
         text: |-
           The recipe has arrived, every byte of it. No salt.
 
-          But Nia has looked at the clock. Her link carries 100 megabits per second, so 43,800 bytes should need less than 4 thousandths of a second. It took much longer. Nothing was lost this time, and nobody else was on the road.
+          But Nia has looked at the clock. Her link carries 100 megabits per second, so 43,800 bytes should need less than 4 thousandths of a second. It took much longer. Perhaps the lost piece was to blame? Otto sends the recipe once more, as a test. This time nothing is lost, and nobody else is on the road. It still takes much longer.
 
           Where did the time go?
   - slug: latency-bandwidth-and-flow-control
@@ -8605,7 +8605,7 @@ chapters:
     - type: prose
       heading: One at a time is slow
       payload:
-        text: 'Now we can find Nia''s lost time. Suppose Otto''s side is very careful: it sends one segment, waits for the answer, then sends the next. The road there and back takes 20 ms.'
+        text: 'Now we can find Nia''s lost time. Suppose Otto had written a very simple sender of his own, one that is very careful: it sends one segment, waits for the answer, then sends the next. The road there and back takes 20 ms.'
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.5 Reliable Transmission'
         url: https://book.systemsapproach.org/direct/reliable.html
@@ -8929,8 +8929,8 @@ chapters:
         section: when-help-makes-it-worse
       - id: guess
         label: A guess
-        note: The road says nothing.
-        section: a-road-that-says-nothing
+        note: The road says little.
+        section: a-road-that-says-almost-nothing
       - id: find
         label: Finding the speed
         note: Double, then be careful.
@@ -9027,10 +9027,10 @@ chapters:
         url: https://book.systemsapproach.org/congestion/tcpcc.html
         kind: book
     - type: prose
-      heading: A road that says nothing
+      heading: A road that says almost nothing
       payload:
         text: |-
-          The sender now needs two limits. One you know: the free space of the receiver, written in every answer. The other is for the road, and here is the problem. The road does not write anything into any answer. Nobody knows how many other senders are there, and a second later it may be different.
+          The sender now needs two limits. One you know: the free space of the receiver, written in every answer. The other is for the road, and here is the problem. Usually the road writes nothing into any answer. Nobody knows how many other senders are there, and a second later it may be different.
 
           So the sender keeps its own **guess**: the **congestion window**. It never has more on the road than the smaller of the two windows allows.
       sources:
@@ -9167,7 +9167,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: 'And Otto''s recipe with its 30 segments? 10 in the first round trip, 20 in the second, finished: about 40 ms instead of the 600 ms of the careful sender in lesson 18. Small files are over before slow start is. That is why, for small things, the *number of round trips* counts, and not the bandwidth you bought.'
+        text: 'And Otto''s recipe with its 30 segments? 10 in the first round trip, 20 in the second, finished: about 40 ms instead of the 600 ms of the careful sender in lesson 18. In real life, TCP needs these 40 ms plus one round trip for the handshake. Small files are over before slow start is. That is why, for small things, the *number of round trips* counts, and not the bandwidth you bought.'
       sources:
       - label: 'RFC 6928: Increasing TCP''s Initial Window'
         url: https://www.rfc-editor.org/rfc/rfc6928
@@ -9179,7 +9179,7 @@ chapters:
       heading: null
       payload:
         tone: info
-        text: 'The numbers above are the classic rules. Today''s systems use refined versions. The usual one in Linux is called **CUBIC**: after a loss it goes down to 70 percent, not to 50, and it climbs fast at first, slowly near the place of the last loss, then faster again. Others also watch whether the round trip gets *longer*, and brake before something is lost. The idea has stayed the same: feel your way, and step back.'
+        text: 'The numbers above are the classic rules. Today''s systems use refined versions. The usual one in Linux is called **CUBIC**: after a loss it goes down to 70 percent, not to 50, and it climbs fast at first, slowly near the place of the last loss, then faster again. Others also watch whether the round trip gets *longer*, and brake before something is lost. Some routers can set a mark in a packet that says *nearly full*. And if no answer comes at all and the clock runs out, the sender is most careful: it starts again from one segment. The idea has stayed the same: feel your way, and step back.'
       sources:
       - label: 'RFC 9438: CUBIC for Fast and Long-Distance Networks'
         url: https://www.rfc-editor.org/rfc/rfc9438
@@ -9190,7 +9190,7 @@ chapters:
     - type: prose
       heading: Why Lena and Nia end up equal
       payload:
-        text: Lena's film has been running for an hour and has 36 segments on the road. Now Nia starts a download, with 4. Together 40, and the road holds exactly 40. Is that fair? Watch what the simple rules do with it. Both grow by the same number, both are cut to half at a loss.
+        text: Lena's film has been running for an hour and has 36 segments on the road. Nia's download has had bad luck with several losses, and has only 4 at the moment. Together 40, and the road holds exactly 40. Is that fair? Watch what the simple rules do with it. Both grow by the same number, both are cut to half at a loss. To keep it simple, both lose something at the same time.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
         url: https://book.systemsapproach.org/congestion/tcpcc.html
@@ -9347,7 +9347,7 @@ chapters:
             correct: true
           - text: Because the router orders it
             correct: false
-          explanation: If everyone only repeated, the full road would become fuller. The loss is the only message the road can give.
+          explanation: If everyone only repeated, the full road would become fuller. A loss is the oldest and clearest message the road can give.
     - type: prose
       heading: The question that is still open
       payload:
@@ -9357,3 +9357,1970 @@ chapters:
           But we have said one thing far too often: "Nia's side", "Otto's side", "the laptop answers". *Who* answers? Who keeps the copies, runs the clocks and counts the windows? It is not the cake program. Otto wrote that one himself, on a Sunday, and it has twenty lines.
 
           It is time to open the computer.
+- title: Inside the computer
+  lessons:
+  - slug: sockets-a-programs-door
+    title: 'Sockets: a program''s door to the network'
+    minutes: 35
+    summary: Nia's program never touches the network card. It asks somebody else to do everything. This lesson meets the kernel, opens a socket, and shows that a whole network conversation is six lines of a program and four numbers.
+    objectives:
+    - Explain why programs may not use the network card themselves
+    - Say what a socket is and what the kernel keeps in it
+    - Name the four numbers that identify a TCP connection
+    - Read a small client program line by line
+    - Say what it means, and what it does not mean, when "send" is finished
+    takeaways:
+    - The **kernel** is the core of the operating system. Only the kernel may touch the network card.
+    - A **socket** is the end of a conversation, kept by the kernel. The program holds only a number for it.
+    - 'A TCP connection is known by four numbers: both addresses and both ports.'
+    - '"Sent" means: the kernel has taken the bytes. It does not mean that anyone has read them.'
+    - TCP hands over a stream of bytes. One send on this side is not one receive on the other.
+    resources:
+    - url: https://man7.org/linux/man-pages/man7/socket.7.html
+      label: 'Linux man-pages: socket(7)'
+    - url: https://man7.org/linux/man-pages/man7/tcp.7.html
+      label: 'Linux man-pages: tcp(7)'
+    - url: https://docs.python.org/3/howto/sockets.html
+      label: 'Python documentation: Socket Programming HOWTO'
+    architecture:
+      version: 1
+      problem: Who does all the work that we have called "Nia's side"?
+      shape: chain
+      nodes:
+      - id: who
+        label: The caretaker
+        note: Only the kernel has the keys.
+        section: who-holds-the-keys
+      - id: sock
+        label: A socket
+        note: The end of a conversation.
+        section: a-door-with-a-shelf-behind-it
+      - id: four
+        label: Four numbers
+        note: How connections are told apart.
+        section: which-conversation-is-this
+      - id: code
+        label: Six lines
+        note: A whole client.
+        section: the-whole-client
+      - id: sent
+        label: What "sent" means
+        note: Taken is not read.
+        section: sent-is-a-small-word
+      edges:
+      - from: who
+        to: sock
+      - from: sock
+        to: four
+      - from: four
+        to: code
+      - from: code
+        to: sent
+    sections:
+    - type: prose
+      heading: Who holds the keys
+      payload:
+        text: |-
+          Until now we have looked at computers from the outside. From here to the end of the chapter we are **inside** one.
+
+          A program on Nia's laptop wants to send 14 letters. It would be simple to let it talk to the network card directly. But 200 other programs run on this laptop too. If all of them could give orders to the card, they would write over each other's frames. And a curious program could simply read what the others receive: Nia's mail, her bank, her cake.
+
+          So there is a rule: **programs may not touch the card.** One special piece of software may, and everybody has to ask it. It is the **kernel**, the core of the operating system.
+      sources:
+      - label: 'Linux man-pages: socket(7)'
+        url: https://man7.org/linux/man-pages/man7/socket.7.html
+        kind: docs
+      - label: 'Linux man-pages: ip(7)'
+        url: https://man7.org/linux/man-pages/man7/ip.7.html
+        kind: docs
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          Meet **Kit**. Kit is the kernel of Nia's laptop, and works like a strict caretaker in a block of flats. Kit holds every key: to the front door, to the cellar, to every shelf. The programs live in the flats. They cannot go out themselves. They call Kit, and Kit carries the parcels.
+
+          Every computer has its own kernel. The one in Otto's server looks just like Kit, and is just as strict. When we say Linux, Windows or macOS, a large part of what we mean is the kernel. The examples in this chapter come from **Linux**; the ideas are the same everywhere.
+    - type: layer-stack
+      heading: Three floors in one computer
+      heading_level: 2
+      payload:
+        layers:
+        - icon: layers
+          name: The programs
+          tone: plain
+          description: 'They decide what to say: the question, the web page, the film. They know addresses and ports, but no segments, no frames and no cables.'
+          facts:
+          - label: May do
+            value: Ask the kernel
+          - label: May not do
+            value: Touch the card or another program's memory
+        - icon: kernel
+          name: The kernel (Kit)
+          tone: accent
+          description: 'Does everything we have learned in chapters 3 to 5: it cuts data into segments, counts bytes, keeps copies, runs the clocks, chooses the route, asks with ARP.'
+          facts:
+          - label: May do
+            value: Everything
+          - label: Decides
+            value: Which program gets what, and who may listen where
+        - icon: chip
+          name: The network card
+          tone: attn
+          description: Puts frames on the wire and takes them off. It knows MAC addresses and not much more.
+          facts:
+          - label: Takes orders from
+            value: The kernel only
+      sources:
+      - label: 'Linux man-pages: ip(7)'
+        url: https://man7.org/linux/man-pages/man7/ip.7.html
+        kind: docs
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: info
+        text: 'The course **Computer Architecture 101** shows how this rule is enforced. The lesson *Processes* explains why one program cannot see the memory of another, and *Interrupts and exceptions* follows a **system call**, the only official way for a program to ask the kernel for something. Here it is enough to know: a system call is a request to Kit.'
+    - type: prose
+      heading: A door with a shelf behind it
+      payload:
+        text: |-
+          How does a program ask? First it says: "I want to talk to somebody. Please prepare something for me." Kit prepares it and gives back a small number, such as 3. From now on the program says: "Send this by number 3." "Has anything come for number 3?"
+
+          What Kit has prepared is called a **socket**: one end of a conversation. The program never sees it. It lives in the kernel, and the program holds only the number, like the ticket of a cloakroom.
+      sources:
+      - label: 'Linux man-pages: socket(7)'
+        url: https://man7.org/linux/man-pages/man7/socket.7.html
+        kind: docs
+    - type: tree
+      heading: What is in a socket
+      heading_level: 2
+      payload:
+        legend:
+        - color: k1
+          label: In the program
+        - color: k6
+          label: In the kernel
+        nodes:
+        - id: p
+          label: The number 3
+          icon: key
+          color: k1
+          note: all the program has
+          detail: On Linux it is called a file descriptor, because open files get such numbers too.
+        - id: s
+          label: The socket
+          parent: p
+          color: k6
+          icon: port
+          edge_color: k6
+          note: kept by the kernel
+        - id: me
+          label: My address and port
+          parent: s
+          color: k6
+          note: 192.168.1.23, 51000
+        - id: you
+          label: The other address and port
+          parent: s
+          color: k6
+          note: 198.51.100.20, 7000
+        - id: st
+          label: State of the connection
+          parent: s
+          color: k6
+          note: open
+          detail: Opening, open, closing. The handshake of lesson 17 is done by the kernel, and here it notes how far it is.
+        - id: out
+          label: Shelf out
+          parent: s
+          color: k6
+          note: send buffer
+          detail: Bytes that the program has handed over, and that the other side has not confirmed yet. These are the copies TCP keeps in case something is lost.
+        - id: in
+          label: Shelf in
+          parent: s
+          color: k6
+          note: receive buffer
+          detail: Bytes that have arrived in order, and that the program has not read yet. The free space here is the window of lesson 18.
+        - id: num
+          label: Numbers and clocks
+          parent: s
+          color: k6
+          note: sequence, windows, timers
+          detail: Everything TCP must remember. The program never sees it.
+      sources:
+      - label: 'Linux man-pages: socket(7)'
+        url: https://man7.org/linux/man-pages/man7/socket.7.html
+        kind: docs
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: Do you see how the pieces fall into place? The *copies* of lesson 17 lie on the shelf out. The *free space* of lesson 18 is on the shelf in. The *congestion window* of lesson 19 is one of the numbers. "Nia's side" was the socket all the time, and Kit takes care of it.
+    - type: prose
+      heading: Which conversation is this?
+      payload:
+        text: |-
+          Nia's laptop may have a hundred TCP connections open. A segment arrives. To which socket does it belong? Kit compares four numbers:
+
+          *from which address, from which port, to which address, to which port.*
+
+          Together, these four are the name of a connection. If only one of them is different, it is a different connection.
+      sources:
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: comparison
+      heading: Four connections, four names
+      heading_level: 2
+      payload:
+        columns:
+        - Nia's address
+        - Nia's port
+        - Other address
+        - Other port
+        rows:
+        - label: The cake question
+          values:
+          - 192.168.1.23
+          - '**51000**'
+          - 198.51.100.20
+          - '7000'
+        - label: A second question, at the same time
+          values:
+          - 192.168.1.23
+          - '**51001**'
+          - 198.51.100.20
+          - '7000'
+        - label: The bakery's website
+          values:
+          - 192.168.1.23
+          - '51002'
+          - 198.51.100.20
+          - '**443**'
+        - label: Another website
+          values:
+          - 192.168.1.23
+          - '51003'
+          - '**203.0.113.80**'
+          - '443'
+      sources:
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: 'Look at the first two rows. Same laptop, same server, same program at port 7000, and still two conversations, because Nia''s port differs. That is why a client gets a fresh port for each connection. (With TCP or UDP as a fifth word, the name is complete: TCP port 7000 and UDP port 7000 are two different doors.)'
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'RFC 768: User Datagram Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc768
+        kind: rfc
+    - type: prose
+      heading: The whole client
+      payload:
+        text: This is a complete client program. It is written in the language **Python**, and you do not have to know it. Read it like a recipe, from top to bottom.
+      sources:
+      - label: 'Python documentation: socket, low-level networking interface'
+        url: https://docs.python.org/3/library/socket.html
+        kind: docs
+      - label: 'Python documentation: Socket Programming HOWTO'
+        url: https://docs.python.org/3/howto/sockets.html
+        kind: docs
+    - type: code
+      heading: Nia asks
+      heading_level: 2
+      payload:
+        language: python
+        code: |-
+          import socket
+
+          line = socket.socket()
+          line.connect(("198.51.100.20", 7000))
+          line.sendall(b"Is there cake?")
+          answer = line.recv(1024)
+          print(answer.decode())
+          line.close()
+      sources:
+      - label: 'Python documentation: socket, low-level networking interface'
+        url: https://docs.python.org/3/library/socket.html
+        kind: docs
+    - type: comparison
+      heading: Every line, twice
+      heading_level: 2
+      payload:
+        columns:
+        - label: What the program says
+          icon: code
+        - label: What Kit does
+          icon: kernel
+        rows:
+        - label: '`import socket`'
+          values:
+          - I will need the network tools of Python
+          - Nothing
+        - label: '`line = socket.socket()`'
+          values:
+          - Please prepare a conversation. I call it *line*
+          - Makes a socket and gives back its number
+        - label: '`line.connect(…)`'
+          values:
+          - To this address, to this port
+          - Chooses a free port for Nia, looks at the routes, does the three-way handshake
+        - label: '`line.sendall(…)`'
+          values:
+          - 'Send these 14 bytes. (The `b` means: bytes)'
+          - Takes a copy, puts a TCP and an IP header in front, and sends
+        - label: '`line.recv(1024)`'
+          values:
+          - Give me what has come, at most 1,024 bytes
+          - Nothing there yet? Puts the program to sleep, and wakes it when something arrives
+        - label: '`print(…)`'
+          values:
+          - Turn the bytes into letters and show them
+          - Nothing to do with the network
+        - label: '`line.close()`'
+          values:
+          - I am finished
+          - Sends `FIN` and clears away the socket after a while
+      sources:
+      - label: 'Python documentation: socket, low-level networking interface'
+        url: https://docs.python.org/3/library/socket.html
+        kind: docs
+      - label: 'Linux man-pages: connect(2)'
+        url: https://man7.org/linux/man-pages/man2/connect.2.html
+        kind: docs
+      - label: 'Linux man-pages: recv(2)'
+        url: https://man7.org/linux/man-pages/man2/recv.2.html
+        kind: docs
+    - type: prose
+      heading: null
+      payload:
+        text: 'Count the words about packets, frames, routes, MAC addresses, lost data or windows in this program. There are none. That is the achievement of the socket: a person who knows *nothing* of the last nineteen lessons can write a network program on a Sunday. Otto did.'
+    - type: prose
+      heading: '"Sent" is a small word'
+      payload:
+        text: |-
+          When does `sendall` finish? Many people, also experienced ones, would say: when Otto's program has the question. That is wrong, and this mistake costs companies real money.
+
+          It is finished when **Kit has taken the bytes** and put them on the shelf. At this moment they may not even have left the laptop.
+      sources:
+      - label: 'Linux man-pages: send(2)'
+        url: https://man7.org/linux/man-pages/man2/send.2.html
+        kind: docs
+      - label: 'Python documentation: Socket Programming HOWTO'
+        url: https://docs.python.org/3/howto/sockets.html
+        kind: docs
+    - type: timeline
+      heading: Six moments that all sound like "sent"
+      heading_level: 2
+      payload:
+        events:
+        - when: 0 ms
+          title: The program calls sendall
+          detail: The bytes are still in the program's own memory.
+          icon: code
+        - when: 0.01 ms
+          title: sendall is finished
+          detail: Kit has copied the bytes to the send buffer. The program goes on and believes that all is well.
+          icon: kernel
+        - when: 0.1 ms
+          title: The frame leaves the card
+          detail: Only now is something on the air.
+          icon: chip
+        - when: 10 ms
+          title: It arrives in Otto's kernel
+          detail: Kit's colleague puts the bytes on the shelf in and sends an ACK. Otto's program knows nothing yet.
+          icon: server
+        - when: 10.2 ms
+          title: Otto's program reads them
+          detail: Only now has somebody really seen the question.
+          icon: message
+        - when: 20 ms
+          title: The ACK reaches the laptop
+          detail: Kit throws the copy away. The program is not told.
+          icon: check
+      sources:
+      - label: 'Linux man-pages: send(2)'
+        url: https://man7.org/linux/man-pages/man2/send.2.html
+        kind: docs
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: So how can a program be sure? Only if the **other program** says so. Nia's program knows that its question was read, because the answer came. This is why a bank says "payment received" in its own words, and does not trust that the bytes were "sent".
+    - type: callout
+      heading: null
+      payload:
+        tone: warning
+        text: 'A second trap: TCP carries a **stream**, like water in a pipe. It keeps the order, but not the borders. If Otto''s program sends 100 bytes and then 200, Nia''s program may read 300 at once, or 50 and then 250. One `recv` may bring only half of a message. A program must know by itself where a message ends. Many bugs, and some security holes, come from forgetting this.'
+      sources:
+      - label: 'Python documentation: Socket Programming HOWTO'
+        url: https://docs.python.org/3/howto/sockets.html
+        kind: docs
+      - label: 'Linux man-pages: recv(2)'
+        url: https://man7.org/linux/man-pages/man2/recv.2.html
+        kind: docs
+    - type: prose
+      heading: See it yourself
+      payload:
+        text: On Linux, `ss` shows the sockets of the machine. `-t` means only TCP, `-n` means numbers instead of names.
+      sources:
+      - label: 'Linux man-pages: ss(8)'
+        url: https://man7.org/linux/man-pages/man8/ss.8.html
+        kind: docs
+    - type: code
+      heading: Three sockets on Nia's laptop
+      heading_level: 2
+      payload:
+        language: console
+        code: |-
+          $ ss -tn
+          State  Recv-Q  Send-Q   Local Address:Port      Peer Address:Port
+          ESTAB  0       0         192.168.1.23:51000    198.51.100.20:7000
+          ESTAB  0       36        192.168.1.23:51002    198.51.100.20:443
+          ESTAB  8420    0         192.168.1.23:51003     203.0.113.80:443
+      sources:
+      - label: 'Linux man-pages: ss(8)'
+        url: https://man7.org/linux/man-pages/man8/ss.8.html
+        kind: docs
+      - label: 'Linux man-pages: netstat(8)'
+        url: https://man7.org/linux/man-pages/man8/netstat.8.html
+        kind: docs
+    - type: comparison
+      heading: Two shelves, two columns
+      heading_level: 2
+      payload:
+        columns:
+        - label: What it shows
+          icon: search
+        - label: In this output
+          icon: idea
+        rows:
+        - label: '`State`'
+          values:
+          - '`ESTAB`, established: the connection is open'
+          - All three
+        - label: '`Recv-Q`'
+          values:
+          - 'Bytes on the shelf in: arrived, not yet read by the program'
+          - 8,420 in the last line. That program is slow or busy
+        - label: '`Send-Q`'
+          values:
+          - 'Bytes on the shelf out: not yet confirmed by the other side'
+          - 36 in the second line. They are on the road at this moment
+        - label: '`Local`, `Peer`'
+          values:
+          - 'The four numbers: this side and the other side'
+          - Compare with the table above
+      sources:
+      - label: 'Linux man-pages: netstat(8)'
+        url: https://man7.org/linux/man-pages/man8/netstat.8.html
+        kind: docs
+      - label: 'Linux man-pages: ss(8)'
+        url: https://man7.org/linux/man-pages/man8/ss.8.html
+        kind: docs
+    - type: knowledge-check
+      heading: Check yourself
+      payload:
+        questions:
+        - prompt: Where are the bytes that have arrived, but that the program has not read yet?
+          options:
+          - text: In the network card
+            correct: false
+          - text: In the receive buffer of the socket, in the kernel
+            correct: true
+          - text: In the program's own memory
+            correct: false
+          - text: Still on the road
+            correct: false
+          explanation: The kernel collects them there. The free space in this buffer is the window that TCP tells the other side.
+        - prompt: '`sendall` is finished without an error. What does the program know for certain?'
+          options:
+          - text: The other program has read the data
+            correct: false
+          - text: The data has reached the other machine
+            correct: false
+          - text: The kernel has accepted the data
+            correct: true
+          - text: The data has left the network card
+            correct: false
+          explanation: Everything after that is the kernel's work. Only an answer from the other program proves that it was read.
+        - prompt: Two segments have the same addresses and the same port 7000, but come from the ports 51000 and 51001. What are they?
+          options:
+          - text: The same connection
+            correct: false
+          - text: Two different connections
+            correct: true
+          - text: One is a copy of the other
+            correct: false
+          - text: An attack
+            correct: false
+          explanation: Four numbers name a connection. One of them differs, so there are two sockets.
+    - type: prose
+      heading: The question that is still open
+      payload:
+        text: |-
+          The client had it easy. It knew whom to call and when: now, because Nia is hungry.
+
+          Otto's program is on the other end of the line. It does not know who will call, when, or how many at the same time. It cannot connect to anybody.
+
+          How do you write a program that waits for strangers?
+  - slug: servers-clients-and-listening
+    title: 'Servers: waiting for strangers'
+    minutes: 35
+    summary: A server opens a door, puts a chair beside it and waits. This lesson writes Otto's cake server, shows how one port serves thousands of guests, and explains why one small address decides who can come in at all.
+    objectives:
+    - Put bind, listen, accept, connect, send and receive in the right order, and say who does what
+    - Explain how one server port can serve many clients
+    - Say what happens to a connection before the server's program looks at it
+    - Tell listening on 127.0.0.1 and on all addresses apart
+    - Find out which programs of a machine can be reached from outside
+    takeaways:
+    - A server calls **bind** (this is my door), **listen** (I am open) and **accept** (next, please).
+    - The listening socket never talks. For every client, accept gives the server a **new** socket.
+    - The kernel finishes the handshake by itself and lets guests wait in a line. If the line is full, new guests are turned away.
+    - '**127.0.0.1** can be reached only from the same machine. **0.0.0.0** means: every address this machine has.'
+    - 'Before you trust a firewall, look at what listens where: `ss -tln`.'
+    resources:
+    - url: https://man7.org/linux/man-pages/man2/listen.2.html
+      label: 'Linux man-pages: listen(2)'
+    - url: https://man7.org/linux/man-pages/man2/accept.2.html
+      label: 'Linux man-pages: accept(2)'
+    - url: https://man7.org/linux/man-pages/man2/bind.2.html
+      label: 'Linux man-pages: bind(2)'
+    architecture:
+      version: 1
+      problem: How does a program wait for callers it does not know?
+      shape: chain
+      nodes:
+      - id: door
+        label: Open a door
+        note: Bind, listen.
+        section: a-door-and-a-sign
+      - id: code
+        label: The server
+        note: Ten lines.
+        section: the-whole-server
+      - id: many
+        label: Many guests
+        note: One new socket for each.
+        section: one-door-and-many-tables
+      - id: line
+        label: The waiting line
+        note: The kernel lets them in first.
+        section: guests-in-the-hall
+      - id: who
+        label: Who may come
+        note: Which address you listen on.
+        section: who-can-reach-this-door
+      edges:
+      - from: door
+        to: code
+      - from: code
+        to: many
+      - from: many
+        to: line
+      - from: line
+        to: who
+    sections:
+    - type: prose
+      heading: A door and a sign
+      payload:
+        text: |-
+          A client starts a conversation. A server waits for one. That is the whole difference. "Server" is not a kind of machine, although people use the word like that. Every computer can run a server program: Nia's laptop too, and even her printer does.
+
+          To wait, a program has to do two things a client does not need:
+
+          1. **bind**: "I want *this* address and *this* port." A client takes any free port, but a server must be where people look for it.
+          2. **listen**: "From now on, I am open for guests." Before this moment, Kit's colleague in the server refuses everybody who knocks.
+
+          Then it says **accept**: "Give me the next guest." If nobody is there, the program sleeps until somebody comes.
+      sources:
+      - label: 'Linux man-pages: bind(2)'
+        url: https://man7.org/linux/man-pages/man2/bind.2.html
+        kind: docs
+      - label: 'Linux man-pages: listen(2)'
+        url: https://man7.org/linux/man-pages/man2/listen.2.html
+        kind: docs
+      - label: 'Linux man-pages: accept(2)'
+        url: https://man7.org/linux/man-pages/man2/accept.2.html
+        kind: docs
+    - type: code
+      heading: The whole server
+      heading_level: 2
+      payload:
+        language: python
+        code: |-
+          import socket
+
+          door = socket.socket()
+          door.bind(("0.0.0.0", 7000))
+          door.listen()
+
+          while True:
+              table, guest = door.accept()
+              question = table.recv(1024)
+              table.sendall(b"Yes. One slice.")
+              table.close()
+      sources:
+      - label: 'Python documentation: socket, low-level networking interface'
+        url: https://docs.python.org/3/library/socket.html
+        kind: docs
+      - label: 'Python documentation: Socket Programming HOWTO'
+        url: https://docs.python.org/3/howto/sockets.html
+        kind: docs
+    - type: comparison
+      heading: Line by line
+      heading_level: 2
+      payload:
+        columns:
+        - label: In words
+          icon: message
+        - label: What it does
+          icon: kernel
+        rows:
+        - label: '`door = socket.socket()`'
+          values:
+          - Prepare a socket, I call it *door*
+          - The same as in the client
+        - label: '`door.bind(("0.0.0.0", 7000))`'
+          values:
+          - My door is port 7000, at every address of this machine
+          - 'Fails if another program has this port already: *Address already in use*'
+        - label: '`door.listen()`'
+          values:
+          - Open
+          - From now on the kernel accepts handshakes for port 7000
+        - label: '`while True:`'
+          values:
+          - Do the following again and again, for ever
+          - Everything below it is repeated
+        - label: '`table, guest = door.accept()`'
+          values:
+          - The next guest, please
+          - 'Gives **two** things: a new socket (*table*) and the address of the guest'
+        - label: '`table.recv(1024)`'
+          values:
+          - Listen to this guest
+          - Sleeps until something has arrived
+        - label: '`table.sendall(…)`'
+          values:
+          - Answer this guest
+          - Otto's program does not read the question. There is always one slice
+        - label: '`table.close()`'
+          values:
+          - Goodbye
+          - Only this conversation ends. The door stays open
+      sources:
+      - label: 'Python documentation: socket, low-level networking interface'
+        url: https://docs.python.org/3/library/socket.html
+        kind: docs
+      - label: 'Linux man-pages: accept(2)'
+        url: https://man7.org/linux/man-pages/man2/accept.2.html
+        kind: docs
+    - type: prose
+      heading: One door and many tables
+      payload:
+        text: |-
+          The most surprising word in this program is *table*. Why does `accept` give a **new** socket? Why not simply talk through the door?
+
+          Think of a restaurant. The waiter at the entrance never eats with you. He says "good evening", brings you to a table, and goes back to the door for the next guest. If he sat down with the first guest, nobody else would get in.
+
+          The listening socket is the waiter. It carries no data, ever. For every guest there is a table: a socket of its own, with its own shelves and numbers.
+      sources:
+      - label: 'Linux man-pages: accept(2)'
+        url: https://man7.org/linux/man-pages/man2/accept.2.html
+        kind: docs
+      - label: 'Python documentation: Socket Programming HOWTO'
+        url: https://docs.python.org/3/howto/sockets.html
+        kind: docs
+    - type: cluster
+      heading: One port, four sockets
+      heading_level: 2
+      payload:
+        groups:
+        - id: door
+          label: The door
+          tone: accent
+          common: 'One socket in the state LISTEN. It has only one address and port, its own: there is no other side yet.'
+        - id: tables
+          label: The tables
+          tone: trusted
+          common: One socket for each guest, in the state ESTAB. All of them have the local port 7000. The other side makes them different.
+        items:
+        - id: l
+          label: 0.0.0.0:7000, waiting
+          groups:
+          - door
+          icon: port
+          detail: Made by bind and listen. Lives as long as the program.
+        - id: a
+          label: Nia, from port 40001
+          groups:
+          - tables
+          icon: user
+          detail: 198.51.100.20:7000 and 203.0.113.7:40001. Do you remember 40001? It is the number from Bram's notebook. The server sees Bram's address, not the laptop's.
+        - id: b
+          label: Nia again, from port 40002
+          groups:
+          - tables
+          icon: user
+          detail: 'Same address, different port: another table.'
+        - id: c
+          label: Somebody else, from port 51000
+          groups:
+          - tables
+          icon: user
+          detail: 198.51.100.20:7000 and 192.0.2.88:51000. A different address, so the port may be any.
+      sources:
+      - label: 'Linux man-pages: accept(2)'
+        url: https://man7.org/linux/man-pages/man2/accept.2.html
+        kind: docs
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: '"A port can only serve one client" is a common mistake. A port is not used up by a guest. The four numbers must be different, and three of them may be equal. That is why millions of people can be connected to port 443 of the same website.'
+    - type: prose
+      heading: Guests in the hall
+      payload:
+        text: |-
+          Who does the three-way handshake when a guest comes: the program or the kernel? Look at the server program again. There is no line for it. The **kernel** does it, alone, even while Otto's program is busy with somebody else.
+
+          Finished guests then wait in a line until the program calls `accept`. This line is called the **accept queue**.
+      sources:
+      - label: 'Linux man-pages: listen(2)'
+        url: https://man7.org/linux/man-pages/man2/listen.2.html
+        kind: docs
+      - label: 'Linux kernel documentation: SNMP counter'
+        url: https://docs.kernel.org/networking/snmp_counter.html
+        kind: docs
+    - type: sequence
+      heading: The kernel opens, the program sits down
+      heading_level: 2
+      payload:
+        actors:
+        - id: nia
+          name: Nia's kernel
+        - id: kern
+          name: The server's kernel
+        - id: prog
+          name: Otto's program
+        messages:
+        - from: prog
+          to: kern
+          label: bind, listen
+          detail: port 7000
+          explanation: Otto starts his program in the morning. The door is open.
+          states:
+            kern: Door open, line empty
+        - from: prog
+          to: kern
+          label: accept
+          explanation: Nobody is there, so the program sleeps. It needs no processor time at all.
+          states:
+            prog: Asleep
+        - from: nia
+          to: kern
+          label: SYN
+          explanation: Nia's program has called connect.
+        - from: kern
+          to: nia
+          label: SYN, ACK
+          explanation: The kernel answers alone. The program is still asleep.
+        - from: nia
+          to: kern
+          label: ACK
+          explanation: The connection is open. For Nia, connect is finished now, and she may already send. Otto's program has done nothing yet.
+          states:
+            nia: Connected
+            kern: One guest in the line
+        - from: kern
+          to: prog
+          label: 'accept: a table'
+          detail: and the guest's address
+          explanation: The program wakes up and gets the new socket.
+          states:
+            prog: Awake
+            kern: Line empty
+      sources:
+      - label: 'Linux man-pages: listen(2)'
+        url: https://man7.org/linux/man-pages/man2/listen.2.html
+        kind: docs
+      - label: 'Linux man-pages: accept(2)'
+        url: https://man7.org/linux/man-pages/man2/accept.2.html
+        kind: docs
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          This has two consequences you should remember.
+
+          - **"Connected" does not mean that the program is well.** A program that hangs still seems to accept guests, because its kernel does. They get in, and then nobody comes to the table.
+          - **The line has an end.** If the program is too slow, the accept queue fills up. Then the kernel no longer lets anyone in: it throws away the next `SYN`, and the client tries again and again. From outside this looks as if the *network* were losing packets. It is not the network. Lesson 24 shows how to find that out.
+      sources:
+      - label: 'Linux kernel documentation: SNMP counter'
+        url: https://docs.kernel.org/networking/snmp_counter.html
+        kind: docs
+      - label: 'Linux man-pages: listen(2)'
+        url: https://man7.org/linux/man-pages/man2/listen.2.html
+        kind: docs
+    - type: tension
+      heading: How many guests at once?
+      heading_level: 2
+      payload:
+        left:
+          label: Simple
+          description: Easy to write and to understand.
+        right:
+          label: Many at once
+          description: A slow guest does not disturb the others.
+        settings:
+        - id: one
+          label: One after the other
+          position: 8
+          text: Otto's program. While it waits for a slow guest, everybody else stands in the line. One guest who says nothing blocks the bakery.
+          left_effect: Ten lines
+          right_effect: One slow guest stops all
+        - id: thread
+          label: A helper for each guest
+          position: 52
+          text: For every table there is a helper, called a thread or a process. A slow guest keeps only one helper busy. With tens of thousands of guests, the helpers themselves need too much memory.
+          left_effect: Still readable
+          right_effect: Good for hundreds or thousands
+        - id: event
+          label: One waiter with a list
+          position: 90
+          text: 'The program gives the kernel a list of all tables and asks: who needs something? It serves only those. On Linux this is called epoll, and large web servers work like this.'
+          left_effect: Needs careful programming
+          right_effect: Good for hundreds of thousands
+        initial: one
+      sources:
+      - label: 'Linux man-pages: epoll(7)'
+        url: https://man7.org/linux/man-pages/man7/epoll.7.html
+        kind: docs
+      - label: 'Python documentation: Socket Programming HOWTO'
+        url: https://docs.python.org/3/howto/sockets.html
+        kind: docs
+    - type: prose
+      heading: Who can reach this door?
+      payload:
+        text: 'In `bind` there was a strange address: `0.0.0.0`. A machine can have several addresses: one for the cable, one for the Wi-Fi, and always the address **127.0.0.1**, which means *this machine itself*. When a server opens its door, it says at which of them. `0.0.0.0` means *all of them*.'
+      sources:
+      - label: 'Linux man-pages: ip(7)'
+        url: https://man7.org/linux/man-pages/man7/ip.7.html
+        kind: docs
+      - label: 'Linux man-pages: bind(2)'
+        url: https://man7.org/linux/man-pages/man2/bind.2.html
+        kind: docs
+    - type: comparison
+      heading: Three ways to open a door
+      heading_level: 2
+      payload:
+        columns:
+        - label: 127.0.0.1
+          icon: lock
+        - label: One address, 198.51.100.20
+          icon: port
+        - label: 0.0.0.0, all
+          icon: globe
+        rows:
+        - label: In the block of flats
+          values:
+          - A door inside the building only
+          - The door to the main street
+          - Every door, also those you forgot
+        - label: A program on the same machine
+          values:
+          - Reaches it
+          - Reaches it
+          - Reaches it
+        - label: A machine in the same network
+          values:
+          - 'No'
+          - Reaches it
+          - Reaches it
+        - label: The internet
+          values:
+          - 'No'
+          - Yes, if the address is public and no firewall says no
+          - The same
+        - label: Good for
+          values:
+          - A database that only the website on this machine uses
+          - A service meant for one network
+          - A public service
+      sources:
+      - label: 'Linux man-pages: ip(7)'
+        url: https://man7.org/linux/man-pages/man7/ip.7.html
+        kind: docs
+      - label: 'Linux man-pages: bind(2)'
+        url: https://man7.org/linux/man-pages/man2/bind.2.html
+        kind: docs
+    - type: code
+      heading: 'Otto''s server: which doors are open?'
+      heading_level: 2
+      payload:
+        language: console
+        code: |-
+          $ ss -tln
+          State   Recv-Q  Send-Q  Local Address:Port   Peer Address:Port
+          LISTEN  0       128           0.0.0.0:7000        0.0.0.0:*
+          LISTEN  0       128           0.0.0.0:22          0.0.0.0:*
+          LISTEN  0       80          127.0.0.1:3306        0.0.0.0:*
+          LISTEN  0       511           0.0.0.0:8080        0.0.0.0:*
+      sources:
+      - label: 'Linux man-pages: ss(8)'
+        url: https://man7.org/linux/man-pages/man8/ss.8.html
+        kind: docs
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          `-l` shows only listening sockets. For them, the two numbers have another meaning: `Recv-Q` is how many guests stand in the line now, `Send-Q` is how long the line may be.
+
+          Read it like an attacker. Port 3306, a database, listens on `127.0.0.1`: not reachable from outside. Good. But what is 8080? Otto thinks for a while. It is a test page he tried in spring and forgot, without any password, open at every address. This one line is worth more than an hour with a firewall manual.
+      sources:
+      - label: 'Linux man-pages: ss(8)'
+        url: https://man7.org/linux/man-pages/man8/ss.8.html
+        kind: docs
+      - label: 'Linux man-pages: netstat(8)'
+        url: https://man7.org/linux/man-pages/man8/netstat.8.html
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: warning
+        text: 'Many serious incidents began like this: a program for *internal* use, such as a database or a control page, listened on **all** addresses. Nobody opened it to the world on purpose. The rule: listen on 127.0.0.1 unless somebody outside really needs it. The opposite mistake is harmless but confusing: a server that listens only on 127.0.0.1 works perfectly for the person who tests it on the same machine, and for nobody else.'
+    - type: knowledge-check
+      heading: Check yourself
+      payload:
+        questions:
+        - prompt: A server on port 7000 has 500 clients at the same time. How many of its sockets have the local port 7000?
+          options:
+          - text: '1'
+            correct: false
+          - text: '500'
+            correct: false
+          - text: '501'
+            correct: true
+          - text: '7000'
+            correct: false
+          explanation: One listening socket, the door, and one for each client, the tables. The address and port of the other side make them different.
+        - prompt: Otto tests his new website on the server itself, and it works. From Nia's laptop the connection is refused. What is a likely reason?
+          options:
+          - text: The cable is broken
+            correct: false
+          - text: The program listens only on 127.0.0.1
+            correct: true
+          - text: The accept queue is full
+            correct: false
+          - text: The laptop has no free port
+            correct: false
+          explanation: 'Refused means: the machine answered, and nobody listens at this address and port. On the machine itself, 127.0.0.1 works.'
+        - prompt: The program of a server hangs and never calls accept. What does a new client notice first?
+          options:
+          - text: Connection refused
+            correct: false
+          - text: The connection opens, but no answer comes
+            correct: true
+          - text: No route to the host
+            correct: false
+          - text: The name is not found
+            correct: false
+          explanation: The kernel completes the handshake without the program, as long as there is room in the line. So the connection opens, and then there is silence.
+    - type: prose
+      heading: The question that is still open
+      payload:
+        text: |-
+          The door is open, the program sleeps at `accept` or at `recv`. And out there, on the last cable, comes Pim.
+
+          He is an electric signal on a copper wire. The program is asleep. Between the two lie a card, a cable to the memory, a processor that is busy with something completely different, and Kit's colleague.
+
+          What exactly happens in the next few millionths of a second?
+  - slug: a-packet-arrives
+    title: A packet arrives
+    minutes: 40
+    summary: Between the wire and the program lie a network card, two pieces of memory, a processor and the kernel. This lesson follows Pim through all of them, one step at a time, and says at each step who is working.
+    objectives:
+    - Put the steps from the wire to the program in the right order
+    - Say what the network card does, what the kernel does, and what the program does
+    - Explain why the card writes into memory by itself, and why it then rings a bell
+    - Name the places on this way where a packet can be thrown away
+    - Read the receive counters of a network card on Linux
+    takeaways:
+    - The **card** checks the frame, writes it into memory by itself (**DMA**), and rings the processor (**interrupt**).
+    - 'The **kernel** opens the wrappers one after the other: Ethernet, IP, TCP or UDP. Then it finds the socket by the four numbers.'
+    - The data goes on the shelf of the socket, the **receive buffer**. The kernel confirms it and wakes the program.
+    - 'The **program** does only the last step: it copies the bytes into its own memory and reads them.'
+    - At every step a packet can be thrown away, and most steps leave a number that you can look up.
+    resources:
+    - url: https://docs.kernel.org/networking/napi.html
+      label: 'Linux kernel documentation: NAPI'
+    - url: https://docs.kernel.org/core-api/dma-api-howto.html
+      label: 'Linux kernel documentation: Dynamic DMA mapping guide'
+    - url: https://man7.org/linux/man-pages/man7/tcp.7.html
+      label: 'Linux man-pages: tcp(7)'
+    architecture:
+      version: 1
+      problem: The program sleeps, and an electric signal comes in. How do they meet?
+      shape: chain
+      nodes:
+      - id: three
+        label: Three workers
+        note: Card, kernel, program.
+        section: who-does-what
+      - id: way
+        label: The way in
+        note: Seven steps.
+        section: seven-steps-from-the-wire-to-the-program
+      - id: open
+        label: Opening Pim
+        note: One wrapper after the other.
+        section: kit-opens-the-wrappers
+      - id: ack
+        label: The answer first
+        note: Confirmed before it is read.
+        section: confirmed-is-not-read
+      - id: drop
+        label: Places to fall
+        note: Five ways to be dropped.
+        section: where-pim-can-fall
+      edges:
+      - from: three
+        to: way
+      - from: way
+        to: open
+      - from: open
+        to: ack
+      - from: ack
+        to: drop
+    sections:
+    - type: prose
+      heading: Who does what
+      payload:
+        text: 'The most common mistake about this topic is a small sentence: "Then the computer receives the packet." *Who* is that, the computer? Three workers do three very different jobs, and if you keep them apart, everything else becomes easy.'
+      sources:
+      - label: 'Linux kernel documentation: NAPI'
+        url: https://docs.kernel.org/networking/napi.html
+        kind: docs
+      - label: 'Linux kernel documentation: Dynamic DMA mapping guide'
+        url: https://docs.kernel.org/core-api/dma-api-howto.html
+        kind: docs
+    - type: comparison
+      heading: Three workers, three jobs
+      heading_level: 2
+      payload:
+        columns:
+        - label: The network card
+          icon: chip
+        - label: The kernel
+          icon: kernel
+        - label: The program
+          icon: code
+        rows:
+        - label: What it is
+          values:
+          - A device with its own small chips
+          - Software, running on the processor
+          - Software, running on the processor
+        - label: Its job
+          values:
+          - Bits to frames, frames into memory
+          - From the frame to the right socket
+          - Makes sense of the bytes
+        - label: Knows about
+          values:
+          - MAC addresses, checksums
+          - IP, TCP, UDP, routes, sockets, rules
+          - Cake
+        - label: Does not know
+          values:
+          - What an IP connection is for
+          - What the bytes mean
+          - That packets exist
+        - label: Can work at the same time as the others?
+          values:
+          - Yes, it is a separate piece of hardware
+          - Needs the processor
+          - Needs the processor
+      sources:
+      - label: 'Linux kernel documentation: NAPI'
+        url: https://docs.kernel.org/networking/napi.html
+        kind: docs
+      - label: 'Linux kernel documentation: Dynamic DMA mapping guide'
+        url: https://docs.kernel.org/core-api/dma-api-howto.html
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: info
+        text: 'Three ideas from **Computer Architecture 101**, in one sentence each. *I/O and devices*: a device can read and write the main memory by itself, without the processor. This is **DMA**, direct memory access. *Interrupts and exceptions*: a device can ring a bell, an **interrupt**; the processor then leaves its work for a moment and runs a piece of the kernel. *Processes*: a program that waits for something **sleeps**, and costs no processor time.'
+    - type: prose
+      heading: Seven steps from the wire to the program
+      payload:
+        text: Pim, 54 bytes of him in a frame of 72, reaches Otto's server. Here is the whole way. Look at the picture first, then follow the steps below it.
+      sources:
+      - label: 'Linux kernel documentation: NAPI'
+        url: https://docs.kernel.org/networking/napi.html
+        kind: docs
+      - label: 'Linux kernel documentation: Dynamic DMA mapping guide'
+        url: https://docs.kernel.org/core-api/dma-api-howto.html
+        kind: docs
+    - type: media
+      heading: null
+      payload:
+        media:
+          file: courses/media/computer-networking-101/arrival.webp
+          alt: Seven steps. 1 a frame reaches the network card. 2 The card writes it into a ring of slots in memory. 3 It interrupts the processor. 4 The kernel takes the frame and 5 fills the socket buffer. 6 It wakes the program. 7 The program gets the data.
+        caption: 'Solid arrows move data. Dashed arrows only say: something is ready.'
+    - type: steps
+      heading: The seven steps, one by one
+      heading_level: 2
+      payload:
+        items:
+        - text: '**The card receives.** It turns the signal into bits, finds the start of the frame, and checks two things: is the MAC address mine, and is the frame check correct? If not, the frame ends here.'
+          icon: chip
+        - text: '**The card writes the frame into memory, by DMA.** The kernel has prepared places for this before: a **ring** of slots, in the main memory. The card always fills the next free slot. The processor does nothing at all during this step.'
+          icon: memory
+        - text: '**The card rings the bell.** An interrupt tells the processor: something has come. The processor stops the program that is running and jumps into the kernel.'
+          icon: interrupt
+        - text: '**The kernel takes the frame out of the ring** and gives the slot back, so that the card can use it again.'
+          icon: kernel
+        - text: '**The kernel opens the wrappers**, finds the right socket and puts the 14 bytes of data into its receive buffer.'
+          icon: search
+        - text: '**The kernel wakes the program.** It has been sleeping in `recv`. Now it is ready to run again, as soon as the processor is free.'
+          icon: process
+        - text: '**The program reads.** The kernel copies the bytes from the socket buffer into the program''s own memory, and `recv` is finished. `Is there cake?`'
+          icon: message
+      sources:
+      - label: 'Linux kernel documentation: NAPI'
+        url: https://docs.kernel.org/networking/napi.html
+        kind: docs
+      - label: 'Linux kernel documentation: Dynamic DMA mapping guide'
+        url: https://docs.kernel.org/core-api/dma-api-howto.html
+        kind: docs
+      - label: 'Linux man-pages: recv(2)'
+        url: https://man7.org/linux/man-pages/man2/recv.2.html
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: A parcel comes to the block of flats. The delivery person (the card) puts it on a shelf in the entrance (the ring) and rings the bell (the interrupt). The caretaker (the kernel) comes, looks at the label, carries the parcel to the box of the right flat (the socket buffer) and knocks. The person who lives there (the program) gets up and takes it inside. Nobody here does the job of another.
+    - type: prose
+      heading: Why so complicated?
+      payload:
+        text: Every step answers a question. Try to remove one, and see what happens.
+    - type: comparison
+      heading: Take one away
+      heading_level: 2
+      payload:
+        columns:
+        - label: The easy idea
+          icon: idea
+        - label: What would go wrong
+          icon: warning
+        rows:
+        - label: No DMA
+          values:
+          - The processor collects every byte from the card itself
+          - It would be busy with carrying and have no time for programs
+        - label: No interrupt
+          values:
+          - 'The processor asks the card again and again: anything new?'
+          - 'It asks thousands of times for nothing. But remember this idea: in lesson 24 it comes back'
+        - label: No ring
+          values:
+          - The card keeps the frame until somebody comes
+          - A second frame follows a few millionths of a second later. Where should it go?
+        - label: No socket buffer
+          values:
+          - The kernel gives the data directly to the program
+          - The program may be asleep, or busy with something else
+        - label: No copy into the program
+          values:
+          - The program reads the kernel's memory
+          - Then it could also read what belongs to others
+      sources:
+      - label: 'Linux kernel documentation: Dynamic DMA mapping guide'
+        url: https://docs.kernel.org/core-api/dma-api-howto.html
+        kind: docs
+      - label: 'Linux kernel documentation: NAPI'
+        url: https://docs.kernel.org/networking/napi.html
+        kind: docs
+    - type: prose
+      heading: Kit opens the wrappers
+      payload:
+        text: Step 5 was one sentence, but there is a lot in it. Here you meet everything from chapters 2 to 5 again, in the right order, in a single place. Each layer reads its own header, decides, and passes the rest on.
+      sources:
+      - label: 'Linux man-pages: ip(7)'
+        url: https://man7.org/linux/man-pages/man7/ip.7.html
+        kind: docs
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+    - type: step-through
+      heading: Five decisions in a row
+      heading_level: 2
+      payload:
+        steps:
+        - title: 'Ethernet: what is inside?'
+          text: 'The type field says 0x0800: an IPv4 packet. (For 0x0806 it would be an ARP message, and it would go another way.) The Ethernet header has done its work.'
+          parts:
+          - label: Ethernet
+            tone: attn
+          - label: IP
+          - label: TCP
+          - label: Is there cake?
+          state:
+          - label: Question
+            value: Which protocol comes next?
+          - label: Answer
+            value: IPv4
+        - title: 'IP: is it for us?'
+          text: The *to* address is 198.51.100.20. Yes, that is one of our addresses. If not, the packet would be dropped, or passed on if this machine were a router. The firewall also looks at it here (lesson 25).
+          parts:
+          - label: Ethernet
+            tone: muted
+          - label: IP
+            tone: attn
+          - label: TCP
+          - label: Is there cake?
+          state:
+          - label: Question
+            value: Our address? What is inside?
+          - label: Answer
+            value: yes, TCP
+        - title: 'TCP: which conversation?'
+          text: The kernel takes the four numbers and looks for the socket. There is one. For a SYN there would be none yet, and it would look for a listening door instead.
+          parts:
+          - label: Ethernet
+            tone: muted
+          - label: IP
+            tone: muted
+          - label: TCP
+            tone: attn
+          - label: Is there cake?
+          state:
+          - label: Question
+            value: Whose is it?
+          - label: Answer
+            value: the table for 203.0.113.7:40001
+        - title: 'TCP: does it fit?'
+          text: Is the sequence number the one we wait for? Then the data can go straight to the shelf. If it is a later number, there is a hole, and the data waits at the side until the missing piece comes.
+          parts:
+          - label: Ethernet
+            tone: muted
+          - label: IP
+            tone: muted
+          - label: TCP
+            tone: attn
+          - label: Is there cake?
+          state:
+          - label: Question
+            value: Next in order?
+          - label: Answer
+            value: yes, bytes 101 to 114
+        - title: On the shelf
+          text: 'Only 14 bytes are left. All wrappers have been read and taken off. This is the end of Pim: he existed to bring these 14 bytes here, and he has done it.'
+          parts:
+          - label: Ethernet
+            tone: muted
+          - label: IP
+            tone: muted
+          - label: TCP
+            tone: muted
+          - label: Is there cake?
+            tone: accent
+          state:
+          - label: Receive buffer
+            value: 14 bytes
+          - label: Next
+            value: wake the program
+      sources:
+      - label: 'Linux man-pages: ip(7)'
+        url: https://man7.org/linux/man-pages/man7/ip.7.html
+        kind: docs
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: 'Nothing was copied from layer to layer here. The frame stays in one place in memory, and the kernel only moves a marker forward: the header is read, so the interesting part now begins 14 bytes later. "Taking off a wrapper" is a movement of a finger, not of a parcel.'
+    - type: layer-stack
+      heading: What does each of them see of Pim?
+      heading_level: 2
+      payload:
+        scopes:
+        - id: card
+          label: Card
+          icon: chip
+        - id: kern
+          label: Kernel
+          icon: kernel
+        - id: prog
+          label: Program
+          icon: code
+        layers:
+        - id: bits
+          name: Signal and bits
+          span:
+          - card
+          description: Only the card ever sees the signal.
+        - id: frame
+          name: 'The frame: Ethernet header and check'
+          span:
+          - card
+          - kern
+          description: The card checks the MAC address and the frame check. The kernel reads the type.
+        - id: ip
+          name: 'The packet: IP header'
+          span:
+          - kern
+          description: Addresses, TTL. For the kernel only.
+        - id: tcp
+          name: 'The segment: TCP header'
+          span:
+          - kern
+          description: Ports, sequence numbers, window. For the kernel only.
+        - id: data
+          name: The data
+          span:
+          - kern
+          - prog
+          tone: accent
+          description: The kernel carries the 14 bytes and does not read them. The program reads them and does not know how they came.
+      sources:
+      - label: 'Linux man-pages: ip(7)'
+        url: https://man7.org/linux/man-pages/man7/ip.7.html
+        kind: docs
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+    - type: prose
+      heading: Confirmed is not read
+      payload:
+        text: |-
+          When does Nia's side get its ACK? When the bytes are in the **socket buffer**. The kernel sends it, and the program may still be asleep at that moment. You know the other half of this story from lesson 20: the sender's *sent* is not the receiver's *read*. Now you see why. Between the two lies step 7.
+
+          If the program never does step 7, the shelf fills up, the free space in every ACK gets smaller, and at 0 the sender stops. That is flow control, seen from the inside.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+    - type: prose
+      heading: Where Pim can fall
+      payload:
+        text: 'A packet can be thrown away at every step. This is important when you look for a fault: "The packet reached the server" and "the program got the data" are two very different sentences. This list goes with the way in.'
+      sources:
+      - label: 'Linux kernel documentation: Interface statistics'
+        url: https://docs.kernel.org/networking/statistics.html
+        kind: docs
+      - label: 'Linux kernel documentation: SNMP counter'
+        url: https://docs.kernel.org/networking/snmp_counter.html
+        kind: docs
+    - type: flow
+      heading: Five questions, five ways out
+      heading_level: 2
+      payload:
+        legend:
+        - color: k5
+          label: Thrown away
+        - color: k6
+          label: The way on
+        nodes:
+        - id: card
+          label: 'Card: my MAC, check correct?'
+          kind: decision
+          detail: A damaged frame is counted as an error (crc). A frame for somebody else is not an error, it is simply ignored.
+        - id: ring
+          label: 'Ring: a free slot?'
+          kind: decision
+          detail: If the kernel is too slow, all slots are full. The card must throw the frame away. The counter is called missed.
+        - id: fw
+          label: 'Kernel: allowed, and for us?'
+          kind: decision
+          detail: The firewall may refuse it, or the address is not ours.
+        - id: sock
+          label: A socket for it?
+          kind: decision
+          detail: 'Nobody listens: TCP answers with a reset, UDP with the ICMP note port unreachable.'
+        - id: buf
+          label: Room in the buffer?
+          kind: decision
+          detail: 'With TCP, the window normally keeps the sender from sending too much. With UDP nobody brakes: a full buffer means a lost datagram.'
+        - id: ok
+          label: The program reads it
+          kind: end
+          color: k6
+          icon: code
+        - id: gone
+          label: Thrown away
+          kind: end
+          color: k5
+          icon: delete
+        edges:
+        - from: card
+          to: ring
+          label: 'yes'
+          color: k6
+        - from: ring
+          to: fw
+          label: 'yes'
+          color: k6
+        - from: fw
+          to: sock
+          label: 'yes'
+          color: k6
+        - from: sock
+          to: buf
+          label: 'yes'
+          color: k6
+        - from: buf
+          to: ok
+          label: 'yes'
+          color: k6
+        - from: card
+          to: gone
+          label: 'no'
+          color: k5
+        - from: ring
+          to: gone
+          label: 'no'
+          color: k5
+        - from: fw
+          to: gone
+          label: 'no'
+          color: k5
+        - from: sock
+          to: gone
+          label: 'no'
+          color: k5
+        - from: buf
+          to: gone
+          label: 'no'
+          color: k5
+      sources:
+      - label: 'Linux kernel documentation: Interface statistics'
+        url: https://docs.kernel.org/networking/statistics.html
+        kind: docs
+      - label: 'Linux kernel documentation: SNMP counter'
+        url: https://docs.kernel.org/networking/snmp_counter.html
+        kind: docs
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+    - type: code
+      heading: The counters of the card
+      heading_level: 2
+      payload:
+        language: console
+        code: |-
+          $ ip -s link show eth0
+          2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc mq state UP mode DEFAULT group default qlen 1000
+              link/ether 00:00:5e:00:53:20 brd ff:ff:ff:ff:ff:ff
+              RX:  bytes  packets errors dropped  missed   mcast
+              8421094432  7204418      0      12       0   40112
+              TX:  bytes  packets errors dropped carrier collsns
+              3120847716  5011873      0       0       0       0
+      sources:
+      - label: 'Linux man-pages: ip-link(8)'
+        url: https://man7.org/linux/man-pages/man8/ip-link.8.html
+        kind: docs
+      - label: 'Linux kernel documentation: Interface statistics'
+        url: https://docs.kernel.org/networking/statistics.html
+        kind: docs
+    - type: comparison
+      heading: Three numbers, three places
+      heading_level: 2
+      payload:
+        columns:
+        - label: What it counts
+          icon: hash
+        - label: If it grows
+          icon: search
+        rows:
+        - label: '`errors`'
+          values:
+          - Frames that arrived damaged
+          - Look at the cable, the plug, the port of the switch
+        - label: '`missed`'
+          values:
+          - No free slot in the ring
+          - The kernel does not collect fast enough
+        - label: '`dropped`'
+          values:
+          - Received, but not processed. For example, a protocol nobody here speaks
+          - A few are normal. Thousands per second are not
+      sources:
+      - label: 'Linux kernel documentation: Interface statistics'
+        url: https://docs.kernel.org/networking/statistics.html
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: 'The absolute number says little: 12 dropped packets since spring is nothing. Look twice, ten seconds apart, and compare. A counter that **grows while the problem is there** is a clue. A counter that stands still is only history.'
+    - type: knowledge-check
+      heading: Check yourself
+      payload:
+        questions:
+        - prompt: Who writes the arriving frame into the main memory?
+          options:
+          - text: The kernel
+            correct: false
+          - text: The network card, by DMA
+            correct: true
+          - text: The program
+            correct: false
+          - text: The processor, byte by byte
+            correct: false
+          explanation: The kernel has only prepared the slots. The card fills them by itself, and the processor can do other work.
+        - prompt: '`ip -s link` shows no errors and nothing missed, but the program gets no data. Where do you look next?'
+          options:
+          - text: At the cable
+            correct: false
+          - text: At the switch
+            correct: false
+          - text: 'In the kernel: firewall, socket, buffer'
+            correct: true
+          - text: At the provider
+            correct: false
+          explanation: The card has received the frames and passed them on. Whatever is wrong now is inside the computer, not in the network.
+        - prompt: The ACK for some data has arrived at the sender. What is certain?
+          options:
+          - text: The other program has read the data
+            correct: false
+          - text: The other kernel has the data
+            correct: true
+          - text: The other program has agreed
+            correct: false
+          - text: The connection will be closed
+            correct: false
+          explanation: The kernel confirms when the data is in the socket buffer. Reading comes later, or never.
+    - type: prose
+      heading: The question that is still open
+      payload:
+        text: |-
+          The program is awake. It has read `Is there cake?`, and answers without thinking for a second: `Yes. One slice.`
+
+          `sendall`. And now everything again, in the other direction? Almost. On the way out there are two questions that the way in did not have: *where to*, and *what if it gets lost*?
+  - slug: a-packet-leaves
+    title: A packet leaves
+    minutes: 30
+    summary: The answer goes from the program's memory to the wire. This lesson follows it down through the kernel, shows where each header is written and who decides the way, and puts both halves of the journey into one picture.
+    objectives:
+    - Follow data from the program's write to the wire, step by step
+    - Say where the four headers come from and which information each step needs
+    - Explain why the kernel keeps a copy, and when it throws it away
+    - Explain why a capture on the sending machine can show packets that are far too big
+    - Tell the whole story of one message through both computers
+    takeaways:
+    - The kernel copies the data to the **send buffer** of the socket. For the program, the work is done.
+    - TCP cuts and numbers, IP asks the routing table, ARP gives the MAC address, the card puts the frame on the wire.
+    - On the way out, headers are **added in front**. On the way in, they are taken off in the opposite order.
+    - The copy in the send buffer stays until the **ACK** has come.
+    - 'Modern cards do part of the work: they cut large pieces and calculate checksums.'
+    resources:
+    - url: https://man7.org/linux/man-pages/man7/tcp.7.html
+      label: 'Linux man-pages: tcp(7)'
+    - url: https://man7.org/linux/man-pages/man7/ip.7.html
+      label: 'Linux man-pages: ip(7)'
+    - url: https://docs.kernel.org/networking/segmentation-offloads.html
+      label: 'Linux kernel documentation: Segmentation Offloads'
+    architecture:
+      version: 1
+      problem: How do 15 bytes in a program become a signal on a wire?
+      shape: chain
+      nodes:
+      - id: down
+        label: The way down
+        note: Copy, cut, address, send.
+        section: down-the-stairs
+      - id: grow
+        label: Getting dressed
+        note: Header by header.
+        section: the-answer-gets-dressed
+      - id: copy
+        label: The copy
+        note: Kept until confirmed.
+        section: the-copy-that-stays-behind
+      - id: card
+        label: A clever card
+        note: Some work moves to the card.
+        section: when-the-card-helps
+      - id: all
+        label: The whole journey
+        note: Both computers and the road.
+        section: everything-in-one-picture
+      edges:
+      - from: down
+        to: grow
+      - from: grow
+        to: copy
+      - from: copy
+        to: card
+      - from: card
+        to: all
+    sections:
+    - type: prose
+      heading: Down the stairs
+      payload:
+        text: |-
+          Otto's program has 15 bytes: `Yes. One slice.` It calls `sendall`. From here on, the same three workers do their jobs in the opposite order: the program first, then the kernel, then the card.
+
+          One thing is different. On the way in, the headers told the kernel everything. On the way out, the kernel has to **find out** everything and write it into the headers itself.
+      sources:
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+      - label: 'Linux man-pages: ip(7)'
+        url: https://man7.org/linux/man-pages/man7/ip.7.html
+        kind: docs
+    - type: sequence
+      heading: From sendall to the wire
+      heading_level: 2
+      payload:
+        actors:
+        - id: prog
+          name: Otto's program
+        - id: sock
+          name: 'Kernel: socket and TCP'
+        - id: ip
+          name: 'Kernel: IP and ARP'
+        - id: card
+          name: Network card
+        messages:
+        - from: prog
+          to: sock
+          label: sendall
+          detail: 15 bytes
+          explanation: The kernel copies the bytes from the program's memory to the send buffer of the socket. sendall is finished. The program may now forget them.
+          states:
+            sock: Copy on the shelf
+        - from: sock
+          to: ip
+          label: A segment
+          detail: 20 bytes TCP header + 15
+          explanation: 'TCP checks both windows: may this leave now? Yes. It writes the ports, the sequence number and the free space on its own shelf into the header, and starts the clock.'
+          states:
+            sock: Copy on the shelf, clock running
+        - from: ip
+          to: card
+          label: A frame in the ring
+          detail: 20 bytes IP, 14 bytes Ethernet
+          explanation: 'IP asks the routing table: 203.0.113.7 is far away, so next hop 198.51.100.1. The ARP table knows its MAC address. Both headers are written, and the frame goes into a slot of the send ring.'
+        - from: card
+          to: ip
+          label: 'Interrupt: sent'
+          explanation: 'The card has fetched the frame from memory by DMA, calculated the frame check and put everything on the wire. Now it reports: the slot is free again.'
+        - from: ip
+          to: sock
+          label: ACK arrives
+          detail: 20 ms later
+          explanation: An ACK comes in on the way you know from the last lesson. Nia's side has all 15 bytes.
+          states:
+            sock: Copy thrown away
+      sources:
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+      - label: 'Linux man-pages: ip(7)'
+        url: https://man7.org/linux/man-pages/man7/ip.7.html
+        kind: docs
+      - label: 'Linux kernel documentation: NAPI'
+        url: https://docs.kernel.org/networking/napi.html
+        kind: docs
+    - type: prose
+      heading: The answer gets dressed
+      payload:
+        text: This is chapter 1 again, but now you can say for every byte *who* wrote it and *where they had it from*.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'RFC 791: Internet Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc791
+        kind: rfc
+    - type: step-through
+      heading: Four steps, 73 bytes
+      heading_level: 2
+      payload:
+        steps:
+        - title: In the program
+          text: Only the message. The program has given the number of its socket, nothing else.
+          parts:
+          - label: Yes. One slice.
+            tone: accent
+          state:
+          - label: Size
+            value: 15 bytes
+          - label: Written by
+            value: the program
+        - title: 'TCP: which conversation, which bytes'
+          text: The ports and the numbers are in the socket. Nobody has to look for them.
+          parts:
+          - label: TCP
+            tone: attn
+          - label: Yes. One slice.
+          state:
+          - label: Size
+            value: 15 + 20 = 35 bytes
+          - label: From where
+            value: the socket
+        - title: 'IP: from where to where'
+          text: The *to* address is in the socket too. The *from* address is the one that Nia's question was sent to. The routing table gives the next hop, but the next hop is **not** written into the IP header.
+          parts:
+          - label: IP
+            tone: attn
+          - label: TCP
+          - label: Yes. One slice.
+          state:
+          - label: Size
+            value: 35 + 20 = 55 bytes
+          - label: From where
+            value: socket, routing table
+        - title: 'Ethernet: over this link'
+          text: 'Here the next hop is needed: ARP turns 198.51.100.1 into a MAC address. The card adds the last 4 bytes, the frame check, while the frame is already leaving.'
+          parts:
+          - label: Ethernet
+            tone: attn
+          - label: IP
+          - label: TCP
+          - label: Yes. One slice.
+          - label: Check
+            tone: attn
+          state:
+          - label: Size
+            value: 55 + 14 + 4 = 73 bytes
+          - label: From where
+            value: ARP table, card
+      sources:
+      - label: 'RFC 791: Internet Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc791
+        kind: rfc
+      - label: 'RFC 826: An Ethernet Address Resolution Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc826
+        kind: rfc
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: On the way in, taking off a wrapper was only the movement of a finger. On the way out there is a similar trick. The kernel leaves some empty room **in front of** the data from the beginning. Each layer writes its header into this room, right before the last one. Nothing has to be moved.
+    - type: comparison
+      heading: In and out, side by side
+      heading_level: 2
+      payload:
+        columns:
+        - label: A packet arrives
+          icon: download
+        - label: A packet leaves
+          icon: upload
+        rows:
+        - label: Who begins
+          values:
+          - The card, whenever it likes
+          - The program, when it wants
+        - label: The headers are
+          values:
+          - Read and taken off
+          - Written, one in front of the other
+        - label: The kernel must find
+          values:
+          - The socket, by the four numbers
+          - The way, by the routing table and ARP
+        - label: The buffer is for
+          values:
+          - Data the program has not read yet
+          - Data the other side has not confirmed yet
+        - label: The interrupt says
+          values:
+          - Something has come
+          - Something has been sent, the slot is free
+        - label: If the buffer is full
+          values:
+          - The sender has to wait (TCP) or data is lost (UDP)
+          - The program has to wait in sendall
+      sources:
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+      - label: 'Linux kernel documentation: NAPI'
+        url: https://docs.kernel.org/networking/napi.html
+        kind: docs
+      - label: 'Linux man-pages: send(2)'
+        url: https://man7.org/linux/man-pages/man2/send.2.html
+        kind: docs
+    - type: prose
+      heading: The copy that stays behind
+      payload:
+        text: |-
+          The frame has left. Can the kernel forget the 15 bytes? No. If the segment gets lost, somebody must send it again, and the program cannot: it has long gone on to something else, or has ended.
+
+          So the copy stays on the shelf out until the ACK comes. This has a surprising effect. If Otto's program sends an enormous file to a guest with a bad connection, the shelf fills up with copies. When it is full, `sendall` does **not** finish. The program must wait, put to sleep by the kernel, until some ACKs come and there is room again.
+
+          Do you see the chain? A slow reader on Nia's laptop makes her shelf full, so her window becomes 0, so Otto's shelf stays full, so Otto's program sleeps. One slow program in one city can stop another in a different one, without a single error message.
+      sources:
+      - label: 'Linux man-pages: send(2)'
+        url: https://man7.org/linux/man-pages/man2/send.2.html
+        kind: docs
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+    - type: flow
+      heading: How a slow reader stops a writer
+      heading_level: 2
+      payload:
+        direction: right
+        nodes:
+        - id: a
+          label: Nia's program reads slowly
+          kind: start
+        - id: b
+          label: Her receive buffer is full
+        - id: c
+          label: Window 0 goes to the server
+        - id: d
+          label: The server's send buffer stays full
+        - id: e
+          label: Otto's program sleeps in sendall
+          kind: end
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+        - from: c
+          to: d
+        - from: d
+          to: e
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'Linux man-pages: send(2)'
+        url: https://man7.org/linux/man-pages/man2/send.2.html
+        kind: docs
+    - type: prose
+      heading: When the card helps
+      payload:
+        text: |-
+          A server that sends films writes the same kind of header many hundred thousand times in a second. That is dull work, and dull work can be given to a machine. Modern cards take over two jobs:
+
+          - **Checksums.** The kernel leaves the field for the TCP checksum unfinished, and the card calculates it while sending.
+          - **Cutting.** The kernel gives the card one large piece, up to about 64,000 bytes, with *one* header as a model. The card cuts it into segments of the right size and writes a correct header for each.
+      sources:
+      - label: 'Linux kernel documentation: Segmentation Offloads'
+        url: https://docs.kernel.org/networking/segmentation-offloads.html
+        kind: docs
+      - label: 'Linux kernel documentation: Checksum Offloads'
+        url: https://docs.kernel.org/networking/checksum-offloads.html
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: warning
+        text: Remember this when you look at packets on your own machine with a tool like `tcpdump`. It looks at them **before** the card does its part. So on the way out you may see packets of 30,000 bytes on a link with an MTU of 1,500, and wrong checksums everywhere. Nothing is broken. On the wire everything is correct.
+      sources:
+      - label: 'Linux kernel documentation: Segmentation Offloads'
+        url: https://docs.kernel.org/networking/segmentation-offloads.html
+        kind: docs
+      - label: 'Linux kernel documentation: Checksum Offloads'
+        url: https://docs.kernel.org/networking/checksum-offloads.html
+        kind: docs
+      - label: 'Linux man-pages: packet(7)'
+        url: https://man7.org/linux/man-pages/man7/packet.7.html
+        kind: docs
+    - type: prose
+      heading: Everything in one picture
+      payload:
+        text: Now you have both halves. This is the picture the whole course has been drawing, one lesson at a time. Take a minute for it. Start at the top left, follow the blue line, and say aloud at every box what happens there. If one of them says nothing to you, you know which lesson to open again.
+    - type: media
+      heading: null
+      payload:
+        media:
+          file: courses/media/computer-networking-101/journey.webp
+          alt: Nia's laptop and Otto's server, each with program, socket, TCP, IP and card from top to bottom. A blue line goes down through the laptop, along four routers and up through the server. A grey line returns. Each level adds a header.
+        caption: The question goes down, across and up. The answer takes the same road back. We will meet this picture again in the last lesson.
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: 'Down on one side: *what* (program), *which conversation* (socket and TCP), *which machine* (IP), *which neighbour* (Ethernet). Along the road: every router opens only the lowest two. Up on the other side: neighbour, machine, conversation, and at last a program that knows what cake is.'
+    - type: knowledge-check
+      heading: Check yourself
+      payload:
+        questions:
+        - prompt: Which part finds out the MAC address for an outgoing frame?
+          options:
+          - text: The program
+            correct: false
+          - text: TCP
+            correct: false
+          - text: The kernel, with the routing table and ARP
+            correct: true
+          - text: The switch
+            correct: false
+          explanation: The routing table gives the next hop, and ARP its MAC address. Then the Ethernet header can be written.
+        - prompt: The program has called sendall and then ended at once. A segment gets lost. What happens?
+          options:
+          - text: The data is gone for ever
+            correct: false
+          - text: The kernel still has a copy and sends it again
+            correct: true
+          - text: The router sends it again
+            correct: false
+          - text: The program is started again
+            correct: false
+          explanation: The copy is in the send buffer, in the kernel. It stays until it is confirmed, also after the program has ended.
+        - prompt: On the sending server, tcpdump shows a TCP packet of 20,000 bytes. The MTU is 1,500. What is the most likely explanation?
+          options:
+          - text: An attack
+            correct: false
+          - text: A broken card
+            correct: false
+          - text: The card will cut it later, and tcpdump looks before that
+            correct: true
+          - text: The MTU is ignored for TCP
+            correct: false
+          explanation: This is called segmentation offload. The frames on the wire have the normal size.
+    - type: prose
+      heading: The question that is still open
+      payload:
+        text: |-
+          Seven steps in, about as many out, and one ring of the bell for every packet. For one Pim this takes a few millionths of a second. Nobody notices it.
+
+          Then somebody puts a photo of Otto's cake on a very popular website.

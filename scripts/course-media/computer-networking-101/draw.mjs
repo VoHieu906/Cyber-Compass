@@ -228,6 +228,61 @@ const drawings = {
     svg += text(535, 630, "time", { size: 32 }) + `<g transform="rotate(-90 55 350)">${text(55, 350, "segments on the road", { size: 32 })}</g>`;
     return [svg, 670];
   },
+  "arrival": () => {
+    let svg = text(500, 45, "A packet arrives", { size: 44, bold: true });
+    svg += box(340, 100, 300, 760, "", { color: GREY, stroke: 4 }) + text(490, 135, "Memory", { size: 34, bold: true });
+    svg += box(720, 100, 240, 760, "", { color: GREY, stroke: 4, fill: "#FFFFFF" }) + text(840, 135, "Processor", { size: 34, bold: true });
+    svg += box(365, 170, 250, 110, "the program's\nown memory", { color: APP, size: 32, fill: "#FFFFFF" });
+    svg += box(365, 400, 250, 110, "socket buffer", { color: TCP, size: 32 });
+    svg += box(365, 660, 250, 150, "", { color: LINK, fill: "#FFFFFF" }) + text(490, 690, "ring of slots", { size: 32, bold: true, color: LINK });
+    for (let index = 0; index < 4; index++) svg += box(379 + index * 57, 730, 50, 60, "", { color: LINK, stroke: 3, radius: 6, fill: index === 1 ? LINK : "#FFFFFF" });
+    svg += box(740, 170, 200, 110, "program", { color: APP, size: 34 });
+    svg += box(740, 400, 200, 410, "kernel", { color: KERNEL, size: 36 });
+    svg += box(40, 660, 200, 150, "network\ncard", { color: LINK, size: 36 });
+    svg += arrow([[140, 540], [140, 656]], { color: LINK, width: 8 }) + step(140, 505, "1", LINK) + text(140, 445, "from the wire", { size: 32 });
+    svg += arrow([[244, 760], [361, 760]], { color: LINK, width: 8 }) + step(292, 715, "2", LINK);
+    svg += arrow([[140, 814], [140, 920], [840, 920], [840, 864]], { color: INK, width: 8, dash: true }) + step(490, 920, "3", INK) + text(300, 965, "interrupt", { size: 32, bold: true });
+    svg += arrow([[619, 740], [736, 740]], { color: KERNEL, width: 8 }) + step(680, 695, "4", KERNEL);
+    svg += arrow([[736, 455], [619, 455]], { color: TCP, width: 8 }) + step(680, 410, "5", TCP);
+    svg += arrow([[840, 396], [840, 286]], { color: KERNEL, width: 8, dash: true }) + step(890, 340, "6", KERNEL);
+    svg += arrow([[490, 396], [490, 286]], { color: APP, width: 8 }) + step(540, 340, "7", APP);
+    return [svg, 1000];
+  },
+  "journey": () => {
+    let svg = text(500, 45, "The whole journey", { size: 44, bold: true });
+    svg += box(20, 90, 250, 750, "", { color: GREY }) + text(145, 125, "Nia's laptop", { size: 34, bold: true });
+    svg += box(730, 90, 250, 750, "", { color: GREY }) + text(855, 125, "Otto's server", { size: 34, bold: true });
+    const rows = [["program", APP, 160], ["socket", TCP, 290], ["TCP", TCP, 420], ["IP", IP, 550], ["card", LINK, 690]];
+    svg += box(32, 272, 226, 390, "", { color: KERNEL, stroke: 5 }) + box(742, 272, 226, 390, "", { color: KERNEL, stroke: 5 });
+    for (const [name, color, y] of rows) for (const x of [50, 760]) svg += box(x, y, 190, 86, name, { color, size: 36, fill: "#FFFFFF" });
+    for (let index = 0; index < 4; index++) {
+      const from = rows[index][2] + 88;
+      const to = rows[index + 1][2] - 3;
+      svg += arrow([[110, from], [110, to]], { color: APP, width: 8 }) + arrow([[180, to], [180, from]], { color: GREY, width: 6 });
+      svg += arrow([[890, to], [890, from]], { color: APP, width: 8 }) + arrow([[820, from], [820, to]], { color: GREY, width: 6 });
+    }
+    svg += text(500, 105, "what it looks like here", { size: 30, color: GREY });
+    const headers = [[], [], [["TCP", TCP]], [["IP", IP], ["TCP", TCP]], [["Eth", LINK], ["IP", IP], ["TCP", TCP]]];
+    rows.forEach(([, , y], index) => {
+      const width = 84;
+      const total = headers[index].length * width + 170;
+      let x = 500 - total / 2;
+      for (const [label, color] of headers[index]) {
+        svg += box(x, y + 8, width, 70, label, { color, size: 32, radius: 4 });
+        x += width;
+      }
+      svg += box(x, y + 8, 170, 70, "cake?", { color: APP, size: 34, radius: 4 });
+    });
+    svg += text(500, 393, "kernel", { size: 34, bold: true, color: KERNEL }) + line([[270, 393], [430, 393]], { color: KERNEL, width: 4 }) + line([[570, 393], [730, 393]], { color: KERNEL, width: 4 });
+    const y = 950;
+    const stops = [[250, "Bram"], [420, "A"], [580, "B"], [750, "Otto's\nrouter"]];
+    svg += arrow([[110, 780], [110, y], [890, y], [890, 780]], { color: APP, width: 8 });
+    svg += arrow([[860, 780], [860, y - 24], [140, y - 24], [140, 780]], { color: GREY, width: 6 });
+    for (const [x, label] of stops) svg += router(x, y - 10, 50) + text(x, y + (label.includes("\n") ? 86 : 70), label, { size: 32, bold: true, color: IP });
+    svg += line([[250, 1100], [330, 1100]], { color: APP, width: 8 }) + text(350, 1100, "the question", { size: 32, anchor: "start" });
+    svg += line([[580, 1100], [660, 1100]], { color: GREY, width: 6 }) + text(680, 1100, "the answer", { size: 32, anchor: "start" });
+    return [svg, 1140];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });
