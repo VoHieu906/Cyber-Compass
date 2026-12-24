@@ -9354,7 +9354,7 @@ chapters:
         text: |-
           Stop for a moment and look back. You can now bring any number of bytes from one computer to another, across strangers' networks, complete and in order, and fairly.
 
-          But we have said one thing far too often: "Nia's side", "Otto's side", "the laptop answers". *Who* answers? Who keeps the copies, runs the clocks and counts the windows? It is not the cake program. Otto wrote that one himself, on a Sunday, and it has twenty lines.
+          But we have said one thing far too often: "Nia's side", "Otto's side", "the laptop answers". *Who* answers? Who keeps the copies, runs the clocks and counts the windows? It is not the cake program. Otto wrote that one himself, on a Sunday, and it has ten lines.
 
           It is time to open the computer.
 - title: Inside the computer
@@ -9362,7 +9362,7 @@ chapters:
   - slug: sockets-a-programs-door
     title: 'Sockets: a program''s door to the network'
     minutes: 35
-    summary: Nia's program never touches the network card. It asks somebody else to do everything. This lesson meets the kernel, opens a socket, and shows that a whole network conversation is six lines of a program and four numbers.
+    summary: Nia's program never touches the network card. It asks somebody else to do everything. This lesson meets the kernel, opens a socket, and shows that a whole network conversation is seven lines of a program and four numbers.
     objectives:
     - Explain why programs may not use the network card themselves
     - Say what a socket is and what the kernel keeps in it
@@ -9400,7 +9400,7 @@ chapters:
         note: How connections are told apart.
         section: which-conversation-is-this
       - id: code
-        label: Six lines
+        label: Seven lines
         note: A whole client.
         section: the-whole-client
       - id: sent
@@ -9439,7 +9439,7 @@ chapters:
         text: |-
           Meet **Kit**. Kit is the kernel of Nia's laptop, and works like a strict caretaker in a block of flats. Kit holds every key: to the front door, to the cellar, to every shelf. The programs live in the flats. They cannot go out themselves. They call Kit, and Kit carries the parcels.
 
-          Every computer has its own kernel. The one in Otto's server looks just like Kit, and is just as strict. When we say Linux, Windows or macOS, a large part of what we mean is the kernel. The examples in this chapter come from **Linux**; the ideas are the same everywhere.
+          Every computer has its own kernel. The one in Otto's server looks just like Kit, and is just as strict. From now on we call every kernel Kit, whichever computer it is in. When we say Linux, Windows or macOS, a large part of what we mean is the kernel. The examples in this chapter come from **Linux**; the ideas are the same everywhere.
     - type: layer-stack
       heading: Three floors in one computer
       heading_level: 2
@@ -9457,7 +9457,7 @@ chapters:
         - icon: kernel
           name: The kernel (Kit)
           tone: accent
-          description: 'Does everything we have learned in chapters 3 to 5: it cuts data into segments, counts bytes, keeps copies, runs the clocks, chooses the route, asks with ARP.'
+          description: 'Does everything we have learned in chapters 2 to 5: it cuts data into segments, counts bytes, keeps copies, runs the clocks, chooses the route, asks with ARP.'
           facts:
           - label: May do
             value: Everything
@@ -9466,7 +9466,7 @@ chapters:
         - icon: chip
           name: The network card
           tone: attn
-          description: Puts frames on the wire and takes them off. It knows MAC addresses and not much more.
+          description: Puts frames on the wire and takes them off. A simple card knows MAC addresses and not much more. (Modern ones can help Kit; see lessons 23 and 24.)
           facts:
           - label: Takes orders from
             value: The kernel only
@@ -9481,7 +9481,7 @@ chapters:
       heading: null
       payload:
         tone: info
-        text: 'The course **Computer Architecture 101** shows how this rule is enforced. The lesson *Processes* explains why one program cannot see the memory of another, and *Interrupts and exceptions* follows a **system call**, the only official way for a program to ask the kernel for something. Here it is enough to know: a system call is a request to Kit.'
+        text: 'The course **Computer Architecture 101** shows how this rule is enforced. The lesson *Virtual memory* explains why one program cannot see the memory of another, and *Interrupts and exceptions* follows a **system call**, the only official way for a program to ask the kernel for something. Here it is enough to know: a system call is a request to Kit.'
     - type: prose
       heading: A door with a shelf behind it
       payload:
@@ -9744,7 +9744,7 @@ chapters:
           icon: chip
         - when: 10 ms
           title: It arrives in Otto's kernel
-          detail: Kit's colleague puts the bytes on the shelf in and sends an ACK. Otto's program knows nothing yet.
+          detail: Kit puts the bytes on the shelf in and sends an ACK. Otto's program knows nothing yet.
           icon: server
         - when: 10.2 ms
           title: Otto's program reads them
@@ -9950,7 +9950,7 @@ chapters:
           To wait, a program has to do two things a client does not need:
 
           1. **bind**: "I want *this* address and *this* port." A client takes any free port, but a server must be where people look for it.
-          2. **listen**: "From now on, I am open for guests." Before this moment, Kit's colleague in the server refuses everybody who knocks.
+          2. **listen**: "From now on, I am open for guests." Before this moment, Kit, in the server, refuses everybody who knocks.
 
           Then it says **accept**: "Give me the next guest." If nobody is there, the program sleeps until somebody comes.
       sources:
@@ -10044,7 +10044,7 @@ chapters:
 
           Think of a restaurant. The waiter at the entrance never eats with you. He says "good evening", brings you to a table, and goes back to the door for the next guest. If he sat down with the first guest, nobody else would get in.
 
-          The listening socket is the waiter. It carries no data, ever. For every guest there is a table: a socket of its own, with its own shelves and numbers.
+          The listening socket is the waiter. It carries no data, ever. So there are two kinds of sockets: one that only waits, and one that is the end of a conversation, as in lesson 20. For every guest there is a table: a socket of its own, with its own shelves and numbers.
       sources:
       - label: 'Linux man-pages: accept(2)'
         url: https://man7.org/linux/man-pages/man2/accept.2.html
@@ -10079,11 +10079,11 @@ chapters:
           icon: user
           detail: 198.51.100.20:7000 and 203.0.113.7:40001. Do you remember 40001? It is the number from Bram's notebook. The server sees Bram's address, not the laptop's.
         - id: b
-          label: Nia again, from port 40002
+          label: Tom's phone, from port 40002
           groups:
           - tables
-          icon: user
-          detail: 'Same address, different port: another table.'
+          icon: phone
+          detail: '198.51.100.20:7000 and 203.0.113.7:40002. Tom is behind Bram too, so the address is the same. The port is different: another table.'
         - id: c
           label: Somebody else, from port 51000
           groups:
@@ -10305,8 +10305,8 @@ chapters:
       - label: 'Linux man-pages: ss(8)'
         url: https://man7.org/linux/man-pages/man8/ss.8.html
         kind: docs
-      - label: 'Linux man-pages: netstat(8)'
-        url: https://man7.org/linux/man-pages/man8/netstat.8.html
+      - label: 'Linux man-pages: listen(2)'
+        url: https://man7.org/linux/man-pages/man2/listen.2.html
         kind: docs
     - type: callout
       heading: null
@@ -10356,7 +10356,7 @@ chapters:
         text: |-
           The door is open, the program sleeps at `accept` or at `recv`. And out there, on the last cable, comes Pim.
 
-          He is an electric signal on a copper wire. The program is asleep. Between the two lie a card, a cable to the memory, a processor that is busy with something completely different, and Kit's colleague.
+          He is an electric signal on a copper wire. The program is asleep. Between the two lie a card, a cable to the memory, a processor that is busy with something completely different, and Kit.
 
           What exactly happens in the next few millionths of a second?
   - slug: a-packet-arrives
@@ -10373,7 +10373,7 @@ chapters:
     - The **card** checks the frame, writes it into memory by itself (**DMA**), and rings the processor (**interrupt**).
     - 'The **kernel** opens the wrappers one after the other: Ethernet, IP, TCP or UDP. Then it finds the socket by the four numbers.'
     - The data goes on the shelf of the socket, the **receive buffer**. The kernel confirms it and wakes the program.
-    - 'The **program** does only the last step: it copies the bytes into its own memory and reads them.'
+    - 'The **program** does only the last step: it asks with `recv`, the kernel copies the bytes into the program''s memory, and the program reads them.'
     - At every step a packet can be thrown away, and most steps leave a number that you can look up.
     resources:
     - url: https://docs.kernel.org/networking/napi.html
@@ -10457,7 +10457,7 @@ chapters:
           - Cake
         - label: Does not know
           values:
-          - What an IP connection is for
+          - What a conversation is
           - What the bytes mean
           - That packets exist
         - label: Can work at the same time as the others?
@@ -10494,7 +10494,7 @@ chapters:
         media:
           file: courses/media/computer-networking-101/arrival.webp
           alt: Seven steps. 1 a frame reaches the network card. 2 The card writes it into a ring of slots in memory. 3 It interrupts the processor. 4 The kernel takes the frame and 5 fills the socket buffer. 6 It wakes the program. 7 The program gets the data.
-        caption: 'Solid arrows move data. Dashed arrows only say: something is ready.'
+        caption: 'Solid arrows: the data is handed on. Dashed arrows only say: something is ready.'
     - type: steps
       heading: The seven steps, one by one
       heading_level: 2
@@ -10504,7 +10504,7 @@ chapters:
           icon: chip
         - text: '**The card writes the frame into memory, by DMA.** The kernel has prepared places for this before: a **ring** of slots, in the main memory. The card always fills the next free slot. The processor does nothing at all during this step.'
           icon: memory
-        - text: '**The card rings the bell.** An interrupt tells the processor: something has come. The processor stops the program that is running and jumps into the kernel.'
+        - text: '**The card rings the bell.** An interrupt tells the processor: something has come. The processor interrupts whatever it is doing, usually some other program, and jumps into the kernel.'
           icon: interrupt
         - text: '**The kernel takes the frame out of the ring** and gives the slot back, so that the card can use it again.'
           icon: kernel
@@ -10673,7 +10673,7 @@ chapters:
       heading: null
       payload:
         tone: tip
-        text: 'Nothing was copied from layer to layer here. The frame stays in one place in memory, and the kernel only moves a marker forward: the header is read, so the interesting part now begins 14 bytes later. "Taking off a wrapper" is a movement of a finger, not of a parcel.'
+        text: 'The arrows 4 and 5 in the picture show who *has* the data, not a second copy. Linux normally leaves the frame where the card wrote it, gives the ring a fresh empty place, and only moves a marker forward: the header is read, so the interesting part now begins 14 bytes later. *Taking off a wrapper* is a movement of a finger. *On the shelf* means that the socket now knows where the data lies. The first real copy is step 7.'
     - type: layer-stack
       heading: What does each of them see of Pim?
       heading_level: 2
@@ -10704,12 +10704,12 @@ chapters:
           name: 'The packet: IP header'
           span:
           - kern
-          description: Addresses, TTL. For the kernel only.
+          description: Addresses, TTL. The kernel decides with them.
         - id: tcp
           name: 'The segment: TCP header'
           span:
           - kern
-          description: Ports, sequence numbers, window. For the kernel only.
+          description: Ports, sequence numbers, window. The kernel decides with them.
         - id: data
           name: The data
           span:
@@ -10941,7 +10941,7 @@ chapters:
     summary: The answer goes from the program's memory to the wire. This lesson follows it down through the kernel, shows where each header is written and who decides the way, and puts both halves of the journey into one picture.
     objectives:
     - Follow data from the program's write to the wire, step by step
-    - Say where the four headers come from and which information each step needs
+    - Say where the three headers and the frame check come from, and which information each step needs
     - Explain why the kernel keeps a copy, and when it throws it away
     - Explain why a capture on the sending machine can show packets that are far too big
     - Tell the whole story of one message through both computers
@@ -11261,8 +11261,8 @@ chapters:
       - label: 'Linux kernel documentation: Checksum Offloads'
         url: https://docs.kernel.org/networking/checksum-offloads.html
         kind: docs
-      - label: 'Linux man-pages: packet(7)'
-        url: https://man7.org/linux/man-pages/man7/packet.7.html
+      - label: 'Linux man-pages: tcpdump(8)'
+        url: https://man7.org/linux/man-pages/man8/tcpdump.8.html
         kind: docs
     - type: prose
       heading: Everything in one picture
@@ -11273,8 +11273,8 @@ chapters:
       payload:
         media:
           file: courses/media/computer-networking-101/journey.webp
-          alt: Nia's laptop and Otto's server, each with program, socket, TCP, IP and card from top to bottom. A blue line goes down through the laptop, along four routers and up through the server. A grey line returns. Each level adds a header.
-        caption: The question goes down, across and up. The answer takes the same road back. We will meet this picture again in the last lesson.
+          alt: Nia's laptop and Otto's server, each with program, socket, TCP, IP and card from top to bottom. A blue line goes down through the laptop, along four routers and up through the server. A grey line returns. TCP, IP and the card level each add a header.
+        caption: The question goes down, across and up. In this picture the answer takes the same road back. On the real internet it may take another one. We will meet this picture again in the last lesson.
     - type: callout
       heading: null
       payload:
@@ -11532,7 +11532,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: 'Do you remember the table in lesson 22? *Without an interrupt, the processor must ask again and again: anything new?* We laughed about it, because it asks thousands of times for nothing. When traffic is heavy, asking is no longer silly, because the answer is always *yes*. So the system uses each way when it is good: the bell when it is quiet, asking when it is busy. Nobody has to set a switch.'
+        text: 'Do you remember the table in lesson 22? *Without an interrupt, the processor must ask again and again: anything new?* There it looked like a waste, because it asks thousands of times for nothing. When traffic is heavy, asking is no longer silly, because the answer is always *yes*. So the system uses each way when it is good: the bell when it is quiet, asking when it is busy. Nobody has to set a switch.'
       sources:
       - label: 'Linux kernel documentation: NAPI'
         url: https://docs.kernel.org/networking/napi.html
@@ -11567,48 +11567,11 @@ chapters:
       - label: 'Linux kernel documentation: NAPI'
         url: https://docs.kernel.org/networking/napi.html
         kind: docs
-    - type: tension
-      heading: Quick or efficient?
-      heading_level: 2
-      payload:
-        left:
-          label: Answer at once
-          description: Every packet waits as short as possible.
-        right:
-          label: Less work per packet
-          description: The processor has time for the programs.
-        initial: normal
-        settings:
-        - id: game
-          label: Ring for everything
-          position: 10
-          text: Good for a game server with few players. In a crowd it breaks down.
-          left_effect: No waiting
-          right_effect: A bell for each packet
-        - id: normal
-          label: Ring, then collect
-          position: 50
-          text: The normal way. Quiet times are quick, busy times are efficient.
-          left_effect: A short wait in a crowd
-          right_effect: Few bells
-        - id: late
-          label: Let the card wait first
-          position: 88
-          text: Many cards can also wait a little before they ring, until several frames are there. Good for large downloads. (`ethtool -c` shows this setting on Linux.)
-          left_effect: Every packet waits a little
-          right_effect: Even fewer bells
-      sources:
-      - label: 'Linux kernel documentation: NAPI'
-        url: https://docs.kernel.org/networking/napi.html
-        kind: docs
-      - label: 'Linux man-pages: ethtool(8)'
-        url: https://man7.org/linux/man-pages/man8/ethtool.8.html
-        kind: docs
     - type: prose
       heading: More than one pair of hands
       payload:
         text: |-
-          Otto's server has a processor with several cores, as you know them from *Computer Architecture 101*. One entrance and one caretaker would leave the others with nothing to do. So a modern card has **several rings**, and each core looks after one of them.
+          Otto's server has a processor with several **cores**: several complete processors on one chip, which can work at the same time. One entrance and one caretaker would leave the others with nothing to do. So a modern card has **several rings**, and each core looks after one of them.
 
           But which frame goes into which ring? If the card simply took turns, two packets of the same conversation could be handled by two cores at the same time, and the second could overtake the first. So the card calculates a number from the addresses and ports. The same conversation always gives the same number, and so always the same ring.
       sources:
@@ -11844,8 +11807,8 @@ chapters:
       - label: 'Linux man-pages: udp(7)'
         url: https://man7.org/linux/man-pages/man7/udp.7.html
         kind: docs
-      - label: 'Linux kernel documentation: SNMP counter'
-        url: https://docs.kernel.org/networking/snmp_counter.html
+      - label: 'Linux man-pages: nstat(8)'
+        url: https://man7.org/linux/man-pages/man8/nstat.8.html
         kind: docs
     - type: prose
       heading: The line in front of the door
@@ -11883,6 +11846,9 @@ chapters:
       - label: 'Linux man-pages: nstat(8)'
         url: https://man7.org/linux/man-pages/man8/nstat.8.html
         kind: docs
+      - label: 'Linux man-pages: listen(2)'
+        url: https://man7.org/linux/man-pages/man2/listen.2.html
+        kind: docs
       - label: 'Linux kernel documentation: SNMP counter'
         url: https://docs.kernel.org/networking/snmp_counter.html
         kind: docs
@@ -11892,7 +11858,7 @@ chapters:
         text: |-
           Lesson 21 told you how to read the first table. For a listening door, `Recv-Q` is the number of guests in the line, and `Send-Q` is how long the line may be. At port 7000 the line is full. (It shows 129 and not 128 because Linux lets one more in before it says *full*.)
 
-          The second command counts how many guests were turned away because the line was full. The number has grown since the machine started, so one look says little. Two looks say a lot: 52,337 − 48,210 = **4,127 guests in ten seconds**.
+          The second command counts how often a knock (a `SYN`) was thrown away because the line was full. The number has grown since the machine started, so one look says little. Two looks say a lot: 52,337 − 48,210 = **4,127 knocks in ten seconds**. That is not 4,127 guests: whoever gets no answer knocks again, and is counted again.
 
           So all packets arrive. The road is fine, the card is fine, the kernel is fine. Otto's program calls `accept` too slowly, because it prepares every answer with great care. When the line is full, the kernel throws the next `SYN` away. Nia's side hears nothing, waits a second, sends it again, and sometimes she is lucky.
       sources:
@@ -12006,7 +11972,7 @@ chapters:
       heading: null
       payload:
         text: |-
-          The defence is beautiful, because it turns the idea round. The problem is that the kernel has to *remember*. So when the places run out, it stops remembering. It calculates a secret number from the addresses, the ports and the time, and uses it as its own first sequence number in the `SYN-ACK`. Then it forgets everything.
+          The defence is beautiful, because it turns the idea round. The problem is that the kernel has to *remember*. So when the places run out, it stops remembering. It calculates a number from the addresses, the ports, the time **and a secret that only it knows**, and uses it as its own first sequence number in the `SYN-ACK`. Then it forgets everything.
 
           A real guest answers with this number plus one. The kernel calculates again: *yes, this number can only come from me.* Now it opens the connection. This is called a **SYN cookie**. Invented addresses never answer, and they have cost nothing.
       sources:
@@ -12084,7 +12050,7 @@ chapters:
           x: 10
           y: 50
           color: k5
-          detail: 'Sends 1 Mbit/s of small questions. From: 198.51.100.20.'
+          detail: 'Sends 50 Mbit/s of small questions. From: 198.51.100.20.'
         - id: s1
           label: Open server 1
           kind: server
@@ -12108,13 +12074,13 @@ chapters:
           kind: router
           x: 72
           y: 50
-          detail: The link in front of it is full. Honest packets are lost here, before anything can look at them.
+          detail: The link in front of it is full. Honest packets are lost at the other end of that link, at the provider, before Otto can look at them.
         - id: otto
           label: Otto's server
           kind: server
           x: 91
           y: 50
-          detail: 'Has never asked anything. Not even busy: most packets do not reach it.'
+          detail: Has never asked anything. It gets as much rubbish as its link can carry, and hardly any honest question.
         links:
         - from: mal
           to: s1
@@ -12151,7 +12117,7 @@ chapters:
         - Mallory's own link sends 50 Mbit/s of questions.
         - With certain DNS questions, the answer can be about **80 times** as large as the question (a number from RFC 5358).
         - 50 × 80 = 4,000 Mbit/s = **4 Gbit/s** arrive in front of Otto.
-        - His link carries 1 Gbit/s. Of four packets, at least three are thrown away, and the router cannot know which one was Nia.
+        - His link carries 1 Gbit/s. Of four packets, at least three are thrown away, and the provider's router cannot know which one was Nia's.
       sources:
       - label: 'RFC 5358: Preventing Use of Recursive Nameservers in Reflector Attacks'
         url: https://www.rfc-editor.org/rfc/rfc5358
@@ -12441,6 +12407,11 @@ chapters:
         - label: Mallory to port 8080
           icon: attacker
         rows:
+        - label: Rule 0
+          values:
+          - Comes from this machine itself (loopback, `lo`)? Let in
+          - Does not fit
+          - Does not fit
         - label: Rule 1
           values:
           - Belongs to a known connection? Let in
@@ -12461,6 +12432,14 @@ chapters:
           - 'Everything else: drop'
           - Not read any more
           - '**Drop**'
+      sources:
+      - label: 'Linux man-pages: iptables(8)'
+        url: https://man7.org/linux/man-pages/man8/iptables.8.html
+        kind: docs
+    - type: prose
+      heading: null
+      payload:
+        text: Rule 0 is easy to forget. Without it, two programs on the same server could not talk to each other. You will see why in a moment. A real list also lets in the ICMP notes of lesson 15.
       sources:
       - label: 'Linux man-pages: iptables(8)'
         url: https://man7.org/linux/man-pages/man8/iptables.8.html
@@ -12522,7 +12501,7 @@ chapters:
           - label: Decision
             value: let in
         - title: A stranger knocks
-          text: Another machine in the café sends a SYN to Nia's laptop. This conversation is not in the notebook, and no rule allows new ones.
+          text: Another machine in the home network, perhaps a guest's infected laptop, sends a SYN to Nia's laptop. This conversation is not in the notebook, and no rule allows new ones.
           parts:
           - label: 192.168.1.66:44321
             tone: attn
@@ -12670,7 +12649,7 @@ chapters:
         text: |-
           Otto's program gets famous, and he wants to run three things on one server: the shop, the database and a test version. They should not disturb each other, and please not all fight for port 80.
 
-          Kit can do something clever here. They can show a program **its own network**: its own cards, its own addresses, its own routing table, its own ports, its own firewall rules. The program looks around and believes that it is alone in a house. On Linux this separate view is called a **network namespace**. A **container** is, simply said, a group of programs with several such separate views: one for the network, one for the files, one for the list of programs.
+          Kit can do something clever here. They can show a program **a network of its own**: its own cards, its own addresses, its own routing table, its own ports, its own firewall rules. The program looks around and believes that it is alone in a house. On Linux this separate view is called a **network namespace**. A **container** is, simply said, a group of programs with several such separate views: one for the network, one for the files, one for the list of programs.
       sources:
       - label: 'Linux man-pages: network_namespaces(7)'
         url: https://man7.org/linux/man-pages/man7/network_namespaces.7.html
@@ -12816,8 +12795,11 @@ chapters:
         tone: warning
         text: 'A surprise that has opened many databases to the world: packets for a container go through the gate **forward**, not **input**. So a careful list of rules at *input* may not protect a published container port at all. After you publish a port, check from **outside** who can reach it. If only the server itself needs it, publish it on 127.0.0.1.'
       sources:
-      - label: 'Docker: Bridge network driver'
-        url: https://docs.docker.com/engine/network/drivers/bridge/
+      - label: 'Docker Docs: Packet filtering and firewalls'
+        url: https://docs.docker.com/engine/network/packet-filtering-firewalls/
+        kind: docs
+      - label: 'Docker Docs: Port publishing and mapping'
+        url: https://docs.docker.com/engine/network/port-publishing/
         kind: docs
       - label: 'Linux man-pages: iptables(8)'
         url: https://man7.org/linux/man-pages/man8/iptables.8.html
@@ -12830,6 +12812,9 @@ chapters:
 
           Below, a program of the main system plays the hardware. When the inner kernel puts a frame into its ring, the outer system takes it out and hands it to a bridge, or to the real card. So a packet for a virtual machine climbs the stairs of one kernel up to the bridge, and then all the stairs of a second one.
       sources:
+      - label: 'QEMU: Introduction to system emulation'
+        url: https://www.qemu.org/docs/master/system/introduction.html
+        kind: docs
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.5 Implementation'
         url: https://book.systemsapproach.org/internetworking/impl.html
         kind: book
@@ -13043,4 +13028,2820 @@ chapters:
         text: |-
           This was the inside of the computer. You can now follow a message from a program, down the stairs, over the road, up the stairs, to another program, and you know who stands at every door.
 
-          But one thing in our story has never been true. Nia has *never* typed `198.51.100.20`. Nobody does. She typed `cake.example.com`, and that is a name, not an address. Who told her laptop where that is?
+          But one thing is still missing. In lesson 20, the number `198.51.100.20` stood in Nia's program. Who told her this number? Normally nobody types it. People type `cake.example.com`, and that is a name, not an address. Who tells the laptop where that is?
+- title: Names and applications
+  lessons:
+  - slug: dns-from-names-to-addresses
+    title: 'DNS: from names to addresses'
+    minutes: 40
+    summary: Nia types a name, but a packet needs a number. This lesson follows one tiny question through the largest address book in the world, which nobody owns completely, and shows who could write a lie into it.
+    objectives:
+    - Read a domain name from right to left and say who is responsible for each part
+    - Follow a question from the laptop to the resolver, the root, and the servers of a domain
+    - Explain what a TTL does, and why a change is not seen everywhere at once
+    - Name the most common record types and read the output of dig
+    - Explain how an answer could be forged, and what DNSSEC and encrypted DNS each protect
+    takeaways:
+    - 'A domain name is read from the **right**: root, then `com`, then `example`, then `cake`.'
+    - 'The laptop asks one **resolver**. The resolver asks its way down: root, `com`, `example.com`.'
+    - No server knows everything. Each knows its own part, or who to ask next.
+    - Answers are kept for as long as their **TTL** says. That makes DNS fast, and changes slow.
+    - Plain DNS proves nothing. **DNSSEC** shows that an answer is genuine, encrypted DNS hides the question on its way to the resolver.
+    resources:
+    - url: https://www.rfc-editor.org/rfc/rfc1034
+      label: 'RFC 1034: Domain Names: Concepts and Facilities'
+    - url: https://www.rfc-editor.org/rfc/rfc1035
+      label: 'RFC 1035: Domain Names: Implementation and Specification'
+    - url: https://www.rfc-editor.org/rfc/rfc9499
+      label: 'RFC 9499: DNS Terminology'
+    architecture:
+      version: 1
+      problem: People remember names, packets need numbers. Who translates, for the whole world?
+      shape: chain
+      nodes:
+      - id: name
+        label: A name
+        note: Read from the right.
+        section: a-name-is-a-path
+      - id: ask
+        label: Asking the way
+        note: Root, com, example.com.
+        section: one-question-goes-down-the-tree
+      - id: cache
+        label: Remembering
+        note: Keep it for a while.
+        section: why-the-second-time-is-faster
+      - id: rec
+        label: Other records
+        note: Not only addresses.
+        section: what-else-is-in-the-book
+      - id: lie
+        label: A false answer
+        note: Who answered?
+        section: when-the-answer-is-a-lie
+      edges:
+      - from: name
+        to: ask
+      - from: ask
+        to: cache
+      - from: cache
+        to: rec
+      - from: rec
+        to: lie
+    sections:
+    - type: prose
+      heading: A name is a path
+      payload:
+        text: |-
+          Nobody remembers `198.51.100.20`. And that is good, because Otto may move his server one day, and then the number changes. The name `cake.example.com` stays. A name says *what* you want, an address says *where* it is today.
+
+          In the beginning of the internet, all names were in one file. One office kept it, and every machine fetched a copy. That worked for some hundred machines. Today the list would have many millions of lines. One file would be out of date before it was copied, and who should be allowed to write in it?
+
+          So the list was cut into pieces, and each piece was given to somebody. A name shows how it was cut, if you read it from the **right**.
+      sources:
+      - label: 'RFC 1034: Domain Names: Concepts and Facilities'
+        url: https://www.rfc-editor.org/rfc/rfc1034
+        kind: rfc
+      - label: 'Linux man-pages: hosts(5)'
+        url: https://man7.org/linux/man-pages/man5/hosts.5.html
+        kind: docs
+    - type: tree
+      heading: Read it from the right
+      heading_level: 2
+      payload:
+        legend:
+        - color: k1
+          label: The way to cake.example.com
+        nodes:
+        - id: root
+          label: The root
+          note: written as a single dot
+          color: k1
+          icon: globe
+          detail: Knows who is responsible for every ending. Nothing else.
+        - id: com
+          label: com
+          parent: root
+          color: k1
+          edge_color: k1
+          detail: Knows who is responsible for every name that ends in .com.
+        - id: org
+          label: org
+          parent: root
+          detail: Another ending, another organisation.
+        - id: ex
+          label: example
+          parent: com
+          color: k1
+          edge_color: k1
+          note: example.com
+          detail: In our story this is Otto's domain. He decides about everything below it, and asks nobody.
+        - id: oth
+          label: millions more
+          parent: com
+        - id: cake
+          label: cake
+          parent: ex
+          color: k1
+          edge_color: k1
+          note: 198.51.100.20
+          detail: One line in Otto's own list. If the server moves, he changes only this line.
+        - id: mail
+          label: mail
+          parent: ex
+          note: 198.51.100.25
+          detail: Another line in the same list. We need it in lesson 30.
+      sources:
+      - label: 'RFC 1034: Domain Names: Concepts and Facilities'
+        url: https://www.rfc-editor.org/rfc/rfc1034
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: '**D**omain **N**ame **S**ystem, DNS: one gigantic address book, cut into pieces. Each piece has an owner, and each owner can give a smaller piece to somebody else. The same trick as with addresses in lesson 8: nobody has to know everything.'
+    - type: prose
+      heading: One question goes down the tree
+      payload:
+        text: |-
+          Nia's laptop does not climb this tree by itself. It has one contact, the address that came with DHCP in lesson 10: `192.0.2.53`. Such a server is called a **resolver**, because it resolves names for others. It does the running.
+
+          Imagine that the resolver has just been switched on and knows nothing except the addresses of the root servers. These are the only addresses that must be written down somewhere.
+      sources:
+      - label: 'RFC 1034: Domain Names: Concepts and Facilities'
+        url: https://www.rfc-editor.org/rfc/rfc1034
+        kind: rfc
+      - label: 'RFC 9499: DNS Terminology'
+        url: https://www.rfc-editor.org/rfc/rfc9499
+        kind: rfc
+      - label: 'IANA: Root Servers'
+        url: https://www.iana.org/domains/root/servers
+        kind: docs
+    - type: sequence
+      heading: The resolver asks its way down
+      heading_level: 2
+      payload:
+        actors:
+        - id: nia
+          name: Nia's laptop
+        - id: res
+          name: Resolver
+        - id: root
+          name: Root server
+        - id: com
+          name: Server for com
+        - id: ex
+          name: Otto's name server
+        messages:
+        - from: nia
+          to: res
+          label: cake.example.com?
+          detail: UDP, port 53
+          explanation: 'One small datagram: "Give me the address, and please do all the work." Now the laptop only waits.'
+        - from: res
+          to: root
+          label: cake.example.com?
+          explanation: The root is asked the full question. It cannot answer it.
+        - from: root
+          to: res
+          label: Ask the servers of com
+          explanation: 'Not an answer, but a direction, with names and addresses. Exactly like a router: *I do not know the end, but I know the next step.*'
+          states:
+            res: knows com
+        - from: res
+          to: com
+          label: cake.example.com?
+          explanation: Again the full question, one level lower.
+        - from: com
+          to: res
+          label: Ask 198.51.100.53
+          explanation: '"For everything under example.com, ask this server."'
+          states:
+            res: knows com, example.com
+        - from: res
+          to: ex
+          label: cake.example.com?
+          explanation: The same question for the third time. This server belongs to Otto.
+        - from: ex
+          to: res
+          label: 198.51.100.20
+          detail: valid for 300 seconds
+          explanation: 'This server is responsible for the name. It does not guess and does not quote: it *knows*. Its answer is called authoritative.'
+          states:
+            res: knows the answer, for 300 s
+        - from: res
+          to: nia
+          label: 198.51.100.20
+          explanation: One question out, one answer in. The laptop has not seen any of the running.
+      sources:
+      - label: 'RFC 1034: Domain Names: Concepts and Facilities'
+        url: https://www.rfc-editor.org/rfc/rfc1034
+        kind: rfc
+      - label: 'RFC 1035: Domain Names: Implementation and Specification'
+        url: https://www.rfc-editor.org/rfc/rfc1035
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          Eight messages, before Nia has said one word to Otto. If every one of the four conversations takes 20 ms, she waits 80 ms. And millions of people type names every second. The poor root servers!
+
+          But they are not poor. The trick is in one small number that you have already seen: *valid for 300 seconds*.
+      sources:
+      - label: 'RFC 1034: Domain Names: Concepts and Facilities'
+        url: https://www.rfc-editor.org/rfc/rfc1034
+        kind: rfc
+    - type: prose
+      heading: Why the second time is faster
+      payload:
+        text: Every answer in DNS has a **TTL**, a *time to live*, in seconds. (Pim has a TTL too, but his counts routers. Same words, another thing. Nobody asked the beginners.) For this time, everybody who gets the answer may keep it and use it again. Such a memory is called a **cache**.
+      sources:
+      - label: 'RFC 1034: Domain Names: Concepts and Facilities'
+        url: https://www.rfc-editor.org/rfc/rfc1034
+        kind: rfc
+      - label: 'RFC 1035: Domain Names: Implementation and Specification'
+        url: https://www.rfc-editor.org/rfc/rfc1035
+        kind: rfc
+    - type: step-through
+      heading: Three people ask
+      heading_level: 2
+      payload:
+        steps:
+        - title: 12:00:00, Nia asks
+          text: The resolver knows nothing and has to ask three servers. It keeps every part of the way, not only the end.
+          parts:
+          - label: com
+            tone: accent
+          - label: example.com
+            tone: accent
+          - label: cake.example.com
+            tone: accent
+          state:
+          - label: Questions to others
+            value: '3'
+          - label: Nia waits
+            value: about 80 ms
+          - label: cake is valid for
+            value: 300 s
+        - title: 12:01:40, Lena asks the same
+          text: 'The answer is in the cache. 100 seconds have passed, so the resolver says: valid for 200 seconds more.'
+          parts:
+          - label: com
+            tone: accent
+          - label: example.com
+            tone: accent
+          - label: cake.example.com
+            tone: accent
+          state:
+          - label: Questions to others
+            value: '0'
+          - label: Lena waits
+            value: about 20 ms
+          - label: cake is valid for
+            value: 200 s
+        - title: 12:03:00, Tom asks for tea.example.com
+          text: This name is new. But the way to example.com is still known, so root and com are not needed.
+          parts:
+          - label: com
+            tone: accent
+          - label: example.com
+            tone: accent
+          - label: tea.example.com
+            tone: attn
+          state:
+          - label: Questions to others
+            value: '1'
+          - label: Tom waits
+            value: about 40 ms
+          - label: cake is valid for
+            value: 120 s
+        - title: 12:05:00, the end of the 300 seconds
+          text: The line for cake is thrown away. Whoever asks next makes the resolver ask Otto again. The lines for com and example.com live much longer, often for a day or two.
+          parts:
+          - label: com
+            tone: accent
+          - label: example.com
+            tone: accent
+          - label: cake.example.com
+            tone: muted
+          state:
+          - label: Next question for cake
+            value: 1 question to Otto
+      sources:
+      - label: 'RFC 1034: Domain Names: Concepts and Facilities'
+        url: https://www.rfc-editor.org/rfc/rfc1034
+        kind: rfc
+    - type: tension
+      heading: How long may others remember?
+      heading_level: 2
+      payload:
+        left:
+          label: Long TTL
+          description: Fewer questions, quicker answers.
+        right:
+          label: Short TTL
+          description: A change is seen soon.
+        initial: hour
+        settings:
+        - id: day
+          label: 1 day
+          position: 8
+          text: Good for things that never move. If Otto changes the address today, some people go to the old one until tomorrow.
+          left_effect: Hardly any questions
+          right_effect: A change needs a day
+        - id: hour
+          label: 1 hour
+          position: 45
+          text: A common compromise.
+          left_effect: Few questions
+          right_effect: A change needs an hour
+        - id: min
+          label: 1 minute
+          position: 92
+          text: Good before a move. A clever owner lowers the TTL one day **before** the change, moves, and raises it again.
+          left_effect: Many questions, and more waiting
+          right_effect: A change needs a minute
+      sources:
+      - label: 'RFC 1034: Domain Names: Concepts and Facilities'
+        url: https://www.rfc-editor.org/rfc/rfc1034
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: info
+        text: '*"It takes up to 48 hours until the change has spread."* You may have heard this sentence. Nothing spreads. Nobody sends the new address around. Old answers in many caches simply get too old, each at its own time.'
+      sources:
+      - label: 'RFC 1034: Domain Names: Concepts and Facilities'
+        url: https://www.rfc-editor.org/rfc/rfc1034
+        kind: rfc
+    - type: prose
+      heading: What else is in the book
+      payload:
+        text: An address is only one kind of line. A line is called a **record**, and every record has a type.
+      sources:
+      - label: 'RFC 1035: Domain Names: Implementation and Specification'
+        url: https://www.rfc-editor.org/rfc/rfc1035
+        kind: rfc
+      - label: 'RFC 3596: DNS Extensions to Support IP Version 6'
+        url: https://www.rfc-editor.org/rfc/rfc3596
+        kind: rfc
+    - type: comparison
+      heading: Six kinds of lines
+      heading_level: 2
+      payload:
+        columns:
+        - label: The question it answers
+          icon: search
+        - label: An example
+          icon: list
+        rows:
+        - label: '`A`'
+          values:
+          - Which IPv4 address?
+          - '`cake.example.com` → `198.51.100.20`'
+        - label: '`AAAA`'
+          values:
+          - Which IPv6 address?
+          - '`cake.example.com` → `2001:db8:20::20`'
+        - label: '`CNAME`'
+          values:
+          - Is this only another name for something?
+          - '`pie.example.com` → `cake.example.com`'
+        - label: '`MX`'
+          values:
+          - Who takes the mail for this domain?
+          - '`example.com` → `mail.example.com` (lesson 30)'
+        - label: '`NS`'
+          values:
+          - Which name servers are responsible?
+          - '`example.com` → `ns.example.com`'
+        - label: '`TXT`'
+          values:
+          - Any text. Often used to prove something
+          - A rule about who may send mail for this domain
+      sources:
+      - label: 'RFC 1035: Domain Names: Implementation and Specification'
+        url: https://www.rfc-editor.org/rfc/rfc1035
+        kind: rfc
+      - label: 'RFC 3596: DNS Extensions to Support IP Version 6'
+        url: https://www.rfc-editor.org/rfc/rfc3596
+        kind: rfc
+    - type: code
+      heading: Ask by hand, with dig
+      heading_level: 2
+      payload:
+        language: console
+        code: |-
+          $ dig cake.example.com
+
+          ;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 41873
+          ;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+          ;; QUESTION SECTION:
+          ;cake.example.com.              IN      A
+
+          ;; ANSWER SECTION:
+          cake.example.com.       200     IN      A       198.51.100.20
+
+          ;; Query time: 21 msec
+          ;; SERVER: 192.0.2.53#53(192.0.2.53) (UDP)
+      sources:
+      - label: 'BIND 9 manual pages: dig'
+        url: https://bind9.readthedocs.io/en/latest/manpages.html
+        kind: docs
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          Three places are worth a look:
+
+          - **status**. `NOERROR` means that everything is fine. `NXDOMAIN` means that this name does not exist: probably a typing mistake. `SERVFAIL` means that the resolver tried and failed: a problem on the way, not with the name.
+          - **the number before `IN`**. This is the TTL that is left. Ask again, and it is smaller: the answer came from a cache.
+          - **SERVER**. Who has answered? If this is not the resolver you expect, ask yourself why.
+      sources:
+      - label: 'BIND 9 manual pages: dig'
+        url: https://bind9.readthedocs.io/en/latest/manpages.html
+        kind: docs
+      - label: 'RFC 9499: DNS Terminology'
+        url: https://www.rfc-editor.org/rfc/rfc9499
+        kind: rfc
+      - label: 'RFC 1035: Domain Names: Implementation and Specification'
+        url: https://www.rfc-editor.org/rfc/rfc1035
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: When something does not work, separate the two questions. Does the *name* work, does the *address* work? If `ping 198.51.100.20` answers but `ping cake.example.com` says that it cannot find the name, then the road is fine and DNS is broken. This one test saves hours.
+    - type: prose
+      heading: When the answer is a lie
+      payload:
+        text: |-
+          Look at this lesson with Mallory's eyes. Nia's laptop believes whatever the resolver says. The resolver believes whatever the other servers say. All of it in UDP, without a handshake. If somebody could put **one** false answer into the resolver's cache, everybody who asks it would go to a wrong machine, for as long as the TTL says. And Mallory writes the TTL herself.
+
+          This is called **cache poisoning**. How would she do it, if she cannot see the question? She has to send an answer that fits, before the real one arrives. So the question is: what does she have to guess?
+      sources:
+      - label: 'RFC 5452: Measures for Making DNS More Resilient against Forged Answers'
+        url: https://www.rfc-editor.org/rfc/rfc5452
+        kind: rfc
+    - type: steps
+      heading: How hard is it to guess?
+      heading_level: 2
+      payload:
+        items:
+        - Every question has a random number, the **ID**, with 16 bits. That is 2¹⁶ = 65,536 possibilities.
+        - In the past, many resolvers always asked from the same port. Then the ID was everything. With 65,536 false answers, Mallory is certain to hit it, and with a fast link this is a matter of a second.
+        - 'Today, the port is chosen at random too: roughly 64,000 possibilities.'
+        - 65,536 × 64,000 = about **4,200,000,000** combinations, for a race that lasts 20 ms.
+        - Not impossible, but very much harder. Two small random numbers have saved the address book of the world.
+      sources:
+      - label: 'RFC 5452: Measures for Making DNS More Resilient against Forged Answers'
+        url: https://www.rfc-editor.org/rfc/rfc5452
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: Someone who sits **on the way**, however, does not have to guess. She sees the question. (Mallory's ARP trick from lesson 6 is enough for that.) Better protection is needed. There are two kinds, and they are often confused.
+      sources:
+      - label: 'RFC 4033: DNS Security Introduction and Requirements'
+        url: https://www.rfc-editor.org/rfc/rfc4033
+        kind: rfc
+      - label: 'RFC 8484: DNS Queries over HTTPS (DoH)'
+        url: https://www.rfc-editor.org/rfc/rfc8484
+        kind: rfc
+      - label: 'RFC 7858: DNS over TLS'
+        url: https://www.rfc-editor.org/rfc/rfc7858
+        kind: rfc
+    - type: comparison
+      heading: Genuine is not the same as secret
+      heading_level: 2
+      payload:
+        columns:
+        - label: 'DNSSEC: signed answers'
+          icon: verified-user
+        - label: Encrypted DNS (DoT, DoH)
+          icon: encryption
+        rows:
+        - label: What it does
+          values:
+          - The owner of a domain signs the records. The resolver can check the signature
+          - The laptop and the resolver speak in an encrypted channel
+        - label: Is the answer genuine?
+          values:
+          - '**Yes**, this is what it is for'
+          - Only that it comes from *this resolver*, unchanged
+        - label: Can others on the way read the question?
+          values:
+          - Yes, nothing is hidden
+          - '**No**, not between laptop and resolver'
+        - label: Who still sees the question?
+          values:
+          - Everybody on the way
+          - The resolver
+        - label: It helps against
+          values:
+          - A forged record
+          - A curious café, a neighbour in the Wi-Fi
+      sources:
+      - label: 'RFC 4033: DNS Security Introduction and Requirements'
+        url: https://www.rfc-editor.org/rfc/rfc4033
+        kind: rfc
+      - label: 'RFC 8484: DNS Queries over HTTPS (DoH)'
+        url: https://www.rfc-editor.org/rfc/rfc8484
+        kind: rfc
+      - label: 'RFC 7858: DNS over TLS'
+        url: https://www.rfc-editor.org/rfc/rfc7858
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: warning
+        text: 'Even a perfect answer says only: *this name has this address.* It does not say that the name belongs to the person you think of. `cake-example.com` is another domain, and anyone may have registered it. Mallory, for example, last night. DNS answers for it correctly, quickly, and with a clean conscience.'
+    - type: knowledge-check
+      heading: Check yourself
+      payload:
+        questions:
+        - prompt: What does a root server answer when a resolver asks for `cake.example.com`?
+          options:
+          - text: 198.51.100.20
+            correct: false
+          - text: Which servers are responsible for com
+            correct: true
+          - text: That the name does not exist
+            correct: false
+          - text: The address of Nia's router
+            correct: false
+          explanation: It does not know the end of the way, only the next step.
+        - prompt: Otto moves his server at 10:00 and changes the record at once. The old record had a TTL of 3,600. What do his guests see?
+          options:
+          - text: All see the new address at once
+            correct: false
+          - text: Some still go to the old address, until 11:00 at the latest
+            correct: true
+          - text: Nobody finds him for two days
+            correct: false
+          - text: Only new guests are affected
+            correct: false
+          explanation: A resolver that asked at 9:59 may use the old answer until 10:59. So keep the old server running for a while.
+        - prompt: Nia uses encrypted DNS to her resolver. Who can still see which names she looks up?
+          options:
+          - text: The café
+            correct: false
+          - text: Nobody
+            correct: false
+          - text: The resolver
+            correct: true
+          - text: The switch
+            correct: false
+          explanation: The channel ends at the resolver, and the resolver must be able to read the question in order to answer it.
+    - type: prose
+      heading: The question that is still open
+      payload:
+        text: |-
+          The name is now a number. The laptop knows where to go. A handshake with `198.51.100.20`, and the line is open.
+
+          Until today, Nia's program and Otto's program had their own little language: *Is there cake?* But since the photo, everybody comes with a browser, and a browser has never heard of Otto's language. It wants to speak its own. Which one?
+  - slug: http-asking-for-things
+    title: 'HTTP: asking for things'
+    minutes: 40
+    summary: The connection is open, and now somebody has to say something. HTTP is the language of the web - short questions, clear answers, and no memory at all. This lesson reads it line by line and counts what a page really costs.
+    objectives:
+    - Take a URL apart and say what each part is used for
+    - Read an HTTP request and its response
+    - Tell the most common methods and status codes apart
+    - Explain how a website knows you again, although HTTP forgets everything
+    - Calculate how many round trips a page needs, and what reusing a connection saves
+    takeaways:
+    - 'HTTP is **request and response**: a method and a path go out, a status code and usually some content come back.'
+    - 'The first digit of the status tells who should act: 2 fine, 3 look elsewhere, 4 *your* mistake, 5 *our* mistake.'
+    - HTTP is **stateless**. A **cookie** is a ticket that the browser shows again with every request.
+    - Opening a connection costs a round trip. Reusing it, and asking for many things at once, makes pages fast.
+    - Plain HTTP can be read and changed by everyone on the way.
+    resources:
+    - url: https://www.rfc-editor.org/rfc/rfc9110
+      label: 'RFC 9110: HTTP Semantics'
+    - url: https://www.rfc-editor.org/rfc/rfc9112
+      label: 'RFC 9112: HTTP/1.1'
+    - url: https://www.rfc-editor.org/rfc/rfc6265
+      label: 'RFC 6265: HTTP State Management Mechanism'
+    architecture:
+      version: 1
+      problem: Two programs are connected. How does one ask for a thing, and how does the other one give it?
+      shape: chain
+      nodes:
+      - id: url
+        label: The address line
+        note: How, who, what.
+        section: what-is-in-a-url
+      - id: talk
+        label: Question and answer
+        note: Text you can read.
+        section: one-question-and-one-answer
+      - id: code
+        label: Methods and codes
+        note: Verbs, and three digits.
+        section: verbs-and-numbers
+      - id: state
+        label: No memory
+        note: Cookies are tickets.
+        section: the-waiter-who-forgets-you
+      - id: cost
+        label: What a page costs
+        note: Count the round trips.
+        section: one-page-is-many-questions
+      - id: open
+        label: An open letter
+        note: Everyone can read it.
+        section: a-postcard
+      edges:
+      - from: url
+        to: talk
+      - from: talk
+        to: code
+      - from: code
+        to: state
+      - from: state
+        to: cost
+      - from: cost
+        to: open
+    sections:
+    - type: prose
+      heading: What is in a URL?
+      payload:
+        text: |-
+          Otto has learned something from the photo. He puts a real website next to his little program. The address on the box of every cake is now:
+
+          `http://cake.example.com/today?size=large`
+
+          A line like this is called a **URL**. It looks like one thing, but three different parts of the computer each take their own piece.
+      sources:
+      - label: 'RFC 9110: HTTP Semantics'
+        url: https://www.rfc-editor.org/rfc/rfc9110
+        kind: rfc
+      - label: 'MDN: How browsers work'
+        url: https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work
+        kind: docs
+    - type: comparison
+      heading: Four pieces
+      heading_level: 2
+      payload:
+        columns:
+        - label: The piece
+          icon: label
+        - label: The question it answers
+          icon: search
+        - label: Who uses it
+          icon: user
+        rows:
+        - label: Scheme
+          values:
+          - '`http`'
+          - How do we talk?
+          - 'The browser: HTTP, and port 80 if nothing else is said'
+        - label: Host
+          values:
+          - '`cake.example.com`'
+          - With whom?
+          - DNS turns it into an address. The server gets to see it too
+        - label: Path
+          values:
+          - '`/today`'
+          - What do you want?
+          - Only the server
+        - label: Query
+          values:
+          - '`?size=large`'
+          - With which details?
+          - Only the program on the server
+      sources:
+      - label: 'RFC 9110: HTTP Semantics'
+        url: https://www.rfc-editor.org/rfc/rfc9110
+        kind: rfc
+    - type: prose
+      heading: One question and one answer
+      payload:
+        text: 'The browser asks DNS for the address, opens a TCP connection to port 80, and then it writes text into the socket. Really, text. You could type it yourself. This is what a **request** looks like:'
+      sources:
+      - label: 'RFC 9112: HTTP/1.1'
+        url: https://www.rfc-editor.org/rfc/rfc9112
+        kind: rfc
+    - type: code
+      heading: The request
+      heading_level: 2
+      payload:
+        language: http
+        code: |-
+          GET /today?size=large HTTP/1.1
+          Host: cake.example.com
+          User-Agent: ExampleBrowser/1.0
+          Accept: text/html
+          Accept-Language: en
+      sources:
+      - label: 'RFC 9112: HTTP/1.1'
+        url: https://www.rfc-editor.org/rfc/rfc9112
+        kind: rfc
+      - label: 'RFC 9110: HTTP Semantics'
+        url: https://www.rfc-editor.org/rfc/rfc9110
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          - The first line is the heart: a **method** (`GET`, *give me*), the path, and the version of the language.
+          - Then come **headers**. One line each: a name, a colon, a value. They are remarks about the question. `Accept-Language: en` means: *in English, please.*
+          - An **empty line** ends it. That is how the server knows: the question is complete.
+
+          The `Host` line looks silly. The server knows its own name, doesn't it? Not always. One server with one address can offer a hundred websites. The IP address brings you to the building. `Host` says whose door.
+      sources:
+      - label: 'RFC 9112: HTTP/1.1'
+        url: https://www.rfc-editor.org/rfc/rfc9112
+        kind: rfc
+      - label: 'RFC 9110: HTTP Semantics'
+        url: https://www.rfc-editor.org/rfc/rfc9110
+        kind: rfc
+    - type: code
+      heading: The response
+      heading_level: 2
+      payload:
+        language: http
+        code: |-
+          HTTP/1.1 200 OK
+          Date: Fri, 25 Dec 2026 12:00:00 GMT
+          Content-Type: text/html; charset=utf-8
+          Content-Length: 80
+          Cache-Control: max-age=60
+
+          <h1>Cake today</h1><p>Two large ones left.</p><img src="/cake.jpg" alt="A cake">
+      sources:
+      - label: 'RFC 9112: HTTP/1.1'
+        url: https://www.rfc-editor.org/rfc/rfc9112
+        kind: rfc
+      - label: 'RFC 9110: HTTP Semantics'
+        url: https://www.rfc-editor.org/rfc/rfc9110
+        kind: rfc
+      - label: 'RFC 9111: HTTP Caching'
+        url: https://www.rfc-editor.org/rfc/rfc9111
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          The answer has the same form. First line: the **status**. `200` says that everything went well. Then headers, an empty line, and now the **content**, the thing itself.
+
+          Why must the server say `Content-Length: 80`? Because of lesson 20: TCP delivers a stream of bytes and has no idea where one message ends. The program has to say it. The browser counts 80 bytes, and then it knows: this answer is complete, and the next byte belongs to the next one.
+      sources:
+      - label: 'RFC 9112: HTTP/1.1'
+        url: https://www.rfc-editor.org/rfc/rfc9112
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: 'HTTP sits on top of everything you know. TCP brings the bytes, complete and in order. HTTP gives them a meaning: *this is a question, this is an answer, this is a picture.*'
+    - type: prose
+      heading: Verbs and numbers
+      payload:
+        text: 'A method is a verb. A few verbs are enough for almost everything. But one difference is important: may I ask twice? If the connection breaks and no answer comes, the browser does not know whether the question arrived. For *give me the page*, asking again is harmless. For *order one cake*, it is not.'
+      sources:
+      - label: 'RFC 9110: HTTP Semantics'
+        url: https://www.rfc-editor.org/rfc/rfc9110
+        kind: rfc
+    - type: comparison
+      heading: Five verbs
+      heading_level: 2
+      payload:
+        columns:
+        - label: In words
+          icon: message
+        - label: Changes something?
+          icon: tool
+        - label: Harmless to repeat?
+          icon: repeat
+        rows:
+        - label: '`GET`'
+          values:
+          - Give me this
+          - 'No'
+          - 'Yes'
+        - label: '`HEAD`'
+          values:
+          - Only the headers, please
+          - 'No'
+          - 'Yes'
+        - label: '`PUT`'
+          values:
+          - Put this here, exactly like this
+          - 'Yes'
+          - 'Yes: twice the same is the same'
+        - label: '`DELETE`'
+          values:
+          - Take this away
+          - 'Yes'
+          - 'Yes: gone is gone'
+        - label: '`POST`'
+          values:
+          - Here is something, do your work with it
+          - 'Yes'
+          - '**No**: two cakes may come'
+      sources:
+      - label: 'RFC 9110: HTTP Semantics'
+        url: https://www.rfc-editor.org/rfc/rfc9110
+        kind: rfc
+    - type: tree
+      heading: The first digit says who must act
+      heading_level: 2
+      payload:
+        legend:
+        - color: k5
+          label: Something is wrong
+        nodes:
+        - id: s
+          label: Status code
+          note: three digits
+        - id: s2
+          label: '2xx: fine'
+          parent: s
+          detail: '200 OK: here it is. 201 Created: it is made. 204 No Content: done, and there is nothing to show.'
+        - id: s3
+          label: '3xx: look elsewhere'
+          parent: s
+          detail: '301 Moved Permanently: a new address, for ever. 304 Not Modified: what you have kept is still good.'
+        - id: s4
+          label: '4xx: your mistake'
+          parent: s
+          color: k5
+          edge_color: k5
+          detail: '400: I do not understand you. 401: I do not know who you are. 403: I understand, and the answer is no. 404: there is nothing here. 429: too many requests.'
+        - id: s5
+          label: '5xx: our mistake'
+          parent: s
+          color: k5
+          edge_color: k5
+          detail: '500: the program has failed. 502: the server behind me gave a bad answer. 503: too busy, come back later. 504: the server behind me did not answer in time.'
+      sources:
+      - label: 'RFC 9110: HTTP Semantics'
+        url: https://www.rfc-editor.org/rfc/rfc9110
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: 'Any status code at all is good news for the network. `404` and `500` mean: name, road, TCP and the server program all work. Do not touch the cables. Look at the program, or at what you typed.'
+    - type: prose
+      heading: The waiter who forgets you
+      payload:
+        text: |-
+          HTTP has a strange property. After each answer, the server forgets everything. The next question comes from a stranger, even if it comes one second later on the same connection. This is called **stateless**.
+
+          It has a big advantage: any server can answer any question, because no one has to remember the beginning of the conversation. Hold this thought until lesson 32. But how can Otto's website keep a shopping basket for Nia?
+
+          With a ticket. When Nia comes for the first time, the server writes a random number into its own list and gives it to her: `Set-Cookie`. From then on her browser shows this ticket with every question to this website. The ticket is called a **cookie**. (A bakery that gives everybody a cookie at the door. For once, computer people have chosen the right word.)
+      sources:
+      - label: 'RFC 9110: HTTP Semantics'
+        url: https://www.rfc-editor.org/rfc/rfc9110
+        kind: rfc
+      - label: 'RFC 6265: HTTP State Management Mechanism'
+        url: https://www.rfc-editor.org/rfc/rfc6265
+        kind: rfc
+    - type: sequence
+      heading: A ticket for the basket
+      heading_level: 2
+      payload:
+        actors:
+        - id: nia
+          name: Nia's browser
+        - id: srv
+          name: Otto's website
+        messages:
+        - from: nia
+          to: srv
+          label: GET /
+          explanation: The first visit. No cookie.
+        - from: srv
+          to: nia
+          label: 200 OK
+          detail: 'Set-Cookie: basket=7f3a91c2'
+          explanation: Hello, stranger. Here is the page, and your ticket. In my list, 7f3a91c2 now has an empty basket.
+          states:
+            nia: keeps 7f3a91c2
+            srv: '7f3a91c2: empty'
+        - from: nia
+          to: srv
+          label: POST /basket
+          detail: 'Cookie: basket=7f3a91c2'
+          explanation: One slice, please. The browser adds the cookie by itself.
+          states:
+            srv: '7f3a91c2: one slice'
+        - from: srv
+          to: nia
+          label: 201 Created
+          explanation: The server looked up the ticket. It does not know that this is Nia. It knows only that this is the person with ticket 7f3a91c2.
+      sources:
+      - label: 'RFC 6265: HTTP State Management Mechanism'
+        url: https://www.rfc-editor.org/rfc/rfc6265
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: warning
+        text: Whoever shows the ticket gets the basket. If Mallory copies Nia's cookie, she **is** Nia for this website, without any password. That is why such a number must be long and random, why the server should mark it `Secure` (send only over an encrypted connection) and `HttpOnly` (hide from scripts in the page), and why it is a good idea to log out on somebody else's computer.
+      sources:
+      - label: 'RFC 6265: HTTP State Management Mechanism'
+        url: https://www.rfc-editor.org/rfc/rfc6265
+        kind: rfc
+    - type: prose
+      heading: One page is many questions
+      payload:
+        text: |-
+          The answer above contained a line with `<img src="/cake.jpg">`. The browser reads it and notices: I need a picture as well. So it asks again. A normal page needs dozens of things: pictures, fonts, styles, scripts. Each one is a question of its own.
+
+          Here the lesson about latency comes back (lesson 18). For small things it is not the size that counts, but the number of round trips. Otto's page has 1 text and 30 small pictures. A round trip takes 20 ms.
+      sources:
+      - label: 'MDN: How browsers work'
+        url: https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work
+        kind: docs
+      - label: 'RFC 9112: HTTP/1.1'
+        url: https://www.rfc-editor.org/rfc/rfc9112
+        kind: rfc
+    - type: steps
+      heading: The page, in round trips
+      heading_level: 2
+      payload:
+        items:
+        - '**A new connection for each thing**, one after the other: 1 round trip for the handshake + 1 for question and answer = 2. For 31 things: 31 × 2 × 20 ms = **1,240 ms**.'
+        - '**Keep the connection open** and ask one after the other: 1 handshake + 31 questions = 32 round trips = **640 ms**. Half the time, for doing *less*.'
+        - '**Six connections at the same time**, as browsers often did: the page needs 2 round trips, then 30 pictures in 5 rounds of 6, plus one for the new handshakes. 8 round trips = **160 ms**.'
+        - '**One connection, all questions at once**: 1 handshake, 1 for the page, 1 for all 30 pictures together = 3 round trips = **60 ms**.'
+      sources:
+      - label: 'RFC 9112: HTTP/1.1'
+        url: https://www.rfc-editor.org/rfc/rfc9112
+        kind: rfc
+      - label: 'RFC 9113: HTTP/2'
+        url: https://www.rfc-editor.org/rfc/rfc9113
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: 'The last line is what **HTTP/2** does. It cuts all answers into small pieces, gives each piece the number of its question, and mixes them on one TCP connection. Such a numbered conversation is called a **stream**. The meaning has not changed: methods, headers and status codes are the same as before. Only the packing is new, and it is no longer text that you can read directly.'
+      sources:
+      - label: 'RFC 9113: HTTP/2'
+        url: https://www.rfc-editor.org/rfc/rfc9113
+        kind: rfc
+    - type: step-through
+      heading: Six pieces on one connection
+      heading_level: 2
+      payload:
+        steps:
+        - title: 'HTTP/1.1: one after the other'
+          text: The big picture is in front. The two small ones have to wait, although they would be finished in a moment.
+          parts:
+          - label: big
+            tone: accent
+          - label: big
+            tone: accent
+          - label: big
+            tone: accent
+          - label: big
+            tone: accent
+          - label: small 1
+          - label: small 2
+          state:
+          - label: First thing finished
+            value: after 4 pieces
+        - title: 'HTTP/2: mixed'
+          text: Three streams share the connection. The small ones are finished early, and the page can already show something.
+          parts:
+          - label: big
+            tone: accent
+          - label: small 1
+          - label: small 2
+          - label: big
+            tone: accent
+          - label: big
+            tone: accent
+          - label: big
+            tone: accent
+          state:
+          - label: First thing finished
+            value: after 2 pieces
+        - title: And if one piece is lost?
+          text: TCP does not know about streams. It sees one row of bytes with a hole, and waits. **All** streams wait, also those that have lost nothing. Remember this picture for lesson 29.
+          parts:
+          - label: big
+            tone: accent
+          - label: lost
+            tone: attn
+          - label: small 2
+            tone: muted
+          - label: big
+            tone: muted
+          - label: big
+            tone: muted
+          - label: big
+            tone: muted
+          state:
+          - label: Given to the browser
+            value: only the first piece
+      sources:
+      - label: 'RFC 9113: HTTP/2'
+        url: https://www.rfc-editor.org/rfc/rfc9113
+        kind: rfc
+      - label: 'RFC 9112: HTTP/1.1'
+        url: https://www.rfc-editor.org/rfc/rfc9112
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: info
+        text: 'The fastest question is the one you do not ask. `Cache-Control: max-age=60` tells the browser: *you may use this answer for 60 seconds again.* It is the idea of the TTL in DNS once more. After that time the browser can ask *has it changed?*, and a short `304 Not Modified` saves sending the picture again.'
+      sources:
+      - label: 'RFC 9111: HTTP Caching'
+        url: https://www.rfc-editor.org/rfc/rfc9111
+        kind: rfc
+      - label: 'RFC 9110: HTTP Semantics'
+        url: https://www.rfc-editor.org/rfc/rfc9110
+        kind: rfc
+    - type: prose
+      heading: A postcard
+      payload:
+        text: |-
+          Everything you have read in this lesson could also be read by others. The request, the cookie, the answer: plain text, from Nia's laptop through the air of the café, through Bram, through two providers. Whoever stands on the way can read it like a postcard. And with a pencil they can also **change** it.
+
+          This is not only a theory. Here is what Mallory sees in the café, with a tool that anyone can install.
+      sources:
+      - label: 'RFC 9110: HTTP Semantics'
+        url: https://www.rfc-editor.org/rfc/rfc9110
+        kind: rfc
+      - label: 'Linux man-pages: tcpdump(8)'
+        url: https://man7.org/linux/man-pages/man8/tcpdump.8.html
+        kind: docs
+    - type: code
+      heading: In Mallory's window (shortened)
+      heading_level: 2
+      payload:
+        language: console
+        code: |-
+          $ sudo tcpdump -A -i wlan0 'tcp port 80'
+          12:07:31.402118 IP 192.168.1.23.51044 > 198.51.100.20.80: Flags [P.], length 119
+          POST /basket HTTP/1.1
+          Host: cake.example.com
+          Cookie: basket=7f3a91c2
+          Content-Length: 25
+
+          item=slice&phone=555-0100
+      sources:
+      - label: 'Linux man-pages: tcpdump(8)'
+        url: https://man7.org/linux/man-pages/man8/tcpdump.8.html
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: warning
+        text: Listen only to your own traffic, or where you have clear permission. Reading other people's conversations is forbidden in most countries, however easy it is.
+    - type: knowledge-check
+      heading: Check yourself
+      payload:
+        questions:
+        - prompt: A shop answers with `503 Service Unavailable`. Which sentence is right?
+          options:
+          - text: The cable is broken
+            correct: false
+          - text: The page does not exist
+            correct: false
+          - text: The road works, but the server cannot do the work at the moment
+            correct: true
+          - text: You typed something wrong
+            correct: false
+          explanation: An answer came, so everything below HTTP works. The first digit, 5, says that the problem is on the side of the server.
+        - prompt: The connection breaks right after the browser has sent `POST /order`. Why does a good browser ask before it repeats this?
+          options:
+          - text: POST is slower than GET
+            correct: false
+          - text: The order may have arrived already, and a second one would order twice
+            correct: true
+          - text: The cookie is no longer valid
+            correct: false
+          - text: TCP has already repeated it
+            correct: false
+          explanation: TCP cannot help here, because the connection itself has ended. Only the server knows whether the order arrived.
+        - prompt: How does a website know that two requests come from the same browser?
+          options:
+          - text: By the IP address, which is always different for each person
+            correct: false
+          - text: HTTP remembers it
+            correct: false
+          - text: The browser sends the cookie it was given
+            correct: true
+          - text: By the TCP port 80
+            correct: false
+          explanation: Many people can share one address (NAT), and HTTP forgets. The cookie is the ticket.
+    - type: prose
+      heading: The question that is still open
+      payload:
+        text: |-
+          On the next morning Nia calls Otto. *"I ordered one slice, and your website asked me for the number of my bank card. Twice."*
+
+          Otto is silent for a moment. *"I have never asked anyone for a card. You can only pay here, at the counter."*
+
+          So who was she talking to?
+  - slug: tls-a-private-conversation
+    title: 'TLS: a private conversation'
+    minutes: 45
+    summary: Somebody pretended to be Otto, and Nia could not notice. This lesson builds the protection step by step - a secret agreed in public, a proof of who is speaking, and a seal on every message - and says honestly what it does not protect.
+    objectives:
+    - Name the three promises of TLS and what an attacker could do without each of them
+    - Explain with small numbers how two strangers agree on a secret while everyone listens
+    - Say what a certificate proves, who signs it, and what the browser checks
+    - Follow the TLS 1.3 handshake and count its round trips
+    - Say what an observer still sees, and why the lock does not mean that a website is honest
+    takeaways:
+    - 'TLS promises three things: nobody else can **read** it, nobody can **change** it unnoticed, and you talk to the **owner of the name**.'
+    - With a **key exchange**, two strangers agree on a secret, although everybody hears every word.
+    - 'A **certificate** says: this public key belongs to this name. The browser believes it because of who signed it.'
+    - TLS 1.3 needs one round trip after the TCP handshake.
+    - 'The lock means: private, and really this name. It does not mean: honest.'
+    resources:
+    - url: https://www.rfc-editor.org/rfc/rfc8446
+      label: 'RFC 8446: TLS 1.3'
+    - url: https://www.rfc-editor.org/rfc/rfc5280
+      label: 'RFC 5280: X.509 Public Key Infrastructure Certificate and CRL Profile'
+    - url: https://www.rfc-editor.org/rfc/rfc6066
+      label: 'RFC 6066: TLS Extensions: Extension Definitions'
+    architecture:
+      version: 1
+      problem: How do you have a private conversation with somebody you have never met, on a road full of strangers?
+      shape: chain
+      nodes:
+      - id: fake
+        label: The false Otto
+        note: What went wrong.
+        section: how-to-be-otto-for-a-day
+      - id: three
+        label: Three promises
+        note: Secret, unchanged, genuine.
+        section: three-promises
+      - id: key
+        label: A shared secret
+        note: Agreed in public.
+        section: a-secret-agreed-in-public
+      - id: cert
+        label: Who are you?
+        note: A signed statement.
+        section: who-says-that-you-are-otto
+      - id: hand
+        label: The handshake
+        note: One round trip.
+        section: the-whole-conversation
+      - id: limit
+        label: What stays visible
+        note: The lock has limits.
+        section: what-the-lock-does-not-say
+      edges:
+      - from: fake
+        to: three
+      - from: three
+        to: key
+      - from: key
+        to: cert
+      - from: cert
+        to: hand
+      - from: hand
+        to: limit
+    sections:
+    - type: prose
+      heading: How to be Otto for a day
+      payload:
+        text: |-
+          What had happened? Nia had ordered in the café. Mallory sat two tables away. With the trick from lesson 6 she had put herself between Nia's laptop and the router. When the laptop asked for the address of `cake.example.com`, Mallory answered first, with **her own** address. The browser connected, asked `GET /`, and got a page. The same colours, the same photo, one additional field: *card number*.
+
+          Go through the chapters and look for the moment when somebody could have noticed. The MAC address? Everyone can say what they like. The IP address? It came from the DNS answer. TCP? It had a perfect handshake, with the wrong person. HTTP? It has no idea who is talking.
+      sources:
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+      - label: 'RFC 5452: Measures for Making DNS More Resilient against Forged Answers'
+        url: https://www.rfc-editor.org/rfc/rfc5452
+        kind: rfc
+    - type: comparison
+      heading: Find the difference
+      heading_level: 2
+      payload:
+        columns:
+        - label: What Nia sees with the real Otto
+          icon: verified-user
+        - label: What she sees with Mallory
+          icon: attacker
+        rows:
+        - label: The address line
+          values:
+          - '`http://cake.example.com`'
+          - '`http://cake.example.com`'
+        - label: The page
+          values:
+          - Cake
+          - Cake, and a field for the card
+        - label: TCP
+          values:
+          - Connected
+          - Connected
+        - label: A sign that something is wrong
+          values:
+          - None
+          - '**None**'
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: Until now, nothing in our network has ever *proved* anything. Every layer believes what it is told. The network brings messages. It does not say from whom.
+    - type: prose
+      heading: Three promises
+      payload:
+        text: |-
+          The network cannot be made honest. It belongs to too many people. So the two **programs** have to protect themselves, at the two ends, and then it does not matter who sits between them. This protection is called **TLS**, Transport Layer Security. A website that uses it begins with `https`, and its port is 443.
+
+          TLS sits between TCP and HTTP. TCP below does not know about it, and HTTP above does not have to change. It gives three promises, and each one answers another thing that Mallory can do.
+      sources:
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+    - type: comparison
+      heading: Three attacks, three answers
+      heading_level: 2
+      payload:
+        columns:
+        - label: What Mallory could do
+          icon: attacker
+        - label: What TLS promises
+          icon: shield-check
+        - label: The tool for it
+          icon: tool
+        rows:
+        - label: Read
+          values:
+          - Read the order and the cookie
+          - '**Secrecy**: only the two ends can read it'
+          - Encryption with a shared key
+        - label: Change
+          values:
+          - Make *one slice* into *one hundred*
+          - '**Integrity**: any change is noticed'
+          - A seal on each piece
+        - label: Pretend
+          values:
+          - Be Otto
+          - '**Authenticity**: you talk to the owner of the name'
+          - A certificate and a signature
+      sources:
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: warning
+        text: The third promise is the one people forget, and without it the other two are worth nothing. A perfectly secret conversation with Mallory is still a conversation with Mallory.
+    - type: prose
+      heading: A secret agreed in public
+      payload:
+        text: |-
+          To encrypt means: to mix a message with a **key** so that it looks like noise, and only somebody with the key can mix it back. For the data itself, both sides use the *same* key. That is fast.
+
+          But how do they get the same key? Nia and Otto have never met. If the laptop sends a key, Mallory reads it as well. For a very long time people believed that this could not be solved: two strangers cannot agree on a secret if everyone hears each word.
+
+          It can be done. The trick needs a calculation that is easy in one direction and very hard in the other. Watch it with tiny numbers. "mod 23" means: divide by 23 and keep only the rest.
+      sources:
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.3 Key Predistribution'
+        url: https://book.systemsapproach.org/security/key-distro.html
+        kind: book
+    - type: steps
+      heading: The secret handshake, with tiny numbers
+      heading_level: 2
+      payload:
+        items:
+        - 'Everybody may know two numbers: **5** and **23**. Mallory writes them down.'
+        - 'Nia''s laptop chooses a secret number: 6. It calculates 5⁶ = 15,625, and 15,625 mod 23 = **8**. It sends the 8, not the 6.'
+        - 'Otto''s server chooses a secret number: 15. It calculates 5¹⁵ mod 23 = **19**, and sends the 19.'
+        - 'The laptop takes the 19 and its own secret: 19⁶ mod 23 = **2**.'
+        - 'The server takes the 8 and its own secret: 8¹⁵ mod 23 = **2**. The same number! It was never sent.'
+        - Mallory has 5, 23, 8 and 19. To find the 2, she would have to find the 6 or the 15. With such small numbers she can try them all. With numbers of several hundred digits, the best computers known today would not finish.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.3 Key Predistribution'
+        url: https://book.systemsapproach.org/security/key-distro.html
+        kind: book
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: This is called the **Diffie-Hellman key exchange**. Each side mixes something secret into something public, and sends only the mixture. Both end with the same mixture of all three, and nobody can separate it again. Real connections use new secret numbers every time. So somebody who records everything today, and steals Otto's keys next year, still cannot read it.
+      sources:
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: info
+        text: The course **Applied Cryptography** goes deeper into keys, encryption and signatures. Here we need only what each one is *for*.
+    - type: prose
+      heading: Who says that you are Otto?
+      payload:
+        text: |-
+          A fine secret now exists. Between Nia and … whom? Mallory can calculate too. She can make one secret with Nia and another with Otto, and sit in the middle, reading everything. So the server must **prove** who it is.
+
+          For this there is a pair of keys that belong together. With the **private key**, which only Otto has, one can make a **signature**. With the **public key**, which everyone may know, one can check it, but not make one. So if the server signs this handshake and the signature fits Otto's public key, then the one who is answering has Otto's private key.
+
+          But how does Nia's laptop know *Otto's public key*? If the server simply sends it, Mallory sends hers. Somebody whom the laptop already trusts must say: *this key belongs to cake.example.com*. This statement, with a signature, is a **certificate**. The one who signs it is a **certificate authority**, in short **CA**.
+      sources:
+      - label: 'RFC 5280: X.509 Public Key Infrastructure Certificate and CRL Profile'
+        url: https://www.rfc-editor.org/rfc/rfc5280
+        kind: rfc
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.4 Authentication Protocols'
+        url: https://book.systemsapproach.org/security/authentication.html
+        kind: book
+    - type: flow
+      heading: A chain of signatures
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k6
+          label: Was already in the computer
+        - color: k1
+          label: Sent by the server
+        nodes:
+        - id: root
+          label: Root CA
+          icon: certificate
+          color: k6
+          detail: 'Its public key came with the browser or the operating system. This is where trust begins: with a list that somebody else has made for you.'
+        - id: mid
+          label: Intermediate CA
+          icon: certificate
+          color: k1
+          detail: Does the daily work. The root key is too valuable for that and stays locked away.
+        - id: leaf
+          label: Certificate for cake.example.com
+          icon: certificate
+          color: k1
+          detail: 'Says: this name, this public key, valid from this day to that day.'
+        - id: sig
+          label: Signature on this handshake
+          icon: key
+          color: k1
+          detail: Made with Otto's private key, just now. It proves that this server really has the key. A copied certificate alone is worth nothing.
+        edges:
+        - from: root
+          to: mid
+          label: has signed
+        - from: mid
+          to: leaf
+          label: has signed
+        - from: leaf
+          to: sig
+          label: its key has signed
+      sources:
+      - label: 'RFC 5280: X.509 Public Key Infrastructure Certificate and CRL Profile'
+        url: https://www.rfc-editor.org/rfc/rfc5280
+        kind: rfc
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+    - type: steps
+      heading: What the browser checks
+      heading_level: 2
+      payload:
+        items:
+        - '**The chain.** Does it lead, signature by signature, to a CA in my list?'
+        - '**The name.** Does the certificate say `cake.example.com`? One for `cake-example.com` is of no use here.'
+        - '**The dates.** Is it valid today? A certificate that has run out is refused, even if everything else is right.'
+        - '**The proof.** Has the server signed *this* handshake with the matching private key?'
+      sources:
+      - label: 'RFC 5280: X.509 Public Key Infrastructure Certificate and CRL Profile'
+        url: https://www.rfc-editor.org/rfc/rfc5280
+        kind: rfc
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: 'How did Otto get his? He asked a CA. The CA did not look at his passport. It checked one thing: does he control the name? For example: *put this random text on your website, and I will look there.* Only somebody who controls `cake.example.com` can do that. Mallory cannot, and so no CA in the list signs a certificate with this name for her.'
+      sources:
+      - label: 'RFC 8555: Automatic Certificate Management Environment (ACME)'
+        url: https://www.rfc-editor.org/rfc/rfc8555
+        kind: rfc
+    - type: prose
+      heading: The whole conversation
+      payload:
+        text: Now put it all together. This is a TLS 1.3 handshake. TCP is already connected.
+      sources:
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+    - type: sequence
+      heading: One round trip for trust
+      heading_level: 2
+      payload:
+        actors:
+        - id: nia
+          name: Nia's browser
+        - id: srv
+          name: Otto's server
+        messages:
+        - from: nia
+          to: srv
+          label: Client Hello
+          detail: name, methods, key share
+          explanation: '"I want cake.example.com. These methods I know. And here is my half of the key exchange already." It guesses which method the server will choose, to save time. This message is not encrypted yet.'
+          states:
+            nia: has its own secret
+        - from: srv
+          to: nia
+          label: Server Hello
+          detail: key share
+          explanation: '"We take this method. Here is my half." From now on both can calculate the shared secret, and everything that follows is encrypted.'
+          states:
+            srv: has the shared key
+            nia: has the shared key
+        - from: srv
+          to: nia
+          label: Certificate, signature, finished
+          detail: encrypted
+          explanation: '"This is who I am, signed by a CA. And this is my signature on everything we have said until now." If Mallory had changed one word before, it would be noticed here.'
+        - from: nia
+          to: srv
+          label: 'Finished, and: GET /'
+          detail: encrypted
+          explanation: The browser has checked everything. It confirms, and sends the first request in the same moment.
+          states:
+            nia: 'knows: this is the owner of the name'
+        - from: srv
+          to: nia
+          label: 200 OK
+          detail: encrypted
+          explanation: HTTP, exactly as in the last lesson. Only that everyone on the way sees noise.
+      sources:
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          Now let Mallory try again. She gives the false DNS answer, and the browser connects to her. *Client Hello.* What can she send?
+
+          - Her own certificate? It has another name. **Refused.**
+          - A certificate that she has made herself, with the name of the bakery? No CA in the list has signed it. **Refused.**
+          - A copy of Otto's real certificate? It is public, anyone may have it. But then she must sign the handshake with his private key, and she does not have it. **Refused.**
+
+          Each time, the browser shows a large warning page, and not a single byte of the order has been sent.
+      sources:
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+      - label: 'RFC 5280: X.509 Public Key Infrastructure Certificate and CRL Profile'
+        url: https://www.rfc-editor.org/rfc/rfc5280
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: warning
+        text: 'That is why you should take a certificate warning seriously. It means: *I could not make sure who this is.* Sometimes the owner has only forgotten to renew it. But it looks exactly the same when somebody is in the middle. Never type a password or a card number after clicking such a page away.'
+    - type: prose
+      heading: What the lock does not say
+      payload:
+        text: TLS is one of the best things that has happened to the internet. But it is not magic, and people expect things from it that it never promised. What does somebody on the way still see?
+      sources:
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+      - label: 'RFC 6066: TLS Extensions: Extension Definitions'
+        url: https://www.rfc-editor.org/rfc/rfc6066
+        kind: rfc
+    - type: layer-stack
+      heading: Who can see what?
+      heading_level: 2
+      payload:
+        scopes:
+        - id: cafe
+          label: The café, Mallory
+          icon: attacker
+        - id: prov
+          label: The providers
+          icon: network
+        - id: ends
+          label: The two programs
+          icon: code
+        layers:
+        - id: ip
+          name: Addresses, ports, times, sizes
+          span:
+          - cafe
+          - prov
+          - ends
+          description: Every router needs the addresses. And how much was sent, and when, cannot be hidden easily.
+        - id: sni
+          name: The name in the Client Hello
+          span:
+          - cafe
+          - prov
+          - ends
+          description: 'Usually not encrypted: a server with many websites must know which certificate to show. There is newer technology that hides it too.'
+        - id: http
+          name: Path, headers, cookies, content
+          span:
+          - ends
+          tone: accent
+          description: All of HTTP. Nobody on the way sees which page you read, or what you order.
+      sources:
+      - label: 'RFC 6066: TLS Extensions: Extension Definitions'
+        url: https://www.rfc-editor.org/rfc/rfc6066
+        kind: rfc
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+    - type: comparison
+      heading: What does the lock mean?
+      heading_level: 2
+      payload:
+        columns:
+        - label: 'True'
+          icon: check
+        - label: Not promised
+          icon: warning
+        rows:
+        - label: The other side
+          values:
+          - It controls this name
+          - It is honest, or it is the company you think of
+        - label: The content
+          values:
+          - Nobody on the way has read or changed it
+          - The page has no mistakes and no malware
+        - label: The server
+          values:
+          - It has the private key
+          - It keeps your data safe after it has arrived
+        - label: Your visit
+          values:
+          - The page and the order are hidden
+          - That you were there, with this name, can often be seen
+      sources:
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: 'Mallory can get a perfectly valid certificate: for `cake-example.com`, which belongs to her. The lock is there, and rightly so: you have a private conversation with Mallory. So read the **name**, not the lock. Read it from the right, as in lesson 26: which domain stands directly before `.com`?'
+    - type: code
+      heading: The same steps in curl (shortened)
+      heading_level: 2
+      payload:
+        language: console
+        code: |-
+          $ curl -v https://cake.example.com/today
+          * Connected to cake.example.com (198.51.100.20) port 443
+          * SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384
+          * Server certificate:
+          *  subject: CN=cake.example.com
+          *  start date: Nov 20 00:00:00 2026 GMT
+          *  expire date: Feb 18 23:59:59 2027 GMT
+          *  subjectAltName: host "cake.example.com" matched cert's "cake.example.com"
+          *  SSL certificate verify ok.
+          > GET /today HTTP/1.1
+          > Host: cake.example.com
+          < HTTP/1.1 200 OK
+      sources:
+      - label: 'Linux man-pages: curl(1)'
+        url: https://man7.org/linux/man-pages/man1/curl.1.html
+        kind: docs
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+    - type: knowledge-check
+      heading: Check yourself
+      payload:
+        questions:
+        - prompt: Mallory records the whole encrypted conversation, including both halves of the key exchange. Why can she not calculate the shared key?
+          options:
+          - text: The halves are encrypted
+            correct: false
+          - text: She would need one of the two secret numbers, and these were never sent
+            correct: true
+          - text: She does not know the method
+            correct: false
+          - text: The certificate prevents it
+            correct: false
+          explanation: She knows both mixtures. To separate a mixture again is the calculation that is far too hard.
+        - prompt: Mallory's server shows a copy of Otto's real certificate. Why does the browser refuse the connection anyway?
+          options:
+          - text: The copy has another date
+            correct: false
+          - text: A certificate may be used only once
+            correct: false
+          - text: She cannot sign the handshake, because Otto's private key is missing
+            correct: true
+          - text: The IP address in the certificate is different
+            correct: false
+          explanation: A certificate is public. The proof is the signature on this very handshake.
+        - prompt: You get a message with a link to `https://bank.example.com.login-check.net`. The lock is closed. Who are you talking to?
+          options:
+          - text: The bank
+            correct: false
+          - text: The owner of login-check.net
+            correct: true
+          - text: The certificate authority
+            correct: false
+          - text: Nobody, the name is not valid
+            correct: false
+          explanation: 'Read from the right: net, login-check. Everything in front of it can be chosen freely by the owner of login-check.net.'
+    - type: prose
+      heading: The question that is still open
+      payload:
+        text: |-
+          Otto has a certificate, `http` now sends everybody on to `https`, and Mallory has to look for other work. Nia orders one slice, and pays at the counter.
+
+          But count with me. DNS. TCP: one round trip. TLS: one round trip. Then the first question. For Nia, 20 ms each time, that is nothing. Lena is at the other end of the world this week. Her round trip takes 250 ms. She looks at a white page for a whole second and says: *"Safe, yes. But can't you two say hello only once?"*
+  - slug: quic-and-http-3
+    title: QUIC and HTTP/3
+    minutes: 35
+    summary: Two greetings before the first word is too much when you are far away, and one lost packet should not stop everybody. QUIC solves both, on top of the simplest protocol of all. This lesson shows how, and what it costs.
+    objectives:
+    - Count the round trips before the first answer with TCP and TLS, and with QUIC
+    - Explain why a loss stops all streams in HTTP/2, but only one in HTTP/3
+    - Explain why QUIC was built on UDP and not as a new protocol beside TCP
+    - Say how a connection survives a change of network
+    - Name the risk of sending data in the very first packet
+    takeaways:
+    - QUIC says hello and agrees on keys **in the same** round trip.
+    - Each **stream** has its own order. A hole in one does not stop the others.
+    - QUIC runs on **UDP**, because old boxes on the road let only TCP and UDP through.
+    - A **connection ID** replaces the four numbers, so a conversation can survive the walk from Wi-Fi to mobile.
+    - '**0-RTT** data can be replayed by an attacker. It is only for questions that are harmless to repeat.'
+    resources:
+    - url: https://www.rfc-editor.org/rfc/rfc9000
+      label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
+    - url: https://www.rfc-editor.org/rfc/rfc9114
+      label: 'RFC 9114: HTTP/3'
+    - url: https://www.rfc-editor.org/rfc/rfc9001
+      label: 'RFC 9001: Using TLS to Secure QUIC'
+    architecture:
+      version: 1
+      problem: The web is safe now, but slow for people who are far away. Which round trips can we save?
+      shape: chain
+      nodes:
+      - id: count
+        label: Counting greetings
+        note: Four times 250 ms.
+        section: where-lenas-second-goes
+      - id: one
+        label: One greeting
+        note: Hello and keys together.
+        section: say-hello-only-once
+      - id: udp
+        label: Why UDP?
+        note: Old boxes on the road.
+        section: why-not-simply-improve-tcp
+      - id: stream
+        label: Own streams
+        note: One hole stops one.
+        section: one-lost-piece-and-three-pictures
+      - id: move
+        label: Moving house
+        note: A name for the connection.
+        section: out-of-the-door-with-an-open-connection
+      - id: zero
+        label: The very first packet
+        note: Fast and risky.
+        section: can-it-be-even-faster
+      edges:
+      - from: count
+        to: one
+      - from: one
+        to: udp
+      - from: udp
+        to: stream
+      - from: stream
+        to: move
+      - from: move
+        to: zero
+    sections:
+    - type: prose
+      heading: Where Lena's second goes
+      payload:
+        text: Lena is far away, and every round trip costs her 250 ms. Let us write her bill. Nothing on it is a mistake, each line has a good reason, and you know every one of them.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+    - type: timeline
+      heading: One second of politeness
+      heading_level: 2
+      payload:
+        events:
+        - when: 0 ms
+          title: 'DNS: where is it?'
+          icon: search
+          detail: Her resolver is far away too, in this story. One question, one answer.
+        - when: 250 ms
+          title: 'TCP: hello'
+          icon: exchange
+          detail: SYN and SYN-ACK. Not one useful byte yet.
+        - when: 500 ms
+          title: 'TLS: hello, who are you?'
+          icon: lock
+          detail: Key exchange, certificate, signature. Still not one useful byte.
+        - when: 750 ms
+          title: GET /
+          icon: message
+          detail: The first real question.
+        - when: 1,000 ms
+          title: The first answer
+          icon: page
+          detail: And now the page asks for 30 pictures.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          The bandwidth of her link plays no role here. A link that is ten times faster would not save one millisecond. Only **fewer round trips** help (lesson 18).
+
+          TCP and TLS were made by different people, at different times, for different jobs. Each says its own hello, and TLS has to wait until TCP is done. Nobody is to blame. But if you could start again today, knowing that everything will be encrypted anyway, would you still say hello twice?
+      sources:
+      - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
+        url: https://www.rfc-editor.org/rfc/rfc9000
+        kind: rfc
+    - type: prose
+      heading: Say hello only once
+      payload:
+        text: |-
+          **QUIC** is this new beginning. It does the work of TCP (numbers, answers, repeats, flow control, congestion control) *and* carries the handshake of TLS in its own first packets. So one round trip is enough for both.
+
+          Do not be afraid, you do not have to learn everything again. Look how little is really new.
+      sources:
+      - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
+        url: https://www.rfc-editor.org/rfc/rfc9000
+        kind: rfc
+      - label: 'RFC 9001: Using TLS to Secure QUIC'
+        url: https://www.rfc-editor.org/rfc/rfc9001
+        kind: rfc
+      - label: 'RFC 9002: QUIC Loss Detection and Congestion Control'
+        url: https://www.rfc-editor.org/rfc/rfc9002
+        kind: rfc
+    - type: layer-stack
+      heading: Two ways to carry the same web page
+      heading_level: 2
+      payload:
+        scopes:
+        - id: old
+          label: HTTP/2
+          icon: globe
+        - id: new
+          label: HTTP/3
+          icon: globe
+        layers:
+        - id: http
+          name: 'HTTP: methods, headers, status codes'
+          span:
+          - old
+          - new
+          description: The same language. A GET is a GET.
+        - id: tls
+          name: TLS 1.3
+          span:
+          - old
+          description: A layer of its own, with its own greeting.
+        - id: tcp
+          name: TCP
+          span:
+          - old
+          description: In the kernel. Order, repeats, flow control, congestion control.
+        - id: quic
+          name: QUIC, with TLS 1.3 inside
+          span:
+          - new
+          tone: accent
+          description: One layer for order, repeats, brakes and encryption. Usually part of the program, not of the kernel.
+        - id: udp
+          name: UDP
+          span:
+          - new
+          description: 'Only for the ports. Lesson 16: 8 bytes of header, no promises.'
+        - id: ip
+          name: IP
+          span:
+          - old
+          - new
+          description: Pim notices nothing.
+      sources:
+      - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
+        url: https://www.rfc-editor.org/rfc/rfc9000
+        kind: rfc
+      - label: 'RFC 9114: HTTP/3'
+        url: https://www.rfc-editor.org/rfc/rfc9114
+        kind: rfc
+      - label: 'RFC 9113: HTTP/2'
+        url: https://www.rfc-editor.org/rfc/rfc9113
+        kind: rfc
+    - type: sequence
+      heading: Two greetings in one
+      heading_level: 2
+      payload:
+        actors:
+        - id: lena
+          name: Lena's browser
+        - id: srv
+          name: Otto's server
+        messages:
+        - from: lena
+          to: srv
+          label: Hello, with my key share
+          detail: UDP, port 443
+          explanation: 'This single packet is two greetings: *let us open a connection* and *this is my half of the key exchange*. It is filled up to at least 1,200 bytes. You will soon see why.'
+        - from: srv
+          to: lena
+          label: Hello, my key share, certificate
+          explanation: Both answers in one round trip. After 250 ms, both have the keys, and the browser knows who it is talking to.
+        - from: lena
+          to: srv
+          label: 'Finished, and: GET /'
+          explanation: The first question leaves after one round trip, not after two.
+        - from: srv
+          to: lena
+          label: The page
+          explanation: After 500 ms, not after 750. (DNS comes on top in both cases.)
+      sources:
+      - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
+        url: https://www.rfc-editor.org/rfc/rfc9000
+        kind: rfc
+      - label: 'RFC 9001: Using TLS to Secure QUIC'
+        url: https://www.rfc-editor.org/rfc/rfc9001
+        kind: rfc
+    - type: prose
+      heading: Why not simply improve TCP?
+      payload:
+        text: |-
+          A good question. TCP is in the kernel of every machine, and a change needs years until all of them have it. But this is not the worst part. The worst part is the road.
+
+          Between two computers there are boxes that look deeper than they should: firewalls, NAT boxes, devices that "optimise" something. They know TCP as it was when they were built. If something looks different, many throw it away. And a completely new protocol beside TCP and UDP? A home router has no idea how to write it into its NAT notebook.
+
+          So the inventors chose the emptiest envelope that all these boxes already know: UDP. And they encrypted almost everything inside it, including most of what TCP shows openly. What a box cannot read, it cannot misunderstand.
+      sources:
+      - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
+        url: https://www.rfc-editor.org/rfc/rfc9000
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: Perspective: Software-Defined Traffic Engineering'
+        url: https://book.systemsapproach.org/congestion/trend.html
+        kind: book
+    - type: comparison
+      heading: Three ways to something new
+      heading_level: 2
+      payload:
+        columns:
+        - label: A better TCP
+          icon: exchange
+        - label: A new protocol beside it
+          icon: idea
+        - label: QUIC on UDP
+          icon: packet
+        rows:
+        - label: Boxes on the road
+          values:
+          - Many are surprised by anything new
+          - Most do not let it through
+          - Know UDP, and mostly let it pass
+        - label: To bring it to the people
+          values:
+          - New kernels everywhere
+          - New kernels **and** new boxes
+          - A new version of the browser
+        - label: What a box can see
+          values:
+          - All headers
+          - All headers
+          - Ports, and very little more
+      sources:
+      - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
+        url: https://www.rfc-editor.org/rfc/rfc9000
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: 'UDP promises nothing, and here this is an advantage: it does not stand in the way. QUIC brings its own promises. This is the program *with its own brake* from lesson 19.'
+      sources:
+      - label: 'RFC 9002: QUIC Loss Detection and Congestion Control'
+        url: https://www.rfc-editor.org/rfc/rfc9002
+        kind: rfc
+    - type: prose
+      heading: One lost piece and three pictures
+      payload:
+        text: |-
+          In lesson 27, HTTP/2 mixed three pictures on one connection. Then one piece got lost, and TCP made *everything* wait. TCP sees only one long row of bytes. It does not know that the hole belongs to picture 1, and that pictures 2 and 3 are complete.
+
+          QUIC knows the streams. Each has its own numbers and its own order.
+      sources:
+      - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
+        url: https://www.rfc-editor.org/rfc/rfc9000
+        kind: rfc
+      - label: 'RFC 9113: HTTP/2'
+        url: https://www.rfc-editor.org/rfc/rfc9113
+        kind: rfc
+    - type: step-through
+      heading: Who has to wait?
+      heading_level: 2
+      payload:
+        steps:
+        - title: Six packets are on the road
+          text: Two pieces of each picture. The second packet is lost.
+          parts:
+          - label: A1
+            tone: accent
+          - label: B1 lost
+            tone: attn
+          - label: C1
+            tone: accent
+          - label: A2
+            tone: accent
+          - label: B2
+            tone: accent
+          - label: C2
+            tone: accent
+          state:
+          - label: Arrived
+            value: A1, C1, A2, B2, C2
+        - title: HTTP/2 on TCP
+          text: One order for all. After A1 there is a hole, so everything behind it has to wait in the kernel, although A and C are complete.
+          parts:
+          - label: A1
+            tone: accent
+          - label: hole
+            tone: attn
+          - label: C1
+            tone: muted
+          - label: A2
+            tone: muted
+          - label: B2
+            tone: muted
+          - label: C2
+            tone: muted
+          state:
+          - label: Browser can use
+            value: A1
+          - label: Pictures finished
+            value: 0 of 3
+        - title: HTTP/3 on QUIC
+          text: Three orders. Only picture B has a hole, and only B waits.
+          parts:
+          - label: A1
+            tone: accent
+          - label: hole
+            tone: attn
+          - label: C1
+            tone: accent
+          - label: A2
+            tone: accent
+          - label: B2
+            tone: muted
+          - label: C2
+            tone: accent
+          state:
+          - label: Browser can use
+            value: A1, A2, C1, C2
+          - label: Pictures finished
+            value: 2 of 3
+        - title: One round trip later
+          text: B1 is sent again and arrives. Now all three are finished in both cases. But for a whole round trip, Lena could already look at two pictures.
+          parts:
+          - label: A1
+            tone: accent
+          - label: B1
+            tone: accent
+          - label: C1
+            tone: accent
+          - label: A2
+            tone: accent
+          - label: B2
+            tone: accent
+          - label: C2
+            tone: accent
+          state:
+          - label: Pictures finished
+            value: 3 of 3
+      sources:
+      - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
+        url: https://www.rfc-editor.org/rfc/rfc9000
+        kind: rfc
+      - label: 'RFC 9113: HTTP/2'
+        url: https://www.rfc-editor.org/rfc/rfc9113
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: On a good cable where nothing is lost, you will hardly notice this. In a train, with a weak signal, you will. Technology for bad days is easy to underrate on good ones.
+    - type: prose
+      heading: Out of the door with an open connection
+      payload:
+        text: |-
+          Lena is watching a film on her phone and leaves the hotel. At the door, her phone loses the Wi-Fi and changes to the mobile network. It gets a **new IP address**.
+
+          What happens to a TCP connection? It *is* its four numbers (lesson 20). One of them has changed, so for the server this is a stranger. The connection is dead, and everything has to start again.
+
+          QUIC gives the connection a name of its own, a **connection ID**. The packets come from a new address, but the ID is known and the encryption fits. The server first makes sure that Lena can really receive at the new address. Then the conversation goes on, in the middle of the scene.
+      sources:
+      - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
+        url: https://www.rfc-editor.org/rfc/rfc9000
+        kind: rfc
+    - type: comparison
+      heading: Changing the network in the middle of a film
+      heading_level: 2
+      payload:
+        columns:
+        - label: TCP
+          icon: exchange
+        - label: QUIC
+          icon: identity
+        rows:
+        - label: Knows the connection by
+          values:
+          - Two addresses and two ports
+          - A connection ID
+        - label: The phone changes the network
+          values:
+          - The connection breaks
+          - The connection moves along
+        - label: The home router changes the port
+          values:
+          - The connection breaks
+          - The connection goes on
+        - label: A stranger copies the ID
+          values:
+          - (there is none)
+          - Useless without the keys
+      sources:
+      - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
+        url: https://www.rfc-editor.org/rfc/rfc9000
+        kind: rfc
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: prose
+      heading: Can it be even faster?
+      payload:
+        text: |-
+          It can. If Lena has been here before, her browser may keep a small secret from the last visit. With it, it can encrypt a question in the **very first packet**, before any answer. No waiting at all: this is called **0-RTT**, zero round trips.
+
+          It sounds wonderful. Now put on Mallory's glasses. She cannot read this packet. But she can **copy** it and send it again. And again. The server has not said anything yet that would make this conversation different from the last one. So it may take the copy for real.
+      sources:
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+      - label: 'RFC 9001: Using TLS to Secure QUIC'
+        url: https://www.rfc-editor.org/rfc/rfc9001
+        kind: rfc
+    - type: tension
+      heading: What may be in the first packet?
+      heading_level: 2
+      payload:
+        left:
+          label: Fast
+          description: The question leaves at once.
+        right:
+          label: Safe against copies
+          description: Every question counts only once.
+        settings:
+        - id: zero
+          label: 'In the first packet: GET /cake.jpg'
+          position: 10
+          text: If it comes twice, the server sends the same picture twice. Nobody is harmed.
+          left_effect: No waiting
+          right_effect: May be replayed
+        - id: one
+          label: 'After one round trip: POST /order'
+          position: 90
+          text: The server has sent something new that belongs only to this connection. A copy does not fit any more.
+          left_effect: One round trip of waiting
+          right_effect: A copy is worthless
+      sources:
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: warning
+        text: 'The rule for programs: only questions that are harmless to repeat may travel as 0-RTT data. You know the table with the verbs from lesson 27: `GET` yes, `POST` no. A server may also refuse all early data, and then the browser simply asks again.'
+      sources:
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+      - label: 'RFC 9114: HTTP/3'
+        url: https://www.rfc-editor.org/rfc/rfc9114
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: info
+        text: 'Remember the reflection attack from lesson 24: small question, large answer, false *from* address. A QUIC server answers a stranger over UDP, and its certificate is large. So there are two rules. The first packet must have at least 1,200 bytes, and until the server is sure of the address, it may send **at most three times** as much as it has received. Good protocols learn from old attacks.'
+      sources:
+      - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
+        url: https://www.rfc-editor.org/rfc/rfc9000
+        kind: rfc
+    - type: code
+      heading: 'HTTP/3 on the server: UDP, port 443'
+      heading_level: 2
+      payload:
+        language: console
+        code: |-
+          $ ss -uan 'sport = :443'
+          State   Recv-Q  Send-Q  Local Address:Port   Peer Address:Port
+          UNCONN  0       0             0.0.0.0:443         0.0.0.0:*
+      sources:
+      - label: 'Linux man-pages: ss(8)'
+        url: https://man7.org/linux/man-pages/man8/ss.8.html
+        kind: docs
+      - label: 'RFC 9114: HTTP/3'
+        url: https://www.rfc-editor.org/rfc/rfc9114
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          One line, for all guests. The kernel sees only one UDP socket. Who belongs to which conversation is known only to the program, and the kernel cannot help with numbers and repeats any more. This is part of the price: at the same speed, QUIC often needs more work from the processor.
+
+          And if a firewall on the way blocks UDP? Then the browser goes back to HTTP/2 over TCP. Nobody notices, except that the old greetings are back. When you open UDP port 443 on your own firewall, think of this: it is a second door, and it needs the same rules as the first.
+      sources:
+      - label: 'RFC 9114: HTTP/3'
+        url: https://www.rfc-editor.org/rfc/rfc9114
+        kind: rfc
+    - type: knowledge-check
+      heading: Check yourself
+      payload:
+        questions:
+        - prompt: With a round trip of 250 ms, how much earlier does the first answer come with QUIC than with TCP and TLS 1.3?
+          options:
+          - text: It does not
+            correct: false
+          - text: 250 ms, one round trip
+            correct: true
+          - text: 750 ms
+            correct: false
+          - text: It depends on the bandwidth
+            correct: false
+          explanation: TCP and TLS need two greetings, one after the other. QUIC puts them into one.
+        - prompt: Why does a lost packet stop only one picture in HTTP/3?
+          options:
+          - text: UDP does not lose packets
+            correct: false
+          - text: The pictures have separate connections
+            correct: false
+          - text: Each stream has its own order, so only the stream with the hole waits
+            correct: true
+          - text: The router sends it again
+            correct: false
+          explanation: In TCP there is one order for all bytes. In QUIC, there is one for each stream.
+        - prompt: A programmer wants to send *transfer 100 euros* as 0-RTT data, because it is faster. What do you say?
+          options:
+          - text: Good idea, it is encrypted
+            correct: false
+          - text: 'No: an attacker can send a copy of the packet, and it may count twice'
+            correct: true
+          - text: 'No: 0-RTT data is not encrypted'
+            correct: false
+          - text: Good idea, if the bank is far away
+            correct: false
+          explanation: Encryption hides the content, but it does not prevent a copy. Only data after the handshake is protected against that.
+    - type: prose
+      heading: The question that is still open
+      payload:
+        text: |-
+          Fast, private, and even with open connections through the hotel door. Nia, Lena and Otto are happy.
+
+          But all these conversations have one thing in common: **both sides must be there at the same time.** On Friday evening, Nia wants to order a birthday cake for next week. The bakery is closed. Otto is asleep, his laptop is off. She does not need an answer now. She only wants to be sure that the message is waiting for him in the morning.
+
+          There is something for this. It is older than the web.
+  - slug: email-store-and-forward
+    title: 'Email: store and forward'
+    minutes: 40
+    summary: A message for somebody who is asleep cannot go directly. It is handed from server to server and waits in a mailbox. This lesson follows Nia's order for a birthday cake, and finds out why anyone can write any name on the envelope.
+    objectives:
+    - Follow an email from the writer to the mailbox, and name the servers on the way
+    - Explain why a mail server keeps a message and tries again
+    - Tell the envelope from the letter, and say which one a reader sees
+    - Explain what SPF, DKIM and DMARC each check
+    - Read the most important header lines of a suspicious mail
+    takeaways:
+    - 'Email is **store and forward**: each server takes full responsibility, keeps the message, and passes it on.'
+    - The **MX record** in DNS says which server takes the mail for a domain.
+    - The **envelope** steers the mail, the **letter** is what you see. The names on them do not have to match.
+    - '**SPF** checks the sending server, **DKIM** checks a signature, **DMARC** ties both to the visible From name.'
+    - Even a mail that passes all checks proves only the domain, not good intentions.
+    resources:
+    - url: https://www.rfc-editor.org/rfc/rfc5321
+      label: 'RFC 5321: Simple Mail Transfer Protocol'
+    - url: https://www.rfc-editor.org/rfc/rfc5322
+      label: 'RFC 5322: Internet Message Format'
+    - url: https://www.rfc-editor.org/rfc/rfc7489
+      label: 'RFC 7489: Domain-based Message Authentication (DMARC)'
+    architecture:
+      version: 1
+      problem: How does a message reach somebody who is not there at the moment?
+      shape: chain
+      nodes:
+      - id: wait
+        label: Nobody is home
+        note: Servers that wait.
+        section: somebody-must-always-be-awake
+      - id: way
+        label: The way
+        note: Four steps.
+        section: the-way-of-a-mail
+      - id: talk
+        label: The language
+        note: SMTP is polite.
+        section: two-mail-servers-talk
+      - id: env
+        label: Two senders
+        note: Envelope and letter.
+        section: the-envelope-and-the-letter
+      - id: check
+        label: Three checks
+        note: SPF, DKIM, DMARC.
+        section: three-questions-about-the-sender
+      - id: read
+        label: Reading a mail
+        note: What the headers say.
+        section: is-this-really-from-otto
+      edges:
+      - from: wait
+        to: way
+      - from: way
+        to: talk
+      - from: talk
+        to: env
+      - from: env
+        to: check
+      - from: check
+        to: read
+    sections:
+    - type: prose
+      heading: Somebody must always be awake
+      payload:
+        text: |-
+          Until now, every conversation in this course was like a phone call. If the other side does not pick up, there is no conversation. TCP cannot wait until Monday.
+
+          The solution is simple. If Otto is not always awake, somebody who *is* always awake must take the message for him. That is a **mail server**. And because Nia does not want to wait either, she also gives her mail to a server that is always awake, and closes her laptop. The rest of the way is the servers' business.
+
+          This is called **store and forward**: keep it, then pass it on. Do you recognise it? Each router did the same with Pim (lesson 13). But a router keeps a packet for thousandths of a second and may drop it. A mail server keeps a mail for days, and must not lose it.
+      sources:
+      - label: 'RFC 5321: Simple Mail Transfer Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc5321
+        kind: rfc
+    - type: comparison
+      heading: A call or a letter
+      heading_level: 2
+      payload:
+        columns:
+        - label: A web page, or our first program
+          icon: globe
+        - label: Email
+          icon: email
+        rows:
+        - label: Must both sides be online?
+          values:
+          - Yes, at the same time
+          - 'No'
+        - label: Who repeats after a problem?
+          values:
+          - 'The person: *reload*'
+          - The server, for days
+        - label: When do you know that it has worked?
+          values:
+          - At once
+          - You learn only of failures, perhaps days later
+        - label: How many TCP connections?
+          values:
+          - One, from end to end
+          - One for each step of the way
+      sources:
+      - label: 'RFC 5321: Simple Mail Transfer Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc5321
+        kind: rfc
+    - type: prose
+      heading: The way of a mail
+      payload:
+        text: Nia writes from `nia@example.net` to `orders@example.com`. The part after the `@` is a domain, as in lesson 26. The part before it is of no interest to anyone except the last server.
+      sources:
+      - label: 'RFC 5321: Simple Mail Transfer Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc5321
+        kind: rfc
+      - label: 'RFC 5322: Internet Message Format'
+        url: https://www.rfc-editor.org/rfc/rfc5322
+        kind: rfc
+    - type: topology
+      heading: Three steps, two languages
+      heading_level: 2
+      payload:
+        aspect: '16:9'
+        legend:
+        - color: k1
+          label: The mail
+        - color: k4
+          label: A question to DNS
+        devices:
+        - id: nia
+          label: Nia's laptop
+          kind: laptop
+          x: 10
+          y: 65
+          color: k1
+          detail: 'The mail program hands the message to Nia''s own mail server. She must log in: this server works only for its own customers.'
+        - id: out
+          label: Nia's mail server
+          kind: server
+          x: 36
+          y: 65
+          color: k1
+          address: mail.example.net
+          detail: 'Takes the message, stores it on its disk, and says: *mine now.* Nia may close the laptop.'
+        - id: dns
+          label: DNS
+          kind: server
+          x: 50
+          y: 18
+          color: k4
+          detail: MX for example.com? mail.example.com. Address of mail.example.com? 198.51.100.25.
+        - id: in
+          label: Otto's mail server
+          kind: server
+          x: 64
+          y: 65
+          color: k1
+          address: mail.example.com
+          detail: Accepts mail only for example.com. Checks the sender, puts the message into the mailbox *orders*.
+        - id: otto
+          label: Otto's laptop
+          kind: laptop
+          x: 90
+          y: 65
+          color: k1
+          detail: 'On Monday morning the mail program connects and asks: anything new?'
+        links:
+        - from: nia
+          to: out
+          label: SMTP
+          color: k1
+        - from: out
+          to: dns
+          label: MX?
+          color: k4
+        - from: out
+          to: in
+          label: SMTP
+          color: k1
+        - from: otto
+          to: in
+          label: IMAP
+          color: k1
+      sources:
+      - label: 'RFC 5321: Simple Mail Transfer Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc5321
+        kind: rfc
+      - label: 'RFC 9051: Internet Message Access Protocol (IMAP) Version 4rev2'
+        url: https://www.rfc-editor.org/rfc/rfc9051
+        kind: rfc
+      - label: 'RFC 1035: Domain Names: Implementation and Specification'
+        url: https://www.rfc-editor.org/rfc/rfc1035
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          Two languages, because there are two jobs:
+
+          - **SMTP** *brings* mail: from the laptop to the server, and from server to server.
+          - **IMAP** *looks into* the mailbox: show me the list, open number 7, mark it as read. The mails stay on the server, so Otto sees the same mailbox on his laptop and on his phone.
+
+          Notice the direction of the last step. The server does not bring the mail to Otto's laptop, it does not even know where that is. The laptop comes and asks. (Behind NAT it could not be reached anyway.)
+      sources:
+      - label: 'RFC 5321: Simple Mail Transfer Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc5321
+        kind: rfc
+      - label: 'RFC 9051: Internet Message Access Protocol (IMAP) Version 4rev2'
+        url: https://www.rfc-editor.org/rfc/rfc9051
+        kind: rfc
+    - type: prose
+      heading: Two mail servers talk
+      payload:
+        text: SMTP is one of the oldest languages on the internet, and it is readable text. When two mail servers meet, it sounds very polite.
+      sources:
+      - label: 'RFC 5321: Simple Mail Transfer Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc5321
+        kind: rfc
+    - type: sequence
+      heading: A polite conversation at port 25
+      heading_level: 2
+      payload:
+        actors:
+        - id: a
+          name: mail.example.net
+        - id: b
+          name: mail.example.com
+        messages:
+        - from: b
+          to: a
+          label: 220 mail.example.com ready
+          explanation: The connection is open. Here the server speaks first, not the client.
+        - from: a
+          to: b
+          label: EHLO mail.example.net
+          explanation: '"Hello, I am mail.example.net." (It says so. Nobody has checked it.)'
+        - from: b
+          to: a
+          label: 250 … STARTTLS
+          explanation: '"Nice to meet you. This is what I can do." One item on the list is STARTTLS: we could change to an encrypted channel now. A good server does that, and the greeting begins again inside TLS.'
+        - from: a
+          to: b
+          label: MAIL FROM:<nia@example.net>
+          explanation: The sender on the **envelope**. If something goes wrong, the message comes back to this address.
+        - from: a
+          to: b
+          label: RCPT TO:<orders@example.com>
+          explanation: 'The receiver on the envelope. Now the server can still say no: *550, nobody here by that name.*'
+        - from: a
+          to: b
+          label: DATA … the letter … .
+          explanation: 'Now the whole letter, headers and text. A line with a single dot means: this is the end.'
+        - from: b
+          to: a
+          label: 250 OK, queued
+          explanation: The most important line. From now on **this** server is responsible. The first one may delete its copy.
+          states:
+            a: deletes its copy
+            b: has the mail
+      sources:
+      - label: 'RFC 5321: Simple Mail Transfer Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc5321
+        kind: rfc
+      - label: 'RFC 3207: SMTP Service Extension for Secure SMTP over TLS'
+        url: https://www.rfc-editor.org/rfc/rfc3207
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: 'What if Otto''s mail server is switched off that evening? Nothing bad. Nia''s server keeps the mail in its **queue** and tries again: after half an hour perhaps, then again and again. Only after four or five days it gives up, and writes to Nia: *I could not deliver your message.*'
+      sources:
+      - label: 'RFC 5321: Simple Mail Transfer Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc5321
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: 'The rule behind it is one you have seen in TCP: **nobody deletes a copy before the next one has confirmed.** TCP does it in milliseconds between two kernels. Mail servers do it in hours, between two machines.'
+    - type: prose
+      heading: The envelope and the letter
+      payload:
+        text: |-
+          Look at the conversation again. The sender was given twice. Once on the envelope (`MAIL FROM`), and once more inside the letter, in the line `From:`. As in real life: a letter in an envelope also has a name at the top of the paper.
+
+          The servers work with the envelope. Otto *sees* the letter. And who compares the two? In the original SMTP: nobody.
+      sources:
+      - label: 'RFC 5321: Simple Mail Transfer Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc5321
+        kind: rfc
+      - label: 'RFC 5322: Internet Message Format'
+        url: https://www.rfc-editor.org/rfc/rfc5322
+        kind: rfc
+    - type: step-through
+      heading: Two senders on one mail
+      heading_level: 2
+      payload:
+        steps:
+        - title: The normal case
+          text: Nia writes to Otto. Envelope and letter say the same.
+          parts:
+          - label: 'MAIL FROM: nia@example.net'
+          - label: 'From: nia@example.net'
+          state:
+          - label: Otto sees
+            value: nia@example.net
+          - label: Really from
+            value: nia@example.net
+        - title: Honest and different
+          text: A newsletter company sends for a flower shop. Failures should come back to the company, not to the shop. This is normal and useful.
+          parts:
+          - label: 'MAIL FROM: bounce@example.org'
+            tone: accent
+          - label: 'From: flowers@example.net'
+          state:
+          - label: Reader sees
+            value: flowers@example.net
+          - label: Really from
+            value: a company that may do this
+        - title: Mallory
+          text: She rents a server and writes whatever she likes on the paper. SMTP carries it without a question.
+          parts:
+          - label: 'MAIL FROM: x@mallory.example'
+            tone: attn
+          - label: 'From: orders@example.com'
+            tone: attn
+          state:
+          - label: Nia sees
+            value: orders@example.com
+          - label: Really from
+            value: Mallory
+      sources:
+      - label: 'RFC 5321: Simple Mail Transfer Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc5321
+        kind: rfc
+      - label: 'RFC 5322: Internet Message Format'
+        url: https://www.rfc-editor.org/rfc/rfc5322
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: 'So on Saturday Nia gets a mail *from* `orders@example.com`: **"Your birthday cake cannot be baked before you have paid. Please click here."** It is a **phishing** mail. She fell for a false page once. How could her mail server have noticed?'
+      sources:
+      - label: 'RFC 7489: Domain-based Message Authentication (DMARC)'
+        url: https://www.rfc-editor.org/rfc/rfc7489
+        kind: rfc
+    - type: prose
+      heading: Three questions about the sender
+      payload:
+        text: The owner of a domain can write into DNS how real mail from this domain looks. Everybody can read it there, and only the owner can write it. Three records do this, each with its own question. All of them are `TXT` lines.
+      sources:
+      - label: 'RFC 7208: Sender Policy Framework (SPF)'
+        url: https://www.rfc-editor.org/rfc/rfc7208
+        kind: rfc
+      - label: 'RFC 6376: DomainKeys Identified Mail (DKIM)'
+        url: https://www.rfc-editor.org/rfc/rfc6376
+        kind: rfc
+      - label: 'RFC 7489: Domain-based Message Authentication (DMARC)'
+        url: https://www.rfc-editor.org/rfc/rfc7489
+        kind: rfc
+    - type: comparison
+      heading: Three records, three questions
+      heading_level: 2
+      payload:
+        columns:
+        - label: SPF
+          icon: server
+        - label: DKIM
+          icon: key
+        - label: DMARC
+          icon: verified-user
+        rows:
+        - label: The question
+          values:
+          - May this **server** send for the domain on the envelope?
+          - Is the **signature** on this mail genuine and the text unchanged?
+          - Does one of the two belong to the name that the **reader sees**?
+        - label: What stands in DNS
+          values:
+          - A list of allowed addresses
+          - A public key
+          - What to do if the answer is no, and where to send reports
+        - label: What it cannot do alone
+          values:
+          - Says nothing about the visible From. Often fails when mail is passed on
+          - Says who signed, but that can be anybody
+          - Needs at least one of the other two
+      sources:
+      - label: 'RFC 7208: Sender Policy Framework (SPF)'
+        url: https://www.rfc-editor.org/rfc/rfc7208
+        kind: rfc
+      - label: 'RFC 6376: DomainKeys Identified Mail (DKIM)'
+        url: https://www.rfc-editor.org/rfc/rfc6376
+        kind: rfc
+      - label: 'RFC 7489: Domain-based Message Authentication (DMARC)'
+        url: https://www.rfc-editor.org/rfc/rfc7489
+        kind: rfc
+    - type: flow
+      heading: What Nia's mail server does with it
+      heading_level: 2
+      payload:
+        legend:
+        - color: k6
+          label: Good
+        - color: k5
+          label: Not from this domain
+        nodes:
+        - id: in
+          label: 'A mail says From: orders@example.com'
+          kind: start
+          icon: email
+        - id: spf
+          label: SPF passed, and for example.com?
+          kind: decision
+          detail: Is the sending address on the list of the envelope's domain, and does this domain match the visible one?
+        - id: dkim
+          label: DKIM passed, and for example.com?
+          kind: decision
+          detail: Does the signature fit the public key in DNS, and does the domain that signed match the visible one?
+        - id: ok
+          label: 'DMARC passed: into the mailbox'
+          kind: end
+          color: k6
+          icon: check
+        - id: pol
+          label: What does the owner want?
+          detail: 'The DMARC record of example.com says it: nothing, quarantine, or reject.'
+        - id: refused
+          label: Spam folder, or refused
+          kind: end
+          color: k5
+          icon: blocked
+        edges:
+        - from: in
+          to: spf
+        - from: spf
+          to: ok
+          label: 'yes'
+          color: k6
+        - from: spf
+          to: dkim
+          label: 'no'
+        - from: dkim
+          to: ok
+          label: 'yes'
+          color: k6
+        - from: dkim
+          to: pol
+          label: 'no'
+          color: k5
+        - from: pol
+          to: refused
+          label: quarantine or reject
+          color: k5
+      sources:
+      - label: 'RFC 7489: Domain-based Message Authentication (DMARC)'
+        url: https://www.rfc-editor.org/rfc/rfc7489
+        kind: rfc
+    - type: code
+      heading: The records of a careful Otto
+      heading_level: 2
+      payload:
+        language: text
+        code: |-
+          example.com.                  TXT  "v=spf1 ip4:198.51.100.25 -all"
+          s1._domainkey.example.com.    TXT  "v=DKIM1; k=rsa; p=MIIBIjANBgkq…"
+          _dmarc.example.com.           TXT  "v=DMARC1; p=reject; rua=mailto:reports@example.com"
+      sources:
+      - label: 'RFC 7208: Sender Policy Framework (SPF)'
+        url: https://www.rfc-editor.org/rfc/rfc7208
+        kind: rfc
+      - label: 'RFC 6376: DomainKeys Identified Mail (DKIM)'
+        url: https://www.rfc-editor.org/rfc/rfc6376
+        kind: rfc
+      - label: 'RFC 7489: Domain-based Message Authentication (DMARC)'
+        url: https://www.rfc-editor.org/rfc/rfc7489
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          Read the first one aloud: *mail for example.com comes only from 198.51.100.25, and from nobody else* (`-all`). The third: *if a mail says it is from me and passes neither check, refuse it.*
+
+          Careful with the last word. If Otto writes `reject` today and has forgotten that his newsletter company also sends in his name, his own newsletters disappear. So one starts with `p=none`: change nothing, only send me reports. Then read them, repair the list, and only then become strict.
+      sources:
+      - label: 'RFC 7489: Domain-based Message Authentication (DMARC)'
+        url: https://www.rfc-editor.org/rfc/rfc7489
+        kind: rfc
+    - type: prose
+      heading: Is this really from Otto?
+      payload:
+        text: A mail carries its history with it. Every server on the way adds a line at the **top**, so you read it from bottom to top. Your own mail server also writes down what its checks found. Most mail programs can show this ("show original" or "show source").
+      sources:
+      - label: 'RFC 5321: Simple Mail Transfer Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc5321
+        kind: rfc
+      - label: 'RFC 8601: Message Header Field for Indicating Message Authentication Status'
+        url: https://www.rfc-editor.org/rfc/rfc8601
+        kind: rfc
+    - type: code
+      heading: Mallory's mail, with its history (shortened)
+      heading_level: 2
+      payload:
+        language: text
+        code: |-
+          Authentication-Results: mail.example.net;
+            spf=pass smtp.mailfrom=mallory.example;
+            dkim=none;
+            dmarc=fail header.from=example.com
+          Received: from srv9.mallory.example ([203.0.113.99]) by mail.example.net; Sat, 26 Dec 2026 09:14:02 +0000
+          From: "Otto's bakery" <orders@example.com>
+          To: nia@example.net
+          Subject: Your birthday cake cannot be baked
+      sources:
+      - label: 'RFC 8601: Message Header Field for Indicating Message Authentication Status'
+        url: https://www.rfc-editor.org/rfc/rfc8601
+        kind: rfc
+      - label: 'RFC 5321: Simple Mail Transfer Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc5321
+        kind: rfc
+      - label: 'RFC 5322: Internet Message Format'
+        url: https://www.rfc-editor.org/rfc/rfc5322
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: 'Look at the second line, because this one fools many people: **spf=pass**. SPF is satisfied! Of course: the envelope says `mallory.example`, and the mail really comes from Mallory''s server. She may send for her own domain. Only DMARC asks the question that matters to Nia: does this fit the name that she *sees*? No. **dmarc=fail**.'
+      sources:
+      - label: 'RFC 7489: Domain-based Message Authentication (DMARC)'
+        url: https://www.rfc-editor.org/rfc/rfc7489
+        kind: rfc
+      - label: 'RFC 8601: Message Header Field for Indicating Message Authentication Status'
+        url: https://www.rfc-editor.org/rfc/rfc8601
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: warning
+        text: Trust only the check lines that **your own** mail server has written, at the top. Mallory can write any line she likes into her letter before she sends it, also a beautiful `dmarc=pass`.
+      sources:
+      - label: 'RFC 8601: Message Header Field for Indicating Message Authentication Status'
+        url: https://www.rfc-editor.org/rfc/rfc8601
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: 'And when everything says *pass*? Then the mail really comes from this domain. If the domain is `cake-example.com`, it is really from Mallory. The best check costs nothing: do not use the link in the mail. Type the address you know, or call.'
+    - type: callout
+      heading: null
+      payload:
+        tone: info
+        text: 'TLS between mail servers protects the way, one step at a time. On each server, the mail lies there readable. If only the receiver should be able to read it, the **letter itself** must be encrypted before it leaves the laptop (end-to-end encryption). And plain STARTTLS has a weak point: somebody in the middle can delete the word STARTTLS from the greeting, and then the servers may talk without protection.'
+      sources:
+      - label: 'RFC 3207: SMTP Service Extension for Secure SMTP over TLS'
+        url: https://www.rfc-editor.org/rfc/rfc3207
+        kind: rfc
+      - label: 'RFC 8314: Use of TLS for Email Submission and Access'
+        url: https://www.rfc-editor.org/rfc/rfc8314
+        kind: rfc
+    - type: knowledge-check
+      heading: Check yourself
+      payload:
+        questions:
+        - prompt: Otto's mail server is off from Friday to Sunday. What happens to Nia's order?
+          options:
+          - text: It is lost
+            correct: false
+          - text: It waits on Nia's laptop, which must stay on
+            correct: false
+          - text: It waits in the queue of Nia's mail server, which tries again
+            correct: true
+          - text: The DNS server keeps it
+            correct: false
+          explanation: Whoever has said *250 OK* is responsible, until the next server says it.
+        - prompt: 'A mail shows `From: ceo@yourfirm.example`. The headers say `spf=pass smtp.mailfrom=random.example` and `dmarc=fail`. What does this mean?'
+          options:
+          - text: It is genuine, SPF has passed
+            correct: false
+          - text: It was sent from random.example, and somebody wrote your firm's name on the letter
+            correct: true
+          - text: The mail server is broken
+            correct: false
+          - text: The mail was changed on the way
+            correct: false
+          explanation: SPF passed for the domain on the envelope. This is not the domain that you see.
+        - prompt: Which record tells other servers where to deliver mail for example.com?
+          options:
+          - text: A
+            correct: false
+          - text: TXT
+            correct: false
+          - text: MX
+            correct: true
+          - text: DMARC
+            correct: false
+          explanation: MX names the mail server. After that, its address is looked up with A or AAAA.
+    - type: prose
+      heading: The question that is still open
+      payload:
+        text: |-
+          Monday morning. Otto finds the order, and one other mail. It is from the city: *"Next week is the festival. We would like to put your cake on the poster. Is your bakery ready for visitors?"*
+
+          Otto looks at his little network. The server, the mail server, the oven that is online for some reason, his laptop at home. Ten thousand people will come, and not all of them for cake. He asks himself two questions. Who should be able to get in here at all? And how does *he* get in, when he is at home?

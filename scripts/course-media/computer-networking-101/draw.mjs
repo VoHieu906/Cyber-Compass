@@ -261,7 +261,7 @@ const drawings = {
       svg += arrow([[110, from], [110, to]], { color: APP, width: 8 }) + arrow([[180, to], [180, from]], { color: GREY, width: 6 });
       svg += arrow([[890, to], [890, from]], { color: APP, width: 8 }) + arrow([[820, from], [820, to]], { color: GREY, width: 6 });
     }
-    svg += text(500, 105, "what it looks like here", { size: 30, color: GREY });
+    svg += text(500, 105, "the message on each floor", { size: 30, color: GREY });
     const headers = [[], [], [["TCP", TCP]], [["IP", IP], ["TCP", TCP]], [["Eth", LINK], ["IP", IP], ["TCP", TCP]]];
     rows.forEach(([, , y], index) => {
       const width = 84;
@@ -273,7 +273,7 @@ const drawings = {
       }
       svg += box(x, y + 8, 170, 70, "cake?", { color: APP, size: 34, radius: 4 });
     });
-    svg += text(500, 393, "kernel", { size: 34, bold: true, color: KERNEL }) + line([[270, 393], [430, 393]], { color: KERNEL, width: 4 }) + line([[570, 393], [730, 393]], { color: KERNEL, width: 4 });
+    svg += text(500, 393, "kernel", { size: 34, bold: true, color: KERNEL }) + arrow([[425, 393], [264, 393]], { color: KERNEL, width: 4 }) + arrow([[575, 393], [736, 393]], { color: KERNEL, width: 4 });
     const y = 950;
     const stops = [[250, "Bram"], [420, "A"], [580, "B"], [750, "Otto's\nrouter"]];
     svg += arrow([[110, 780], [110, y], [890, y], [890, 780]], { color: APP, width: 8 });
