@@ -1,0 +1,2665 @@
+# yaml-language-server: $schema=../../contracts/content/lab.schema.json
+# A lab of the course Computer Networking 101 (chapter 8). Commands, options and output checked on 2026-12-25 against:
+#   https://man7.org/linux/man-pages/man8/iptables.8.html and iptables-extensions.8.html (icmp, TCPMSS), ping.8.html, tracepath.8.html,
+#   ip-link.8.html, ip-route.8.html, ss.8.html, wg.8.html, tcpdump.1.html; https://curl.se/docs/manpage.html
+#   https://www.rfc-editor.org/rfc/rfc1191 (path MTU discovery), https://www.rfc-editor.org/rfc/rfc2923 (black holes)
+slug: small-pages-load-large-ones-hang
+position: 11
+title: Small pages load, large ones hang
+summary: In a branch office, the login page opens at once and the report never arrives. The server is fast, the tunnel is up, ping is perfect. Find the packets that disappear without a word, and repair it without undoing what the security check asked for.
+briefing: |-
+  You look after the network of a small branch office. A tunnel (VPN) connects it with the head office. Since Monday morning, people here complain:
+
+  - The start page and the login of the **intranet** open at once.
+  - The **monthly report** never does. The page stays white until somebody gives up.
+  - In the head office, everything works.
+
+  Three people have already explained it to you. The server team: *"Our server is bored, it must be your VPN."* The VPN team: *"The tunnel is up, and ping works, so it is the server."* Your boss: *"The report has become much bigger on Sunday, so it is just slow."*
+
+  All three have seen something true. Find out what it **proves**.
+
+  You sit at a computer in the branch, `desk`. You may look at both routers and at the web server from here: `ssh gw-hq ip link` runs `ip link` on the router of the head office. Names are in `/etc/hosts`, notes are in the folder `notes`. `help` shows the commands of this lab, and `help curl` what one of them can do.
+
+  Everything here is simulated: nothing you type runs on a real system.
+domain: networking
+lesson: firewalls-and-vpns
+engine: linux-shell
+difficulty: 2
+estimated_minutes: 45
+scenario:
+  hostname: desk
+  user: sam
+  home: /home/sam
+  cwd: /home/sam
+  sudo: true
+  files:
+    /etc/hosts: |
+      127.0.0.1 localhost
+      192.0.2.31     desk
+      192.0.2.1      gw-branch
+      198.51.100.1   gw-hq
+      198.51.100.20  intranet
+      198.51.100.21  files
+    /home/sam/.ssh/config: |
+      # You are root on the routers and on intranet, so no sudo is needed there.
+      Host gw-branch gw-hq intranet
+          User root
+    /home/sam/notes/network.txt: |
+      THE TWO OFFICES
+
+      Branch        192.0.2.0/24       router gw-branch
+      Head office   198.51.100.0/24    router gw-hq
+      Tunnel        10.8.0.0/24        WireGuard, wg0 on both routers
+
+      On both routers: eth0 = the internet, eth1 = inside, wg0 = tunnel
+
+      The provider carries packets up to 1500 bytes. It does not carry
+      packets that were cut into pieces.
+    /home/sam/notes/changes.txt: |
+      WHAT WAS CHANGED
+
+      Sun 22:00  intranet: the report now shows the whole month (before: one day)
+      Mon 07:30  provider: work on the line of the branch, finished at 07:50
+      Mon 08:15  gw-hq: firewall rules after the security check
+    /home/sam/notes/security-check.txt: |
+      FROM THE SECURITY CHECK, POINT 4
+
+      The router of the head office must not answer pings from the internet.
+      Whoever changes the firewall later: this point stays valid.
+  vars:
+    wg:
+      initial: '1420'
+      values:
+      - '1420'
+      - '1500'
+    srv:
+      initial: '1500'
+      values:
+      - '1500'
+      - '1420'
+    rule-all:
+      initial: 'on'
+      values:
+      - 'on'
+      - 'off'
+    accept-first:
+      initial: 'off'
+      values:
+      - 'off'
+      - 'on'
+    accept-last:
+      initial: 'off'
+      values:
+      - 'off'
+      - 'on'
+    rule-echo:
+      initial: 'off'
+      values:
+      - 'off'
+      - 'on'
+    mss-hq:
+      initial: 'off'
+      values:
+      - 'off'
+      - 'on'
+    mss-br:
+      initial: 'off'
+      values:
+      - 'off'
+      - 'on'
+    in-icmp:
+      initial: -A INPUT -p udp -m udp --dport 51820 -j ACCEPT
+      values:
+      - -A INPUT -p udp -m udp --dport 51820 -j ACCEPT
+      - |-
+        -A INPUT -p icmp -m icmp --icmp-type 8 -j DROP
+        -A INPUT -p udp -m udp --dport 51820 -j ACCEPT
+    saved-hq:
+      initial: 'no'
+      values:
+      - 'no'
+      - 'yes'
+    saved-br:
+      initial: 'no'
+      values:
+      - 'no'
+      - 'yes'
+  facts:
+  - id: note-sent
+    any:
+    - rule-all: 'off'
+    - accept-first: 'on'
+  - id: hidden
+    any:
+    - rule-all: 'on'
+    - rule-echo: 'on'
+    - in-icmp: |-
+        -A INPUT -p icmp -m icmp --icmp-type 8 -j DROP
+        -A INPUT -p udp -m udp --dport 51820 -j ACCEPT
+  - id: mss
+    any:
+    - mss-hq: 'on'
+    - mss-br: 'on'
+  - id: files-ok
+    any:
+    - wg: '1420'
+      note-sent: true
+    - wg: '1420'
+      mss: true
+  - id: report-ok
+    any:
+    - files-ok: true
+    - wg: '1420'
+      srv: '1420'
+  - id: clean
+    any:
+    - files-ok: true
+      hidden: true
+      srv: '1500'
+  - id: lasting
+    any:
+    - saved-hq: 'yes'
+      note-sent: true
+      hidden: true
+    - saved-hq: 'yes'
+      mss-hq: 'on'
+      hidden: true
+    - saved-br: 'yes'
+      mss-br: 'on'
+      hidden: true
+  discoveries:
+    small-loads: Small pages from the head office load at once.
+    large-hangs: Large pages from the head office stopped before the first byte arrived.
+    headers-ok: For the same large page, the headers alone arrive at once.
+    ping-fine: Ordinary pings to the head office are answered without loss.
+    desk-1500: The card of the desk sends up to 1,500 bytes.
+    limit: The tunnel is made for packets of at most 1,420 bytes.
+    branch-tells: For a large packet from the desk, gw-branch reports that it is too big.
+    server-not-told: A large packet from the server to the desk disappeared, and the server got no message about it.
+    server-told: The server has been told that only 1,420 bytes fit on the way to the desk.
+    program-fast: On the server itself, the large report is ready in a moment.
+    listens-everywhere: The web server waits for guests at every address.
+    queue-stuck: The server has sent 14,600 bytes to the desk that nobody confirms.
+    server-1500: The server sent packets of up to 1,500 bytes.
+    large-arrives: The large packets of the server reach gw-hq at eth1, the same one again and again.
+    large-vanishes: The large packets never go into the tunnel at wg0. The small ones do.
+    tunnel-up: 'The tunnel is up: the last handshake is less than a minute old.'
+    icmp-rule: gw-hq had a firewall rule that threw away every ICMP message of its own.
+    rule-counts: This rule has already met more than 4,000 packets.
+    branch-clean: The firewall of gw-branch does not touch ICMP messages of its own.
+    note-seen: 'gw-hq now writes to the server: need to frag, mtu 1420.'
+    mss-smaller: New connections now agree on 1,380 bytes for each segment.
+    router-hidden: gw-hq does not answer pings.
+    still-hidden: With large pages arriving, gw-hq still does not answer pings.
+    router-answers: gw-hq answers pings from everybody.
+    report-loads: The report loads completely at the desk.
+    plan-loads: The large file of the file server loads completely as well.
+  tools:
+  - name: curl
+    about: Loads a page from a web server and prints it, without a browser.
+  - name: ping
+    about: Asks another machine to answer. With -M do and -s it tests which size fits on the way.
+  - name: ssh
+    about: Runs a command on another machine and prints the answer here.
+  commands:
+  - id: curl
+    run:
+    - curl <url>
+    goal: Load a page of the office
+    about: Asks a web server for a page and prints it. The names are in /etc/hosts.
+    flags:
+    - names:
+      - -I
+      means: ask only for the headers, not for the page
+    - names:
+      - -m
+      - --max-time
+      arg: m
+      means: give up after so many seconds
+    - names:
+      - -s
+      - --silent
+      means: no progress line
+    - names:
+      - -S
+      - --show-error
+      means: show errors even with -s
+    - names:
+      - -o
+      - --output
+      arg: out
+      means: write the page into this file, for example /dev/null
+    args:
+      url:
+        means: the address of a page
+        values:
+        - http://intranet/
+        - http://intranet/login
+        - http://files/
+        - http://intranet/report
+        - http://files/plan.pdf
+        otherwise: 'curl: this lab has these pages: http://intranet/, http://intranet/login, http://intranet/report, http://files/, http://files/plan.pdf'
+      m:
+        means: seconds
+        default: none
+        values:
+        - none
+        - '1'
+        - '2'
+        - '3'
+        - '4'
+        - '5'
+        - '8'
+        - '10'
+        - '15'
+        - '20'
+        - '30'
+        - '60'
+        otherwise: 'curl: this lab knows 1, 2, 3, 4, 5, 8, 10, 15, 20, 30 or 60 seconds.'
+      out:
+        means: a file
+        default: none
+        values:
+        - none
+        - /dev/null
+        otherwise: 'curl: in this lab, write to /dev/null, which throws the page away.'
+    outcomes:
+    - when:
+        <url>: http://intranet/report
+        <I>: 'true'
+      output: |
+        HTTP/1.1 200 OK
+        Server: nginx
+        Content-Type: text/html
+        Content-Length: 2184533
+        Connection: keep-alive
+      reveals:
+      - headers-ok
+    - when:
+        <url>: http://intranet/report
+        report-ok: true
+        <out>: /dev/null
+      output: ''
+      reveals:
+      - large-hangs
+      - report-loads
+    - when:
+        <url>: http://intranet/report
+        report-ok: true
+      output: |-
+        MONTHLY REPORT, DECEMBER
+
+        Orders      Branch   Office   Total
+        1 Dec           41      118     159
+        2 Dec           38      127     165
+        (2,310 more lines)
+      reveals:
+      - large-hangs
+      - report-loads
+    - when:
+        <url>: http://intranet/report
+        <m>:
+        - '1'
+        - '2'
+        - '3'
+        - '4'
+        - '5'
+        - '8'
+        - '10'
+        - '15'
+        - '20'
+        - '30'
+        - '60'
+      output: 'curl: (28) Operation timed out after {{m}}001 milliseconds with 0 bytes received'
+      reveals:
+      - large-hangs
+      error: true
+    - when:
+        <url>: http://intranet/report
+      output: |-
+        ^C
+        (One minute without a single byte. You stopped it with Ctrl+C. With -m 10, curl gives up by itself after ten seconds.)
+      reveals:
+      - large-hangs
+      error: true
+    - when:
+        <url>: http://files/plan.pdf
+        <I>: 'true'
+      output: |
+        HTTP/1.1 200 OK
+        Server: nginx
+        Content-Type: application/pdf
+        Content-Length: 1204776
+        Connection: keep-alive
+      reveals:
+      - headers-ok
+    - when:
+        <url>: http://files/plan.pdf
+        files-ok: true
+        <out>: /dev/null
+      output: ''
+      reveals:
+      - large-hangs
+      - plan-loads
+    - when:
+        <url>: http://files/plan.pdf
+        files-ok: true
+      output: (1,204,776 bytes of a PDF file, complete)
+      reveals:
+      - large-hangs
+      - plan-loads
+    - when:
+        <url>: http://files/plan.pdf
+        <m>:
+        - '1'
+        - '2'
+        - '3'
+        - '4'
+        - '5'
+        - '8'
+        - '10'
+        - '15'
+        - '20'
+        - '30'
+        - '60'
+      output: 'curl: (28) Operation timed out after {{m}}001 milliseconds with 0 bytes received'
+      reveals:
+      - large-hangs
+      error: true
+    - when:
+        <url>: http://files/plan.pdf
+      output: |-
+        ^C
+        (One minute without a single byte. You stopped it with Ctrl+C. With -m 10, curl gives up by itself after ten seconds.)
+      reveals:
+      - large-hangs
+      error: true
+    - when:
+        <I>: 'true'
+      output: |
+        HTTP/1.1 200 OK
+        Server: nginx
+        Content-Type: text/html
+        Content-Length: 4106
+        Connection: keep-alive
+    - when:
+        <out>: /dev/null
+      output: ''
+      reveals:
+      - small-loads
+    - when:
+        <url>: http://intranet/
+      output: |-
+        <h1>Intranet</h1>
+        <p>Welcome. News, telephone list, <a href="/login">login</a>, <a href="/report">monthly report</a>.</p>
+      reveals:
+      - small-loads
+    - when:
+        <url>: http://intranet/login
+      output: |-
+        <h1>Login</h1>
+        <form method="post"><input name="user"><input name="password" type="password"></form>
+      reveals:
+      - small-loads
+    - output: |-
+        <h1>Files</h1>
+        <ul><li><a href="/plan.pdf">plan.pdf</a> (1.2 MB)</li></ul>
+      reveals:
+      - small-loads
+  - id: ping
+    run:
+    - ping <host>
+    goal: See whether a machine answers, with packets of a chosen size
+    about: Sends small packets and reports which came back. With -M do and -s you choose the size and forbid cutting.
+    flags:
+    - names:
+      - -c
+      arg: count
+      means: how many packets to send
+    - names:
+      - -s
+      arg: s
+      means: how many bytes of data in each packet; 28 bytes of headers come on top
+    - names:
+      - -M
+      arg: pmtu
+      means: 'do: never cut this packet into pieces'
+    - names:
+      - -n
+      means: do not look up names
+    args:
+      host:
+        means: a name or an address
+        values:
+        - intranet
+        - 198.51.100.20
+        - files
+        - 198.51.100.21
+        - gw-hq
+        - 198.51.100.1
+        - gw-branch
+        - 192.0.2.1
+        otherwise: 'ping: {{host}}: this lab does not have that machine. The names are in /etc/hosts.'
+      count:
+        default: '3'
+        values:
+        - '1'
+        - '2'
+        - '3'
+        - '4'
+        - '5'
+        - '6'
+        - '7'
+        - '8'
+        - '9'
+        - '10'
+        - '11'
+        - '12'
+        - '13'
+        - '14'
+        - '15'
+        - '16'
+        - '17'
+        - '18'
+        - '19'
+        - '20'
+        otherwise: 'ping: this lab sends 1 to 20 packets, not {{count}}.'
+      s:
+        means: bytes of data
+        default: '56'
+        values:
+        - '56'
+        - '1000'
+        - '1200'
+        - '1300'
+        - '1340'
+        - '1360'
+        - '1372'
+        - '1380'
+        - '1392'
+        - '1393'
+        - '1400'
+        - '1420'
+        - '1440'
+        - '1452'
+        - '1460'
+        - '1464'
+        - '1472'
+        - '1473'
+        - '1480'
+        - '1500'
+        otherwise: 'ping: this lab knows these sizes: 56, 1000, 1200, 1300, 1340, 1360, 1372, 1380, 1392, 1393, 1400, 1420, 1440, 1452, 1460, 1464, 1472, 1473, 1480, 1500.'
+      pmtu:
+        means: do
+        default: none
+        values:
+        - none
+        - do
+        otherwise: 'ping: in this lab only -M do, never cut.'
+    outcomes:
+    - when:
+        <pmtu>: none
+        <s>:
+        - '1000'
+        - '1200'
+        - '1300'
+        - '1340'
+        - '1360'
+        - '1372'
+        - '1380'
+        - '1392'
+        - '1393'
+        - '1400'
+        - '1420'
+        - '1440'
+        - '1452'
+        - '1460'
+        - '1464'
+        - '1472'
+        - '1473'
+        - '1480'
+        - '1500'
+      output: 'ping: without -M do, such a packet may be cut into pieces on the way, and you learn nothing about its size. Add -M do.'
+      error: true
+    - when:
+        <host>:
+        - intranet
+        - 198.51.100.20
+        <s>:
+        - '56'
+        - '1000'
+        - '1200'
+        - '1300'
+        - '1340'
+        - '1360'
+        - '1372'
+        - '1380'
+        - '1392'
+      output: |-
+        PING intranet (198.51.100.20) {{s}} bytes of data.
+        reply from 198.51.100.20: icmp_seq={{#count}} ttl=62 time=22.1 ms
+
+        --- intranet ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+      reveals:
+      - ping-fine
+    - when:
+        <host>:
+        - files
+        - 198.51.100.21
+        <s>:
+        - '56'
+        - '1000'
+        - '1200'
+        - '1300'
+        - '1340'
+        - '1360'
+        - '1372'
+        - '1380'
+        - '1392'
+      output: |-
+        PING files (198.51.100.21) {{s}} bytes of data.
+        reply from 198.51.100.21: icmp_seq={{#count}} ttl=62 time=22.1 ms
+
+        --- files ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+      reveals:
+      - ping-fine
+    - when:
+        <host>:
+        - gw-hq
+        - 198.51.100.1
+        <s>:
+        - '56'
+        - '1000'
+        - '1200'
+        - '1300'
+        - '1340'
+        - '1360'
+        - '1372'
+        - '1380'
+        - '1392'
+        hidden: true
+        files-ok: true
+      output: |-
+        PING gw-hq (198.51.100.1) {{s}} bytes of data.
+
+        --- gw-hq ping statistics ---
+        {{count}} packets transmitted, 0 received, 100% packet loss
+      reveals:
+      - router-hidden
+      - still-hidden
+      error: true
+    - when:
+        <host>:
+        - gw-hq
+        - 198.51.100.1
+        <s>:
+        - '56'
+        - '1000'
+        - '1200'
+        - '1300'
+        - '1340'
+        - '1360'
+        - '1372'
+        - '1380'
+        - '1392'
+        hidden: true
+      output: |-
+        PING gw-hq (198.51.100.1) {{s}} bytes of data.
+
+        --- gw-hq ping statistics ---
+        {{count}} packets transmitted, 0 received, 100% packet loss
+      reveals:
+      - router-hidden
+      error: true
+    - when:
+        <host>:
+        - gw-hq
+        - 198.51.100.1
+        <s>:
+        - '56'
+        - '1000'
+        - '1200'
+        - '1300'
+        - '1340'
+        - '1360'
+        - '1372'
+        - '1380'
+        - '1392'
+      output: |-
+        PING gw-hq (198.51.100.1) {{s}} bytes of data.
+        reply from 198.51.100.1: icmp_seq={{#count}} ttl=63 time=21.6 ms
+
+        --- gw-hq ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+      reveals:
+      - router-answers
+    - when:
+        <host>:
+        - gw-branch
+        - 192.0.2.1
+        <s>:
+        - '56'
+        - '1000'
+        - '1200'
+        - '1300'
+        - '1340'
+        - '1360'
+        - '1372'
+        - '1380'
+        - '1392'
+        - '1393'
+        - '1400'
+        - '1420'
+        - '1440'
+        - '1452'
+        - '1460'
+        - '1464'
+        - '1472'
+      output: |-
+        PING gw-branch (192.0.2.1) {{s}} bytes of data.
+        reply from 192.0.2.1: icmp_seq={{#count}} ttl=64 time=0.42 ms
+
+        --- gw-branch ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - when:
+        <s>:
+        - '1473'
+        - '1480'
+        - '1500'
+      output: |-
+        PING {{host}} ({{host}}) {{s}} bytes of data.
+        ping: local error: message too long, mtu=1500
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss
+      error: true
+    - when:
+        <host>:
+        - intranet
+        - 198.51.100.20
+      output: |-
+        PING intranet (198.51.100.20) {{s}} bytes of data.
+        From gw-branch (192.0.2.1) icmp_seq=1 Frag needed and DF set (mtu = 1420)
+        ping: local error: message too long, mtu=1420
+
+        --- intranet ping statistics ---
+        {{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss
+      reveals:
+      - limit
+      - branch-tells
+      error: true
+    - when:
+        <host>:
+        - files
+        - 198.51.100.21
+      output: |-
+        PING files (198.51.100.21) {{s}} bytes of data.
+        From gw-branch (192.0.2.1) icmp_seq=1 Frag needed and DF set (mtu = 1420)
+        ping: local error: message too long, mtu=1420
+
+        --- files ping statistics ---
+        {{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss
+      reveals:
+      - limit
+      - branch-tells
+      error: true
+    - output: |-
+        PING gw-hq (198.51.100.1) {{s}} bytes of data.
+        From gw-branch (192.0.2.1) icmp_seq=1 Frag needed and DF set (mtu = 1420)
+        ping: local error: message too long, mtu=1420
+
+        --- gw-hq ping statistics ---
+        {{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss
+      reveals:
+      - limit
+      - branch-tells
+      error: true
+  - id: tracepath
+    run:
+    - tracepath <host>
+    goal: Find the largest packet that fits on the whole way
+    about: Goes the way step by step and shows the path MTU (pmtu) and each router that answers.
+    flags:
+    - names:
+      - -n
+      means: show numbers, not names
+    args:
+      host:
+        means: a server of the head office
+        values:
+        - intranet
+        - files
+        otherwise: 'tracepath: use intranet or files in this lab.'
+    outcomes:
+    - when:
+        rule-all: 'off'
+      output: |2-
+         1?: [LOCALHOST]                      pmtu 1500
+         1:  gw-branch                         0.431ms
+         1:  gw-branch                         0.402ms pmtu 1420
+         2:  gw-hq                            21.640ms
+         3:  {{host}}                         22.104ms reached
+             Resume: pmtu 1420 hops 3 back 3
+      reveals:
+      - limit
+      - branch-tells
+    - output: |2-
+         1?: [LOCALHOST]                      pmtu 1500
+         1:  gw-branch                         0.431ms
+         1:  gw-branch                         0.402ms pmtu 1420
+         2:  no reply
+         3:  {{host}}                         22.104ms reached
+             Resume: pmtu 1420 hops 3 back 3
+      reveals:
+      - limit
+      - branch-tells
+  - id: ip-link
+    run:
+    - ip link|l
+    - ip link|l show
+    - ip address|addr|a
+    - ip address|addr|a show
+    goal: See the card of my own desk
+    about: Lists the network cards. mtu is the largest packet this card sends.
+    outcomes:
+    - output: |-
+        2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+            link/ether 00:00:5e:00:53:31 brd ff:ff:ff:ff:ff:ff
+            inet 192.0.2.31/24 scope global eth0
+      reveals:
+      - desk-1500
+  - id: intranet-curl
+    run:
+    - ssh intranet curl <url>
+    goal: Ask the web server from its own machine
+    about: Loads a page on the server itself, over the loopback. No network card takes part.
+    flags:
+    - names:
+      - -s
+      - --silent
+      means: no progress line
+    - names:
+      - -m
+      - --max-time
+      arg: m
+      means: give up after so many seconds
+    args:
+      url:
+        means: the address of a page
+        values:
+        - http://localhost/report
+        - http://127.0.0.1/report
+        - http://intranet/report
+        - http://localhost/
+        - http://127.0.0.1/
+        - http://intranet/
+        otherwise: 'curl: on the server, try http://localhost/report'
+    outcomes:
+    - when:
+        <url>:
+        - http://localhost/report
+        - http://127.0.0.1/report
+        - http://intranet/report
+      output: |-
+        MONTHLY REPORT, DECEMBER
+
+        Orders      Branch   Office   Total
+        1 Dec           41      118     159
+        2 Dec           38      127     165
+        (2,310 more lines, in 0.04 seconds)
+      reveals:
+      - program-fast
+    - output: |-
+        <h1>Intranet</h1>
+        <p>Welcome. News, telephone list, login, monthly report.</p>
+  - id: intranet-ss
+    run:
+    - ssh intranet ss
+    goal: See the connections and waiting programs of the server
+    about: '-l lists waiting programs, without it the open connections. Send-Q of an open connection: bytes the other side has not confirmed yet.'
+    flags:
+    - names:
+      - -t
+      means: only TCP
+    - names:
+      - -l
+      means: only programs that wait for connections
+    - names:
+      - -n
+      means: show numbers, not names
+    outcomes:
+    - when:
+        <l>: 'true'
+      output: |-
+        State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port
+        LISTEN  0       511     0.0.0.0:80          0.0.0.0:*
+        LISTEN  0       128     0.0.0.0:22          0.0.0.0:*
+      reveals:
+      - listens-everywhere
+    - when:
+        report-ok: true
+      output: |-
+        State  Recv-Q  Send-Q  Local Address:Port      Peer Address:Port
+        ESTAB  0       0       198.51.100.20:80        192.0.2.31:50412
+        ESTAB  0       0       198.51.100.20:22        192.0.2.31:50398
+    - output: |-
+        State  Recv-Q  Send-Q  Local Address:Port      Peer Address:Port
+        ESTAB  0       14600   198.51.100.20:80        192.0.2.31:50412
+        ESTAB  0       0       198.51.100.20:22        192.0.2.31:50398
+      reveals:
+      - queue-stuck
+  - id: intranet-ping
+    run:
+    - ssh intranet ping <host>
+    goal: Send packets of a chosen size from the server to my desk
+    about: The same test in the other direction.
+    flags:
+    - names:
+      - -c
+      arg: count
+      means: how many packets to send
+    - names:
+      - -s
+      arg: s
+      means: how many bytes of data in each packet; 28 bytes of headers come on top
+    - names:
+      - -M
+      arg: pmtu
+      means: 'do: never cut this packet into pieces'
+    - names:
+      - -n
+      means: do not look up names
+    args:
+      host:
+        means: a name or an address
+        values:
+        - desk
+        - 192.0.2.31
+        otherwise: 'ping: {{host}}: this lab does not have that machine. The names are in /etc/hosts.'
+      count:
+        default: '3'
+        values:
+        - '1'
+        - '2'
+        - '3'
+        - '4'
+        - '5'
+        - '6'
+        - '7'
+        - '8'
+        - '9'
+        - '10'
+        - '11'
+        - '12'
+        - '13'
+        - '14'
+        - '15'
+        - '16'
+        - '17'
+        - '18'
+        - '19'
+        - '20'
+        otherwise: 'ping: this lab sends 1 to 20 packets, not {{count}}.'
+      s:
+        means: bytes of data
+        default: '56'
+        values:
+        - '56'
+        - '1000'
+        - '1200'
+        - '1300'
+        - '1340'
+        - '1360'
+        - '1372'
+        - '1380'
+        - '1392'
+        - '1393'
+        - '1400'
+        - '1420'
+        - '1440'
+        - '1452'
+        - '1460'
+        - '1464'
+        - '1472'
+        - '1473'
+        - '1480'
+        - '1500'
+        otherwise: 'ping: this lab knows these sizes: 56, 1000, 1200, 1300, 1340, 1360, 1372, 1380, 1392, 1393, 1400, 1420, 1440, 1452, 1460, 1464, 1472, 1473, 1480, 1500.'
+      pmtu:
+        means: do
+        default: none
+        values:
+        - none
+        - do
+        otherwise: 'ping: in this lab only -M do, never cut.'
+    outcomes:
+    - when:
+        <pmtu>: none
+        <s>:
+        - '1000'
+        - '1200'
+        - '1300'
+        - '1340'
+        - '1360'
+        - '1372'
+        - '1380'
+        - '1392'
+        - '1393'
+        - '1400'
+        - '1420'
+        - '1440'
+        - '1452'
+        - '1460'
+        - '1464'
+        - '1472'
+        - '1473'
+        - '1480'
+        - '1500'
+      output: 'ping: without -M do, such a packet may be cut into pieces on the way, and you learn nothing about its size. Add -M do.'
+      error: true
+    - when:
+        srv: '1420'
+        <s>:
+        - '1393'
+        - '1400'
+        - '1420'
+        - '1440'
+        - '1452'
+        - '1460'
+        - '1464'
+        - '1472'
+        - '1473'
+        - '1480'
+        - '1500'
+      output: 'ping: local error: message too long, mtu=1420'
+      error: true
+    - when:
+        <s>:
+        - '1473'
+        - '1480'
+        - '1500'
+      output: |-
+        PING desk (192.0.2.31) {{s}} bytes of data.
+        ping: local error: message too long, mtu=1500
+
+        --- desk ping statistics ---
+        {{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss
+      error: true
+    - when:
+        <s>:
+        - '56'
+        - '1000'
+        - '1200'
+        - '1300'
+        - '1340'
+        - '1360'
+        - '1372'
+        - '1380'
+        - '1392'
+      output: |-
+        PING desk (192.0.2.31) {{s}} bytes of data.
+        reply from 192.0.2.31: icmp_seq={{#count}} ttl=62 time=22.3 ms
+
+        --- desk ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - when:
+        wg: '1500'
+      output: |-
+        PING desk (192.0.2.31) {{s}} bytes of data.
+
+        --- desk ping statistics ---
+        {{count}} packets transmitted, 0 received, 100% packet loss
+      error: true
+    - when:
+        note-sent: true
+      output: |-
+        PING desk (192.0.2.31) {{s}} bytes of data.
+        From gw-hq (198.51.100.1) icmp_seq=1 Frag needed and DF set (mtu = 1420)
+        ping: local error: message too long, mtu=1420
+
+        --- desk ping statistics ---
+        {{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss
+      reveals:
+      - server-told
+      - limit
+      error: true
+    - output: |-
+        PING desk (192.0.2.31) {{s}} bytes of data.
+
+        --- desk ping statistics ---
+        {{count}} packets transmitted, 0 received, 100% packet loss
+      reveals:
+      - server-not-told
+      error: true
+  - id: intranet-link
+    run:
+    - ssh intranet ip link|l
+    - ssh intranet ip link|l show
+    - ssh intranet ip address|addr|a
+    - ssh intranet ip address|addr|a show
+    goal: See the card of the server
+    about: Lists the network cards. mtu is the largest packet this card sends.
+    outcomes:
+    - output: |-
+        2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu {{srv}} qdisc fq_codel state UP group default qlen 1000
+            link/ether 00:00:5e:00:53:20 brd ff:ff:ff:ff:ff:ff
+            inet 198.51.100.20/24 scope global eth0
+      reveals:
+      - server-1500
+  - id: intranet-route
+    run:
+    - ssh intranet ip route|r get <host>
+    goal: See what the server knows about the way to one machine
+    about: Shows the route for one address. If a router has reported a smaller size, mtu stands in the last line.
+    args:
+      host:
+        means: an address
+        values:
+        - 192.0.2.31
+        otherwise: 'ip: ask for the address of your desk, 192.0.2.31.'
+    outcomes:
+    - when:
+        note-sent: true
+        wg: '1420'
+        srv: '1500'
+      output: |-
+        192.0.2.31 via 198.51.100.1 dev eth0 src 198.51.100.20 uid 0
+            cache expires 571sec mtu 1420
+      reveals:
+      - server-told
+    - output: |-
+        192.0.2.31 via 198.51.100.1 dev eth0 src 198.51.100.20 uid 0
+            cache
+  - id: intranet-mtu
+    run:
+    - ssh intranet ip link|l set <card> mtu <size>
+    - ssh intranet ip link|l set dev <card> mtu <size>
+    goal: Change the largest packet of the server
+    about: Changes the mtu of the card, for everything this server sends, until it restarts.
+    args:
+      card:
+        means: a card
+        values:
+        - eth0
+        otherwise: Cannot find device "{{card}}"
+      size:
+        means: bytes
+        values:
+        - '1420'
+        - '1500'
+        otherwise: 'ip: this lab tries 1420 or 1500.'
+    outcomes:
+    - when:
+        <size>: '1420'
+        srv: '1500'
+      output: ''
+      set:
+        srv: '1420'
+      reveals:
+      - server-1500
+      consequence: This server now sends smaller packets to everybody, also to the forty people beside it. The file server and every other machine of the head office still send 1,500.
+    - when:
+        <size>: '1500'
+        srv: '1420'
+      output: ''
+      set:
+        srv: '1500'
+      consequence: The server uses the normal size again.
+    - output: ''
+  - id: hq-link
+    run:
+    - ssh gw-hq ip link|l
+    - ssh gw-hq ip link|l show
+    - ssh gw-hq ip address|addr|a
+    - ssh gw-hq ip address|addr|a show
+    goal: See the cards of the router in the head office
+    about: Lists the network cards. mtu is the largest packet a card sends. wg0 is the tunnel.
+    outcomes:
+    - output: |-
+        2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+            link/ether 00:00:5e:00:53:91 brd ff:ff:ff:ff:ff:ff
+            inet 203.0.113.9/24 scope global eth0
+        3: eth1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+            link/ether 00:00:5e:00:53:01 brd ff:ff:ff:ff:ff:ff
+            inet 198.51.100.1/24 scope global eth1
+        4: wg0: <POINTOPOINT,NOARP,UP,LOWER_UP> mtu {{wg}} qdisc noqueue state UNKNOWN group default qlen 1000
+            link/none
+            inet 10.8.0.1/24 scope global wg0
+      reveals:
+      - limit
+  - id: branch-link
+    run:
+    - ssh gw-branch ip link|l
+    - ssh gw-branch ip link|l show
+    - ssh gw-branch ip address|addr|a
+    - ssh gw-branch ip address|addr|a show
+    goal: See the cards of the router in the branch
+    about: Lists the network cards. mtu is the largest packet a card sends. wg0 is the tunnel.
+    outcomes:
+    - output: |-
+        2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+            link/ether 00:00:5e:00:53:92 brd ff:ff:ff:ff:ff:ff
+            inet 203.0.113.77/24 scope global eth0
+        3: eth1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+            link/ether 00:00:5e:00:53:02 brd ff:ff:ff:ff:ff:ff
+            inet 192.0.2.1/24 scope global eth1
+        4: wg0: <POINTOPOINT,NOARP,UP,LOWER_UP> mtu 1420 qdisc noqueue state UNKNOWN group default qlen 1000
+            link/none
+            inet 10.8.0.2/24 scope global wg0
+      reveals:
+      - limit
+  - id: hq-wg
+    run:
+    - ssh gw-hq wg
+    - ssh gw-hq wg show
+    - ssh gw-hq wg show wg0
+    goal: See the state of the tunnel
+    about: Shows the other end of the tunnel, the last handshake and how much was sent.
+    outcomes:
+    - output: |-
+        interface: wg0
+          public key: hQ1x…
+          private key: (hidden)
+          listening port: 51820
+
+        peer: bR7k…
+          endpoint: 203.0.113.77:51820
+          allowed ips: 10.8.0.2/32, 192.0.2.0/24
+          latest handshake: 41 seconds ago
+          transfer: 1.92 GiB received, 11.40 GiB sent
+      reveals:
+      - tunnel-up
+  - id: hq-dump
+    run:
+    - ssh gw-hq tcpdump
+    goal: Watch the packets at one card of the router in the head office
+    about: Prints the packets of a card. While it runs, your desk loads the report again.
+    flags:
+    - names:
+      - -i
+      arg: if
+      means: the card to listen at
+    - names:
+      - -n
+      means: show numbers, not names
+    - names:
+      - -c
+      arg: c
+      means: stop after so many packets
+    - names:
+      - -v
+      means: more details
+    args:
+      if:
+        means: eth1 (to the servers) or wg0 (the tunnel)
+        default: none
+      c:
+        means: a number
+        default: '20'
+    outcomes:
+    - when:
+        <if>: eth1
+        report-ok: true
+        srv: '1420'
+      output: |-
+        listening on eth1, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+        10:14:02.101120 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [S], seq 3105771044, win 64240, options [mss 1460], length 0
+        10:14:02.101391 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [S.], seq 2290417733, ack 3105771045, win 65160, options [mss 1380], length 0
+        10:14:02.122874 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [.], ack 1, length 0
+        10:14:02.123002 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [P.], seq 1:83, ack 1, length 82: HTTP: GET /report HTTP/1.1
+        10:14:02.123188 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], ack 83, length 0
+        10:14:02.123301 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], seq 1:1381, ack 83, length 1380
+        10:14:02.123305 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], seq 1381:2761, ack 83, length 1380
+        (and so on, until the report is complete)
+    - when:
+        <if>: eth1
+        report-ok: true
+        mss: true
+      output: |-
+        listening on eth1, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+        10:14:02.101120 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [S], seq 3105771044, win 64240, options [mss 1380], length 0
+        10:14:02.101391 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [S.], seq 2290417733, ack 3105771045, win 65160, options [mss 1460], length 0
+        10:14:02.122874 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [.], ack 1, length 0
+        10:14:02.123002 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [P.], seq 1:83, ack 1, length 82: HTTP: GET /report HTTP/1.1
+        10:14:02.123188 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], ack 83, length 0
+        10:14:02.123301 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], seq 1:1381, ack 83, length 1380
+        10:14:02.123305 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], seq 1381:2761, ack 83, length 1380
+        (and so on, until the report is complete)
+      reveals:
+      - mss-smaller
+    - when:
+        <if>: eth1
+        report-ok: true
+      output: |-
+        listening on eth1, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+        10:14:02.101120 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [S], seq 3105771044, win 64240, options [mss 1460], length 0
+        10:14:02.101391 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [S.], seq 2290417733, ack 3105771045, win 65160, options [mss 1460], length 0
+        10:14:02.122874 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [.], ack 1, length 0
+        10:14:02.123002 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [P.], seq 1:83, ack 1, length 82: HTTP: GET /report HTTP/1.1
+        10:14:02.123188 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], ack 83, length 0
+        10:14:02.123301 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], seq 1:1461, ack 83, length 1460
+        10:14:02.123377 IP 198.51.100.1 > 198.51.100.20: ICMP 192.0.2.31 unreachable - need to frag (mtu 1420), length 556
+        10:14:02.123490 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], seq 1:1381, ack 83, length 1380
+        (and so on, until the report is complete)
+      reveals:
+      - note-seen
+    - when:
+        <if>: eth1
+      output: |-
+        listening on eth1, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+        10:14:02.101120 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [S], seq 3105771044, win 64240, options [mss 1460], length 0
+        10:14:02.101391 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [S.], seq 2290417733, ack 3105771045, win 65160, options [mss 1460], length 0
+        10:14:02.122874 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [.], ack 1, length 0
+        10:14:02.123002 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [P.], seq 1:83, ack 1, length 82: HTTP: GET /report HTTP/1.1
+        10:14:02.123188 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], ack 83, length 0
+        10:14:02.123301 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], seq 1:1461, ack 83, length 1460
+        (and nine more of this size, all sent at once)
+        10:14:02.327914 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], seq 1:1461, ack 83, length 1460
+        10:14:02.743880 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], seq 1:1461, ack 83, length 1460
+        10:14:03.575861 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], seq 1:1461, ack 83, length 1460
+        10:14:05.239902 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], seq 1:1461, ack 83, length 1460
+        (always the same 1,460 bytes, with longer and longer pauses)
+      reveals:
+      - large-arrives
+    - when:
+        <if>: wg0
+        wg: '1420'
+        mss-br: 'on'
+      output: |-
+        listening on wg0, link-type RAW (Raw IP), snapshot length 262144 bytes
+        10:14:02.101120 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [S], seq 3105771044, win 64240, options [mss 1380], length 0
+        10:14:02.101391 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [S.], seq 2290417733, ack 3105771045, win 65160, options [mss 1460], length 0
+        10:14:02.122874 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [.], ack 1, length 0
+        10:14:02.123002 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [P.], seq 1:83, ack 1, length 82: HTTP: GET /report HTTP/1.1
+        10:14:02.123188 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], ack 83, length 0
+        10:14:02.123401 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], seq 1:1381, ack 83, length 1380
+        (and so on, until the report is complete)
+      reveals:
+      - mss-smaller
+    - when:
+        <if>: wg0
+        wg: '1420'
+        mss-hq: 'on'
+      output: |-
+        listening on wg0, link-type RAW (Raw IP), snapshot length 262144 bytes
+        10:14:02.101120 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [S], seq 3105771044, win 64240, options [mss 1460], length 0
+        10:14:02.101391 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [S.], seq 2290417733, ack 3105771045, win 65160, options [mss 1380], length 0
+        10:14:02.122874 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [.], ack 1, length 0
+        10:14:02.123002 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [P.], seq 1:83, ack 1, length 82: HTTP: GET /report HTTP/1.1
+        10:14:02.123188 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], ack 83, length 0
+        10:14:02.123401 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], seq 1:1381, ack 83, length 1380
+        (and so on, until the report is complete)
+    - when:
+        <if>: wg0
+        report-ok: true
+      output: |-
+        listening on wg0, link-type RAW (Raw IP), snapshot length 262144 bytes
+        10:14:02.101120 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [S], seq 3105771044, win 64240, options [mss 1460], length 0
+        10:14:02.101391 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [S.], seq 2290417733, ack 3105771045, win 65160, options [mss 1460], length 0
+        10:14:02.122874 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [.], ack 1, length 0
+        10:14:02.123002 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [P.], seq 1:83, ack 1, length 82: HTTP: GET /report HTTP/1.1
+        10:14:02.123188 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], ack 83, length 0
+        10:14:02.123401 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], seq 1:1381, ack 83, length 1380
+        10:14:02.123405 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], seq 1381:2761, ack 83, length 1380
+        (and so on, until the report is complete)
+    - when:
+        <if>: wg0
+        wg: '1420'
+      output: |-
+        listening on wg0, link-type RAW (Raw IP), snapshot length 262144 bytes
+        10:14:02.101120 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [S], seq 3105771044, win 64240, options [mss 1460], length 0
+        10:14:02.101391 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [S.], seq 2290417733, ack 3105771045, win 65160, options [mss 1460], length 0
+        10:14:02.122874 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [.], ack 1, length 0
+        10:14:02.123002 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [P.], seq 1:83, ack 1, length 82: HTTP: GET /report HTTP/1.1
+        10:14:02.123188 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], ack 83, length 0
+        (nothing more in 20 seconds)
+      reveals:
+      - large-vanishes
+    - when:
+        <if>: wg0
+      output: |-
+        listening on wg0, link-type RAW (Raw IP), snapshot length 262144 bytes
+        10:14:02.101120 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [S], seq 3105771044, win 64240, options [mss 1460], length 0
+        10:14:02.101391 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [S.], seq 2290417733, ack 3105771045, win 65160, options [mss 1460], length 0
+        10:14:02.122874 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [.], ack 1, length 0
+        10:14:02.123002 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [P.], seq 1:83, ack 1, length 82: HTTP: GET /report HTTP/1.1
+        10:14:02.123188 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], ack 83, length 0
+        10:14:02.123401 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], seq 1:1461, ack 83, length 1460
+        10:14:02.328002 IP 198.51.100.20.80 > 192.0.2.31.50412: Flags [.], seq 1:1461, ack 83, length 1460
+        (they go into the tunnel now, but no answer comes back)
+    - output: 'tcpdump: this router has eth1 (inside, to the servers) and wg0 (the tunnel to the branch). Choose one with -i.'
+      error: true
+  - id: hq-iptables
+    run:
+    - ssh gw-hq iptables
+    - ssh gw-hq iptables <word>
+    goal: List or change the firewall rules of the router in the head office
+    about: -S prints the rules, with -t mangle those of another table. Rules are read from top to bottom, and the first one that fits decides.
+    flags:
+    - names:
+      - -S
+      - --list-rules
+      means: print the rules as they were typed
+    - names:
+      - -t
+      - --table
+      arg: t
+      means: 'the table; without it: filter'
+    - names:
+      - -A
+      - --append
+      arg: append
+      means: add a rule at the end of a chain
+    - names:
+      - -I
+      - --insert
+      arg: insert
+      means: add a rule at the beginning of a chain
+    - names:
+      - -D
+      - --delete
+      arg: delete
+      means: 'delete a rule: the same words as when it was added'
+    - names:
+      - -F
+      - --flush
+      means: delete all rules of a chain
+    - names:
+      - -v
+      - --verbose
+      means: 'with -S: show how many packets each rule has met'
+    - names:
+      - -p
+      - --protocol
+      arg: p
+      means: 'the protocol: icmp, tcp or udp'
+    - names:
+      - --icmp-type
+      arg: icmp-type
+      means: the kind of note, by name or number
+    - names:
+      - -m
+      - --match
+      arg: m
+      means: a module for more conditions
+    - names:
+      - -o
+      - --out-interface
+      arg: o
+      means: the card a packet leaves by
+    - names:
+      - -j
+      - --jump
+      arg: j
+      means: what to do with a packet that fits
+    - names:
+      - --tcp-flags
+      arg: tcp-flags
+      means: 'which flags to look at, and which must be set: SYN,RST SYN means the start of a connection'
+    - names:
+      - --set-mss
+      arg: set-mss
+      means: 'with TCPMSS: write exactly this segment size'
+    - names:
+      - --clamp-mss-to-pmtu
+      means: 'with TCPMSS: make the segments fit the way'
+    args:
+      set-mss:
+        means: bytes
+        default: none
+        values:
+        - none
+        otherwise: 'iptables: this lab uses --clamp-mss-to-pmtu, which finds the right number by itself.'
+      word:
+        means: 'with -S: a chain'
+        default: none
+        values:
+        - none
+        - OUTPUT
+        - SYN
+        otherwise: 'iptables: "{{word}}" is not expected here. Without a chain, -S prints all rules.'
+      t:
+        means: a table
+        default: filter
+        values:
+        - filter
+        - mangle
+        otherwise: 'iptables: this lab has the tables filter and mangle.'
+      o:
+        means: a card
+        default: any
+      icmp-type:
+        means: a kind of note
+        default: any
+    outcomes:
+    - when:
+        <S>: 'true'
+        <t>: mangle
+        mss-hq: 'on'
+      output: |-
+        -P PREROUTING ACCEPT
+        -P INPUT ACCEPT
+        -P FORWARD ACCEPT
+        -P OUTPUT ACCEPT
+        -P POSTROUTING ACCEPT
+        -A FORWARD -p tcp -m tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
+    - when:
+        <S>: 'true'
+        <t>: mangle
+      output: |-
+        -P PREROUTING ACCEPT
+        -P INPUT ACCEPT
+        -P FORWARD ACCEPT
+        -P OUTPUT ACCEPT
+        -P POSTROUTING ACCEPT
+    - when:
+        <S>: 'true'
+        <word>: OUTPUT
+        accept-first: 'on'
+        rule-all: 'on'
+        rule-echo: 'on'
+      output: |-
+        -P OUTPUT ACCEPT
+        -A OUTPUT -p icmp -m icmp --icmp-type 3/4 -j ACCEPT
+        -A OUTPUT -p icmp -j DROP
+        -A OUTPUT -p icmp -m icmp --icmp-type 0 -j DROP
+      reveals:
+      - icmp-rule
+    - when:
+        <S>: 'true'
+        <word>: OUTPUT
+        rule-all: 'on'
+        accept-last: 'on'
+        rule-echo: 'on'
+      output: |-
+        -P OUTPUT ACCEPT
+        -A OUTPUT -p icmp -j DROP
+        -A OUTPUT -p icmp -m icmp --icmp-type 3/4 -j ACCEPT
+        -A OUTPUT -p icmp -m icmp --icmp-type 0 -j DROP
+      reveals:
+      - icmp-rule
+    - when:
+        <S>: 'true'
+        <word>: OUTPUT
+        accept-first: 'on'
+        rule-all: 'on'
+      output: |-
+        -P OUTPUT ACCEPT
+        -A OUTPUT -p icmp -m icmp --icmp-type 3/4 -j ACCEPT
+        -A OUTPUT -p icmp -j DROP
+      reveals:
+      - icmp-rule
+    - when:
+        <S>: 'true'
+        <word>: OUTPUT
+        rule-all: 'on'
+        accept-last: 'on'
+      output: |-
+        -P OUTPUT ACCEPT
+        -A OUTPUT -p icmp -j DROP
+        -A OUTPUT -p icmp -m icmp --icmp-type 3/4 -j ACCEPT
+      reveals:
+      - icmp-rule
+    - when:
+        <S>: 'true'
+        <word>: OUTPUT
+        rule-all: 'on'
+        rule-echo: 'on'
+      output: |-
+        -P OUTPUT ACCEPT
+        -A OUTPUT -p icmp -j DROP
+        -A OUTPUT -p icmp -m icmp --icmp-type 0 -j DROP
+      reveals:
+      - icmp-rule
+    - when:
+        <S>: 'true'
+        <word>: OUTPUT
+        rule-all: 'on'
+      output: |-
+        -P OUTPUT ACCEPT
+        -A OUTPUT -p icmp -j DROP
+      reveals:
+      - icmp-rule
+    - when:
+        <S>: 'true'
+        <word>: OUTPUT
+        accept-first: 'on'
+        rule-echo: 'on'
+      output: |-
+        -P OUTPUT ACCEPT
+        -A OUTPUT -p icmp -m icmp --icmp-type 3/4 -j ACCEPT
+        -A OUTPUT -p icmp -m icmp --icmp-type 0 -j DROP
+    - when:
+        <S>: 'true'
+        <word>: OUTPUT
+        accept-first: 'on'
+      output: |-
+        -P OUTPUT ACCEPT
+        -A OUTPUT -p icmp -m icmp --icmp-type 3/4 -j ACCEPT
+    - when:
+        <S>: 'true'
+        <word>: OUTPUT
+        rule-echo: 'on'
+      output: |-
+        -P OUTPUT ACCEPT
+        -A OUTPUT -p icmp -m icmp --icmp-type 0 -j DROP
+    - when:
+        <S>: 'true'
+        <word>: OUTPUT
+      output: -P OUTPUT ACCEPT
+    - when:
+        <S>: 'true'
+        <v>: 'true'
+        rule-all: 'on'
+        accept-first: 'off'
+        accept-last: 'off'
+        rule-echo: 'off'
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP
+        -P OUTPUT ACCEPT
+        {{in-icmp}}
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -i wg0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A FORWARD -i wg0 -o eth1 -j ACCEPT
+        -A FORWARD -i eth1 -o wg0 -j ACCEPT
+        -A OUTPUT -p icmp -c 4127 1849104 -j DROP
+      reveals:
+      - icmp-rule
+      - rule-counts
+    - when:
+        <S>: 'true'
+        accept-first: 'on'
+        rule-all: 'on'
+        rule-echo: 'on'
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP
+        -P OUTPUT ACCEPT
+        {{in-icmp}}
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -i wg0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A FORWARD -i wg0 -o eth1 -j ACCEPT
+        -A FORWARD -i eth1 -o wg0 -j ACCEPT
+        -A OUTPUT -p icmp -m icmp --icmp-type 3/4 -j ACCEPT
+        -A OUTPUT -p icmp -j DROP
+        -A OUTPUT -p icmp -m icmp --icmp-type 0 -j DROP
+      reveals:
+      - icmp-rule
+    - when:
+        <S>: 'true'
+        rule-all: 'on'
+        accept-last: 'on'
+        rule-echo: 'on'
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP
+        -P OUTPUT ACCEPT
+        {{in-icmp}}
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -i wg0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A FORWARD -i wg0 -o eth1 -j ACCEPT
+        -A FORWARD -i eth1 -o wg0 -j ACCEPT
+        -A OUTPUT -p icmp -j DROP
+        -A OUTPUT -p icmp -m icmp --icmp-type 3/4 -j ACCEPT
+        -A OUTPUT -p icmp -m icmp --icmp-type 0 -j DROP
+      reveals:
+      - icmp-rule
+    - when:
+        <S>: 'true'
+        accept-first: 'on'
+        rule-all: 'on'
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP
+        -P OUTPUT ACCEPT
+        {{in-icmp}}
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -i wg0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A FORWARD -i wg0 -o eth1 -j ACCEPT
+        -A FORWARD -i eth1 -o wg0 -j ACCEPT
+        -A OUTPUT -p icmp -m icmp --icmp-type 3/4 -j ACCEPT
+        -A OUTPUT -p icmp -j DROP
+      reveals:
+      - icmp-rule
+    - when:
+        <S>: 'true'
+        rule-all: 'on'
+        accept-last: 'on'
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP
+        -P OUTPUT ACCEPT
+        {{in-icmp}}
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -i wg0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A FORWARD -i wg0 -o eth1 -j ACCEPT
+        -A FORWARD -i eth1 -o wg0 -j ACCEPT
+        -A OUTPUT -p icmp -j DROP
+        -A OUTPUT -p icmp -m icmp --icmp-type 3/4 -j ACCEPT
+      reveals:
+      - icmp-rule
+    - when:
+        <S>: 'true'
+        rule-all: 'on'
+        rule-echo: 'on'
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP
+        -P OUTPUT ACCEPT
+        {{in-icmp}}
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -i wg0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A FORWARD -i wg0 -o eth1 -j ACCEPT
+        -A FORWARD -i eth1 -o wg0 -j ACCEPT
+        -A OUTPUT -p icmp -j DROP
+        -A OUTPUT -p icmp -m icmp --icmp-type 0 -j DROP
+      reveals:
+      - icmp-rule
+    - when:
+        <S>: 'true'
+        rule-all: 'on'
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP
+        -P OUTPUT ACCEPT
+        {{in-icmp}}
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -i wg0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A FORWARD -i wg0 -o eth1 -j ACCEPT
+        -A FORWARD -i eth1 -o wg0 -j ACCEPT
+        -A OUTPUT -p icmp -j DROP
+      reveals:
+      - icmp-rule
+    - when:
+        <S>: 'true'
+        accept-first: 'on'
+        rule-echo: 'on'
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP
+        -P OUTPUT ACCEPT
+        {{in-icmp}}
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -i wg0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A FORWARD -i wg0 -o eth1 -j ACCEPT
+        -A FORWARD -i eth1 -o wg0 -j ACCEPT
+        -A OUTPUT -p icmp -m icmp --icmp-type 3/4 -j ACCEPT
+        -A OUTPUT -p icmp -m icmp --icmp-type 0 -j DROP
+    - when:
+        <S>: 'true'
+        accept-first: 'on'
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP
+        -P OUTPUT ACCEPT
+        {{in-icmp}}
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -i wg0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A FORWARD -i wg0 -o eth1 -j ACCEPT
+        -A FORWARD -i eth1 -o wg0 -j ACCEPT
+        -A OUTPUT -p icmp -m icmp --icmp-type 3/4 -j ACCEPT
+    - when:
+        <S>: 'true'
+        rule-echo: 'on'
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP
+        -P OUTPUT ACCEPT
+        {{in-icmp}}
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -i wg0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A FORWARD -i wg0 -o eth1 -j ACCEPT
+        -A FORWARD -i eth1 -o wg0 -j ACCEPT
+        -A OUTPUT -p icmp -m icmp --icmp-type 0 -j DROP
+    - when:
+        <S>: 'true'
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP
+        -P OUTPUT ACCEPT
+        {{in-icmp}}
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -i wg0 -p tcp -m tcp --dport 22 -j ACCEPT
+        -A INPUT -p icmp -j ACCEPT
+        -A FORWARD -i wg0 -o eth1 -j ACCEPT
+        -A FORWARD -i eth1 -o wg0 -j ACCEPT
+    - when:
+        <F>: 'true'
+        <word>: OUTPUT
+        <t>: filter
+      output: ''
+      set:
+        rule-all: 'off'
+        accept-first: 'off'
+        accept-last: 'off'
+        rule-echo: 'off'
+        saved-hq: 'no'
+      reveals:
+      - icmp-rule
+      consequence: The chain OUTPUT is empty now, so the router sends all its notes again.
+    - when:
+        <F>: 'true'
+      output: 'This would also delete the rules that let the tunnel and you in, while the policy is DROP. The lab stops you here: you would have cut off the whole branch, and yourself.'
+      error: true
+    - when:
+        <p>: icmp
+        <t>: filter
+        <o>: any
+        <insert>: OUTPUT
+        <j>: ACCEPT
+        <icmp-type>:
+        - fragmentation-needed
+        - 3/4
+        - destination-unreachable
+        - '3'
+      output: ''
+      set:
+        accept-first: 'on'
+        accept-last: 'off'
+        saved-hq: 'no'
+      reveals:
+      - icmp-rule
+      consequence: The router may now say *too big* to a sender. The rule that hides it from ping stands below and still works. All this is lost at the next restart, if it is not saved.
+    - when:
+        <p>: icmp
+        <t>: filter
+        <o>: any
+        <append>: OUTPUT
+        <j>: ACCEPT
+        <icmp-type>:
+        - fragmentation-needed
+        - 3/4
+        - destination-unreachable
+        - '3'
+        rule-all: 'on'
+      output: ''
+      set:
+        accept-last: 'on'
+        saved-hq: 'no'
+      consequence: The new rule stands at the end. Rules are read from top to bottom, and the first one that fits decides.
+    - when:
+        <p>: icmp
+        <t>: filter
+        <o>: any
+        <append>: OUTPUT
+        <j>: ACCEPT
+        <icmp-type>:
+        - fragmentation-needed
+        - 3/4
+        - destination-unreachable
+        - '3'
+      output: ''
+      set:
+        accept-first: 'on'
+        saved-hq: 'no'
+    - when:
+        <p>: icmp
+        <t>: filter
+        <o>: any
+        <append>: OUTPUT
+        <j>: DROP
+        <icmp-type>:
+        - echo-reply
+        - '0'
+        - 0/0
+        - pong
+      output: ''
+      set:
+        rule-echo: 'on'
+        saved-hq: 'no'
+      consequence: The router does not answer pings. Its other notes are not touched by this rule.
+    - when:
+        <p>: icmp
+        <t>: filter
+        <o>: any
+        <insert>: OUTPUT
+        <j>: DROP
+        <icmp-type>:
+        - echo-reply
+        - '0'
+        - 0/0
+        - pong
+      output: ''
+      set:
+        rule-echo: 'on'
+        saved-hq: 'no'
+      consequence: The router does not answer pings. Its other notes are not touched by this rule.
+    - when:
+        <p>: icmp
+        <t>: filter
+        <o>: any
+        <delete>: OUTPUT
+        <j>: DROP
+        <icmp-type>: any
+        rule-all: 'on'
+        accept-last: 'on'
+      output: ''
+      set:
+        rule-all: 'off'
+        accept-last: 'off'
+        accept-first: 'on'
+        saved-hq: 'no'
+      reveals:
+      - icmp-rule
+      consequence: The router sends all its notes again. If nothing else holds it back, it also answers every ping from the internet, which the security check had forbidden.
+    - when:
+        <p>: icmp
+        <t>: filter
+        <o>: any
+        <delete>: OUTPUT
+        <j>: DROP
+        <icmp-type>: any
+        rule-all: 'on'
+      output: ''
+      set:
+        rule-all: 'off'
+        saved-hq: 'no'
+      reveals:
+      - icmp-rule
+      consequence: The router sends all its notes again. If nothing else holds it back, it also answers every ping from the internet, which the security check had forbidden.
+    - when:
+        <p>: icmp
+        <t>: filter
+        <o>: any
+        <delete>: OUTPUT
+        <j>: ACCEPT
+        <icmp-type>:
+        - fragmentation-needed
+        - 3/4
+        - destination-unreachable
+        - '3'
+      output: ''
+      set:
+        accept-first: 'off'
+        accept-last: 'off'
+        saved-hq: 'no'
+      consequence: The rule for the note is gone.
+    - when:
+        <p>: icmp
+        <t>: filter
+        <o>: any
+        <delete>: OUTPUT
+        <j>: DROP
+        <icmp-type>:
+        - echo-reply
+        - '0'
+        - 0/0
+        - pong
+        rule-echo: 'on'
+      output: ''
+      set:
+        rule-echo: 'off'
+        saved-hq: 'no'
+    - when:
+        <p>: icmp
+        <t>: filter
+        <o>: any
+        <insert>: INPUT
+        <j>: DROP
+        <icmp-type>:
+        - echo-request
+        - '8'
+        - ping
+      output: ''
+      set:
+        in-icmp: |-
+          -A INPUT -p icmp -m icmp --icmp-type 8 -j DROP
+          -A INPUT -p udp -m udp --dport 51820 -j ACCEPT
+        saved-hq: 'no'
+      consequence: The router does not listen to pings any more. What it writes itself is not touched by this rule.
+    - when:
+        <p>: icmp
+        <t>: filter
+        <o>: any
+        <delete>: INPUT
+        <j>: DROP
+        <icmp-type>:
+        - echo-request
+        - '8'
+        - ping
+        in-icmp: |-
+          -A INPUT -p icmp -m icmp --icmp-type 8 -j DROP
+          -A INPUT -p udp -m udp --dport 51820 -j ACCEPT
+      output: ''
+      set:
+        in-icmp: -A INPUT -p udp -m udp --dport 51820 -j ACCEPT
+        saved-hq: 'no'
+    - when:
+        <delete>:
+        - OUTPUT
+        - FORWARD
+        - INPUT
+      output: 'iptables: Bad rule (does a matching rule exist in that chain?).'
+      error: true
+    - when:
+        <t>: mangle
+        <append>: FORWARD
+        <p>: tcp
+        <tcp-flags>: SYN,RST
+        <j>: TCPMSS
+        <clamp-mss-to-pmtu>: 'true'
+        <o>: any
+      output: ''
+      set:
+        mss-hq: 'on'
+        saved-hq: 'no'
+      consequence: Every new TCP connection through this router now agrees on segments that fit into the tunnel, in both directions. Other protocols do not profit from it.
+    - when:
+        <t>: mangle
+        <append>: FORWARD
+        <j>: TCPMSS
+        <o>: wg0
+      output: With -o wg0 on this router, only the answers of the servers are changed. They tell the branch how much *it* may send. Which direction carries the large pages?
+      error: true
+    - output: 'iptables: this lab changes rules for icmp in the chain OUTPUT, and at the beginning of INPUT (with --icmp-type and a name, and -j ACCEPT or -j DROP), and TCPMSS in the chain FORWARD of the table mangle. Look at the rules with -S.'
+      error: true
+  - id: branch-iptables
+    run:
+    - ssh gw-branch iptables
+    - ssh gw-branch iptables <word>
+    goal: List or change the firewall rules of the router in the branch
+    about: -S prints the rules, with -t mangle those of another table.
+    flags:
+    - names:
+      - -S
+      - --list-rules
+      means: print the rules as they were typed
+    - names:
+      - -t
+      - --table
+      arg: t
+      means: 'the table; without it: filter'
+    - names:
+      - -A
+      - --append
+      arg: append
+      means: add a rule at the end of a chain
+    - names:
+      - -I
+      - --insert
+      arg: insert
+      means: add a rule at the beginning of a chain
+    - names:
+      - -D
+      - --delete
+      arg: delete
+      means: 'delete a rule: the same words as when it was added'
+    - names:
+      - -F
+      - --flush
+      means: delete all rules of a chain
+    - names:
+      - -v
+      - --verbose
+      means: 'with -S: show how many packets each rule has met'
+    - names:
+      - -p
+      - --protocol
+      arg: p
+      means: 'the protocol: icmp, tcp or udp'
+    - names:
+      - --icmp-type
+      arg: icmp-type
+      means: the kind of note, by name or number
+    - names:
+      - -m
+      - --match
+      arg: m
+      means: a module for more conditions
+    - names:
+      - -o
+      - --out-interface
+      arg: o
+      means: the card a packet leaves by
+    - names:
+      - -j
+      - --jump
+      arg: j
+      means: what to do with a packet that fits
+    - names:
+      - --tcp-flags
+      arg: tcp-flags
+      means: 'which flags to look at, and which must be set: SYN,RST SYN means the start of a connection'
+    - names:
+      - --set-mss
+      arg: set-mss
+      means: 'with TCPMSS: write exactly this segment size'
+    - names:
+      - --clamp-mss-to-pmtu
+      means: 'with TCPMSS: make the segments fit the way'
+    args:
+      set-mss:
+        means: bytes
+        default: none
+        values:
+        - none
+        otherwise: 'iptables: this lab uses --clamp-mss-to-pmtu, which finds the right number by itself.'
+      word:
+        means: 'with -S: a chain'
+        default: none
+        values:
+        - none
+        - OUTPUT
+        - SYN
+        otherwise: 'iptables: "{{word}}" is not expected here. Without a chain, -S prints all rules.'
+      t:
+        means: a table
+        default: filter
+        values:
+        - filter
+        - mangle
+        otherwise: 'iptables: this lab has the tables filter and mangle.'
+      o:
+        means: a card
+        default: any
+      icmp-type:
+        means: a kind of note
+        default: any
+    outcomes:
+    - when:
+        <S>: 'true'
+        <t>: mangle
+        mss-br: 'on'
+      output: |-
+        -P PREROUTING ACCEPT
+        -P INPUT ACCEPT
+        -P FORWARD ACCEPT
+        -P OUTPUT ACCEPT
+        -P POSTROUTING ACCEPT
+        -A FORWARD -o wg0 -p tcp -m tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
+    - when:
+        <S>: 'true'
+        <t>: mangle
+      output: |-
+        -P PREROUTING ACCEPT
+        -P INPUT ACCEPT
+        -P FORWARD ACCEPT
+        -P OUTPUT ACCEPT
+        -P POSTROUTING ACCEPT
+    - when:
+        <S>: 'true'
+      output: |-
+        -P INPUT DROP
+        -P FORWARD DROP
+        -P OUTPUT ACCEPT
+        -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        -A INPUT -p udp -m udp --dport 51820 -j ACCEPT
+        -A INPUT -i eth1 -j ACCEPT
+        -A FORWARD -i eth1 -j ACCEPT
+        -A FORWARD -i wg0 -o eth1 -j ACCEPT
+      reveals:
+      - branch-clean
+    - when:
+        <t>: mangle
+        <append>: FORWARD
+        <p>: tcp
+        <tcp-flags>: SYN,RST
+        <j>: TCPMSS
+        <clamp-mss-to-pmtu>: 'true'
+        <o>:
+        - any
+        - wg0
+      output: ''
+      set:
+        mss-br: 'on'
+        saved-br: 'no'
+      consequence: Every new TCP connection from the branch now asks for segments that fit into the tunnel. Other protocols do not profit from it.
+    - when:
+        <t>: mangle
+        <delete>: FORWARD
+        <j>: TCPMSS
+        mss-br: 'on'
+      output: ''
+      set:
+        mss-br: 'off'
+        saved-br: 'no'
+    - output: 'iptables: on this router, the lab changes only TCPMSS in the chain FORWARD of the table mangle. Look at the rules with -S.'
+      error: true
+  - id: hq-save
+    run:
+    - ssh gw-hq netfilter-persistent save
+    goal: Save the running rules of the router in the head office
+    about: Writes the rules that work now into the files that are read at the next start.
+    outcomes:
+    - output: 'run-parts: executing /usr/share/netfilter-persistent/plugins.d/15-ip4tables save'
+      set:
+        saved-hq: 'yes'
+      consequence: The rules that run now will also run after a restart.
+  - id: branch-save
+    run:
+    - ssh gw-branch netfilter-persistent save
+    goal: Save the running rules of the router in the branch
+    about: Writes the rules that work now into the files that are read at the next start.
+    outcomes:
+    - output: 'run-parts: executing /usr/share/netfilter-persistent/plugins.d/15-ip4tables save'
+      set:
+        saved-br: 'yes'
+      consequence: The rules that run now will also run after a restart.
+  - id: tunnel-mtu
+    run:
+    - ssh gw-hq ip link|l set <card> mtu <size>
+    - ssh gw-hq ip link|l set dev <card> mtu <size>
+    goal: Change the largest packet of the tunnel
+    about: Changes the mtu of the tunnel card, until the next start.
+    args:
+      card:
+        means: the tunnel card
+        values:
+        - wg0
+        otherwise: In this lab, only the size of wg0 can be changed.
+      size:
+        means: bytes
+        values:
+        - '1420'
+        - '1500'
+        otherwise: 'ip: this lab tries 1420 or 1500.'
+    outcomes:
+    - when:
+        <size>: '1500'
+        wg: '1420'
+      output: ''
+      set:
+        wg: '1500'
+      reveals:
+      - limit
+      consequence: The router now puts packets of 1,500 bytes into the tunnel. Wrapped, they have 1,560 bytes and do not fit on the line of the provider. They are cut into pieces, and the provider does not carry pieces.
+      harm: true
+    - when:
+        <size>: '1420'
+        wg: '1500'
+      output: ''
+      set:
+        wg: '1420'
+      consequence: The tunnel uses 1,420 bytes again, which leaves room for the wrapping.
+    - output: ''
+  - id: ssh-files
+    run:
+    - ssh files
+    - ssh files ip link
+    - ssh files ping desk
+    goal: Work on the file server
+    about: The file server belongs to another team.
+    outcomes:
+    - output: 'sam@files: Permission denied (publickey).'
+      error: true
+  picture:
+    title: From the branch to the head office
+    nodes:
+    - id: desk
+      label: desk (you)
+      icon: computer
+      status_after:
+      - large-hangs
+      - report-loads
+      states:
+      - when:
+          files-ok: true
+        status: ok
+        text: everything loads
+      - when:
+          report-ok: true
+        status: warn
+        text: only the report loads
+      - status: bad
+        text: large pages hang
+    - id: gwb
+      label: gw-branch
+      icon: router
+      status_after:
+      - branch-clean
+      - branch-tells
+      states:
+      - when:
+          mss-br: 'on'
+        status: ok
+        text: makes segments fit
+      - status: ok
+        text: 'reports: too big'
+    - id: tunnel
+      label: Tunnel
+      icon: vpn
+      status_after:
+      - limit
+      - tunnel-up
+      states:
+      - when:
+          wg: '1500'
+        status: bad
+        text: lets in too much
+      - status: ok
+        text: up, at most 1,420 bytes
+    - id: gwh
+      label: gw-hq
+      icon: router
+      status_after:
+      - icmp-rule
+      states:
+      - when:
+          note-sent: true
+          hidden: true
+        status: ok
+        text: 'reports: too big'
+      - when:
+          note-sent: true
+        status: warn
+        text: answers everybody
+      - when:
+          mss-hq: 'on'
+        status: ok
+        text: makes segments fit
+      - status: warn
+        text: says nothing
+    - id: intranet
+      label: intranet
+      icon: server
+      status_after:
+      - program-fast
+      - server-1500
+      states:
+      - when:
+          srv: '1420'
+        status: warn
+        text: smaller packets for all
+      - status: ok
+        text: quick, sends 1,500 bytes
+    - id: files
+      label: files
+      icon: server
+    links:
+    - from: desk
+      to: gwb
+    - from: gwb
+      to: tunnel
+    - from: tunnel
+      to: gwh
+    - from: gwh
+      to: intranet
+    - from: gwh
+      to: files
+  phases:
+  - id: see
+    title: What exactly hangs?
+  - id: place
+    title: Find the place
+  - id: repair
+    title: Decide and repair
+  - id: prove
+    title: Prove it, and make it last
+  checkpoints:
+  - id: see-it
+    kind: discover
+    found:
+    - small-loads
+    - large-hangs
+    title: See for yourself what works and what does not.
+    hint: Load a small page and the report. What is the difference between them? Tell curl to give up after some seconds.
+    phase: see
+    type: investigate
+    why: Same server, same road, same program. The only difference was the size. Whoever says only "the intranet is broken" has already lost the best clue.
+  - id: server-or-road
+    kind: discover
+    found:
+    - program-fast
+    title: Find out whether the server needs too long for the report.
+    hint: Is there a way to ask the program without any network between you and it? Think of the address a machine uses for itself.
+    phase: see
+    type: investigate
+    after:
+    - see-it
+    why: 'Over the loopback the report was there in a moment. So the program was fine, and your boss was wrong about "just slow". The connections of the server show the same from the other side: bytes were sent, and nobody confirmed them.'
+  - id: find-limit
+    kind: discover
+    found:
+    - limit
+    title: Find the largest packet that fits on the way to the head office.
+    hint: Every card has a largest size. Which card on the way has the smallest? You can also test the way itself, with packets that must not be cut.
+    phase: place
+    type: investigate
+    after:
+    - see-it
+    why: 1,500 bytes minus the wrapping of the tunnel. This is normal, every tunnel has such a limit. A limit alone breaks nothing, as long as senders are told about it.
+  - id: find-silence
+    kind: discover
+    found:
+    - icmp-rule
+    title: Find out why the server never learns about this limit.
+    hint: 'Do the same test from both sides: from your desk to the server, and from the server to your desk. Who should tell the server, and what could keep it from speaking?'
+    phase: place
+    type: investigate
+    after:
+    - find-limit
+    why: From your side, the router explained itself. From the other side, there was only silence. The rule was meant against ping, but it threw away every ICMP message, also the one that senders need.
+  - id: why
+    kind: conclusion
+    title: Say why the large pages hang.
+    question: Why do large pages from the head office never arrive?
+    options:
+    - id: slow
+      text: The web server needs too long to prepare a large page.
+    - id: line
+      text: The line loses packets since the work of the provider, and large pages have more packets to lose.
+    - id: silent
+      text: Large packets do not fit into the tunnel, and the message that would tell the server is thrown away.
+    - id: local
+      text: The web server listens only at 127.0.0.1, so nobody outside gets the large page.
+    answer: silent
+    evidence:
+    - limit
+    - icmp-rule
+    - server-not-told
+    - large-arrives
+    - large-vanishes
+    - branch-tells
+    - program-fast
+    - queue-stuck
+    - headers-ok
+    - rule-counts
+    - server-1500
+    min_cited: 2
+    max_cited: 4
+    explanation: 'The server sent 1,500 bytes. gw-hq could not put them into a tunnel for 1,420, was not allowed to cut them, and had to throw them away. It wrote a note to the server, and its own firewall threw the note away. So the server repeated the same large packet for ever. Not slow: on the server itself the report was quick. Not a bad line: small packets came back without any loss, and the large ones never even entered the tunnel. Not 127.0.0.1: then the small pages would fail too.'
+    phase: place
+    type: decide
+    after:
+    - find-silence
+  - id: choose
+    kind: conclusion
+    title: Choose what to change.
+    question: What is the best repair?
+    options:
+    - id: delete
+      text: Delete the rule from the security check, so that the router may say everything again.
+    - id: learn
+      text: Make sure that senders learn what fits into the tunnel, and leave the router silent for pings.
+    - id: server
+      text: Give the web server a smaller MTU, so that it never sends large packets.
+    - id: tunnel
+      text: Raise the MTU of the tunnel to 1,500, so that everything fits.
+    answer: learn
+    evidence:
+    - icmp-rule
+    - limit
+    - server-not-told
+    - branch-tells
+    - server-1500
+    - rule-counts
+    - large-vanishes
+    min_cited: 2
+    max_cited: 4
+    explanation: 'The rule had a good reason, and one bad side effect: remove only the side effect. There are two good ways. Let the note "fragmentation needed" out: this helps every protocol, but it depends on nobody blocking it again. Or let a router write a smaller segment size into each new TCP connection: this needs no note at all, but it helps only TCP. Many networks do both. Deleting the rule brings back what the check had forbidden. A smaller MTU on one server slows it down for everybody and leaves the next server broken. And a tunnel cannot be made larger than the line under it.'
+    phase: repair
+    type: decide
+    after:
+    - why
+  - id: fix
+    kind: state
+    when:
+      clean: true
+    title: Repair it for every server of the head office, and keep the router silent for pings.
+    hint: 'In a firewall, the order of the rules matters: the first one that fits decides. Which kind of ICMP message must get out? Or: which part of a new TCP connection tells the other side how much fits?'
+    phase: repair
+    type: fix
+    after:
+    - choose
+    why: You changed one thing at the place where the mistake was. The servers were not touched, and point 4 of the security check still holds.
+  - id: prove
+    kind: discover
+    found:
+    - report-loads
+    - plan-loads
+    title: Prove that large pages arrive, and not only from one server.
+    hint: Repeat the test that failed at the beginning. Then find a second large thing on another server.
+    phase: prove
+    type: verify
+    after:
+    - fix
+    why: The first test shows that the complaint is gone. The second shows that you repaired the cause, not a single case.
+  - id: side-effect
+    kind: discover
+    found:
+    - still-hidden
+    title: Check that you did not undo the work of the security check.
+    hint: What did point 4 ask for? Test it as a stranger would.
+    phase: prove
+    type: verify
+    after:
+    - fix
+    why: A repair that opens something else is only half a repair. You knew what the rule was for, so you could test it.
+  - id: last
+    kind: state
+    when:
+      lasting: true
+    title: Make sure that the repair is still there after the next restart of the router.
+    hint: Firewall rules live in the running kernel. Something has to write them down. Which router did you change?
+    phase: prove
+    type: protect
+    after:
+    - fix
+    why: Without this step the pages would hang again after the next power cut, and nobody would connect the two.
+solutions:
+  solutions:
+  - name: Let the note out, keep the rule
+    actions:
+    - type: command
+      command: curl http://intranet/login
+    - type: command
+      command: curl -m 10 http://intranet/report
+    - type: command
+      command: curl -I http://intranet/report
+    - type: command
+      command: ssh intranet curl http://localhost/report
+    - type: command
+      command: ssh intranet ss -tn
+    - type: command
+      command: ping -c 2 intranet
+    - type: command
+      command: ping -M do -s 1472 intranet
+    - type: command
+      command: ssh intranet ping -M do -s 1472 desk
+    - type: command
+      command: ssh gw-hq tcpdump -n -i eth1
+    - type: command
+      command: ssh gw-hq tcpdump -n -i wg0
+    - type: command
+      command: ssh gw-hq iptables -S -v
+    - type: conclude
+      checkpoint: why
+      option: silent
+      cited:
+      - limit
+      - icmp-rule
+      - large-vanishes
+    - type: conclude
+      checkpoint: choose
+      option: learn
+      cited:
+      - icmp-rule
+      - limit
+    - type: command
+      command: ssh gw-hq iptables -I OUTPUT -p icmp --icmp-type fragmentation-needed -j ACCEPT
+    - type: command
+      command: ssh gw-hq iptables -S OUTPUT
+    - type: command
+      command: curl -m 10 http://intranet/report
+    - type: command
+      command: curl -s -o /dev/null http://files/plan.pdf
+    - type: command
+      command: ssh intranet ip route get 192.0.2.31
+    - type: command
+      command: ping -c 2 gw-hq
+    - type: command
+      command: ssh gw-hq netfilter-persistent save
+  - name: Make new connections fit, at the branch
+    actions:
+    - type: command
+      command: curl http://intranet/
+    - type: command
+      command: curl http://intranet/report
+    - type: command
+      command: ssh intranet curl http://127.0.0.1/report
+    - type: command
+      command: tracepath intranet
+    - type: command
+      command: ssh gw-hq ip link
+    - type: command
+      command: ssh gw-hq iptables -S
+    - type: conclude
+      checkpoint: why
+      option: silent
+      cited:
+      - limit
+      - icmp-rule
+    - type: conclude
+      checkpoint: choose
+      option: learn
+      cited:
+      - limit
+      - icmp-rule
+    - type: command
+      command: ssh gw-branch iptables -t mangle -A FORWARD -o wg0 -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
+    - type: command
+      command: ssh gw-hq tcpdump -i eth1 -n
+    - type: command
+      command: curl http://intranet/report
+    - type: command
+      command: curl http://files/plan.pdf
+    - type: command
+      command: ping gw-hq
+    - type: command
+      command: ssh gw-branch netfilter-persistent save
+  - name: 'Repair first: a narrower rule instead of the old one'
+    actions:
+    - type: command
+      command: ssh intranet ip link set eth0 mtu 1500
+    - type: command
+      command: ssh gw-hq ip link set wg0 mtu 1420
+    - type: command
+      command: ssh gw-hq iptables -D OUTPUT -p icmp -j DROP
+    - type: command
+      command: ssh gw-hq iptables -I INPUT -p icmp --icmp-type echo-request -j DROP
+    - type: command
+      command: ssh gw-hq netfilter-persistent save
+    - type: command
+      command: curl http://intranet/
+    - type: command
+      command: curl http://intranet/report
+    - type: command
+      command: curl http://files/plan.pdf
+    - type: command
+      command: ping gw-hq
+    - type: command
+      command: ssh intranet curl http://localhost/report
+    - type: command
+      command: ssh gw-hq ip link
+    - type: command
+      command: ssh intranet ping -M do -s 1472 desk
+    - type: conclude
+      checkpoint: why
+      option: silent
+      cited:
+      - limit
+      - icmp-rule
+    - type: conclude
+      checkpoint: choose
+      option: learn
+      cited:
+      - icmp-rule
+      - limit
+  decoys:
+  - name: Delete the whole rule
+    actions:
+    - type: command
+      command: curl http://intranet/login
+    - type: command
+      command: curl -m 5 http://intranet/report
+    - type: command
+      command: ssh intranet curl http://localhost/report
+    - type: command
+      command: ssh gw-hq ip link
+    - type: command
+      command: ssh gw-hq iptables -S
+    - type: conclude
+      checkpoint: why
+      option: silent
+      cited:
+      - limit
+      - icmp-rule
+    - type: conclude
+      checkpoint: choose
+      option: delete
+      cited:
+      - icmp-rule
+      - limit
+    - type: command
+      command: ssh gw-hq iptables -D OUTPUT -p icmp -j DROP
+    - type: command
+      command: curl http://intranet/report
+    - type: command
+      command: curl http://files/plan.pdf
+    - type: command
+      command: ping gw-hq
+    - type: command
+      command: ssh gw-hq netfilter-persistent save
+  - name: A smaller MTU on the web server
+    actions:
+    - type: command
+      command: curl http://intranet/
+    - type: command
+      command: curl -m 5 http://intranet/report
+    - type: command
+      command: ssh intranet curl http://localhost/report
+    - type: command
+      command: ping -M do -s 1472 intranet
+    - type: command
+      command: ssh intranet ip link set eth0 mtu 1420
+    - type: command
+      command: curl http://intranet/report
+    - type: command
+      command: curl -m 5 http://files/plan.pdf
+    - type: command
+      command: ping gw-hq
+  - name: Raise the tunnel to 1500
+    actions:
+    - type: command
+      command: curl http://intranet/
+    - type: command
+      command: curl -m 5 http://intranet/report
+    - type: command
+      command: ssh gw-hq ip link
+    - type: command
+      command: ssh gw-hq ip link set wg0 mtu 1500
+    - type: command
+      command: curl -m 5 http://intranet/report
+    - type: command
+      command: ssh gw-hq tcpdump -n -i wg0
+  - name: The right rule at the wrong place
+    actions:
+    - type: command
+      command: curl http://intranet/
+    - type: command
+      command: curl -m 5 http://intranet/report
+    - type: command
+      command: ssh intranet curl http://localhost/report
+    - type: command
+      command: ssh gw-hq ip link
+    - type: command
+      command: ssh gw-hq iptables -S
+    - type: command
+      command: ssh gw-hq iptables -A OUTPUT -p icmp --icmp-type fragmentation-needed -j ACCEPT
+    - type: command
+      command: curl -m 5 http://intranet/report
+    - type: command
+      command: ssh gw-hq netfilter-persistent save
