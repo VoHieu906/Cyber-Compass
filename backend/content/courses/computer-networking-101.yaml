@@ -7448,7 +7448,7 @@ chapters:
       heading: A packet that does not fit
       payload:
         text: |-
-          There is one more note, and it is the most important one. Remember the **MTU** from lesson 4, the largest packet a link can carry. For Ethernet it is 1,500 bytes. Here is the strange fault I promised you there. Some links carry less, for example a tunnel, which needs part of the room for its own wrapping.
+          There is one more note, and it is the most important one. Remember the **MTU** from lesson 4, the largest packet a link can carry. For Ethernet it is 1,500 bytes. Here is the strange fault I promised you there. Some links carry less, for example a tunnel: one packet travels inside another (lesson 31), and the wrapping needs part of the room.
 
           What if a packet of 1,500 bytes reaches a link of 1,400? IPv4 routers can cut it into pieces, but that is slow and gives trouble, so most senders today put a mark on the packet: *do not cut*. Then the router can do only one thing. It drops the packet and writes home: *too big, at most 1,400 please.*
       sources:
@@ -7723,8 +7723,8 @@ chapters:
           parent: m
           color: k3
           edge_color: k3
-          note: The website
-          detail: Web servers wait here. Lessons 27 and 28.
+          note: Empty for now
+          detail: 'Web servers wait here. Otto has none yet: lessons 27 and 28.'
         - id: cake
           label: Port 7000
           parent: m
@@ -9421,7 +9421,7 @@ chapters:
       heading_level: 2
       payload:
         items:
-        - Bram's link out carries 10 Mbit/s in the direction of the internet. (At many homes, sending is much slower than receiving.)
+        - Suppose that Bram's link out carried only 10 Mbit/s, as at many homes, where sending is much slower than receiving.
         - 'His queue can hold 1 megabyte: 8,000,000 bits.'
         - 8,000,000 ÷ 10,000,000 = **0.8 seconds** of waiting, for every packet that joins a full line.
         - Nia's call needs an answer in about 0.2 seconds to feel natural. It has no chance.
@@ -9490,7 +9490,7 @@ chapters:
         text: |-
           Stop for a moment and look back. You can now bring any number of bytes from one computer to another, across strangers' networks, complete and in order, and fairly.
 
-          But we have said one thing far too often: "Nia's side", "Otto's side", "the laptop answers". *Who* answers? Who keeps the copies, runs the clocks and counts the windows? It is not the cake program. Otto wrote that one himself, on a Sunday, and it has ten lines.
+          But we have said one thing far too often: "Nia's side", "Otto's side", "the laptop answers". *Who* answers? Who keeps the copies, runs the clocks and counts the windows? It is not the cake program. Otto wrote that one himself, on a Sunday, and it has about ten lines.
 
           It is time to open the computer.
 - title: Inside the computer
@@ -9736,11 +9736,11 @@ chapters:
           - '**51001**'
           - 198.51.100.20
           - '7000'
-        - label: The bakery's website
+        - label: A music website
           values:
           - 192.168.1.23
           - '51002'
-          - 198.51.100.20
+          - 192.0.2.150
           - '**443**'
         - label: Another website
           values:
@@ -9927,12 +9927,7 @@ chapters:
       heading_level: 2
       payload:
         language: console
-        code: |-
-          $ ss -tn
-          State  Recv-Q  Send-Q   Local Address:Port      Peer Address:Port
-          ESTAB  0       0         192.168.1.23:51000    198.51.100.20:7000
-          ESTAB  0       36        192.168.1.23:51002    198.51.100.20:443
-          ESTAB  8420    0         192.168.1.23:51003     203.0.113.80:443
+        code: "$ ss -tn\nState  Recv-Q  Send-Q   Local Address:Port      Peer Address:Port\nESTAB  0       0         192.168.1.23:51000    198.51.100.20:7000\nESTAB  0       36        192.168.1.23:51002    192.0.2.150:443  \nESTAB  8420    0         192.168.1.23:51003     203.0.113.80:443"
       sources:
       - label: 'Linux man-pages: ss(8)'
         url: https://man7.org/linux/man-pages/man8/ss.8.html
@@ -10053,7 +10048,7 @@ chapters:
         section: a-door-and-a-sign
       - id: code
         label: The server
-        note: Ten lines.
+        note: About ten lines.
         section: the-whole-server
       - id: many
         label: Many guests
@@ -10160,7 +10155,7 @@ chapters:
         - label: '`table.sendall(…)`'
           values:
           - Answer this guest
-          - Otto's program does not read the question. There is always one slice
+          - This first version does not read the question. Later, Otto gives it a list of cakes
         - label: '`table.close()`'
           values:
           - Goodbye
@@ -10237,7 +10232,7 @@ chapters:
       heading: null
       payload:
         tone: recap
-        text: '"A port can only serve one client" is a common mistake. A port is not used up by a guest. The four numbers must be different, and three of them may be equal. That is why millions of people can be connected to port 443 of the same website.'
+        text: '"A port can only serve one client" is a common mistake. A port is not used up by a guest. At least one of the four numbers must be different; the other three may be equal. That is why millions of people can be connected to port 443 of the same website.'
     - type: prose
       heading: Guests in the hall
       payload:
@@ -10337,7 +10332,7 @@ chapters:
           label: One after the other
           position: 8
           text: Otto's program. While it waits for a slow guest, everybody else stands in the line. One guest who says nothing blocks the bakery.
-          left_effect: Ten lines
+          left_effect: About ten lines
           right_effect: One slow guest stops all
         - id: thread
           label: A helper for each guest
@@ -11952,7 +11947,7 @@ chapters:
         text: |-
           It is one o'clock. Nia tries to ask her question. Her program hangs. Lena, in the same room, gets an answer at once, then her second try hangs too. *"The network is broken,"* says Nia. Is it?
 
-          Otto pings his server: all answers come back, quickly. The card shows no errors and nothing missed. So he looks at the doors.
+          Otto pings his server: all answers come back, quickly. The card shows no errors and nothing missed. So he looks at the doors. (The list is shortened.)
       sources:
       - label: 'Linux man-pages: ss(8)'
         url: https://man7.org/linux/man-pages/man8/ss.8.html
@@ -12337,7 +12332,7 @@ chapters:
           - text: The router keeps it
             correct: false
           explanation: UDP has no window and no ACK. The brake must be in the program, or there is none.
-        - prompt: New connections to port 443 hang often. Ping is perfect, SSH to the same machine works, and `ss -tln` shows Recv-Q 512 and Send-Q 511 for port 443. What is the best next step?
+        - prompt: New connections to port 443 hang often. Ping is perfect, remote login (SSH, port 22) to the same machine works, and `ss -tln` shows Recv-Q 512 and Send-Q 511 for port 443. What is the best next step?
           options:
           - text: Call the provider
             correct: false
@@ -13902,7 +13897,7 @@ chapters:
         language: http
         code: |-
           HTTP/1.1 200 OK
-          Date: Fri, 25 Dec 2026 12:00:00 GMT
+          Date: Fri, 13 Nov 2026 12:00:00 GMT
           Content-Type: text/html; charset=utf-8
           Content-Length: 80
           Cache-Control: max-age=60
@@ -15302,7 +15297,7 @@ chapters:
       heading: null
       payload:
         tone: warning
-        text: 'The rule for programs: only questions that **change nothing** may travel as 0-RTT data. In the table with the verbs from lesson 27, look at the column *Changes something?*: `GET` yes, `POST` no. `PUT` and `DELETE` stay out too: a copy that arrives an hour later could undo something newer. A server may also refuse all early data, and then the browser simply asks again.'
+        text: 'The rule for programs: only questions that **change nothing** may travel as 0-RTT data. In the table with the verbs from lesson 27, look at the column *Changes something?*. Only verbs with a *No* there may travel early: `GET` may, `POST` may not. `PUT` and `DELETE` stay out too: a copy that arrives an hour later could undo something newer. A server may also refuse all early data, and then the browser simply asks again.'
       sources:
       - label: 'RFC 8446: TLS 1.3'
         url: https://www.rfc-editor.org/rfc/rfc8446
@@ -16076,7 +16071,7 @@ chapters:
       heading: Not everything belongs together
       payload:
         text: |-
-          Otto draws what he has. A web server and a mail server that the whole world must reach. A laptop with the accounts, which only he needs. An oven that is online. And next week, a Wi-Fi for visitors. At the moment, all of it hangs on one switch. So whoever takes over the smallest thing can knock at all the others from inside.
+          Otto draws what he has. A web server, a mail server and his name server, which the whole world must reach. A laptop with the accounts, which only he needs. An oven that is online. And next week, a Wi-Fi for visitors. At the moment, all of it hangs on one switch. So whoever takes over the smallest thing can knock at all the others from inside.
 
           You already know the tool for separating them: subnets (lesson 9), VLANs (lesson 5) and a router between them. The new idea is *how* to sort. Not by what a machine **is**, but by **who needs to reach it**.
       sources:
@@ -16150,7 +16145,7 @@ chapters:
           x: 86
           y: 36
           address: 10.0.1.30
-          detail: It came online with a password from the factory. Otto alone needs it, for the timer.
+          detail: It used to have a public address, and now it has a private one. It came online with a password from the factory. Otto alone needs it, for the timer.
         - id: phones
           label: Visitors' phones
           kind: phone
@@ -16210,7 +16205,7 @@ chapters:
         - label: From the internet
           values:
           - (does not pass here)
-          - Only web (443, 80) and mail (25)
+          - Only web (443, 80), mail (25) and names (53)
           - '**Never**'
         - label: From the DMZ
           values:
@@ -16303,7 +16298,7 @@ chapters:
       heading: null
       payload:
         tone: info
-        text: 'A stateful guard must see **both directions** of a conversation. If a network has two guards for safety, and the question goes through one and the answer through the other, the second says: *I do not know you.* Then a connection fails although every rule is right. After this chapter, there is a lab about this.'
+        text: 'A stateful guard must see **both directions** of a conversation. If a network has two guards for safety, and the question goes through one and the answer through the other, the second says: *I do not know you.* Then a connection fails although every rule is right. After lesson 34 there is a lab about this.'
     - type: prose
       heading: A private road through a public street
       payload:
@@ -16524,9 +16519,9 @@ chapters:
       heading: null
       payload:
         text: |-
-          The size is not the problem. The problem comes when somebody **does not know** about it. Otto's laptop knows, because the tunnel begins inside it. But often the tunnel lies in the *middle*, between the routers of two offices. Then neither the laptop in one office nor the server in the other has heard of it. The server believes that 1,500 fit, and sends a full packet. At the tunnel it does not fit, and it must not be cut. The router drops it and sends the note *too big* (lesson 15).
+          The size is not the problem. The problem comes when somebody **does not know** about it. Otto's laptop knows, because the tunnel begins inside it. But often the tunnel lies in the *middle*, between the routers of two offices. Then neither the laptop in one office nor the server in the other has heard of it. The server believes that 1,500 fit, and sends a full packet. The router at the tunnel drops it and sends the note *too big*.
 
-          And if a strict firewall blocks this note? Then short questions work, `ping` works, the login works, and the first long answer hangs for ever. Everybody will swear that it cannot be the VPN, because *the VPN is up*.
+          If a firewall blocks the note, you know the picture from lesson 15: small things work, and the first long answer hangs for ever. Everybody will swear that it cannot be the VPN, because *the VPN is up*.
       sources:
       - label: 'RFC 1191: Path MTU Discovery'
         url: https://www.rfc-editor.org/rfc/rfc1191
@@ -17751,13 +17746,13 @@ chapters:
 
           It is an ordinary Thursday afternoon. Rain. Nia opens the laptop and types `cake.example.com`.
 
-          Nothing happens.
+          No cake. Only an error page.
 - title: Putting it together
   lessons:
   - slug: troubleshooting-a-method
     title: 'Troubleshooting: a method'
     minutes: 45
-    summary: Nothing happens, and everybody has an opinion. This lesson replaces guessing with a method - describe, compare, halve, test one idea at a time - and uses it on a real case, in which Nia finds the culprit in an unexpected place.
+    summary: A page does not open, and everybody has an opinion. This lesson replaces guessing with a method - describe, compare, halve, test one idea at a time - and uses it on a real case, in which Nia finds the culprit in an unexpected place.
     objectives:
     - Describe a problem so exactly that it is already half solved
     - Use comparisons to find out which part is suspicious
@@ -17823,7 +17818,7 @@ chapters:
       heading: '"It does not work" is not a problem yet'
       payload:
         text: |-
-          Nia types `cake.example.com`. The browser thinks for a moment and says: *This page cannot be reached.*
+          Nia types `cake.example.com`. The browser answers at once: *cake.example.com refused to connect.*
 
           Now watch what people do. Lena, on the phone: *"Restart the router."* The neighbour: *"It is the weather."* Nia herself has her hand on the cable already. All three are doing the same: they try a **solution** before they know the **problem**. Sometimes it helps. Then nobody knows why, and it comes back on Sunday.
 
@@ -17935,7 +17930,7 @@ chapters:
     - type: prose
       heading: Cut the way in half
       payload:
-        text: Between Nia's browser and Otto's program there are about ten steps, and you know them all. You could test them one after the other, from the cable upwards. That works, but it is slow. It is better to test **in the middle**. If the middle works, forget everything below it. If not, forget everything above it. Each test removes half.
+        text: Between Nia's browser and Otto's program there are about ten steps, and you know them all. (The drawing below groups them into six floors, with DNS beside them.) You could test them one after the other, from the cable upwards. That works, but it is slow. It is better to test **in the middle**. If the middle works, forget everything below it. If not, forget everything above it. Each test removes half.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.3 Architecture'
         url: https://book.systemsapproach.org/foundation/architecture.html
@@ -18022,7 +18017,7 @@ chapters:
     - type: prose
       heading: The way it fails is a clue
       payload:
-        text: A failure is not just "no". There are very different kinds of no, and each points in another direction. You have met all of them. Here they are in one place. This may be the most useful table in the course.
+        text: A failure is not just "no". There are very different kinds of no, and each points in another direction. You have met most of them. Here they are in one place. This may be the most useful table in the course.
       sources:
       - label: 'Linux man-pages: connect(2)'
         url: https://man7.org/linux/man-pages/man2/connect.2.html
@@ -18100,7 +18095,7 @@ chapters:
     - type: prose
       heading: Nia finds the culprit
       payload:
-        text: 'Now the real case, from the beginning. The symptom: *connection refused*, only on the laptop, only this website. In the big table, refused means: *an answer came, from a machine where nobody listens.* So the road works. The interesting question is: which machine has answered?'
+        text: 'Now the real case, from the beginning. The symptom: *connection refused*, only on the laptop, only this website. In the big table, refused means: *an answer came, from a machine where nobody listens.* So the road works. That was already the test in the middle, and it cost nothing: everything below is healthy, so we look higher. The interesting question is: which machine has answered? (`+short` below asks `dig` to print only the address.)'
       sources:
       - label: 'Linux man-pages: connect(2)'
         url: https://man7.org/linux/man-pages/man2/connect.2.html
@@ -18171,7 +18166,7 @@ chapters:
         - label: The resolver has an old answer
           values:
           - '`dig` shows the old address'
-          - '`dig` shows a new one'
+          - '`dig` shows another address than `curl` uses'
           - '**Ruled out**'
         - label: A firewall refuses the laptop
           values:
@@ -18186,7 +18181,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: '`dig` always asks a name server. But normal programs first look into the small file `/etc/hosts`, and only then ask DNS. The command `getent` looks up a name in the same way as they do.'
+        text: '`dig` always asks a name server. But on most machines, normal programs first look into the small file `/etc/hosts`, and only then ask DNS. The command `getent` looks up a name in the same way as they do.'
       sources:
       - label: 'Linux man-pages: getent(1)'
         url: https://man7.org/linux/man-pages/man1/getent.1.html
@@ -18216,7 +18211,7 @@ chapters:
       heading: null
       payload:
         text: |-
-          Nia reads the line twice. It is her own handwriting, so to speak. After the business with Mallory (lesson 28) she had put it there to be *safe*. It was correct on that day. Then Otto moved his shop to the cloud, and changed the record in DNS. Everybody in the world got the new address, except the one laptop that never asks. The old server is still on, it answers ping, but the website is gone.
+          Nia reads the line twice. It is her own handwriting, so to speak. After the business with Mallory (lesson 28) she had put it there to be *safe*. It was correct on that day. After the festival, Otto switched the CDN off again. And this Monday he moved his shop to the cloud, and changed the record in DNS. Everybody in the world got the new address, except the one laptop that never asks. The old server is still on, it answers ping, but the website is gone.
 
           It was not the router. It was not the weather.
     - type: sequence
@@ -18293,6 +18288,11 @@ chapters:
       payload:
         tone: tip
         text: 'Write down what you do, with the time: *15:10 removed the line, page opens.* If something gets worse, you know what to take back. And your future self, on another rainy Thursday, will be thankful.'
+    - type: callout
+      heading: null
+      payload:
+        tone: info
+        text: Now use the method yourself. In the lab *It fails only sometimes*, the same question gets an answer, then none, then one again. Describe it, compare the good tries with the bad ones, and halve the way.
     - type: knowledge-check
       heading: Check yourself
       payload:
@@ -18325,9 +18325,9 @@ chapters:
             correct: false
           - text: You do not know which change helped, so you do not know the cause
             correct: true
-          - text: The browser is too new
+          - text: It took too long
             correct: false
-          - text: Three changes are always too few
+          - text: The router should have been restarted first
             correct: false
           explanation: One change at a time, with a test after each. Otherwise it will come back, and you begin again at zero.
     - type: prose
@@ -18349,7 +18349,7 @@ chapters:
     - Add up where the time goes
     - Say at each step what an attacker could try, and what stands in the way
     takeaways:
-    - 'Name, road, conversation, secret, question: **DNS, IP, TCP, TLS, HTTP**, in this order.'
+    - 'Name, connection, secret, question: **DNS, TCP, TLS, HTTP**, in this order. IP carries all of them.'
     - 'Down the stairs, across the road, up the stairs. The same three workers on both sides: program, kernel, card.'
     - Most of the time is spent on the road, waiting. Not on calculating.
     - Every step trusts something. Security means knowing *what*, and checking it at the ends.
@@ -18371,9 +18371,9 @@ chapters:
         note: Before the first packet.
         section: before-the-first-packet
       - id: five
-        label: Five conversations
+        label: Four conversations
         note: In the right order.
-        section: five-conversations-in-a-row
+        section: four-conversations-and-thirty-more-questions
       - id: one
         label: One packet
         note: Down and up.
@@ -18464,9 +18464,9 @@ chapters:
         url: https://www.rfc-editor.org/rfc/rfc5280
         kind: rfc
     - type: prose
-      heading: Five conversations in a row
+      heading: Four conversations, and thirty more questions
       payload:
-        text: The browser takes the URL apart. *How?* With https, so TLS, port 443. *With whom?* `cake.example.com`. *What?* `/today`. Then five things follow, and each one makes the next possible. Try to say the next line before you click it.
+        text: The browser takes the URL apart. *How?* With https, so TLS, port 443. *With whom?* `cake.example.com`. *What?* `/today`. Then four conversations follow, and each one makes the next possible. Try to say the next line before you click it.
       sources:
       - label: 'MDN: How browsers work'
         url: https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work
@@ -18524,7 +18524,7 @@ chapters:
           to: nia
           label: 200 OK, the page
           detail: encrypted
-          explanation: 'And in the page there are 30 pictures. This is conversation number 5: thirty more questions, all at once, on the same connection.'
+          explanation: And in the page there are 30 pictures. So thirty more questions follow, all at once, on the same connection.
           states:
             nia: has a page
       sources:
@@ -18579,7 +18579,7 @@ chapters:
           icon: router
         - text: '**Card.** It fetches the frame from memory (DMA), encrypts it again for the Wi-Fi, waits until the air is free, and sends.'
           icon: wifi
-        - text: '**Bram.** Frame off, TTL minus one, new *from* address and port (NAT, with a note in his book), new frame, on.'
+        - text: '**Bram.** Frame off, TTL minus one, new *from* address and port (NAT, with a note in his notebook), new frame, on.'
           icon: exchange
         - text: '**Providers.** Each router looks for the longest matching prefix and passes the packet on. Which way is good, they learned from BGP. Nobody knows the whole way.'
           icon: globe
@@ -18641,7 +18641,7 @@ chapters:
           span:
           - nia
           - srv
-          description: Between the two kernels. Bram looks at the ports for his NAT book, but takes no part in the conversation.
+          description: Between the two kernels. Bram looks at the ports for his NAT notebook, but takes no part in the conversation.
         - id: ip
           name: 'IP: from here to there'
           span:
@@ -18677,10 +18677,10 @@ chapters:
           Otto's program looks into the database (over the loopback, or over a private subnet) and finds: two large ones left. It writes 20,000 bytes of page. Now the same way back, with three differences:
 
           - **It does not fit into one packet.** 20,000 bytes are 14 segments. At the beginning, TCP may send about 10 of them at once and must wait for the first ACKs. Then the rest.
-          - **Bram looks into his book** and finds out for whom this packet is. Without the note from the way out, he would throw it away.
+          - **Bram looks into his notebook** and finds out for whom this packet is. Without the note from the way out, he would throw it away.
           - **It may take another road.** Nobody has promised that the way back is the way there.
 
-          The browser decrypts, reads line by line, finds 30 pictures and asks for all of them. Some come from Otto, most from a CDN server two streets away. The first picture appears: a slice of cake, a little cream, evening light.
+          The browser decrypts, reads line by line, finds 30 pictures and asks for all of them at once, on the connection that is already open. (During the festival, a CDN server near her would have answered.) The first picture appears: a slice of cake, a little cream, evening light.
       sources:
       - label: 'RFC 6928: Increasing TCP''s Initial Window'
         url: https://www.rfc-editor.org/rfc/rfc6928
@@ -18846,7 +18846,7 @@ chapters:
       heading: null
       payload:
         tone: recap
-        text: 'TLS appears four times on the right side. The network in the middle cannot be made honest, so the two **ends** check for themselves. That was the great idea of lesson 1, without the word: a network connects *programs*, and the programs decide whom they trust.'
+        text: 'TLS appears four times on the right side. The network in the middle cannot be made honest, so the two **ends** check for themselves. This idea is called **end-to-end**. You met it in lesson 1, without the name: a network connects *programs*, and it is the programs that decide whom they trust.'
     - type: prose
       heading: Now you
       payload:
@@ -18855,20 +18855,24 @@ chapters:
 
           When you get stuck, you have found the lesson to read again. This is not a failure. It is the only test in this course that really counts.
     - type: flow
-      heading: Seven questions to tell it by
+      heading: Eight questions to tell it by
       heading_level: 2
       payload:
         direction: down
         nodes:
+        - id: air
+          label: How does it get onto the cable, or into the air?
+          kind: start
+          icon: network
+          detail: Lessons 2 to 5, and 7.
         - id: a
           label: Where is it?
-          kind: start
           icon: search
           detail: Lessons 8 to 12 and 26.
         - id: b
           label: Near or far, and who is next?
           icon: router
-          detail: Lessons 6, 9, 13, 14.
+          detail: Lessons 6, 9, 13, 14 and 15.
         - id: c
           label: Has everything arrived?
           icon: exchange
@@ -18891,6 +18895,8 @@ chapters:
           icon: tool
           detail: Lesson 34, and the three labs.
         edges:
+        - from: air
+          to: a
         - from: a
           to: b
         - from: b
@@ -18937,7 +18943,7 @@ chapters:
             correct: true
           - text: 'The card: it decrypts TLS'
             correct: false
-          - text: 'Bram: he looks into his book'
+          - text: 'Bram: he looks into his notebook'
             correct: false
           explanation: The card has finished. The kernel goes from Ethernet to IP to TCP to the socket, and only then wakes the program.
     - type: prose
@@ -18948,7 +18954,7 @@ chapters:
 
           Bram still does not know where anything is, only who to ask next. Kit has switched the bell on again. Lena is streaming a film, and nobody is stuttering. The oven is off.
 
-          And Nia puts the laptop into her bag and *walks* to the bakery. It is four streets away. It always was.
+          And Nia puts the laptop into her bag and *walks* to the bakery. It is on the other side of the city. Pim needed a hundredth of a second. She needs forty minutes, and it is a lovely walk.
 
           *"Is there cake?"* she asks.
 
