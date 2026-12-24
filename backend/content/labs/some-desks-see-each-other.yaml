@@ -1,0 +1,2700 @@
+# yaml-language-server: $schema=../../contracts/content/lab.schema.json
+# A lab of the course Computer Networking 101 (chapter 3). Commands, options and output checked on 2026-12-24 against:
+#   https://man7.org/linux/man-pages/man8/ip-address.8.html, ip-route.8.html, ip-neighbour.8.html, ip-link.8.html, bridge.8.html
+#   https://man7.org/linux/man-pages/man8/ping.8.html, ss.8.html, ebtables-nft.8.html; man5/ssh_config.5.html; man1/ssh.1.html
+#   https://networkmanager.dev/docs/api/latest/nmcli.html, https://thekelleys.org.uk/dnsmasq/docs/dnsmasq-man.html
+slug: some-desks-see-each-other
+position: 10
+title: Some desks see each other, some do not
+summary: In a new office, two different faults make different machines disappear for different people. Compare what each machine believes about the network, repair both without cutting anyone off, and prove it.
+briefing: |-
+  It is Tuesday, the second day in a new office. The network is small: one switch, one router, a file server and a few desks. All cables are in, all lights are green. And still:
+
+  - You, at **desk-01**, cannot open the file server. **desk-02** can.
+  - **desk-12** has no internet and sees neither you nor the file server. A second desk has the same trouble.
+
+  Yesterday evening the switch got new software, and everybody is sure that it is to blame. Do not believe it, and do not reject it: **compare what each machine believes** about its address, its prefix and its router.
+
+  You can look at every machine from here: `ssh files ip address` runs `ip address` on the file server. The names are in `/etc/hosts`, and there are notes in the folder `office`. One rule for today: the telephone in the meeting room is in use all morning and must stay on.
+
+  Everything here is simulated: nothing you type runs on a real system.
+domain: networking
+lesson: dhcp-getting-an-address
+engine: linux-shell
+difficulty: 1
+estimated_minutes: 35
+scenario:
+  hostname: desk-01
+  user: sam
+  home: /home/sam
+  cwd: /home/sam
+  sudo: true
+  files:
+    /etc/hosts: |
+      127.0.0.1 localhost
+      192.0.2.1    router
+      192.0.2.20   files
+      192.0.2.21   printer
+      192.0.2.25   desk-02
+      192.0.2.60   room-phone
+      192.0.2.101  desk-01
+      192.0.2.112  desk-12
+    /home/sam/.ssh/config: |
+      # Every machine of the office by its IPv6 link-local address (fe80::...).
+      # A machine makes this address by itself, so ssh works on the same link
+      # whatever its IPv4 settings say.
+      Host files
+          HostName fe80::200:5eff:fe00:5320%eth0
+          User root
+      Host desk-12
+          HostName fe80::200:5eff:fe00:5312%eth0
+          User root
+    /home/sam/office/plan.txt: |
+      NETWORK PLAN OF THE NEW OFFICE
+
+      One network for everything:  192.0.2.0/24
+      Router, DHCP server:         192.0.2.1
+
+      .2  to .59    addresses set by hand (servers, printers, old desks)
+      .60 to .199   given out by DHCP; a known device always gets the same one
+    /home/sam/office/ports.txt: |
+      SWITCH: WHICH PORT GOES WHERE
+
+      swp1  router
+      swp2  desk-01
+      swp3  desk-02
+      swp4  desk-12
+      swp5  files
+      swp6  printer
+      swp7  wall socket, large meeting room
+      swp8  desk-14
+    /home/sam/office/devices.txt: |
+      DEVICES, BY MAC ADDRESS
+
+      00:00:5e:00:53:02  desk-02
+      00:00:5e:00:53:11  desk-01
+      00:00:5e:00:53:12  desk-12
+      00:00:5e:00:53:14  desk-14
+      00:00:5e:00:53:20  files
+      00:00:5e:00:53:21  printer
+      00:00:5e:00:53:60  room-phone
+      00:00:5e:00:53:99  event-router (for company events; kept in a cupboard)
+      00:00:5e:00:53:f1  router
+    /home/sam/office/changes.txt: |
+      WHAT WAS CHANGED
+
+      Mon 10:15  file server moved from the old office, address set by hand
+      Mon 17:40  meeting room got a telephone and a small extra switch
+      Mon 18:30  switch: new software installed, restarted, all ports came back
+  vars:
+    files-prefix:
+      initial: '28'
+      values:
+      - '28'
+      - '24'
+      - both
+      - none
+    files-saved:
+      initial: '28'
+      values:
+      - '28'
+      - '24'
+    files-route:
+      initial: none
+      values:
+      - none
+      - added
+    desk12:
+      initial: wrong
+      values:
+      - wrong
+      - right
+      - none
+    socket:
+      initial: up
+      values:
+      - up
+      - down
+    filter:
+      initial: none
+      values:
+      - none
+      - answers
+      - questions
+      - all
+    rogue:
+      initial: running
+      values:
+      - running
+      - stopped
+    rogue-boot:
+      initial: enabled
+      values:
+      - enabled
+      - disabled
+  facts:
+  - id: files-none
+    any:
+    - files-prefix: none
+  - id: files-ok
+    any:
+    - files-prefix:
+      - '24'
+      - both
+    - files-prefix: '28'
+      files-route: added
+  - id: one-server
+    any:
+    - socket: down
+      filter:
+      - none
+      - answers
+      - questions
+    - filter:
+      - answers
+      - questions
+    - rogue: stopped
+      filter: none
+  - id: rogue-reach
+    any:
+    - socket: up
+  - id: clean
+    any:
+    - socket: up
+      filter:
+      - answers
+      - questions
+    - socket: up
+      rogue: stopped
+      filter: none
+  - id: lasting
+    any:
+    - files-saved: '24'
+  discoveries:
+    my-settings: desk-01 has 192.0.2.101 with the prefix /24 and the router 192.0.2.1.
+    files-silent: The file server gave no answer to desk-01.
+    files-on-link: 'desk-01 knows the MAC address of the file server: frames can go between them.'
+    desk02-reaches: desk-02 reaches the file server.
+    desk02-near: desk-02 has the address 192.0.2.25/24.
+    files-prefix-seen: 'The file server had 192.0.2.20 with the prefix /28: for it, only .16 to .31 are neighbours.'
+    files-no-way: The file server had no way to send anything to 192.0.2.101.
+    files-reaches-near: The file server reaches its near neighbours, the printer and desk-02.
+    files-program: The programs of the file server are running and wait at every address.
+    files-saved-seen: The narrow prefix /28 was in the saved settings of the file server.
+    desk12-silent: Nobody answered at 192.0.2.112, the planned address of desk-12.
+    desk12-address: desk-12 had the address 198.51.100.52, which is not in the plan of this office.
+    desk12-server: desk-12 got its settings from a DHCP server at 198.51.100.1, not from the office router.
+    desk12-island: With its wrong address, desk-12 could reach nothing in the office.
+    server-mac: The machine at 198.51.100.1 has the MAC address 00:00:5e:00:53:99.
+    mac-on-port: The MAC address 00:00:5e:00:53:99 is behind port swp7 of the switch.
+    phone-on-port: The telephone of the meeting room is behind the same port, swp7.
+    rogue-runs: The event router runs a DHCP service and gave addresses to desk-12 and desk-14.
+    ports-fine: All ports in use on the switch are up and pass frames on.
+    router-leases: The office router has given out only two addresses, and none to desk-12.
+    phone-cut: With swp7 off, the telephone of the meeting room is off too.
+    files-answer: The file server answers desk-01.
+    desk12-answers: desk-12 has its planned address and exchanges packets with the office.
+    phone-after: The telephone still answers, and only one DHCP server is heard.
+  tools:
+  - name: ssh
+    about: Runs a command on another machine of the office and prints the answer here.
+  - name: ping
+    about: Asks another machine to answer, to see whether the way there and back works.
+  - name: ip
+    about: Shows the network cards, addresses, routes and neighbours of this machine.
+  commands:
+  - id: ping
+    run:
+    - ping <host>
+    goal: See whether another machine answers
+    about: Sends small packets to a machine and reports which came back. It starts at your own desk, desk-01.
+    flags:
+    - names:
+      - -c
+      arg: count
+      means: how many packets to send
+    - names:
+      - -n
+      means: do not look up names
+    - names:
+      - -W
+      arg: wait
+      means: how many seconds to wait for an answer
+    args:
+      host:
+        means: a name or an address of this office
+        values:
+        - files
+        - 192.0.2.20
+        - printer
+        - 192.0.2.21
+        - desk-02
+        - 192.0.2.25
+        - router
+        - 192.0.2.1
+        - room-phone
+        - 192.0.2.60
+        - desk-12
+        - 192.0.2.112
+        - desk-01
+        - 192.0.2.101
+        - 198.51.100.1
+        - 198.51.100.52
+        otherwise: 'ping: {{host}}: this lab does not have that machine. The names are in /etc/hosts.'
+      count:
+        default: '3'
+        values:
+        - '1'
+        - '2'
+        - '3'
+        - '4'
+        - '5'
+        - '6'
+        - '7'
+        - '8'
+        - '9'
+        - '10'
+        - '11'
+        - '12'
+        - '13'
+        - '14'
+        - '15'
+        - '16'
+        - '17'
+        - '18'
+        - '19'
+        - '20'
+        otherwise: 'ping: this lab sends 1 to 20 packets, not {{count}}.'
+    outcomes:
+    - when:
+        files-ok: true
+        <host>:
+        - files
+        - 192.0.2.20
+      output: |-
+        PING {{host}} (192.0.2.20) 56(84) bytes of data.
+        64 bytes from 192.0.2.20: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+      reveals:
+      - files-answer
+    - when:
+        files-none: true
+        <host>:
+        - files
+        - 192.0.2.20
+      output: |-
+        PING {{host}} (192.0.2.20) 56(84) bytes of data.
+        From 192.0.2.101 icmp_seq={{#count}} Destination Host Unreachable
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss
+      error: true
+    - when:
+        <host>:
+        - files
+        - 192.0.2.20
+      output: |-
+        PING {{host}} (192.0.2.20) 56(84) bytes of data.
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, 0 received, 100% packet loss
+      reveals:
+      - files-silent
+      error: true
+    - when:
+        desk12: right
+        <host>:
+        - desk-12
+        - 192.0.2.112
+      output: |-
+        PING {{host}} (192.0.2.112) 56(84) bytes of data.
+        64 bytes from 192.0.2.112: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+      reveals:
+      - desk12-answers
+    - when:
+        <host>:
+        - desk-12
+        - 192.0.2.112
+      output: |-
+        PING {{host}} (192.0.2.112) 56(84) bytes of data.
+        From 192.0.2.101 icmp_seq={{#count}} Destination Host Unreachable
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss
+      reveals:
+      - desk12-silent
+      error: true
+    - when:
+        socket: up
+        one-server: true
+        <host>:
+        - room-phone
+        - 192.0.2.60
+      output: |-
+        PING {{host}} (192.0.2.60) 56(84) bytes of data.
+        64 bytes from 192.0.2.60: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+      reveals:
+      - phone-after
+    - when:
+        socket: up
+        <host>:
+        - room-phone
+        - 192.0.2.60
+      output: |-
+        PING {{host}} (192.0.2.60) 56(84) bytes of data.
+        64 bytes from 192.0.2.60: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - when:
+        <host>:
+        - room-phone
+        - 192.0.2.60
+      output: |-
+        PING {{host}} (192.0.2.60) 56(84) bytes of data.
+        From 192.0.2.101 icmp_seq={{#count}} Destination Host Unreachable
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss
+      reveals:
+      - phone-cut
+      error: true
+    - when:
+        <host>:
+        - desk-02
+        - 192.0.2.25
+      output: |-
+        PING {{host}} (192.0.2.25) 56(84) bytes of data.
+        64 bytes from 192.0.2.25: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - when:
+        <host>:
+        - printer
+        - 192.0.2.21
+      output: |-
+        PING {{host}} (192.0.2.21) 56(84) bytes of data.
+        64 bytes from 192.0.2.21: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - when:
+        <host>:
+        - router
+        - 192.0.2.1
+      output: |-
+        PING {{host}} (192.0.2.1) 56(84) bytes of data.
+        64 bytes from 192.0.2.1: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - when:
+        <host>:
+        - desk-01
+        - 192.0.2.101
+      output: |-
+        PING {{host}} (192.0.2.101) 56(84) bytes of data.
+        64 bytes from 192.0.2.101: icmp_seq={{#count}} ttl=64 time=0.038 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - output: |-
+        PING {{host}} ({{host}}) 56(84) bytes of data.
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, 0 received, 100% packet loss
+      error: true
+  - id: ping-desk-02
+    run:
+    - ssh desk-02 ping <host>
+    goal: See whether a machine answers desk-02
+    about: Runs ping on desk-02, so that you see the network from another place.
+    flags:
+    - names:
+      - -c
+      arg: count
+      means: how many packets to send
+    - names:
+      - -n
+      means: do not look up names
+    - names:
+      - -W
+      arg: wait
+      means: how many seconds to wait for an answer
+    args:
+      host:
+        means: a name or an address of this office
+        values:
+        - files
+        - 192.0.2.20
+        - printer
+        - 192.0.2.21
+        - desk-02
+        - 192.0.2.25
+        - router
+        - 192.0.2.1
+        - room-phone
+        - 192.0.2.60
+        - desk-12
+        - 192.0.2.112
+        - desk-01
+        - 192.0.2.101
+        - 198.51.100.1
+        - 198.51.100.52
+        otherwise: 'ping: {{host}}: this lab does not have that machine. The names are in /etc/hosts.'
+      count:
+        default: '3'
+        values:
+        - '1'
+        - '2'
+        - '3'
+        - '4'
+        - '5'
+        - '6'
+        - '7'
+        - '8'
+        - '9'
+        - '10'
+        - '11'
+        - '12'
+        - '13'
+        - '14'
+        - '15'
+        - '16'
+        - '17'
+        - '18'
+        - '19'
+        - '20'
+        otherwise: 'ping: this lab sends 1 to 20 packets, not {{count}}.'
+    outcomes:
+    - when:
+        files-none: true
+        <host>:
+        - files
+        - 192.0.2.20
+      output: |-
+        PING {{host}} (192.0.2.20) 56(84) bytes of data.
+        From 192.0.2.25 icmp_seq={{#count}} Destination Host Unreachable
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss
+      error: true
+    - when:
+        <host>:
+        - files
+        - 192.0.2.20
+      output: |-
+        PING {{host}} (192.0.2.20) 56(84) bytes of data.
+        64 bytes from 192.0.2.20: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+      reveals:
+      - desk02-reaches
+    - when:
+        desk12: right
+        <host>:
+        - desk-12
+        - 192.0.2.112
+      output: |-
+        PING {{host}} (192.0.2.112) 56(84) bytes of data.
+        64 bytes from 192.0.2.112: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - when:
+        <host>:
+        - desk-12
+        - 192.0.2.112
+      output: |-
+        PING {{host}} (192.0.2.112) 56(84) bytes of data.
+        From 192.0.2.25 icmp_seq={{#count}} Destination Host Unreachable
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss
+      error: true
+    - when:
+        socket: up
+        <host>:
+        - room-phone
+        - 192.0.2.60
+      output: |-
+        PING {{host}} (192.0.2.60) 56(84) bytes of data.
+        64 bytes from 192.0.2.60: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - when:
+        <host>:
+        - room-phone
+        - 192.0.2.60
+      output: |-
+        PING {{host}} (192.0.2.60) 56(84) bytes of data.
+        From 192.0.2.25 icmp_seq={{#count}} Destination Host Unreachable
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss
+      reveals:
+      - phone-cut
+      error: true
+    - when:
+        <host>:
+        - printer
+        - 192.0.2.21
+      output: |-
+        PING {{host}} (192.0.2.21) 56(84) bytes of data.
+        64 bytes from 192.0.2.21: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - when:
+        <host>:
+        - router
+        - 192.0.2.1
+      output: |-
+        PING {{host}} (192.0.2.1) 56(84) bytes of data.
+        64 bytes from 192.0.2.1: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - when:
+        <host>: desk-01
+      output: |-
+        PING {{host}} (192.0.2.101) 56(84) bytes of data.
+        64 bytes from 192.0.2.101: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - when:
+        <host>:
+        - 192.0.2.101
+      output: |-
+        PING {{host}} (192.0.2.101) 56(84) bytes of data.
+        64 bytes from 192.0.2.101: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - when:
+        <host>: desk-02
+      output: |-
+        PING {{host}} (192.0.2.25) 56(84) bytes of data.
+        64 bytes from 192.0.2.25: icmp_seq={{#count}} ttl=64 time=0.040 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - output: |-
+        PING {{host}} ({{host}}) 56(84) bytes of data.
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, 0 received, 100% packet loss
+      error: true
+  - id: ping-desk-12
+    run:
+    - ssh desk-12 ping <host>
+    goal: See whether a machine answers desk-12
+    about: Runs ping on desk-12.
+    flags:
+    - names:
+      - -c
+      arg: count
+      means: how many packets to send
+    - names:
+      - -n
+      means: do not look up names
+    - names:
+      - -W
+      arg: wait
+      means: how many seconds to wait for an answer
+    args:
+      host:
+        means: a name or an address of this office
+        values:
+        - files
+        - 192.0.2.20
+        - printer
+        - 192.0.2.21
+        - desk-02
+        - 192.0.2.25
+        - router
+        - 192.0.2.1
+        - room-phone
+        - 192.0.2.60
+        - desk-12
+        - 192.0.2.112
+        - desk-01
+        - 192.0.2.101
+        - 198.51.100.1
+        - 198.51.100.52
+        otherwise: 'ping: {{host}}: this lab does not have that machine. The names are in /etc/hosts.'
+      count:
+        default: '3'
+        values:
+        - '1'
+        - '2'
+        - '3'
+        - '4'
+        - '5'
+        - '6'
+        - '7'
+        - '8'
+        - '9'
+        - '10'
+        - '11'
+        - '12'
+        - '13'
+        - '14'
+        - '15'
+        - '16'
+        - '17'
+        - '18'
+        - '19'
+        - '20'
+        otherwise: 'ping: this lab sends 1 to 20 packets, not {{count}}.'
+    outcomes:
+    - when:
+        desk12: right
+        files-ok: true
+        <host>:
+        - files
+        - 192.0.2.20
+      output: |-
+        PING {{host}} (192.0.2.20) 56(84) bytes of data.
+        64 bytes from 192.0.2.20: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+      reveals:
+      - desk12-answers
+    - when:
+        desk12: right
+        <host>:
+        - printer
+        - 192.0.2.21
+      output: |-
+        PING {{host}} (192.0.2.21) 56(84) bytes of data.
+        64 bytes from 192.0.2.21: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+      reveals:
+      - desk12-answers
+    - when:
+        desk12: right
+        <host>:
+        - desk-02
+        - 192.0.2.25
+      output: |-
+        PING {{host}} (192.0.2.25) 56(84) bytes of data.
+        64 bytes from 192.0.2.25: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+      reveals:
+      - desk12-answers
+    - when:
+        desk12: right
+        <host>:
+        - router
+        - 192.0.2.1
+      output: |-
+        PING {{host}} (192.0.2.1) 56(84) bytes of data.
+        64 bytes from 192.0.2.1: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+      reveals:
+      - desk12-answers
+    - when:
+        desk12: right
+        socket: up
+        <host>:
+        - room-phone
+        - 192.0.2.60
+      output: |-
+        PING {{host}} (192.0.2.60) 56(84) bytes of data.
+        64 bytes from 192.0.2.60: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+      reveals:
+      - desk12-answers
+    - when:
+        desk12: right
+        <host>:
+        - desk-12
+        - 192.0.2.112
+      output: |-
+        PING {{host}} (192.0.2.112) 56(84) bytes of data.
+        64 bytes from 192.0.2.112: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - when:
+        desk12: right
+        <host>:
+        - files
+        - 192.0.2.20
+      output: |-
+        PING {{host}} (192.0.2.20) 56(84) bytes of data.
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, 0 received, 100% packet loss
+      error: true
+    - when:
+        desk12: right
+        <host>:
+        - room-phone
+        - 192.0.2.60
+      output: |-
+        PING {{host}} (192.0.2.60) 56(84) bytes of data.
+        From 192.0.2.112 icmp_seq={{#count}} Destination Host Unreachable
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss
+      error: true
+    - when:
+        desk12: right
+        <host>:
+        - desk-01
+        - 192.0.2.101
+      output: |-
+        PING {{host}} (192.0.2.101) 56(84) bytes of data.
+        64 bytes from 192.0.2.101: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+      reveals:
+      - desk12-answers
+    - when:
+        desk12: wrong
+        rogue-reach: true
+        <host>: 198.51.100.1
+      output: |-
+        PING 198.51.100.1 (198.51.100.1) 56(84) bytes of data.
+        64 bytes from 198.51.100.1: icmp_seq={{#count}} ttl=64 time=0.388 ms
+
+        --- 198.51.100.1 ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - when:
+        desk12: wrong
+        <host>: 198.51.100.52
+      output: |-
+        PING 198.51.100.52 (198.51.100.52) 56(84) bytes of data.
+        64 bytes from 198.51.100.52: icmp_seq={{#count}} ttl=64 time=0.041 ms
+
+        --- 198.51.100.52 ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - when:
+        <host>:
+        - 198.51.100.1
+        - 198.51.100.52
+      output: |-
+        PING {{host}} ({{host}}) 56(84) bytes of data.
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, 0 received, 100% packet loss
+      error: true
+    - when:
+        desk12: wrong
+        rogue-reach: true
+      output: |-
+        PING {{host}} 56(84) bytes of data.
+        From 198.51.100.1 icmp_seq={{#count}} Destination Net Unreachable
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss
+      reveals:
+      - desk12-island
+      error: true
+    - when:
+        desk12: wrong
+      output: |-
+        PING {{host}} ({{host}}) 56(84) bytes of data.
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, 0 received, 100% packet loss
+      reveals:
+      - desk12-island
+      error: true
+    - output: 'ping: connect: Network is unreachable'
+      error: true
+  - id: ping-files
+    run:
+    - ssh files ping <host>
+    goal: See whether a machine answers the file server
+    about: Runs ping on the file server.
+    flags:
+    - names:
+      - -c
+      arg: count
+      means: how many packets to send
+    - names:
+      - -n
+      means: do not look up names
+    - names:
+      - -W
+      arg: wait
+      means: how many seconds to wait for an answer
+    args:
+      host:
+        means: a name or an address of this office
+        values:
+        - files
+        - 192.0.2.20
+        - printer
+        - 192.0.2.21
+        - desk-02
+        - 192.0.2.25
+        - router
+        - 192.0.2.1
+        - room-phone
+        - 192.0.2.60
+        - desk-12
+        - 192.0.2.112
+        - desk-01
+        - 192.0.2.101
+        - 198.51.100.1
+        - 198.51.100.52
+        otherwise: 'ping: {{host}}: this lab does not have that machine. The names are in /etc/hosts.'
+      count:
+        default: '3'
+        values:
+        - '1'
+        - '2'
+        - '3'
+        - '4'
+        - '5'
+        - '6'
+        - '7'
+        - '8'
+        - '9'
+        - '10'
+        - '11'
+        - '12'
+        - '13'
+        - '14'
+        - '15'
+        - '16'
+        - '17'
+        - '18'
+        - '19'
+        - '20'
+        otherwise: 'ping: this lab sends 1 to 20 packets, not {{count}}.'
+    outcomes:
+    - when:
+        files-none: false
+        <host>:
+        - printer
+        - 192.0.2.21
+      output: |-
+        PING {{host}} (192.0.2.21) 56(84) bytes of data.
+        64 bytes from 192.0.2.21: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+      reveals:
+      - files-reaches-near
+    - when:
+        files-none: false
+        <host>:
+        - desk-02
+        - 192.0.2.25
+      output: |-
+        PING {{host}} (192.0.2.25) 56(84) bytes of data.
+        64 bytes from 192.0.2.25: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+      reveals:
+      - files-reaches-near
+    - when:
+        files-ok: true
+        <host>: desk-01
+      output: |-
+        PING {{host}} (192.0.2.101) 56(84) bytes of data.
+        64 bytes from 192.0.2.101: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - when:
+        <host>: desk-01
+      output: 'ping: connect: Network is unreachable'
+      reveals:
+      - files-no-way
+      error: true
+    - when:
+        files-ok: true
+        <host>:
+        - router
+        - 192.0.2.1
+      output: |-
+        PING {{host}} (192.0.2.1) 56(84) bytes of data.
+        64 bytes from 192.0.2.1: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - when:
+        <host>:
+        - router
+        - 192.0.2.1
+      output: 'ping: connect: Network is unreachable'
+      reveals:
+      - files-no-way
+      error: true
+    - when:
+        <host>: 192.0.2.101
+        files-ok: true
+      output: |-
+        PING {{host}} (192.0.2.101) 56(84) bytes of data.
+        64 bytes from 192.0.2.101: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - when:
+        files-ok: false
+      output: 'ping: connect: Network is unreachable'
+      reveals:
+      - files-no-way
+      error: true
+    - when:
+        desk12: right
+        <host>:
+        - desk-12
+        - 192.0.2.112
+      output: |-
+        PING {{host}} (192.0.2.112) 56(84) bytes of data.
+        64 bytes from 192.0.2.112: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - when:
+        <host>:
+        - desk-12
+        - 192.0.2.112
+      output: |-
+        PING {{host}} (192.0.2.112) 56(84) bytes of data.
+        From 192.0.2.20 icmp_seq={{#count}} Destination Host Unreachable
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss
+      error: true
+    - when:
+        socket: up
+        <host>:
+        - room-phone
+        - 192.0.2.60
+      output: |-
+        PING {{host}} (192.0.2.60) 56(84) bytes of data.
+        64 bytes from 192.0.2.60: icmp_seq={{#count}} ttl=64 time=0.412 ms
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, {{count}} received, 0% packet loss
+    - when:
+        <host>:
+        - room-phone
+        - 192.0.2.60
+      output: |-
+        PING {{host}} (192.0.2.60) 56(84) bytes of data.
+        From 192.0.2.20 icmp_seq={{#count}} Destination Host Unreachable
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, 0 received, +{{count}} errors, 100% packet loss
+      error: true
+    - output: |-
+        PING {{host}} ({{host}}) 56(84) bytes of data.
+
+        --- {{host}} ping statistics ---
+        {{count}} packets transmitted, 0 received, 100% packet loss
+      error: true
+  - id: ip-address
+    run:
+    - ip address|addr|a
+    - ip address|addr|a show
+    goal: See the address of my own desk
+    about: Lists the network cards of this machine and their addresses. The number after the slash is the prefix length.
+    flags:
+    - names:
+      - -br
+      - -brief
+      means: a short table instead of every detail
+    outcomes:
+    - when:
+        <br>: 'true'
+      output: |-
+        lo               UNKNOWN        127.0.0.1/8
+        eth0             UP             192.0.2.101/24
+      reveals:
+      - my-settings
+      show:
+        as: table
+        columns:
+        - Card
+        - State
+        - Address
+    - output: |-
+        1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+            inet 127.0.0.1/8 scope host lo
+        2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+            link/ether 00:00:5e:00:53:11 brd ff:ff:ff:ff:ff:ff
+            inet 192.0.2.101/24 brd 192.0.2.255 scope global dynamic noprefixroute eth0
+      reveals:
+      - my-settings
+  - id: ip-route
+    run:
+    - ip route|r
+    - ip route|r show
+    goal: See which networks my own desk can reach
+    about: Lists the routes of this machine. The line with default is for everything far away.
+    outcomes:
+    - output: |-
+        default via 192.0.2.1 dev eth0 proto dhcp src 192.0.2.101 metric 100
+        192.0.2.0/24 dev eth0 proto kernel scope link src 192.0.2.101 metric 100
+      reveals:
+      - my-settings
+  - id: ip-neigh
+    run:
+    - ip neigh|neighbour|n
+    - ip neigh|neighbour|n show
+    goal: See which neighbours my desk has found
+    about: Lists the machines of this network that this desk has looked for, with their MAC addresses. FAILED means that nobody answered.
+    outcomes:
+    - when:
+        desk12: right
+      output: |-
+        192.0.2.1 dev eth0 lladdr 00:00:5e:00:53:f1 REACHABLE
+        192.0.2.20 dev eth0 lladdr 00:00:5e:00:53:20 REACHABLE
+        192.0.2.112 dev eth0 lladdr 00:00:5e:00:53:12 REACHABLE
+    - output: |-
+        192.0.2.1 dev eth0 lladdr 00:00:5e:00:53:f1 REACHABLE
+        192.0.2.20 dev eth0 lladdr 00:00:5e:00:53:20 REACHABLE
+        192.0.2.112 dev eth0 FAILED
+      reveals:
+      - files-on-link
+      - desk12-silent
+  - id: files-address
+    run:
+    - ssh files ip address|addr|a
+    - ssh files ip address|addr|a show
+    - ssh files ip address|addr|a show dev eth0
+    - ssh files ip address|addr|a show eth0
+    goal: See the address of the file server
+    about: Lists the network cards of the file server and their addresses.
+    flags:
+    - names:
+      - -br
+      - -brief
+      means: a short table instead of every detail
+    outcomes:
+    - when:
+        files-prefix: '28'
+        <br>: 'true'
+      output: |-
+        lo               UNKNOWN        127.0.0.1/8
+        eth0             UP             192.0.2.20/28
+      reveals:
+      - files-prefix-seen
+      show:
+        as: table
+        columns:
+        - Card
+        - State
+        - Address
+    - when:
+        files-prefix: '24'
+        <br>: 'true'
+      output: |-
+        lo               UNKNOWN        127.0.0.1/8
+        eth0             UP             192.0.2.20/24
+      show:
+        as: table
+        columns:
+        - Card
+        - State
+        - Address
+    - when:
+        files-prefix: both
+        <br>: 'true'
+      output: |-
+        lo               UNKNOWN        127.0.0.1/8
+        eth0             UP             192.0.2.20/28 192.0.2.20/24
+      reveals:
+      - files-prefix-seen
+    - when:
+        <br>: 'true'
+      output: |-
+        lo               UNKNOWN        127.0.0.1/8
+        eth0             UP
+    - when:
+        files-prefix: '28'
+      output: |-
+        1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+            inet 127.0.0.1/8 scope host lo
+        2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+            link/ether 00:00:5e:00:53:20 brd ff:ff:ff:ff:ff:ff
+            inet 192.0.2.20/28 brd 192.0.2.31 scope global noprefixroute eth0
+      reveals:
+      - files-prefix-seen
+    - when:
+        files-prefix: '24'
+      output: |-
+        1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+            inet 127.0.0.1/8 scope host lo
+        2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+            link/ether 00:00:5e:00:53:20 brd ff:ff:ff:ff:ff:ff
+            inet 192.0.2.20/24 brd 192.0.2.255 scope global noprefixroute eth0
+    - when:
+        files-prefix: both
+      output: |-
+        1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+            inet 127.0.0.1/8 scope host lo
+        2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+            link/ether 00:00:5e:00:53:20 brd ff:ff:ff:ff:ff:ff
+            inet 192.0.2.20/28 brd 192.0.2.31 scope global noprefixroute eth0
+            inet 192.0.2.20/24 scope global eth0
+      reveals:
+      - files-prefix-seen
+    - output: |-
+        1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+            inet 127.0.0.1/8 scope host lo
+        2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+            link/ether 00:00:5e:00:53:20 brd ff:ff:ff:ff:ff:ff
+  - id: files-route
+    run:
+    - ssh files ip route|r
+    - ssh files ip route|r show
+    goal: See which networks the file server can reach
+    about: Lists the routes of the file server.
+    outcomes:
+    - when:
+        files-prefix: '28'
+        files-route: added
+      output: |-
+        192.0.2.16/28 dev eth0 proto kernel scope link src 192.0.2.20 metric 100
+        192.0.2.0/24 dev eth0 scope link
+      reveals:
+      - files-prefix-seen
+    - when:
+        files-prefix: '28'
+      output: 192.0.2.16/28 dev eth0 proto kernel scope link src 192.0.2.20 metric 100
+      reveals:
+      - files-prefix-seen
+      - files-no-way
+    - when:
+        files-prefix: both
+      output: |-
+        192.0.2.0/24 dev eth0 proto kernel scope link src 192.0.2.20
+        192.0.2.16/28 dev eth0 proto kernel scope link src 192.0.2.20 metric 100
+      reveals:
+      - files-prefix-seen
+    - when:
+        files-prefix: '24'
+      output: 192.0.2.0/24 dev eth0 proto kernel scope link src 192.0.2.20 metric 100
+    - output: ''
+  - id: files-listen
+    run:
+    - ssh files ss
+    goal: See which programs of the file server are waiting
+    about: 'Lists the ports at which a program waits. 0.0.0.0 means: at every address of the machine.'
+    flags:
+    - names:
+      - -t
+      means: only TCP
+    - names:
+      - -l
+      means: only programs that wait for connections
+    - names:
+      - -n
+      means: show numbers, not names
+    outcomes:
+    - when:
+        <t>: 'true'
+        <l>: 'true'
+      output: |-
+        State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port
+        LISTEN  0       128     0.0.0.0:22          0.0.0.0:*
+        LISTEN  0       50      0.0.0.0:445         0.0.0.0:*
+      reveals:
+      - files-program
+    - output: 'ss: in this lab, ask for the waiting TCP programs: ssh files ss -tln'
+      error: true
+  - id: files-address-add
+    run:
+    - ssh files ip address|addr|a add <address> dev eth0
+    - ssh files ip address|addr|a replace|change <address> dev eth0
+    goal: Give the file server another address or prefix, until it restarts
+    about: Adds an address with a prefix length to the running card. It does not change what is saved.
+    args:
+      address:
+        means: an address and its prefix length, such as <address>/<length>
+        values:
+        - 192.0.2.20/24
+        - 192.0.2.20/28
+        otherwise: 'This lab keeps the address of the file server: 192.0.2.20. Only its prefix length can change, and it must fit this office.'
+    outcomes:
+    - when:
+        files-prefix:
+        - '28'
+        - both
+        <address>: 192.0.2.20/24
+      output: ''
+      set:
+        files-prefix: both
+      reveals:
+      - files-prefix-seen
+      - files-silent
+      consequence: The file server now also has 192.0.2.20/24. Until now its prefix was /28, so its answers to desks above .31 had no way.
+    - when:
+        files-prefix:
+        - none
+        - '24'
+        <address>: 192.0.2.20/24
+      output: ''
+      set:
+        files-prefix: '24'
+      consequence: The file server has the address 192.0.2.20/24.
+    - when:
+        files-prefix: none
+        <address>: 192.0.2.20/28
+      output: ''
+      set:
+        files-prefix: '28'
+      consequence: The file server has the address 192.0.2.20/28 again.
+    - output: 'RTNETLINK answers: File exists'
+      error: true
+  - id: files-address-del
+    run:
+    - ssh files ip address|addr|a del|delete <address> dev eth0
+    goal: Take an address away from the file server, until it restarts
+    about: Removes one address from the running card.
+    args:
+      address:
+        means: the address to remove, with its prefix length
+        values:
+        - 192.0.2.20/24
+        - 192.0.2.20/28
+        otherwise: 'RTNETLINK answers: Cannot assign requested address'
+    outcomes:
+    - when:
+        files-prefix: both
+        <address>: 192.0.2.20/28
+      output: ''
+      set:
+        files-prefix: '24'
+      consequence: Only 192.0.2.20/24 is left.
+    - when:
+        files-prefix: both
+        <address>: 192.0.2.20/24
+      output: ''
+      set:
+        files-prefix: '28'
+      consequence: Only 192.0.2.20/28 is left.
+    - when:
+        files-prefix: '28'
+        <address>: 192.0.2.20/28
+      output: ''
+      set:
+        files-prefix: none
+        files-route: none
+      reveals:
+      - files-prefix-seen
+      consequence: The file server has no IPv4 address now, so nobody reaches it. ssh still works, because it uses the IPv6 address of the link.
+      harm: true
+    - when:
+        files-prefix: '24'
+        <address>: 192.0.2.20/24
+      output: ''
+      set:
+        files-prefix: none
+        files-route: none
+      consequence: The file server has no IPv4 address now, so nobody reaches it. ssh still works, because it uses the IPv6 address of the link.
+      harm: true
+    - output: 'RTNETLINK answers: Cannot assign requested address'
+      error: true
+  - id: files-route-add
+    run:
+    - ssh files ip route|r add|replace <network> dev eth0
+    goal: Tell the file server that a network is on its link, until it restarts
+    about: 'Adds a route without a next hop: the addresses of this network are neighbours.'
+    args:
+      network:
+        means: the network, with its prefix length
+        values:
+        - 192.0.2.0/24
+        otherwise: This office is the network 192.0.2.0/24.
+    outcomes:
+    - when:
+        files-prefix: none
+      output: 'RTNETLINK answers: Network is down'
+      error: true
+    - when:
+        files-route: none
+        files-prefix: '28'
+      output: ''
+      set:
+        files-route: added
+      reveals:
+      - files-prefix-seen
+      - files-silent
+      consequence: The file server now looks for all of 192.0.2.0/24 on its own link. Its prefix is still /28.
+    - output: 'RTNETLINK answers: File exists'
+      error: true
+  - id: files-saved
+    run:
+    - ssh files nmcli connection|con|c show lan
+    goal: See the saved settings of the file server
+    about: Shows the saved connection. It is used every time the server starts.
+    outcomes:
+    - when:
+        files-saved: '28'
+      output: |-
+        connection.id:                          lan
+        connection.interface-name:              eth0
+        ipv4.method:                            manual
+        ipv4.addresses:                         192.0.2.20/28
+        ipv4.gateway:                           --
+      reveals:
+      - files-prefix-seen
+      - files-saved-seen
+    - output: |-
+        connection.id:                          lan
+        connection.interface-name:              eth0
+        ipv4.method:                            manual
+        ipv4.addresses:                         192.0.2.20/24
+        ipv4.gateway:                           --
+  - id: files-connections
+    run:
+    - ssh files nmcli connection|con|c
+    - ssh files nmcli connection|con|c show
+    goal: List the saved connections of the file server
+    about: Shows the names of the saved connections and the card each one uses.
+    outcomes:
+    - output: |-
+        NAME  UUID                                  TYPE      DEVICE
+        lan   5f0c2d1e-7a34-4c1b-9d55-0f2b6c3e1a20  ethernet  eth0
+  - id: files-modify
+    run:
+    - ssh files nmcli connection|con|c modify|mod lan ipv4.addresses|ipv4.address <address>
+    goal: Change the saved address of the file server
+    about: Changes the saved connection. The running card follows only when the connection is started again.
+    args:
+      address:
+        means: the address and its prefix length
+        values:
+        - 192.0.2.20/24
+        - 192.0.2.20/28
+        otherwise: 'This lab keeps the address of the file server: 192.0.2.20. Only its prefix length can change, and it must fit this office.'
+    outcomes:
+    - when:
+        <address>: 192.0.2.20/24
+      output: ''
+      set:
+        files-saved: '24'
+      reveals:
+      - files-saved-seen
+      - files-prefix-seen
+      consequence: 'Saved: 192.0.2.20/24 instead of /28. The running card has not changed yet.'
+    - output: ''
+      set:
+        files-saved: '28'
+      reveals:
+      - files-saved-seen
+      consequence: 'Saved: 192.0.2.20/28.'
+  - id: files-up
+    run:
+    - ssh files nmcli connection|con|c up lan
+    - ssh files nmcli device|dev|d reapply eth0
+    goal: Start the connection of the file server again
+    about: Puts the saved settings on the running card.
+    outcomes:
+    - when:
+        files-saved: '24'
+      output: 'Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/4)'
+      set:
+        files-prefix: '24'
+        files-route: none
+      reveals:
+      - files-silent
+      consequence: The card now has the saved address 192.0.2.20/24.
+    - output: 'Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/4)'
+      set:
+        files-prefix: '28'
+        files-route: none
+      consequence: 'The card has the saved address again: 192.0.2.20/28.'
+  - id: desk-12-address
+    run:
+    - ssh desk-12 ip address|addr|a
+    - ssh desk-12 ip address|addr|a show
+    - ssh desk-12 ip address|addr|a show dev eth0
+    - ssh desk-12 ip address|addr|a show eth0
+    goal: See the address of desk-12
+    about: Lists the network cards of desk-12 and their addresses.
+    flags:
+    - names:
+      - -br
+      - -brief
+      means: a short table instead of every detail
+    outcomes:
+    - when:
+        desk12: wrong
+        <br>: 'true'
+      output: |-
+        lo               UNKNOWN        127.0.0.1/8
+        eth0             UP             198.51.100.52/24
+      reveals:
+      - desk12-address
+      show:
+        as: table
+        columns:
+        - Card
+        - State
+        - Address
+    - when:
+        desk12: right
+        <br>: 'true'
+      output: |-
+        lo               UNKNOWN        127.0.0.1/8
+        eth0             UP             192.0.2.112/24
+      show:
+        as: table
+        columns:
+        - Card
+        - State
+        - Address
+    - when:
+        <br>: 'true'
+      output: |-
+        lo               UNKNOWN        127.0.0.1/8
+        eth0             UP
+    - when:
+        desk12: wrong
+      output: |-
+        1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+            inet 127.0.0.1/8 scope host lo
+        2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+            link/ether 00:00:5e:00:53:12 brd ff:ff:ff:ff:ff:ff
+            inet 198.51.100.52/24 brd 198.51.100.255 scope global dynamic noprefixroute eth0
+      reveals:
+      - desk12-address
+    - when:
+        desk12: right
+      output: |-
+        1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+            inet 127.0.0.1/8 scope host lo
+        2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+            link/ether 00:00:5e:00:53:12 brd ff:ff:ff:ff:ff:ff
+            inet 192.0.2.112/24 brd 192.0.2.255 scope global dynamic noprefixroute eth0
+    - output: |-
+        1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+            inet 127.0.0.1/8 scope host lo
+        2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+            link/ether 00:00:5e:00:53:12 brd ff:ff:ff:ff:ff:ff
+  - id: desk-12-route
+    run:
+    - ssh desk-12 ip route|r
+    - ssh desk-12 ip route|r show
+    goal: See which router desk-12 uses
+    about: Lists the routes of desk-12.
+    outcomes:
+    - when:
+        desk12: wrong
+      output: |-
+        default via 198.51.100.1 dev eth0 proto dhcp src 198.51.100.52 metric 100
+        198.51.100.0/24 dev eth0 proto kernel scope link src 198.51.100.52 metric 100
+      reveals:
+      - desk12-address
+      - desk12-server
+    - when:
+        desk12: right
+      output: |-
+        default via 192.0.2.1 dev eth0 proto dhcp src 192.0.2.112 metric 100
+        192.0.2.0/24 dev eth0 proto kernel scope link src 192.0.2.112 metric 100
+    - output: ''
+  - id: desk-12-neigh
+    run:
+    - ssh desk-12 ip neigh|neighbour|n
+    - ssh desk-12 ip neigh|neighbour|n show
+    goal: See which neighbours desk-12 has found
+    about: Lists the machines desk-12 has talked to on its link, with their MAC addresses.
+    outcomes:
+    - when:
+        desk12: wrong
+      output: |-
+        198.51.100.1 dev eth0 lladdr 00:00:5e:00:53:99 REACHABLE
+        198.51.100.53 dev eth0 lladdr 00:00:5e:00:53:14 STALE
+      reveals:
+      - desk12-server
+      - server-mac
+    - when:
+        desk12: right
+      output: |-
+        192.0.2.1 dev eth0 lladdr 00:00:5e:00:53:f1 REACHABLE
+        192.0.2.101 dev eth0 lladdr 00:00:5e:00:53:11 STALE
+    - output: ''
+  - id: desk-12-renew
+    run:
+    - ssh desk-12 nmcli connection|con|c up office
+    goal: Let desk-12 ask for its address again
+    about: Starts the connection of desk-12 again. It then sends a new DHCP question to everybody on the link.
+    outcomes:
+    - when:
+        filter: all
+      output: 'Error: Connection activation failed: IP configuration could not be reserved (no available address, timeout, etc.)'
+      set:
+        desk12: none
+      consequence: No DHCP answer gets through the switch, so desk-12 has no address at all.
+      harm: true
+      error: true
+    - when:
+        one-server: true
+      output: 'Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/7)'
+      set:
+        desk12: right
+      reveals:
+      - desk12-address
+      - desk12-silent
+      - desk12-server
+      consequence: desk-12 gave back 198.51.100.52, which it had from 198.51.100.1, asked again and got 192.0.2.112 from the router of the office.
+    - output: 'Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/7)'
+      set:
+        desk12: wrong
+      reveals:
+      - desk12-address
+      - desk12-server
+      consequence: Two servers answered, and the other one was faster again. desk-12 has 198.51.100.52, with the router 198.51.100.1.
+  - id: desk-02-address
+    run:
+    - ssh desk-02 ip address|addr|a
+    - ssh desk-02 ip address|addr|a show
+    - ssh desk-02 ip address|addr|a show dev eth0
+    - ssh desk-02 ip address|addr|a show eth0
+    goal: See the address of desk-02
+    about: Lists the network cards of desk-02 and their addresses.
+    flags:
+    - names:
+      - -br
+      - -brief
+      means: a short table instead of every detail
+    outcomes:
+    - when:
+        <br>: 'true'
+      output: |-
+        lo               UNKNOWN        127.0.0.1/8
+        eth0             UP             192.0.2.25/24
+      reveals:
+      - desk02-near
+      show:
+        as: table
+        columns:
+        - Card
+        - State
+        - Address
+    - output: |-
+        1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+            inet 127.0.0.1/8 scope host lo
+        2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+            link/ether 00:00:5e:00:53:02 brd ff:ff:ff:ff:ff:ff
+            inet 192.0.2.25/24 brd 192.0.2.255 scope global noprefixroute eth0
+      reveals:
+      - desk02-near
+  - id: router-leases
+    run:
+    - ssh router cat /var/lib/misc/dnsmasq.leases
+    goal: See which addresses the router has given out
+    about: 'Prints the list of leases of the DHCP server on the router: when each ends, the MAC address, the IP address and the name.'
+    outcomes:
+    - when:
+        desk12: right
+      output: |-
+        1797361200 00:00:5e:00:53:11 192.0.2.101 desk-01 *
+        1797357600 00:00:5e:00:53:60 192.0.2.60 room-phone *
+        1797363000 00:00:5e:00:53:12 192.0.2.112 desk-12 *
+    - output: |-
+        1797361200 00:00:5e:00:53:11 192.0.2.101 desk-01 *
+        1797357600 00:00:5e:00:53:60 192.0.2.60 room-phone *
+      reveals:
+      - router-leases
+  - id: switch-fdb
+    run:
+    - ssh switch bridge fdb
+    - ssh switch bridge fdb show
+    - ssh switch bridge fdb show br br0
+    goal: See which machine is behind which port of the switch
+    about: Lists the MAC addresses the switch has learned and the port each one is behind.
+    outcomes:
+    - when:
+        socket: down
+      output: |-
+        00:00:5e:00:53:f1 dev swp1 master br0
+        00:00:5e:00:53:11 dev swp2 master br0
+        00:00:5e:00:53:02 dev swp3 master br0
+        00:00:5e:00:53:12 dev swp4 master br0
+        00:00:5e:00:53:20 dev swp5 master br0
+        00:00:5e:00:53:21 dev swp6 master br0
+        00:00:5e:00:53:14 dev swp8 master br0
+    - when:
+        rogue: running
+      output: |-
+        00:00:5e:00:53:f1 dev swp1 master br0
+        00:00:5e:00:53:11 dev swp2 master br0
+        00:00:5e:00:53:02 dev swp3 master br0
+        00:00:5e:00:53:12 dev swp4 master br0
+        00:00:5e:00:53:20 dev swp5 master br0
+        00:00:5e:00:53:21 dev swp6 master br0
+        00:00:5e:00:53:14 dev swp8 master br0
+        00:00:5e:00:53:60 dev swp7 master br0
+        00:00:5e:00:53:99 dev swp7 master br0
+      reveals:
+      - mac-on-port
+      - phone-on-port
+    - output: |-
+        00:00:5e:00:53:f1 dev swp1 master br0
+        00:00:5e:00:53:11 dev swp2 master br0
+        00:00:5e:00:53:02 dev swp3 master br0
+        00:00:5e:00:53:12 dev swp4 master br0
+        00:00:5e:00:53:20 dev swp5 master br0
+        00:00:5e:00:53:21 dev swp6 master br0
+        00:00:5e:00:53:14 dev swp8 master br0
+        00:00:5e:00:53:60 dev swp7 master br0
+        00:00:5e:00:53:99 dev swp7 master br0
+      reveals:
+      - mac-on-port
+      - phone-on-port
+  - id: switch-link
+    run:
+    - ssh switch bridge link
+    - ssh switch bridge link show
+    goal: See whether the ports of the switch work
+    about: Lists the ports of the switch and their state. forwarding means that the port passes frames on.
+    outcomes:
+    - when:
+        socket: down
+      output: |-
+        3: swp1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 4
+        4: swp2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 4
+        5: swp3: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 4
+        6: swp4: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 4
+        7: swp5: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 4
+        8: swp6: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 4
+        9: swp7: <BROADCAST,MULTICAST> mtu 1500 master br0 state disabled priority 32 cost 4
+        10: swp8: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 4
+      reveals:
+      - phone-cut
+    - output: |-
+        3: swp1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 4
+        4: swp2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 4
+        5: swp3: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 4
+        6: swp4: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 4
+        7: swp5: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 4
+        8: swp6: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 4
+        9: swp7: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 4
+        10: swp8: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 4
+      reveals:
+      - ports-fine
+  - id: switch-port-down
+    run:
+    - ssh switch ip link set <port> down
+    - ssh switch ip link set dev <port> down
+    goal: Switch a port of the switch off
+    about: Takes the port down. Everything behind it loses the network until the port is up again.
+    args:
+      port:
+        means: a port of the switch
+        values:
+        - swp7
+        otherwise: '{{port}} belongs to a machine that somebody works with right now. In this lab you can switch only the wall socket of the meeting room.'
+    outcomes:
+    - when:
+        <port>: swp7
+        socket: up
+      output: ''
+      set:
+        socket: down
+      reveals:
+      - phone-on-port
+      - mac-on-port
+      - phone-cut
+      consequence: 'Everything behind swp7 is off the network: the device with the MAC address 00:00:5e:00:53:99, and the telephone of the meeting room as well.'
+      harm: true
+    - output: ''
+  - id: switch-port-up
+    run:
+    - ssh switch ip link set <port> up
+    - ssh switch ip link set dev <port> up
+    goal: Switch a port of the switch on
+    about: Brings the port up again.
+    args:
+      port:
+        means: a port of the switch
+        values:
+        - swp7
+        otherwise: '{{port}} belongs to a machine that somebody works with right now. In this lab you can switch only the wall socket of the meeting room.'
+    outcomes:
+    - when:
+        <port>: swp7
+        socket: down
+      output: ''
+      set:
+        socket: up
+      consequence: The meeting room is on the network again, with everything that is plugged in there.
+    - output: ''
+  - id: switch-filter
+    run:
+    - ssh switch ebtables
+    goal: List, add or delete filter rules on the switch
+    about: ebtables decides which frames a switch passes from port to port. A DHCP server sends from UDP port 67, and questions go to UDP port 67.
+    flags:
+    - names:
+      - -A
+      - --append
+      arg: append
+      means: add a rule at the end of a chain; FORWARD is for frames that go from port to port
+    - names:
+      - -D
+      - --delete
+      arg: delete
+      means: 'delete a rule: the same words as when it was added'
+    - names:
+      - -L
+      - --list
+      means: list the rules
+    - names:
+      - -F
+      - --flush
+      means: delete all rules
+    - names:
+      - -i
+      - --in-interface
+      arg: i
+      means: the port a frame comes in by
+    - names:
+      - -o
+      - --out-interface
+      arg: o
+      means: the port a frame goes out by
+    - names:
+      - -p
+      - --protocol
+      arg: p
+      means: the kind of frame; IPv4 for IP packets
+    - names:
+      - --ip-protocol
+      - --ip-proto
+      arg: ip-protocol
+      means: 'what the IP packet carries: udp or tcp'
+    - names:
+      - --ip-source-port
+      - --ip-sport
+      arg: ip-source-port
+      means: the port a message comes from
+    - names:
+      - --ip-destination-port
+      - --ip-dport
+      arg: ip-destination-port
+      means: the port a message goes to
+    - names:
+      - -j
+      - --jump
+      arg: j
+      means: 'what to do with a frame that fits: ACCEPT or DROP'
+    args:
+      i:
+        means: a port of the switch
+        default: any
+    outcomes:
+    - when:
+        <L>: 'true'
+        filter: answers
+      output: |-
+        Bridge table: filter
+
+        Bridge chain: INPUT, entries: 0, policy: ACCEPT
+
+        Bridge chain: FORWARD, entries: 1, policy: ACCEPT
+        -p IPv4 -i swp7 --ip-proto udp --ip-sport 67 -j DROP
+
+        Bridge chain: OUTPUT, entries: 0, policy: ACCEPT
+    - when:
+        <L>: 'true'
+        filter: questions
+      output: |-
+        Bridge table: filter
+
+        Bridge chain: INPUT, entries: 0, policy: ACCEPT
+
+        Bridge chain: FORWARD, entries: 1, policy: ACCEPT
+        -p IPv4 -o swp7 --ip-proto udp --ip-dport 67 -j DROP
+
+        Bridge chain: OUTPUT, entries: 0, policy: ACCEPT
+    - when:
+        <L>: 'true'
+        filter: all
+      output: |-
+        Bridge table: filter
+
+        Bridge chain: INPUT, entries: 0, policy: ACCEPT
+
+        Bridge chain: FORWARD, entries: 1, policy: ACCEPT
+        -p IPv4 --ip-proto udp --ip-sport 67 -j DROP
+
+        Bridge chain: OUTPUT, entries: 0, policy: ACCEPT
+    - when:
+        <L>: 'true'
+      output: |-
+        Bridge table: filter
+
+        Bridge chain: INPUT, entries: 0, policy: ACCEPT
+
+        Bridge chain: FORWARD, entries: 0, policy: ACCEPT
+
+        Bridge chain: OUTPUT, entries: 0, policy: ACCEPT
+    - when:
+        <F>: 'true'
+      output: ''
+      set:
+        filter: none
+      consequence: All filter rules are gone.
+    - when:
+        <append>: FORWARD
+        <p>:
+        - IPv4
+        - ipv4
+        - IPV4
+        <ip-protocol>:
+        - udp
+        - UDP
+        - '17'
+        <j>: DROP
+        <i>: swp7
+        <ip-source-port>: '67'
+      output: ''
+      set:
+        filter: answers
+      reveals:
+      - mac-on-port
+      consequence: DHCP answers that come in by swp7 are dropped now. Everything else from that socket still passes. The rule holds until the switch restarts.
+    - when:
+        <append>: FORWARD
+        <p>:
+        - IPv4
+        - ipv4
+        - IPV4
+        <ip-protocol>:
+        - udp
+        - UDP
+        - '17'
+        <j>: DROP
+        <o>: swp7
+        <ip-destination-port>: '67'
+      output: ''
+      set:
+        filter: questions
+      reveals:
+      - mac-on-port
+      consequence: DHCP questions no longer go out by swp7, so nobody behind it can answer them. Everything else still passes. The rule holds until the switch restarts.
+    - when:
+        <append>: FORWARD
+        <p>:
+        - IPv4
+        - ipv4
+        - IPV4
+        <ip-protocol>:
+        - udp
+        - UDP
+        - '17'
+        <j>: DROP
+        <i>: swp1
+        <ip-source-port>: '67'
+      output: ''
+      set:
+        filter: all
+      consequence: The answers of the office router are dropped as well. From now on no desk gets an address from it. Delete the rule with -D or -F.
+      harm: true
+    - when:
+        <append>: FORWARD
+        <p>:
+        - IPv4
+        - ipv4
+        - IPV4
+        <ip-protocol>:
+        - udp
+        - UDP
+        - '17'
+        <j>: DROP
+        <i>:
+        - swp2
+        - swp3
+        - swp4
+        - swp5
+        - swp6
+        - swp8
+      output: This lab filters the port where you have found something, or none. Name a port that a DHCP server is behind.
+      error: true
+    - when:
+        <append>: FORWARD
+        <p>:
+        - IPv4
+        - ipv4
+        - IPV4
+        <ip-protocol>:
+        - udp
+        - UDP
+        - '17'
+        <j>: DROP
+        <o>:
+        - swp1
+        - swp2
+        - swp3
+        - swp4
+        - swp5
+        - swp6
+        - swp8
+      output: This lab filters the port where you have found something, or none. Name a port that a DHCP server is behind.
+      error: true
+    - when:
+        <append>: FORWARD
+        <p>:
+        - IPv4
+        - ipv4
+        - IPV4
+        <ip-protocol>:
+        - udp
+        - UDP
+        - '17'
+        <j>: DROP
+        <ip-source-port>: '67'
+        <o>: swp7
+      output: 'This rule stops answers on their way into swp7, not the ones that come out of it. Think about the direction: who sends from UDP port 67?'
+      error: true
+    - when:
+        <append>: FORWARD
+        <p>:
+        - IPv4
+        - ipv4
+        - IPV4
+        <ip-protocol>:
+        - udp
+        - UDP
+        - '17'
+        <j>: DROP
+        <ip-source-port>: '67'
+        <i>: any
+      output: ''
+      set:
+        filter: all
+      consequence: DHCP answers are dropped on every port, the good ones of the office router too. Delete the rule with -D or -F.
+      harm: true
+    - when:
+        <p>:
+        - IPv4
+        - ipv4
+        - IPV4
+        <ip-protocol>:
+        - udp
+        - UDP
+        - '17'
+        <j>: DROP
+        <delete>: FORWARD
+        filter: answers
+        <i>: swp7
+        <ip-source-port>: '67'
+      output: ''
+      set:
+        filter: none
+      consequence: The rule is gone.
+    - when:
+        <p>:
+        - IPv4
+        - ipv4
+        - IPV4
+        <ip-protocol>:
+        - udp
+        - UDP
+        - '17'
+        <j>: DROP
+        <delete>: FORWARD
+        filter: questions
+        <o>: swp7
+        <ip-destination-port>: '67'
+      output: ''
+      set:
+        filter: none
+      consequence: The rule is gone.
+    - output: 'ebtables: this lab needs a whole rule: -A FORWARD, the port (-i or -o), -p IPv4, --ip-protocol udp, one UDP port (--ip-source-port or --ip-destination-port) and -j DROP. Which UDP port do DHCP servers use, and in which direction?'
+      error: true
+  - id: event-status
+    run:
+    - ssh event-router systemctl status dnsmasq
+    - ssh event-router systemctl status dnsmasq.service
+    goal: See whether the DHCP service of the event router runs
+    about: dnsmasq is a small DHCP and name server. status shows whether it runs now and whether it starts with the machine.
+    outcomes:
+    - when:
+        rogue: running
+        socket: up
+      output: |-
+        ● dnsmasq.service - dnsmasq - A lightweight DHCP and caching DNS server
+             Loaded: loaded (/lib/systemd/system/dnsmasq.service; {{rogue-boot}}; preset: enabled)
+             Active: active (running) since Mon 2026-12-14 18:05:31 CET; 14h ago
+      reveals:
+      - rogue-runs
+    - when:
+        socket: down
+      output: 'ssh: connect to host event-router port 22: No route to host'
+      error: true
+    - output: |-
+        ○ dnsmasq.service - dnsmasq - A lightweight DHCP and caching DNS server
+             Loaded: loaded (/lib/systemd/system/dnsmasq.service; {{rogue-boot}}; preset: enabled)
+             Active: inactive (dead)
+  - id: event-log
+    run:
+    - ssh event-router journalctl
+    goal: Read the messages of a service of the event router
+    about: Shows what a service has written. -u names the service.
+    flags:
+    - names:
+      - -u
+      - --unit
+      arg: u
+      means: only the messages of this service
+    - names:
+      - -n
+      - --lines
+      arg: n
+      means: how many lines
+    outcomes:
+    - when:
+        socket: down
+      output: 'ssh: connect to host event-router port 22: No route to host'
+      error: true
+    - output: |-
+        Dec 14 18:05:31 event-router dnsmasq-dhcp[412]: DHCP, IP range 198.51.100.50 -- 198.51.100.99, lease time 12h
+        Dec 15 08:41:07 event-router dnsmasq-dhcp[412]: DHCPDISCOVER(eth0) 00:00:5e:00:53:12
+        Dec 15 08:41:07 event-router dnsmasq-dhcp[412]: DHCPOFFER(eth0) 198.51.100.52 00:00:5e:00:53:12
+        Dec 15 08:41:07 event-router dnsmasq-dhcp[412]: DHCPREQUEST(eth0) 198.51.100.52 00:00:5e:00:53:12
+        Dec 15 08:41:07 event-router dnsmasq-dhcp[412]: DHCPACK(eth0) 198.51.100.52 00:00:5e:00:53:12 desk-12
+        Dec 15 08:44:52 event-router dnsmasq-dhcp[412]: DHCPACK(eth0) 198.51.100.53 00:00:5e:00:53:14 desk-14
+      reveals:
+      - rogue-runs
+      - desk12-server
+  - id: event-stop
+    run:
+    - ssh event-router systemctl stop dnsmasq
+    - ssh event-router systemctl stop dnsmasq.service
+    goal: Stop the DHCP service of the event router
+    about: Stops the service now. It starts again with the machine, unless it is disabled.
+    outcomes:
+    - when:
+        socket: down
+      output: 'ssh: connect to host event-router port 22: No route to host'
+      error: true
+    - output: ''
+      set:
+        rogue: stopped
+      reveals:
+      - rogue-runs
+      consequence: The event router no longer gives out addresses. It would start again after a restart, if the service is still enabled.
+  - id: event-start
+    run:
+    - ssh event-router systemctl start|restart dnsmasq
+    goal: Start the DHCP service of the event router
+    about: Starts the service.
+    outcomes:
+    - when:
+        socket: down
+      output: 'ssh: connect to host event-router port 22: No route to host'
+      error: true
+    - output: ''
+      set:
+        rogue: running
+      consequence: The event router gives out addresses again.
+      harm: true
+  - id: event-disable
+    run:
+    - ssh event-router systemctl disable dnsmasq
+    - ssh event-router systemctl disable dnsmasq.service
+    goal: Keep the DHCP service of the event router from starting
+    about: disable takes the service out of the start of the machine. With --now it also stops it.
+    flags:
+    - names:
+      - --now
+      means: stop it now as well
+    outcomes:
+    - when:
+        socket: down
+      output: 'ssh: connect to host event-router port 22: No route to host'
+      error: true
+    - when:
+        <now>: 'true'
+      output: Removed "/etc/systemd/system/multi-user.target.wants/dnsmasq.service".
+      set:
+        rogue: stopped
+        rogue-boot: disabled
+      reveals:
+      - rogue-runs
+      consequence: The DHCP service of the event router is stopped and does not start with the machine any more.
+    - output: Removed "/etc/systemd/system/multi-user.target.wants/dnsmasq.service".
+      set:
+        rogue-boot: disabled
+      reveals:
+      - rogue-runs
+      consequence: It will not start with the machine any more, but it is still running now.
+  - id: event-enable
+    run:
+    - ssh event-router systemctl enable dnsmasq
+    goal: Let the DHCP service of the event router start with the machine
+    about: enable puts the service into the start of the machine.
+    outcomes:
+    - output: ''
+      set:
+        rogue-boot: enabled
+      consequence: The service starts with the machine again.
+  - id: ssh-alone
+    run:
+    - ssh files
+    - ssh desk-02
+    - ssh desk-12
+    - ssh router
+    - ssh switch
+    - ssh event-router
+    - ssh printer
+    - ssh room-phone
+    goal: Run a command on another machine of the office
+    about: ssh runs the command you write after the name, on that machine, and prints the answer here.
+    outcomes:
+    - output: 'ssh: this lab opens no second window. Write the command after the name, for example: ssh files ip address'
+      error: true
+  picture:
+    title: The office
+    nodes:
+    - id: desk-01
+      label: desk-01 (you)
+      icon: computer
+      status_after:
+      - my-settings
+      states:
+      - status: ok
+        text: 192.0.2.101/24
+    - id: switch
+      label: Switch
+      icon: network
+      status_after:
+      - ports-fine
+      states:
+      - when:
+          socket: down
+        status: warn
+        text: one socket off
+      - status: ok
+        text: all ports work
+    - id: router
+      label: Router
+      icon: router
+    - id: files
+      label: File server
+      icon: server
+      status_after:
+      - files-prefix-seen
+      - files-answer
+      states:
+      - when:
+          files-prefix:
+          - '24'
+          - both
+        status: ok
+        text: 192.0.2.20/24
+      - when:
+          files-ok: true
+        status: warn
+        text: /28 and a route
+      - when:
+          files-none: true
+        status: bad
+        text: no address
+      - status: bad
+        text: 192.0.2.20/28
+    - id: desk-02
+      label: desk-02
+      icon: computer
+      status_after:
+      - desk02-near
+      states:
+      - status: ok
+        text: 192.0.2.25/24
+    - id: desk-12
+      label: desk-12
+      icon: computer
+      status_after:
+      - desk12-address
+      - desk12-answers
+      states:
+      - when:
+          desk12: right
+        status: ok
+        text: 192.0.2.112/24
+      - when:
+          desk12: none
+        status: bad
+        text: no address
+      - status: bad
+        text: 198.51.100.52/24
+    - id: phone
+      label: Room telephone
+      icon: phone
+      status_after:
+      - phone-on-port
+      - phone-cut
+      states:
+      - when:
+          socket: up
+        status: ok
+        text: 'on'
+      - status: bad
+        text: 'off'
+    - id: other
+      label: Another device
+      icon: router
+      hidden_until:
+      - desk12-server
+      - server-mac
+      - mac-on-port
+      - rogue-runs
+      states:
+      - when:
+          socket: down
+        status: 'off'
+        text: unplugged
+      - when:
+          rogue: stopped
+        status: ok
+        text: no DHCP
+      - when:
+          filter:
+          - answers
+          - questions
+        status: warn
+        text: DHCP held back
+      - status: bad
+        text: gives out addresses
+    links:
+    - from: desk-01
+      to: switch
+    - from: router
+      to: switch
+    - from: files
+      to: switch
+    - from: desk-02
+      to: switch
+    - from: desk-12
+      to: switch
+    - from: phone
+      to: switch
+    - from: other
+      to: switch
+  phases:
+  - id: compare
+    title: Compare the machines
+  - id: decide
+    title: Choose the repair
+  - id: repair
+    title: Repair both
+  - id: prove
+    title: Prove it, and make it last
+  checkpoints:
+  - id: see-both
+    kind: discover
+    found:
+    - files-silent
+    - desk12-silent
+    title: See both problems yourself, from your own desk.
+    hint: Ask the file server and desk-12 to answer. Their names are in /etc/hosts.
+    phase: compare
+    type: investigate
+    why: 'Two machines were silent, but not in the same way: for one, nobody answered at that address at all; for the other, the questions arrived and the answers never came. Different silence, different fault.'
+  - id: compare-files
+    kind: discover
+    found:
+    - files-prefix-seen
+    title: Compare the settings of the file server with your own and with the plan.
+    hint: Look at the address and at the number after the slash. Who is a neighbour for this machine, and who is not?
+    phase: compare
+    type: investigate
+    after:
+    - see-both
+    why: An address is only half of a setting. The prefix length decides who is near. This server believed that its network ended at .31.
+  - id: compare-desk
+    kind: discover
+    found:
+    - desk12-address
+    - desk12-server
+    title: Find out which settings desk-12 has, and who gave them to it.
+    hint: Its address, then its default route. A DHCP server usually names itself as the router. Neighbours show a MAC address.
+    phase: compare
+    type: investigate
+    after:
+    - see-both
+    why: 'The settings themselves told the story: an address outside the plan, and a router nobody knew.'
+  - id: why-files
+    kind: conclusion
+    title: Say why the file server answers desk-02 and not you.
+    question: Why does the file server answer desk-02, but not desk-01?
+    options:
+    - id: switch
+      text: The new software of the switch blocks the port of desk-01.
+    - id: prefix
+      text: The file server thinks its network is smaller than it is, so it has no way to send answers to desk-01.
+    - id: program
+      text: The file service waits only at 127.0.0.1, inside the server.
+    - id: same
+      text: Another machine uses the same address as the file server.
+    answer: prefix
+    evidence:
+    - files-prefix-seen
+    - files-no-way
+    - desk02-near
+    - desk02-reaches
+    - files-reaches-near
+    - files-silent
+    min_cited: 2
+    max_cited: 4
+    explanation: With /28, only .16 to .31 are neighbours. desk-02 (.25) is inside, you (.101) are outside, and the server has no router for anything far away. Your question arrived; its answer could not leave. If the program were the problem, desk-02 would fail as well. If the switch blocked your port, you would reach nobody.
+    phase: compare
+    type: decide
+    after:
+    - compare-files
+  - id: find-server
+    kind: discover
+    found:
+    - mac-on-port
+    - phone-on-port
+    title: Find out where the machine is that gives out the wrong settings, and what else is connected there.
+    hint: From an address to a MAC address, from a MAC address to a port, from a port to a place. The switch and the notes know the rest.
+    phase: compare
+    type: investigate
+    after:
+    - compare-desk
+    why: 'IP address to MAC address to switch port to wall socket: this chain finds any device in a building. And whoever looks at the whole port sees that it is not alone there.'
+  - id: choose
+    kind: conclusion
+    title: Choose how to stop the wrong settings this morning.
+    question: What do you do about the second DHCP server right now?
+    options:
+    - id: cut
+      text: Switch off the port it is behind, at once.
+    - id: fixed
+      text: Give every desk a fixed address, so that nobody needs DHCP.
+    - id: quiet
+      text: Stop only its DHCP answers, and leave the rest of the port working.
+    - id: restart
+      text: Restart the desks until the right server is faster.
+    answer: quiet
+    evidence:
+    - phone-on-port
+    - mac-on-port
+    - desk12-server
+    - rogue-runs
+    - phone-cut
+    min_cited: 2
+    max_cited: 4
+    explanation: 'Switching off the port is the quickest, and right when a device attacks the network. Here it would also cut the telephone that is in use. Stopping only the DHCP answers is a smaller cut: at the device, which is the cause, or at the switch, which also holds back the next device plugged in there. Fixed addresses bring back the typing mistakes that DHCP avoids, and one of those is the other half of this case.'
+    phase: decide
+    type: decide
+    after:
+    - find-server
+  - id: repair-files
+    kind: state
+    when:
+      files-ok: true
+    title: Repair the file server, so that it can answer the whole office.
+    hint: 'Compare with the plan: what should stand after the slash? Work on the running card, or on the saved connection and start it again.'
+    phase: repair
+    type: fix
+    after:
+    - why-files
+    why: The server now sees .101 as a neighbour, looks for its MAC address and answers. Nothing at your desk or in the switch had to change.
+  - id: one-server
+    kind: state
+    when:
+      clean: true
+    title: Make sure that only the office router gives out addresses, while the meeting room stays connected.
+    hint: You can act at the device itself or at the switch. Which messages does a DHCP server send, and from which port?
+    phase: repair
+    type: fix
+    after:
+    - choose
+    why: With one server, there is one source of settings again. You removed the wrong answers and nothing else.
+  - id: repair-desk
+    kind: state
+    when:
+      desk12: right
+    title: Bring desk-12 back into the office network.
+    hint: 'A lease stays until it ends. How does a machine ask again? Think about the order: who would answer now?'
+    phase: repair
+    type: fix
+    after:
+    - one-server
+    why: A machine keeps what it was given until it asks again. Asking before the second server was silent would have been a race, with a good chance of the same wrong answer.
+  - id: prove-all
+    kind: discover
+    found:
+    - files-answer
+    - desk12-answers
+    title: Prove both repairs with the questions that failed at the start.
+    hint: Repeat the first test, from the same place.
+    phase: prove
+    type: verify
+    after:
+    - repair-files
+    - repair-desk
+    why: 'The same test, from the same place, before and after: that is a proof. A command without an error message is not.'
+  - id: prove-phone
+    kind: discover
+    found:
+    - phone-after
+    title: Check that your repair did not harm anything else on that port.
+    hint: What must stay on this morning? Ask it.
+    phase: prove
+    type: verify
+    after:
+    - one-server
+    why: Every repair has a side. You knew beforehand what could break, so you knew what to test.
+  - id: make-it-last
+    kind: state
+    when:
+      lasting: true
+    title: Make sure that the file server still works after its next restart.
+    hint: The running card and the saved connection are two different things. The saved one can be shown and changed.
+    phase: prove
+    type: protect
+    after:
+    - repair-files
+    why: The mistake was typed into the saved settings on Monday. Without this step it would return with the next restart, on a day when nobody remembers this one.
+  - id: keep-it-quiet
+    kind: state
+    when:
+      rogue-boot: disabled
+    title: Make sure that the second DHCP server does not come back when its device restarts.
+    hint: Which service gives out the addresses there, and does it start with the machine?
+    phase: prove
+    type: protect
+    optional: true
+    after:
+    - one-server
+    why: Stopping a service and keeping it from starting are two steps. So are a rule in a running switch and a saved one.
+solutions:
+  solutions:
+  - name: Saved connection for the server, DHCP off at the device
+    actions:
+    - type: command
+      command: ping -c 2 files
+    - type: command
+      command: ping -c 2 desk-12
+    - type: command
+      command: ip -br address
+    - type: command
+      command: ssh files ip -br address
+    - type: command
+      command: ssh desk-02 ip -br address
+    - type: command
+      command: ssh desk-02 ping -c 2 files
+    - type: conclude
+      checkpoint: why-files
+      option: prefix
+      cited:
+      - files-prefix-seen
+      - desk02-near
+    - type: command
+      command: ssh desk-12 ip address
+    - type: command
+      command: ssh desk-12 ip route
+    - type: command
+      command: ssh desk-12 ip neigh
+    - type: command
+      command: ssh switch bridge fdb show
+    - type: command
+      command: cat office/devices.txt office/ports.txt
+    - type: conclude
+      checkpoint: choose
+      option: quiet
+      cited:
+      - phone-on-port
+      - mac-on-port
+    - type: command
+      command: ssh files nmcli connection modify lan ipv4.addresses 192.0.2.20/24
+    - type: command
+      command: ssh files nmcli connection up lan
+    - type: command
+      command: ssh event-router systemctl disable --now dnsmasq
+    - type: command
+      command: ssh desk-12 nmcli connection up office
+    - type: command
+      command: ping -c 2 files
+    - type: command
+      command: ping -c 2 desk-12
+    - type: command
+      command: ping -c 2 room-phone
+  - name: Running card first, answers filtered at the switch
+    actions:
+    - type: command
+      command: ping files
+    - type: command
+      command: ping desk-12
+    - type: command
+      command: ssh files ip route
+    - type: command
+      command: ssh files ping desk-01
+    - type: conclude
+      checkpoint: why-files
+      option: prefix
+      cited:
+      - files-prefix-seen
+      - files-no-way
+    - type: command
+      command: ssh desk-12 ip r
+    - type: command
+      command: ssh desk-12 ip a
+    - type: command
+      command: ssh switch bridge fdb
+    - type: conclude
+      checkpoint: choose
+      option: quiet
+      cited:
+      - phone-on-port
+      - desk12-server
+    - type: command
+      command: ssh files ip address add 192.0.2.20/24 dev eth0
+    - type: command
+      command: ssh switch ebtables -A FORWARD -i swp7 -p IPv4 --ip-protocol udp --ip-source-port 67 -j DROP
+    - type: command
+      command: ssh desk-12 nmcli con up office
+    - type: command
+      command: ping files
+    - type: command
+      command: ssh desk-12 ping desk-01
+    - type: command
+      command: ping room-phone
+    - type: command
+      command: ssh files nmcli con mod lan ipv4.addresses 192.0.2.20/24
+  - name: Repair first, conclude afterwards
+    actions:
+    - type: command
+      command: ssh files nmcli con mod lan ipv4.addresses 192.0.2.20/24
+    - type: command
+      command: ssh files nmcli con up lan
+    - type: command
+      command: ssh switch ebtables -A FORWARD -o swp7 -p IPv4 --ip-proto udp --ip-dport 67 -j DROP
+    - type: command
+      command: ssh desk-12 nmcli con up office
+    - type: command
+      command: ssh switch ip link set swp7 up
+    - type: command
+      command: ssh switch bridge fdb show
+    - type: command
+      command: ping files
+    - type: command
+      command: ping desk-12
+    - type: command
+      command: ping room-phone
+    - type: command
+      command: ssh desk-02 ping files
+    - type: conclude
+      checkpoint: why-files
+      option: prefix
+      cited:
+      - files-prefix-seen
+      - desk02-reaches
+    - type: conclude
+      checkpoint: choose
+      option: quiet
+      cited:
+      - phone-on-port
+      - mac-on-port
+  decoys:
+  - name: Switch the socket off
+    actions:
+    - type: command
+      command: ping files
+    - type: command
+      command: ping desk-12
+    - type: command
+      command: ssh files ip a
+    - type: command
+      command: ssh desk-12 ip a
+    - type: command
+      command: ssh desk-12 ip r
+    - type: command
+      command: ssh switch bridge fdb show
+    - type: command
+      command: ssh desk-02 ip a
+    - type: conclude
+      checkpoint: why-files
+      option: prefix
+      cited:
+      - files-prefix-seen
+      - desk02-near
+    - type: conclude
+      checkpoint: choose
+      option: cut
+      cited:
+      - mac-on-port
+      - desk12-server
+    - type: command
+      command: ssh files nmcli con mod lan ipv4.addresses 192.0.2.20/24
+    - type: command
+      command: ssh files nmcli con up lan
+    - type: command
+      command: ssh switch ip link set swp7 down
+    - type: command
+      command: ssh desk-12 nmcli con up office
+    - type: command
+      command: ping files
+    - type: command
+      command: ping desk-12
+    - type: command
+      command: ping room-phone
+  - name: Renew desk-12 without stopping the second server
+    actions:
+    - type: command
+      command: ping files
+    - type: command
+      command: ping desk-12
+    - type: command
+      command: ssh desk-12 ip a
+    - type: command
+      command: ssh desk-12 ip r
+    - type: command
+      command: ssh desk-12 nmcli con up office
+    - type: command
+      command: ssh desk-12 nmcli con up office
+    - type: command
+      command: ssh files ip address add 192.0.2.20/24 dev eth0
+    - type: command
+      command: ping files
+  - name: Repair the running server only, and drop every DHCP answer
+    actions:
+    - type: command
+      command: ping files
+    - type: command
+      command: ping desk-12
+    - type: command
+      command: ssh files ip a
+    - type: command
+      command: ssh files ip address add 192.0.2.20/24 dev eth0
+    - type: command
+      command: ssh switch ebtables -A FORWARD -p IPv4 --ip-protocol udp --ip-source-port 67 -j DROP
+    - type: command
+      command: ssh desk-12 nmcli con up office
+    - type: command
+      command: ping files
+    - type: command
+      command: ping desk-12
+    - type: command
+      command: ping room-phone
