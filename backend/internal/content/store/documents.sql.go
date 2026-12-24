@@ -326,18 +326,19 @@ func (q *Queries) InsertLessonSection(ctx context.Context, arg InsertLessonSecti
 }
 
 const insertMedia = `-- name: InsertMedia :exec
-INSERT INTO lesson_media (uuid, path, source, alt, width, height, size_bytes, uploaded_by, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NOW(), NOW())
+INSERT INTO lesson_media (uuid, path, source, alt, width, height, size_bytes, content_sha256, uploaded_by, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NOW(), NOW())
 `
 
 type InsertMediaParams struct {
-	Uuid      string
-	Path      string
-	Source    sql.NullString
-	Alt       string
-	Width     uint16
-	Height    uint16
-	SizeBytes uint32
+	Uuid          string
+	Path          string
+	Source        sql.NullString
+	Alt           string
+	Width         uint16
+	Height        uint16
+	SizeBytes     uint32
+	ContentSha256 sql.NullString
 }
 
 func (q *Queries) InsertMedia(ctx context.Context, arg InsertMediaParams) error {
@@ -349,6 +350,7 @@ func (q *Queries) InsertMedia(ctx context.Context, arg InsertMediaParams) error 
 		arg.Width,
 		arg.Height,
 		arg.SizeBytes,
+		arg.ContentSha256,
 	)
 	return err
 }
@@ -660,6 +662,38 @@ func (q *Queries) MediaByUUIDs(ctx context.Context, uuids []string) ([]MediaByUU
 			&i.Height,
 			&i.SizeBytes,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const mediaWithoutHash = `-- name: MediaWithoutHash :many
+SELECT uuid, path FROM lesson_media WHERE content_sha256 IS NULL ORDER BY id
+`
+
+type MediaWithoutHashRow struct {
+	Uuid string
+	Path string
+}
+
+func (q *Queries) MediaWithoutHash(ctx context.Context) ([]MediaWithoutHashRow, error) {
+	rows, err := q.db.QueryContext(ctx, mediaWithoutHash)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []MediaWithoutHashRow
+	for rows.Next() {
+		var i MediaWithoutHashRow
+		if err := rows.Scan(&i.Uuid, &i.Path); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1012,6 +1046,20 @@ func (q *Queries) RemovedPosts(ctx context.Context, slugs []string) ([]RemovedPo
 		return nil, err
 	}
 	return items, nil
+}
+
+const setMediaHash = `-- name: SetMediaHash :exec
+UPDATE lesson_media SET content_sha256 = ? WHERE uuid = ?
+`
+
+type SetMediaHashParams struct {
+	ContentSha256 sql.NullString
+	Uuid          string
+}
+
+func (q *Queries) SetMediaHash(ctx context.Context, arg SetMediaHashParams) error {
+	_, err := q.db.ExecContext(ctx, setMediaHash, arg.ContentSha256, arg.Uuid)
+	return err
 }
 
 const updateLesson = `-- name: UpdateLesson :exec

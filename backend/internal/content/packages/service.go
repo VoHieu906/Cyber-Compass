@@ -101,7 +101,11 @@ func (s *Service) plan(ctx context.Context, q *store.Queries, lock bool, src Sou
 		rep.finish()
 		return rep, nil, nil
 	}
-	run := &Run{S: s, Q: q, Lock: lock, Env: env, Report: rep, Media: newMediaPlan(src.Bundle), Opts: src.Options}
+	media, err := newMediaPlan(ctx, q, src.Bundle)
+	if err != nil {
+		return nil, nil, err
+	}
+	run := &Run{S: s, Q: q, Lock: lock, Env: env, Report: rep, Media: media, Opts: src.Options}
 	if err := s.kinds[env.Kind].Plan(run.Media.context(ctx), run); err != nil {
 		return nil, nil, err
 	}

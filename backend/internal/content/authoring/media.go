@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"cybercompass/internal/content/documents"
 	"cybercompass/internal/content/importer"
 	"cybercompass/internal/content/store"
 	"cybercompass/internal/platform/httpx"
@@ -165,7 +166,7 @@ func (s *Service) UploadMedia(ctx context.Context, actor uint64, data []byte, al
 	err := InTx(ctx, s.db, func(q *store.Queries, tx *sql.Tx) error {
 		n, err := q.InsertUploadedMedia(ctx, store.InsertUploadedMediaParams{
 			Uuid: id, Path: name, Alt: alt, Width: uint16(webp.Width), Height: uint16(webp.Height), //nolint:gosec // at most 1600 by 6000
-			SizeBytes: uint32(len(webp.Bytes)), UploadedBy: sql.NullInt64{Int64: int64(actor), Valid: true}, //nolint:gosec // under 5 MB; an auto-increment id
+			SizeBytes: uint32(len(webp.Bytes)), ContentSha256: documents.ContentHash(webp.Bytes), UploadedBy: sql.NullInt64{Int64: int64(actor), Valid: true}, //nolint:gosec // under 5 MB; an auto-increment id
 		})
 		if err != nil {
 			return err

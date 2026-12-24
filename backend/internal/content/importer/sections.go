@@ -119,6 +119,9 @@ func (m *fileMedia) store(ctx context.Context, q *store.Queries, disk storage.Di
 				if err := disk.Put(ctx, row.Path, webp.Bytes, "image/webp"); err != nil {
 					return err
 				}
+				if err := q.SetMediaHash(ctx, store.SetMediaHashParams{ContentSha256: documents.ContentHash(webp.Bytes), Uuid: id}); err != nil {
+					return err
+				}
 				m.restored++
 			}
 			continue
@@ -133,7 +136,7 @@ func (m *fileMedia) store(ctx context.Context, q *store.Queries, disk storage.Di
 		}
 		if err := q.InsertMedia(ctx, store.InsertMediaParams{
 			Uuid: id, Path: name, Source: nullString(img.path), Alt: img.alt,
-			Width: uint16(webp.Width), Height: uint16(webp.Height), SizeBytes: uint32(len(webp.Bytes)), //nolint:gosec // bounded by MaxMediaWidth and the upload limits
+			Width: uint16(webp.Width), Height: uint16(webp.Height), SizeBytes: uint32(len(webp.Bytes)), ContentSha256: documents.ContentHash(webp.Bytes), //nolint:gosec // bounded by MaxMediaWidth and the upload limits
 		}); err != nil {
 			_ = disk.Delete(ctx, name)
 			return err

@@ -5,6 +5,14 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html): see "Releasing" in
 [docs/DEPLOYMENT_GCP.md](docs/DEPLOYMENT_GCP.md).
 
+## [Unreleased]
+
+### Fixed
+
+- **A course exported as a zip and imported back changes nothing.** An image with the same bytes as
+  a stored one is reused, so unchanged lessons no longer get a draft and images are not stored
+  twice.
+
 ## [1.3.0] - 2026-12-24
 
 ### Added

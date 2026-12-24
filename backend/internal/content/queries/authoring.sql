@@ -270,8 +270,8 @@ WHERE (sqlc.arg('q') = '' OR p.title LIKE sqlc.arg('pattern') OR p.slug LIKE sql
 -- Uploaded images (the media library): newest first.
 
 -- name: InsertUploadedMedia :execlastid
-INSERT INTO lesson_media (uuid, path, source, alt, width, height, size_bytes, uploaded_by, created_at, updated_at)
-VALUES (?, ?, NULL, ?, ?, ?, ?, ?, NOW(), NOW());
+INSERT INTO lesson_media (uuid, path, source, alt, width, height, size_bytes, content_sha256, uploaded_by, created_at, updated_at)
+VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, NOW(), NOW());
 
 -- name: MediaByID :one
 SELECT id, uuid, path, alt, width, height, size_bytes, created_at FROM lesson_media WHERE id = ?;

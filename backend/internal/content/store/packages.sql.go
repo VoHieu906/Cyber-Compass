@@ -57,19 +57,20 @@ func (q *Queries) CourseSlugByID(ctx context.Context, id uint64) (string, error)
 }
 
 const insertPackageMedia = `-- name: InsertPackageMedia :exec
-INSERT INTO lesson_media (uuid, path, source, alt, width, height, size_bytes, uploaded_by, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
+INSERT INTO lesson_media (uuid, path, source, alt, width, height, size_bytes, content_sha256, uploaded_by, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
 `
 
 type InsertPackageMediaParams struct {
-	Uuid       string
-	Path       string
-	Source     sql.NullString
-	Alt        string
-	Width      uint16
-	Height     uint16
-	SizeBytes  uint32
-	UploadedBy sql.NullInt64
+	Uuid          string
+	Path          string
+	Source        sql.NullString
+	Alt           string
+	Width         uint16
+	Height        uint16
+	SizeBytes     uint32
+	ContentSha256 sql.NullString
+	UploadedBy    sql.NullInt64
 }
 
 func (q *Queries) InsertPackageMedia(ctx context.Context, arg InsertPackageMediaParams) error {
@@ -81,6 +82,7 @@ func (q *Queries) InsertPackageMedia(ctx context.Context, arg InsertPackageMedia
 		arg.Width,
 		arg.Height,
 		arg.SizeBytes,
+		arg.ContentSha256,
 		arg.UploadedBy,
 	)
 	return err
@@ -116,6 +118,48 @@ func (q *Queries) LessonBySlug(ctx context.Context, slug string) (LessonBySlugRo
 		&i.UpdatedBy,
 	)
 	return i, err
+}
+
+const mediaByHashes = `-- name: MediaByHashes :many
+SELECT uuid, content_sha256 FROM lesson_media WHERE content_sha256 IN (/*SLICE:hashes*/?) ORDER BY id
+`
+
+type MediaByHashesRow struct {
+	Uuid          string
+	ContentSha256 sql.NullString
+}
+
+func (q *Queries) MediaByHashes(ctx context.Context, hashes []sql.NullString) ([]MediaByHashesRow, error) {
+	query := mediaByHashes
+	var queryParams []interface{}
+	if len(hashes) > 0 {
+		for _, v := range hashes {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:hashes*/?", strings.Repeat(",?", len(hashes))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:hashes*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []MediaByHashesRow
+	for rows.Next() {
+		var i MediaByHashesRow
+		if err := rows.Scan(&i.Uuid, &i.ContentSha256); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const overviewChapters = `-- name: OverviewChapters :many

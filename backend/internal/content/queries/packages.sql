@@ -40,8 +40,11 @@ SELECT l.id, l.slug, l.status, l.course_chapter_id FROM lessons l JOIN course_ch
 WHERE ch.course_id = ? AND l.status <> 'archived' ORDER BY ch.position, l.position;
 
 -- name: InsertPackageMedia :exec
-INSERT INTO lesson_media (uuid, path, source, alt, width, height, size_bytes, uploaded_by, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW());
+INSERT INTO lesson_media (uuid, path, source, alt, width, height, size_bytes, content_sha256, uploaded_by, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW());
+
+-- name: MediaByHashes :many
+SELECT uuid, content_sha256 FROM lesson_media WHERE content_sha256 IN (sqlc.slice('hashes')) ORDER BY id;
 
 -- name: CourseSlugByID :one
 SELECT slug FROM courses WHERE id = ?;

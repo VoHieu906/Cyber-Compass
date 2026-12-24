@@ -1026,18 +1026,19 @@ func (q *Queries) InsertPostRevision(ctx context.Context, arg InsertPostRevision
 
 const insertUploadedMedia = `-- name: InsertUploadedMedia :execlastid
 
-INSERT INTO lesson_media (uuid, path, source, alt, width, height, size_bytes, uploaded_by, created_at, updated_at)
-VALUES (?, ?, NULL, ?, ?, ?, ?, ?, NOW(), NOW())
+INSERT INTO lesson_media (uuid, path, source, alt, width, height, size_bytes, content_sha256, uploaded_by, created_at, updated_at)
+VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, NOW(), NOW())
 `
 
 type InsertUploadedMediaParams struct {
-	Uuid       string
-	Path       string
-	Alt        string
-	Width      uint16
-	Height     uint16
-	SizeBytes  uint32
-	UploadedBy sql.NullInt64
+	Uuid          string
+	Path          string
+	Alt           string
+	Width         uint16
+	Height        uint16
+	SizeBytes     uint32
+	ContentSha256 sql.NullString
+	UploadedBy    sql.NullInt64
 }
 
 // Uploaded images (the media library): newest first.
@@ -1049,6 +1050,7 @@ func (q *Queries) InsertUploadedMedia(ctx context.Context, arg InsertUploadedMed
 		arg.Width,
 		arg.Height,
 		arg.SizeBytes,
+		arg.ContentSha256,
 		arg.UploadedBy,
 	)
 	if err != nil {
