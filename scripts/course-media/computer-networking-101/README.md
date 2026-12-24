@@ -117,7 +117,7 @@ Sizes used everywhere: 14 bytes of message, 20 of TCP header, 20 of IPv4 header,
 | After | Lab | Level | The question behind it |
 |---|---|---|---|
 | Chapter 3 | Some desks see each other, some do not | 1 | A rogue DHCP server and a wrong mask |
-| Chapter 7 | Small pages load, large ones hang | 2 | Path MTU across a VPN |
+| Lesson 31 | Small pages load, large ones hang | 2 | Path MTU across a VPN |
 | Chapter 8 | It fails only sometimes | 3 | Network or computer? Asymmetric routing and a full queue |
 
 ## Terms

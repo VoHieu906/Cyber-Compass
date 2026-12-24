@@ -190,7 +190,7 @@ chapters:
     architecture:
       version: 1
       problem: What has to exist between two programs before one can ask the other a question?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: programs
         label: Two programs
@@ -683,7 +683,7 @@ chapters:
     architecture:
       version: 1
       problem: How can millions of conversations share the same links without waiting for each other?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: wait
         label: The long wait
@@ -1837,7 +1837,7 @@ chapters:
     architecture:
       version: 1
       problem: How does a piece of copper carry a question from one machine to the next?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: bits
         label: Letters to bits
@@ -2303,7 +2303,7 @@ chapters:
     architecture:
       version: 1
       problem: How does a frame reach the right machine out of many, without disturbing the others?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: shout
         label: One shared cable
@@ -2816,7 +2816,7 @@ chapters:
     architecture:
       version: 1
       problem: The laptop knows its neighbour's IP address. How does it find the MAC address for the frame?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: gap
         label: Two addresses
@@ -3202,7 +3202,7 @@ chapters:
     architecture:
       version: 1
       problem: How can many machines share the same air without a cable, a switch or a boss?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: air
         label: One shared air
@@ -3694,7 +3694,7 @@ chapters:
     architecture:
       version: 1
       problem: How can an address say where a machine is, and not only who it is?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: four
         label: Four numbers
@@ -4221,7 +4221,7 @@ chapters:
     architecture:
       version: 1
       problem: How does a machine decide whether an address is near or far, and how do you cut a network to size?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: near
         label: Near or far
@@ -4735,7 +4735,7 @@ chapters:
     architecture:
       version: 1
       problem: How does a machine without an address ask for one?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: need
         label: Four settings
@@ -5122,7 +5122,7 @@ chapters:
     architecture:
       version: 1
       problem: How can millions of homes use the same addresses and still reach the internet?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: rep
         label: Repeated addresses
@@ -5522,7 +5522,7 @@ chapters:
     architecture:
       version: 1
       problem: What changes when there are enough addresses for everything?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: more
         label: 128 bits
@@ -5960,7 +5960,7 @@ chapters:
     architecture:
       version: 1
       problem: How can a packet arrive when nobody knows the whole way?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: hop
         label: Next step only
@@ -6558,7 +6558,7 @@ chapters:
     architecture:
       version: 1
       problem: Who writes the tables, and who changes them when a cable breaks?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: hand
         label: By hand
@@ -7113,7 +7113,7 @@ chapters:
     architecture:
       version: 1
       problem: How does a sender learn that something went wrong on the road?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: note
         label: A note home
@@ -7649,7 +7649,7 @@ chapters:
     architecture:
       version: 1
       problem: The packet has reached the right machine. Which program gets it?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: door
         label: Ports
@@ -8075,7 +8075,7 @@ chapters:
     architecture:
       version: 1
       problem: How do you build a reliable conversation on a network that promises nothing?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: trouble
         label: Five troubles
@@ -8598,7 +8598,7 @@ chapters:
     architecture:
       version: 1
       problem: The link is fast and nothing was lost. Why did the recipe take so long?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: two
         label: Two kinds of fast
@@ -9057,7 +9057,7 @@ chapters:
     architecture:
       version: 1
       problem: Millions of senders share the same roads. Who tells them how fast they may go?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: worse
         label: It gets worse
@@ -9521,7 +9521,7 @@ chapters:
     architecture:
       version: 1
       problem: Who does all the work that we have called "Nia's side"?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: who
         label: The caretaker
@@ -10045,7 +10045,7 @@ chapters:
     architecture:
       version: 1
       problem: How does a program wait for callers it does not know?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: door
         label: Open a door
@@ -10521,7 +10521,7 @@ chapters:
     architecture:
       version: 1
       problem: The program sleeps, and an electric signal comes in. How do they meet?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: three
         label: Three workers
@@ -11097,7 +11097,7 @@ chapters:
     architecture:
       version: 1
       problem: How do 15 bytes in a program become a signal on a wire?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: down
         label: The way down
@@ -11486,7 +11486,7 @@ chapters:
     architecture:
       version: 1
       problem: What happens when packets arrive faster than the computer can work?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: bell
         label: Too many bells
@@ -12392,7 +12392,7 @@ chapters:
     architecture:
       version: 1
       problem: Every packet passes the kernel. What can the kernel do with it, except carry it?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: gates
         label: Three gates
@@ -13193,7 +13193,7 @@ chapters:
     architecture:
       version: 1
       problem: People remember names, packets need numbers. Who translates, for the whole world?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: name
         label: A name
@@ -13763,7 +13763,7 @@ chapters:
     architecture:
       version: 1
       problem: Two programs are connected. How does one ask for a thing, and how does the other one give it?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: url
         label: The address line
@@ -14307,7 +14307,7 @@ chapters:
     architecture:
       version: 1
       problem: How do you have a private conversation with somebody you have never met, on a road full of strangers?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: fake
         label: The false Otto
@@ -14842,7 +14842,7 @@ chapters:
     architecture:
       version: 1
       problem: The web is safe now, but slow for people who are far away. Which round trips can we save?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: count
         label: Counting greetings
@@ -15418,7 +15418,7 @@ chapters:
     architecture:
       version: 1
       problem: How does a message reach somebody who is not there at the moment?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: wait
         label: Nobody is home
@@ -16034,7 +16034,7 @@ chapters:
     architecture:
       version: 1
       problem: Who may enter which part of the network, and how does the owner get in from outside?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: zones
         label: Zones
@@ -16667,7 +16667,7 @@ chapters:
     architecture:
       version: 1
       problem: How can one name be served by many machines, near everybody?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: count
         label: Counting guests
@@ -17206,7 +17206,7 @@ chapters:
     architecture:
       version: 1
       problem: How can someone have a network without owning a single cable?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: house
         label: Somebody's building
@@ -17781,7 +17781,7 @@ chapters:
     architecture:
       version: 1
       problem: It does not work. Where do you begin?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: desc
         label: Describe
@@ -18364,7 +18364,7 @@ chapters:
     architecture:
       version: 1
       problem: What really happens when you open a web page?
-      shape: chain
+      shape: pipeline
       nodes:
       - id: click
         label: The click
