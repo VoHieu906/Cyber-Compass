@@ -70,6 +70,7 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 | F29 Wider reading column (2026-12-23) | Drawings, tables and code fill the column up to 64rem and text stops at 68ch, for lessons, posts and the editor preview (D115). Merged for 1.3.0. |
 | F30 Publish a whole course (2026-12-23) | A preview, one transaction per lesson and the course switched on last, with "Continue"; new lessons are announced once, by `lessons.announced_at` (migration `00006`); publishing retries a MySQL deadlock (D116). Merged for 1.3.0. |
 | F31 AI authoring guides (2026-12-24) | One guide of 99,532 characters (143,413 before) with one entry per block, content rules in the same words in both guides, and heading levels in the course overview; a lesson package may name its chapter by number (D117). Two trial packages written from the guide alone validated the first time. Merged for 1.3.0; the full reports of F30 and F31 are in git history (`d0bd2a8`). |
+| F32 A smaller course overview (2026-12-24) | The overview of one chapter in full, with the other lessons as titles and objectives; source addresses and the sections exercises use in every overview (D122). On `feature/f32-smaller-overview`, waiting for the owner; the report is below. |
 
 ## Feature plan: F21 Reuse identical images on zip import
 
@@ -84,13 +85,71 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 
 **Not included:** de-duplicating images that already exist twice (a separate clean-up command if wanted); comparing images by look rather than bytes (a re-encoded copy is a new image).
 
-## Feature plan: F32 A smaller course overview (next)
+## Feature report: F32 A smaller course overview (2026-12-24)
 
-**Planned 2026-12-24 (owner), not started; not part of 1.3.0.** The course overview a chatbot reads before writing can be larger than it can take: Computer Architecture 101 exports 414,972 characters, four times the AI guide (99,532).
+**Branch `feature/f32-smaller-overview`, from main `240a1ba`; not merged, waiting for the owner.** The rule is ARCHITECTURE §6.9 "Course overview"; the decision is D122.
 
-**Approved scope:** an overview of **one chapter in full**, with the other lessons as **titles and objectives only**. It also gives two facts an author needs and the overview leaves out today: the **addresses of the sources** (it lists only labels), and **which sections an exercise refers to**, so an author knows what cannot be removed.
+### What changed
 
-**For the impact check (CLAUDE.md §5):** the terms already explained take 64,000 characters of that overview, so decide whether they are cut to the chapter too. An exercise reference names the section only, never a question or an answer: ARCHITECTURE §6.9 says today that the overview never reads the exercise tables, so that rule changes first.
+- **One chapter in full.** `GET /admin/content/courses/{id}/overview?chapter=<n>`, `content:package overview --chapter <n>`, and an "Overview" link beside each chapter on the Courses page. The other lessons are titles and objectives.
+- **Every overview says more:** the address of each source, and `keep` (`used_by_exercise`) on a section that a graded exercise uses, so an author knows it cannot be removed. No question, option or answer is in it. A source keeps its note, so "needs verification" is not lost.
+- The AI guide tells a chatbot what a chapter overview is, what `keep` means and when to ask for another chapter.
+
+| Computer Architecture 101 | Characters |
+|---|---|
+| Whole course, 1.3.0 | 414,972 |
+| Whole course now (with addresses) | about 465,000 |
+| One chapter | 62,000 to 95,000; chapter 5, with five long lessons, 139,000 |
+
+### Impact check (CLAUDE.md §5)
+
+| Finding | Kind | What was done |
+|---|---|---|
+| §6.9 said the overview never reads the exercise tables | Conflict, named in the approved plan | The rule changed first: it may say that a section is used, nothing else |
+| The query for referenced sections exists (D30) | Duplicate if written again | Reused; the module may already read that table |
+| Packages number chapters by their place in the course (D117) | Possible conflict | The same numbering |
+
+No migration, dependency, configuration or content change. No library applies: this shapes our own data.
+
+### Choices, and the alternative to each
+
+| Choice | Alternative not taken |
+|---|---|
+| Terms of other chapters stay, as names only (64,000 characters become about 29,000 or less) | Cutting them: a chatbot would explain them again |
+| The whole-course overview stays the default | Making a chapter the default: it would change what the existing button and command give |
+| `sources` in the JSON became `{label, url}` | A second field beside the labels: two lists to keep in step. Only chatbots read this JSON |
+| Chapter 5 is not cut further | Dropping gists or sections: "in full" is the approved scope |
+
+### Checks
+
+On the final code (`3f6cc7a`): `go vet` and the whole Go suite pass; golangci-lint 0 issues; generated code and both guides are current; TypeScript and ESLint clean; Vitest 1,736 passed; Playwright 189 passed and 2 skipped (the storage specs, which need the local storage profile), against an API whose health showed `3f6cc7a`; both production images build from a clean clone.
+
+### Independent review
+
+No critical findings; two important and ten minor. Fixed: a source's note ("needs verification") was dropped, so a chatbot could cite an unchecked page as checked; the AI guide did not say that the overview has source addresses; `keep` had no JSON name in the guide; a published lesson with unpublished changes looked finished in the list of other chapters; brackets in a label or address could break a link; a course with no chapters answered "a number from 1 to 0"; the leak test looked only at prompts and at escaped JSON; missing tests; the JSON shape change was not in the CHANGELOG.
+
+**Not fixed:**
+
+- The command that finds the sections exercises use also runs for lessons shown only as titles. It is one indexed query per lesson, and leaving it out needs another parameter.
+- The command line reads `--chapter 0` as the whole course (its help says so); the API refuses 0.
+- The command line's `--chapter` has no test of its own. It calls the same function as the API.
+- A gist can show the text of an ungraded `knowledge-check`, as before F32. The documents now say "no exercise question or answer" instead of "no question".
+
+### Not checked
+
+- How a real chatbot works with a chapter overview.
+- Production: nothing was deployed. No migration, setting or manual step is needed.
+
+### Screenshots (dark, after)
+
+`docs/private/f32/courses-1280.png` and `courses-390.png`: the "Overview" link beside each chapter.
+
+### Try it
+
+1. `git switch feature/f32-smaller-overview`, then `docker compose restart api worker scheduler`.
+2. Admin, Courses, Computer Architecture 101: choose "Overview" beside chapter 5. A Markdown file downloads.
+3. Give the file and the AI guide to a chatbot and ask for a change to one lesson of that chapter.
+4. The whole course is still the button at the top of the course. On the command line: `docker compose exec api cybercompass content:package overview --course computer-architecture-101 --chapter 5 --as <admin email>`.
 
 ## Release 1.3.0: deploy notes (F27 to F31)
 
