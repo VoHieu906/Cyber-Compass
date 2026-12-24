@@ -323,7 +323,7 @@ export function LabPlayground({ lab, transport }: { lab: LabDetail; transport: L
       ) : null}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:h-[calc(100dvh-var(--header-height)-10.5rem)] lg:min-h-[32rem] lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
         <TaskPanel
-          key={runs}
+          key={`tasks-${runs}`}
           lab={lab}
           ordered={ordered}
           selected={selected}
@@ -345,7 +345,7 @@ export function LabPlayground({ lab, transport }: { lab: LabDetail; transport: L
           }
         />
         <div
-          key={runs}
+          key={`console-${runs}`}
           id="lab-console"
           // A region that scrolls must be reachable from the keyboard even when nothing inside it takes focus (an ended incident).
           {...(lab.engine !== "linux-shell" ? { role: "region", tabIndex: 0, "aria-label": tc("pageConsole") } : {})}

@@ -1014,3 +1014,36 @@ func TestALabPackageIsHeldToTheLabRules(t *testing.T) {
 		t.Errorf("a lock that changed since the preview is a 409: %v", err)
 	}
 }
+
+// A lab with a task map and a declared system leaves as a package and comes back unchanged (F33).
+func TestEveryLabOfTheContentFilesComesBackFromItsOwnPackage(t *testing.T) {
+	w := authoringWorld(t)
+	admin, adminID := adminOf(t, w)
+	rows, err := w.db.Query(`SELECT id, slug FROM labs WHERE slug IN ('laptop-cannot-reach-the-internet', 'a-web-shop-is-down', 'a-release-breaks-the-orders-service', 'a-sale-or-a-flood', 'lock-down-a-web-server')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bySlug := map[string]uint64{}
+	for rows.Next() {
+		var id uint64
+		var slug string
+		if err := rows.Scan(&id, &slug); err != nil {
+			t.Fatal(err)
+		}
+		bySlug[slug] = id
+	}
+	if err := rows.Err(); err != nil || len(bySlug) != 5 {
+		t.Fatalf("%v %v", bySlug, err)
+	}
+	for slug, id := range bySlug {
+		before := decode[obj](t, admin.do("GET", labURL(id, "/package"), nil))
+		report, err := importAs(t, w, adminID, pkgJSON(t, before), nil)
+		if err != nil || !report.Valid {
+			t.Fatalf("%s: %v %+v", slug, err, report)
+		}
+		after := decode[obj](t, admin.do("GET", labURL(id, "/package"), nil))
+		if !reflect.DeepEqual(before["document"], after["document"]) {
+			t.Errorf("%s changed on its way through a package", slug)
+		}
+	}
+}

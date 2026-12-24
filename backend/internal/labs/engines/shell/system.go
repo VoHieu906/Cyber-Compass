@@ -108,9 +108,9 @@ func isSystem(sc engine.Obj) bool {
 // part of a scenario, decoded into its types.
 func decodeInto(sc engine.Obj, into any, keys ...string) {
 	picked := engine.Obj{}
-	for _, k := range keys {
-		if v, ok := sc[k]; ok {
-			picked[k] = v
+	for _, key := range keys {
+		if value, ok := sc[key]; ok {
+			picked[key] = value
 		}
 	}
 	raw, _ := json.Marshal(picked)
@@ -118,16 +118,16 @@ func decodeInto(sc engine.Obj, into any, keys ...string) {
 }
 
 func systemOf(sc engine.Obj) system {
-	var s system
-	decodeInto(sc, &s, "vars", "facts", "tools", "commands")
-	return s
+	var declared system
+	decodeInto(sc, &declared, "vars", "facts", "tools", "commands")
+	return declared
 }
 
 // flags are a command's own flags and its tool's.
-func (s system) flags(c commandDef) []flagDef {
-	out := slices.Clone(c.Flags)
+func (s system) flags(command commandDef) []flagDef {
+	out := slices.Clone(command.Flags)
 	for _, t := range s.Tools {
-		if t.Name == c.tool() {
+		if t.Name == command.tool() {
 			out = append(out, t.Flags...)
 		}
 	}
@@ -137,9 +137,9 @@ func (s system) flags(c commandDef) []flagDef {
 // toolNames are the names the declared commands answer to, sorted.
 func (s system) toolNames() []string {
 	var out []string
-	for _, c := range s.Commands {
-		if !slices.Contains(out, c.tool()) {
-			out = append(out, c.tool())
+	for _, command := range s.Commands {
+		if !slices.Contains(out, command.tool()) {
+			out = append(out, command.tool())
 		}
 	}
 	sort.Strings(out)
@@ -154,27 +154,27 @@ func values(sc, state engine.Obj) map[string]any {
 	vars := engine.Map(state, "vars")
 	for id, def := range engine.Map(sc, "vars") {
 		out[id] = engine.Str(engine.AsMap(def), "initial")
-		if v, ok := vars[id].(string); ok {
-			out[id] = v
+		if value, ok := vars[id].(string); ok {
+			out[id] = value
 		}
 	}
-	var s system
-	decodeInto(sc, &s, "facts")
+	var declared system
+	decodeInto(sc, &declared, "facts")
 	files := engine.Map(withFiles(sc, state), "files")
-	for _, f := range s.Facts {
-		if f.File != "" {
-			text, exists := files[f.File].(string)
+	for _, fact := range declared.Facts {
+		if fact.File != "" {
+			text, exists := files[fact.File].(string)
 			ok := exists
-			for _, want := range f.Contains {
+			for _, want := range fact.Contains {
 				ok = ok && strings.Contains(text, want)
 			}
-			for _, not := range f.Lacks {
+			for _, not := range fact.Lacks {
 				ok = ok && !strings.Contains(text, not)
 			}
-			out[f.ID] = ok
+			out[fact.ID] = ok
 			continue
 		}
-		out[f.ID] = slices.ContainsFunc(f.Any, func(when map[string]any) bool { return holds(when, out, nil) })
+		out[fact.ID] = slices.ContainsFunc(fact.Any, func(when map[string]any) bool { return holds(when, out, nil) })
 	}
 	return out
 }
@@ -205,19 +205,19 @@ func argName(key string) (string, bool) {
 }
 
 func meets(got, want any) bool {
-	switch w := want.(type) {
+	switch wanted := want.(type) {
 	case []any:
-		return slices.ContainsFunc(w, func(one any) bool { return meets(got, one) })
+		return slices.ContainsFunc(wanted, func(one any) bool { return meets(got, one) })
 	case map[string]any:
 		text := fmt.Sprint(got)
-		if part, ok := w["contains"].(string); ok && !strings.Contains(text, part) {
+		if part, ok := wanted["contains"].(string); ok && !strings.Contains(text, part) {
 			return false
 		}
-		_, hasMin := w["min"]
-		_, hasMax := w["max"]
+		_, hasMin := wanted["min"]
+		_, hasMax := wanted["max"]
 		if hasMin || hasMax {
-			n, err := strconv.ParseFloat(text, 64)
-			if err != nil || math.IsNaN(n) || math.IsInf(n, 0) || (hasMin && n < w["min"].(float64)) || (hasMax && n > w["max"].(float64)) {
+			number, err := strconv.ParseFloat(text, 64)
+			if err != nil || math.IsNaN(number) || math.IsInf(number, 0) || (hasMin && number < wanted["min"].(float64)) || (hasMax && number > wanted["max"].(float64)) {
 				return false
 			}
 		}
@@ -238,29 +238,29 @@ func withFiles(sc, state engine.Obj) engine.Obj {
 		original = sc["files"]
 	}
 	files := engine.Obj{}
-	for p, text := range engine.Map(sc, "files") {
-		files[p] = text
+	for path, text := range engine.Map(sc, "files") {
+		files[path] = text
 	}
 	dirs := slices.Clone(engine.Items(sc, "dirs"))
-	for p, text := range changed {
+	for path, text := range changed {
 		if text == nil {
-			delete(files, p)
-			dirs = append(dirs, parentOf(p)) // a directory stays when its last file goes
+			delete(files, path)
+			dirs = append(dirs, parentOf(path)) // a directory stays when its last file goes
 			continue
 		}
-		files[p] = text
+		files[path] = text
 	}
 	out := engine.Obj{}
-	for k, v := range sc {
-		out[k] = v
+	for key, value := range sc {
+		out[key] = value
 	}
 	out["files"], out["dirs"], out["original"] = files, dirs, original
 	return out
 }
 
-func parentOf(p string) string {
-	if i := strings.LastIndex(p, "/"); i > 0 {
-		return p[:i]
+func parentOf(path string) string {
+	if index := strings.LastIndex(path, "/"); index > 0 {
+		return path[:index]
 	}
 	return "/"
 }
@@ -277,17 +277,17 @@ func reveal(state engine.Obj, ids []string) {
 }
 
 // revealRead records what reading a file tells, for the scenario's `reads`.
-func revealRead(sc, state engine.Obj, p string) {
+func revealRead(sc, state engine.Obj, path string) {
 	if len(engine.Items(sc, "reads")) == 0 {
 		return
 	}
 	now := values(sc, state)
-	text := engine.Str(engine.Map(sc, "files"), p)
-	for _, r := range engine.Items(sc, "reads") {
-		rule := engine.AsMap(r)
+	text := engine.Str(engine.Map(sc, "files"), path)
+	for _, entry := range engine.Items(sc, "reads") {
+		rule := engine.AsMap(entry)
 		// A copy of the file tells the same.
 		same := text != "" && engine.Str(engine.Map(sc, "original"), engine.Str(rule, "path")) == text
-		if (engine.Str(rule, "path") == p || same) && holds(engine.Map(rule, "when"), now, nil) {
+		if (engine.Str(rule, "path") == path || same) && holds(engine.Map(rule, "when"), now, nil) {
 			reveal(state, engine.Strings(rule, "reveals"))
 		}
 	}
@@ -308,23 +308,23 @@ type result struct {
 // outcome whose conditions hold. What it cannot run gets an answer that says what would.
 func runDeclared(sys system, sc, state engine.Obj, argv []string, root bool) result {
 	hint := ""
-	for _, c := range sys.Commands {
-		if c.tool() != argv[0] {
+	for _, command := range sys.Commands {
+		if command.tool() != argv[0] {
 			continue
 		}
-		flags := sys.flags(c)
+		flags := sys.flags(command)
 		words, args, badFlag, problem := splitFlags(argv, flags)
-		if !matchWords(c.Run, words, args) {
+		if !matchWords(command.Run, words, args) {
 			continue
 		}
 		if badFlag != "" {
 			problem = "the option " + badFlag + " is not part of this lab"
 		}
 		if problem == "" {
-			return outcomeOf(c, sc, state, args, root)
+			return outcomeOf(command, sc, state, args, root)
 		}
 		if hint == "" {
-			hint = argv[0] + ": " + problem + ". " + flagHelp(c, flags)
+			hint = argv[0] + ": " + problem + ". " + flagHelp(command, flags)
 		}
 	}
 	if hint == "" {
@@ -337,49 +337,49 @@ func runDeclared(sys system, sc, state engine.Obj, argv []string, root bool) res
 // as ss -p, answer everyone and tell root more.
 const sudoArg = "sudo"
 
-func outcomeOf(c commandDef, sc, state engine.Obj, args map[string]string, root bool) result {
-	for _, name := range sortedNames(c.Args) {
-		def := c.Args[name]
+func outcomeOf(command commandDef, sc, state engine.Obj, args map[string]string, root bool) result {
+	for _, name := range sortedNames(command.Args) {
+		def := command.Args[name]
 		if args[name] == "" {
 			args[name] = def.Default
 		}
 		if len(def.Values) > 0 && args[name] != "" && !slices.Contains(def.Values, args[name]) {
 			text := def.Otherwise
 			if text == "" {
-				text = c.tool() + ": \"{{" + name + "}}\" is not known here."
+				text = command.tool() + ": \"{{" + name + "}}\" is not known here."
 			}
 			return result{text: fill(text, args, values(sc, state)), failed: true}
 		}
 	}
-	if c.Root != "" && !root {
-		return result{text: fill(c.Root, args, values(sc, state)), failed: true}
+	if command.Root != "" && !root {
+		return result{text: fill(command.Root, args, values(sc, state)), failed: true}
 	}
 	args[sudoArg] = strconv.FormatBool(root || engine.Str(sc, "user") == "root")
 	now := values(sc, state)
-	for _, o := range c.Outcomes {
-		if !holds(o.When, now, args) {
+	for _, outcome := range command.Outcomes {
+		if !holds(outcome.When, now, args) {
 			continue
 		}
-		text := fill(o.Output, args, now)
-		consequence := fill(o.Consequence, args, now)
-		for p, body := range o.Write {
-			if tooMuchWritten(state, p, body) {
-				return result{text: c.tool() + ": this lab keeps at most 32 KB of changed files", failed: true}
+		text := fill(outcome.Output, args, now)
+		consequence := fill(outcome.Consequence, args, now)
+		for path, body := range outcome.Write {
+			if tooMuchWritten(state, path, body) {
+				return result{text: command.tool() + ": this lab keeps at most 32 KB of changed files", failed: true}
 			}
 		}
-		for id, value := range o.Set {
+		for id, value := range outcome.Set {
 			engine.Map(state, "vars")[id] = fill(value, args, now)
 		}
-		for p, body := range o.Write {
-			if s, ok := body.(string); ok {
-				body = fill(s, args, now)
+		for path, body := range outcome.Write {
+			if line, ok := body.(string); ok {
+				body = fill(line, args, now)
 			}
-			engine.Map(state, "files")[p] = body
+			engine.Map(state, "files")[path] = body
 		}
-		reveal(state, o.Reveals)
-		return result{text: text, failed: o.Error, consequence: consequence, harm: o.Harm, show: o.Show}
+		reveal(state, outcome.Reveals)
+		return result{text: text, failed: outcome.Error, consequence: consequence, harm: outcome.Harm, show: outcome.Show}
 	}
-	return result{text: c.tool() + ": nothing to show.", failed: true} // the validator requires a last outcome without conditions
+	return result{text: command.tool() + ": nothing to show.", failed: true} // the validator requires a last outcome without conditions
 }
 
 // fill puts what the learner typed and what a variable holds into `{{name}}` places.
@@ -399,10 +399,10 @@ func fill(text string, args map[string]string, now map[string]any) string {
 	return strings.NewReplacer(pairs...).Replace(text)
 }
 
-func sortedNames[V any](m map[string]V) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
+func sortedNames[Value any](entries map[string]Value) []string {
+	out := make([]string, 0, len(entries))
+	for key := range entries {
+		out = append(out, key)
 	}
 	sort.Strings(out)
 	return out
@@ -413,9 +413,9 @@ func isFlag(word string) bool {
 }
 
 func findFlag(flags []flagDef, name string) *flagDef {
-	for i := range flags {
-		if slices.Contains(flags[i].Names, name) {
-			return &flags[i]
+	for index := range flags {
+		if slices.Contains(flags[index].Names, name) {
+			return &flags[index]
 		}
 	}
 	return nil
@@ -426,50 +426,50 @@ func findFlag(flags []flagDef, name string) *flagDef {
 // badFlag is the first option nobody declared; problem says that a declared one lacks its value.
 func splitFlags(argv []string, flags []flagDef) (words []string, args map[string]string, badFlag, problem string) {
 	args = map[string]string{}
-	take := func(f *flagDef, name string, i *int) {
-		if *i+1 >= len(argv) {
+	take := func(flag *flagDef, name string, index *int) {
+		if *index+1 >= len(argv) {
 			problem = name + " needs a value"
 			return
 		}
-		*i++
-		args[f.Arg] = argv[*i]
+		*index++
+		args[flag.Arg] = argv[*index]
 	}
-	for i := 0; i < len(argv) && problem == ""; i++ {
-		word := argv[i]
-		if i == 0 || !isFlag(word) && findFlag(flags, word) == nil {
+	for position := 0; position < len(argv) && problem == ""; position++ {
+		word := argv[position]
+		if position == 0 || !isFlag(word) && findFlag(flags, word) == nil {
 			words = append(words, word)
 			continue
 		}
 		name, value, hasValue := strings.Cut(word, "=")
-		if f := findFlag(flags, name); f != nil {
+		if flag := findFlag(flags, name); flag != nil {
 			switch {
-			case f.Arg == "":
-				args[strings.TrimLeft(f.Names[0], "-+")] = "true"
+			case flag.Arg == "":
+				args[strings.TrimLeft(flag.Names[0], "-+")] = "true"
 				if hasValue {
 					problem = name + " takes no value"
 				}
 			case hasValue:
-				args[f.Arg] = value
+				args[flag.Arg] = value
 			default:
-				take(f, name, &i)
+				take(flag, name, &position)
 			}
 			continue
 		}
 		// Letters joined behind one hyphen; the last may take a value, joined or as the next word.
 		joined := strings.HasPrefix(word, "-") && !strings.HasPrefix(word, "--")
 		letters := []rune(word[1:])
-		for k := 0; joined && k < len(letters); k++ {
-			f := findFlag(flags, "-"+string(letters[k]))
+		for at := 0; joined && at < len(letters); at++ {
+			flag := findFlag(flags, "-"+string(letters[at]))
 			switch {
-			case f == nil:
+			case flag == nil:
 				joined = false
-			case f.Arg == "":
-				args[strings.TrimLeft(f.Names[0], "-+")] = "true"
-			case k+1 < len(letters):
-				args[f.Arg] = string(letters[k+1:])
-				k = len(letters)
+			case flag.Arg == "":
+				args[strings.TrimLeft(flag.Names[0], "-+")] = "true"
+			case at+1 < len(letters):
+				args[flag.Arg] = string(letters[at+1:])
+				at = len(letters)
 			default:
-				take(f, "-"+string(letters[k]), &i)
+				take(flag, "-"+string(letters[at]), &position)
 			}
 		}
 		if !joined && badFlag == "" {
@@ -489,19 +489,19 @@ func matchWords(forms, words []string, args map[string]string) bool {
 		}
 		got := map[string]string{}
 		ok := true
-		for i, p := range parts {
-			before, name, isArg := strings.Cut(strings.TrimSuffix(p, ">"), "<")
+		for index, path := range parts {
+			before, name, isArg := strings.Cut(strings.TrimSuffix(path, ">"), "<")
 			switch {
-			case isArg && strings.HasPrefix(words[i], before) && len(words[i]) > len(before):
-				got[name] = words[i][len(before):]
-			case !isArg && slices.Contains(strings.Split(p, "|"), words[i]):
+			case isArg && strings.HasPrefix(words[index], before) && len(words[index]) > len(before):
+				got[name] = words[index][len(before):]
+			case !isArg && slices.Contains(strings.Split(path, "|"), words[index]):
 			default:
 				ok = false
 			}
 		}
 		if ok {
-			for k, v := range got {
-				args[k] = v
+			for key, value := range got {
+				args[key] = value
 			}
 			return true
 		}
@@ -509,19 +509,19 @@ func matchWords(forms, words []string, args map[string]string) bool {
 	return false
 }
 
-func flagHelp(c commandDef, flags []flagDef) string {
+func flagHelp(command commandDef, flags []flagDef) string {
 	if len(flags) == 0 {
-		return `"` + c.Run[0] + `" takes no options here.`
+		return `"` + command.Run[0] + `" takes no options here.`
 	}
 	var list []string
-	for _, f := range flags {
-		name := f.Names[0]
-		if f.Arg != "" {
-			name += " <" + f.Arg + ">"
+	for _, flag := range flags {
+		name := flag.Names[0]
+		if flag.Arg != "" {
+			name += " <" + flag.Arg + ">"
 		}
 		list = append(list, name)
 	}
-	return `"` + c.Run[0] + `" takes: ` + strings.Join(list, ", ") + "."
+	return `"` + command.Run[0] + `" takes: ` + strings.Join(list, ", ") + "."
 }
 
 // nearest names the forms of a tool closest to what was typed, so an unknown form is never a dead end.
@@ -532,15 +532,15 @@ func nearest(sys system, argv []string) string {
 		cost int
 	}
 	var forms []near
-	for _, c := range sys.Commands {
-		if c.tool() == argv[0] {
-			forms = append(forms, near{c.Run[0], distance(typed, c.Run[0])})
+	for _, command := range sys.Commands {
+		if command.tool() == argv[0] {
+			forms = append(forms, near{command.Run[0], distance(typed, command.Run[0])})
 		}
 	}
-	sort.SliceStable(forms, func(i, j int) bool { return forms[i].cost < forms[j].cost })
+	sort.SliceStable(forms, func(index, inner int) bool { return forms[index].cost < forms[inner].cost })
 	out := " These work here:"
-	for _, f := range forms[:min(6, len(forms))] {
-		out += "\n  " + f.form
+	for _, candidate := range forms[:min(6, len(forms))] {
+		out += "\n  " + candidate.form
 	}
 	if len(forms) > 6 {
 		out += "\n  … and more: type help " + argv[0]
@@ -549,22 +549,22 @@ func nearest(sys system, argv []string) string {
 }
 
 // distance is the edit distance between two short texts (Levenshtein).
-func distance(a, b string) int {
-	from, to := []rune(cutRunes(a, 80)), []rune(cutRunes(b, 80))
+func distance(arg, second string) int {
+	from, to := []rune(cutRunes(arg, 80)), []rune(cutRunes(second, 80))
 	row := make([]int, len(to)+1)
-	for j := range row {
-		row[j] = j
+	for inner := range row {
+		row[inner] = inner
 	}
-	for i := 1; i <= len(from); i++ {
+	for index := 1; index <= len(from); index++ {
 		diagonal := row[0]
-		row[0] = i
-		for j := 1; j <= len(to); j++ {
+		row[0] = index
+		for inner := 1; inner <= len(to); inner++ {
 			cost := diagonal
-			if from[i-1] != to[j-1] {
+			if from[index-1] != to[inner-1] {
 				cost++
 			}
-			diagonal = row[j]
-			row[j] = min(cost, row[j]+1, row[j-1]+1)
+			diagonal = row[inner]
+			row[inner] = min(cost, row[inner]+1, row[inner-1]+1)
 		}
 	}
 	return row[len(to)]
@@ -573,9 +573,9 @@ func distance(a, b string) int {
 // didYouMean is the closest name within two edits, or "".
 func didYouMean(name string, names []string) string {
 	best, cost := "", 3
-	for _, n := range names {
-		if d := distance(name, n); d < cost && d < len(name) {
-			best, cost = n, d
+	for _, flagName := range names {
+		if gap := distance(name, flagName); gap < cost && gap < len(name) {
+			best, cost = flagName, gap
 		}
 	}
 	return best

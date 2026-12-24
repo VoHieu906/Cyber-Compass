@@ -202,6 +202,21 @@ describe("the task map", () => {
     expect(screen.getByText(/^Task 3 of 4: Which route is missing\?$/)).toBeInTheDocument();
   });
 
+  it("starts over with one task panel and one empty console", async () => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.open = false;
+    };
+    renderWithProviders(<Harness passes={() => []} />);
+    await userEvent.type(command(), "half a command");
+    await userEvent.click(screen.getByRole("button", { name: "Start over" }));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Start over" }));
+    expect(screen.getAllByRole("complementary", { name: "Tasks" })).toHaveLength(1);
+    expect(command()).toHaveValue("");
+  });
+
   it("announces the end again after a reset, although the first completion is kept", async () => {
     const user = userEvent.setup({ delay: null });
     const Again = () => {

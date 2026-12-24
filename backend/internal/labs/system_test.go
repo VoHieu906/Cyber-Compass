@@ -29,58 +29,58 @@ func systemLab(t *testing.T) (map[string]any, Definition, Lab) {
 
 func text(out engine.Obj) string { return engine.Str(out, "text") }
 
-func shellView(p *Provider, l Lab, state engine.Obj) engine.Obj {
-	e, _ := p.Engine(l.Engine)
-	return e.View(l.Scenario, engine.Map(state, "engine"))
+func shellView(provider *Provider, lab Lab, state engine.Obj) engine.Obj {
+	eng, _ := provider.Engine(lab.Engine)
+	return eng.View(lab.Scenario, engine.Map(state, "engine"))
 }
 
 func TestTheSystemExampleWorksAndEveryBrokenCopyIsRefused(t *testing.T) {
 	raw, def, _ := systemLab(t)
-	v := NewValidator(Default())
-	if r := v.Check(def, true); !r.OK() {
-		t.Fatalf("example:\n%s", strings.Join(r.Messages(), "\n"))
+	validator := NewValidator(Default())
+	if report := validator.Check(def, true); !report.OK() {
+		t.Fatalf("example:\n%s", strings.Join(report.Messages(), "\n"))
 	}
 	var cases []invalidCase
 	fixture(t, "linux-shell/invalid-system.json", &cases)
-	for _, c := range cases {
-		r := v.Check(FromContent(apply(raw, c.Set)), false)
+	for _, broken := range cases {
+		report := validator.Check(FromContent(apply(raw, broken.Set)), false)
 		found := false
-		for path := range r.Errors {
-			found = found || strings.HasPrefix(path, c.Error)
+		for path := range report.Errors {
+			found = found || strings.HasPrefix(path, broken.Error)
 		}
 		if !found {
-			t.Errorf("%q should be refused at %s, got %v", c.Name, c.Error, r.Messages())
+			t.Errorf("%q should be refused at %s, got %v", broken.Name, broken.Error, report.Messages())
 		}
 	}
 }
 
 func TestACommandReadsTheSystemAndAFixChangesIt(t *testing.T) {
-	_, _, l := systemLab(t)
-	p := Default()
-	out, _ := run(t, l, p, cmd("ping files.example.test"))
+	_, _, lab := systemLab(t)
+	provider := Default()
+	out, _ := run(t, lab, provider, cmd("ping files.example.test"))
 	if out["error"] != true || !strings.Contains(text(out), "4 packets transmitted, 0 received") {
 		t.Errorf("before the fix: %v", out)
 	}
 	fix := []engine.Obj{cmd("sudo sed -i 's/192.0.2.99/192.0.2.20/' /etc/hosts")}
-	out, _ = run(t, l, p, append(fix, cmd("ping -c 2 files.example.test"))...)
+	out, _ = run(t, lab, provider, append(fix, cmd("ping -c 2 files.example.test"))...)
 	if out["error"] != false || !strings.Contains(text(out), "2 packets transmitted, 2 received") {
 		t.Errorf("after the fix: %v", out)
 	}
 	// Any way of making the file right counts, and undoing it breaks it again.
 	for _, way := range []string{"echo '192.0.2.20 files.example.test' | sudo tee /etc/hosts", "sudo sed -i 's/2\\.99/2.20/g' /etc/hosts"} {
-		if out, _ := run(t, l, p, cmd(way), cmd("ping files.example.test")); out["error"] != false {
+		if out, _ := run(t, lab, provider, cmd(way), cmd("ping files.example.test")); out["error"] != false {
 			t.Errorf("%s: %v", way, out)
 		}
 	}
-	out, _ = run(t, l, p, cmd("sudo cp /etc/hosts /etc/hosts.bak"), fix[0], cmd("sudo cp /etc/hosts.bak /etc/hosts"), cmd("ping files.example.test"))
+	out, _ = run(t, lab, provider, cmd("sudo cp /etc/hosts /etc/hosts.bak"), fix[0], cmd("sudo cp /etc/hosts.bak /etc/hosts"), cmd("ping files.example.test"))
 	if out["error"] != true {
 		t.Errorf("the backup put the old file back: %v", out)
 	}
 }
 
 func TestOptionsAreReadWhereverTheyStandAndAWrongOneIsExplained(t *testing.T) {
-	_, _, l := systemLab(t)
-	p := Default()
+	_, _, lab := systemLab(t)
+	provider := Default()
 	for command, want := range map[string]string{
 		"ping -c 2 192.0.2.20":            "2 packets transmitted",
 		"ping 192.0.2.20 -c 2":            "2 packets transmitted",
@@ -106,7 +106,7 @@ func TestOptionsAreReadWhereverTheyStandAndAWrongOneIsExplained(t *testing.T) {
 		"mv notes.txt /nowhere/notes.txt": "No such file or directory",
 		"nano /etc":                       "is a directory",
 	} {
-		if out, _ := run(t, l, p, cmd(command)); !strings.Contains(text(out), want) {
+		if out, _ := run(t, lab, provider, cmd(command)); !strings.Contains(text(out), want) {
 			t.Errorf("%q: %q, want %q", command, text(out), want)
 		}
 	}
@@ -116,8 +116,8 @@ func TestAnOptionThatIsADigitWorksOnlyWhereItIsDeclared(t *testing.T) {
 	raw, _, _ := systemLab(t)
 	declared := apply(raw, map[string]any{"scenario.commands.0.flags": []any{map[string]any{"names": []any{"-4"}, "means": "only IPv4"}}, "scenario.commands.0.args.count": map[string]any{"default": "4"}})
 	def := FromContent(declared)
-	l := Lab{Engine: def.Engine, Scenario: def.Scenario}
-	if out, _ := run(t, l, Default(), cmd("ping -4 192.0.2.20")); out["error"] != false {
+	lab := Lab{Engine: def.Engine, Scenario: def.Scenario}
+	if out, _ := run(t, lab, Default(), cmd("ping -4 192.0.2.20")); out["error"] != false {
 		t.Errorf("%v", out)
 	}
 	_, _, plain := systemLab(t)
@@ -130,9 +130,9 @@ func TestAnOutcomeCanDependOnSudo(t *testing.T) {
 	raw, _, _ := systemLab(t)
 	outcomes := []any{map[string]any{"when": map[string]any{"<sudo>": "true"}, "output": "all of it"}, map[string]any{"output": "part of it"}}
 	def := FromContent(apply(raw, map[string]any{"scenario.commands.1.outcomes": outcomes, "scenario.commands.1.needs_root": nil}))
-	l := Lab{Engine: def.Engine, Scenario: def.Scenario}
+	lab := Lab{Engine: def.Engine, Scenario: def.Scenario}
 	for command, want := range map[string]string{"sudo systemctl list-units": "all of it", "systemctl list-units": "part of it"} {
-		if out, _ := run(t, l, Default(), cmd(command)); text(out) != want {
+		if out, _ := run(t, lab, Default(), cmd(command)); text(out) != want {
 			t.Errorf("%s: %q", command, text(out))
 		}
 	}
@@ -141,49 +141,49 @@ func TestAnOutcomeCanDependOnSudo(t *testing.T) {
 func TestThePictureFillsInWhatIsTrueNow(t *testing.T) {
 	raw, _, _ := systemLab(t)
 	def := FromContent(apply(raw, map[string]any{"scenario.picture.nodes.1.states.1.text": "{{mount}}"}))
-	l := Lab{Engine: def.Engine, Scenario: def.Scenario}
-	_, state := run(t, l, Default(), cmd("cat notes.txt"), cmd("systemctl list-units"))
-	node := engine.AsMap(engine.Items(engine.Map(shellView(Default(), l, state.State), "picture"), "nodes")[1])
+	lab := Lab{Engine: def.Engine, Scenario: def.Scenario}
+	_, state := run(t, lab, Default(), cmd("cat notes.txt"), cmd("systemctl list-units"))
+	node := engine.AsMap(engine.Items(engine.Map(shellView(Default(), lab, state.State), "picture"), "nodes")[1])
 	if node["text"] != "failed" {
 		t.Errorf("%v", node)
 	}
 }
 
 func TestTheEditorSavesWhatItIsAllowedTo(t *testing.T) {
-	_, _, l := systemLab(t)
-	p := Default()
-	out, _ := run(t, l, p, cmd("nano /etc/hosts"))
+	_, _, lab := systemLab(t)
+	provider := Default()
+	out, _ := run(t, lab, provider, cmd("nano /etc/hosts"))
 	if edit := engine.Map(out, "edit"); edit["read_only"] != true || !strings.Contains(engine.Str(edit, "text"), "192.0.2.99") {
 		t.Errorf("%v", out)
 	}
 	write := func(path string, sudo bool) engine.Obj {
 		return engine.Obj{"type": "write", "path": path, "text": "192.0.2.20 files.example.test\n", "sudo": sudo}
 	}
-	if out, _ := run(t, l, p, write("/etc/hosts", false)); out["error"] != true || !strings.Contains(text(out), "Permission denied") {
+	if out, _ := run(t, lab, provider, write("/etc/hosts", false)); out["error"] != true || !strings.Contains(text(out), "Permission denied") {
 		t.Errorf("%v", out)
 	}
-	if out, _ := run(t, l, p, write("/etc/hosts", true), cmd("cat /etc/hosts")); text(out) != "192.0.2.20 files.example.test" {
+	if out, _ := run(t, lab, provider, write("/etc/hosts", true), cmd("cat /etc/hosts")); text(out) != "192.0.2.20 files.example.test" {
 		t.Errorf("%v", out)
 	}
 	for _, bad := range []engine.Obj{write("etc/hosts", true), write("/etc", true), write("/none/x", true), {"type": "write", "path": "/tmp/x"}, {"type": "write", "path": "/etc/hosts", "text": strings.Repeat("x", 6001), "sudo": true}} {
-		if _, err := p.Step(l, p.Start(l), bad); err == nil {
+		if _, err := provider.Step(lab, provider.Start(lab), bad); err == nil {
 			t.Errorf("%v must be refused", bad["path"])
 		}
 	}
 	// A lab without `writable` keeps its files: the action does not exist there.
 	readOnly := shellLab(engine.Obj{"/home/ana/a": "x\n"})
-	if _, err := p.Step(readOnly, p.Start(readOnly), engine.Obj{"type": "write", "path": "/home/ana/a", "text": "y"}); err == nil {
+	if _, err := provider.Step(readOnly, provider.Start(readOnly), engine.Obj{"type": "write", "path": "/home/ana/a", "text": "y"}); err == nil {
 		t.Error("a read-only lab must refuse a write")
 	}
 }
 
 func TestWhatIsWrittenAndRememberedStaysWithinTheAttempt(t *testing.T) {
-	_, _, l := systemLab(t)
-	p := Default()
-	state := p.Start(l)
+	_, _, lab := systemLab(t)
+	provider := Default()
+	state := provider.Start(lab)
 	refused := false
-	for i := range 12 {
-		step, err := p.Step(l, state, engine.Obj{"type": "write", "path": "/home/learner/f" + string(rune('a'+i)), "text": strings.Repeat("x", 6000)})
+	for index := range 12 {
+		step, err := provider.Step(lab, state, engine.Obj{"type": "write", "path": "/home/learner/f" + string(rune('a'+index)), "text": strings.Repeat("x", 6000)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -195,7 +195,7 @@ func TestWhatIsWrittenAndRememberedStaysWithinTheAttempt(t *testing.T) {
 	}
 	// A transcript of the longest outputs never fills the attempt: the learner can always go on.
 	for range 60 {
-		step, err := p.Step(l, state, cmd("cat fa | cat | cat | cat | cat"))
+		step, err := provider.Step(lab, state, cmd("cat fa | cat | cat | cat | cat"))
 		if err != nil {
 			t.Fatalf("the learner is stuck: %v", err)
 		}
@@ -207,42 +207,42 @@ func TestWhatIsWrittenAndRememberedStaysWithinTheAttempt(t *testing.T) {
 	// A replacement cannot multiply a file.
 	big := shellLab(engine.Obj{"/home/ana/a": strings.Repeat("a", 100_000)})
 	big.Scenario["writable"] = true
-	if out, _ := run(t, big, p, cmd("sed 's/a/"+strings.Repeat("b", 400)+"/g' a")); len(text(out)) > engine.MaxOutputBytes+100 {
+	if out, _ := run(t, big, provider, cmd("sed 's/a/"+strings.Repeat("b", 400)+"/g' a")); len(text(out)) > engine.MaxOutputBytes+100 {
 		t.Errorf("%d bytes", len(text(out)))
 	}
 }
 
 func TestThePictureShowsOnlyWhatWasFoundAndFollowsAFix(t *testing.T) {
-	_, _, l := systemLab(t)
-	p := Default()
-	state := p.Start(l)
+	_, _, lab := systemLab(t)
+	provider := Default()
+	state := provider.Start(lab)
 	node := func() engine.Obj {
-		return engine.AsMap(engine.Items(engine.Map(shellView(p, l, state), "picture"), "nodes")[1])
+		return engine.AsMap(engine.Items(engine.Map(shellView(provider, lab, state), "picture"), "nodes")[1])
 	}
-	act := func(c string) {
-		step, err := p.Step(l, state, cmd(c))
+	act := func(command string) {
+		step, err := provider.Step(lab, state, cmd(command))
 		if err != nil {
 			t.Fatal(err)
 		}
 		state = step.State
 	}
-	if n := node(); n["label"] != nil || n["icon"] != nil || n["status"] != "unknown" || n["id"] != "n2" {
-		t.Errorf("undiscovered: %v", n)
+	if shown := node(); shown["label"] != nil || shown["icon"] != nil || shown["status"] != "unknown" || shown["id"] != "n2" {
+		t.Errorf("undiscovered: %v", shown)
 	}
 	act("cat notes.txt")
-	if n := node(); n["label"] != "File server" || n["status"] != "unknown" || n["text"] != nil {
-		t.Errorf("known by name only: %v", n)
+	if shown := node(); shown["label"] != "File server" || shown["status"] != "unknown" || shown["text"] != nil {
+		t.Errorf("known by name only: %v", shown)
 	}
 	act("systemctl list-units")
-	if n := node(); n["status"] != "bad" {
-		t.Errorf("found broken: %v", n)
+	if shown := node(); shown["status"] != "bad" {
+		t.Errorf("found broken: %v", shown)
 	}
 	act("sudo sed -i 's/2.99/2.20/' /etc/hosts")
 	act("sudo systemctl restart shared.mount")
-	if n := node(); n["status"] != "ok" || n["text"] != "mounted" {
-		t.Errorf("after the fix: %v", n)
+	if shown := node(); shown["status"] != "ok" || shown["text"] != "mounted" {
+		t.Errorf("after the fix: %v", shown)
 	}
-	view := shellView(p, l, state)
+	view := shellView(provider, lab, state)
 	entry := engine.AsMap(engine.Items(view, "history")[1])
 	table := engine.Map(entry, "table")
 	if rows := engine.Items(table, "rows"); len(rows) != 2 || entry["show"] != nil {
@@ -254,9 +254,9 @@ func TestThePictureShowsOnlyWhatWasFoundAndFollowsAFix(t *testing.T) {
 }
 
 func TestAPipeShowsWhatEachStagePassedOn(t *testing.T) {
-	l := shellLab(engine.Obj{"/home/ana/a": "x 1\ny 2\nx 3\n"})
-	_, step := run(t, l, Default(), cmd("cat a | grep x | wc -l"))
-	entry := engine.AsMap(engine.Items(shellView(Default(), l, step.State), "history")[0])
+	lab := shellLab(engine.Obj{"/home/ana/a": "x 1\ny 2\nx 3\n"})
+	_, step := run(t, lab, Default(), cmd("cat a | grep x | wc -l"))
+	entry := engine.AsMap(engine.Items(shellView(Default(), lab, step.State), "history")[0])
 	stages := engine.Items(entry, "stages")
 	if len(stages) != 3 {
 		t.Fatalf("%v", entry)
@@ -268,13 +268,13 @@ func TestAPipeShowsWhatEachStagePassedOn(t *testing.T) {
 }
 
 func TestAnOptionalTaskNeverHoldsTheLabBackAndTheReviewKeepsItsSecret(t *testing.T) {
-	_, def, l := systemLab(t)
-	p := Default()
-	state := p.Start(l)
+	_, def, lab := systemLab(t)
+	provider := Default()
+	state := provider.Start(lab)
 	var step Step
-	for _, a := range def.Solutions[1].Actions { // leaves the optional backup out
+	for _, action := range def.Solutions[1].Actions { // leaves the optional backup out
 		var err error
-		if step, err = p.Step(l, state, a); err != nil {
+		if step, err = provider.Step(lab, state, action); err != nil {
 			t.Fatal(err)
 		}
 		state = step.State
@@ -282,7 +282,7 @@ func TestAnOptionalTaskNeverHoldsTheLabBackAndTheReviewKeepsItsSecret(t *testing
 	if !step.Complete || engine.Contains(step.Passed, "backup") {
 		t.Fatalf("complete=%v passed=%v", step.Complete, step.Passed)
 	}
-	debrief := p.Debrief(l, state)
+	debrief := provider.Debrief(lab, state)
 	raw, _ := json.Marshal(debrief)
 	if strings.Contains(string(raw), "With a backup") {
 		t.Error("the review tells why an optional task matters before it is solved")
@@ -295,31 +295,31 @@ func TestAnOptionalTaskNeverHoldsTheLabBackAndTheReviewKeepsItsSecret(t *testing
 	if how := engine.Map(fix, "how"); how["text"] != "sudo systemctl restart shared.mount" || how["by"] != "command" || fix["why"] == nil {
 		t.Errorf("%v", fix)
 	}
-	for _, c := range []string{"sudo cp /etc/hosts /etc/hosts.bak", "cat /etc/hosts.bak"} {
-		step, _ = p.Step(l, state, cmd(c))
+	for _, command := range []string{"sudo cp /etc/hosts /etc/hosts.bak", "cat /etc/hosts.bak"} {
+		step, _ = provider.Step(lab, state, cmd(command))
 		state = step.State
 	}
-	p.refreshReview(l, state, debrief)
+	provider.refreshReview(lab, state, debrief)
 	if len(engine.Items(debrief, "review")) != 5 {
 		t.Errorf("a task solved later joins the review: %v", debrief["review"])
 	}
 }
 
 func TestTheTaskMapNeverRestartsAnAttempt(t *testing.T) {
-	_, _, l := systemLab(t)
-	bare := engine.Clone(l.Scenario)
+	_, _, lab := systemLab(t)
+	bare := engine.Clone(lab.Scenario)
 	delete(bare, "phases")
-	for _, c := range engine.Items(bare, "checkpoints") {
+	for _, item := range engine.Items(bare, "checkpoints") {
 		for _, field := range []string{"phase", "type", "optional", "after", "why"} {
-			delete(engine.AsMap(c), field)
+			delete(engine.AsMap(item), field)
 		}
 	}
-	if breakingKey(l.Engine, bare) != breakingKey(l.Engine, l.Scenario) {
+	if breakingKey(lab.Engine, bare) != breakingKey(lab.Engine, lab.Scenario) {
 		t.Error("the task map's fields are words about the tasks, not state (D75, D118)")
 	}
-	other := engine.Clone(l.Scenario)
+	other := engine.Clone(lab.Scenario)
 	engine.Map(engine.Map(other, "vars"), "mount")["initial"] = "mounted"
-	if breakingKey(l.Engine, other) == breakingKey(l.Engine, l.Scenario) {
+	if breakingKey(lab.Engine, other) == breakingKey(lab.Engine, lab.Scenario) {
 		t.Error("a changed system restarts")
 	}
 }
@@ -327,14 +327,14 @@ func TestTheTaskMapNeverRestartsAnAttempt(t *testing.T) {
 // A learner's attempt from before the task map has no `solved`: it goes on, and its review says what it can.
 func TestAnAttemptFromBeforeTheTaskMapGoesOn(t *testing.T) {
 	def, _ := loadLab(t, "investigate-a-suspicious-login")
-	l := Lab{Engine: def.Engine, Scenario: def.Scenario}
-	p := Default()
+	lab := Lab{Engine: def.Engine, Scenario: def.Scenario}
+	provider := Default()
 	state := engine.Obj{"engine": engine.Obj{"cwd": "/home/analyst", "read": engine.List{"/var/log/auth.log"}, "history": engine.List{engine.Obj{"command": "pwd", "output": "/home/analyst", "error": false}}}, "answers": engine.Obj{}, "tries": engine.Obj{}}
-	step, err := p.Step(l, state, engine.Obj{"type": "answer", "checkpoint": "account", "value": "deploy"})
+	step, err := provider.Step(lab, state, engine.Obj{"type": "answer", "checkpoint": "account", "value": "deploy"})
 	if err != nil || len(step.Passed) != 2 {
 		t.Fatalf("%v %v", step.Passed, err)
 	}
-	first := engine.AsMap(engine.Items(p.Debrief(l, step.State), "review")[0])
+	first := engine.AsMap(engine.Items(provider.Debrief(lab, step.State), "review")[0])
 	if first["checkpoint"] != "read-auth-log" || first["how"] != nil {
 		t.Errorf("%v", first)
 	}
@@ -344,29 +344,29 @@ func TestAnAttemptFromBeforeTheTaskMapGoesOn(t *testing.T) {
 // discovery not made, a consequence not caused, a `why`, or anything of the definition itself. A
 // decoy can be undone: after it, a solution still completes the lab.
 func TestNoLabTellsWhatTheLearnerHasNotFoundAndEveryDecoyCanBeUndone(t *testing.T) {
-	p := Default()
-	svc := &Service{provider: p}
+	provider := Default()
+	svc := &Service{provider: provider}
 	defs := map[string]Definition{}
 	_, defs["the example"], _ = systemLab(t)
 	files, _ := fs.Glob(contentfiles.FS, "labs/*.yaml")
-	for _, f := range files {
-		raw, _ := fs.ReadFile(contentfiles.FS, f)
+	for _, file := range files {
+		raw, _ := fs.ReadFile(contentfiles.FS, file)
 		data, err := yamlx.Generic(raw)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if def := FromContent(data.(map[string]any)); len(engine.Items(def.Scenario, "commands")) > 0 {
-			defs[f] = def
+			defs[file] = def
 		}
 	}
 	for name, def := range defs {
-		l := lab{scenario: def.Scenario}
-		l.Engine = def.Engine
+		stored := lab{scenario: def.Scenario}
+		stored.Engine = def.Engine
 		labels := engine.Map(def.Scenario, "discoveries")
 		play := func(state engine.Obj, actions []engine.Obj, each func(state engine.Obj, step Step)) (engine.Obj, bool) {
 			done := false
-			for _, a := range actions {
-				step, err := p.Step(l.run(), state, a)
+			for _, action := range actions {
+				step, err := provider.Step(stored.run(), state, action)
 				if err != nil {
 					t.Fatalf("%s: %v", name, err)
 				}
@@ -379,7 +379,7 @@ func TestNoLabTellsWhatTheLearnerHasNotFoundAndEveryDecoyCanBeUndone(t *testing.
 		}
 		look := func(state engine.Obj, step Step) {
 			at := attempt{ID: 1, State: state, Passed: step.Passed, ActionCount: 1}
-			raw, _ := json.Marshal([]any{svc.detail(l, &at), step.Output})
+			raw, _ := json.Marshal([]any{svc.detail(stored, &at), step.Output})
 			seen := string(raw)
 			found := engine.Strings(engine.Map(state, "engine"), "found")
 			for id, label := range labels {
@@ -391,8 +391,8 @@ func TestNoLabTellsWhatTheLearnerHasNotFoundAndEveryDecoyCanBeUndone(t *testing.
 					t.Errorf("%s: a response tells %q before it is found", name, id)
 				}
 			}
-			for _, c := range engine.Items(def.Scenario, "checkpoints") {
-				cp := engine.AsMap(c)
+			for _, item := range engine.Items(def.Scenario, "checkpoints") {
+				cp := engine.AsMap(item)
 				for _, secret := range []string{engine.Str(cp, "why"), engine.Str(cp, "explanation")} {
 					quoted, _ := json.Marshal(secret)
 					if secret != "" && strings.Contains(seen, strings.Trim(string(quoted), `"`)) {
@@ -406,17 +406,17 @@ func TestNoLabTellsWhatTheLearnerHasNotFoundAndEveryDecoyCanBeUndone(t *testing.
 				}
 			}
 		}
-		look(p.Start(l.run()), Step{})
-		for _, s := range def.Solutions {
-			if _, done := play(p.Start(l.run()), s.Actions, look); !done {
-				t.Errorf("%s: %q does not complete the lab", name, s.Name)
+		look(provider.Start(stored.run()), Step{})
+		for _, solution := range def.Solutions {
+			if _, done := play(provider.Start(stored.run()), solution.Actions, look); !done {
+				t.Errorf("%s: %q does not complete the lab", name, solution.Name)
 			}
 		}
 		// Whoever repairs first and looks afterwards can still find everything out.
-		for _, s := range def.Solutions {
-			state := p.Start(l.run())
-			for _, a := range s.Actions {
-				step, err := p.Step(l.run(), engine.Clone(state), a)
+		for _, solution := range def.Solutions {
+			state := provider.Start(stored.run())
+			for _, action := range solution.Actions {
+				step, err := provider.Step(stored.run(), engine.Clone(state), action)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -431,18 +431,18 @@ func TestNoLabTellsWhatTheLearnerHasNotFoundAndEveryDecoyCanBeUndone(t *testing.
 				completed = completed || done
 			}
 			if !completed {
-				t.Errorf("%s: after only the repairs of %q, no solution completes the lab", name, s.Name)
+				t.Errorf("%s: after only the repairs of %q, no solution completes the lab", name, solution.Name)
 			}
 		}
-		for _, d := range def.Decoys {
-			state, _ := play(p.Start(l.run()), d.Actions, look)
+		for _, decoy := range def.Decoys {
+			state, _ := play(provider.Start(stored.run()), decoy.Actions, look)
 			undone := false
-			for _, s := range def.Solutions {
-				_, done := play(engine.Clone(state), s.Actions, nil)
+			for _, solution := range def.Solutions {
+				_, done := play(engine.Clone(state), solution.Actions, nil)
 				undone = undone || done
 			}
 			if !undone {
-				t.Errorf("%s: after the decoy %q no solution completes the lab", name, d.Name)
+				t.Errorf("%s: after the decoy %q no solution completes the lab", name, decoy.Name)
 			}
 		}
 	}
@@ -506,28 +506,28 @@ func labOfFile(t *testing.T, slug string) Lab {
 // Losing a file must not lose the lab: the shop's handover file is the only place that says whether
 // anybody still needs the other web server.
 func TestAFileOnlyItTellsIsKeptUntilItWasRead(t *testing.T) {
-	l := labOfFile(t, "a-web-shop-is-down")
-	p := Default()
+	lab := labOfFile(t, "a-web-shop-is-down")
+	provider := Default()
 	for _, command := range []string{"rm handover.txt", "mv handover.txt x", "truncate -s 0 handover.txt", "echo gone | tee handover.txt", "cp /var/backups/shop.conf handover.txt", "sed -i 's/a/b/' handover.txt"} {
-		out, _ := run(t, l, p, cmd(command))
+		out, _ := run(t, lab, provider, cmd(command))
 		if out["error"] != true || !strings.Contains(text(out), "until you have read it") {
 			t.Errorf("%s: %v", command, out)
 		}
 	}
-	if out, _ := run(t, l, p, cmd("cat handover.txt"), cmd("rm handover.txt")); out["error"] != false {
+	if out, _ := run(t, lab, provider, cmd("cat handover.txt"), cmd("rm handover.txt")); out["error"] != false {
 		t.Errorf("a file that was read is the learner's to remove: %v", out)
 	}
 	// Reading it in any way counts, also as a copy.
 	for _, way := range [][]engine.Obj{{cmd("sed 's/a/b/' handover.txt")}, {cmd("cp handover.txt x"), cmd("cat x")}, {cmd("nano handover.txt")}} {
-		if _, step := run(t, l, p, way...); !strings.Contains(fmt.Sprint(step.State), "test-over") {
+		if _, step := run(t, lab, provider, way...); !strings.Contains(fmt.Sprint(step.State), "test-over") {
 			t.Errorf("%v did not count as reading the file", way)
 		}
 	}
 }
 
 func TestEditingKeepsLinesAndUnderstandsBasicExpressions(t *testing.T) {
-	_, _, l := systemLab(t)
-	p := Default()
+	_, _, lab := systemLab(t)
+	provider := Default()
 	for command, want := range map[string]string{
 		"sed 's/^/# /' /etc/hosts":                          "# 127.0.0.1 localhost\n# 192.0.2.99 files.example.test",
 		"sed 's/\\(local\\)host/x/' /etc/hosts | head -n 1": "127.0.0.1 x",
@@ -537,21 +537,21 @@ func TestEditingKeepsLinesAndUnderstandsBasicExpressions(t *testing.T) {
 		"whoami":      "learner",
 		"sudo id":     "uid=0(root) gid=0(root) groups=0(root)",
 	} {
-		if out, _ := run(t, l, p, cmd(command)); text(out) != want {
+		if out, _ := run(t, lab, provider, cmd(command)); text(out) != want {
 			t.Errorf("%s: %q, want %q", command, text(out), want)
 		}
 	}
-	if out, _ := run(t, l, p, cmd("cat notes.txt"), cmd("truncate -s 0 notes.txt"), cmd("echo one | tee -a notes.txt"), cmd("cat notes.txt")); text(out) != "one" {
+	if out, _ := run(t, lab, provider, cmd("cat notes.txt"), cmd("truncate -s 0 notes.txt"), cmd("echo one | tee -a notes.txt"), cmd("cat notes.txt")); text(out) != "one" {
 		t.Errorf("tee -a on an empty file: %q", text(out))
 	}
 }
 
 func TestALimitThatIsNotANumberMeetsNoRange(t *testing.T) {
-	l := labOfFile(t, "a-sale-or-a-flood")
-	p := Default()
+	lab := labOfFile(t, "a-sale-or-a-flood")
+	provider := Default()
 	command := `gcloud compute security-policies rules create 1000 --security-policy=shop-policy --expression="request.path.startsWith('/search')" --action=throttle --rate-limit-threshold-count=%s --rate-limit-threshold-interval-sec=60 --exceed-action=deny-429 --enforce-on-key=IP`
 	for _, count := range []string{"NaN", "Inf", "many"} {
-		if out, _ := run(t, l, p, cmd(fmt.Sprintf(command, count))); out["error"] != true {
+		if out, _ := run(t, lab, provider, cmd(fmt.Sprintf(command, count))); out["error"] != true {
 			t.Errorf("%s: %v", count, out)
 		}
 	}
@@ -560,34 +560,34 @@ func TestALimitThatIsNotANumberMeetsNoRange(t *testing.T) {
 // Which limits are right follows from the lab's own table: a customer sends 25 requests a minute, 2 of
 // them searches, and the flood 508.
 func TestTheFloodLabJudgesALimitByItsOwnNumbers(t *testing.T) {
-	l := labOfFile(t, "a-sale-or-a-flood")
-	p := Default()
+	lab := labOfFile(t, "a-sale-or-a-flood")
+	provider := Default()
 	limit := func(match, count string) engine.Obj {
 		return cmd("gcloud compute security-policies rules create 1000 --security-policy=shop-policy " + match + " --action=throttle --rate-limit-threshold-count=" + count + " --rate-limit-threshold-interval-sec=60 --exceed-action=deny-429 --enforce-on-key=IP")
 	}
 	const search, all = `--expression="request.path.startsWith('/search')"`, `--src-ip-ranges='*'`
-	for _, c := range []struct {
+	for _, example := range []struct {
 		match, count string
 		protects     bool
 	}{
 		{search, "5", false}, {search, "10", true}, {search, "450", true}, {search, "600", false},
 		{all, "30", false}, {all, "100", true}, {all, "450", true}, {all, "600", false},
 	} {
-		_, step := run(t, l, p, limit(c.match, c.count))
-		if slices.Contains(step.Passed, "protect-shop") != c.protects {
-			t.Errorf("%s %s: passed %v", c.match, c.count, step.Passed)
+		_, step := run(t, lab, provider, limit(example.match, example.count))
+		if slices.Contains(step.Passed, "protect-shop") != example.protects {
+			t.Errorf("%s %s: passed %v", example.match, example.count, step.Passed)
 		}
 		// Changing the limit judges it in the same way.
-		_, step = run(t, l, p, limit(c.match, "20"), cmd("gcloud compute security-policies rules update 1000 --security-policy=shop-policy --rate-limit-threshold-count="+c.count))
-		if slices.Contains(step.Passed, "protect-shop") != c.protects {
-			t.Errorf("update %s %s: passed %v", c.match, c.count, step.Passed)
+		_, step = run(t, lab, provider, limit(example.match, "20"), cmd("gcloud compute security-policies rules update 1000 --security-policy=shop-policy --rate-limit-threshold-count="+example.count))
+		if slices.Contains(step.Passed, "protect-shop") != example.protects {
+			t.Errorf("update %s %s: passed %v", example.match, example.count, step.Passed)
 		}
 	}
 }
 
 // An evidence lab that is complete still keeps what an open optional task asks for.
 func TestTheEvidenceReviewKeepsTheIndicatorsOfAnOpenOptionalTask(t *testing.T) {
-	l := Lab{Engine: "evidence-review", Scenario: engine.Obj{
+	lab := Lab{Engine: "evidence-review", Scenario: engine.Obj{
 		"indicators": engine.List{
 			engine.Obj{"id": "sender", "title": "A false sender", "explanation": "The domain is wrong.", "lines": engine.List{engine.Obj{"artifact": "mail", "view": "text", "line": float64(1)}}},
 			engine.Obj{"id": "link", "title": "A false link", "explanation": "It leads elsewhere.", "lines": engine.List{engine.Obj{"artifact": "mail", "view": "text", "line": float64(2)}}},
@@ -600,8 +600,8 @@ func TestTheEvidenceReviewKeepsTheIndicatorsOfAnOpenOptionalTask(t *testing.T) {
 	eng := evidence.Engine{}
 	ids := func(marks ...any) string {
 		out := []string{}
-		for _, i := range engine.Items(eng.Debrief(l.Scenario, engine.Obj{"marks": marks}), "indicators") {
-			out = append(out, engine.Str(engine.AsMap(i), "id"))
+		for _, item := range engine.Items(eng.Debrief(lab.Scenario, engine.Obj{"marks": marks}), "indicators") {
+			out = append(out, engine.Str(engine.AsMap(item), "id"))
 		}
 		return strings.Join(out, " ")
 	}
@@ -617,17 +617,17 @@ func BenchmarkACommandInTheLargestLab(b *testing.B) {
 	raw, _ := fs.ReadFile(contentfiles.FS, "labs/a-sale-or-a-flood.yaml")
 	data, _ := yamlx.Generic(raw)
 	def := FromContent(data.(map[string]any))
-	l, p := Lab{Engine: def.Engine, Scenario: def.Scenario}, Default()
-	state := p.Start(l)
-	for _, a := range def.Solutions[0].Actions {
-		step, err := p.Step(l, state, a)
+	lab, provider := Lab{Engine: def.Engine, Scenario: def.Scenario}, Default()
+	state := provider.Start(lab)
+	for _, action := range def.Solutions[0].Actions {
+		step, err := provider.Step(lab, state, action)
 		if err != nil {
 			b.Fatal(err)
 		}
 		state = step.State
 	}
 	for b.Loop() {
-		if _, err := p.Step(l, state, def.Solutions[0].Actions[0]); err != nil {
+		if _, err := provider.Step(lab, state, def.Solutions[0].Actions[0]); err != nil {
 			b.Fatal(err)
 		}
 	}

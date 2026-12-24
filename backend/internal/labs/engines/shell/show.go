@@ -17,7 +17,7 @@ var gapRe = regexp.MustCompile(`\s{2,}|\t`)
 // space with the rest in the last column. nil when a line does not fit, so a wrong table never shows.
 func tableOf(text string, columns []string) engine.List {
 	rows := engine.List{}
-	for i, line := range linesOf(text) {
+	for index, line := range linesOf(text) {
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue
@@ -27,14 +27,14 @@ func tableOf(text string, columns []string) engine.List {
 			cells = strings.Fields(line)
 		}
 		if len(cells) < len(columns) {
-			if i == 0 {
+			if index == 0 {
 				continue // a heading of another shape
 			}
 			return nil
 		}
 		last := len(columns) - 1
 		cells = append(cells[:last:last], strings.Join(cells[last:], " "))
-		if i == 0 && strings.EqualFold(strings.Join(cells, " "), strings.Join(columns, " ")) {
+		if index == 0 && strings.EqualFold(strings.Join(cells, " "), strings.Join(columns, " ")) {
 			continue
 		}
 		rows = append(rows, engine.ToList(cells))
@@ -47,15 +47,15 @@ func tableOf(text string, columns []string) engine.List {
 
 // drawn is a history entry's output as the browser may draw it, or nil.
 func drawn(entry engine.Obj) any {
-	s := engine.Map(entry, "show")
-	if s == nil {
+	spec := engine.Map(entry, "show")
+	if spec == nil {
 		return nil
 	}
-	rows := tableOf(engine.Str(entry, "output"), engine.Strings(s, "columns"))
+	rows := tableOf(engine.Str(entry, "output"), engine.Strings(spec, "columns"))
 	if rows == nil {
 		return nil
 	}
-	return engine.Obj{"as": s["as"], "unit": engine.Str(s, "unit"), "columns": s["columns"], "rows": rows}
+	return engine.Obj{"as": spec["as"], "unit": engine.Str(spec, "unit"), "columns": spec["columns"], "rows": rows}
 }
 
 // picture is the system as the learner knows it. A part is unnamed until something in `hidden_until`
@@ -82,8 +82,8 @@ func picture(sc, state engine.Obj) any {
 			return
 		}
 		out["status"] = "plain"
-		for _, s := range engine.Items(item, "states") {
-			if one := engine.AsMap(s); holds(engine.Map(one, "when"), now, nil) {
+		for _, entry := range engine.Items(item, "states") {
+			if one := engine.AsMap(entry); holds(engine.Map(one, "when"), now, nil) {
 				out["status"], out["text"] = one["status"], fill(engine.Str(one, "text"), nil, now)
 				return
 			}
@@ -92,9 +92,9 @@ func picture(sc, state engine.Obj) any {
 	ids := map[string]string{}
 	named := map[string]bool{}
 	nodes, links := engine.List{}, engine.List{}
-	for i, n := range engine.Items(source, "nodes") {
-		node := engine.AsMap(n)
-		id := "n" + strconv.Itoa(i+1)
+	for index, part := range engine.Items(source, "nodes") {
+		node := engine.AsMap(part)
+		id := "n" + strconv.Itoa(index+1)
 		ids[engine.Str(node, "id")] = id
 		out := engine.Obj{"id": id, "label": nil, "icon": nil, "status": "unknown", "text": nil}
 		if known(node, "hidden_until") {
@@ -104,8 +104,8 @@ func picture(sc, state engine.Obj) any {
 		}
 		nodes = append(nodes, out)
 	}
-	for _, l := range engine.Items(source, "links") {
-		link := engine.AsMap(l)
+	for _, line := range engine.Items(source, "links") {
+		link := engine.AsMap(line)
 		from, to := engine.Str(link, "from"), engine.Str(link, "to")
 		out := engine.Obj{"from": ids[from], "to": ids[to], "status": "unknown", "text": nil}
 		if named[from] && named[to] {

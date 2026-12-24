@@ -48,8 +48,8 @@ var editing = []builtin{
 
 func (b builtin) entry(tool string) engine.Obj {
 	flags := engine.List{}
-	for _, f := range b.flags {
-		flags = append(flags, engine.Obj{"names": engine.List{f.names}, "value": f.value, "means": f.means})
+	for _, help := range b.flags {
+		flags = append(flags, engine.Obj{"names": engine.List{help.names}, "value": help.value, "means": help.means})
 	}
 	return engine.Obj{"tool": tool, "usage": engine.List{b.usage}, "goal": b.goal, "about": b.about, "parts": engine.List{}, "flags": flags, "root": false}
 }
@@ -57,62 +57,62 @@ func (b builtin) entry(tool string) engine.Obj {
 func toolbox(sc engine.Obj) engine.List {
 	out := engine.List{}
 	sys := systemOf(sc)
-	for _, c := range sys.Commands {
+	for _, command := range sys.Commands {
 		flags := engine.List{}
-		for _, f := range sys.flags(c) {
-			flags = append(flags, engine.Obj{"names": engine.ToList(f.Names), "value": f.Arg, "means": f.Means})
+		for _, flag := range sys.flags(command) {
+			flags = append(flags, engine.Obj{"names": engine.ToList(flag.Names), "value": flag.Arg, "means": flag.Means})
 		}
 		parts := engine.List{}
-		for _, p := range c.Parts {
-			parts = append(parts, engine.Obj{"text": p.Text, "means": p.Means})
+		for _, part := range command.Parts {
+			parts = append(parts, engine.Obj{"text": part.Text, "means": part.Means})
 		}
-		for _, name := range sortedNames(c.Args) {
-			if means := c.Args[name].Means; means != "" && strings.Contains(strings.Join(c.Run, " "), "<"+name+">") {
+		for _, name := range sortedNames(command.Args) {
+			if means := command.Args[name].Means; means != "" && strings.Contains(strings.Join(command.Run, " "), "<"+name+">") {
 				parts = append(parts, engine.Obj{"text": "<" + name + ">", "means": means})
 			}
 		}
-		out = append(out, engine.Obj{"tool": c.tool(), "usage": engine.ToList(c.Run), "goal": c.Goal, "about": c.About, "parts": parts, "flags": flags, "root": c.Root != ""})
+		out = append(out, engine.Obj{"tool": command.tool(), "usage": engine.ToList(command.Run), "goal": command.Goal, "about": command.About, "parts": parts, "flags": flags, "root": command.Root != ""})
 	}
 	own := builtins
 	if sc["writable"] == true {
 		own = append(own[:len(own):len(own)], editing...)
 	}
-	for _, b := range own {
-		out = append(out, b.entry(strings.Fields(b.usage)[0]))
+	for _, builtinTool := range own {
+		out = append(out, builtinTool.entry(strings.Fields(builtinTool.usage)[0]))
 	}
 	return out
 }
 
 func helpAll(sc engine.Obj) string {
-	var b strings.Builder
-	b.WriteString("Commands of this lab:\n")
+	var out strings.Builder
+	out.WriteString("Commands of this lab:\n")
 	seen := map[string]bool{}
-	for _, e := range toolbox(sc) {
-		entry := engine.AsMap(e)
+	for _, item := range toolbox(sc) {
+		entry := engine.AsMap(item)
 		tool := engine.Str(entry, "tool")
 		if !seen[tool] {
 			seen[tool] = true
-			b.WriteString("  " + tool + "\n")
+			out.WriteString("  " + tool + "\n")
 		}
 	}
-	b.WriteString("Type help and a name, such as help " + engine.Str(engine.AsMap(toolbox(sc)[0]), "tool") + ", for its forms. Pipes work: command | grep text\n")
-	return b.String()
+	out.WriteString("Type help and a name, such as help " + engine.Str(engine.AsMap(toolbox(sc)[0]), "tool") + ", for its forms. Pipes work: command | grep text\n")
+	return out.String()
 }
 
 func helpFor(sc engine.Obj, sys system, name string) string {
-	var b strings.Builder
+	var out strings.Builder
 	for _, t := range sys.Tools {
 		if t.Name == name && t.About != "" {
-			b.WriteString(name + ": " + t.About + "\n")
+			out.WriteString(name + ": " + t.About + "\n")
 		}
 	}
-	for _, e := range toolbox(sc) {
-		if entry := engine.AsMap(e); engine.Str(entry, "tool") == name {
-			b.WriteString("  " + engine.Strings(entry, "usage")[0] + "\n      " + engine.Str(entry, "goal") + "\n")
+	for _, item := range toolbox(sc) {
+		if entry := engine.AsMap(item); engine.Str(entry, "tool") == name {
+			out.WriteString("  " + engine.Strings(entry, "usage")[0] + "\n      " + engine.Str(entry, "goal") + "\n")
 		}
 	}
-	if b.Len() == 0 {
+	if out.Len() == 0 {
 		return "This lab has no command named " + name + ". Type help for the list.\n"
 	}
-	return b.String()
+	return out.String()
 }

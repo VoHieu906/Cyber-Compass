@@ -20,7 +20,7 @@ func isOptional(checkpoint engine.Obj) bool { on, _ := checkpoint["optional"].(b
 
 // recordSolved notes the action that made tasks pass, replacing an earlier note when a task that had
 // stopped being true passes again.
-func recordSolved(l Lab, state, action engine.Obj, before, passed []string) {
+func recordSolved(lab Lab, state, action engine.Obj, before, passed []string) {
 	var newly []string
 	for _, id := range passed {
 		if !slices.Contains(before, id) {
@@ -36,12 +36,12 @@ func recordSolved(l Lab, state, action engine.Obj, before, passed []string) {
 		state["solved"] = solved
 	}
 	for _, id := range newly {
-		solved[id] = engine.Obj{"by": engine.Str(action, "type"), "text": describeAction(l, action)}
+		solved[id] = engine.Obj{"by": engine.Str(action, "type"), "text": describeAction(lab, action)}
 	}
 }
 
 // describeAction is one action as short text, the way its console writes it.
-func describeAction(l Lab, action engine.Obj) string {
+func describeAction(lab Lab, action engine.Obj) string {
 	text := ""
 	switch engine.Str(action, "type") {
 	case "command":
@@ -51,14 +51,14 @@ func describeAction(l Lab, action engine.Obj) string {
 	case "answer":
 		text = engine.Str(action, "value")
 	case "conclude":
-		for _, c := range engine.Items(l.Scenario, "checkpoints") {
-			if cp := engine.AsMap(c); engine.Str(cp, "id") == engine.Str(action, "checkpoint") {
+		for _, item := range engine.Items(lab.Scenario, "checkpoints") {
+			if cp := engine.AsMap(item); engine.Str(cp, "id") == engine.Str(action, "checkpoint") {
 				text = labelOf(engine.Items(cp, "options"), engine.Str(action, "option"), "text")
 			}
 		}
 	case "choose":
-		for _, n := range engine.Items(l.Scenario, "nodes") {
-			if label := labelOf(engine.Items(engine.AsMap(n), "choices"), engine.Str(action, "choice"), "label"); label != "" {
+		for _, node := range engine.Items(lab.Scenario, "nodes") {
+			if label := labelOf(engine.Items(engine.AsMap(node), "choices"), engine.Str(action, "choice"), "label"); label != "" {
 				text = label
 				break
 			}
@@ -66,8 +66,8 @@ func describeAction(l Lab, action engine.Obj) string {
 	case "add_rule":
 		rule := engine.Map(action, "rule")
 		port := "any port"
-		if n, ok := engine.IsInt(rule["port"]); ok {
-			port = fmt.Sprint(n)
+		if count, ok := engine.IsInt(rule["port"]); ok {
+			port = fmt.Sprint(count)
 		}
 		text = strings.Join([]string{engine.Str(rule, "action"), engine.Str(rule, "proto"), port, "from", engine.Str(rule, "source")}, " ")
 	case "remove_rule":
@@ -82,16 +82,16 @@ func describeAction(l Lab, action engine.Obj) string {
 	case "mark":
 		text = fmt.Sprintf("%s, line %d", engine.Str(action, "artifact"), engine.Int(action, "line"))
 	}
-	if r := []rune(text); len(r) > maxHow {
-		text = string(r[:maxHow]) + "…"
+	if runes := []rune(text); len(runes) > maxHow {
+		text = string(runes[:maxHow]) + "…"
 	}
 	return text
 }
 
 func labelOf(items engine.List, id, field string) string {
 	for _, it := range items {
-		if m := engine.AsMap(it); engine.Str(m, "id") == id {
-			return engine.Str(m, field)
+		if entry := engine.AsMap(it); engine.Str(entry, "id") == id {
+			return engine.Str(entry, field)
 		}
 	}
 	return ""
@@ -99,11 +99,11 @@ func labelOf(items engine.List, id, field string) string {
 
 // review is how each task was solved and why it mattered. A task still open is left out: an optional
 // one may be solved after the lab is complete, so its `why` stays on the server until then.
-func review(l Lab, state engine.Obj, passed []string) engine.List {
+func review(lab Lab, state engine.Obj, passed []string) engine.List {
 	solved := engine.Map(state, "solved")
 	out := engine.List{}
-	for _, c := range engine.Items(l.Scenario, "checkpoints") {
-		cp := engine.AsMap(c)
+	for _, item := range engine.Items(lab.Scenario, "checkpoints") {
+		cp := engine.AsMap(item)
 		id := engine.Str(cp, "id")
 		how := engine.Map(solved, id)
 		if how == nil && !slices.Contains(passed, id) {
@@ -124,8 +124,8 @@ func review(l Lab, state engine.Obj, passed []string) engine.List {
 }
 
 // refreshReview brings a stored debrief up to date with the tasks solved since it was written.
-func (p *Provider) refreshReview(l Lab, state, debrief engine.Obj) {
-	fresh := p.Debrief(l, state)
+func (p *Provider) refreshReview(lab Lab, state, debrief engine.Obj) {
+	fresh := p.Debrief(lab, state)
 	for _, part := range []string{"review", "conclusions", "indicators"} {
 		if fresh != nil && fresh[part] != nil {
 			debrief[part] = fresh[part]
@@ -142,12 +142,12 @@ func broken(state engine.Obj, id string, startsTrue, passed bool) bool {
 // nothing waiting for a later phase, and at least one task that completes the lab.
 func planProblems(sc engine.Obj, errs engine.Errors) {
 	phases := map[string]int{}
-	for i, p := range engine.Items(sc, "phases") {
-		id := engine.Str(engine.AsMap(p), "id")
+	for position, item := range engine.Items(sc, "phases") {
+		id := engine.Str(engine.AsMap(item), "id")
 		if _, twice := phases[id]; twice {
-			errs.Mismatch(engine.Path("scenario.phases", i, "id"), "duplicate_id", "Two phases share an id.", "a different id for every phase", fmt.Sprintf("%q used again", id))
+			errs.Mismatch(engine.Path("scenario.phases", position, "id"), "duplicate_id", "Two phases share an id.", "a different id for every phase", fmt.Sprintf("%q used again", id))
 		}
-		phases[id] = i
+		phases[id] = position
 	}
 	type task struct {
 		index    int
@@ -158,24 +158,24 @@ func planProblems(sc engine.Obj, errs engine.Errors) {
 	tasks := map[string]task{}
 	used := map[string]bool{}
 	required := false
-	for i, c := range engine.Items(sc, "checkpoints") {
-		cp := engine.AsMap(c)
-		t := task{index: i, phase: engine.Str(cp, "phase"), after: engine.Strings(cp, "after"), required: !isOptional(cp)}
+	for position, entry := range engine.Items(sc, "checkpoints") {
+		cp := engine.AsMap(entry)
+		t := task{index: position, phase: engine.Str(cp, "phase"), after: engine.Strings(cp, "after"), required: !isOptional(cp)}
 		tasks[engine.Str(cp, "id")] = t
 		required = required || t.required
 		used[t.phase] = true
 		if _, ok := phases[t.phase]; t.phase != "" && !ok {
-			errs.Mismatch(engine.Path("scenario.checkpoints", i, "phase"), "unknown_reference", "The task names a phase this lab does not have.", "the id of one of the scenario's `phases`", fmt.Sprintf("%q", t.phase))
+			errs.Mismatch(engine.Path("scenario.checkpoints", position, "phase"), "unknown_reference", "The task names a phase this lab does not have.", "the id of one of the scenario's `phases`", fmt.Sprintf("%q", t.phase))
 		} else if t.phase == "" && len(phases) > 0 {
-			errs.Mismatch(engine.Path("scenario.checkpoints", i, "phase"), "required", "This lab has phases, so every task belongs to one.", "the id of one of the scenario's `phases`", "nothing")
+			errs.Mismatch(engine.Path("scenario.checkpoints", position, "phase"), "required", "This lab has phases, so every task belongs to one.", "the id of one of the scenario's `phases`", "nothing")
 		}
 	}
 	if !required && len(tasks) > 0 {
 		errs.Mismatch("scenario.checkpoints", "no_required_task", "Every task is optional, so nothing completes the lab.", "at least one task without `optional`", "none")
 	}
-	for i, p := range engine.Items(sc, "phases") {
-		if id := engine.Str(engine.AsMap(p), "id"); !used[id] {
-			errs.Mismatch(engine.Path("scenario.phases", i), "unused", "A phase has no task.", "at least one task that names the phase", fmt.Sprintf("none for %q", id))
+	for position, item := range engine.Items(sc, "phases") {
+		if id := engine.Str(engine.AsMap(item), "id"); !used[id] {
+			errs.Mismatch(engine.Path("scenario.phases", position), "unused", "A phase has no task.", "at least one task that names the phase", fmt.Sprintf("none for %q", id))
 		}
 	}
 	const visiting, done = 1, 2
@@ -194,8 +194,8 @@ func planProblems(sc engine.Obj, errs engine.Errors) {
 		mark[id] = done
 		return false
 	}
-	for _, c := range engine.Items(sc, "checkpoints") {
-		id := engine.Str(engine.AsMap(c), "id")
+	for _, entry := range engine.Items(sc, "checkpoints") {
+		id := engine.Str(engine.AsMap(entry), "id")
 		t := tasks[id]
 		at := engine.Path("scenario.checkpoints", t.index, "after")
 		for _, before := range t.after {
