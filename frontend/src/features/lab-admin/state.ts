@@ -50,6 +50,8 @@ export const toJsonText = (value: unknown) => JSON.stringify(value, null, 2);
 export const KIND_TEMPLATES: Record<string, Record<string, unknown>> = {
   answer: { answers: [""] },
   read: { path: "/" },
+  discover: { found: [""] },
+  state: { when: {} },
   traffic: { packets: [{ proto: "tcp", port: 80, source: "203.0.113.1", expect: "allow" }] },
   request: { route: "" },
   findings: { indicators: [] },
@@ -71,10 +73,26 @@ export function newCheckpoint(kind: string, taken: string[]): CheckpointDef {
   return { id: `task-${n}`, kind, title: "", ...(KIND_TEMPLATES[kind] ?? {}) };
 }
 
+/** The fields every kind has; the rest belong to the kind. */
+const COMMON = ["id", "title", "hint", "kind", "phase", "type", "optional", "after", "why"] as const;
+
+export function commonFields(checkpoint: CheckpointDef): CheckpointDef {
+  return Object.fromEntries(
+    COMMON.filter((key) => checkpoint[key] !== undefined && checkpoint[key] !== "").map((key) => [key, checkpoint[key]]),
+  ) as CheckpointDef;
+}
+
+/** A copy without a field that was emptied: the map's fields are left out, never sent empty. */
+export function withField(checkpoint: CheckpointDef, key: string, value: unknown): CheckpointDef {
+  const next: CheckpointDef = { ...checkpoint, [key]: value };
+  if (value === "" || value === false || value === undefined || (Array.isArray(value) && !value.length)) delete next[key];
+  return next;
+}
+
 /** A checkpoint's fields apart from the ones every kind has. */
 export function kindFields(checkpoint: CheckpointDef): Record<string, unknown> {
   const rest: Record<string, unknown> = { ...checkpoint };
-  for (const common of ["id", "title", "hint", "kind"]) delete rest[common];
+  for (const common of COMMON) delete rest[common];
   return rest;
 }
 

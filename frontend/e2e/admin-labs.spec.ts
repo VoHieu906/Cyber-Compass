@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { account } from "./support/accounts";
 import { audit } from "./support/audit";
+import { openTask } from "./support/lab-tasks";
 import { expect, signIn, test } from "./support/test";
 
 /**
@@ -95,7 +96,7 @@ test.describe("lab management", () => {
     await command.fill("cat /etc/hostname");
     await command.press("Enter");
     await expect(page.getByRole("log").getByText("lab-01")).toBeVisible();
-    const task = page.getByRole("complementary").locator("li").filter({ hasText: "What is the host name?" });
+    const task = await openTask(page, "What is the host name?");
     await task.getByRole("textbox").fill("lab-01");
     await task.getByRole("button", { name: "Check" }).click();
     await expect(page.getByText("Lab complete").first()).toBeVisible();
@@ -193,7 +194,7 @@ test.describe("lab management", () => {
     await page.getByRole("button", { name: "Start the lab" }).click();
     await expect(page.getByText("0 of 3 tasks done")).toBeVisible();
     await expect(page.getByText("2 of 2 conditions still true")).toBeVisible();
-    await expect(page.getByText("Already true. Keep it that way.", { exact: true })).toHaveCount(2);
+    await expect(page.getByRole("navigation", { name: "Task map" }).locator('[data-state="holding"]')).toHaveCount(2);
     await audit(page, "learner-already-true");
   });
 });

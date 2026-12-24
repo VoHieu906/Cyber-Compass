@@ -6,9 +6,10 @@ import { useCallback, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { controlClasses } from "@/components/ui/input";
 import { checkScenario } from "../schemas";
-import { KIND_TEMPLATES, kindFields, messagesAt, mergeMessages, newCheckpoint, parseJson, toJsonText } from "../state";
-import type { CheckpointDef, LabDefinition, PathMessages } from "../types";
+import { commonFields, KIND_TEMPLATES, kindFields, messagesAt, mergeMessages, newCheckpoint, parseJson, toJsonText } from "../state";
+import type { CheckpointDef, LabDefinition, PathMessages, PhaseDef } from "../types";
 import { CHECKPOINT_FORMS } from "./engine-forms";
+import { MapFields, PhasesEditor } from "./task-map-fields";
 import { ViewSwitch, type View } from "./forms/view-switch";
 import { Field, PathList, useValidity, type ValidityReporter } from "./parts";
 
@@ -22,19 +23,21 @@ export function CheckpointsPanel({
   kinds,
   errors,
   onChange,
+  onPhases,
   onValidity,
 }: {
   def: LabDefinition;
   kinds: string[];
   errors: PathMessages;
   onChange: (checkpoints: CheckpointDef[]) => void;
+  onPhases: (phases: PhaseDef[]) => void;
   onValidity: ValidityReporter;
 }) {
   const t = useTranslations("labAdmin.checkpoints");
   const list = def.scenario.checkpoints;
   const messages = mergeMessages(
-    messagesAt(errors, "scenario.checkpoints"),
-    messagesAt(checkScenario(def.engine, def.scenario), "scenario.checkpoints"),
+    messagesAt(errors, "scenario.checkpoints", "scenario.phases"),
+    messagesAt(checkScenario(def.engine, def.scenario), "scenario.checkpoints", "scenario.phases"),
   );
   const update = (i: number, next: CheckpointDef) => onChange(list.map((c, j) => (j === i ? next : c)));
   const move = (i: number, by: -1 | 1) => {
@@ -46,6 +49,7 @@ export function CheckpointsPanel({
   return (
     <div className="flex flex-col gap-4">
       <p className="max-w-[44rem] text-sm">{t("intro")}</p>
+      <PhasesEditor phases={def.scenario.phases ?? []} messages={messages} onChange={onPhases} />
       <ol className="flex flex-col gap-4">
         {list.map((c, i) => (
           <li key={i} className="panel flex flex-col gap-4 p-5">
@@ -103,13 +107,7 @@ export function CheckpointsPanel({
                     value={c.kind}
                     onChange={(e) => {
                       const kind = e.target.value;
-                      update(i, {
-                        id: c.id,
-                        title: c.title,
-                        ...(c.hint ? { hint: c.hint } : {}),
-                        kind,
-                        ...(KIND_TEMPLATES[kind] ?? {}),
-                      });
+                      update(i, { ...commonFields(c), kind, ...(KIND_TEMPLATES[kind] ?? {}) });
                     }}
                     className={controlClasses(invalid)}
                   >
@@ -151,6 +149,15 @@ export function CheckpointsPanel({
                 />
               )}
             </Field>
+            <MapFields
+              checkpoint={c}
+              number={i + 1}
+              phases={def.scenario.phases ?? []}
+              others={list.filter((other) => other !== c)}
+              messages={messages}
+              path={`scenario.checkpoints.${i}`}
+              onChange={(next) => update(i, next)}
+            />
             {c.kind === "answer" ? (
               <AnswersField checkpoint={c} number={i + 1} onChange={(next) => update(i, next)} />
             ) : (
@@ -303,8 +310,7 @@ function KindJson({
             setError(null);
             reportValidity(false);
             setSeen(toJsonText(parsed.value));
-            const { id: cid, title, hint, kind } = checkpoint;
-            onChange({ id: cid, title, ...(hint ? { hint } : {}), kind, ...(parsed.value as Record<string, unknown>) });
+            onChange({ ...(parsed.value as Record<string, unknown>), ...commonFields(checkpoint) });
           } else {
             setError(parsed.ok ? t("notObject") : parsed.error);
             reportValidity(true);
