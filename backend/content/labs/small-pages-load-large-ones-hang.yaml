@@ -3,6 +3,7 @@
 #   https://man7.org/linux/man-pages/man8/iptables.8.html and iptables-extensions.8.html (icmp, TCPMSS), ping.8.html, tracepath.8.html,
 #   ip-link.8.html, ip-route.8.html, ss.8.html, wg.8.html, tcpdump.1.html; https://curl.se/docs/manpage.html
 #   https://www.rfc-editor.org/rfc/rfc1191 (path MTU discovery), https://www.rfc-editor.org/rfc/rfc2923 (black holes)
+# Tried on real Linux (network namespaces, WireGuard, iptables) on 2026-12-25: the hang, the sizes that pass and fail, and every repair that a solution below uses.
 slug: small-pages-load-large-ones-hang
 position: 11
 title: Small pages load, large ones hang
@@ -102,12 +103,17 @@ scenario:
       values:
       - 'off'
       - 'on'
+      - in
+      - set
+      - post
     mss-br:
       initial: 'off'
       values:
       - 'off'
       - 'on'
       - all
+      - set
+      - post
     t-report:
       initial: 'no'
       values:
@@ -149,19 +155,31 @@ scenario:
         -A INPUT -p udp -m udp --dport 51820 -j ACCEPT
   - id: mss
     any:
-    - mss-hq: 'on'
+    - mss-hq:
+      - 'on'
+      - in
+      - set
+      - post
     - mss-br:
       - 'on'
       - all
+      - set
+      - post
   - id: files-ok
     any:
     - wg: '1420'
       note-sent: true
     - wg: '1420'
-      mss-hq: 'on'
+      mss-hq:
+      - 'on'
+      - in
+      - set
+      - post
     - mss-br:
       - 'on'
       - all
+      - set
+      - post
   - id: report-ok
     any:
     - files-ok: true
@@ -178,12 +196,18 @@ scenario:
       note-sent: true
       hidden: true
     - saved-hq: 'yes'
-      mss-hq: 'on'
+      mss-hq:
+      - 'on'
+      - in
+      - set
+      - post
       hidden: true
     - saved-br: 'yes'
       mss-br:
       - 'on'
       - all
+      - set
+      - post
       hidden: true
   discoveries:
     small-loads: Small pages from the head office load at once.
@@ -1353,6 +1377,8 @@ scenario:
         mss-br:
         - 'on'
         - all
+        - set
+        - post
       output: |-
         listening on wg0, link-type RAW (Raw IP), snapshot length 262144 bytes
         10:14:02.101120 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [S], seq 3105771044, win 64240, options [mss 1380], length 0
@@ -1379,7 +1405,11 @@ scenario:
     - when:
         <if>: wg0
         wg: '1420'
-        mss-hq: 'on'
+        mss-hq:
+        - 'on'
+        - in
+        - set
+        - post
       output: |-
         listening on wg0, link-type RAW (Raw IP), snapshot length 262144 bytes
         10:14:02.101120 IP 192.0.2.31.50412 > 198.51.100.20.80: Flags [S], seq 3105771044, win 64240, options [mss 1460], length 0
@@ -1461,6 +1491,11 @@ scenario:
       arg: insert
       means: add a rule at the beginning of a chain
     - names:
+      - -R
+      - --replace
+      arg: replace
+      means: put a new rule into the place of an old one
+    - names:
       - -D
       - --delete
       arg: delete
@@ -1487,6 +1522,11 @@ scenario:
       - --match
       arg: m
       means: a module for more conditions
+    - names:
+      - -i
+      - --in-interface
+      arg: i
+      means: the card a packet came in by
     - names:
       - -o
       - --out-interface
@@ -1523,7 +1563,8 @@ scenario:
         default: none
         values:
         - none
-        otherwise: 'iptables: this lab uses --clamp-mss-to-pmtu, which finds the right number by itself.'
+        - '1380'
+        otherwise: 'iptables: this lab takes one size only: the largest TCP segment for which the packet, with 20 bytes of IP header and 20 bytes of TCP header, still fits into the tunnel.'
       t:
         means: a table
         default: filter
@@ -1547,6 +1588,12 @@ scenario:
         - SYN
         - '1'
         otherwise: 'iptables: "{{word}}" is not simulated here. Use the name of a chain, or 1 for the first place in it.'
+      i:
+        means: a card
+        default: any
+      replace:
+        means: a chain
+        default: none
     outcomes:
     - when:
         <L>: 'true'
@@ -1685,6 +1732,18 @@ scenario:
         <j>: TCPMSS
         <clamp-mss-to-pmtu>: 'true'
         <o>: wg0
+        <i>: any
+      output: With -o wg0 on this router, only the answers of the servers are changed. They tell the branch how much *it* may send. Which direction carries the large pages?
+      error: true
+    - when:
+        <t>: mangle
+        <word>: SYN
+        <p>: tcp
+        <tcp-flags>: SYN,RST
+        <j>: TCPMSS
+        <o>: wg0
+        <i>: any
+        <set-mss>: '1380'
       output: With -o wg0 on this router, only the answers of the servers are changed. They tell the branch how much *it* may send. Which direction carries the large pages?
       error: true
     - when:
@@ -1696,6 +1755,7 @@ scenario:
         <clamp-mss-to-pmtu>: 'true'
         <append>: FORWARD
         <o>: any
+        <i>: any
       output: ''
       set:
         mss-hq: 'on'
@@ -1710,6 +1770,7 @@ scenario:
         <clamp-mss-to-pmtu>: 'true'
         <insert>: FORWARD
         <o>: any
+        <i>: any
       output: ''
       set:
         mss-hq: 'on'
@@ -1724,6 +1785,143 @@ scenario:
         <clamp-mss-to-pmtu>: 'true'
         <delete>: FORWARD
         mss-hq: 'on'
+        <i>: any
+        <o>: any
+      output: ''
+      set:
+        mss-hq: 'off'
+        saved-hq: 'no'
+    - when:
+        <t>: mangle
+        <word>: SYN
+        <p>: tcp
+        <tcp-flags>: SYN,RST
+        <j>: TCPMSS
+        <set-mss>: '1380'
+        <i>: any
+        <o>: any
+        <append>: FORWARD
+      output: ''
+      set:
+        mss-hq: set
+        saved-hq: 'no'
+      consequence: Every new TCP connection through this router now agrees on segments that fit into the tunnel, in both directions. Other protocols do not profit from it.
+    - when:
+        <t>: mangle
+        <word>: SYN
+        <p>: tcp
+        <tcp-flags>: SYN,RST
+        <j>: TCPMSS
+        <set-mss>: '1380'
+        <i>: any
+        <o>: any
+        <insert>: FORWARD
+      output: ''
+      set:
+        mss-hq: set
+        saved-hq: 'no'
+      consequence: Every new TCP connection through this router now agrees on segments that fit into the tunnel, in both directions. Other protocols do not profit from it.
+    - when:
+        <t>: mangle
+        <word>: SYN
+        <p>: tcp
+        <tcp-flags>: SYN,RST
+        <j>: TCPMSS
+        <set-mss>: '1380'
+        <i>: any
+        <o>: any
+        <delete>: FORWARD
+        mss-hq: set
+      output: ''
+      set:
+        mss-hq: 'off'
+        saved-hq: 'no'
+    - when:
+        <t>: mangle
+        <word>: SYN
+        <p>: tcp
+        <tcp-flags>: SYN,RST
+        <j>: TCPMSS
+        <clamp-mss-to-pmtu>: 'true'
+        <i>: any
+        <o>: any
+        <append>: POSTROUTING
+      output: ''
+      set:
+        mss-hq: post
+        saved-hq: 'no'
+      consequence: Every new TCP connection through this router now agrees on segments that fit into the tunnel, in both directions. Other protocols do not profit from it.
+    - when:
+        <t>: mangle
+        <word>: SYN
+        <p>: tcp
+        <tcp-flags>: SYN,RST
+        <j>: TCPMSS
+        <clamp-mss-to-pmtu>: 'true'
+        <i>: any
+        <o>: any
+        <insert>: POSTROUTING
+      output: ''
+      set:
+        mss-hq: post
+        saved-hq: 'no'
+      consequence: Every new TCP connection through this router now agrees on segments that fit into the tunnel, in both directions. Other protocols do not profit from it.
+    - when:
+        <t>: mangle
+        <word>: SYN
+        <p>: tcp
+        <tcp-flags>: SYN,RST
+        <j>: TCPMSS
+        <clamp-mss-to-pmtu>: 'true'
+        <i>: any
+        <o>: any
+        <delete>: POSTROUTING
+        mss-hq: post
+      output: ''
+      set:
+        mss-hq: 'off'
+        saved-hq: 'no'
+    - when:
+        <t>: mangle
+        <word>: SYN
+        <p>: tcp
+        <tcp-flags>: SYN,RST
+        <j>: TCPMSS
+        <clamp-mss-to-pmtu>: 'true'
+        <i>: wg0
+        <o>: any
+        <append>: FORWARD
+      output: ''
+      set:
+        mss-hq: in
+        saved-hq: 'no'
+      consequence: Every new TCP connection through this router now agrees on segments that fit into the tunnel, in both directions. Other protocols do not profit from it.
+    - when:
+        <t>: mangle
+        <word>: SYN
+        <p>: tcp
+        <tcp-flags>: SYN,RST
+        <j>: TCPMSS
+        <clamp-mss-to-pmtu>: 'true'
+        <i>: wg0
+        <o>: any
+        <insert>: FORWARD
+      output: ''
+      set:
+        mss-hq: in
+        saved-hq: 'no'
+      consequence: Every new TCP connection through this router now agrees on segments that fit into the tunnel, in both directions. Other protocols do not profit from it.
+    - when:
+        <t>: mangle
+        <word>: SYN
+        <p>: tcp
+        <tcp-flags>: SYN,RST
+        <j>: TCPMSS
+        <clamp-mss-to-pmtu>: 'true'
+        <i>: wg0
+        <o>: any
+        <delete>: FORWARD
+        mss-hq: in
       output: ''
       set:
         mss-hq: 'off'
@@ -1754,6 +1952,7 @@ scenario:
         - 3/4
         - destination-unreachable
         - '3'
+        <i>: any
       output: ''
       set:
         accept-first: 'on'
@@ -1774,6 +1973,7 @@ scenario:
         - '0'
         - 0/0
         - pong
+        <i>: any
       output: ''
       set:
         rule-echo: 'on'
@@ -1790,6 +1990,7 @@ scenario:
         - echo-request
         - '8'
         - ping
+        <i>: any
       output: ''
       set:
         in-icmp: |-
@@ -1797,6 +1998,55 @@ scenario:
           -A INPUT -p udp -m udp --dport 51820 -j ACCEPT
         saved-hq: 'no'
       consequence: The router does not listen to pings any more. What it writes itself is not touched by this rule.
+    - when:
+        <replace>: OUTPUT
+        <word>: '1'
+        <t>: filter
+        <p>: icmp
+        <i>: any
+        <o>: any
+        rule-all: 'on'
+        accept-first: 'off'
+        accept-last: 'off'
+        <j>: DROP
+        <icmp-type>:
+        - echo-reply
+        - '0'
+        - 0/0
+        - pong
+        rule-echo: 'off'
+      output: ''
+      set:
+        rule-all: 'off'
+        rule-echo: 'on'
+        saved-hq: 'no'
+      reveals:
+      - icmp-rule
+      consequence: The router does not answer pings, and sends all its other notes again. All this is lost at the next restart, if it is not saved.
+    - when:
+        <replace>: OUTPUT
+        <word>: '1'
+        <t>: filter
+        <p>: icmp
+        <i>: any
+        <o>: any
+        rule-all: 'on'
+        accept-first: 'off'
+        accept-last: 'off'
+        <j>: ACCEPT
+        <icmp-type>:
+        - fragmentation-needed
+        - 3/4
+        - destination-unreachable
+        - '3'
+      output: ''
+      set:
+        rule-all: 'off'
+        accept-first: 'on'
+        saved-hq: 'no'
+      reveals:
+      - icmp-rule
+      consequence: The router sends all its notes again. If nothing else holds it back, it also answers every ping, which the security check had forbidden.
     - when:
         <delete>: OUTPUT
         <word>: '1'
@@ -1939,7 +2189,8 @@ scenario:
         default: none
         values:
         - none
-        otherwise: 'iptables: this lab uses --clamp-mss-to-pmtu, which finds the right number by itself.'
+        - '1380'
+        otherwise: 'iptables: this lab takes one size only: the largest TCP segment for which the packet, with 20 bytes of IP header and 20 bytes of TCP header, still fits into the tunnel.'
       t:
         means: a table
         default: filter
@@ -1969,6 +2220,39 @@ scenario:
         -P OUTPUT ACCEPT
         -P POSTROUTING ACCEPT
         -A FORWARD -p tcp -m tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
+    - when:
+        <S>: 'true'
+        <t>: mangle
+        mss-hq: set
+      output: |-
+        -P PREROUTING ACCEPT
+        -P INPUT ACCEPT
+        -P FORWARD ACCEPT
+        -P OUTPUT ACCEPT
+        -P POSTROUTING ACCEPT
+        -A FORWARD -p tcp -m tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss 1380
+    - when:
+        <S>: 'true'
+        <t>: mangle
+        mss-hq: in
+      output: |-
+        -P PREROUTING ACCEPT
+        -P INPUT ACCEPT
+        -P FORWARD ACCEPT
+        -P OUTPUT ACCEPT
+        -P POSTROUTING ACCEPT
+        -A FORWARD -i wg0 -p tcp -m tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
+    - when:
+        <S>: 'true'
+        <t>: mangle
+        mss-hq: post
+      output: |-
+        -P PREROUTING ACCEPT
+        -P INPUT ACCEPT
+        -P FORWARD ACCEPT
+        -P OUTPUT ACCEPT
+        -P POSTROUTING ACCEPT
+        -A POSTROUTING -p tcp -m tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
     - when:
         <S>: 'true'
         <t>: mangle
@@ -2434,6 +2718,11 @@ scenario:
       arg: m
       means: a module for more conditions
     - names:
+      - -i
+      - --in-interface
+      arg: i
+      means: the card a packet came in by
+    - names:
       - -o
       - --out-interface
       arg: o
@@ -2469,7 +2758,8 @@ scenario:
         default: none
         values:
         - none
-        otherwise: 'iptables: this lab uses --clamp-mss-to-pmtu, which finds the right number by itself.'
+        - '1380'
+        otherwise: 'iptables: this lab takes one size only: the largest TCP segment for which the packet, with 20 bytes of IP header and 20 bytes of TCP header, still fits into the tunnel.'
       t:
         means: a table
         default: filter
@@ -2493,6 +2783,9 @@ scenario:
         - SYN
         - '1'
         otherwise: 'iptables: "{{word}}" is not simulated here. Use the name of a chain, or 1 for the first place in it.'
+      i:
+        means: a card
+        default: any
     outcomes:
     - when:
         <L>: 'true'
@@ -2526,6 +2819,7 @@ scenario:
         <clamp-mss-to-pmtu>: 'true'
         <append>: FORWARD
         <o>: any
+        <i>: any
       output: ''
       set:
         mss-br: all
@@ -2540,6 +2834,7 @@ scenario:
         <clamp-mss-to-pmtu>: 'true'
         <append>: FORWARD
         <o>: wg0
+        <i>: any
       output: ''
       set:
         mss-br: 'on'
@@ -2554,6 +2849,7 @@ scenario:
         <clamp-mss-to-pmtu>: 'true'
         <insert>: FORWARD
         <o>: any
+        <i>: any
       output: ''
       set:
         mss-br: all
@@ -2568,6 +2864,7 @@ scenario:
         <clamp-mss-to-pmtu>: 'true'
         <insert>: FORWARD
         <o>: wg0
+        <i>: any
       output: ''
       set:
         mss-br: 'on'
@@ -2584,6 +2881,97 @@ scenario:
         mss-br:
         - 'on'
         - all
+        <i>: any
+      output: ''
+      set:
+        mss-br: 'off'
+        saved-br: 'no'
+    - when:
+        <t>: mangle
+        <word>: SYN
+        <p>: tcp
+        <tcp-flags>: SYN,RST
+        <j>: TCPMSS
+        <set-mss>: '1380'
+        <i>: any
+        <o>: any
+        <append>: FORWARD
+      output: ''
+      set:
+        mss-br: set
+        saved-br: 'no'
+      consequence: Every new TCP connection from the branch now asks for segments that fit into the tunnel. Other protocols do not profit from it.
+    - when:
+        <t>: mangle
+        <word>: SYN
+        <p>: tcp
+        <tcp-flags>: SYN,RST
+        <j>: TCPMSS
+        <set-mss>: '1380'
+        <i>: any
+        <o>: any
+        <insert>: FORWARD
+      output: ''
+      set:
+        mss-br: set
+        saved-br: 'no'
+      consequence: Every new TCP connection from the branch now asks for segments that fit into the tunnel. Other protocols do not profit from it.
+    - when:
+        <t>: mangle
+        <word>: SYN
+        <p>: tcp
+        <tcp-flags>: SYN,RST
+        <j>: TCPMSS
+        <set-mss>: '1380'
+        <i>: any
+        <o>: any
+        <delete>: FORWARD
+        mss-br: set
+      output: ''
+      set:
+        mss-br: 'off'
+        saved-br: 'no'
+    - when:
+        <t>: mangle
+        <word>: SYN
+        <p>: tcp
+        <tcp-flags>: SYN,RST
+        <j>: TCPMSS
+        <clamp-mss-to-pmtu>: 'true'
+        <i>: any
+        <o>: wg0
+        <append>: POSTROUTING
+      output: ''
+      set:
+        mss-br: post
+        saved-br: 'no'
+      consequence: Every new TCP connection from the branch now asks for segments that fit into the tunnel. Other protocols do not profit from it.
+    - when:
+        <t>: mangle
+        <word>: SYN
+        <p>: tcp
+        <tcp-flags>: SYN,RST
+        <j>: TCPMSS
+        <clamp-mss-to-pmtu>: 'true'
+        <i>: any
+        <o>: wg0
+        <insert>: POSTROUTING
+      output: ''
+      set:
+        mss-br: post
+        saved-br: 'no'
+      consequence: Every new TCP connection from the branch now asks for segments that fit into the tunnel. Other protocols do not profit from it.
+    - when:
+        <t>: mangle
+        <word>: SYN
+        <p>: tcp
+        <tcp-flags>: SYN,RST
+        <j>: TCPMSS
+        <clamp-mss-to-pmtu>: 'true'
+        <i>: any
+        <o>: wg0
+        <delete>: POSTROUTING
+        mss-br: post
       output: ''
       set:
         mss-br: 'off'
@@ -2684,7 +3072,8 @@ scenario:
         default: none
         values:
         - none
-        otherwise: 'iptables: this lab uses --clamp-mss-to-pmtu, which finds the right number by itself.'
+        - '1380'
+        otherwise: 'iptables: this lab takes one size only: the largest TCP segment for which the packet, with 20 bytes of IP header and 20 bytes of TCP header, still fits into the tunnel.'
       t:
         means: a table
         default: filter
@@ -2714,6 +3103,28 @@ scenario:
         -P OUTPUT ACCEPT
         -P POSTROUTING ACCEPT
         -A FORWARD -o wg0 -p tcp -m tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
+    - when:
+        <S>: 'true'
+        <t>: mangle
+        mss-br: set
+      output: |-
+        -P PREROUTING ACCEPT
+        -P INPUT ACCEPT
+        -P FORWARD ACCEPT
+        -P OUTPUT ACCEPT
+        -P POSTROUTING ACCEPT
+        -A FORWARD -p tcp -m tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss 1380
+    - when:
+        <S>: 'true'
+        <t>: mangle
+        mss-br: post
+      output: |-
+        -P PREROUTING ACCEPT
+        -P INPUT ACCEPT
+        -P FORWARD ACCEPT
+        -P OUTPUT ACCEPT
+        -P POSTROUTING ACCEPT
+        -A POSTROUTING -o wg0 -p tcp -m tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
     - when:
         <S>: 'true'
         <t>: mangle
@@ -2862,6 +3273,8 @@ scenario:
           mss-br:
           - 'on'
           - all
+          - set
+          - post
         status: ok
         text: makes segments fit
       - status: ok
@@ -2895,7 +3308,11 @@ scenario:
         status: warn
         text: answers everybody
       - when:
-          mss-hq: 'on'
+          mss-hq:
+          - 'on'
+          - in
+          - set
+          - post
         status: ok
         text: makes segments fit
       - status: warn
@@ -3216,6 +3633,103 @@ solutions:
       cited:
       - icmp-rule
       - limit
+  - name: Make new connections fit, on the way out of the branch
+    actions:
+    - type: command
+      command: curl http://intranet/
+    - type: command
+      command: curl http://intranet/report
+    - type: command
+      command: ssh intranet curl http://127.0.0.1/report
+    - type: command
+      command: tracepath intranet
+    - type: command
+      command: ssh gw-hq ip link
+    - type: command
+      command: ssh gw-hq iptables -S
+    - type: conclude
+      checkpoint: why
+      option: silent
+      cited:
+      - limit
+      - icmp-rule
+    - type: conclude
+      checkpoint: choose
+      option: learn
+      cited:
+      - limit
+      - icmp-rule
+    - type: command
+      command: ssh gw-hq iptables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss 1380
+    - type: command
+      command: ssh gw-hq iptables -t mangle -S
+    - type: command
+      command: ssh gw-hq iptables -t mangle -D FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss 1380
+    - type: command
+      command: ssh gw-branch iptables -t mangle -A POSTROUTING -o wg0 -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
+    - type: command
+      command: ssh gw-branch iptables -t mangle -S
+    - type: command
+      command: ssh gw-hq tcpdump -i eth1 -n
+    - type: command
+      command: curl http://intranet/report
+    - type: command
+      command: curl http://files/plan.pdf
+    - type: command
+      command: ping gw-hq
+    - type: command
+      command: ssh gw-branch netfilter-persistent save
+  - name: Put a narrower rule into the place of the old one
+    actions:
+    - type: command
+      command: curl http://intranet/login
+    - type: command
+      command: curl -m 10 http://intranet/report
+    - type: command
+      command: curl -I http://intranet/report
+    - type: command
+      command: ssh intranet curl http://localhost/report
+    - type: command
+      command: ssh intranet ss -tn
+    - type: command
+      command: ping -c 2 intranet
+    - type: command
+      command: ping -M do -s 1472 intranet
+    - type: command
+      command: ssh intranet ping -M do -s 1472 desk
+    - type: command
+      command: ssh gw-hq tcpdump -n -i eth1
+    - type: command
+      command: ssh gw-hq tcpdump -n -i wg0
+    - type: command
+      command: ssh gw-hq iptables -S -v
+    - type: conclude
+      checkpoint: why
+      option: silent
+      cited:
+      - limit
+      - icmp-rule
+      - large-vanishes
+    - type: conclude
+      checkpoint: choose
+      option: learn
+      cited:
+      - icmp-rule
+      - limit
+    - type: command
+      command: ssh gw-hq iptables -R OUTPUT 1 -p icmp --icmp-type echo-reply -j DROP
+    - type: command
+      command: ssh gw-hq iptables -S OUTPUT
+    - type: command
+      command: curl -m 10 http://intranet/report
+    - type: command
+      command: curl -s -o /dev/null http://files/plan.pdf
+    - type: command
+      command: ssh intranet ip route get 192.0.2.31
+    - type: command
+      command: ping -c 2 gw-hq
+    - type: command
+      command: ssh gw-hq netfilter-persistent save
   decoys:
   - name: Delete the whole rule
     actions:
