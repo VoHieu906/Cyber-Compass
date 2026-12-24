@@ -3,8 +3,11 @@ package importer
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"fmt"
 	"sort"
 
+	"cybercompass/internal/content/documents"
 	"cybercompass/internal/content/store"
 	"cybercompass/internal/platform/storage"
 )
@@ -45,5 +48,37 @@ func CheckMedia(ctx context.Context, db *sql.DB, disk storage.Disk) (*MediaCheck
 		}
 	}
 	sort.Strings(out.Orphans)
+	return out, nil
+}
+
+// MediaHashes is what HashMedia did.
+type MediaHashes struct {
+	Hashed  int
+	Missing []string // rows (uuid and path) without a file: they stay without a hash
+}
+
+// HashMedia fills the content hash of the rows that have none (D123). Running it again changes nothing more.
+// An error comes with the report of what was done before it.
+func HashMedia(ctx context.Context, db *sql.DB, disk storage.Disk) (*MediaHashes, error) {
+	q := store.New(db)
+	rows, err := q.MediaWithoutHash(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := &MediaHashes{}
+	for _, row := range rows {
+		file, err := disk.Get(ctx, row.Path)
+		if errors.Is(err, storage.ErrNotFound) {
+			out.Missing = append(out.Missing, row.Uuid+" "+row.Path)
+			continue
+		}
+		if err != nil {
+			return out, fmt.Errorf("%s: %w", row.Path, err)
+		}
+		if err := q.SetMediaHash(ctx, store.SetMediaHashParams{ContentSha256: documents.ContentHash(file), Uuid: row.Uuid}); err != nil {
+			return out, err
+		}
+		out.Hashed++
+	}
 	return out, nil
 }

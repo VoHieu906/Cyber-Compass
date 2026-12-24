@@ -149,8 +149,14 @@ SELECT uuid, path, alt, source, width, height, size_bytes FROM lesson_media WHER
 SELECT uuid, path FROM lesson_media ORDER BY id;
 
 -- name: InsertMedia :exec
-INSERT INTO lesson_media (uuid, path, source, alt, width, height, size_bytes, uploaded_by, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NOW(), NOW());
+INSERT INTO lesson_media (uuid, path, source, alt, width, height, size_bytes, content_sha256, uploaded_by, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NOW(), NOW());
+
+-- name: MediaWithoutHash :many
+SELECT uuid, path FROM lesson_media WHERE content_sha256 IS NULL ORDER BY id;
+
+-- name: SetMediaHash :exec
+UPDATE lesson_media SET content_sha256 = ? WHERE uuid = ?;
 
 -- name: UpdateMediaAlt :exec
 UPDATE lesson_media SET alt = ?, updated_at = NOW() WHERE uuid = ?;

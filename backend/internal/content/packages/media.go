@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"path"
 	"strings"
 
 	"cybercompass/internal/content/authoring"
@@ -18,7 +19,7 @@ import (
 // cover) would name an uploaded image by UUID. Inside a zip the file is the zip's entry; the
 // planner checks it with the upload's rules and the import stores it (WebP, 1600 px wide at most)
 // under an id derived from the path and the bytes, so importing the same bundle twice stores
-// nothing new.
+// nothing new. An image with the bytes and the alt text of a stored one is that image, under any name (D123).
 
 type pendingImage struct {
 	file, alt string
@@ -29,11 +30,78 @@ type mediaPlan struct {
 	bundle  *Bundle // nil in a json file
 	pending map[string]pendingImage
 	order   []string
-	ids     map[string]bool // shared with the validation context
+	ids     map[string]bool                     // shared with the validation context
+	stored  map[string][]store.MediaByHashesRow // content hash → the rows that hold these bytes, oldest first
+	alts    map[string]string                   // id → alt text of the rows that the zip's paths and bytes made before
 }
 
-func newMediaPlan(b *Bundle) *mediaPlan {
-	return &mediaPlan{bundle: b, pending: map[string]pendingImage{}, ids: map[string]bool{}}
+func newMediaPlan(ctx context.Context, q *store.Queries, b *Bundle) (*mediaPlan, error) {
+	m := &mediaPlan{bundle: b, pending: map[string]pendingImage{}, ids: map[string]bool{}, stored: map[string][]store.MediaByHashesRow{}, alts: map[string]string{}}
+	if b == nil {
+		return m, nil
+	}
+	var hashes []sql.NullString
+	var ids []string
+	for _, name := range b.ImageNames() {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if data, problem := b.Image(name); problem == "" {
+			hashes = append(hashes, documents.ContentHash(data))
+			ids = append(ids, documents.FileMediaUUID(name, data))
+		}
+	}
+	if len(hashes) == 0 {
+		return m, nil
+	}
+	rows, err := q.MediaByHashes(ctx, hashes)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		m.stored[row.ContentSha256.String] = append(m.stored[row.ContentSha256.String], row)
+	}
+	made, err := q.MediaByUUIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range made {
+		m.alts[row.Uuid] = row.Alt
+	}
+	return m, nil
+}
+
+// reused is the stored image with these bytes and this alt text: the one the file is named after, as
+// an export names it; else the one this path and these bytes made before; else the oldest. Without the
+// first rule, two such rows would swap on a round trip.
+func (m *mediaPlan) reused(file string, data []byte, alt string) (id string, ok bool) {
+	var ids []string
+	for _, row := range m.stored[documents.ContentHash(data).String] {
+		if row.Alt == alt {
+			ids = append(ids, row.Uuid)
+		}
+	}
+	for _, id := range []string{strings.TrimSuffix(path.Base(file), path.Ext(file)), documents.FileMediaUUID(file, data)} {
+		if contains(ids, id) {
+			return id, true
+		}
+	}
+	if len(ids) == 0 {
+		return "", false
+	}
+	return ids[0], true
+}
+
+// newID is the id of an image that is not reused. Published pages may show the image that this path and
+// these bytes made before, so another alt text gets an id of its own instead of changing that one.
+func (m *mediaPlan) newID(file string, data []byte, alt string) string {
+	id := documents.FileMediaUUID(file, data)
+	storedAlt, stored := m.alts[id]
+	image, named := m.pending[id]
+	if (stored && storedAlt != alt) || (named && image.alt != alt) {
+		return documents.FileMediaUUID(file+"\x00"+alt, data)
+	}
+	return id
 }
 
 // context lets validation accept the ids this plan will store.
@@ -79,14 +147,33 @@ func (m *mediaPlan) resolve(ref map[string]any, at string, rep *Report) string {
 		return ""
 	}
 	alt, _ := ref["alt"].(string)
-	webp, alt, issues := authoring.CheckImage(data, alt, at+".file", at+".alt")
+	id, known := m.reused(file, data, documents.Trim(alt))
+	var webp imaging.WebP
+	var issues []httpx.Issue
+	switch {
+	case known:
+		alt, webp.Bytes = documents.Trim(alt), data
+	case len(m.stored[documents.ContentHash(data).String]) > 0:
+		// Our encoder wrote these bytes: a stored banner may be lower than an upload may be, and
+		// encoding it again would lose quality and hide it from the next import.
+		alt, issues = authoring.CheckAlt(alt, at+".alt")
+		webp.Bytes = data
+		var err error
+		if _, webp.Width, webp.Height, err = imaging.Inspect(data); err != nil {
+			issues = append(issues, httpx.Issue{Path: at + ".file", Code: "image"})
+		}
+	default:
+		webp, alt, issues = authoring.CheckImage(data, alt, at+".file", at+".alt")
+	}
 	for _, is := range issues {
 		rep.add(imageIssue(is, file, data, ref["alt"]))
 	}
 	if len(rep.all) > before {
 		return ""
 	}
-	id := documents.FileMediaUUID(file, data)
+	if !known {
+		id = m.newID(file, data, alt)
+	}
 	if _, seen := m.pending[id]; !seen {
 		m.order = append(m.order, id)
 	}
@@ -165,8 +252,7 @@ func orText(format string, err error) string {
 	return "a " + format + " image"
 }
 
-// store writes the images that are not in the library yet and keeps the alt text of the ones that
-// are current. It returns the disk names it wrote so a failed import can remove them.
+// store writes the images that are not in the library yet. It returns the disk names it wrote so a failed import can remove them.
 func (m *mediaPlan) store(ctx context.Context, q *store.Queries, disk storage.Disk, actor uint64) (written []string, err error) {
 	if len(m.order) == 0 {
 		return nil, nil
@@ -182,16 +268,14 @@ func (m *mediaPlan) store(ctx context.Context, q *store.Queries, disk storage.Di
 	for _, id := range m.order {
 		img := m.pending[id]
 		if row, ok := have[id]; ok {
-			if row.Alt != img.alt {
-				if err := q.UpdateMediaAlt(ctx, store.UpdateMediaAltParams{Alt: img.alt, Uuid: id}); err != nil {
-					return written, err
-				}
-			}
 			// A row whose file is gone is repaired from the package's image.
 			if present, err := disk.Exists(ctx, row.Path); err != nil {
 				return written, err
 			} else if !present {
 				if err := disk.Put(ctx, row.Path, img.webp.Bytes, "image/webp"); err != nil {
+					return written, err
+				}
+				if err := q.SetMediaHash(ctx, store.SetMediaHashParams{ContentSha256: documents.ContentHash(img.webp.Bytes), Uuid: id}); err != nil {
 					return written, err
 				}
 			}
@@ -204,7 +288,7 @@ func (m *mediaPlan) store(ctx context.Context, q *store.Queries, disk storage.Di
 		written = append(written, name)
 		if err := q.InsertPackageMedia(ctx, store.InsertPackageMediaParams{
 			Uuid: id, Path: name, Source: nullString(img.file), Alt: img.alt, Width: uint16(img.webp.Width), Height: uint16(img.webp.Height), //nolint:gosec // at most 1600 by 6000
-			SizeBytes: uint32(len(img.webp.Bytes)), UploadedBy: nullInt(actor), //nolint:gosec // under 5 MB
+			SizeBytes: uint32(len(img.webp.Bytes)), ContentSha256: documents.ContentHash(img.webp.Bytes), UploadedBy: nullInt(actor), //nolint:gosec // under 5 MB
 		}); err != nil {
 			return written, err
 		}

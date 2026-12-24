@@ -60,6 +60,7 @@ var commands = map[string]command{
 	"content:apply-heading-levels": {"Give lessons edited in the admin the heading levels of the content files (--as <admin email>, --dry-run)", applyHeadingLevels},
 	"content:check-markup":         {"List the lines of lessons and posts, live and draft, that render differently from 1.2.0 (changes nothing)", checkMarkup},
 	"content:check-media":          {"List media rows whose file is missing and files with no row (changes nothing)", checkMedia},
+	"content:hash-media":           {"Fill the content hash of images stored without one, so packages can reuse them (the release task runs it)", hashMedia},
 	"db:seed":                      {"Seed the database: the content files and the demo accounts", seed},
 	"cybercompass:make-admin":      {"Promote an existing account to admin (also lifts a suspension)", makeAdmin},
 	"cybercompass:e2e-users":       {"Create or --purge throwaway accounts for end-to-end tests (local and testing only)", e2eUsers},
@@ -701,6 +702,29 @@ func checkMedia(ctx context.Context, args []string) error {
 	return nil
 }
 
+func hashMedia(ctx context.Context, args []string) error {
+	if err := flag.NewFlagSet("content:hash-media", flag.ExitOnError).Parse(args); err != nil {
+		return err
+	}
+	composition, done, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	content, err := composition.Content(ctx)
+	if err != nil {
+		return err
+	}
+	report, err := content.HashMedia(ctx)
+	if report != nil {
+		for _, missing := range report.Missing {
+			fmt.Println("  missing " + missing)
+		}
+		fmt.Printf("Image hashes: %d filled, %d without a file.\n", report.Hashed, len(report.Missing))
+	}
+	return err
+}
+
 func preflight(_ context.Context, args []string) error {
 	if err := flag.NewFlagSet("cybercompass:preflight", flag.ExitOnError).Parse(args); err != nil {
 		return err
@@ -714,9 +738,9 @@ func preflight(_ context.Context, args []string) error {
 
 // release is what every deployment runs once, as its own task and never on container start (two api
 // tasks would race): the preflight first, so an unsafe configuration stops it before anything
-// changes; then the migrations; then the stored blocks upgraded (D105); then the content
-// (idempotent, admin edits kept); then the health of the course maps (warnings only) and the replay
-// of every lab's solutions and decoys.
+// changes; then the migrations; then the stored blocks upgraded (D105) and the images hashed
+// (D123); then the content (idempotent, admin edits kept); then the health of the course maps
+// (warnings only) and the replay of every lab's solutions and decoys.
 func release(ctx context.Context, args []string) error {
 	if err := flag.NewFlagSet("cybercompass:release", flag.ExitOnError).Parse(args); err != nil {
 		return err
@@ -735,6 +759,7 @@ func release(ctx context.Context, args []string) error {
 	}{
 		{"migrate", migrate, nil},
 		{"content:upgrade-blocks", upgradeBlocks, nil},
+		{"content:hash-media", hashMedia, nil},
 		{"content:import", contentImport, nil},
 		{"content:check-graphs", checkGraphs, []string{"--warn-only"}},
 		{"content:check-labs", checkLabs, nil},

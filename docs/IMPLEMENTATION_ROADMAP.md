@@ -58,7 +58,7 @@ A feature is done only when all of these hold. Its report has a **Deploy notes**
 | F18 Lessons list: block counts and bulk actions (2026-12-12) | **B:** list counts describe the working copy with `live` only when different, one `visual` field in the block registry, posts follow (D102). Merged `6e24502`. **A:** checkbox column and a bulk bar on the admin Lessons list (publish, archive, discard unpublished changes, delete): one `POST /admin/content/lessons/bulk`, max 50, each lesson on its own through the single-lesson methods with its own result and audit entry, a 25 s batch deadline (under the timeouts in front of the API), `lock_version` on list rows, selection kept across filters, skip list, chunking above 50, focus kept clear of the sticky bar (D103). Merged `5258305`. |
 | F19 GCP deployment (2026-12-13) | The deployment on GCP (`asia-southeast1`, D104, ARCHITECTURE §8; the only target since D108): one `newClient` for S3-compatible storage (checksums only when required, `Accept-Encoding` unsigned for Cloud Storage), SMTP on 587 accepted by the preflight, a shutdown-safe content apply; `infrastructure/gcp/` (deploy, rollback, sleep, wake, alerts), `backend/.env.production.gcp.example`, [DEPLOYMENT_GCP.md](DEPLOYMENT_GCP.md) with its blocking checklist before real sign-ups. Deployed by the owner. Merged `c80695b`; the full report is in git history. |
 | F20 Recursive layers (2026-12-18 to 19) | One `layer-stack` block for plain stacks and for recursive layers across machines replaces `zoom` (one Go converter, `content:upgrade-blocks` run by `cybercompass:release`); broken blocks of every type are kept with their issues, shown to learners as a placeholder and flagged in the admin lists and package reports (D105, amends D18); the k1..k6 kind palette; the recursive stage pans and zooms, opens an anchored popover and is laid out by tested pure geometry, with authored connections and open sides that run to the drawing's edge (`open_label`) (D106, D107). Merged `5ccf9c3`; the full report is in git history. Deploying it: DEPLOYMENT_GCP "Deploying F20". |
-| F21 Reuse identical images on zip import (planned 2026-12-19, not started; owner decision 2026-12-19) | A bundle image whose bytes are identical (SHA-256) to an existing media row reuses that row's id; only new content gets a new id. Plan below. |
+| F21 Reuse identical images on zip import (2026-12-24, not merged) | An image in a package with the alt text and the bytes of a stored one (SHA-256, `lesson_media.content_sha256`, migration `00007`) is that image; `content:hash-media` fills older rows in the release job. D123; report below. |
 
 | F22 App version (2026-12-20) | One version in the root `VERSION` file (SemVer; 1.1.0), stamped into the API (`platform/buildinfo`, `-ldflags -X`) and the frontend (`NEXT_PUBLIC_*`) at build time; dev builds are `<VERSION>-dev+<sha>` timed by their commit. `/api/v1/health` adds `sha` and `built_at`; the footer shows `v<version>`; the admin About panel warns on a frontend/API mismatch; `CHANGELOG.md`; tags `v1.0.0` and `v1.1.0`; DEPLOYMENT_GCP "Releasing" (D109). Merged `900e486`; the full report is in git history. |
 | F23 Reader polish (2026-12-20) | "On this page" as a bordered panel that fits the screen and scrolls its own list; option tooltips show the meaning directly, are reached by Tab, tap and focus, with no list under the block; comparison columns and tension sides get their own colours, the tension track the one gradient (D110). Merged `45b73b6`; the full report is in git history. Released in 1.2.0. |
@@ -198,18 +198,78 @@ Task map: `network-1-start-*`, `network-2-halfway-*`, `network-5-complete-*` at 
 - **Release task:** `cybercompass:release` imports the four labs; labs changed in the admin are left alone (D73).
 - **By hand:** nothing. Attempts in progress on the five older labs go on: their definitions are byte for byte the same in the golden test.
 
-## Feature plan: F21 Reuse identical images on zip import
+## Feature report: F21 Reuse identical images on zip import (2026-12-24)
 
-**Why:** exporting a course as `.ccpkg.zip` and importing it back gives every image a new media id. `zipexport.go` writes each image as `media/<uuid>.webp` with the stored bytes, and `packages/media.go` derives the id from the zip path plus the bytes (`documents.FileMediaUUID`). The lessons then differ only in media ids, so every lesson gets a draft and the images are stored twice (F20 round trip: 19 drafts). **Owner decision (2026-12-19):** reuse an existing image when its content hash (SHA-256) is identical; only new content gets a new id.
+**Branch `feature/f21-reuse-images`, from main `240a1ba`; not merged, waiting for the owner.** The rule is ARCHITECTURE §6.9 "Images"; the decision is D123.
 
-**Plan (one Part, about a day):**
-1. Migration (additive): `lesson_media.content_sha256 CHAR(64) NULL` with an index (named explicitly), the SHA-256 of the stored file's bytes. Set it on every write: `authoring.UploadMedia` and `mediaPlan.store`.
-2. Backfill: a command `content:hash-media`, idempotent, that reads each row's file through the one disk (`app.Disk`, local or S3) and fills the column. `cybercompass:release` runs it after the migration. Rows whose file is missing are left NULL and listed, as `content:check-media` does.
-3. Import: in `mediaPlan.resolve`, hash the zip entry's raw bytes before conversion. If a row with that `content_sha256` exists, use its uuid and store nothing; otherwise keep today's `FileMediaUUID`. When several rows match, take the oldest (lowest id), so the choice is deterministic. A different `alt` on a reused row follows today's rule (the package's `alt` wins, `UpdateMediaAlt`).
-4. Tests (Go, written first): export a course with uploaded images as a zip and import it back, which must write no draft and no media row; an image with the same bytes under another name reuses the row; changed bytes get a new row; the backfill fills old rows and leaves missing files NULL. The golden content test stays green.
-5. Docs: ARCHITECTURE §6.9 (image identity in packages), API_SPECIFICATION (no contract change expected: the report already lists the images stored), HANDOFF.
+### What changed
 
-**Not included:** de-duplicating images that already exist twice (a separate clean-up command if wanted); comparing images by look rather than bytes (a re-encoded copy is a new image).
+- An image in a package with the bytes and the alt text of a stored one is that image, whatever its name in the zip. A course exported and imported back unchanged writes no draft and stores no image.
+- `lesson_media.content_sha256` (migration `00007`, additive, indexed) holds the SHA-256 of the stored file. Every place that stores an image sets it, and `content:hash-media` fills older rows; `cybercompass:release` runs it after the migrations.
+- A stored image is no longer put through the upload's size rules on its way back in: a 4000 x 100 banner is stored 1600 x 40, and its own export was refused.
+- An import never changes the alt text of a stored image. The same bytes with another text are stored as a second image, so a new description reaches learners only when the draft is published. That second image keeps the stored bytes: it is not checked as an upload nor encoded again.
+- `content:hash-media` prints what it did also when a storage error stops it.
+
+### Impact check (CLAUDE.md §5)
+
+| Finding | Kind | What was done |
+|---|---|---|
+| `documents.FileMediaUUID` already gives an image one id per path and bytes (D56) | Extends it | Kept for new images and for content files |
+| `content:check-media` already reads every row and file | Extends it | The new command sits beside it and lists missing files the same way |
+| Neither F32 nor F33 has a migration | None | `00007` is free |
+
+**Libraries:** none needed; SHA-256 is in the Go standard library. No new dependency or setting.
+
+### Choices, and the alternative to each
+
+| Choice | Alternative not taken |
+|---|---|
+| Of several rows with the same bytes and text, the one the file is named after wins, then the one the same path made before, then the oldest | Always the oldest, as the plan said: such rows would swap ids on a round trip |
+| **Owner, 2026-12-24:** a row is reused only when the alt text is the same too | The package's text wins, as the first plan said: it reached published pages at once, and `content:import` undid it for images from content files |
+| Only the raw bytes are compared, as the plan said | Comparing the converted image too: it would also recognise a PNG that was uploaded before |
+
+### Checks
+
+2026-12-24, on a copy of the development database, so the shared one has no change. **On the final code (`8f8fadd`, tests `d977f58`):** the Go suite, `go vet` and golangci-lint, and with the local S3 storage (`E2E_STORAGE=1`) the storage, content-packages, lab-packages and uploads specs: 5 passed. There `content:hash-media` lists a file that is missing and stops, naming the file, when the storage is down. The other lines ran on `1aeee72`; the code after it changes only what happens to a stored image with another alt text, and the report of a stopped run.
+
+- **Go:** generated code and guides are current. The new tests failed before the code.
+- **Frontend:** TypeScript and ESLint clean, Vitest 1,736 passed.
+- **Playwright, whole suite:** 183 passed, 8 skipped (2 need the local storage profile, run above; 6 only take review screenshots), against an API whose health showed `1aeee72`.
+- **The case of F20, on real content:** Computer Architecture 101 (19 lessons, 74 images) exported and imported back: no draft and no image row changed. The same round trip with 1.3.0 wrote 19 drafts and 74 images.
+- **Migration:** 254 ms on the copy; 276 images hashed, a second run changed nothing.
+- **Rollback:** 1.3.0 on the migrated copy ran its content import, an export and a package import.
+- **Production images:** both build from a clean clone.
+
+### Independent review
+
+**First version:** no critical findings, 4 important, 7 minor. Fixed: this report was missing; two descriptions of one image could collapse into one; an import could change the alt text on published pages (the owner's choice above); stored banners were refused; every reused image was converted again for nothing; a storage error did not name the file; two sentences in the docs were not exact; names and a comment.
+
+**Final version with the alt text rule (2026-12-24), two rounds:** no critical findings, 3 important, all fixed. A known image with another alt text went through the upload checks, so a stored banner was refused and a second encoding hid the image from the next import. Two rules had no test that fails without them: which of several equal rows a package gets, and that a corrected alt text in a later zip makes a new image. Each now has one, checked by removing the rule.
+
+**Not fixed, or fixed in part:**
+
+- **Images uploaded while a release runs** have no hash until the next release, or until the job runs with `--args=content:hash-media` (now in DEPLOYMENT_GCP).
+- **A storage error during `content:hash-media` stops the release** before the content import. Running the release again continues where it stopped.
+- **Every image in a zip is read once more** to compute its hash, also images that nothing names.
+- **Older than F21:** an image whose file is written back from a package keeps its recorded size and dimensions; two imports of the same new zip at the same moment could remove each other's image file; a broken block that names an image outside `payload.media` still gets a draft on a round trip.
+- **A new image that a zip holds under two names** is still stored as two images (§6.9 says so).
+- **A package lesson can share an image with a content file**, and `content:import` still updates that image's alt text from the file.
+- **An image stored from a package and then lost from the disk:** if a content file names the same path and bytes, `content:import` can refuse it ("no longer converts"). Very unlikely.
+- **`content:hash-media` stopped by an error** prints its counts first and the error after them, which can look finished for a moment.
+- **Without a test:** an image inside a broken block.
+
+### Not checked
+
+- The backfill on real Cloud Storage. It was tried on the local S3 storage (above).
+- Nothing was deployed. There is no change to a screen, so there are no screenshots.
+
+### Try it
+
+1. `git switch feature/f21-reuse-images`, then `docker compose restart api worker scheduler`.
+2. `docker compose exec api cybercompass migrate`, then `docker compose exec api cybercompass content:hash-media`. This changes the shared development database: one new column, no content.
+3. Admin, Courses, Computer Architecture 101: "Export course package", then "Import package" with the same file. Every lesson is unchanged, and none gets a new draft.
+
+**Deploy notes:** nothing by hand; the release job runs the migration and the hashes. Rolling back to 1.3.0 is safe: the column can be empty, and the older code does not use it. Images it stores have no hash until the next release.
 
 ## Feature report: F32 A smaller course overview (2026-12-24)
 
