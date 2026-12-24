@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { account } from "./support/accounts";
 import { audit } from "./support/audit";
+import { mapTask, openTask } from "./support/lab-tasks";
 import { expect, signIn, test } from "./support/test";
 
 /**
@@ -61,15 +62,15 @@ test.describe("evidence lab", () => {
     await page.getByRole("radio", { name: "Raw message" }).click();
     await expect(lines(page, raw).nth(3)).toHaveAttribute("aria-selected", "true");
 
-    const tasks = page.getByRole("complementary");
-    await expect(tasks.getByText(/^Task 1, done:/)).toBeVisible();
-    const question = tasks.locator("li").filter({ hasText: "Which domain does the link" });
+    const finding = page.getByRole("navigation", { name: "Task map" }).locator("li").first();
+    await expect(finding).toHaveAttribute("data-state", "done");
+    const question = await openTask(page, "Which domain does the link");
     await question.getByRole("textbox").fill("larkfield-secure.example.net");
     await question.getByRole("button", { name: "Check" }).click();
-    await expect(question.getByText(/^Task 2, done:/)).toBeVisible();
+    await expect(mapTask(page, "Which domain does the link")).toHaveAttribute("data-state", "done");
 
     // A verdict: wrong first (nothing cited), then the right one with the marked evidence.
-    const verdict = tasks.locator("li").filter({ hasText: "Give your verdict" });
+    const verdict = await openTask(page, "Give your verdict");
     await verdict.getByRole("radio", { name: /Spoofed sender/ }).check();
     await verdict.getByRole("button", { name: "Check my conclusion" }).click();
     await expect(verdict.getByText(/Not yet\. Look again/)).toBeVisible();
@@ -77,7 +78,7 @@ test.describe("evidence lab", () => {
     await verdict.getByLabel(/Raw message, line 6: Reply-To/).check();
     await audit(page, "evidence-concluding");
     await verdict.getByRole("button", { name: "Check my conclusion" }).click();
-    await expect(verdict.getByText(/^Task 3, done:/)).toBeVisible();
+    await expect(mapTask(page, "Give your verdict")).toHaveAttribute("data-state", "done");
 
     // Complete: the debrief appears, with what each piece of evidence meant and the bonus one missed.
     const debrief = page.getByRole("region", { name: "Debrief" });

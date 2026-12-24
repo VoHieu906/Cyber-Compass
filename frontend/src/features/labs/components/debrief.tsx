@@ -5,6 +5,11 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { Debrief as DebriefData } from "../types";
 
+/** Only evidence and incident labs have more to say than the review of each task on the map. */
+export function hasDebrief(debrief: DebriefData | null): debrief is DebriefData {
+  return !!(debrief?.indicators || debrief?.path);
+}
+
 /**
  * What a learner reads once a lab is complete (D80): each piece of evidence with the author's
  * explanation, which ones were missed, and which marks were not evidence. The server sends it only

@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { account } from "./support/accounts";
 import { audit } from "./support/audit";
+import { mapTask, openTask } from "./support/lab-tasks";
 import { expect, signIn, test } from "./support/test";
 
 /**
@@ -72,13 +73,13 @@ test.describe("incident lab", () => {
     await expect(page.getByRole("list", { name: "Actions you can take" })).toHaveCount(0);
 
     // The verdict, citing the state it rests on.
-    const verdict = page.getByRole("complementary").locator("li").filter({ hasText: "Give your verdict" });
+    const verdict = await openTask(page, "Give your verdict");
     await verdict.getByRole("radio", { name: /Service-account hygiene/ }).check();
     await verdict.getByLabel(/svc-backup credentials: Rotated/).check();
     await verdict.getByLabel(/fs-01 network: Isolated/).check();
     await audit(page, "incident-concluding");
     await verdict.getByRole("button", { name: "Check my conclusion" }).click();
-    await expect(verdict.getByText(/^Task 6, done:/)).toBeVisible();
+    await expect(mapTask(page, "Give your verdict")).toHaveAttribute("data-state", "done");
 
     // Complete: the debrief shows the path, each trade-off and where another choice would have led.
     const debrief = page.getByRole("region", { name: "Debrief" });

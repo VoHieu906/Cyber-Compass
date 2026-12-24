@@ -1301,7 +1301,12 @@
       "optional": "optional",
       "text": "Text",
       "proseHint": "Separate paragraphs with a blank line. Start lines with \"- \" for a bullet list or \"1. \" for a numbered list. Use **bold**, *italic*, ++underline++, `code` and [link text](https://...).",
-      "markup": { "label": "Text style", "bold": "Bold", "italic": "Italic", "underline": "Underline" },
+      "markup": {
+        "label": "Text style",
+        "bold": "Bold",
+        "italic": "Italic",
+        "underline": "Underline"
+      },
       "inlineHint": "Use **bold**, *italic*, ++underline++ and `code`.",
       "tone": "Tone",
       "tones": {
@@ -2322,9 +2327,6 @@
     "tasks": "Tasks",
     "complete": "Lab complete. Well done.",
     "completedBefore": "You completed this lab before. You started it over, so the tasks are open again.",
-    "taskNumber": "Task {number}",
-    "done": "done",
-    "notDone": "not done yet",
     "yourAnswer": "Your answer",
     "check": "Check",
     "notQuite": "Not quite. Look again, then try another answer.",
@@ -2338,10 +2340,57 @@
     "shell": {
       "label": "Shell on {host}",
       "readOnly": "Read-only",
-      "welcome": "Type help to see the commands. Up and Down bring back earlier commands.",
+      "welcome": "Type help to see the commands.",
       "transcript": "Shell transcript",
       "command": "Command",
-      "commands": "Commands: {list}"
+      "practice": "Practice system: your commands change it",
+      "keys": "Up and Down: earlier commands. Tab: complete a word; press it again, or Shift+Tab, to leave.",
+      "completions": "Could be: {list}",
+      "visualsToggle": "Tables and charts",
+      "asText": "Show as text",
+      "asTable": "Show as a table",
+      "asChart": "Show as a chart",
+      "chartOf": "{column} by {by}",
+      "chartTable": "The numbers as a table",
+      "effect": "Effect:",
+      "harm": "This made something worse:",
+      "known": "What you have found out ({count})",
+      "picture": {
+        "toggle": "System picture",
+        "unknownPart": "Not found yet",
+        "connected": "connected",
+        "link": "{from} to {to}: {status}",
+        "status": {
+          "unknown": "not checked",
+          "ok": "works",
+          "warn": "at risk",
+          "bad": "does not work",
+          "off": "off"
+        }
+      },
+      "pipe": {
+        "title": "What each of the {count} parts passed on",
+        "first": "Passed on {passed, plural, one {# line} other {# lines}}",
+        "counts": "Received {received, plural, one {# line} other {# lines}}, passed on {passed}"
+      },
+      "helper": {
+        "open": "What do you want to do?",
+        "title": "What do you want to do?",
+        "intro": "Every command of this lab, by what it is for. Choose one to see its parts.",
+        "close": "Close",
+        "search": "Search the commands",
+        "placeholder": "Such as: see my address",
+        "count": "{count, plural, =0 {No command for that. Try another word.} one {# command} other {# commands}}",
+        "use": "Put it in the terminal:",
+        "root": "It changes the system, so put sudo in front of it."
+      },
+      "editor": {
+        "file": "Editing {path}",
+        "readOnly": "You can read this file but not save it. Open it with sudo to change it.",
+        "save": "Save",
+        "cancel": "Close without saving",
+        "close": "Close"
+      }
     },
     "firewall": {
       "label": "Firewall of {server}",
@@ -2393,7 +2442,6 @@
     "restarted": "This lab was updated since you last worked on it, so it started over. If you had finished it before, that stays on your record.",
     "dismiss": "Dismiss",
     "holdsSummary": "{ok} of {total} conditions still true",
-    "conditionNumber": "Condition {number}",
     "holdingOk": "Already true. Keep it that way.",
     "holdingBroken": "No longer true. Make it true again.",
     "evidence": {
@@ -2446,6 +2494,53 @@
       "deadEndReset": "Start over to try a different approach.",
       "changed": "What changed: {changes}.",
       "attackerNext": "The attacker's next move: {text}"
+    },
+    "briefing": "Briefing",
+    "map": {
+      "label": "Task map",
+      "review": "Review",
+      "reviewIntro": "Lab complete. Choose a task to see how you solved it and why it mattered.",
+      "details": "Selected task",
+      "position": "Task {number} of {total}",
+      "open": "Open the map",
+      "close": "Close the map",
+      "previous": "Previous task",
+      "next": "Next task",
+      "nextOpen": "Next open task",
+      "taskNumber": "Task {number}:",
+      "conditionNumber": "Condition {number}:",
+      "current": "Current",
+      "anyOrder": "In any order",
+      "required": "Required",
+      "optional": "Optional",
+      "optionalSummary": "{passed} of {total} optional",
+      "easierAfter": "Easier after: {tasks}",
+      "brokenAgain": "You had this, and a later change undid it. Make it true again.",
+      "checkedByItself": "Work in the console. This task is checked after every step you take there.",
+      "why": "Why it mattered",
+      "how": {
+        "command": "The command that solved it",
+        "write": "The file you saved",
+        "answer": "Your answer",
+        "action": "The step that solved it"
+      },
+      "state": {
+        "done": "Done",
+        "open": "Open",
+        "later": "Better later",
+        "broken": "No longer true",
+        "holding": "Already true"
+      },
+      "type": {
+        "investigate": "Investigate",
+        "fix": "Fix",
+        "verify": "Verify",
+        "protect": "Protect",
+        "decide": "Decide"
+      },
+      "announceDone": "Task done: {task}",
+      "announceBroken": "No longer true: {task}",
+      "announceNext": "Next task: {task}"
     }
   },
   "dashboard": {
@@ -2870,7 +2965,9 @@
         "request": "Send a request that succeeds",
         "findings": "Mark the right evidence",
         "conclusion": "A verdict with cited evidence",
-        "outcome": "The incident reaches a state"
+        "outcome": "The incident reaches a state",
+        "discover": "Find something out",
+        "state": "The system reaches a state"
       },
       "title": "Task",
       "titleHint": "As the learner reads it.",
@@ -2882,7 +2979,30 @@
       "parseError": "This is not valid JSON yet: {message}",
       "add": "Add a checkpoint",
       "problems": "Problems in the checkpoints",
-      "view": "How to edit the fields of checkpoint {number}"
+      "view": "How to edit the fields of checkpoint {number}",
+      "phases": "Phases",
+      "phasesIntro": "The stages of the lab, in order. The task map groups the tasks by phase. Leave this empty for a short lab.",
+      "phaseId": "Id of phase {number}",
+      "phaseTitle": "Title of phase {number}",
+      "addPhase": "Add a phase",
+      "removePhase": "Remove phase {number}",
+      "map": "On the task map",
+      "phase": "Phase",
+      "noPhase": "No phase",
+      "type": "What the learner does",
+      "noType": "Not said",
+      "types": {
+        "investigate": "Investigate",
+        "fix": "Fix",
+        "verify": "Verify",
+        "protect": "Protect",
+        "decide": "Decide"
+      },
+      "optional": "Optional: the lab completes without it",
+      "after": "Best done after",
+      "afterHint": "This guides the learner. It never locks a task.",
+      "why": "Why it matters (optional)",
+      "whyHint": "Shown in the review, once the lab is complete."
     },
     "solutions": {
       "secret": "Solutions are answer keys. They are replayed on the server to prove the lab works, and never sent to learners.",
@@ -2952,7 +3072,12 @@
         "contentHint": "The text of the file.",
         "removeFile": "Remove this file",
         "dirs": "Extra directories (optional)",
-        "dirsHint": "One per line, for empty folders a file does not already create."
+        "dirsHint": "One per line, for empty folders a file does not already create.",
+        "system": "A system the commands change",
+        "systemIntro": "Commands, their output and what they change are written in the JSON view: commands, vars, facts, discoveries, reads, tools and picture. The lab authoring guide explains each one.",
+        "writable": "The learner may change files (cp, mv, rm, sed, tee, nano)",
+        "sudo": "The learner may use sudo",
+        "systemCount": "{commands, plural, =0 {No commands declared} one {# command} other {# commands}}, {vars, plural, one {# variable} other {# variables}}, {discoveries, plural, one {# discovery} other {# discoveries}}, {picture, select, yes {with a system picture} other {no system picture}}."
       },
       "firewall": {
         "serverName": "Server name",
