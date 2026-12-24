@@ -508,7 +508,7 @@ chapters:
         - label: Does it care about the cake?
           values:
           - 'Yes: its program wants the answer'
-          - 'False'
+          - 'No: it only carries'
           - 'No: it works with the address'
         - label: If it breaks
           values:
@@ -4030,7 +4030,6 @@ chapters:
       heading_level: 2
       payload:
         scale: log
-        unit: addresses
         ends:
           low: One host
           high: The whole internet
@@ -7776,7 +7775,6 @@ chapters:
       heading_level: 2
       payload:
         scale: linear
-        unit: ports
         ends:
           low: '0'
           high: 65,535
@@ -11184,7 +11182,7 @@ chapters:
         - from: ip
           to: card
           label: A frame in the ring
-          detail: 20 bytes IP, 14 bytes Ethernet
+          detail: + 34 bytes
           explanation: 'IP asks the routing table: 203.0.113.7 is far away, so next hop 198.51.100.1. The ARP table knows its MAC address. Both headers are written, and the frame goes into a slot of the send ring.'
         - from: card
           to: ip
@@ -11570,7 +11568,7 @@ chapters:
       heading_level: 2
       payload:
         scale: log
-        unit: nanoseconds
+        unit: ns
         ends:
           low: Very short
           high: Longer
@@ -12088,7 +12086,7 @@ chapters:
         - id: kit
           name: Otto's kernel
         - id: else
-          name: Some invented address
+          name: Invented address
         messages:
         - from: mal
           to: kit
