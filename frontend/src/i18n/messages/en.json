@@ -2389,7 +2389,11 @@
         "readOnly": "You can read this file but not save it. Open it with sudo to change it.",
         "save": "Save",
         "cancel": "Close without saving",
-        "close": "Close"
+        "close": "Close",
+        "tooLong": "This text is too long to save. A file here holds 6,000 plain letters, and an accented letter counts as two or three.",
+        "unsaved": "You have changes that are not saved.",
+        "keep": "Keep editing",
+        "discard": "Throw my changes away"
       }
     },
     "firewall": {
@@ -2989,6 +2993,7 @@
       "map": "On the task map",
       "phase": "Phase",
       "noPhase": "No phase",
+      "missing": "{id} (no longer in this lab)",
       "type": "What the learner does",
       "noType": "Not said",
       "types": {

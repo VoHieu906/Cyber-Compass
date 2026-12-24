@@ -132,4 +132,47 @@ describe("the visual shell", () => {
     expect(onAction).toHaveBeenLastCalledWith({ type: "write", path: "/etc/hosts", text: "new", sudo: true });
     expect(await screen.findByRole("textbox", { name: /Command/ })).toBeInTheDocument();
   });
+
+  it("keeps what was written when a save fails, and asks before it is thrown away", async () => {
+    const user = userEvent.setup({ delay: null });
+    const opened = { text: "", edit: { path: "/etc/hosts", text: "old", sudo: false, read_only: false } };
+    const onAction = answer(opened);
+    renderWithProviders(<Terminal scenario={scenario} state={state} busy={false} onAction={onAction} />);
+    await user.type(screen.getByRole("textbox", { name: /Command/ }), "nano /etc/hosts{Enter}");
+    const file = await screen.findByRole("textbox", { name: "Editing /etc/hosts" });
+    await user.clear(file);
+    await user.type(file, "my work");
+    onAction.mockResolvedValue({ output: { text: "nano: Permission denied", error: true }, newly_passed: [], checkpoints: [], attempt: { state } });
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Permission denied");
+    expect(file).toHaveValue("my work");
+    // The helper would replace the editor, so it waits.
+    expect(screen.getByRole("button", { name: "What do you want to do?" })).toBeDisabled();
+    await user.type(file, "{Escape}");
+    expect(file).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Throw my changes away" }));
+    expect(await screen.findByRole("textbox", { name: /Command/ })).toHaveFocus();
+  });
+
+  it("counts an accented letter as the server does", async () => {
+    const user = userEvent.setup({ delay: null });
+    renderWithProviders(
+      <Terminal
+        scenario={scenario}
+        state={state}
+        busy={false}
+        onAction={answer({ text: "", edit: { path: "/etc/hosts", text: "ế".repeat(2001), sudo: true, read_only: false } })}
+      />,
+    );
+    await user.type(screen.getByRole("textbox", { name: /Command/ }), "sudo nano /etc/hosts{Enter}");
+    expect(await screen.findByText(/too long/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
+  it("lists what was found out without the picture too", async () => {
+    const user = userEvent.setup({ delay: null });
+    renderWithProviders(<Terminal scenario={scenario} state={state} busy={false} onAction={answer({})} />);
+    await user.click(screen.getByRole("button", { name: "System picture" }));
+    expect(screen.getByText("The laptop has an address.")).toBeInTheDocument();
+  });
 });

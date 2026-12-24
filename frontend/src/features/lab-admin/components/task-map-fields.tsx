@@ -100,6 +100,8 @@ export function MapFields({
   const t = useTranslations("labAdmin.checkpoints");
   const set = (key: string, value: unknown) => onChange(withField(checkpoint, key, value));
   const after = checkpoint.after ?? [];
+  // Ids of tasks that were removed or renamed: listed so that they can be unticked.
+  const missing = after.filter((id) => !others.some((other) => other.id === id));
   const used = Boolean(checkpoint.phase || checkpoint.type || checkpoint.optional || after.length || checkpoint.why);
 
   return (
@@ -123,6 +125,9 @@ export function MapFields({
                     {phase.title || phase.id}
                   </option>
                 ))}
+                {checkpoint.phase && !phases.some((phase) => phase.id === checkpoint.phase) ? (
+                  <option value={checkpoint.phase}>{t("missing", { id: checkpoint.phase })}</option>
+                ) : null}
               </select>
             )}
           </Field>
@@ -152,12 +157,12 @@ export function MapFields({
           />
           {t("optional")}
         </label>
-        {others.length ? (
+        {others.length || missing.length ? (
           <fieldset className="flex flex-col gap-1">
             <legend className="text-sm font-medium text-ink">{t("after")}</legend>
             <p className="text-sm">{t("afterHint")}</p>
             <div className="mt-1 flex max-h-40 flex-col gap-1 overflow-y-auto">
-              {others.map((other) => (
+              {[...others, ...missing.map((id) => ({ id, title: t("missing", { id }) }))].map((other) => (
                 <label key={other.id} className="flex items-start gap-2 text-sm text-ink">
                   <input
                     type="checkbox"

@@ -37,6 +37,7 @@ export function Terminal({
   const [recall, setRecall] = useState<number | null>(null);
   const [latest, setLatest] = useState<{ index: number; text: string } | null>(null);
   const [edit, setEdit] = useState<ShellEdit | null>(null);
+  const [saveProblem, setSaveProblem] = useState<string | null>(null);
   const [offered, setOffered] = useState<string[]>([]);
   const [helping, setHelping] = useState(false);
   const [showPicture, setShowPicture] = useState(true);
@@ -77,8 +78,10 @@ export function Terminal({
     if (!command || busy) return;
     type("");
     const result = await act({ type: "command", command });
-    if (result?.output.edit) setEdit(result.output.edit);
-    else input.current?.focus();
+    if (result?.output.edit) {
+      setSaveProblem(null);
+      setEdit(result.output.edit);
+    } else input.current?.focus();
   }
 
   function type(next: string) {
@@ -86,7 +89,6 @@ export function Terminal({
     setRecall(null);
     setOffered([]);
   }
-
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Enter") {
@@ -118,7 +120,7 @@ export function Terminal({
       {scenario.toolbox?.length || state.picture || hasVisuals ? (
         <div className="flex flex-wrap items-center gap-2">
           {scenario.toolbox?.length ? (
-            <Button variant="secondary" size="sm" onClick={() => setHelping(true)}>
+            <Button variant="secondary" size="sm" disabled={edit !== null} onClick={() => setHelping(true)}>
               <Compass aria-hidden />
               {t("helper.open")}
             </Button>
@@ -140,9 +142,9 @@ export function Terminal({
         </div>
       ) : null}
 
-      {state.picture && showPicture ? (
+      {state.picture || state.known ? (
         <div className="flex flex-col gap-1.5">
-          <SystemPicture picture={state.picture} />
+          {state.picture && showPicture ? <SystemPicture picture={state.picture} /> : null}
           {state.known ? (
             <details suppressHydrationWarning className="text-sm">
               <summary className="w-fit text-ink underline decoration-rule-2 underline-offset-4">
@@ -172,10 +174,12 @@ export function Terminal({
           <FileEditor
             edit={edit}
             busy={busy}
+            problem={saveProblem}
             onClose={() => setEdit(null)}
             onSave={async (text) => {
               const result = await act({ type: "write", path: edit.path, text, sudo: edit.sudo });
-              if (result) setEdit(null);
+              if (result?.output.error) setSaveProblem(result.output.text ?? null);
+              else if (result) setEdit(null);
             }}
           />
         ) : (
@@ -238,7 +242,6 @@ export function Terminal({
         onClose={() => setHelping(false)}
         onUse={(command) => {
           setHelping(false);
-          setEdit(null);
           type(command);
           requestAnimationFrame(() => {
             const field = input.current;

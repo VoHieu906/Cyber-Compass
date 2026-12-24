@@ -265,7 +265,8 @@ export function LabPlayground({ lab, transport }: { lab: LabDetail; transport: L
       (task) => !task.passed && ordered.some((old) => old.id === task.id && old.passed),
     );
     const after = ordered.map((old) => result.checkpoints.find((task) => task.id === old.id) ?? old);
-    const completed = result.attempt.completed_at !== null && attempt.completed_at === null;
+    // A reset keeps completed_at, so the review is what says that this run was finished just now.
+    const completed = result.attempt.debrief !== null && attempt.debrief === null;
     const next = nextOpenTask(after, selectedId);
     const moves = result.newly_passed.includes(selectedId) && next !== null && !completed && !isTyping();
     const said = [
@@ -344,6 +345,7 @@ export function LabPlayground({ lab, transport }: { lab: LabDetail; transport: L
           }
         />
         <div
+          key={runs}
           id="lab-console"
           // A region that scrolls must be reachable from the keyboard even when nothing inside it takes focus (an ended incident).
           {...(lab.engine !== "linux-shell" ? { role: "region", tabIndex: 0, "aria-label": tc("pageConsole") } : {})}

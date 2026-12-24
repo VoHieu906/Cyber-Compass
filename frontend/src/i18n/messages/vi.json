@@ -2389,7 +2389,11 @@
         "readOnly": "Bạn đọc được tệp này nhưng không lưu được. Hãy mở bằng sudo để sửa.",
         "save": "Lưu",
         "cancel": "Đóng, không lưu",
-        "close": "Đóng"
+        "close": "Đóng",
+        "tooLong": "Nội dung quá dài nên không lưu được. Mỗi tệp ở đây chứa được 6.000 chữ cái không dấu, còn một chữ có dấu tính bằng hai hoặc ba.",
+        "unsaved": "Bạn có thay đổi chưa lưu.",
+        "keep": "Tiếp tục sửa",
+        "discard": "Bỏ các thay đổi"
       }
     },
     "firewall": {
@@ -2989,6 +2993,7 @@
       "map": "Trên bản đồ nhiệm vụ",
       "phase": "Giai đoạn",
       "noPhase": "Không có giai đoạn",
+      "missing": "{id} (không còn trong bài này)",
       "type": "Người học làm gì",
       "noType": "Không nêu",
       "types": {

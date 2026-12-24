@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { taskGroups, taskState } from "../task-plan";
 import type { Checkpoint, LabDetail } from "../types";
 import { ImportanceChip, StateMark, StateText, TypeChip } from "./task-chips";
-import { TaskDetails, type AnswerHandler, type ConcludeHandler } from "./task-details";
+import { TASK_TITLE_ID, TaskDetails, type AnswerHandler, type ConcludeHandler } from "./task-details";
 
 /**
  * The left side of a lab (ARCHITECTURE §7.3, D118): the map of its tasks, which is the only part that
@@ -38,6 +38,7 @@ export function TaskPanel({
 }) {
   const t = useTranslations("labs");
   const [mapOpen, setMapOpen] = useState(false);
+  const [chosen, setChosen] = useState("");
   // Conditions already true at the start are kept, not earned, and optional tasks do not complete the lab.
   const required = ordered.filter((task) => !task.starts_true && !task.optional);
   const optional = ordered.filter((task) => !task.starts_true && task.optional);
@@ -46,6 +47,12 @@ export function TaskPanel({
   const passed = passedOf(required);
   const reviewing = lab.attempt?.debrief != null;
   const position = ordered.indexOf(selected) + 1;
+  /** A choice changes a panel somewhere else on the page, so it is also said. */
+  const choose = (id: string) => {
+    onSelect(id);
+    const index = ordered.findIndex((task) => task.id === id);
+    if (index >= 0) setChosen(`${t("map.position", { number: index + 1, total: ordered.length })}: ${ordered[index].title}`);
+  };
   const extras = [
     ...(optional.length ? [t("map.optionalSummary", { passed: passedOf(optional), total: optional.length })] : []),
     ...(holds.length ? [t("holdsSummary", { ok: passedOf(holds), total: holds.length })] : []),
@@ -70,6 +77,9 @@ export function TaskPanel({
         <p aria-live="polite" className="sr-only">
           {announcement}
         </p>
+        <p aria-live="polite" className="sr-only">
+          {chosen}
+        </p>
         {lab.attempt?.completed_at != null ? (
           <p
             role="status"
@@ -78,7 +88,7 @@ export function TaskPanel({
             <Trophy aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
             {!reviewing && passed < required.length
               ? t("completedBefore")
-              : lab.phases?.length
+              : reviewing && lab.phases?.length
                 ? t("map.reviewIntro")
                 : t("complete")}
           </p>
@@ -107,8 +117,11 @@ export function TaskPanel({
         selected={selected}
         className={mapOpen ? undefined : "max-lg:hidden"}
         onSelect={(id) => {
-          onSelect(id);
+          choose(id);
+          if (!mapOpen) return;
           setMapOpen(false);
+          // The closed map hides the button that had the focus.
+          requestAnimationFrame(() => document.getElementById(TASK_TITLE_ID)?.focus());
         }}
       />
 
@@ -117,7 +130,7 @@ export function TaskPanel({
         selected={selected}
         review={lab.attempt?.debrief?.review}
         busy={busy}
-        onSelect={onSelect}
+        onSelect={choose}
         onAnswer={onAnswer}
         onConclude={onConclude}
       />

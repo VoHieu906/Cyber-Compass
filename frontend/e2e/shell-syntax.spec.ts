@@ -89,7 +89,7 @@ test.describe("shell syntax colouring", () => {
     const input = page.locator("#lab-command");
     await expect(input).toBeVisible();
 
-    const log = page.getByRole("log").locator("li");
+    const log = page.getByRole("log").locator("> ol > li"); // a pipe lists its stages inside its entry
     await input.fill("cat notes.txt | grep -c SEC");
     await input.press("Enter");
     await expect(log).toHaveCount(1);

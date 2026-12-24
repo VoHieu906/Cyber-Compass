@@ -192,4 +192,40 @@ describe("the task map", () => {
     // Nothing beyond the review to read, so no empty debrief.
     expect(screen.queryByRole("region", { name: "Debrief" })).not.toBeInTheDocument();
   });
+
+  it("leads from the opened map to the chosen task, and says which one it is", async () => {
+    const user = userEvent.setup({ delay: null });
+    renderWithProviders(<Harness passes={() => []} />);
+    await user.click(screen.getByRole("button", { name: /Open the map/, expanded: false }));
+    await user.click(within(map()).getByRole("button", { name: /Which route is missing/ }));
+    await vi.waitFor(() => expect(document.getElementById("task-title")).toHaveFocus());
+    expect(screen.getByText(/^Task 3 of 4: Which route is missing\?$/)).toBeInTheDocument();
+  });
+
+  it("announces the end again after a reset, although the first completion is kept", async () => {
+    const user = userEvent.setup({ delay: null });
+    const Again = () => {
+      const [lab, setLab] = useState(() => labWith(base, { completed_at: "2026-12-24T10:00:00Z" }));
+      return (
+        <LabPlayground
+          lab={lab}
+          transport={{
+            act: async (version) => {
+              const checkpoints = base.map((old) => (old.optional ? old : { ...old, passed: true }));
+              const next = labWith(checkpoints, { version: version + 1, completed_at: lab.attempt!.completed_at, debrief: { conclusions: [], review: [] } });
+              setLab(next);
+              return { output: {}, newly_passed: ["look", "address", "repair"], checkpoints, attempt: next.attempt! };
+            },
+            acting: false,
+            reset: async () => undefined,
+            resetting: false,
+          }}
+        />
+      );
+    };
+    renderWithProviders(<Again />);
+    await user.type(command(), "go{Enter}");
+    expect(screen.getByText(/Task done: Read the ticket\..*Lab complete/)).toBeInTheDocument();
+    expect(current()).toHaveAccessibleName(/Read the ticket/);
+  });
 });
