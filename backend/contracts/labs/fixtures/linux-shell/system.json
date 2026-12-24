@@ -8,7 +8,8 @@
     "sudo": true,
     "files": {
       "/home/learner/notes.txt": "The shared folder is on files.example.test (192.0.2.20).\n",
-      "/etc/hosts": "127.0.0.1 localhost\n192.0.2.99 files.example.test\n"
+      "/etc/hosts": "127.0.0.1 localhost\n192.0.2.99 files.example.test\n",
+      "/var/log/mount.log": "files.example.test (192.0.2.99): connection timed out\nshared.mount failed\n"
     },
     "vars": {
       "mount": {
@@ -30,8 +31,8 @@
     ],
     "discoveries": {
       "server-address": "The shared folder is on 192.0.2.20.",
-      "wrong-address": "This machine looks for files.example.test at 192.0.2.99.",
-      "mount-failed": "The shared folder is not mounted.",
+      "wrong-address": "This machine looked for files.example.test at 192.0.2.99.",
+      "mount-failed": "The shared folder was not mounted.",
       "mount-works": "The shared folder is mounted again."
     },
     "reads": [
@@ -48,6 +49,13 @@
         },
         "reveals": [
           "wrong-address"
+        ]
+      },
+      {
+        "path": "/var/log/mount.log",
+        "reveals": [
+          "wrong-address",
+          "mount-failed"
         ]
       }
     ],
@@ -371,6 +379,10 @@
       {
         "name": "Edit in the editor",
         "actions": [
+          {
+            "type": "command",
+            "command": "cat /var/log/mount.log"
+          },
           {
             "type": "command",
             "command": "systemctl list-units"

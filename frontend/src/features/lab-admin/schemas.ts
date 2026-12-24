@@ -157,7 +157,7 @@ const command = z.strictObject({
       }),
     )
     .min(1)
-    .max(20),
+    .max(30),
 });
 const declaredSystem = {
   writable: z.boolean().optional(),

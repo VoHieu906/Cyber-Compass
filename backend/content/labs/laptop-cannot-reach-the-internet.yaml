@@ -86,11 +86,11 @@ scenario:
           saved-dns: 192.0.2.53
   discoveries:
     link-up: The Wi-Fi card is connected and has the address 192.0.2.34.
-    gateway-used: Traffic to other networks goes to the router 192.0.2.254.
+    gateway-used: The laptop was set to use the router 192.0.2.254.
     gateway-dead: Nothing answers at 192.0.2.254.
     notice-read: The office has a new router (192.0.2.1) and a new name server (192.0.2.53).
     router-answers: The router at 192.0.2.1 answers.
-    dns-used: The laptop asks the name server 192.0.2.5.
+    dns-used: The laptop was set to ask the name server 192.0.2.5.
     dns-dead: Nothing answers at 192.0.2.5.
     dns-answers: The name server at 192.0.2.53 answers.
     names-fail: Names cannot be turned into addresses.
@@ -188,6 +188,7 @@ scenario:
         - when: { link: up }
           output: ""
           set: { link: down, gateway: none }
+          reveals: [gateway-used]
           consequence: The laptop left the network. Switch the card on again with ip link set wlan0 up.
           harm: true
         - output: ""
@@ -250,10 +251,12 @@ scenario:
         - when: { <gateway>: [192.0.2.53, 192.0.2.5] }
           output: ""
           set: { gateway: "{{gateway}}" }
+          reveals: [gateway-used]
           consequence: Traffic to other networks now goes to {{gateway}}, which is not a router.
           harm: true
         - output: ""
           set: { gateway: "{{gateway}}" }
+          reveals: [gateway-used]
           consequence: Traffic to other networks now goes to {{gateway}}, until the network restarts.
     - id: ip-route-add
       run: [ip route add default via <gateway>, ip route add default via <gateway> dev <device>]
@@ -276,6 +279,7 @@ scenario:
         - when: { gateway: none }
           output: ""
           set: { gateway: "{{gateway}}" }
+          reveals: [gateway-used]
           consequence: Traffic to other networks now goes to {{gateway}}, until the network restarts.
         - output: "RTNETLINK answers: File exists"
           error: true
@@ -293,6 +297,7 @@ scenario:
           error: true
         - output: ""
           set: { gateway: none }
+          reveals: [gateway-used]
           consequence: There is no way out of this network now, until you add a default route.
     - id: ip-neighbour
       run: [ip neigh, ip neigh show, ip neighbour, ip neighbour show, ip n]
@@ -530,10 +535,12 @@ scenario:
         - when: { <server>: [192.0.2.53, 192.0.2.5, 192.0.2.1, 192.0.2.254] }
           output: ""
           set: { dns: "{{server}}" }
+          reveals: [dns-used]
           consequence: Names are now looked up at {{server}}, until the network restarts.
         - when: { <server>: { contains: "." } }
           output: ""
           set: { dns: other }
+          reveals: [dns-used]
           consequence: Names are now looked up at {{server}}. The office firewall blocks that server.
           harm: true
         - output: "Failed to parse DNS server address: {{server}}"
@@ -719,6 +726,7 @@ scenario:
       outcomes:
         - output: ""
           set: { saved-gateway: "{{gateway}}" }
+          reveals: [gateway-used]
           consequence: The connection office now saves the router {{gateway}}. It is used from the next time the connection starts.
     - id: nmcli-modify-dns
       run: [nmcli connection modify <name> ipv4.dns <server>, nmcli con modify <name> ipv4.dns <server>, nmcli con mod <name> ipv4.dns <server>]
@@ -739,6 +747,7 @@ scenario:
       outcomes:
         - output: ""
           set: { saved-dns: "{{server}}" }
+          reveals: [dns-used]
           consequence: The connection office now saves the name server {{server}}. It is used from the next time the connection starts.
     - id: nmcli-up
       run: [nmcli connection up <name>, nmcli con up <name>]

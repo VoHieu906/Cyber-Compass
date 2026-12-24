@@ -47,6 +47,20 @@ scenario:
         perfect solution. Rolling back is always allowed.
       - Address to check: https://shop.example.com/api/orders
       - Database service of orders: orders-db
+      - The logs of pods that are gone are kept in /var/log/shop.
+    /var/log/shop/ingress.log: |
+      14:04:51 GET /api/orders 200 pods=2
+      14:05:12 GET /api/orders 503 pods=0
+      14:05:14 POST /api/orders 503 pods=0
+      14:06:02 GET /api/orders 503 pods=0
+    /var/log/shop/orders.log: |
+      14:04:40 orders-5f6c7d9b8c-k9s4j level=info msg="order stored"
+      14:05:09 orders-7c9d8f6b5d-t6v9c level=info msg="orders 2.4.0 starting"
+      14:05:09 orders-7c9d8f6b5d-t6v9c level=error msg="required setting is missing" setting=DB_HOST
+      14:05:09 orders-7c9d8f6b5d-t6v9c level=error msg="stopping" exit_code=1
+      14:05:23 orders-7c9d8f6b5d-t6v9c level=info msg="orders 2.4.0 starting"
+      14:05:23 orders-7c9d8f6b5d-t6v9c level=error msg="required setting is missing" setting=DB_HOST
+      14:05:23 orders-7c9d8f6b5d-t6v9c level=error msg="stopping" exit_code=1
   vars:
     release:
       initial: new
@@ -86,8 +100,8 @@ scenario:
       any:
         - { healthy: true, replicas: ["2", "4"] }
   discoveries:
-    orders-down: The orders address answers with 503, so no server is ready to handle the request.
-    crash-loop: The pods of orders start, stop, and start again.
+    orders-down: Since 14:05 the orders address answered with 503, because no server was ready to handle the request.
+    crash-loop: The pods of orders 2.4.0 start, stop, and start again.
     others-fine: The database, payments and web pods are running and ready.
     nodes-fine: All nodes of the cluster are ready.
     new-release: orders runs version 2.4.0. Version 2.3.1 ran before it.
@@ -101,6 +115,10 @@ scenario:
   reads:
     - path: /home/dev/release-2.4.0.md
       reveals: [setting-renamed]
+    - path: /var/log/shop/ingress.log
+      reveals: [orders-down]
+    - path: /var/log/shop/orders.log
+      reveals: [missing-setting, crash-loop]
   tools:
     - name: kubectl
       about: Asks a Kubernetes cluster about its state, and changes it.
@@ -290,8 +308,10 @@ scenario:
           show: { as: table, columns: [LAST SEEN, TYPE, REASON, OBJECT, MESSAGE] }
         - output: |-
             LAST SEEN   TYPE      REASON              OBJECT                           MESSAGE
+            6m          Warning   BackOff             pod/orders-7c9d8f6b5d-t6v9c      Back-off restarting failed container orders
             1m          Normal    ScalingReplicaSet   deployment/orders                Scaled up replica set orders-{{hash}} from 0 to 2
             1m          Normal    Started             pod/orders-{{hash}}-{{second}}      Started container orders
+          reveals: [crash-loop]
           show: { as: table, columns: [LAST SEEN, TYPE, REASON, OBJECT, MESSAGE] }
     - id: describe-pod
       run: [kubectl describe pod|pods|po <pod>, kubectl describe pod/<pod>]
@@ -675,6 +695,7 @@ scenario:
             2         release 2.3.0
             4         release 2.4.0
             5         release 2.3.1
+          reveals: [new-release]
         - output: |-
             deployment.apps/orders
             REVISION  CHANGE-CAUSE
@@ -1209,8 +1230,10 @@ solutions:
         - { type: command, command: kubectl set env deployment/orders DB_HOST=orders-db }
         - { type: command, command: kubectl rollout status deployment/orders }
         - { type: command, command: "curl https://shop.example.com/api/orders" }
-    - name: Put the old image back
+    - name: Read the kept logs, and put the old image back
       actions:
+        - { type: command, command: cat /var/log/shop/ingress.log }
+        - { type: command, command: grep level=error /var/log/shop/orders.log }
         - { type: command, command: "curl https://shop.example.com/api/orders" }
         - { type: command, command: kubectl get po }
         - { type: command, command: kubectl describe pod orders-7c9d8f6b5d-t6v9c }

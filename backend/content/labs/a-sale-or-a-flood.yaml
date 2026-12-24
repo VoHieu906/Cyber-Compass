@@ -1,0 +1,1455 @@
+# yaml-language-server: $schema=../../contracts/content/lab.schema.json
+# Commands and options checked on 2026-12-24 against what a search engine quotes of these pages, because
+# the pages themselves could not be opened from here:
+#   https://docs.cloud.google.com/armor/docs/configure-rate-limiting
+#   https://docs.cloud.google.com/armor/docs/request-logging
+#   https://docs.cloud.google.com/armor/docs/rules-language-reference
+#   https://docs.cloud.google.com/armor/docs/configure-adaptive-protection
+#   https://docs.cloud.google.com/sdk/gcloud/reference/compute/security-policies/rules/create
+#   https://docs.cloud.google.com/sdk/gcloud/reference/run/services/update
+#   https://docs.cloud.google.com/run/docs/configuring/max-instances
+# Not confirmed there: the exact text gcloud prints, and the path functions of the rules language.
+# shopstat is a made-up script of the shop's team, and says so in the lab.
+slug: a-sale-or-a-flood
+position: 9
+title: A sale, or a flood of requests?
+summary: A shop on Google Cloud suddenly gets 25 times its usual traffic. Decide from evidence who is coming, protect the shop without locking out customers, and keep the bill under control.
+briefing: |-
+  At 09:10 the traffic of an online shop on **Google Cloud** jumped. Pages are slow and the bill is rising. A colleague says "it is an attack, block everything". Another says "it is the sale, add servers". Both may be wrong, and both answers can hurt.
+
+  **Decide from evidence.** Who is coming, and what do they do? Then protect the shop so that customers notice nothing, keep the cost under control, prove it, and prepare for next time.
+
+  The shop is a Cloud Run service, `shop-web` in `europe-west1`, behind a load balancer. A Cloud Armor policy, `shop-policy`, stands in front of it. You use `gcloud`, and `shopstat`, a small script this team wrote to read its own measurements. `notes.md` in your home folder has the facts about the shop.
+
+  Everything here is simulated: nothing you type reaches Google Cloud or costs anything.
+domain: networking
+lesson: application-protocols
+engine: linux-shell
+difficulty: 3
+estimated_minutes: 50
+scenario:
+  hostname: cloudshell
+  user: ops
+  home: /home/ops
+  cwd: /home/ops
+  files:
+    /home/ops/notes.md: |
+      # Notes about the shop
+
+      - Project shop-example, service shop-web, region europe-west1
+      - Usual traffic in the morning: about 40 requests a second
+      - Marketing: newsletter with a winter sale, sent today at 09:00 to
+        customers in several countries. A second one follows at 18:00. They
+        expect at most 400 requests a second then.
+      - One instance of shop-web handles about 15 requests a second.
+      - The limit of 200 instances comes from a test. Nobody chose it for the
+        budget.
+      - A customer's browser loads about 30 pictures and other files with
+        each page. A customer searches a few times a minute at most.
+      - Many customers share an address with others: offices, mobile networks.
+    /home/ops/requests.log: |
+      09:14:01 203.0.113.41 FR GET /search?q=xkqz 200 referer=-
+      09:14:01 192.0.2.118 VN GET /search?q=pfwt 200 referer=-
+      09:14:01 198.51.100.7 FR GET /products/winter-boots 200 referer=/
+      09:14:01 203.0.113.41 FR GET /search?q=vvbn 200 referer=-
+      09:14:01 198.51.100.7 FR GET /img/winter-boots-1.webp 200 referer=/products/winter-boots
+      09:14:01 198.51.100.7 FR GET /img/winter-boots-2.webp 200 referer=/products/winter-boots
+      09:14:01 203.0.113.88 DE GET /search?q=mmzr 200 referer=-
+      09:14:01 192.0.2.118 VN GET /search?q=qhdc 200 referer=-
+      09:14:01 192.0.2.30 VN GET /cart 200 referer=/products/scarf
+      09:14:01 198.51.100.201 DE GET /search?q=tzzk 200 referer=-
+      09:14:01 203.0.113.41 FR GET /search?q=lwpg 200 referer=-
+      09:14:02 192.0.2.118 VN GET /search?q=rrbx 200 referer=-
+      09:14:02 192.0.2.30 VN GET /css/shop.css 200 referer=/cart
+      09:14:02 203.0.113.88 DE GET /search?q=cnvj 200 referer=-
+      09:14:02 203.0.113.15 DE GET /search?q=wool+socks 200 referer=/
+      09:14:02 203.0.113.15 DE GET /img/wool-socks.webp 200 referer=/search?q=wool+socks
+      09:14:02 198.51.100.201 DE GET /search?q=ggxl 200 referer=-
+      09:14:02 203.0.113.41 FR GET /search?q=ztkp 200 referer=-
+      09:14:02 192.0.2.30 VN POST /checkout 200 referer=/cart
+      09:14:02 192.0.2.118 VN GET /search?q=bbnf 200 referer=-
+  vars:
+    rule:
+      initial: none
+      values: [none, good, strict, loose, block-search, country, everyone, networks, one]
+    trial:
+      initial: "false"
+      values: ["true", "false"]
+    max:
+      initial: "200"
+      values: ["10", "20", "30", "40", "50", "60", "100", "200", "500", "1000"]
+    adaptive:
+      initial: "off"
+      values: ["off", "on"]
+  facts:
+    - id: protected
+      any:
+        - { rule: good, trial: "false" }
+    - id: flood-stopped
+      any:
+        - { rule: [good, strict, block-search, everyone, networks], trial: "false" }
+    - id: too-small
+      any:
+        - { max: "10" }
+    - id: customers-hurt
+      any:
+        - { rule: [strict, block-search, country, everyone, networks], trial: "false" }
+        - { too-small: true }
+    - id: right-size
+      any:
+        - { max: ["30", "40", "50", "60"] }
+  discoveries:
+    rate-jump: At 09:10 the traffic rose from 120 to about 3,000 requests a second.
+    sale-planned: A newsletter about a sale went out at 09:00, to customers in several countries.
+    sale-real: Orders tripled after 09:00, so real customers are here.
+    search-only: Almost all of the new requests go to /search.
+    flood-pattern: About 340 addresses search 500 times a minute each. They load no pictures and buy nothing.
+    same-places: The flood comes from the same countries and networks as the customers.
+    limit-reached: At 09:20 the shop used all of its 200 instances, and pages took more than 4 seconds.
+    cost-up: At the height of the flood the shop cost 25 times as much an hour as usual.
+    capacity-known: One instance handles 15 requests a second, and the sale brings at most 400.
+    open-door: The policy in front of the shop lets everybody in.
+    preview-checked: In preview, the rule matches the flood and no customer.
+    preview-bad: In preview, the rule would also stop customers.
+    stops-flood: The rule stops the flood and no customer.
+    stops-customers: The rule also stops customers.
+    flood-gone: The traffic is back to what the sale brings.
+    customers-fine: Orders go on, and pages are quick again.
+  reads:
+    - path: /home/ops/notes.md
+      reveals: [sale-planned, capacity-known]
+    - path: /home/ops/requests.log
+      reveals: [search-only, same-places]
+  tools:
+    - name: gcloud
+      about: Shows and changes what runs on Google Cloud.
+      flags:
+        - names: [--project]
+          arg: project
+          means: the project; shop-example when you leave it out
+        - names: [-q, --quiet]
+          means: do not ask before a change
+    - name: shopstat
+      about: A script of this shop's team, not a Google tool. It sums up the measurements of the shop.
+  commands:
+    - id: rate
+      run: [shopstat rate]
+      goal: See how the traffic changes over time
+      about: Requests a second that reach the load balancer, every five minutes, for the whole shop and for its search.
+      outcomes:
+        - when: { flood-stopped: true }
+          output: |-
+            Time   Reaches-shop  Search
+            09:00  58            4
+            09:05  121           8
+            09:10  1460          1330
+            09:15  3010          2880
+            09:20  3040          2905
+            09:25  3025          2890
+            09:30  240           74
+            09:35  172           9
+            09:40  168           8
+          reveals: [flood-gone, rate-jump]
+          show: { as: chart, columns: [Time, Reaches-shop, Search], unit: requests a second }
+        - when: { rule: country, trial: "false" }
+          output: |-
+            Time   Reaches-shop  Search
+            09:00  58            4
+            09:05  121           8
+            09:10  1460          1330
+            09:15  3010          2880
+            09:20  3040          2905
+            09:25  3025          2890
+            09:30  1980          1890
+            09:35  1960          1885
+            09:40  1965          1880
+          reveals: [rate-jump]
+          show: { as: chart, columns: [Time, Reaches-shop, Search], unit: requests a second }
+        - output: |-
+            Time   Reaches-shop  Search
+            08:50  41            2
+            08:55  40            2
+            09:00  58            4
+            09:05  121           8
+            09:10  1460          1330
+            09:15  3010          2880
+            09:20  3040          2905
+          reveals: [rate-jump]
+          show: { as: chart, columns: [Time, Reaches-shop, Search], unit: requests a second }
+    - id: latency
+      run: [shopstat latency]
+      goal: See how quickly pages answer
+      about: How long customers wait for an answer. Half of them wait less than the first number; one in twenty waits longer than the second.
+      outcomes:
+        - when: { too-small: true, flood-stopped: true }
+          output: |-
+            Time   Half-wait-less  Slowest-5%
+            09:00  116             300
+            09:05  121             330
+            09:10  1650            4900
+            09:15  4120            8700
+            09:20  4310            8900
+            09:25  4290            8800
+            09:30  1900            5200
+            09:35  1870            5150
+            09:40  1850            5100
+          reveals: [stops-customers, limit-reached]
+          show: { as: chart, columns: [Time, Half-wait-less, "Slowest-5%"], unit: ms }
+        - when: { flood-stopped: true }
+          output: |-
+            Time   Half-wait-less  Slowest-5%
+            09:00  116             300
+            09:05  121             330
+            09:10  1650            4900
+            09:15  4120            8700
+            09:20  4310            8900
+            09:25  4290            8800
+            09:30  210             640
+            09:35  120             310
+            09:40  118             305
+          reveals: [limit-reached]
+          show: { as: chart, columns: [Time, Half-wait-less, "Slowest-5%"], unit: ms }
+        - output: |-
+            Time   Half-wait-less  Slowest-5%
+            08:55  115             290
+            09:00  116             300
+            09:05  121             330
+            09:10  1650            4900
+            09:15  4120            8700
+            09:20  4310            8900
+          reveals: [limit-reached]
+          show: { as: chart, columns: [Time, Half-wait-less, "Slowest-5%"], unit: ms }
+    - id: instances
+      run: [shopstat instances]
+      goal: See how busy the servers are
+      about: How many instances of the shop run, and how much of their processor they use.
+      outcomes:
+        - when: { flood-stopped: true }
+          output: |-
+            Time   Instances  CPU-%
+            09:00  4          57
+            09:05  9          59
+            09:10  98         91
+            09:15  200        98
+            09:20  200        99
+            09:25  200        99
+            09:30  31         55
+            09:35  12         58
+            09:40  12         57
+          reveals: [limit-reached]
+          show: { as: chart, columns: [Time, Instances, "CPU-%"] }
+        - output: |-
+            Time   Instances  CPU-%
+            08:55  3          52
+            09:00  4          57
+            09:05  9          59
+            09:10  98         91
+            09:15  200        98
+            09:20  200        99
+          reveals: [limit-reached]
+          show: { as: chart, columns: [Time, Instances, "CPU-%"] }
+    - id: orders
+      run: [shopstat orders]
+      goal: See how many orders come in
+      about: Orders every five minutes, today and on the same day last week. Only a real customer orders.
+      outcomes:
+        - when: { customers-hurt: true, trial: "false" }
+          output: |-
+            Time   Today  Last-week
+            09:00  19     11
+            09:05  34     10
+            09:10  33     12
+            09:15  32     12
+            09:20  31     11
+            09:25  30     11
+            09:30  9      12
+            09:35  7      11
+            09:40  6      12
+          reveals: [stops-customers, sale-real]
+          show: { as: chart, columns: [Time, Today, Last-week], unit: orders }
+        - when: { flood-stopped: true }
+          output: |-
+            Time   Today  Last-week
+            09:00  19     11
+            09:05  34     10
+            09:10  33     12
+            09:15  32     12
+            09:20  31     11
+            09:25  30     11
+            09:30  37     12
+            09:35  41     11
+            09:40  42     12
+          reveals: [customers-fine, sale-real]
+          show: { as: chart, columns: [Time, Today, Last-week], unit: orders }
+        - output: |-
+            Time   Today  Last-week
+            08:50  10     10
+            08:55  11     11
+            09:00  19     11
+            09:05  34     10
+            09:10  33     12
+            09:15  32     12
+            09:20  31     11
+          reveals: [sale-real]
+          show: { as: chart, columns: [Time, Today, Last-week], unit: orders }
+    - id: paths
+      run: [shopstat paths]
+      goal: See which pages are asked for
+      about: Requests a minute for each part of the shop, before the jump and now.
+      outcomes:
+        - when: { flood-stopped: true }
+          output: |-
+            Path       At-09:05  At-09:20  Now
+            /search    480       174300    520
+            /products  1900      1980      2700
+            /img       4300      4400      6100
+            /cart      410       420       590
+            /checkout  130       125       190
+          reveals: [search-only]
+          show: { as: table, columns: [Path, "At-09:05", "At-09:20", Now] }
+        - output: |-
+            Path       At-09:05  Now
+            /search    480       174300
+            /products  1900      1980
+            /img       4300      4400
+            /cart      410       420
+            /checkout  130       125
+          reveals: [search-only]
+          show: { as: table, columns: [Path, "At-09:05", Now] }
+    - id: clients
+      run: [shopstat clients]
+      goal: Compare the visitors with each other
+      about: Groups the visitors of the last minute by what they do. Compare how often they come, and whether they load pictures as a browser does.
+      outcomes:
+        - output: |-
+            Group             Addresses  Requests-each  Searches-each  Pictures-each  Orders
+            only-search       342        509            509            0              0
+            browse-and-buy    96         74             2              61             32
+            browse            410        38             1              31             0
+          reveals: [flood-pattern]
+          show: { as: table, columns: [Group, Addresses, Requests-each, Searches-each, Pictures-each, Orders] }
+    - id: places
+      run: [shopstat places]
+      goal: See where the visitors come from
+      about: Countries and networks of the visitors of the last minute, with those who only search and those who ordered.
+      outcomes:
+        - output: |-
+            Country  Network          Only-search  Ordered
+            FR       203.0.113.0/24   71           6
+            FR       198.51.100.0/24  38           5
+            DE       203.0.113.0/24   62           7
+            DE       198.51.100.0/24  49           4
+            VN       192.0.2.0/24     122          10
+          reveals: [same-places]
+          show: { as: table, columns: [Country, Network, Only-search, Ordered] }
+    - id: cost
+      run: [shopstat cost]
+      goal: See what the shop costs now
+      about: What an hour costs now, compared with a usual one, and the most it can cost with the present limit of instances.
+      outcomes:
+        - when: { flood-stopped: true, right-size: true }
+          output: |-
+            Usual hour             1.0 x
+            At 09:20               25.3 x
+            Now                    3.9 x
+            Most it can cost now   limit {{max}} instances
+          reveals: [cost-up]
+        - when: { flood-stopped: true }
+          output: |-
+            Usual hour             1.0 x
+            At 09:20               25.3 x
+            Now                    3.9 x
+            Most it can cost now   limit {{max}} instances, for a sale that needs at most 27
+          reveals: [cost-up]
+        - output: |-
+            Usual hour             1.0 x
+            Now                    25.3 x
+            Most it can cost now   limit {{max}} instances
+          reveals: [cost-up]
+    - id: rule-effect
+      run: [shopstat rule]
+      goal: See whom my rule stops, or would stop
+      about: Reads the load balancer's logs and sums up whom the rule in the policy matched, in preview or for real.
+      outcomes:
+        - when: { rule: none }
+          output: "There is no rule in shop-policy except the one that lets everybody in."
+        - when: { rule: good, trial: "true" }
+          output: |-
+            WHO                          MATCHED PER MINUTE   OF ALL THEIR REQUESTS
+            addresses that only search   158000               91%
+            customers who ordered        0                    0%
+            other visitors               3                    0%
+          reveals: [preview-checked]
+          show: { as: table, columns: [WHO, MATCHED PER MINUTE, OF ALL THEIR REQUESTS] }
+        - when: { rule: strict, trial: "true" }
+          output: |-
+            WHO                          MATCHED PER MINUTE   OF ALL THEIR REQUESTS
+            addresses that only search   171000               91%
+            customers who ordered        410                  6%
+            other visitors               2100                 6%
+          reveals: [preview-bad]
+          show: { as: table, columns: [WHO, MATCHED PER MINUTE, OF ALL THEIR REQUESTS] }
+        - when: { rule: block-search, trial: "true" }
+          output: |-
+            WHO                          MATCHED PER MINUTE   OF ALL THEIR REQUESTS
+            addresses that only search   174000               91%
+            customers who ordered        640                  9%
+            other visitors               2100                 9%
+          reveals: [preview-bad]
+          show: { as: table, columns: [WHO, MATCHED PER MINUTE, OF ALL THEIR REQUESTS] }
+        - when: { rule: country, trial: "true" }
+          output: |-
+            WHO                          MATCHED PER MINUTE   OF ALL THEIR REQUESTS
+            addresses that only search   61000                35%
+            customers who ordered        2900                 38%
+            other visitors               2100                 38%
+          reveals: [preview-bad]
+          show: { as: table, columns: [WHO, MATCHED PER MINUTE, OF ALL THEIR REQUESTS] }
+        - when: { rule: everyone, trial: "true" }
+          output: |-
+            WHO                          MATCHED PER MINUTE   OF ALL THEIR REQUESTS
+            addresses that only search   158000               91%
+            customers who ordered        4700                 62%
+            other visitors               2100                 62%
+          reveals: [preview-bad]
+          show: { as: table, columns: [WHO, MATCHED PER MINUTE, OF ALL THEIR REQUESTS] }
+        - when: { rule: networks, trial: "true" }
+          output: |-
+            WHO                          MATCHED PER MINUTE   OF ALL THEIR REQUESTS
+            addresses that only search   174000               91%
+            customers who ordered        6900                 91%
+            other visitors               2100                 91%
+          reveals: [preview-bad]
+          show: { as: table, columns: [WHO, MATCHED PER MINUTE, OF ALL THEIR REQUESTS] }
+        - when: { rule: good, trial: "false" }
+          output: |-
+            WHO                          MATCHED PER MINUTE   OF ALL THEIR REQUESTS
+            addresses that only search   158000               91%
+            customers who ordered        0                    0%
+            other visitors               3                    0%
+          reveals: [stops-flood]
+          show: { as: table, columns: [WHO, MATCHED PER MINUTE, OF ALL THEIR REQUESTS] }
+        - when: { rule: strict, trial: "false" }
+          output: |-
+            WHO                          MATCHED PER MINUTE   OF ALL THEIR REQUESTS
+            addresses that only search   171000               91%
+            customers who ordered        410                  6%
+            other visitors               2100                 6%
+          reveals: [stops-customers]
+          show: { as: table, columns: [WHO, MATCHED PER MINUTE, OF ALL THEIR REQUESTS] }
+        - when: { rule: block-search, trial: "false" }
+          output: |-
+            WHO                          MATCHED PER MINUTE   OF ALL THEIR REQUESTS
+            addresses that only search   174000               91%
+            customers who ordered        640                  9%
+            other visitors               2100                 9%
+          reveals: [stops-customers]
+          show: { as: table, columns: [WHO, MATCHED PER MINUTE, OF ALL THEIR REQUESTS] }
+        - when: { rule: country, trial: "false" }
+          output: |-
+            WHO                          MATCHED PER MINUTE   OF ALL THEIR REQUESTS
+            addresses that only search   61000                35%
+            customers who ordered        2900                 38%
+            other visitors               2100                 38%
+          reveals: [stops-customers]
+          show: { as: table, columns: [WHO, MATCHED PER MINUTE, OF ALL THEIR REQUESTS] }
+        - when: { rule: everyone, trial: "false" }
+          output: |-
+            WHO                          MATCHED PER MINUTE   OF ALL THEIR REQUESTS
+            addresses that only search   158000               91%
+            customers who ordered        4700                 62%
+            other visitors               2100                 62%
+          reveals: [stops-customers]
+          show: { as: table, columns: [WHO, MATCHED PER MINUTE, OF ALL THEIR REQUESTS] }
+        - when: { rule: networks, trial: "false" }
+          output: |-
+            WHO                          MATCHED PER MINUTE   OF ALL THEIR REQUESTS
+            addresses that only search   174000               91%
+            customers who ordered        6900                 91%
+            other visitors               2100                 91%
+          reveals: [stops-customers]
+          show: { as: table, columns: [WHO, MATCHED PER MINUTE, OF ALL THEIR REQUESTS] }
+        - output: "The rule matches almost nobody: less than 1 in 300 requests."
+    - id: logs
+      run: [gcloud logging read <filter>, gcloud logging read]
+      goal: Read the load balancer's log
+      about: Prints log entries that fit a filter. A rule in preview is recorded under jsonPayload.previewSecurityPolicy, an active one under jsonPayload.enforcedSecurityPolicy.
+      flags:
+        - names: [--limit]
+          arg: limit
+          means: at most this many entries
+        - names: [--freshness]
+          arg: freshness
+          means: only entries this new, for example 1h
+      args:
+        filter:
+          means: "which entries, in quotes, for example 'resource.type=\"http_load_balancer\" AND jsonPayload.previewSecurityPolicy.name=\"shop-policy\"'"
+      outcomes:
+        - when: { <filter>: { contains: "previewSecurityPolicy" }, trial: "true", rule: good }
+          output: |-
+            ---
+            httpRequest:
+              remoteIp: 203.0.113.41
+              requestMethod: GET
+              requestUrl: https://shop.example.com/search?q=xkqz
+            jsonPayload:
+              previewSecurityPolicy:
+                name: shop-policy
+                priority: 1000
+                outcome: DENY
+            resource:
+              type: http_load_balancer
+            ---
+            httpRequest:
+              remoteIp: 192.0.2.118
+              requestMethod: GET
+              requestUrl: https://shop.example.com/search?q=pfwt
+            jsonPayload:
+              previewSecurityPolicy:
+                name: shop-policy
+                priority: 1000
+                outcome: DENY
+            resource:
+              type: http_load_balancer
+          reveals: [preview-checked]
+        - when: { <filter>: { contains: "previewSecurityPolicy" }, trial: "true", rule: [strict, block-search, country, everyone, networks] }
+          output: |-
+            ---
+            httpRequest:
+              remoteIp: 203.0.113.41
+              requestMethod: GET
+              requestUrl: https://shop.example.com/search?q=xkqz
+            jsonPayload:
+              previewSecurityPolicy:
+                name: shop-policy
+                priority: 1000
+                outcome: DENY
+            resource:
+              type: http_load_balancer
+            ---
+            httpRequest:
+              remoteIp: 198.51.100.7
+              referer: https://shop.example.com/cart
+              requestMethod: GET
+              requestUrl: https://shop.example.com/search?q=winter+boots
+            jsonPayload:
+              previewSecurityPolicy:
+                name: shop-policy
+                priority: 1000
+                outcome: DENY
+            resource:
+              type: http_load_balancer
+          reveals: [preview-bad]
+        - when: { <filter>: { contains: "previewSecurityPolicy" } }
+          output: "Listed 0 items."
+        - when: { <filter>: { contains: "enforcedSecurityPolicy" }, trial: "false", rule: good }
+          output: |-
+            ---
+            httpRequest:
+              remoteIp: 203.0.113.41
+              requestMethod: GET
+              requestUrl: https://shop.example.com/search?q=xkqz
+            jsonPayload:
+              enforcedSecurityPolicy:
+                name: shop-policy
+                priority: 1000
+                outcome: DENY
+            resource:
+              type: http_load_balancer
+            ---
+            httpRequest:
+              remoteIp: 192.0.2.118
+              requestMethod: GET
+              requestUrl: https://shop.example.com/search?q=pfwt
+            jsonPayload:
+              enforcedSecurityPolicy:
+                name: shop-policy
+                priority: 1000
+                outcome: DENY
+            resource:
+              type: http_load_balancer
+          reveals: [stops-flood]
+        - when: { <filter>: { contains: "enforcedSecurityPolicy" }, trial: "false", rule: [strict, block-search, country, everyone, networks] }
+          output: |-
+            ---
+            httpRequest:
+              remoteIp: 203.0.113.41
+              requestMethod: GET
+              requestUrl: https://shop.example.com/search?q=xkqz
+            jsonPayload:
+              enforcedSecurityPolicy:
+                name: shop-policy
+                priority: 1000
+                outcome: DENY
+            resource:
+              type: http_load_balancer
+            ---
+            httpRequest:
+              remoteIp: 198.51.100.7
+              referer: https://shop.example.com/cart
+              requestMethod: GET
+              requestUrl: https://shop.example.com/search?q=winter+boots
+            jsonPayload:
+              enforcedSecurityPolicy:
+                name: shop-policy
+                priority: 1000
+                outcome: DENY
+            resource:
+              type: http_load_balancer
+          reveals: [stops-customers]
+        - when: { <filter>: { contains: "enforcedSecurityPolicy" } }
+          output: "Listed 0 items."
+        - output: |-
+            ---
+            httpRequest:
+              remoteIp: 203.0.113.41
+              requestMethod: GET
+              requestUrl: https://shop.example.com/search?q=xkqz
+              status: 200
+              latency: 4.310s
+            resource:
+              type: http_load_balancer
+            ---
+            httpRequest:
+              referer: https://shop.example.com/
+              remoteIp: 198.51.100.7
+              requestMethod: GET
+              requestUrl: https://shop.example.com/products/winter-boots
+              status: 200
+              latency: 4.022s
+            resource:
+              type: http_load_balancer
+    - id: list-rules
+      run: [gcloud compute security-policies describe <policy>, gcloud compute security-policies rules list <policy>]
+      goal: See which rules protect the shop
+      about: Shows the rules of a Cloud Armor policy. The rule with the smallest number is tried first. This lab prints the short form.
+      args:
+        policy:
+          means: the name of the policy
+          values: [shop-policy]
+          otherwise: "ERROR: (gcloud.compute.security-policies) Could not fetch resource: the resource '{{policy}}' was not found"
+      outcomes:
+        - when: { rule: none }
+          output: |-
+            PRIORITY    ACTION                                    PREVIEW   MATCH
+            2147483647  allow                                     False     every request
+          reveals: [open-door]
+          show: { as: table, columns: [PRIORITY, ACTION, PREVIEW, MATCH] }
+        - when: { rule: good, trial: "true" }
+          output: |-
+            PRIORITY    ACTION                                    PREVIEW   MATCH
+            1000        throttle, by IP address                   True      request.path starts with /search
+            2147483647  allow                                     False     every request
+          show: { as: table, columns: [PRIORITY, ACTION, PREVIEW, MATCH] }
+        - when: { rule: good, trial: "false" }
+          output: |-
+            PRIORITY    ACTION                                    PREVIEW   MATCH
+            1000        throttle, by IP address                   False     request.path starts with /search
+            2147483647  allow                                     False     every request
+          show: { as: table, columns: [PRIORITY, ACTION, PREVIEW, MATCH] }
+        - when: { rule: strict, trial: "true" }
+          output: |-
+            PRIORITY    ACTION                                    PREVIEW   MATCH
+            1000        throttle, by IP address, very low limit   True      request.path starts with /search
+            2147483647  allow                                     False     every request
+          show: { as: table, columns: [PRIORITY, ACTION, PREVIEW, MATCH] }
+        - when: { rule: strict, trial: "false" }
+          output: |-
+            PRIORITY    ACTION                                    PREVIEW   MATCH
+            1000        throttle, by IP address, very low limit   False     request.path starts with /search
+            2147483647  allow                                     False     every request
+          show: { as: table, columns: [PRIORITY, ACTION, PREVIEW, MATCH] }
+        - when: { rule: loose, trial: "true" }
+          output: |-
+            PRIORITY    ACTION                                    PREVIEW   MATCH
+            1000        throttle, by IP address, very high limit  True      requests that match your condition
+            2147483647  allow                                     False     every request
+          show: { as: table, columns: [PRIORITY, ACTION, PREVIEW, MATCH] }
+        - when: { rule: loose, trial: "false" }
+          output: |-
+            PRIORITY    ACTION                                    PREVIEW   MATCH
+            1000        throttle, by IP address, very high limit  False     requests that match your condition
+            2147483647  allow                                     False     every request
+          show: { as: table, columns: [PRIORITY, ACTION, PREVIEW, MATCH] }
+        - when: { rule: block-search, trial: "true" }
+          output: |-
+            PRIORITY    ACTION                                    PREVIEW   MATCH
+            1000        deny                                      True      request.path starts with /search
+            2147483647  allow                                     False     every request
+          show: { as: table, columns: [PRIORITY, ACTION, PREVIEW, MATCH] }
+        - when: { rule: block-search, trial: "false" }
+          output: |-
+            PRIORITY    ACTION                                    PREVIEW   MATCH
+            1000        deny                                      False     request.path starts with /search
+            2147483647  allow                                     False     every request
+          show: { as: table, columns: [PRIORITY, ACTION, PREVIEW, MATCH] }
+        - when: { rule: country, trial: "true" }
+          output: |-
+            PRIORITY    ACTION                                    PREVIEW   MATCH
+            1000        deny                                      True      origin.region_code
+            2147483647  allow                                     False     every request
+          show: { as: table, columns: [PRIORITY, ACTION, PREVIEW, MATCH] }
+        - when: { rule: country, trial: "false" }
+          output: |-
+            PRIORITY    ACTION                                    PREVIEW   MATCH
+            1000        deny                                      False     origin.region_code
+            2147483647  allow                                     False     every request
+          show: { as: table, columns: [PRIORITY, ACTION, PREVIEW, MATCH] }
+        - when: { rule: everyone, trial: "true" }
+          output: |-
+            PRIORITY    ACTION                                    PREVIEW   MATCH
+            1000        throttle, by IP address                   True      every request
+            2147483647  allow                                     False     every request
+          show: { as: table, columns: [PRIORITY, ACTION, PREVIEW, MATCH] }
+        - when: { rule: everyone, trial: "false" }
+          output: |-
+            PRIORITY    ACTION                                    PREVIEW   MATCH
+            1000        throttle, by IP address                   False     every request
+            2147483647  allow                                     False     every request
+          show: { as: table, columns: [PRIORITY, ACTION, PREVIEW, MATCH] }
+        - when: { rule: networks, trial: "true" }
+          output: |-
+            PRIORITY    ACTION                                    PREVIEW   MATCH
+            1000        deny                                      True      the networks you listed
+            2147483647  allow                                     False     every request
+          show: { as: table, columns: [PRIORITY, ACTION, PREVIEW, MATCH] }
+        - when: { rule: networks, trial: "false" }
+          output: |-
+            PRIORITY    ACTION                                    PREVIEW   MATCH
+            1000        deny                                      False     the networks you listed
+            2147483647  allow                                     False     every request
+          show: { as: table, columns: [PRIORITY, ACTION, PREVIEW, MATCH] }
+        - when: { rule: one, trial: "true" }
+          output: |-
+            PRIORITY    ACTION                                    PREVIEW   MATCH
+            1000        deny                                      True      one address
+            2147483647  allow                                     False     every request
+          show: { as: table, columns: [PRIORITY, ACTION, PREVIEW, MATCH] }
+        - output: |-
+            PRIORITY    ACTION                                    PREVIEW   MATCH
+            1000        deny                                      False     one address
+            2147483647  allow                                     False     every request
+          show: { as: table, columns: [PRIORITY, ACTION, PREVIEW, MATCH] }
+    - id: create-rule
+      run: [gcloud compute security-policies rules create <priority>]
+      goal: Add a rule in front of the shop
+      about: Adds a rule to a Cloud Armor policy. A rule says which requests it is about and what happens to them. With --preview it only records whom it would stop.
+      flags:
+        - names: [--security-policy]
+          arg: policy
+          means: the policy that gets the rule
+        - names: [--expression]
+          arg: expression
+          means: "which requests, in quotes: \"request.path.startsWith('/products')\" or \"origin.region_code == 'FR'\""
+        - names: [--src-ip-ranges]
+          arg: ranges
+          means: "which addresses or networks, or '*' for all; instead of an expression"
+        - names: [--action]
+          arg: action
+          means: deny-403 refuses; throttle lets each client through up to a limit; rate-based-ban also locks it out for a time
+        - names: [--rate-limit-threshold-count]
+          arg: count
+          means: how many requests are allowed in the interval
+        - names: [--rate-limit-threshold-interval-sec]
+          arg: interval
+          means: the interval in seconds
+        - names: [--conform-action]
+          arg: conform
+          means: "what happens below the limit: allow"
+        - names: [--exceed-action]
+          arg: exceed
+          means: "what happens above the limit: deny-429 or deny-403"
+        - names: [--enforce-on-key]
+          arg: key
+          means: "whom to count: IP counts each address on its own"
+        - names: [--ban-duration-sec]
+          arg: ban
+          means: for a ban, how many seconds it lasts
+        - names: [--description]
+          arg: description
+          means: a note for your colleagues
+        - names: [--preview]
+          means: do not stop anybody yet, only record
+      args:
+        priority:
+          means: the place of the rule; a smaller number is tried first
+          values: ["1000"]
+          otherwise: "This lab keeps your rule at priority 1000."
+        policy:
+          values: [shop-policy]
+          otherwise: "ERROR: (gcloud.compute.security-policies.rules.create) Could not fetch resource: the resource '{{policy}}' was not found"
+        action:
+          values: [deny-403, deny-404, deny-502, throttle, rate-based-ban]
+          otherwise: "This lab knows the actions deny-403, deny-404, deny-502, throttle and rate-based-ban. Requests that match no rule are allowed already."
+        interval:
+          values: ["60"]
+          otherwise: "This lab counts in minutes: use --rate-limit-threshold-interval-sec=60."
+        conform:
+          default: allow
+          values: [allow]
+          otherwise: "--conform-action can only be allow."
+        exceed:
+          values: [deny-429, deny-403, deny-404, deny-502]
+          otherwise: "--exceed-action is deny-429, deny-403, deny-404 or deny-502 in this lab."
+        key:
+          values: [IP, ip]
+          otherwise: "This lab counts by address: use --enforce-on-key=IP."
+        preview:
+          default: "false"
+      outcomes:
+        - when: { <policy>: "" }
+          output: "ERROR: (gcloud.compute.security-policies.rules.create) argument --security-policy: Must be specified."
+          error: true
+        - when: { rule: [good, strict, loose, block-search, country, everyone, networks, one] }
+          output: "ERROR: (gcloud.compute.security-policies.rules.create) Cannot create a rule with priority 1000: there already is one. Change it with rules update, or remove it with rules delete."
+          error: true
+        - when: { <action>: "" }
+          output: "ERROR: (gcloud.compute.security-policies.rules.create) argument --action: Must be specified."
+          error: true
+        - when: { <expression>: "", <ranges>: "" }
+          output: "ERROR: (gcloud.compute.security-policies.rules.create) Exactly one of --expression and --src-ip-ranges must be specified."
+          error: true
+        - when: { <action>: [throttle, rate-based-ban], <count>: "" }
+          output: "This rule limits how often somebody may come, so it also needs --rate-limit-threshold-count. The helper explains each option."
+          error: true
+        - when: { <action>: [throttle, rate-based-ban], <interval>: "" }
+          output: "This rule limits how often somebody may come, so it also needs --rate-limit-threshold-interval-sec. The helper explains each option."
+          error: true
+        - when: { <action>: [throttle, rate-based-ban], <exceed>: "" }
+          output: "This rule limits how often somebody may come, so it also needs --exceed-action. The helper explains each option."
+          error: true
+        - when: { <action>: [throttle, rate-based-ban], <key>: "" }
+          output: "This rule limits how often somebody may come, so it also needs --enforce-on-key. The helper explains each option."
+          error: true
+        - when: { <action>: rate-based-ban, <ban>: "" }
+          output: "A ban also needs --ban-duration-sec: how long an address stays out."
+          error: true
+        - when: { <action>: [throttle, rate-based-ban], <expression>: { contains: "/search" }, <count>: { min: 1, max: 19 }, <preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: strict, trial: "true" }
+          consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
+        - when: { <action>: [throttle, rate-based-ban], <expression>: { contains: "/search" }, <count>: { min: 1, max: 19 } }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: strict, trial: "false" }
+          consequence: "The rule is active. It is so tight that customers who search a few times get 429 as well."
+          harm: true
+        - when: { <action>: [throttle, rate-based-ban], <expression>: { contains: "/search" }, <count>: { min: 20, max: 400 }, <preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: good, trial: "true" }
+          consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
+        - when: { <action>: [throttle, rate-based-ban], <expression>: { contains: "/search" }, <count>: { min: 20, max: 400 } }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: good, trial: "false" }
+          consequence: "The rule is active. Addresses that search too often get 429, and everyone else goes on as before."
+        - when: { <action>: [throttle, rate-based-ban], <expression>: { contains: "/search" }, <count>: { min: 401 }, <preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: loose, trial: "true" }
+          consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
+        - when: { <action>: [throttle, rate-based-ban], <expression>: { contains: "/search" }, <count>: { min: 401 } }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: loose, trial: "false" }
+          consequence: "The rule is active, but the flood stays below its limit, so it changes nothing."
+        - when: { <action>: [throttle, rate-based-ban], <count>: { min: 1, max: 400 }, <preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: everyone, trial: "true" }
+          consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
+        - when: { <action>: [throttle, rate-based-ban], <count>: { min: 1, max: 400 } }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: everyone, trial: "false" }
+          consequence: "The rule is active. It counts every picture of a page, so customers reach the limit after two pages."
+          harm: true
+        - when: { <action>: [throttle, rate-based-ban], <count>: { min: 401 }, <preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: loose, trial: "true" }
+          consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
+        - when: { <action>: [throttle, rate-based-ban], <count>: { min: 401 } }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: loose, trial: "false" }
+          consequence: "The rule is active, but the flood stays below its limit, so it changes nothing."
+        - when: { <expression>: { contains: "region_code" }, <preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: country, trial: "true" }
+          consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
+        - when: { <expression>: { contains: "region_code" } }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: country, trial: "false" }
+          consequence: "The rule is active. Every customer in that country is locked out, and the flood goes on from other countries."
+          harm: true
+        - when: { <expression>: { contains: "/search" }, <preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: block-search, trial: "true" }
+          consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
+        - when: { <expression>: { contains: "/search" } }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: block-search, trial: "false" }
+          consequence: "The rule is active. Nobody can search any more, and that includes customers."
+          harm: true
+        - when: { <ranges>: { contains: "/" }, <preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: networks, trial: "true" }
+          consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
+        - when: { <ranges>: { contains: "/" } }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: networks, trial: "false" }
+          consequence: "The rule is active. Customers in the same networks are locked out together with the flood."
+          harm: true
+        - when: { <ranges>: { contains: "." }, <preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: one, trial: "true" }
+          consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
+        - when: { <ranges>: { contains: "." } }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: one, trial: "false" }
+          consequence: "The rule is active. One address is stopped; more than 300 others go on."
+        - output: "This lab understands conditions on the path, such as request.path.startsWith('/products'), and on the country, such as origin.region_code == 'FR'."
+          error: true
+    - id: update-rule
+      run: [gcloud compute security-policies rules update <priority>]
+      goal: Change a rule, or take it out of preview
+      about: Changes a rule that is there. --no-preview makes a rule that was only recording act for real, and --preview does the opposite.
+      flags:
+        - names: [--security-policy]
+          arg: policy
+          means: the policy of the rule
+        - names: [--rate-limit-threshold-count]
+          arg: count
+          means: how many requests are allowed in the interval
+        - names: [--preview]
+          means: only record
+        - names: [--no-preview]
+          means: act for real
+      args:
+        priority:
+          means: the number of the rule
+          values: ["1000"]
+          otherwise: "This lab keeps your rule at priority 1000."
+        policy:
+          values: [shop-policy]
+          otherwise: "ERROR: (gcloud.compute.security-policies.rules.update) Could not fetch resource: the resource '{{policy}}' was not found"
+      outcomes:
+        - when: { <policy>: "" }
+          output: "ERROR: (gcloud.compute.security-policies.rules.update) argument --security-policy: Must be specified."
+          error: true
+        - when: { rule: none }
+          output: "ERROR: (gcloud.compute.security-policies.rules.update) There is no rule with priority 1000 in shop-policy."
+          error: true
+        - when: { rule: [good, strict, loose], <count>: { min: 1, max: 19 }, <no-preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: strict, trial: "false" }
+          consequence: "The rule is active. It is so tight that customers who search a few times get 429 as well."
+          harm: true
+        - when: { rule: [good, strict, loose], <count>: { min: 1, max: 19 }, <preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: strict, trial: "true" }
+          consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
+        - when: { rule: [good, strict, loose], <count>: { min: 1, max: 19 }, trial: "false" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: strict }
+          consequence: "The rule is active. It is so tight that customers who search a few times get 429 as well."
+          harm: true
+        - when: { rule: [good, strict, loose], <count>: { min: 1, max: 19 } }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: strict }
+          consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
+        - when: { rule: [good, strict, loose], <count>: { min: 20, max: 400 }, <no-preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: good, trial: "false" }
+          consequence: "The rule is active. Addresses that search too often get 429, and everyone else goes on as before."
+        - when: { rule: [good, strict, loose], <count>: { min: 20, max: 400 }, <preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: good, trial: "true" }
+          consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
+        - when: { rule: [good, strict, loose], <count>: { min: 20, max: 400 }, trial: "false" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: good }
+          consequence: "The rule is active. Addresses that search too often get 429, and everyone else goes on as before."
+        - when: { rule: [good, strict, loose], <count>: { min: 20, max: 400 } }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: good }
+          consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
+        - when: { rule: [good, strict, loose], <count>: { min: 401 }, <no-preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: loose, trial: "false" }
+          consequence: "The rule is active, but the flood stays below its limit, so it changes nothing."
+        - when: { rule: [good, strict, loose], <count>: { min: 401 }, <preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: loose, trial: "true" }
+          consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
+        - when: { rule: [good, strict, loose], <count>: { min: 401 }, trial: "false" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: loose }
+          consequence: "The rule is active, but the flood stays below its limit, so it changes nothing."
+        - when: { rule: [good, strict, loose], <count>: { min: 401 } }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { rule: loose }
+          consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
+        - when: { rule: good, <no-preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { trial: "false" }
+          consequence: "The rule is active. Addresses that search too often get 429, and everyone else goes on as before."
+        - when: { rule: strict, <no-preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { trial: "false" }
+          consequence: "The rule is active. It is so tight that customers who search a few times get 429 as well."
+          harm: true
+        - when: { rule: loose, <no-preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { trial: "false" }
+          consequence: "The rule is active, but the flood stays below its limit, so it changes nothing."
+        - when: { rule: block-search, <no-preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { trial: "false" }
+          consequence: "The rule is active. Nobody can search any more, and that includes customers."
+          harm: true
+        - when: { rule: country, <no-preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { trial: "false" }
+          consequence: "The rule is active. Every customer in that country is locked out, and the flood goes on from other countries."
+          harm: true
+        - when: { rule: everyone, <no-preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { trial: "false" }
+          consequence: "The rule is active. It counts every picture of a page, so customers reach the limit after two pages."
+          harm: true
+        - when: { rule: networks, <no-preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { trial: "false" }
+          consequence: "The rule is active. Customers in the same networks are locked out together with the flood."
+          harm: true
+        - when: { rule: one, <no-preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { trial: "false" }
+          consequence: "The rule is active. One address is stopped; more than 300 others go on."
+        - when: { <preview>: "true" }
+          output: "Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy]."
+          set: { trial: "true" }
+          consequence: "The rule is in preview. It stops nobody yet, and the logs show whom it would have stopped."
+        - output: "ERROR: (gcloud.compute.security-policies.rules.update) At least one property must be specified, for example --no-preview or --rate-limit-threshold-count."
+          error: true
+    - id: delete-rule
+      run: [gcloud compute security-policies rules delete <priority>]
+      goal: Remove a rule
+      about: Takes a rule out of the policy.
+      flags:
+        - names: [--security-policy]
+          arg: policy
+          means: the policy of the rule
+      args:
+        priority:
+          means: the number of the rule
+          values: ["1000"]
+          otherwise: "This lab keeps your rule at priority 1000."
+        policy:
+          values: [shop-policy]
+          otherwise: "ERROR: (gcloud.compute.security-policies.rules.delete) Could not fetch resource: the resource '{{policy}}' was not found"
+      outcomes:
+        - when: { <policy>: "" }
+          output: "ERROR: (gcloud.compute.security-policies.rules.delete) argument --security-policy: Must be specified."
+          error: true
+        - when: { rule: none }
+          output: "ERROR: (gcloud.compute.security-policies.rules.delete) There is no rule with priority 1000 in shop-policy."
+          error: true
+        - output: Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].
+          set: { rule: none, trial: "false" }
+          consequence: The rule is gone. The policy lets everybody in again.
+    - id: update-policy
+      run: [gcloud compute security-policies update <policy>]
+      goal: Change how a policy watches the traffic
+      about: Changes the settings of a whole policy. Adaptive Protection learns what usual traffic looks like, warns about an unusual flood, and suggests a rule for it.
+      flags:
+        - names: [--enable-layer7-ddos-defense]
+          means: turn Adaptive Protection on
+        - names: [--no-enable-layer7-ddos-defense]
+          means: turn Adaptive Protection off
+      args:
+        policy:
+          means: the name of the policy
+          values: [shop-policy]
+          otherwise: "ERROR: (gcloud.compute.security-policies.update) Could not fetch resource: the resource '{{policy}}' was not found"
+      outcomes:
+        - when: { <enable-layer7-ddos-defense>: "true" }
+          output: Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].
+          set: { adaptive: "on" }
+          consequence: Adaptive Protection is on. It needs some time to learn what is usual before it can warn.
+        - when: { <no-enable-layer7-ddos-defense>: "true" }
+          output: Updated [https://www.googleapis.com/compute/v1/projects/shop-example/global/securityPolicies/shop-policy].
+          set: { adaptive: "off" }
+        - output: "ERROR: (gcloud.compute.security-policies.update) At least one property must be specified. The helper lists them."
+          error: true
+    - id: describe-service
+      run: [gcloud run services describe <service>]
+      goal: See the settings of the shop's service
+      about: Shows a Cloud Run service. The maximum number of instances is also the most it can cost. This lab prints the short form.
+      flags:
+        - names: [--region]
+          arg: region
+          means: where the service runs
+      args:
+        service:
+          means: the name of the service
+          values: [shop-web]
+          otherwise: "ERROR: (gcloud.run.services.describe) Cannot find service [{{service}}]"
+        region:
+          values: [europe-west1]
+          otherwise: "ERROR: (gcloud.run.services.describe) Cannot find service [{{service}}] in region {{region}}"
+      outcomes:
+        - when: { flood-stopped: true }
+          output: |-
+            Service shop-web in region europe-west1
+            URL:            https://shop.example.com
+            Ingress:        internal-and-cloud-load-balancing
+            Max Instances:  {{max}}
+        - output: |-
+            Service shop-web in region europe-west1
+            URL:            https://shop.example.com
+            Ingress:        internal-and-cloud-load-balancing
+            Max Instances:  {{max}} (all in use)
+          reveals: [limit-reached]
+    - id: update-service
+      run: [gcloud run services update <service>]
+      goal: Change how many instances the shop may use
+      about: Changes a Cloud Run service. It adds instances by itself when traffic grows, up to the maximum you set here.
+      flags:
+        - names: [--region]
+          arg: region
+          means: where the service runs
+        - names: [--max-instances]
+          arg: count
+          means: the most instances it may start
+      args:
+        service:
+          means: the name of the service
+          values: [shop-web]
+          otherwise: "ERROR: (gcloud.run.services.update) Service [{{service}}] could not be found."
+        region:
+          values: [europe-west1]
+          otherwise: "ERROR: (gcloud.run.services.update) Service [{{service}}] could not be found in region {{region}}."
+        count:
+          values: ["10", "20", "30", "40", "50", "60", "100", "200", "500", "1000"]
+          otherwise: "This lab takes 10, 20, 30, 40, 50, 60, 100, 200, 500 or 1000 instances."
+      outcomes:
+        - when: { <count>: "" }
+          output: "ERROR: (gcloud.run.services.update) No configuration change requested. Did you mean to include --max-instances?"
+          error: true
+        - when: { <count>: ["500", "1000"] }
+          output: Service [shop-web] has been deployed and is serving 100 percent of traffic.
+          set: { max: "{{count}}" }
+          consequence: The shop may now start {{count}} instances. Every request of a flood gets a server, and you pay for all of them.
+          harm: true
+        - when: { <count>: "10" }
+          output: Service [shop-web] has been deployed and is serving 100 percent of traffic.
+          set: { max: "10" }
+          consequence: Ten instances handle 150 requests a second. The sale already brings more, so customers have to wait.
+          harm: true
+        - when: { <count>: "20" }
+          output: Service [shop-web] has been deployed and is serving 100 percent of traffic.
+          set: { max: "20" }
+          consequence: Twenty instances handle 300 requests a second. That is enough now, but not for the newsletter this evening.
+        - when: { <count>: ["30", "40", "50", "60"], flood-stopped: false }
+          output: Service [shop-web] has been deployed and is serving 100 percent of traffic.
+          set: { max: "{{count}}" }
+          consequence: The bill can grow less, but customers now share {{count}} instances with the flood, and wait longer.
+        - output: Service [shop-web] has been deployed and is serving 100 percent of traffic.
+          set: { max: "{{count}}" }
+          consequence: The shop may start at most {{count}} instances.
+  picture:
+    title: Who reaches the shop
+    nodes:
+      - id: customers
+        label: Customers
+        icon: group
+        status_after: [sale-real, customers-fine, stops-customers]
+        states:
+          - when: { customers-hurt: true }
+            status: bad
+            text: many cannot buy
+          - when: { flood-stopped: true }
+            status: ok
+            text: order normally
+          - status: warn
+            text: wait for pages
+      - id: flood
+        label: Flood of searches
+        icon: attacker
+        hidden_until: [flood-pattern]
+        states:
+          - when: { flood-stopped: true }
+            status: "off"
+            text: held back
+          - when: { rule: country, trial: "false" }
+            status: bad
+            text: still 1,900 a second
+          - status: bad
+            text: 2,900 a second
+      - id: policy
+        label: Cloud Armor
+        icon: shield
+        status_after: [open-door, preview-checked, preview-bad, stops-flood, stops-customers, flood-gone]
+        states:
+          - when: { rule: none }
+            status: warn
+            text: lets everyone in
+          - when: { trial: "true" }
+            status: warn
+            text: only records
+          - when: { rule: good }
+            status: ok
+            text: limits the flood
+          - when: { rule: [loose, one] }
+            status: warn
+            text: stops almost nobody
+          - status: bad
+            text: stops customers too
+      - id: shop
+        label: Shop on Cloud Run
+        icon: cloud
+        status_after: [limit-reached, flood-gone]
+        states:
+          - when: { too-small: true }
+            status: bad
+            text: too few instances
+          - when: { flood-stopped: true }
+            status: ok
+            text: 12 instances
+          - status: bad
+            text: all {{max}} in use
+      - id: bill
+        label: Cost
+        icon: performance
+        status_after: [cost-up]
+        states:
+          - when: { max: ["500", "1000"] }
+            status: bad
+            text: limit far too high
+          - when: { flood-stopped: true, right-size: true }
+            status: ok
+            text: limited to the sale
+          - when: { flood-stopped: true }
+            status: warn
+            text: normal, limit {{max}}
+          - status: bad
+            text: 25 times as high
+    links:
+      - from: customers
+        to: policy
+        status_after: [sale-real, customers-fine, stops-customers]
+        states:
+          - when: { customers-hurt: true }
+            status: bad
+            text: blocked
+          - when: { flood-stopped: true }
+            status: ok
+            text: passes
+          - status: warn
+            text: slow
+      - from: flood
+        to: policy
+        states:
+          - when: { flood-stopped: true }
+            status: "off"
+            text: "429"
+          - status: bad
+            text: passes
+      - from: policy
+        to: shop
+        status_after: [rate-jump, flood-gone]
+        states:
+          - when: { flood-stopped: true }
+            status: ok
+            text: 170 / s
+          - status: bad
+            text: 3,000 / s
+      - from: shop
+        to: bill
+        status_after: [cost-up]
+        states:
+          - when: { flood-stopped: true }
+            status: ok
+            text: 3.9 x
+          - status: bad
+            text: 25 x
+  phases:
+    - id: understand
+      title: Decide from evidence
+    - id: protect
+      title: Protect the shop
+    - id: verify
+      title: Verify, and control the cost
+    - id: prevent
+      title: Be ready next time
+  checkpoints:
+    - id: see-jump
+      kind: discover
+      found: [rate-jump]
+      title: See how the traffic changed, and when.
+      hint: shopstat draws the requests over time.
+      phase: understand
+      type: investigate
+      why: The time matters. Orders rose at 09:00, but the big jump came ten minutes later, so one event does not explain both.
+    - id: real-customers
+      kind: discover
+      found: [sale-real]
+      title: Find out whether real customers are part of the traffic.
+      hint: Only a real customer orders something.
+      phase: understand
+      type: investigate
+      why: Orders had tripled. Whatever you did next had to let these people through.
+    - id: target
+      kind: discover
+      found: [search-only]
+      title: Find out what the new traffic asks for.
+      hint: Compare the pages before the jump and now, or read requests.log.
+      phase: understand
+      type: investigate
+      after: [see-jump]
+      why: Customers use the whole shop. Here one address of the shop had grown 360 times, and it is the one that costs the most work.
+    - id: behaviour
+      kind: discover
+      found: [flood-pattern]
+      title: Find out what tells the visitors of the flood from customers.
+      hint: Compare the visitors with each other, not their countries.
+      phase: understand
+      type: investigate
+      after: [see-jump]
+      why: What a visitor does is better evidence than where the visitor comes from. A browser loads pictures, and a person does not search 500 times a minute.
+    - id: diagnosis
+      kind: conclusion
+      title: Decide who is coming, and cite what shows it.
+      question: What is happening to the shop?
+      options:
+        - id: sale
+          text: It is the sale. All of this traffic comes from customers.
+        - id: attack
+          text: It is an attack. None of this traffic comes from customers.
+        - id: both
+          text: Both at once. The sale brings customers, and a flood of automated searches hides among them.
+        - id: fault
+          text: Nobody is flooding the shop. A fault in the shop makes it slow.
+      answer: both
+      evidence: [flood-pattern, sale-real, search-only, rate-jump, same-places, sale-planned]
+      min_cited: 2
+      max_cited: 4
+      explanation: Orders tripled when the newsletter went out, so customers were here. Ten minutes later about 340 addresses began to search 500 times a minute each, without loading a single picture or buying anything. "Block everything" would have stopped the sale, and "add servers" would have paid for the flood.
+      phase: understand
+      type: decide
+      after: [real-customers, target, behaviour]
+    - id: try-rule
+      kind: discover
+      found: [preview-checked]
+      title: Try your rule in preview first, and check whom it would stop.
+      hint: Create the rule with --preview. The logs and shopstat then show whom it matches.
+      phase: protect
+      type: verify
+      optional: true
+      after: [diagnosis]
+      why: A rule in preview costs nothing when it is wrong. You saw that it matched the flood and no customer before it could hurt anyone.
+    - id: protect-shop
+      kind: state
+      when: { protected: true }
+      title: Hold the flood back with a Cloud Armor rule, without stopping customers.
+      hint: Limit the behaviour, not the people. How often does a customer search in a minute, and how often does the flood? Countries and networks are shared.
+      phase: protect
+      type: protect
+      after: [diagnosis]
+      why: A limit for each address on /search stops 500 searches a minute and never touches a customer, who makes two. Blocking a country, a network or the whole search would have stopped buyers as well.
+    - id: flood-held
+      kind: discover
+      found: [flood-gone]
+      title: Check that the flood no longer reaches the shop.
+      hint: Look at the traffic again.
+      phase: verify
+      type: verify
+      after: [protect-shop]
+      why: The traffic fell to what the sale brings, about 170 requests a second.
+    - id: customers-buy
+      kind: discover
+      found: [customers-fine]
+      title: Check that customers can still buy.
+      hint: What did you look at to find out that customers are real?
+      phase: verify
+      type: verify
+      after: [protect-shop]
+      why: Less traffic alone proves nothing, because a rule that blocks everybody also lowers it. Orders that keep coming prove that the rule is right.
+    - id: limit-cost
+      kind: state
+      when: { right-size: true, flood-stopped: true }
+      title: Set the maximum number of instances so that it fits the sale, also this evening, and limits the cost.
+      hint: notes.md has the numbers. Divide the most requests you expect by what one instance handles, and leave some room.
+      phase: verify
+      type: decide
+      after: [protect-shop]
+      why: 400 requests a second need 27 instances. A maximum of 30 to 60 leaves room and still limits what a flood can cost. The old limit of 200 was a leftover of a test.
+    - id: adaptive
+      kind: state
+      when: { adaptive: "on" }
+      title: Let Cloud Armor learn what usual traffic looks like, so that it warns you next time.
+      hint: It is a setting of the whole policy, not of a rule.
+      phase: prevent
+      type: protect
+      optional: true
+      after: [flood-held, customers-buy]
+      why: Adaptive Protection reports a flood that does not look like your usual traffic, and suggests a rule for it. Next time you start with a warning and not with a slow shop.
+solutions:
+  solutions:
+    - name: Limit searches for each address, in preview first
+      actions:
+        - { type: command, command: cat notes.md }
+        - { type: command, command: shopstat rate }
+        - { type: command, command: shopstat orders }
+        - { type: command, command: shopstat paths }
+        - { type: command, command: shopstat clients }
+        - { type: conclude, checkpoint: diagnosis, option: both, cited: [flood-pattern, sale-real, search-only] }
+        - { type: command, command: "gcloud compute security-policies rules create 1000 --security-policy=shop-policy --expression=\"request.path.startsWith('/search')\" --action=throttle --rate-limit-threshold-count=60 --rate-limit-threshold-interval-sec=60 --conform-action=allow --exceed-action=deny-429 --enforce-on-key=IP --preview" }
+        - { type: command, command: "gcloud logging read 'jsonPayload.previewSecurityPolicy.name=\"shop-policy\"' --limit=2" }
+        - { type: command, command: gcloud compute security-policies rules update 1000 --security-policy=shop-policy --no-preview }
+        - { type: command, command: shopstat rate }
+        - { type: command, command: shopstat orders }
+        - { type: command, command: gcloud run services update shop-web --region=europe-west1 --max-instances=40 }
+        - { type: command, command: gcloud compute security-policies update shop-policy --enable-layer7-ddos-defense }
+    - name: Lock out for ten minutes whoever searches too often
+      actions:
+        - { type: command, command: shopstat rate }
+        - { type: command, command: shopstat orders }
+        - { type: command, command: "grep -c search requests.log" }
+        - { type: command, command: shopstat clients }
+        - { type: conclude, checkpoint: diagnosis, option: both, cited: [flood-pattern, sale-real] }
+        - { type: command, command: "gcloud compute security-policies rules create 1000 --security-policy shop-policy --expression \"request.path.matches('/search')\" --action rate-based-ban --rate-limit-threshold-count 120 --rate-limit-threshold-interval-sec 60 --ban-duration-sec 600 --conform-action allow --exceed-action deny-403 --enforce-on-key IP" }
+        - { type: command, command: shopstat orders }
+        - { type: command, command: shopstat rate }
+        - { type: command, command: gcloud run services update shop-web --region europe-west1 --max-instances 30 }
+    - name: Try a limit that is too tight, remove it, and take a better one
+      actions:
+        - { type: command, command: shopstat rate }
+        - { type: command, command: shopstat orders }
+        - { type: command, command: cat requests.log }
+        - { type: command, command: shopstat clients }
+        - { type: conclude, checkpoint: diagnosis, option: both, cited: [flood-pattern, same-places] }
+        - { type: command, command: "gcloud compute security-policies rules create 1000 --security-policy=shop-policy --expression=\"request.path.startsWith('/search')\" --action=throttle --rate-limit-threshold-count=5 --rate-limit-threshold-interval-sec=60 --conform-action=allow --exceed-action=deny-429 --enforce-on-key=IP --preview" }
+        - { type: command, command: shopstat rule }
+        - { type: command, command: gcloud compute security-policies rules delete 1000 --security-policy=shop-policy --quiet }
+        - { type: command, command: "gcloud compute security-policies rules create 1000 --security-policy=shop-policy --expression=\"request.path.startsWith('/search')\" --action=throttle --rate-limit-threshold-count=100 --rate-limit-threshold-interval-sec=60 --conform-action=allow --exceed-action=deny-429 --enforce-on-key=IP --preview" }
+        - { type: command, command: shopstat rule }
+        - { type: command, command: gcloud compute security-policies rules update 1000 --security-policy=shop-policy --no-preview }
+        - { type: command, command: gcloud run services update shop-web --region=europe-west1 --max-instances=40 }
+        - { type: command, command: shopstat rate }
+        - { type: command, command: shopstat orders }
+  decoys:
+    - name: Block the country with the most addresses
+      actions:
+        - { type: command, command: shopstat rate }
+        - { type: command, command: shopstat places }
+        - { type: command, command: "gcloud compute security-policies rules create 1000 --security-policy=shop-policy --expression=\"origin.region_code == 'VN'\" --action=deny-403" }
+        - { type: command, command: shopstat rate }
+        - { type: command, command: shopstat orders }
+    - name: Let the shop grow until the flood fits in
+      actions:
+        - { type: command, command: shopstat instances }
+        - { type: command, command: gcloud run services update shop-web --region=europe-west1 --max-instances=1000 }
+        - { type: command, command: shopstat orders }
+        - { type: command, command: shopstat cost }
+    - name: Switch the search off for everybody
+      actions:
+        - { type: command, command: shopstat paths }
+        - { type: command, command: "gcloud compute security-policies rules create 1000 --security-policy=shop-policy --expression=\"request.path.startsWith('/search')\" --action=deny-403" }
+        - { type: command, command: shopstat rate }
+        - { type: command, command: shopstat orders }

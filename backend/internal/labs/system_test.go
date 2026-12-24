@@ -3,6 +3,7 @@ package labs
 import (
 	"encoding/json"
 	"io/fs"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -406,6 +407,28 @@ func TestNoLabTellsWhatTheLearnerHasNotFoundAndEveryDecoyCanBeUndone(t *testing.
 		for _, s := range def.Solutions {
 			if _, done := play(p.Start(l.run()), s.Actions, look); !done {
 				t.Errorf("%s: %q does not complete the lab", name, s.Name)
+			}
+		}
+		// Whoever repairs first and looks afterwards can still find everything out.
+		for _, s := range def.Solutions {
+			state := p.Start(l.run())
+			for _, a := range s.Actions {
+				step, err := p.Step(l.run(), engine.Clone(state), a)
+				if err != nil {
+					t.Fatal(err)
+				}
+				before, after := engine.Map(state, "engine"), engine.Map(step.State, "engine")
+				if !reflect.DeepEqual(before["vars"], after["vars"]) || !reflect.DeepEqual(before["files"], after["files"]) {
+					state = step.State
+				}
+			}
+			completed := false
+			for _, other := range def.Solutions {
+				_, done := play(engine.Clone(state), other.Actions, nil)
+				completed = completed || done
+			}
+			if !completed {
+				t.Errorf("%s: after only the repairs of %q, no solution completes the lab", name, s.Name)
 			}
 		}
 		for _, d := range def.Decoys {

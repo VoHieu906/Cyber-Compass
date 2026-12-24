@@ -144,12 +144,12 @@ scenario:
       any:
         - { nginx: active, nginx-port: "80" }
   discoveries:
-    wrong-page: A customer gets the start page of Apache, a different web server, not the shop.
+    wrong-page: Customers got the start page of Apache, a different web server, instead of the shop.
     nothing-answers: Nothing answers on port 80.
     nginx-down: nginx is installed and enabled, but it is not running.
     config-error: nginx refuses its settings, because of the root directive in shop.conf.
     port-taken: nginx could not use port 80, because the address is already in use.
-    port-owner: The program that holds port 80 is apache2.
+    port-owner: The program that held port 80 after the restart is apache2.
     apache-running: apache2 is running, and it starts with the server.
     test-over: apache2 was installed for a test in November, and the test is over.
     disk-fine: No disk is full.
@@ -161,6 +161,8 @@ scenario:
       reveals: [test-over]
     - path: /var/log/nginx/error.log
       reveals: [config-error]
+    - path: /var/log/apache2/access.log
+      reveals: [wrong-page]
   tools:
     - name: systemctl
       about: Controls the services of a Linux system and shows their state.
@@ -529,6 +531,7 @@ scenario:
         - when: { <unit>: [apache2, apache2.service], apache: running }
           output: ""
           set: { apache: stopped }
+          reveals: [port-owner]
           consequence: apache2 stopped, and port 80 is free.
         - when: { <unit>: [apache2, apache2.service] }
           output: ""
@@ -556,6 +559,7 @@ scenario:
         - when: { <now>: "true" }
           output: Removed "/etc/systemd/system/multi-user.target.wants/apache2.service".
           set: { apache-boot: disabled, apache: stopped }
+          reveals: [port-owner]
           consequence: apache2 stopped, port 80 is free, and apache2 does not start with the server any more.
         - output: Removed "/etc/systemd/system/multi-user.target.wants/apache2.service".
           set: { apache-boot: disabled }
@@ -711,6 +715,7 @@ scenario:
         - when: { <pid>: "811", apache: running }
           output: ""
           set: { apache: stopped }
+          reveals: [port-owner]
           consequence: apache2 stopped, and port 80 is free. It is still set to start with the server.
         - when: { <pid>: "2210", nginx: active }
           output: ""
@@ -1067,14 +1072,15 @@ solutions:
     - name: Put the backup back, and stop the other server by its number
       actions:
         - { type: command, command: "curl http://shop.example.com" }
-        - { type: command, command: systemctl status nginx }
+        - { type: command, command: journalctl -u nginx -n 5 }
         - { type: command, command: tail -n 1 /var/log/nginx/error.log }
+        - { type: command, command: tail /var/log/apache2/access.log }
         - { type: command, command: cat handover.txt }
         - { type: command, command: sudo ss --tcp --listening --numeric --processes }
         - { type: conclude, checkpoint: diagnosis, option: both, cited: [config-error, port-owner, nginx-down] }
         - { type: command, command: sudo cp /var/backups/shop.conf /etc/nginx/conf.d/shop.conf }
         - { type: command, command: sudo kill 811 }
-        - { type: command, command: sudo systemctl start nginx }
+        - { type: command, command: sudo systemctl restart nginx }
         - { type: command, command: "curl http://shop.example.com" }
   decoys:
     - name: Restart it, and restart it again

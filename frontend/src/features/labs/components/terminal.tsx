@@ -50,6 +50,12 @@ export function Terminal({
     screen.current?.scrollTo?.({ top: screen.current.scrollHeight });
   }, [state.history.length, latest, offered]);
 
+  const wasEditing = useRef(false);
+  useEffect(() => {
+    if (wasEditing.current && !edit) input.current?.focus();
+    wasEditing.current = edit !== null;
+  }, [edit]);
+
   useEffect(() => {
     // The box changes height with the window and the picture; the prompt must stay in sight.
     if (!screen.current || typeof ResizeObserver === "undefined") return;
@@ -81,10 +87,6 @@ export function Terminal({
     setOffered([]);
   }
 
-  function closeEditor() {
-    setEdit(null);
-    requestAnimationFrame(() => input.current?.focus());
-  }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Enter") {
@@ -170,10 +172,10 @@ export function Terminal({
           <FileEditor
             edit={edit}
             busy={busy}
-            onClose={closeEditor}
+            onClose={() => setEdit(null)}
             onSave={async (text) => {
               const result = await act({ type: "write", path: edit.path, text, sudo: edit.sudo });
-              if (result) closeEditor();
+              if (result) setEdit(null);
             }}
           />
         ) : (
