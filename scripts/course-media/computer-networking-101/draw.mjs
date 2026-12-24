@@ -283,6 +283,112 @@ const drawings = {
     svg += line([[580, 1100], [660, 1100]], { color: GREY, width: 6 }) + text(680, 1100, "the answer", { size: 32, anchor: "start" });
     return [svg, 1140];
   },
+  "postcards": () => {
+    let svg = text(500, 45, "Six pieces leave, trouble arrives", { size: 44, bold: true });
+    const card = (x, y, label, options = {}) => box(x, y, 120, 84, label, { color: APP, size: 40, radius: 8, ...options });
+    svg += text(40, 125, "Otto sends", { size: 34, bold: true, anchor: "start" });
+    for (let index = 0; index < 6; index++) svg += card(40 + index * 160, 155, String(index + 1));
+    const landing = [[0, 40], [2, 200], [1, 360], [3, 520], [3, 680]];
+    for (const [from, x] of landing) svg += arrow([[100 + from * 160, 245], [x + 60, 440]], { color: from === 1 || from === 2 ? TCP : GREY, width: 5 });
+    svg += arrow([[740, 245], [790, 320]], { color: BAD, width: 5, dash: true, head: false }) + text(800, 345, "✗", { size: 60, bold: true, color: BAD });
+    svg += arrow([[900, 245], [900, 440]], { color: BAD, width: 5 });
+    svg += text(40, 620, "Nia gets", { size: 34, bold: true, anchor: "start" });
+    [["1", 40, {}], ["3", 200, { color: TCP }], ["2", 360, { color: TCP }], ["4", 520, {}], ["4", 680, {}], ["6?", 840, { color: BAD, dash: true }]].forEach(([label, x, options]) => { svg += card(x, 446, label, options); });
+    svg += line([[200, 552], [480, 552]], { color: TCP, width: 6 }) + text(340, 700, "wrong order", { size: 34, bold: true, color: TCP }) + line([[340, 552], [340, 672]], { color: TCP, width: 4 });
+    svg += line([[520, 552], [800, 552]], { color: INK, width: 6 }) + text(660, 620, "the same twice", { size: 34, bold: true }) + line([[660, 552], [660, 592]], { width: 4 });
+    svg += text(890, 700, "damaged", { size: 34, bold: true, color: BAD }) + line([[900, 540], [900, 672]], { color: BAD, width: 4 });
+    svg += text(832, 395, "lost", { size: 34, bold: true, color: BAD });
+    return [svg, 750];
+  },
+  "tcp-ends": () => {
+    let svg = text(500, 45, "The ends remember, the middle forgets", { size: 42, bold: true });
+    svg += server(170, 100, 170) + text(170, 275, "Otto sends", { size: 36, bold: true });
+    svg += laptop(830, 105, 180) + text(830, 275, "Nia receives", { size: 36, bold: true });
+    svg += line([[260, 170], [715, 170]], { color: GREY, width: 6 });
+    for (const x of [385, 500, 615]) svg += router(x, 170, 44);
+    svg += text(500, 260, "routers: pass it on, forget it", { size: 32, bold: true, color: IP });
+    const note = (x, rows) => {
+      svg += box(x, 330, 430, 350, "", { color: TCP, fill: "#FFFFFF" });
+      rows.forEach(([title, detail], index) => {
+        svg += text(x + 24, 375 + index * 112, title, { size: 34, bold: true, color: TCP, anchor: "start" }) + text(x + 24, 418 + index * 112, detail, { size: 30, anchor: "start" });
+      });
+    };
+    note(40, [["A copy", "of all that is not confirmed"], ["A clock", "how long is too long?"], ["A number", "the next byte to send"]]);
+    note(530, [["A number", "the next byte I want"], ["A shelf", "for pieces that came early"], ["A sum", "is this piece damaged?"]]);
+    return [svg, 720];
+  },
+  "byte-ruler": () => {
+    let svg = text(500, 45, "TCP counts bytes, not segments", { size: 44, bold: true });
+    const at = (byte) => 60 + (byte - 1501) * 0.22;
+    const pieces = [[1501, 2501, APP, "1,000 bytes"], [2501, 3001, TCP, "500"], [3001, 4501, IP, "1,500 bytes"]];
+    for (const [from, to, color, label] of pieces) {
+      svg += box(at(from), 200, at(to) - at(from), 110, label, { color, size: 34, radius: 4 });
+      svg += line([[at(from), 130], [at(from), 200]], { color, width: 5 }) + text(at(from) + 8, 150, from.toLocaleString("en"), { size: 34, bold: true, color, anchor: "start" });
+    }
+    svg += box(at(4501), 200, 210, 110, "not here yet", { color: GREY, size: 32, radius: 4, dash: true, fill: "#FFFFFF", bold: false });
+    svg += text(60, 96, "each segment names its first byte", { size: 32, anchor: "start" });
+    svg += arrow([[at(4501), 480], [at(4501), 318]], { color: BAD, width: 8 });
+    svg += box(at(4501) - 250, 484, 440, 90, "ACK 4501: this one next", { color: BAD, size: 34 });
+    svg += line([[at(1501), 420], [at(4501) - 24, 420]], { color: KERNEL, width: 6 }) + text(330, 460, "all of this has arrived", { size: 34, bold: true, color: KERNEL });
+    return [svg, 610];
+  },
+  "two-holes": () => {
+    let svg = text(500, 45, "Seven pieces sent, two lost", { size: 44, bold: true });
+    const starts = [6501, 7501, 8501, 9501, 10501, 11501, 12501];
+    starts.forEach((start, index) => {
+      const lost = index === 1 || index === 4;
+      const x = 34 + index * 134;
+      svg += box(x, 130, 128, 110, lost ? "lost" : "here", { color: lost ? BAD : KERNEL, size: 34, radius: 6, dash: lost, fill: lost ? "#FFFFFF" : undefined });
+      svg += text(x + 64, 105, start.toLocaleString("en"), { size: 32, bold: true, color: lost ? BAD : INK });
+    });
+    const row = (y, title, detail, color) => { svg += box(34, y, 932, 116, "", { color, fill: "#FFFFFF" }) + text(60, y + 38, title, { size: 34, bold: true, color, anchor: "start" }) + text(60, y + 82, detail, { size: 32, anchor: "start" }); };
+    svg += arrow([[232, 350], [232, 248]], { color: BAD, width: 8 });
+    row(356, "ACK 7501", "“I want 7,501 next.” Only the first hole is known.", BAD);
+    for (const [from, to] of [[2, 3], [5, 6]]) svg += line([[34 + from * 134, 268], [34 + to * 134 + 128, 268]], { color: KERNEL, width: 8 });
+    svg += line([[430, 268], [430, 310], [832, 310], [832, 268]], { color: KERNEL, width: 5 });
+    row(500, "SACK 8501-10501 and 11501-13501", "“And these I already have.” Now both holes are known.", KERNEL);
+    svg += line([[980, 310], [832, 310]], { color: KERNEL, width: 5 }) + line([[980, 308], [980, 558], [970, 558]], { color: KERNEL, width: 5 });
+    return [svg, 650];
+  },
+  "envelope-near-far": () => {
+    let svg = text(500, 45, "Same laptop, two envelopes", { size: 44, bold: true });
+    const row = (y, title, color, frame, packet, draw) => {
+      svg += text(40, y, title, { size: 36, bold: true, color, anchor: "start" });
+      svg += laptop(120, y + 60, 130) + draw(y);
+      svg += arrow([[215, y + 105], [770, y + 105]], { color, width: 8 });
+      svg += box(270, y + 128, 430, 150, "", { color: LINK, fill: PALE[LINK] }) + text(485, y + 158, `frame to: ${frame}`, { size: 32, bold: true, color: LINK });
+      svg += box(300, y + 186, 370, 72, `packet to: ${packet}`, { color: IP, size: 32 });
+    };
+    row(110, "Near: straight to the machine", LINK, "the printer", ".30", (y) => box(790, y + 50, 180, 110, "printer\n.30", { color: INK, size: 34 }));
+    row(440, "Far: to the router first", IP, "Bram", "Otto", (y) => router(860, y + 95, 56) + text(860, y + 185, "Bram", { size: 34, bold: true, color: IP }) + arrow([[860, y + 215], [860, y + 270]], { color: IP }) + text(860, y + 300, "Otto", { size: 34, bold: true }));
+    svg += text(500, 800, "The packet always names the last stop.\nThe frame names only the next one.", { size: 34, bold: true });
+    return [svg, 860];
+  },
+  "stencil": () => {
+    let svg = text(500, 45, "The mask is a stencil", { size: 44, bold: true });
+    const bits = (y, value, colors) => [...value].forEach((bit, index) => { svg += box(330 + index * 80, y, 72, 90, bit, { color: colors(index), size: 46, radius: 6, fill: colors(index) === GREY ? LIGHT : undefined }); });
+    const label = (y, title, detail) => { svg += text(40, y + 28, title, { size: 36, bold: true, anchor: "start" }) + text(40, y + 68, detail, { size: 32, anchor: "start" }); };
+    label(110, "Address", "ends in 40"); bits(110, "00101000", () => APP);
+    label(270, "Mask /27", "ends in 224"); bits(270, "11100000", (index) => (index < 3 ? IP : GREY));
+    label(470, "Network", "ends in 32"); bits(470, "00100000", (index) => (index < 3 ? IP : GREY));
+    for (let index = 0; index < 8; index++) {
+      const x = 366 + index * 80;
+      svg += index < 3 ? arrow([[x, 366], [x, 462]], { color: IP, width: 6 }) : line([[x - 18, 412], [x + 18, 412]], { color: GREY, width: 6 });
+    }
+    svg += text(445, 610, "1 = window:\nthe bit shows", { size: 32, bold: true, color: IP }) + text(770, 610, "0 = covered:\nit becomes 0", { size: 32, bold: true, color: GREY });
+    return [svg, 670];
+  },
+  "cake-cuts": () => {
+    let svg = text(500, 45, "The biggest slice first", { size: 44, bold: true });
+    const x = (value) => 40 + value * 3.6;
+    const slices = [[0, 128, APP, "desks\n/25"], [128, 192, TCP, "phones\n/26"], [192, 224, LINK, "lamps\n/27"]];
+    for (const [from, to, color, label] of slices) svg += box(x(from), 160, x(to) - x(from), 190, label, { color, size: 34, radius: 0 }) + text(x(from) + 4, 130, `.${from}`, { size: 32, bold: true, color, anchor: "start" });
+    svg += box(x(224), 160, x(256) - x(224), 190, "", { color: IP, radius: 0 }) + text(x(224) + 4, 130, ".224", { size: 32, bold: true, color: IP, anchor: "start" });
+    svg += line([[x(224), 352], [150, 470]], { color: IP, width: 4, dash: true }) + line([[x(256), 352], [890, 470]], { color: IP, width: 4, dash: true });
+    svg += box(150, 470, 130, 130, "link\n/30", { color: IP, size: 34, radius: 0 }) + box(280, 470, 610, 130, "28 addresses still free", { color: GREY, size: 36, radius: 0, fill: "#FFFFFF" });
+    svg += text(150, 635, ".224", { size: 32, bold: true, color: IP, anchor: "start" }) + text(280, 635, ".228", { size: 32, bold: true, color: GREY, anchor: "start" }) + text(890, 635, ".255", { size: 32, bold: true, color: GREY, anchor: "end" });
+    return [svg, 675];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });

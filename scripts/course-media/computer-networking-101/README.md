@@ -47,6 +47,18 @@ Each chapter also has its own small event, so one question does not have to carr
 
 Every image and topology shows the same road: Nia's laptop and Bram (home), provider A, provider B (a second router below them is the spare way between A and B), Otto's router, Otto's server.
 
+## Length and time
+
+**Target for a lesson:** 20 to 30 honest minutes, about 3,000 to 4,000 words with the text inside the blocks, at least 15 visuals, never more than two text sections in a row, at least one large image. A hard topic may be longer. More than 60 sections is two lessons.
+
+**Honest minutes** are calculated, never estimated: every word a reader sees (counted as in Go's `documents.ReadingMinutes`) at 200 words a minute, plus half a minute to study each visual, table and piece of code, plus half a minute for each question. Rounded up.
+
+A *visual* is an image or a drawn block. Text, callouts, steps, code and comparison tables are not.
+
+`node scripts/course-media/computer-networking-101/measure.mjs` prints all of this for every lesson and fails when a lesson states other minutes; `--set` writes the right ones.
+
+**Every added fact has a source that somebody opened**, cited on its section. After a lesson is written, somebody else opens the sources and checks every claim. What cannot be confirmed is left out.
+
 ## The addresses (the same in every lesson)
 
 | Thing | Value |

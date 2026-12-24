@@ -181,7 +181,7 @@ chapters:
   lessons:
   - slug: two-programs-and-a-question
     title: Two programs and a question
-    minutes: 25
+    minutes: 15
     summary: A program on Nia's laptop wants to ask a program on a bakery's server one thing. This lesson shows what has to exist between them, what the words host, link and router mean, and why a network connects programs, not only machines.
     objectives:
     - Say what a computer network is, and what a host, a link and a router are
@@ -674,7 +674,7 @@ chapters:
           Luckily not. The next lesson cuts everything into small pieces. One of those pieces is called Pim, and he is in a hurry.
   - slug: why-messages-travel-in-packets
     title: Why messages travel in packets
-    minutes: 30
+    minutes: 16
     summary: Lena's film is enormous, Nia's question is tiny, and both use the same link. This lesson shows how cutting everything into packets makes sharing work, what a router does with each packet, and what happens when too many arrive at once.
     objectives:
     - Explain what a packet is, and why networks cut messages into packets
@@ -1176,7 +1176,7 @@ chapters:
           Who writes all of that on him? And how does each machine on the road know which part is meant for it, and which part is none of its business?
   - slug: layers-read-only-your-own-label
     title: 'Layers: read only your own label'
-    minutes: 35
+    minutes: 16
     summary: Pim needs a door number, a street address and a label for the next stop, and no single machine should have to understand all of them. This lesson shows how layers divide the work, and how each one wraps the message in its own header.
     objectives:
     - Explain what a protocol and a layer are, and why networks use layers
@@ -1794,7 +1794,7 @@ chapters:
           - text: 'None of it: a frame travels the whole way'
             correct: false
           explanation: A frame lives for one link only. Each router takes it off and puts the packet into a new one, made for the next neighbour. TCP's header is meant for the other end.
-        - prompt: Nia now asks a longer question of 100 bytes. How big is the frame on the cable, with the smallest headers?
+        - prompt: Nia now asks a longer question of 100 bytes, again with TCP. How big is the frame on the cable, with the smallest headers?
           options:
           - text: 118 bytes
             correct: false
@@ -1829,7 +1829,7 @@ chapters:
   lessons:
   - slug: from-bits-to-frames
     title: From bits to frames
-    minutes: 35
+    minutes: 14
     summary: A cable knows only high and low voltage. This lesson turns the cake question into bits, bits into a signal, and a stream of bits into a frame that says who it is for and whether it was damaged on the way.
     objectives:
     - Turn a letter into bits, and bits into a simple signal
@@ -2297,7 +2297,7 @@ chapters:
           With twenty machines on one network, how does a frame find the right cable, and only that one?
   - slug: switches-and-vlans
     title: Switches and VLANs
-    minutes: 35
+    minutes: 14
     summary: Twenty machines on one network, and every frame should reach the right one without bothering the others. This lesson shows how a switch learns where everyone is by listening, what it does when it does not know, and how one switch can pretend to be several.
     objectives:
     - Explain how a switch learns which machine is on which port
@@ -2808,7 +2808,7 @@ chapters:
           The frame has an empty line after the word *to*. Who fills it in?
   - slug: arp-who-has-this-address
     title: 'ARP: who has this address?'
-    minutes: 25
+    minutes: 11
     summary: The laptop knows its router's IP address, but a frame needs a MAC address. The solution is to shout into the room and wait for the right voice. It is simple, it works everywhere, and it believes everyone.
     objectives:
     - Explain why a machine needs both an IP address and a MAC address of its neighbour
@@ -3166,7 +3166,7 @@ chapters:
           options:
           - text: The MAC address of Otto's server
             correct: false
-          - text: The router's MAC address, 192.168.1.1
+          - text: The MAC address of the router, which has the IP address 192.168.1.1
             correct: true
           - text: The broadcast address, so that everybody can help
             correct: false
@@ -3193,7 +3193,7 @@ chapters:
           Enough of cables. But without them there is no switch, no port and no wall between two conversations. There is only air, and everybody in the house is in it.
   - slug: wi-fi-sharing-the-air
     title: 'Wi-Fi: sharing the air'
-    minutes: 30
+    minutes: 14
     summary: Without a cable, everyone in the house speaks into the same air. This lesson shows how machines take turns without a boss, why two of them may not hear each other, how a laptop joins a network, and what the padlock next to its name really protects.
     objectives:
     - Explain why only one machine at a time can use a Wi-Fi channel
@@ -3685,7 +3685,7 @@ chapters:
   lessons:
   - slug: ipv4-addresses-that-say-where
     title: 'IPv4: an address that says where'
-    minutes: 35
+    minutes: 14
     summary: Four numbers with dots between them name a machine anywhere in the world, and the first part says which network it is in. This lesson shows what the numbers really are, where the network part ends, and why that single idea keeps the internet small enough to work.
     objectives:
     - Read an IPv4 address as four bytes and as 32 bits
@@ -4213,26 +4213,33 @@ chapters:
           With a /24 the answer is easy: compare the first three numbers. But Nia wants to split her network for the party, and then the cut falls in the *middle* of a number. Time for the row 128, 64, 32, 16.
   - slug: subnetting-step-by-step
     title: Subnetting, step by step
-    minutes: 45
+    minutes: 44
     summary: Near or far? Every machine asks this question before it sends a packet. This lesson answers it with real numbers, then cuts a network into smaller ones for a party, one bit at a time.
     objectives:
     - Decide whether two addresses are in the same network, for any prefix length
     - Find the network address, the broadcast address and the number of hosts of a subnet
     - Split a network into smaller subnets that fit a need
+    - Find the network when the cut falls in the third number
     - Explain what goes wrong when one machine has the wrong prefix length
+    - Read the near and far decision of your own computer
     takeaways:
     - 'Same network part, same network: **near**, so ask ARP for the machine. Different: **far**, so send it to the router.'
     - The **block size** in the byte where the cut falls is 256 minus the mask value there. Networks start at multiples of it.
     - 'One more bit for the network cuts it in half: twice as many networks, each half as big.'
-    - Usable hosts = 2 to the power of the host bits, minus 2.
+    - Cut the biggest piece first. A piece of 64 can only start at a multiple of 64.
+    - Usable hosts = 2 to the power of the host bits, minus 2. (A /31 between two routers and a /32 are special.)
     - A wrong prefix length makes a machine misjudge who is near. Some neighbours work and others do not.
     resources:
     - url: https://www.rfc-editor.org/rfc/rfc4632
       label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+    - url: https://www.rfc-editor.org/rfc/rfc950
+      label: 'RFC 950: Internet Standard Subnetting Procedure (1985)'
     - url: https://www.rfc-editor.org/rfc/rfc1122
       label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
     - url: https://book.systemsapproach.org/internetworking/basic-ip.html
       label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
+    - url: https://docs.python.org/3/library/ipaddress.html
+      label: 'Python documentation: ipaddress'
     architecture:
       version: 1
       problem: How does a machine decide whether an address is near or far, and how do you cut a network to size?
@@ -4288,6 +4295,21 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
         url: https://book.systemsapproach.org/internetworking/basic-ip.html
         kind: book
+    - type: media
+      heading: Two envelopes for two answers
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/envelope-near-far.webp
+          alt: 'The laptop sends twice. Near: the frame is addressed to the printer and the packet inside to .30. Far: the frame is addressed to the router Bram and the packet inside to Otto. The packet names the last stop, the frame only the next one.'
+        caption: The inner envelope always names the last stop. Near or far only decides who is written on the outer one.
+      sources:
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+      - label: 'RFC 826: An Ethernet Address Resolution Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc826
+        kind: rfc
     - type: flow
       heading: The first thought of every machine
       heading_level: 2
@@ -4352,6 +4374,195 @@ chapters:
         url: https://www.rfc-editor.org/rfc/rfc1122
         kind: rfc
     - type: prose
+      heading: Why cut a network at all?
+      payload:
+        text: |-
+          Why not put every machine of a big company into one single network? Then everybody is near, and nobody needs this lesson.
+
+          You already know one answer. A question like "who has this address?" goes to **every** machine in the network. With ten machines nobody notices. With ten thousand, every machine is disturbed again and again by questions for others.
+
+          And there was a second problem. In the first years of the internet, networks came in only **three sizes**, called class A, B and C. You could not order anything in between.
+      sources:
+      - label: 'RFC 950: Internet Standard Subnetting Procedure (1985)'
+        url: https://www.rfc-editor.org/rfc/rfc950
+        kind: rfc
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+    - type: spectrum
+      heading: Small, large or gigantic
+      heading_level: 2
+      payload:
+        scale: log
+        ends:
+          low: Few machines
+          high: Many machines
+        markers:
+        - id: c
+          label: Class C
+          value: 254
+          note: up to 254 machines
+          tone: accent
+          detail: The small size. The network part was always 24 bits long.
+        - id: need
+          label: A company with 2000 machines
+          value: 2000
+          note: an example
+          tone: attn
+          detail: Too many for a class C. In a class B, 63,534 addresses would stay empty.
+        - id: b
+          label: Class B
+          value: 65534
+          note: up to 65,534 machines
+          tone: accent
+          detail: The middle size, with a network part of 16 bits. There were only 16,384 of them.
+        - id: a
+          label: Class A
+          value: 16777214
+          note: up to 16,777,214 machines
+          tone: accent
+          detail: The huge size, with a network part of 8 bits. Only 128 were possible.
+      sources:
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+      - label: 'RFC 1519: Classless Inter-Domain Routing (1993)'
+        url: https://www.rfc-editor.org/rfc/rfc1519
+        kind: rfc
+    - type: prose
+      heading: Three ideas from the 1980s
+      heading_level: 2
+      payload:
+        text: |-
+          A university had several cables in several buildings, and wanted each to be a network of its own. The people who wrote the rules saw three ways:
+
+          - **A new network number for every cable.** Simple for the university. But then every router in the world must know every cable in every building, and the routers had little memory.
+          - **One number for everything, and hide the cables.** Clever boxes between the cables pretend that it is one big network. But they must find out where every machine is, and the shouting grows with every cable.
+          - **One number, and cut the host part again.** The front bits of the host part become the number of the cable. Every machine must learn the new rule, but the change is small.
+
+          The third idea won. A piece cut in this way is called a **subnet**.
+      sources:
+      - label: 'RFC 950: Internet Standard Subnetting Procedure (1985)'
+        url: https://www.rfc-editor.org/rfc/rfc950
+        kind: rfc
+    - type: timeline
+      heading: From three sizes to any size
+      heading_level: 2
+      payload:
+        events:
+        - when: September 1981
+          title: Three sizes
+          detail: RFC 791 describes the addresses, with class A, B and C.
+        - when: October 1984
+          title: First plans for subnets
+          detail: RFC 917 collects the possible ways, and their disadvantages.
+        - when: August 1985
+          title: Subnets become a standard
+          detail: RFC 950. An organization may cut its own network. From the outside it still looks like one.
+        - when: November 1991
+          title: The alarm
+          detail: The middle size is running out, and the tables of the routers are growing too fast. A group named ROAD is asked to look for a way out.
+        - when: September 1993
+          title: The classes go
+          detail: 'RFC 1519: the cut may fall after any bit, for everybody.'
+        - when: August 2006
+          title: RFC 4632
+          detail: The newer version of these rules. It writes a network with a slash and a number, as we do.
+      sources:
+      - label: 'RFC 791: Internet Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc791
+        kind: rfc
+      - label: 'RFC 917: Internet Subnets (1984)'
+        url: https://www.rfc-editor.org/rfc/rfc917
+        kind: rfc
+      - label: 'RFC 950: Internet Standard Subnetting Procedure (1985)'
+        url: https://www.rfc-editor.org/rfc/rfc950
+        kind: rfc
+      - label: 'RFC 1519: Classless Inter-Domain Routing (1993)'
+        url: https://www.rfc-editor.org/rfc/rfc1519
+        kind: rfc
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
+        url: https://book.systemsapproach.org/internetworking/basic-ip.html
+        kind: book
+    - type: prose
+      heading: Cut inside, whole outside
+      heading_level: 2
+      payload:
+        text: |-
+          The nicest thing about subnets is that nobody else has to know. Take a company with a branch in another town. The whole branch has `10.20.0.0/16`, and the people there have cut it into one /24 per floor.
+
+          The router at the head office does not care about floors. It has **one line**: everything that begins with 10.20 goes to the branch. When the branch gets a third floor, nothing changes at the head office.
+      sources:
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
+        url: https://book.systemsapproach.org/internetworking/basic-ip.html
+        kind: book
+    - type: topology
+      heading: The head office sees one network
+      heading_level: 2
+      payload:
+        aspect: '2:1'
+        zones:
+        - id: head
+          label: Head office
+          tone: neutral
+          x: 1
+          y: 8
+          w: 28
+          h: 84
+        - id: branch
+          label: 'Branch: 10.20.0.0/16'
+          tone: trusted
+          x: 42
+          y: 8
+          w: 57
+          h: 84
+        devices:
+        - id: h
+          label: Router
+          kind: router
+          x: 15
+          y: 50
+          detail: 'One line for the whole branch: 10.20.0.0/16. It knows nothing about floors.'
+        - id: b
+          label: Branch router
+          kind: router
+          x: 54
+          y: 50
+          detail: 'Knows every floor: one line for each /24.'
+        - id: f1
+          label: Floor 1
+          kind: switch
+          x: 86
+          y: 28
+          address: 10.20.1.0/24
+        - id: f2
+          label: Floor 2
+          kind: switch
+          x: 86
+          y: 74
+          address: 10.20.2.0/24
+        links:
+        - from: h
+          to: b
+          label: one line is enough
+        - from: b
+          to: f1
+        - from: b
+          to: f2
+      sources:
+      - label: 'RFC 950: Internet Standard Subnetting Procedure (1985)'
+        url: https://www.rfc-editor.org/rfc/rfc950
+        kind: rfc
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+    - type: prose
       heading: When the cut falls inside a number
       payload:
         text: |-
@@ -4412,6 +4623,36 @@ chapters:
       - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
         url: https://www.rfc-editor.org/rfc/rfc4632
         kind: rfc
+    - type: prose
+      heading: How the computer does it
+      heading_level: 2
+      payload:
+        text: |-
+          A computer has no eyes for coloured bits. It uses the **subnet mask** from the last lesson like a stencil, a sheet with small windows. Where the mask has a 1, there is a window, and the bit of the address shows through. Where it has a 0, the bit is covered and becomes 0.
+
+          It puts the same stencil on *both* addresses. If the two results are equal, the other machine is near. Programmers call this step a bitwise AND.
+      sources:
+      - label: 'RFC 950: Internet Standard Subnetting Procedure (1985)'
+        url: https://www.rfc-editor.org/rfc/rfc950
+        kind: rfc
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+    - type: media
+      heading: The mask is a stencil
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/stencil.webp
+          alt: Three rows of eight bits. The address 40 is 00101000. The mask 224 is 11100000. Under the three ones of the mask the bits 001 show through, the other five become 0. The result is 00100000, which is 32.
+        caption: What is left is the network address. 40 under a /27 stencil gives 32.
+      sources:
+      - label: 'RFC 950: Internet Standard Subnetting Procedure (1985)'
+        url: https://www.rfc-editor.org/rfc/rfc950
+        kind: rfc
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
     - type: callout
       heading: null
       payload:
@@ -4423,11 +4664,20 @@ chapters:
         text: |-
           Nobody wants to write 32 bits for every question. There is a shortcut, and it always works.
 
-          Look at the byte in which the cut falls. If *h* host bits are left **in that byte**, the networks start at every multiple of 2 to the power of *h* **in that number**. When the cut is in the last number, as here, this is also how many addresses each block has.
+          In a /27, five bits of the last number are left for the hosts. 2⁵ = 32, so a new network starts at every 32: at 0, 32, 64 and so on.
+
+          The rule behind it: look at the number in which the cut falls, and count the host bits that are left **in it**. If there are *h* of them, a network starts at every multiple of 2 to the power of *h*. When the cut is in the last number, as here, this is also how many addresses each block has.
       sources:
       - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
         url: https://www.rfc-editor.org/rfc/rfc4632
         kind: rfc
+    - type: media
+      heading: null
+      payload:
+        media:
+          file: courses/media/computer-networking-101/blocks.webp
+          alt: 'The numbers 0 to 255 as a strip cut into eight blocks of 32, starting at 0, 32, 64, 96, 128, 160, 192 and 224. The address 23 is in the first block, 40 in the second. Enlarged: 32 is the network, 33 to 62 are hosts, 63 is the broadcast.'
+        caption: A /27 cuts the last number into eight blocks of 32.
     - type: steps
       heading: 'Worked example: 192.168.1.40/27'
       heading_level: 2
@@ -4443,13 +4693,6 @@ chapters:
       - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
         url: https://www.rfc-editor.org/rfc/rfc4632
         kind: rfc
-    - type: media
-      heading: null
-      payload:
-        media:
-          file: courses/media/computer-networking-101/blocks.webp
-          alt: 'The numbers 0 to 255 as a strip cut into eight blocks of 32, starting at 0, 32, 64, 96, 128, 160, 192 and 224. The address 23 is in the first block, 40 in the second. Enlarged: 32 is the network, 33 to 62 are hosts, 63 is the broadcast.'
-        caption: A /27 cuts the last number into eight blocks of 32.
     - type: comparison
       heading: One more bit, half the size
       heading_level: 2
@@ -4510,24 +4753,6 @@ chapters:
       - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
         url: https://www.rfc-editor.org/rfc/rfc4632
         kind: rfc
-    - type: callout
-      heading: null
-      payload:
-        tone: info
-        text: The minus 2 is for ordinary networks. A /32 names one single host, and a /31 is a special case for a link between two routers.
-      sources:
-      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
-        url: https://www.rfc-editor.org/rfc/rfc4632
-        kind: rfc
-    - type: callout
-      heading: null
-      payload:
-        tone: tip
-        text: 'The last column is a second shortcut for masks written with dots: **block size = 256 − the one number in the mask that is neither 255 nor 0**. A mask of 255.255.255.224 has blocks of 256 − 224 = 32, so it is a /27.'
-      sources:
-      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
-        url: https://www.rfc-editor.org/rfc/rfc4632
-        kind: rfc
     - type: calculator
       heading: Try your own
       heading_level: 2
@@ -4541,6 +4766,207 @@ chapters:
       sources:
       - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
         url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+    - type: prose
+      heading: A harder one, in the third number
+      payload:
+        text: |-
+          So far the cut was at the end of a number, or in the last one. In a bigger network it can fall in the third. Is the address `172.16.37.200/20` hard? No. It is the same recipe in another place.
+
+          A mask gives you a second short way to the block size: **256 minus the one number in the mask that is neither 255 nor 0**. (If there is no such number, the cut falls on a dot, and you need no trick.) For /20 the mask is 255.255.240.0, so the blocks have a size of 256 − 240 = 16, and they are counted in the **third** number.
+
+          Try it on paper first. Then go through the steps.
+      sources:
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+    - type: step-through
+      heading: 'Worked example: 172.16.37.200/20'
+      heading_level: 2
+      payload:
+        steps:
+        - title: Find the cut
+          text: 20 bits are 8 + 8 + 4. So the first two numbers belong to the network completely, and the cut falls in the middle of the third.
+          parts:
+          - label: '172'
+            tone: accent
+          - label: '16'
+            tone: accent
+          - label: '37'
+            tone: attn
+          - label: '200'
+            tone: muted
+          state:
+          - label: Host bits
+            value: 32 - 20 = 12
+        - title: Block size
+          text: In the third number, 4 bits belong to the network and 4 are left for hosts. 2⁴ = 16. The blocks start at 0, 16, 32, 48 and so on.
+          parts:
+          - label: '172'
+            tone: accent
+          - label: '16'
+            tone: accent
+          - label: blocks of 16
+            tone: attn
+          - label: '200'
+            tone: muted
+          state:
+          - label: Host bits
+            value: 32 - 20 = 12
+          - label: Block size
+            value: 16 in the third number
+        - title: Network address
+          text: 37 lies between 32 and 48, so its block starts at 32. Everything behind the cut becomes 0, the whole last number too.
+          parts:
+          - label: '172'
+            tone: accent
+          - label: '16'
+            tone: accent
+          - label: '32'
+            tone: attn
+          - label: '0'
+            tone: muted
+          state:
+          - label: Host bits
+            value: 32 - 20 = 12
+          - label: Block size
+            value: 16 in the third number
+          - label: Network
+            value: 172.16.32.0
+        - title: Broadcast address
+          text: The next block starts at 172.16.48.0. One address before it is 172.16.47.255.
+          parts:
+          - label: '172'
+            tone: accent
+          - label: '16'
+            tone: accent
+          - label: '47'
+            tone: attn
+          - label: '255'
+            tone: muted
+          state:
+          - label: Network
+            value: 172.16.32.0
+          - label: Broadcast
+            value: 172.16.47.255
+        - title: How many hosts?
+          text: 12 host bits give 2¹² = 4,096 addresses. Minus 2 leaves 4,094 hosts, from 172.16.32.1 to 172.16.47.254.
+          parts:
+          - label: '172'
+            tone: accent
+          - label: '16'
+            tone: accent
+          - label: 32 to 47
+            tone: attn
+          - label: anything
+            tone: muted
+          state:
+          - label: Network
+            value: 172.16.32.0
+          - label: Broadcast
+            value: 172.16.47.255
+          - label: Hosts
+            value: 4,094
+      sources:
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: Imagine that Nia's laptop had 192.168.1.23/27. Which address is **near** for it?
+          options:
+          - text: 192.168.1.32
+            correct: false
+          - text: 192.168.1.9
+            correct: true
+          - text: 192.168.2.23
+            correct: false
+          - text: 192.168.1.63
+            correct: false
+          explanation: /27 makes blocks of 32. 23 is in the block 0 to 31, and so is 9. 32 and 63 are in the next block, and 192.168.2.23 is a different network altogether.
+        - prompt: What is the broadcast address of 10.0.5.0/26?
+          options:
+          - text: 10.0.5.255
+            correct: false
+          - text: 10.0.5.64
+            correct: false
+          - text: 10.0.5.63
+            correct: true
+          - text: 10.0.5.62
+            correct: false
+          explanation: '6 host bits, so blocks of 64: 0 to 63. The last address of the block is the broadcast. 62 is the last usable host, and 64 already belongs to the next network.'
+        - prompt: What is the network address of 172.16.90.5/20?
+          options:
+          - text: 172.16.90.0
+            correct: false
+          - text: 172.16.80.0
+            correct: true
+          - text: 172.16.64.0
+            correct: false
+          - text: 172.16.96.0
+            correct: false
+          explanation: 'The cut falls in the third number, and the blocks there have a size of 16: 64, 80, 96. 90 lies between 80 and 96.'
+    - type: prose
+      heading: Can a host end in .0 or .255?
+      heading_level: 2
+      payload:
+        text: |-
+          Many people learn: "an address with .0 at the end is a network, and .255 is a broadcast". For a /24 that is right. In the /20 above it is wrong.
+
+          There, `172.16.32.255` and `172.16.33.0` are neighbours in the middle of the block, as ordinary as 5 and 6. What counts is not the last *number*. It is the **host bits**: all of them 0 is the network, all of them 1 is the broadcast. Here there are twelve, and they reach across the dot.
+      sources:
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+    - type: bitfield
+      heading: Twelve host bits decide
+      heading_level: 2
+      payload:
+        show_decimal: false
+        rows:
+        - label: '172.16.32.0: the network'
+          fields:
+          - label: network
+            bits: '10101100000100000010'
+            tone: accent
+          - label: all 0
+            bits: '000000000000'
+            tone: attn
+        - label: '172.16.32.255: a host'
+          fields:
+          - label: network
+            bits: '10101100000100000010'
+            tone: accent
+          - label: mixed
+            bits: '000011111111'
+            tone: plain
+        - label: '172.16.33.0: a host'
+          fields:
+          - label: network
+            bits: '10101100000100000010'
+            tone: accent
+          - label: mixed
+            bits: '000100000000'
+            tone: plain
+        - label: '172.16.47.255: the broadcast'
+          fields:
+          - label: network
+            bits: '10101100000100000010'
+            tone: accent
+          - label: all 1
+            bits: '111111111111'
+            tone: attn
+      sources:
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
         kind: rfc
     - type: prose
       heading: A network for the party
@@ -4558,9 +4984,9 @@ chapters:
       heading_level: 2
       payload:
         items:
-        - '**What do the guests need?** 20 phones + 1 router = 21 addresses, plus room for friends of friends.'
+        - '**What do the guests need?** 20 phones + 1 router = 21 addresses, plus a few more.'
         - '**Which size fits?** A /28 has 14 hosts: too small. A /27 has 30: it fits, with 9 to spare.'
-        - '**Cut the /24 in half first:** `192.168.1.0/25` (0 to 127) and `192.168.1.128/25` (128 to 255). The family gets the first half, so no address in the house has to change except the length after the slash.'
+        - '**Cut the /24 in half first:** `192.168.1.0/25` (0 to 127) and `192.168.1.128/25` (128 to 255). The family gets the first half, so all addresses in the house can stay. But every family machine must learn the new length: /25 instead of /24.'
         - '**Take a /27 from the second half:** blocks of 32, starting at 128. The guests get `192.168.1.128/27`, hosts `.129` to `.158`.'
         - '**Give the router one address in each network:** `192.168.1.1` for the family, `192.168.1.129` for the guests.'
         - '**Check for overlap:** the family ends at 127, the guests start at 128. No address is in both. The rest, 160 to 255, stays free for the next idea.'
@@ -4620,6 +5046,295 @@ chapters:
         tone: recap
         text: 'Subnetting is cutting a cake. You can cut it in half, and a half in half again, but you cannot take a slice that starts in the middle of another slice. Every cut makes twice as many pieces, each half as big. And each piece loses two crumbs: the network address and the broadcast.'
     - type: prose
+      heading: The same evening, seen by Bram
+      payload:
+        text: |-
+          For a phone the world has two parts: near and far. For **Bram**, the router, both networks are near. He stands with one foot in each. That is why he needs *two* addresses, and why each group knows him under a different one.
+
+          When Tom's phone at `.130` wants to print, it finds that `.30` is far, and hands the packet to `192.168.1.129`. Bram sees that `.30` is near on his other side, and carries it over. If he is allowed to.
+      sources:
+      - label: 'RFC 1812: Requirements for IP Version 4 Routers'
+        url: https://www.rfc-editor.org/rfc/rfc1812
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
+        url: https://book.systemsapproach.org/internetworking/basic-ip.html
+        kind: book
+    - type: topology
+      heading: One foot in each network
+      heading_level: 2
+      payload:
+        aspect: '2:1'
+        legend:
+        - color: k2
+          label: Family
+        - color: k3
+          label: Guests
+        - color: k4
+          label: The router
+        zones:
+        - id: fam
+          label: 192.168.1.0/25
+          tone: trusted
+          x: 1
+          y: 8
+          w: 34
+          h: 84
+        - id: gst
+          label: 192.168.1.128/27
+          tone: untrusted
+          x: 65
+          y: 8
+          w: 34
+          h: 84
+        devices:
+        - id: lap
+          label: Nia's laptop
+          kind: laptop
+          x: 14
+          y: 30
+          address: 192.168.1.23
+          color: k2
+        - id: prn
+          label: Printer
+          kind: server
+          icon: printer
+          x: 14
+          y: 72
+          address: 192.168.1.30
+          color: k2
+        - id: bram
+          label: Bram
+          kind: router
+          x: 50
+          y: 50
+          address: .1 and .129
+          color: k4
+          detail: One address in each network. For the family he is 192.168.1.1, for the guests 192.168.1.129.
+        - id: tom
+          label: Tom's phone
+          kind: phone
+          x: 86
+          y: 30
+          address: 192.168.1.130
+          color: k3
+        - id: spk
+          label: Party speaker
+          kind: server
+          icon: signal
+          x: 86
+          y: 72
+          address: 192.168.1.140
+          color: k3
+        links:
+        - from: lap
+          to: bram
+        - from: prn
+          to: bram
+        - from: tom
+          to: bram
+          style: wireless
+        - from: spk
+          to: bram
+          style: wireless
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
+        url: https://book.systemsapproach.org/internetworking/basic-ip.html
+        kind: book
+    - type: prose
+      heading: Is a subnet a wall?
+      heading_level: 2
+      payload:
+        text: |-
+          Subnets have a security side. Two groups in two **VLANs**, each with its own subnet, can only reach each other through the router, and the router can be told what to let through.
+
+          But different *addresses* alone are not a wall. Imagine that everybody shared one VLAN. Then Mallory, among the guests, could simply type `192.168.1.77/25` into her laptop. Nobody checks. From this moment the printer is near for her, and Bram is never asked. The wall is the VLAN. The subnet tells the honest machines where the door is.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
+        url: https://book.systemsapproach.org/internetworking/ethernet.html
+        kind: book
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+    - type: prose
+      heading: A harder plan, with four sizes
+      payload:
+        text: |-
+          A friend of Otto's opens an office, and asks Nia for help. The office may use one block, `192.168.50.0/24`. It needs a network for 100 computers on desks, one for 50 phones, one for 20 lamps that can be switched over the network, and a tiny one for a cable between two routers.
+
+          Four equal pieces of 64 would not work, because 100 desks do not fit into one. So the pieces must have **different sizes**.
+      sources:
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+      - label: 'RFC 1878: Variable Length Subnet Table For IPv4'
+        url: https://www.rfc-editor.org/rfc/rfc1878
+        kind: rfc
+    - type: media
+      heading: The biggest slice first
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/cake-cuts.webp
+          alt: 'The numbers 0 to 255 as a strip. Desks take a /25 from .0, phones a /26 from .128, lamps a /27 from .192. The last piece from .224 is enlarged: a /30 for the link, and from .228 to .255 there are 28 addresses still free.'
+        caption: Each piece starts right after the one before it, and no address is lost between them.
+      sources:
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+      - label: 'RFC 1878: Variable Length Subnet Table For IPv4'
+        url: https://www.rfc-editor.org/rfc/rfc1878
+        kind: rfc
+    - type: steps
+      heading: The office, step by step
+      heading_level: 2
+      payload:
+        items:
+        - '**Add the router to each network:** 101 addresses for the desks, 51 for the phones, 21 for the lamps. The link has only its two routers.'
+        - '**Choose the sizes:** 101 needs a /25 (126 hosts), 51 needs a /26 (62), 21 needs a /27 (30), and 2 fit exactly into a /30 (2).'
+        - '**Sort them, the biggest first:** 128, 64, 32, 4.'
+        - '**Put them one after the other:** desks `192.168.50.0/25`, phones `192.168.50.128/26`, lamps `192.168.50.192/27`, link `192.168.50.224/30`.'
+        - '**Check the start of each:** 0 is a multiple of 128, 128 of 64, 192 of 32, and 224 of 4. All of them are allowed.'
+        - '**Count what is left:** 256 − 128 − 64 − 32 − 4 = **28 addresses**, from .228 to .255. They are not one network, but three small pieces: 4 from .228, 8 from .232 and 16 from .240.'
+      sources:
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+      - label: 'RFC 1878: Variable Length Subnet Table For IPv4'
+        url: https://www.rfc-editor.org/rfc/rfc1878
+        kind: rfc
+    - type: prose
+      heading: Why the biggest first?
+      heading_level: 2
+      payload:
+        text: |-
+          A piece of 128 can start at 0 or at 128, and nowhere else. A piece of 4 can start at 64 different places. So the big ones are hard to place, and the small ones fit almost anywhere. It is like packing a car: first the suitcases, then the socks.
+
+          Look what happens to somebody who begins with the socks.
+      sources:
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+    - type: step-through
+      heading: How to spoil a cake
+      heading_level: 2
+      payload:
+        steps:
+        - title: The link first
+          text: The tiny network for the cable gets the first four addresses. It looks tidy.
+          parts:
+          - label: link .0 to .3
+            tone: accent
+          - label: free
+            tone: muted
+          - label: free, from .128
+            tone: muted
+          state:
+          - label: Free addresses
+            value: '252'
+          - label: Whole halves left
+            value: '1'
+        - title: Then the lamps
+          text: '"Let us start the second half with the lamps, that is easy to remember." They get .128 to .159.'
+          parts:
+          - label: link .0 to .3
+            tone: accent
+          - label: free
+            tone: muted
+          - label: lamps .128 to .159
+            tone: accent
+          - label: free
+            tone: muted
+          state:
+          - label: Free addresses
+            value: '220'
+          - label: Whole halves left
+            value: '0'
+        - title: Now the desks
+          text: 100 desks need a /25, a whole half. There is none. Both halves have a small piece in them. 220 addresses are free, and still the desks do not fit.
+          parts:
+          - label: link .0 to .3
+            tone: accent
+          - label: no room for 128
+            tone: attn
+          - label: lamps .128 to .159
+            tone: accent
+          - label: no room for 128
+            tone: attn
+          state:
+          - label: Free addresses
+            value: '220'
+          - label: Whole halves left
+            value: '0'
+          - label: Desks
+            value: no place
+      sources:
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+    - type: prose
+      heading: Two crumbs too many
+      heading_level: 2
+      payload:
+        text: |-
+          For the cable between two routers we took a /30: four addresses for two machines. Half of it is crumbs. A big network can have hundreds of such cables.
+
+          So there is a special rule since December 2000. On a link with exactly two ends, a **/31** is allowed. One host bit is left: 0 for one end, 1 for the other. So both addresses are used. Nobody needs a broadcast to reach "everybody" when there is only one other. With 500 links this saves 1,000 addresses. A **/32** goes one step further: it names one single machine.
+
+          Everywhere else, the crumbs are the price of cutting. How small should you cut?
+      sources:
+      - label: 'RFC 3021: Using 31-Bit Prefixes on IPv4 Point-to-Point Links'
+        url: https://www.rfc-editor.org/rfc/rfc3021
+        kind: rfc
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+    - type: tension
+      heading: Few big ones or many small ones?
+      heading_level: 2
+      payload:
+        left:
+          label: Room to grow
+          description: Many usable addresses in each network
+        right:
+          label: Small groups
+          description: Less shouting, and more places where a router can check
+        initial: two
+        settings:
+        - id: one
+          label: One /24
+          position: 5
+          text: Nothing is cut. All 254 usable addresses are in one network.
+          left_effect: 254 hosts in one piece, 254 in total.
+          right_effect: Everybody hears every shout. No router stands between two groups.
+        - id: two
+          label: Two /25
+          position: 30
+          text: One cut. 2 × 126 = 252 usable addresses.
+          left_effect: 126 hosts in each piece.
+          right_effect: Two groups, with a router between them.
+        - id: eight
+          label: Eight /27
+          position: 65
+          text: Three cuts deep. 8 × 30 = 240 usable addresses.
+          left_effect: 30 hosts in each piece, and one of them is the router. The 30th guest needs a new plan.
+          right_effect: Eight small groups, each quiet if it has a VLAN of its own.
+        - id: many
+          label: Sixty-four /30
+          position: 95
+          text: 'Cut as far as it goes with crumbs. 64 × 2 = 128 usable addresses: half of the block is gone.'
+          left_effect: 2 hosts in each piece, no room for anybody else.
+          right_effect: Only good for links between two routers.
+        recommended:
+          setting: two
+          note: 'For a home with guests, a few cuts are enough. Leave room: changing a plan later means changing many machines.'
+      sources:
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+      - label: 'RFC 1878: Variable Length Subnet Table For IPv4'
+        url: https://www.rfc-editor.org/rfc/rfc1878
+        kind: rfc
+    - type: prose
       heading: One wrong number
       payload:
         text: |-
@@ -4667,13 +5382,110 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
         url: https://book.systemsapproach.org/internetworking/basic-ip.html
         kind: book
+    - type: sequence
+      heading: The printer calls, nobody answers
+      heading_level: 2
+      payload:
+        actors:
+        - id: prn
+          name: Printer, .30/25
+        - id: lena
+          name: Lena's laptop, .40/27
+        messages:
+        - from: prn
+          to: lena
+          label: Who has .40?
+          detail: ARP, to everybody
+          explanation: The printer has the right length, /25. For it, .40 is near. So it asks for the machine directly.
+          states:
+            prn: Thinks Lena is near
+        - from: lena
+          to: prn
+          label: That is me
+          explanation: 'In our test, a Linux laptop answered: for this it does not ask about near and far. (Some systems check the way back first. Then there is silence already here.)'
+          states:
+            prn: Knows Lena's MAC address
+        - from: prn
+          to: lena
+          label: Are you there?
+          detail: ping, to 192.168.1.40
+          explanation: 'A ping is a small test message with one question: are you there? The packet arrives. The cable works, the card works, the address is right.'
+          states:
+            lena: Has received the question
+        - from: prn
+          to: lena
+          label: Are you there?
+          detail: 'ping again: no answer came'
+          explanation: 'Why not? The laptop must send a packet of its own to .30, and that is not in its range, .32 to .63. So it decides: far. Far means: to the router at .1. But .1 is far too. In our test, Linux then had no way out at all, and never sent the answer.'
+          states:
+            lena: No way back
+            prn: Still waiting
+      sources:
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+      - label: 'RFC 826: An Ethernet Address Resolution Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc826
+        kind: rfc
+    - type: prose
+      heading: The opposite mistake
+      heading_level: 2
+      payload:
+        text: |-
+          The printer sees silence, although every question has arrived. Remember this: **"no answer" does not mean "the question did not arrive".**
+
+          Now turn the mistake around. The next day Lena types /24, a number that is too *small*. Her network is suddenly too big, from 0 to 255. The internet works, because the router is near. The printer works too. Only the guests' machines stay silent, for example the speaker at `.140`, and this time the laptop itself is looking in the wrong place.
+      sources:
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+    - type: sequence
+      heading: A shout into the wrong room
+      heading_level: 2
+      payload:
+        actors:
+        - id: lena
+          name: Lena's laptop, .40/24
+        - id: bram
+          name: Bram
+        - id: spk
+          name: Speaker, .140/27
+        messages:
+        - from: lena
+          to: bram
+          label: Who has .140?
+          detail: ARP, to everybody in the family VLAN
+          explanation: With /24, .140 looks near. So the laptop does not hand the packet to the router. It shouts.
+          states:
+            lena: Thinks .140 is near
+        - from: lena
+          to: bram
+          label: Who has .140?
+          detail: once more
+          explanation: The speaker is in the guests' VLAN. A shout never crosses the router, so the speaker does not hear it. Bram hears it, but the question is not for him.
+          states:
+            spk: Hears nothing
+        - from: lena
+          to: bram
+          label: Who has .140?
+          detail: the third and last try
+          explanation: 'Nobody answers. After three tries Linux reports: Destination Host Unreachable. The packet has never left the laptop.'
+          states:
+            lena: Gives up
+      sources:
+      - label: 'RFC 826: An Ethernet Address Resolution Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc826
+        kind: rfc
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+      - label: 'Linux man-pages: arp(7)'
+        url: https://man7.org/linux/man-pages/man7/arp.7.html
+        kind: docs
     - type: prose
       heading: null
       payload:
-        text: |-
-          This is what makes a wrong prefix length such a nasty fault: **some things work.** A completely dead network is quickly blamed on the cable. A network where the tablet answers and the printer does not makes people doubt the printer. When only *some* neighbours can be reached, compare addresses and prefix lengths first. The first lab of this course is about exactly that.
-
-          Subnets also have a security side. Two groups in two **VLANs**, each with its own subnet, can only reach each other through the router, and the router can be told what to let through. Different addresses alone are not a wall: on one shared network, a guest could simply type a family address.
+        text: 'All this is what makes a wrong prefix length such a nasty fault: **some things work.** A completely dead network is quickly blamed on the cable. A network where the tablet answers and the printer does not makes people doubt the printer. When only *some* neighbours can be reached, compare addresses and prefix lengths first. The first lab of this course is about exactly that.'
       sources:
       - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
         url: https://www.rfc-editor.org/rfc/rfc1122
@@ -4681,21 +5493,334 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
         url: https://book.systemsapproach.org/internetworking/ethernet.html
         kind: book
+    - type: flow
+      heading: When only some neighbours answer
+      heading_level: 2
+      payload:
+        direction: down
+        nodes:
+        - id: a
+          label: Only some machines answer
+          kind: start
+        - id: b
+          label: Look at address and prefix length on both machines
+          kind: step
+          detail: On both, not only on the one that complains.
+        - id: c
+          label: Does each have the length from the plan?
+          kind: decision
+        - id: d
+          label: Correct the wrong one
+          kind: end
+        - id: e
+          label: Does the plan put both in the same network?
+          kind: decision
+        - id: f
+          label: 'Near: look at ARP and the cable'
+          kind: end
+          detail: The two should reach each other without a router.
+        - id: g
+          label: 'Far: look at the router'
+          kind: end
+          detail: Is the default gateway in the same network as the machine? Does the router let this traffic through?
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+        - from: c
+          to: d
+          label: 'No'
+        - from: c
+          to: e
+          label: 'Yes'
+        - from: e
+          to: f
+          label: 'Yes'
+        - from: e
+          to: g
+          label: 'No'
+      sources:
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+    - type: prose
+      heading: Look at your own computer
+      payload:
+        text: |-
+          Your computer makes this decision all day, and you can watch it. Nothing here changes a setting.
+
+          - **Windows:** type `ipconfig`. Look for the address, the *subnet mask* and the *default gateway*. Is your gateway near? Check it with the stencil.
+          - **Linux:** `ip route` shows the rules, and `ip route get` asks: how would you send a packet to this address? It only answers. It does not send one. In the output, *dev e0* means "through the network card e0". You can ignore `uid 0` and `cache`.
+          - **Mac:** the network settings of the system show the same three numbers. We have not tried the commands for a Mac.
+
+          This is Lena's laptop, after she has corrected her mistake. Your addresses will be different.
+      sources:
+      - label: 'Microsoft Learn: ipconfig'
+        url: https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig
+        kind: docs
+      - label: 'Linux man-pages: ip-route(8)'
+        url: https://man7.org/linux/man-pages/man8/ip-route.8.html
+        kind: docs
+    - type: code
+      heading: Near and far, in the computer's own words
+      heading_level: 2
+      payload:
+        language: console
+        code: |-
+          $ ip route
+          default via 192.168.1.1 dev e0
+          192.168.1.0/25 dev e0 proto kernel scope link src 192.168.1.40
+
+          $ ip route get 192.168.1.30
+          192.168.1.30 dev e0 src 192.168.1.40 uid 0
+              cache
+
+          $ ip route get 198.51.100.20
+          198.51.100.20 via 192.168.1.1 dev e0 src 192.168.1.40 uid 0
+              cache
+      sources:
+      - label: 'Linux man-pages: ip-route(8)'
+        url: https://man7.org/linux/man-pages/man8/ip-route.8.html
+        kind: docs
+    - type: step-through
+      heading: One word makes the difference
+      heading_level: 2
+      payload:
+        steps:
+        - title: The line for near
+          text: Everything in 192.168.1.0/25 is directly on this link. Linux wrote this line itself, when the address and the length were set. That is what *proto kernel* means.
+          parts:
+          - label: 192.168.1.0/25
+            tone: accent
+          - label: dev e0
+            tone: plain
+          - label: proto kernel
+            tone: muted
+          - label: scope link
+            tone: accent
+          state:
+          - label: Meaning
+            value: these are my neighbours
+        - title: The line for far
+          text: '*default* stands for every address that no other line knows. *via* names the router that gets the packet.'
+          parts:
+          - label: default
+            tone: accent
+          - label: via 192.168.1.1
+            tone: attn
+          - label: dev e0
+            tone: plain
+          state:
+          - label: Meaning
+            value: 'everything else: to the router'
+        - title: The question about the printer
+          text: 'The answer has no *via*. The packet goes straight to the machine: near.'
+          parts:
+          - label: 192.168.1.30
+            tone: accent
+          - label: dev e0
+            tone: plain
+          - label: src 192.168.1.40
+            tone: muted
+          state:
+          - label: Meaning
+            value: near
+        - title: The question about Otto
+          text: 'Here is the *via*. One small word shows the whole decision: far. (*src* is the address that the laptop writes on the packet as its own.)'
+          parts:
+          - label: 198.51.100.20
+            tone: accent
+          - label: via 192.168.1.1
+            tone: attn
+          - label: dev e0
+            tone: plain
+          - label: src 192.168.1.40
+            tone: muted
+          state:
+          - label: Meaning
+            value: far
+      sources:
+      - label: 'Linux man-pages: ip-route(8)'
+        url: https://man7.org/linux/man-pages/man8/ip-route.8.html
+        kind: docs
+    - type: code
+      heading: Let Python check your sums
+      heading_level: 2
+      payload:
+        language: python
+        code: |-
+          from ipaddress import ip_address, ip_interface, ip_network
+
+          lena = ip_interface("192.168.1.40/27")
+          print(lena.network, lena.network.broadcast_address)
+          # 192.168.1.32/27 192.168.1.63
+
+          print(ip_address("192.168.1.23") in lena.network)
+          # False
+
+          office = ip_network("192.168.50.0/24")
+          for piece in office.subnets(new_prefix=26):
+              print(piece)
+          # 192.168.50.0/26
+          # 192.168.50.64/26
+          # 192.168.50.128/26
+          # 192.168.50.192/26
+
+          ip_network("192.168.1.40/27")
+          # ValueError: 192.168.1.40/27 has host bits set
+      sources:
+      - label: 'Python documentation: ipaddress'
+        url: https://docs.python.org/3/library/ipaddress.html
+        kind: docs
+    - type: prose
+      heading: Two houses, the same numbers
+      payload:
+        text: |-
+          The last line above is a mistake on purpose. `192.168.1.40/27` is a machine in a network, not a network. Python refuses it.
+
+          One problem remains that no calculator can see. Nia's home uses the block `192.168.1.0/24`, and other homes may use the same one. One day she wants to connect her laptop to a company through a private tunnel (a connection that works like a long cable), and the company uses `192.168.1.0/24` as well. She asks for the server `192.168.1.30`. For her laptop that address is *near*. It is her own printer.
+
+          So plan for the day when networks meet. The rules for private addresses advise you to pick your block **at random**, and not the first one in the list. Lesson 11 tells you more about private addresses, and lesson 31 builds the tunnel.
+      sources:
+      - label: 'Python documentation: ipaddress'
+        url: https://docs.python.org/3/library/ipaddress.html
+        kind: docs
+      - label: 'RFC 1918: Address Allocation for Private Internets'
+        url: https://www.rfc-editor.org/rfc/rfc1918
+        kind: rfc
+    - type: topology
+      heading: Which .30 do you mean?
+      heading_level: 2
+      payload:
+        aspect: '2:1'
+        zones:
+        - id: home
+          label: 'Nia''s home: 192.168.1.0/24'
+          tone: trusted
+          x: 1
+          y: 8
+          w: 42
+          h: 84
+        - id: comp
+          label: 'Company: 192.168.1.0/24'
+          tone: neutral
+          x: 57
+          y: 8
+          w: 42
+          h: 84
+        devices:
+        - id: lap
+          label: Nia's laptop
+          kind: laptop
+          x: 31
+          y: 50
+          address: 192.168.1.23
+          detail: Asks for 192.168.1.30. Which one?
+        - id: prn
+          label: Printer
+          kind: server
+          icon: printer
+          x: 11
+          y: 50
+          address: 192.168.1.30
+          detail: Near. The laptop normally finds this one.
+        - id: srv
+          label: Server
+          kind: server
+          x: 86
+          y: 50
+          address: 192.168.1.30
+          detail: The same address in the other network.
+        links:
+        - from: lap
+          to: prn
+        - from: lap
+          to: srv
+          label: tunnel
+          style: vpn
+      sources:
+      - label: 'RFC 1918: Address Allocation for Private Internets'
+        url: https://www.rfc-editor.org/rfc/rfc1918
+        kind: rfc
+    - type: prose
+      heading: The same cuts in the cloud
+      payload:
+        text: |-
+          Today many networks have no cables that you can touch. You rent them in the cloud: in the huge computer halls of a company like Amazon, Microsoft or Google. The first question on the screen is still: which block, and how do you cut it? One surprise is waiting there. The cloud keeps **more crumbs** for itself.
+
+          Amazon and Microsoft keep five addresses of every subnet, Google keeps four. A /28 has 16 addresses. By our rule that makes 14 hosts, but on Amazon's cloud only 16 − 5 = **11** are left for you.
+      sources:
+      - label: 'Amazon VPC documentation: Subnet CIDR blocks'
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html
+        kind: docs
+      - label: 'Microsoft Learn: Azure Virtual Network frequently asked questions'
+        url: https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-faq
+        kind: docs
+      - label: 'Google Cloud documentation: Subnets'
+        url: https://cloud.google.com/vpc/docs/subnets
+        kind: docs
+    - type: cluster
+      heading: Whose crumbs? The example of a /24
+      heading_level: 2
+      payload:
+        groups:
+        - id: aws
+          label: Amazon and Microsoft
+          tone: accent
+          common: 'Five addresses of every subnet are taken: the first four and the last.'
+        - id: gcp
+          label: Google
+          tone: neutral
+          common: 'Four addresses of every subnet are taken: the first two and the last two.'
+        items:
+        - id: net
+          label: The first, .0
+          groups:
+          - aws
+          - gcp
+          detail: The network address, as in every network.
+        - id: gw
+          label: The second, .1
+          groups:
+          - aws
+          - gcp
+          detail: The router of the cloud, your default gateway.
+        - id: bc
+          label: The last, .255
+          groups:
+          - aws
+          - gcp
+          detail: The broadcast address. Amazon keeps it although its networks carry no broadcasts.
+        - id: two
+          label: The third, .2
+          groups:
+          - aws
+          detail: Kept for the name server on both.
+        - id: three
+          label: The fourth, .3
+          groups:
+          - aws
+          detail: Amazon keeps it for the future, Microsoft for the name server.
+        - id: prev
+          label: The last but one, .254
+          groups:
+          - gcp
+          detail: Google keeps it for possible use in the future.
+      sources:
+      - label: 'Amazon VPC documentation: Subnet CIDR blocks'
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html
+        kind: docs
+      - label: 'Microsoft Learn: Azure Virtual Network frequently asked questions'
+        url: https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-faq
+        kind: docs
+      - label: 'Google Cloud documentation: Subnets'
+        url: https://cloud.google.com/vpc/docs/subnets
+        kind: docs
     - type: knowledge-check
       heading: Check yourself
       payload:
         questions:
-        - prompt: Nia's laptop is 192.168.1.23/27. Which address is **near** for it?
-          options:
-          - text: 192.168.1.32
-            correct: false
-          - text: 192.168.1.9
-            correct: true
-          - text: 192.168.2.23
-            correct: false
-          - text: 192.168.1.63
-            correct: false
-          explanation: /27 makes blocks of 32. 23 is in the block 0 to 31, and so is 9. 32 and 63 are in the next block, and 192.168.2.23 is a different network altogether.
         - prompt: A meeting room needs 50 addresses. What is the smallest subnet that fits?
           options:
           - text: /25
@@ -4706,18 +5831,29 @@ chapters:
             correct: false
           - text: /28
             correct: false
-          explanation: A /26 has 64 addresses and 62 usable hosts. A /27 has only 30. A /25 would work too, but it wastes more than half.
-        - prompt: What is the broadcast address of 10.0.5.0/26?
+          explanation: A /26 has 64 addresses and 62 usable hosts. A /27 has only 30. A /25 would work too, but more than half of it would stay empty.
+        - prompt: Somebody wants to use 192.168.50.32/26 as a network. What is wrong?
           options:
-          - text: 10.0.5.255
+          - text: Nothing
             correct: false
-          - text: 10.0.5.64
-            correct: false
-          - text: 10.0.5.63
+          - text: A block of 64 cannot start at 32
             correct: true
-          - text: 10.0.5.62
+          - text: A /26 is not allowed in 192.168.50
             correct: false
-          explanation: '6 host bits, so blocks of 64: 0 to 63. The last address of the block is the broadcast. 62 is the last usable host, and 64 already belongs to the next network.'
+          - text: It has too few hosts
+            correct: false
+          explanation: Blocks of 64 start at 0, 64, 128 and 192. The address .32 is a host inside the block that starts at 0.
+        - prompt: The right length in Nia's family network is /25. Lena's laptop, .40, reaches the internet and the printer at .30, but not the guests' speaker at .140. All the others in the family reach the speaker. Which prefix length did she probably type?
+          options:
+          - text: /27, too long
+            correct: false
+          - text: /24, too short
+            correct: true
+          - text: /25, the right one
+            correct: false
+          - text: /32
+            correct: false
+          explanation: With /24, .140 looks near, so the laptop shouts for it instead of asking the router. With /27 the router at .1 would be far, and the internet would be dead. With /32 nobody at all would be near.
     - type: prose
       heading: The question that is still open
       payload:
@@ -4727,7 +5863,7 @@ chapters:
           Nobody asks: "Which address, prefix length, router and name server should I type in?" And nobody will, twenty times in a row, with a glass in the other hand. Somehow each phone must get all of that by itself.
   - slug: dhcp-getting-an-address
     title: 'DHCP: getting an address'
-    minutes: 25
+    minutes: 12
     summary: Twenty phones arrive, and none of them has an address, a router or a name server. Four short messages solve it for each one. This lesson follows them, looks at how long an address may be kept, and shows what happens when the wrong machine answers.
     objectives:
     - Name the four things a machine must know before it can use a network
@@ -5114,7 +6250,7 @@ chapters:
           Three machines, one address. An address was supposed to name one place in the world. Is the internet broken?
   - slug: private-addresses-and-sharing-one
     title: Private addresses, and sharing one with NAT
-    minutes: 30
+    minutes: 13
     summary: Three machines in three places have the same address, and everything still works. This lesson shows why private addresses may repeat, how Bram lets a whole party share one public address, and why his small notebook is not a wall.
     objectives:
     - Explain what private addresses are, and why they can repeat
@@ -5514,7 +6650,7 @@ chapters:
           What would you do if you could choose the length of an address again?
   - slug: ipv6-a-bigger-map
     title: 'IPv6: a bigger map'
-    minutes: 25
+    minutes: 11
     summary: When 32 bits ran out, engineers chose 128. This lesson reads the long new addresses, shows what became simpler, how a laptop makes its own address, and why the old and the new internet live side by side.
     objectives:
     - Read an IPv6 address and shorten it by the two rules
@@ -5952,7 +7088,7 @@ chapters:
   lessons:
   - slug: routers-and-the-next-hop
     title: Routers and the next hop
-    minutes: 30
+    minutes: 15
     summary: No machine on the internet knows the whole way to the bakery, and Pim arrives anyway. This lesson opens the small table inside every router, shows how one line of it wins, and follows Pim over five links.
     objectives:
     - Read a routing table and say what each line means
@@ -6549,7 +7685,7 @@ chapters:
           Nobody types that by hand. So who tells the routers?
   - slug: how-routers-learn-the-way
     title: How routers learn the way
-    minutes: 35
+    minutes: 15
     summary: A cable breaks between two providers, and a few moments later Pim takes another road without knowing it. This lesson shows how routers draw a map, how networks that do not trust each other share only promises, and what happens while everyone is still talking.
     objectives:
     - Say why large networks cannot use tables written by hand
@@ -7104,7 +8240,7 @@ chapters:
           Should nobody at least send a card to the family?
   - slug: icmp-news-from-the-road
     title: 'ICMP: news from the road'
-    minutes: 30
+    minutes: 15
     summary: When a packet cannot go on, the router that drops it can write a short note to the sender. This lesson reads those notes, and shows how two famous tools, ping and traceroute, are built from them.
     objectives:
     - Say what ICMP is for, and who sends a message to whom
@@ -7640,7 +8776,7 @@ chapters:
   lessons:
   - slug: ports-and-udp
     title: 'Ports and UDP: which program?'
-    minutes: 25
+    minutes: 12
     summary: The address brought Pim to the right machine. A small number brings him to the right program. This lesson explains ports, meets the shortest useful header on the internet, and shows when "send it and hope" is a good plan.
     objectives:
     - Say what a port is, and why both sides need one
@@ -8065,19 +9201,22 @@ chapters:
           How do you send something on a network that promises nothing, so that every byte arrives?
   - slug: tcp-a-reliable-conversation
     title: 'TCP: a reliable conversation'
-    minutes: 35
+    minutes: 42
     summary: Otto sends his whole recipe over a network that promises nothing, and not one byte is missing at the end. This lesson shows how two programs do that with a few simple tricks - numbers, answers and patience.
     objectives:
     - Name the things that can go wrong on the way, and the trick TCP uses against each
     - Read sequence and acknowledgement numbers
-    - Follow the three messages that open a connection
+    - Follow the three messages that open a connection, and say why two are not enough
     - Explain how a lost segment is noticed and sent again
+    - Read a real connection on your own computer
     - Say what TCP does not protect against
     takeaways:
     - '**TCP** gives every byte a number. The receiver puts the pieces in order and throws away what came twice.'
     - An **acknowledgement** names the next byte the receiver is waiting for. Everything before it has arrived.
     - 'Three messages open a connection: SYN, SYN-ACK, ACK. After them, both sides know the other''s first number.'
+    - '**SACK** adds: these pieces behind the hole I already have. So only the holes are sent again.'
     - A segment is sent again when three repeated answers point to a hole, or when no answer comes for too long.
+    - TCP carries a stream of bytes, not messages. The programs must say where a message ends.
     - TCP makes a connection reliable. It does not make it secret, and it does not check who you are talking to.
     resources:
     - url: https://www.rfc-editor.org/rfc/rfc9293
@@ -8095,6 +9234,10 @@ chapters:
         label: Five troubles
         note: Lost, mixed up, twice.
         section: what-can-happen-to-a-recipe
+      - id: why
+        label: Why the ends
+        note: The road was trusted once.
+        section: when-they-trusted-the-road
       - id: num
         label: Numbers
         note: Each byte has one.
@@ -8107,6 +9250,10 @@ chapters:
         label: A loss
         note: Notice and repeat.
         section: one-piece-is-missing
+      - id: silent
+        label: Silence
+        note: What if nobody answers?
+        section: when-the-other-side-falls-silent
       - id: end
         label: The end
         note: Goodbye, both ways.
@@ -8117,12 +9264,16 @@ chapters:
         section: what-tcp-does-not-do
       edges:
       - from: trouble
+        to: why
+      - from: why
         to: num
       - from: num
         to: open
       - from: open
         to: lost
       - from: lost
+        to: silent
+      - from: silent
         to: end
       - from: end
         to: not
@@ -8134,6 +9285,18 @@ chapters:
           The recipe is 43,800 bytes long. A packet carries at most 1,460 of them, so it becomes 30 packets. Every one travels alone, and every one can have an adventure.
 
           Imagine you send a friend a book as 30 postcards. What can go wrong, and what would you do about it? Think for a moment before you look at the table. You will probably invent most of TCP yourself.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: media
+      heading: Six pieces, four accidents
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/postcards.webp
+          alt: 'Otto sends six numbered pieces. Nia gets 1, then 3 before 2, then 4 twice, and a damaged 6. Piece 5 is lost on the way. The labels say: wrong order, the same twice, lost, damaged.'
+        caption: Four accidents on the road. The fifth trouble, nobody at home, comes before the first piece leaves.
       sources:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
@@ -8183,6 +9346,77 @@ chapters:
       - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
         url: https://www.rfc-editor.org/rfc/rfc1122
         kind: rfc
+    - type: media
+      heading: Where the cleverness lives
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/tcp-ends.webp
+          alt: Otto's server and Nia's laptop with three routers between them. Otto keeps a copy, a clock and the next byte to send. Nia keeps the next byte she wants, a shelf for early pieces and a sum. The routers pass packets on and forget them.
+        caption: Both ends keep notes about the conversation. The routers on the road need none. (Bram's notebook from lesson 11 only translates addresses.)
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
+        url: https://book.systemsapproach.org/congestion/tcpcc.html
+        kind: book
+    - type: prose
+      heading: When they trusted the road
+      payload:
+        text: |-
+          It was not always like this. The **ARPANET**, the network from which the internet grew, first used an older set of rules called NCP. Its designers believed that this one network would be so reliable that the computers would not have to repair anything. If a packet was lost all the same, the conversation simply stopped.
+
+          Then people wanted to connect *different* networks: cables, radio, satellites. Radio loses things all the time. Nobody could promise a perfect road any more. So the job moved from the road to the two ends, and that is the idea behind TCP: **do not trust the road, check for yourself.**
+      sources:
+      - label: 'Internet Society: A Brief History of the Internet'
+        url: https://www.internetsociety.org/internet/history-internet/brief-history-internet/
+        kind: other
+    - type: timeline
+      heading: From trust to checking
+      heading_level: 2
+      payload:
+        events:
+        - when: December 1970
+          title: NCP is finished
+          detail: The first rules for a conversation between two computers on the ARPANET. They rely on the network to lose nothing.
+        - when: Spring 1973
+          title: Bob Kahn asks Vint Cerf
+          detail: Together they design new rules, for many different networks that promise nothing.
+        - when: December 1974
+          title: A detailed description of TCP
+          detail: RFC 675, by Cerf, Dalal and Sunshine. An early version of the idea had been shown in September 1973.
+        - when: September 1981
+          title: RFC 793
+          detail: The description that the world built its computers from for the next four decades.
+        - when: 1 January 1983
+          title: The great change
+          detail: The computers of the ARPANET had to change from NCP to TCP and IP on the same day.
+        - when: August 2022
+          title: RFC 9293
+          detail: One new document takes the place of RFC 793 and collects the corrections made since then.
+      sources:
+      - label: 'Internet Society: A Brief History of the Internet'
+        url: https://www.internetsociety.org/internet/history-internet/brief-history-internet/
+        kind: other
+      - label: 'RFC 675: Specification of Internet Transmission Control Program (1974)'
+        url: https://www.rfc-editor.org/rfc/rfc675
+        kind: rfc
+      - label: 'RFC 793: Transmission Control Protocol (1981)'
+        url: https://www.rfc-editor.org/rfc/rfc793
+        kind: rfc
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: fun-fact
+        text: 'The change of 1983 was planned for years, and it went surprisingly smoothly. Still, somebody made buttons to wear on a jacket: "I survived the TCP/IP transition".'
+      sources:
+      - label: 'Internet Society: A Brief History of the Internet'
+        url: https://www.internetsociety.org/internet/history-internet/brief-history-internet/
+        kind: other
     - type: prose
       heading: Every byte gets a number
       payload:
@@ -8190,6 +9424,18 @@ chapters:
           TCP does not number the segments. It numbers the **bytes**. The header says: *the first byte in here is number 1,501.* This **sequence number** is enough to put everything in order, even if the pieces have different sizes.
 
           The receiver answers with an **acknowledgement**, in short **ACK**. It names the number of the byte it wants next: *2,501, please.* That one number says a lot: everything up to 2,500 is safely here.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: media
+      heading: A ruler for bytes
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/byte-ruler.webp
+          alt: 'A ruler of bytes. Three segments lie on it: 1,000 bytes from number 1,501, 500 bytes from 2,501 and 1,500 bytes from 3,001. All of them have arrived. An arrow marks the next place with the words ACK 4501, this one next.'
+        caption: Three segments of different sizes. One number is enough to answer all three.
       sources:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
@@ -8239,11 +9485,158 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: 'The **flags** are single bits that say what kind of message this is. Three matter here: `SYN` (let us begin), `ACK` (my acknowledgement number counts) and `FIN` (I have nothing more to send). The *window* gets the whole next lesson. A checksum and one more field follow, and make the header 20 bytes long.'
+        text: |-
+          The **flags** are single bits that say what kind of message this is. Four matter here: `SYN` (let us begin), `ACK` (my acknowledgement number counts), `FIN` (I have nothing more to send) and `RST` (stop, this conversation does not exist). A segment that carries nothing but an answer is also called an ACK.
+
+          In the picture, Otto's side wants byte 139 next, because Nia's side has sent 138 bytes so far. The *window* gets the whole next lesson. A checksum and one more field follow, and make the header 20 bytes long.
       sources:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
         kind: rfc
+    - type: prose
+      heading: Where do the 1,460 bytes come from?
+      heading_level: 2
+      payload:
+        text: |-
+          A cable accepts packets up to a certain size, often 1,500 bytes. The IP header takes 20 and the TCP header takes 20, so 1,460 are left for the recipe. In its `SYN`, each side tells the other the largest piece it wants to receive. This number is the **maximum segment size**, in short MSS.
+
+          Other roads give other numbers, and then the same recipe needs another number of segments.
+      sources:
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: step-through
+      heading: One recipe, three roads
+      heading_level: 2
+      payload:
+        steps:
+        - title: An ordinary cable
+          text: 43,800 bytes divided by 1,460 is exactly 30. The recipe needs 30 segments.
+          parts:
+          - label: IP 20
+            tone: muted
+          - label: TCP 20
+            tone: muted
+          - label: recipe 1460
+            tone: accent
+          state:
+          - label: Packet
+            value: 1500 bytes
+          - label: Segments
+            value: '30'
+        - title: The same cable, with a time stamp
+          text: Many systems, Linux too, add a small time stamp to the TCP header. It costs 12 more bytes. 43,800 divided by 1,448 is a little more than 30, so a 31st segment must go, with only 360 bytes.
+          parts:
+          - label: IP 20
+            tone: muted
+          - label: TCP 32
+            tone: attn
+          - label: recipe 1448
+            tone: accent
+          state:
+          - label: Packet
+            value: 1500 bytes
+          - label: Segments
+            value: '31'
+        - title: A narrower road
+          text: Now imagine a tunnel that accepts only 1,400 bytes. Without the time stamp, 1,360 are left. 43,800 divided by 1,360 is 32.2, so 33 segments. Do you remember the narrow link of lesson 15?
+          parts:
+          - label: IP 20
+            tone: muted
+          - label: TCP 20
+            tone: muted
+          - label: recipe 1360
+            tone: accent
+          state:
+          - label: Packet
+            value: 1400 bytes
+          - label: Segments
+            value: '33'
+      sources:
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'RFC 7323: TCP Extensions for High Performance'
+        url: https://www.rfc-editor.org/rfc/rfc7323
+        kind: rfc
+    - type: prose
+      heading: How does it notice the rain?
+      heading_level: 2
+      payload:
+        text: |-
+          One of the five troubles was a card that the rain has made unreadable. The computer cannot see that. It can only calculate.
+
+          The sender adds up everything in the segment, as numbers, and writes the result into the header. This is the **checksum**. The receiver adds again. If the result is different, something has changed on the way, and the segment is thrown away without a word. For the sender it is now simply a lost one. Here is the idea with three small numbers.
+      sources:
+      - label: 'RFC 793: Transmission Control Protocol (1981)'
+        url: https://www.rfc-editor.org/rfc/rfc793
+        kind: rfc
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'RFC 1071: Computing the Internet Checksum'
+        url: https://www.rfc-editor.org/rfc/rfc1071
+        kind: rfc
+    - type: step-through
+      heading: A sum that travels along
+      heading_level: 2
+      payload:
+        steps:
+        - title: Otto's side adds
+          text: 12 + 7 + 30 = 49. The 49 travels with the numbers. The real checksum uses the same idea with bigger numbers, and a slightly different way of adding.
+          parts:
+          - label: '12'
+            tone: accent
+          - label: '7'
+            tone: accent
+          - label: '30'
+            tone: accent
+          - label: sum 49
+            tone: plain
+          state:
+          - label: Nia's side calculates
+            value: nothing yet
+        - title: One number is damaged
+          text: 'The 30 has become a 31. Nia''s side adds 12 + 7 + 31 = 50. That is not 49: away with it.'
+          parts:
+          - label: '12'
+            tone: accent
+          - label: '7'
+            tone: accent
+          - label: 31 damaged
+            tone: attn
+          - label: sum 49
+            tone: plain
+          state:
+          - label: Nia's side calculates
+            value: '50, not equal: thrown away'
+        - title: Two numbers have changed places
+          text: 7 + 12 + 30 is still 49. The sum does not care about the order, so this mistake is **not** noticed. The checksum is a quick test, not a proof. The check at the end of every frame, from lesson 4, is a second pair of eyes.
+          parts:
+          - label: '7'
+            tone: attn
+          - label: '12'
+            tone: attn
+          - label: '30'
+            tone: accent
+          - label: sum 49
+            tone: plain
+          state:
+          - label: Nia's side calculates
+            value: '49, equal: accepted'
+      sources:
+      - label: 'RFC 1071: Computing the Internet Checksum'
+        url: https://www.rfc-editor.org/rfc/rfc1071
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.4 Error Detection'
+        url: https://book.systemsapproach.org/direct/error.html
+        kind: book
     - type: prose
       heading: Hello three times
       payload:
@@ -8302,14 +9695,140 @@ chapters:
       payload:
         tone: recap
         text: 'Why three messages, not two? After two, Nia knows that both directions work. Otto does not: perhaps his answer never arrived. The third message tells him. It is like a telephone call. "Hello, can you hear me?" "Yes, can you hear me?" "Yes." Now you can talk.'
-    - type: callout
-      heading: null
+    - type: prose
+      heading: A hello from yesterday
+      heading_level: 2
       payload:
-        tone: tip
-        text: Real connections do not start at 100 or 500, but at a number that others cannot guess. If Mallory could guess it, she could send a segment with a false *from* address into the middle of someone's conversation, and it would fit.
+        text: |-
+          There is a second reason for the third message, and the people who wrote the rules call it the main one. Packets can get stuck somewhere and arrive late. Imagine that an **old** `SYN` from Nia's side, long forgotten, suddenly arrives at Otto's door.
+
+          Otto's side cannot see that it is old. With only two messages, it would now believe in a conversation that Nia never asked for. With three, she can say: *that was not me, not now.*
       sources:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: sequence
+      heading: The old SYN is sent away
+      heading_level: 2
+      payload:
+        actors:
+        - id: nia
+          name: Nia's side
+        - id: otto
+          name: Otto's side
+        messages:
+        - from: nia
+          to: otto
+          label: An old SYN, number 90
+          detail: late, from an earlier attempt
+          explanation: This one was sent long ago and got stuck on the road. Nia's side has already started again with number 100, but that SYN is still on its way.
+          states:
+            nia: Has started at 100
+            otto: Waiting for visitors
+        - from: otto
+          to: nia
+          label: SYN, ACK 91
+          detail: my numbers start at 300
+          explanation: Otto's side is polite and answers what it has heard.
+          states:
+            otto: Waiting for the last hello
+        - from: nia
+          to: otto
+          label: RST
+          detail: stop, that is not my number
+          explanation: '91 makes no sense here. Nia''s side expects an answer to 100, which would be 101. So it says: reset.'
+          states:
+            otto: Waiting for visitors
+        - from: nia
+          to: otto
+          label: The new SYN, number 100
+          explanation: Now the real one arrives.
+        - from: otto
+          to: nia
+          label: SYN, ACK 101
+          detail: my numbers start at 400
+          explanation: 101 is what Nia's side was waiting for.
+          states:
+            otto: Waiting for the last hello
+        - from: nia
+          to: otto
+          label: ACK 401
+          explanation: The connection is open, and the old hello has done no harm.
+          states:
+            nia: Connected
+            otto: Connected
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: prose
+      heading: Why the first number is a secret
+      heading_level: 2
+      payload:
+        text: |-
+          Real connections do not start at 100 or 500. They start at a number that others cannot guess. To see why, look through Mallory's eyes.
+
+          Some old programs trusted an *address*: whoever wrote from the right address was let in without a password. Mallory can write a false *from* address on a packet. But the answer goes to the real owner of that address, not to her. So she must confirm a number that she has never seen.
+      sources:
+      - label: 'RFC 1948: Defending Against Sequence Number Attacks'
+        url: https://www.rfc-editor.org/rfc/rfc1948
+        kind: rfc
+      - label: 'RFC 6528: Defending against Sequence Number Attacks'
+        url: https://www.rfc-editor.org/rfc/rfc6528
+        kind: rfc
+    - type: sequence
+      heading: Mallory writes, but cannot read the answer
+      heading_level: 2
+      payload:
+        actors:
+        - id: mal
+          name: Mallory
+        - id: otto
+          name: Otto's server
+        - id: friend
+          name: The trusted friend
+        messages:
+        - from: mal
+          to: otto
+          label: SYN
+          detail: 'false from address: the friend''s'
+          explanation: Mallory knocks and says that she is the friend.
+          states:
+            otto: Waiting for the last hello
+        - from: otto
+          to: friend
+          label: SYN, ACK
+          detail: my numbers start at a secret place
+          explanation: The answer goes where the from address points. Mallory cannot see it. Before the attack, she has made sure that the friend is too busy to answer, or his RST would end it all.
+          states:
+            friend: Kept busy by Mallory
+        - from: mal
+          to: otto
+          label: ACK, with a guess
+          explanation: She needs the secret number plus one. If the number really is random, there are 4,294,967,296 possibilities, so a guess is almost always wrong.
+        - from: otto
+          to: friend
+          label: RST
+          detail: this number is wrong
+          explanation: The guess is wrong, so Otto's side refuses it. No conversation begins.
+      sources:
+      - label: 'RFC 1948: Defending Against Sequence Number Attacks'
+        url: https://www.rfc-editor.org/rfc/rfc1948
+        kind: rfc
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: fun-fact
+        text: This is not only a story. Early systems chose their first numbers in a pattern that was easy to predict. R. T. Morris described the attack in 1985, and about ten years later it became widely known, because somebody had really used it. Today a system mixes a clock, the addresses and ports, and a secret key to find its first number.
+      sources:
+      - label: 'RFC 6528: Defending against Sequence Number Attacks'
+        url: https://www.rfc-editor.org/rfc/rfc6528
+        kind: rfc
+      - label: 'RFC 1948: Defending Against Sequence Number Attacks'
+        url: https://www.rfc-editor.org/rfc/rfc1948
         kind: rfc
     - type: prose
       heading: One piece is missing
@@ -8349,7 +9868,7 @@ chapters:
           - label: The program can read up to
             value: '2500'
         - title: The second is lost, the third arrives
-          text: 'There is a hole. The third piece is good, so it is kept, but the program may not have it yet: it would read the recipe without the salt line. The answer is again 2501. Nothing else would be true.'
+          text: 'There is a hole. The third piece is good, so it is kept, but the program may not have it yet: it would read the recipe without the salt line. The answer is again 2501. It cannot say anything else, because 2501 is still missing.'
           parts:
           - label: '1501'
             tone: accent
@@ -8367,7 +9886,7 @@ chapters:
           - label: The program can read up to
             value: '2500'
         - title: The fourth and fifth arrive
-          text: 'Both are kept. Both cause the same answer: 2501, 2501. Now Otto''s side has heard the same answer **three times more** than needed. It understands: something is still arriving over there, but 2501 is not.'
+          text: 'Both are kept. Both cause the same answer: 2501, 2501. The first 2501 was normal. Then it came **three more times**. It understands: something is still arriving over there, but 2501 is not.'
           parts:
           - label: '1501'
             tone: accent
@@ -8410,10 +9929,48 @@ chapters:
         url: https://www.rfc-editor.org/rfc/rfc5681
         kind: rfc
     - type: prose
+      heading: Two holes at once
+      heading_level: 2
+      payload:
+        text: |-
+          Now a harder case. The next seven pieces leave, and **two** of them are lost: 7,501 and 10,501. With the ordinary answer, Nia's side can only say *7,501, please*. It has no words for the second hole. Otto's side would find that one only later, or send good pieces again for nothing.
+
+          So the two sides may agree, already in their `SYN`s, on a more talkative answer: the **selective acknowledgement**, or **SACK**. It adds a list: *and these pieces I already have.* The number at the end of each range is the first byte that is **not** in it.
+      sources:
+      - label: 'RFC 2018: TCP Selective Acknowledgment Options'
+        url: https://www.rfc-editor.org/rfc/rfc2018
+        kind: rfc
+    - type: media
+      heading: What ACK says, and what SACK adds
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/two-holes.webp
+          alt: Seven pieces with the numbers 6,501 to 12,501. Pieces 7,501 and 10,501 are lost. ACK 7501 points to the first hole only. SACK 8501 to 10501 and 11501 to 13501 names the pieces that are already here, and so shows both holes.
+        caption: The ACK shows the first hole. The SACK list shows everything around it.
+      sources:
+      - label: 'RFC 2018: TCP Selective Acknowledgment Options'
+        url: https://www.rfc-editor.org/rfc/rfc2018
+        kind: rfc
+    - type: prose
       heading: null
       payload:
         text: |-
-          This is called **fast retransmit**. But what if the *last* segment is lost? Then nothing comes after it, there are no repeated answers, and both sides would wait politely for ever.
+          Otto's side now sends exactly two pieces, 7,501 and 10,501. When 7,501 arrives, the answer jumps to `ACK 10501`. When 10,501 arrives, it jumps to `ACK 13501`: everything is complete.
+
+          Notice what the *program* on Nia's side sees all this time: nothing after 7,500. Four good pieces lie on the shelf, and the program must wait, because 7,501 is missing. Lesson 29 is about people who found this waiting too long.
+      sources:
+      - label: 'RFC 2018: TCP Selective Acknowledgment Options'
+        url: https://www.rfc-editor.org/rfc/rfc2018
+        kind: rfc
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          Sending a missing piece again at once, after three repeated answers, is called **fast retransmit**. But what if the *last* segment is lost? Then nothing comes after it, there are no repeated answers, and both sides would wait politely for ever.
 
           So the sender also has a clock. It has measured how long an answer usually takes. If one takes much longer, it sends the segment again without being asked. If there is still no answer, it waits twice as long, then again twice as long. This patience is important: perhaps the road is only full, and shouting louder would not make it emptier.
       sources:
@@ -8468,6 +10025,147 @@ chapters:
         url: https://www.rfc-editor.org/rfc/rfc6298
         kind: rfc
     - type: prose
+      heading: How long is too long?
+      heading_level: 2
+      payload:
+        text: |-
+          The clock needs a good setting. Too short, and Otto's side repeats pieces that are only a little late, on a road that is perhaps already full. Too long, and Nia looks at a frozen page.
+
+          A fixed time cannot be right: an answer from the next room may come in one thousandth of a second, and one from another continent may need a hundred times longer. So TCP **measures**. It remembers two things: how long an answer takes on average, and how much this time *wobbles*. Then it waits for the average plus four times the wobble, but never less than a fixed minimum: one second in the standard, a fifth of a second on Linux.
+      sources:
+      - label: 'RFC 6298: Computing TCP''s Retransmission Timer'
+        url: https://www.rfc-editor.org/rfc/rfc6298
+        kind: rfc
+      - label: 'Linux kernel source: include/net/tcp.h'
+        url: https://github.com/torvalds/linux/blob/master/include/net/tcp.h
+        kind: docs
+    - type: tension
+      heading: Impatient or patient?
+      heading_level: 2
+      payload:
+        left:
+          label: Repeat early
+          description: A lost piece is replaced quickly.
+        right:
+          label: Repeat late
+          description: Nothing is sent twice without need.
+        settings:
+        - id: short
+          label: As long as one answer
+          position: 10
+          text: The clock is set to the average time of an answer. Many answers are a little slower than average, and each of them looks like a loss.
+          left_effect: A real loss is repaired at once.
+          right_effect: Many good pieces are sent twice.
+        - id: tcp
+          label: Average plus four wobbles
+          position: 55
+          text: On a calm road the wobble is small, and the clock is tight. On a restless road it is big, and the clock is patient. The setting follows the road.
+          left_effect: A loss costs a short pause.
+          right_effect: An answer that is only late is rarely mistaken for a loss.
+        - id: long
+          label: Always one minute
+          position: 95
+          text: A fixed, very patient clock.
+          left_effect: After every loss at the end of a page, Nia waits a whole minute.
+          right_effect: Nothing is ever repeated too early.
+        initial: tcp
+      sources:
+      - label: 'RFC 6298: Computing TCP''s Retransmission Timer'
+        url: https://www.rfc-editor.org/rfc/rfc6298
+        kind: rfc
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: Segments with the bytes 101-200, 201-300 and 401-500 have arrived. What does the ACK say?
+          options:
+          - text: '200'
+            correct: false
+          - text: '300'
+            correct: false
+          - text: '301'
+            correct: true
+          - text: '501'
+            correct: false
+          explanation: The ACK names the next byte that is missing. 401 to 500 are kept, but 301 is the hole.
+        - prompt: The very last segment of a file is lost. How does the sender notice?
+          options:
+          - text: By three repeated answers
+            correct: false
+          - text: Its clock runs out
+            correct: true
+          - text: The router tells it
+            correct: false
+          - text: It does not notice
+            correct: false
+          explanation: After the last segment nothing else arrives, so there are no repeated answers. The clock is the safety net.
+        - prompt: A receiver answers ACK 5001 and SACK 6001-8001 (the last number is not included). Which bytes should be sent again?
+          options:
+          - text: Everything from 5001 on
+            correct: false
+          - text: 6001 to 8000
+            correct: false
+          - text: 5001 to 6000
+            correct: true
+          - text: Only byte 8001
+            correct: false
+          explanation: 5001 is the first missing byte. 6001 to 8000 are already here. So the hole goes from 5001 to 6000.
+    - type: prose
+      heading: When the other side falls silent
+      payload:
+        text: |-
+          What if Otto's server gives no answer at all? Perhaps it is switched off, or a firewall throws the hello away without a word. A computer cannot *hear* silence. It can only wait and try again.
+
+          We tried it with a recent Linux computer that knocked at a silent address. (Older versions and other systems use other times.) Here is when the same `SYN` left, counted from the first one. (The last two times come from the Linux documentation.) A learner who sees "connection timed out" has just lived through this table.
+      sources:
+      - label: 'Linux kernel documentation: IP Sysctl'
+        url: https://docs.kernel.org/networking/ip-sysctl.html
+        kind: docs
+    - type: timeline
+      heading: Knocking at a silent door
+      heading_level: 2
+      payload:
+        events:
+        - when: 0 to 5 seconds
+          title: Six hellos, one second apart
+          detail: 'The first one and five more. One hello can easily get lost. So for the first ones Linux makes an exception: it does not double the pause.'
+        - when: 7 seconds
+          title: Two seconds later
+          detail: From now on, every pause is twice as long as the one before.
+        - when: 11 seconds
+          title: Four seconds later
+        - when: 19 seconds
+          title: Eight seconds later
+        - when: 35 seconds
+          title: Sixteen seconds later
+        - when: 67 seconds
+          title: The last hello
+        - when: 131 seconds
+          title: Linux gives up
+          detail: 'The program gets the error: connection timed out. Many programs lose patience much earlier and stop on their own.'
+      sources:
+      - label: 'Linux kernel documentation: IP Sysctl'
+        url: https://docs.kernel.org/networking/ip-sysctl.html
+        kind: docs
+    - type: prose
+      heading: Only one side has gone
+      heading_level: 2
+      payload:
+        text: |-
+          The nastier case: the connection is open, and then the power goes out at one end. No goodbye was sent. The other side still believes in the conversation. This is called a **half-open connection**.
+
+          If it has something to send, it finds out: the clock runs out again and again, and after about a quarter of an hour or more Linux gives up. If it only *listens*, it may wait for ever. Some programs therefore switch on a **keepalive**: after a long silence, a tiny message asks "still there?". On Linux the silence must last two hours by default.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'Linux kernel documentation: IP Sysctl'
+        url: https://docs.kernel.org/networking/ip-sysctl.html
+        kind: docs
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+    - type: prose
       heading: Saying goodbye
       payload:
         text: |-
@@ -8481,6 +10179,272 @@ chapters:
       - label: 'Linux man-pages: connect(2)'
         url: https://man7.org/linux/man-pages/man2/connect.2.html
         kind: docs
+    - type: flow
+      heading: The life of a connection, as Nia's side sees it
+      heading_level: 2
+      payload:
+        direction: down
+        nodes:
+        - id: closed
+          label: No connection
+          kind: start
+        - id: synsent
+          label: SYN-SENT
+          detail: The hello is on its way. If you see this for long, nobody is answering.
+        - id: est
+          label: ESTABLISHED
+          detail: Open. Data can flow in both directions.
+        - id: fw1
+          label: FIN-WAIT-1
+          detail: I have said goodbye and wait for the confirmation.
+        - id: fw2
+          label: FIN-WAIT-2
+          detail: My goodbye is confirmed. The other side may still talk.
+        - id: tw
+          label: TIME-WAIT
+          detail: Both goodbyes are done. I wait a little, in case my last answer was lost.
+        - id: cw
+          label: CLOSE-WAIT
+          detail: The other side has said goodbye. Now my own program must close. If many connections stay here, the program has probably forgotten to.
+        - id: la
+          label: LAST-ACK
+          detail: I have said goodbye too and wait for the last confirmation.
+        - id: gone
+          label: Forgotten
+          kind: end
+        edges:
+        - from: closed
+          to: synsent
+          label: send SYN
+        - from: synsent
+          to: est
+          label: get SYN and ACK
+        - from: est
+          to: fw1
+          label: I close first
+        - from: est
+          to: cw
+          label: They close first
+        - from: fw1
+          to: fw2
+          label: get ACK
+        - from: fw2
+          to: tw
+          label: get FIN
+        - from: tw
+          to: gone
+          label: wait
+        - from: cw
+          to: la
+          label: send FIN
+        - from: la
+          to: gone
+          label: get ACK
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          Look at `TIME-WAIT`: the side that says goodbye first has to stay a little longer. Why? Its last `ACK` could be lost. Then the other side repeats its `FIN`, and somebody must still be there to answer. The waiting also gives old, late segments time to die, so that they are not mixed into the next conversation. The standard waits four minutes, Linux about one.
+
+          So a busy server with a long list of `TIME-WAIT` lines is usually not sick. It is only polite.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'Linux kernel source: include/net/tcp.h'
+        url: https://github.com/torvalds/linux/blob/master/include/net/tcp.h
+        kind: docs
+    - type: prose
+      heading: A stream has no borders
+      payload:
+        text: |-
+          Here is a mistake that many beginners make when writing a first network program. Nia's program sends two messages, one after the other. Otto's program reads twice. Surely it gets one message each time?
+
+          Not surely. TCP promises the right **bytes** in the right **order**. It does not promise where one message ends. It is like toothpaste: you can press twice, but the other side sees one line of toothpaste.
+      sources:
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+    - type: step-through
+      heading: Two messages, one line of bytes
+      heading_level: 2
+      payload:
+        steps:
+        - title: Two messages go in
+          text: Nia's program sends 14 bytes, then 8 bytes. TCP sees only 22 bytes in a row.
+          parts:
+          - label: Is there cake?
+            tone: accent
+          - label: And tea?
+            tone: plain
+          state:
+          - label: Sent
+            value: 14 bytes + 8 bytes
+        - title: Perhaps they come out like this
+          text: Both pieces were already waiting when Otto's program read. It gets everything at once, and a careless program understands one strange question.
+          parts:
+          - label: Is there cake?And tea?
+            tone: attn
+          state:
+          - label: Read
+            value: 22 bytes
+        - title: Or like this
+          text: Only a part has arrived when the program reads for the first time. The rest comes with the second reading.
+          parts:
+          - label: Is th
+            tone: attn
+          - label: ere cake?And tea?
+            tone: attn
+          state:
+          - label: Read
+            value: 5 bytes + 17 bytes
+        - title: The cure
+          text: 'The programs must agree where a message ends. One way: say the length first. DNS does this when it uses TCP: two bytes with the length, then the message.'
+          parts:
+          - label: '14'
+            tone: muted
+          - label: Is there cake?
+            tone: accent
+          - label: '8'
+            tone: muted
+          - label: And tea?
+            tone: accent
+          state:
+          - label: Read
+            value: a length, then exactly so many bytes
+      sources:
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+      - label: 'RFC 7766: DNS Transport over TCP'
+        url: https://www.rfc-editor.org/rfc/rfc7766
+        kind: rfc
+    - type: prose
+      heading: Look at a real conversation
+      payload:
+        text: |-
+          You can watch all this on your own computer. It only shows a list and changes nothing. Open a web page, then type in a terminal: `ss -tn` on Linux, or `netstat -n` on Windows. Each line is one TCP connection: its state, your address and port, and the other address and port. Port 443 is a secure website. (If you do not see your page, it may use HTTP/3, which runs over UDP.)
+
+          This is `ss -tn` on Nia's laptop, one second after the question about the cake. The two zeros mean that nothing is waiting. `ESTAB` is short for *established*.
+      sources:
+      - label: 'Linux man-pages: ss(8)'
+        url: https://man7.org/linux/man-pages/man8/ss.8.html
+        kind: docs
+      - label: 'Microsoft Learn: netstat'
+        url: https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/netstat
+        kind: docs
+    - type: code
+      heading: null
+      payload:
+        language: console
+        code: |-
+          $ ss -tn
+          State Recv-Q Send-Q Local Address:Port   Peer Address:Port
+          ESTAB 0      0       192.168.1.23:51000 198.51.100.20:7000
+      sources:
+      - label: 'Linux man-pages: ss(8)'
+        url: https://man7.org/linux/man-pages/man8/ss.8.html
+        kind: docs
+    - type: step-through
+      heading: The question about the cake, written down
+      heading_level: 2
+      payload:
+        steps:
+        - title: Flags [S]
+          text: The program tcpdump writes down every packet that passes. The first line of our conversation shows S for SYN, then the first number. It is as unguessable as promised.
+          parts:
+          - label: seq 2501382481
+            tone: accent
+          - label: mss 1460
+            tone: plain
+          - label: sackOK
+            tone: plain
+          - label: length 0
+            tone: muted
+          state:
+          - label: From
+            value: Nia
+          - label: In words
+            value: Let us begin. Up to 1460 bytes, and I know SACK.
+        - title: Flags [S.]
+          text: The point means ACK. Otto's side confirms Nia's number plus one, and names its own.
+          parts:
+          - label: seq 3734265078
+            tone: accent
+          - label: ack 2501382482
+            tone: attn
+          - label: length 0
+            tone: muted
+          state:
+          - label: From
+            value: Otto
+          - label: In words
+            value: Heard you. My numbers start here.
+        - title: Flags [.]
+          text: 'The third hello. From here on, tcpdump is kind and counts from the start of the conversation: 1 instead of 3734265079.'
+          parts:
+          - label: ack 1
+            tone: attn
+          - label: length 0
+            tone: muted
+          state:
+          - label: From
+            value: Nia
+          - label: In words
+            value: Heard you too.
+        - title: Flags [P.]
+          text: 'P means push: do not hold this data back. 1:15 means byte 1 up to, but not including, 15. That is 14 bytes: Is there cake?'
+          parts:
+          - label: seq 1:15
+            tone: accent
+          - label: ack 1
+            tone: attn
+          - label: length 14
+            tone: accent
+          state:
+          - label: From
+            value: Nia
+          - label: In words
+            value: Is there cake?
+        - title: Flags [P.], the other way
+          text: 'First Otto''s computer sends a bare ACK 15. A tenth of a millisecond later the program has its answer ready: 15 bytes.'
+          parts:
+          - label: seq 1:16
+            tone: accent
+          - label: ack 15
+            tone: attn
+          - label: length 15
+            tone: accent
+          state:
+          - label: From
+            value: Otto
+          - label: In words
+            value: Yes. One slice.
+        - title: Flags [F.], twice
+          text: Three seconds later Otto's program closes. Like a SYN, a FIN uses up one number, so after 16 comes 17. Nia's side answers with its own FIN and confirms Otto's in the same segment. One last ACK, and the conversation is over. The two steps of the goodbye often travel together like this.
+          parts:
+          - label: seq 16 FIN
+            tone: accent
+          - label: seq 15 FIN, ack 17
+            tone: accent
+          - label: ack 16
+            tone: attn
+          state:
+          - label: From
+            value: Otto, Nia, Otto
+          - label: In words
+            value: Goodbye. Goodbye to you. Heard you.
+      sources:
+      - label: 'Linux man-pages: tcpdump(8)'
+        url: https://man7.org/linux/man-pages/man8/tcpdump.8.html
+        kind: docs
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
     - type: comparison
       heading: Hope or certainty
       heading_level: 2
@@ -8522,17 +10486,117 @@ chapters:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
         kind: rfc
+    - type: cluster
+      heading: Who uses which today?
+      heading_level: 2
+      payload:
+        groups:
+        - id: tcp
+          label: TCP
+          tone: accent
+          common: Every byte matters, and a short wait is acceptable.
+        - id: udp
+          label: UDP
+          tone: muted
+          common: Speed matters more, or the program looks after its losses itself.
+        items:
+        - id: web
+          label: Web pages with HTTP/2
+          groups:
+          - tcp
+          detail: HTTP/1.1 and HTTP/2 travel over TCP.
+        - id: mail
+          label: Email between servers
+          groups:
+          - tcp
+          detail: Lesson 30.
+        - id: ssh
+          label: SSH
+          groups:
+          - tcp
+          detail: Working on a distant computer.
+        - id: dns
+          label: DNS
+          groups:
+          - tcp
+          - udp
+          detail: Short questions usually go over UDP. Every DNS program must also know TCP, for example for long answers. Lesson 26.
+        - id: dhcp
+          label: DHCP
+          groups:
+          - udp
+          detail: A phone without an address cannot open a connection. Lesson 10.
+        - id: h3
+          label: Web pages with HTTP/3
+          groups:
+          - udp
+          detail: HTTP/3 uses QUIC, which brings its own numbers and answers. Lesson 29.
+      sources:
+      - label: 'RFC 9113: HTTP/2'
+        url: https://www.rfc-editor.org/rfc/rfc9113
+        kind: rfc
+      - label: 'RFC 9114: HTTP/3'
+        url: https://www.rfc-editor.org/rfc/rfc9114
+        kind: rfc
+      - label: 'RFC 5321: Simple Mail Transfer Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc5321
+        kind: rfc
+      - label: 'RFC 4253: The Secure Shell (SSH) Transport Layer Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc4253
+        kind: rfc
+      - label: 'RFC 7766: DNS Transport over TCP'
+        url: https://www.rfc-editor.org/rfc/rfc7766
+        kind: rfc
+      - label: 'RFC 2131: Dynamic Host Configuration Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc2131
+        kind: rfc
+    - type: comparison
+      heading: Five things people believe about TCP
+      heading_level: 2
+      payload:
+        columns:
+        - label: Why it seems right
+          icon: idea
+        - label: What is true
+          icon: check
+        rows:
+        - label: An ACK means that the program has read it
+          values:
+          - It is called an acknowledgement
+          - It means that the other **computer** has it. The program may read it later, or crash before
+        - label: TCP guarantees that data arrives
+          values:
+          - Everyone calls it reliable
+          - If the road is cut, nothing arrives. A program that is **sending** gets an error after a while. One that only listens may never notice
+        - label: More errors mean a wrong recipe
+          values:
+          - Losses sound like mistakes
+          - Losses make it slower, not wrong
+        - label: The route is fixed when a connection opens
+          values:
+          - The word connection sounds like a cable
+          - Each packet still travels alone, and the next one may take another road
+        - label: One send, one read
+          values:
+          - It works in the first test on one computer
+          - It is a stream. The borders are the program's job
+      sources:
+      - label: 'RFC 793: Transmission Control Protocol (1981)'
+        url: https://www.rfc-editor.org/rfc/rfc793
+        kind: rfc
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
     - type: prose
       heading: What TCP does not do
       payload:
         text: |-
-          TCP is so careful that people trust it too much. It protects against accidents, not against people.
+          TCP is so careful that people trust it too much. It protects against accidents, not against people. The picture below shows the border.
 
-          - **It hides nothing.** Everyone on the road can read the recipe.
-          - **It does not check who answers.** It only knows that somebody at this address counts correctly.
-          - **It has to remember.** For every `SYN`, a server reserves a little memory and waits for the third message. Mallory can send thousands of `SYN`s and never finish one. This is a **SYN flood**, and in lesson 24 we will see it from the inside.
-
-          For the first two, lesson 28 brings help.
+          And its good memory can be used against it. For every `SYN`, a server reserves a little memory and waits for the third message. Mallory can send thousands of `SYN`s and never finish one. This is a **SYN flood**, and in lesson 24 we will see it from the inside.
       sources:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
@@ -8540,32 +10604,57 @@ chapters:
       - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
         url: https://www.rfc-editor.org/rfc/rfc4987
         kind: rfc
+    - type: cluster
+      heading: Accidents or bad intentions
+      heading_level: 2
+      payload:
+        groups:
+        - id: tcp
+          label: TCP helps
+          tone: accent
+          common: 'Against accidents: it counts, compares and repeats.'
+        - id: tls
+          label: Encryption helps
+          tone: trusted
+          common: 'Against people: it hides, and it checks who is there. Lesson 28.'
+        items:
+        - id: loss
+          label: A lost piece
+          groups:
+          - tcp
+        - id: order
+          label: Wrong order
+          groups:
+          - tcp
+        - id: twice
+          label: The same piece twice
+          groups:
+          - tcp
+        - id: damage
+          label: A changed byte
+          groups:
+          - tcp
+          - tls
+          detail: TCP notices most accidents. A person who changes a byte on purpose also corrects the checksum, and only encryption notices that.
+        - id: read
+          label: Somebody reads along
+          groups:
+          - tls
+        - id: pretend
+          label: Somebody pretends to be Otto
+          groups:
+          - tls
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
     - type: knowledge-check
       heading: Check yourself
       payload:
         questions:
-        - prompt: Segments with the bytes 101-200, 201-300 and 401-500 have arrived. What does the ACK say?
-          options:
-          - text: '200'
-            correct: false
-          - text: '300'
-            correct: false
-          - text: '301'
-            correct: true
-          - text: '501'
-            correct: false
-          explanation: The ACK names the next byte that is missing. 401 to 500 are kept, but 301 is the hole.
-        - prompt: The very last segment of a file is lost. How does the sender notice?
-          options:
-          - text: By three repeated answers
-            correct: false
-          - text: Its clock runs out
-            correct: true
-          - text: The router tells it
-            correct: false
-          - text: It does not notice
-            correct: false
-          explanation: After the last segment nothing else arrives, so there are no repeated answers. The clock is the safety net.
         - prompt: A program gets the answer "connection refused". What do you know?
           options:
           - text: The network cable is broken
@@ -8577,6 +10666,28 @@ chapters:
           - text: The password was wrong
             correct: false
           explanation: A refusal is an answer, and an answer means that the way there and back works. A dead machine cannot refuse. (Sometimes a firewall on the way refuses in its place.)
+        - prompt: A program sends "red" and then "blue" over one TCP connection. What may the other program read the first time?
+          options:
+          - text: Only "red", never anything else
+            correct: false
+          - text: '"blue" first, if it was faster'
+            correct: false
+          - text: '"redblue", or only a part of it'
+            correct: true
+          - text: Nothing, until the connection is closed
+            correct: false
+          explanation: The order is always right, but TCP keeps no borders between messages. The first reading may give one letter or all seven.
+        - prompt: A server list shows hundreds of connections in the state CLOSE-WAIT, and they do not go away. What is the most likely reason?
+          options:
+          - text: The network loses many packets
+            correct: false
+          - text: The server's own program does not close its connections
+            correct: true
+          - text: The visitors have not said goodbye
+            correct: false
+          - text: The server waits for late segments
+            correct: false
+          explanation: In CLOSE-WAIT the other side has already said goodbye, and the computer waits for its own program to close. Waiting for late segments is TIME-WAIT.
     - type: prose
       heading: The question that is still open
       payload:
@@ -8588,7 +10699,7 @@ chapters:
           Where did the time go?
   - slug: latency-bandwidth-and-flow-control
     title: Latency, bandwidth and the window
-    minutes: 35
+    minutes: 13
     summary: A faster link does not always make things faster. This lesson separates two kinds of fast, calculates where the time goes, and shows how a sender keeps the road busy without drowning the receiver.
     objectives:
     - Tell bandwidth and latency apart
@@ -9047,7 +11158,7 @@ chapters:
           Who speaks for the road?
   - slug: congestion-control-sharing-the-road
     title: 'Congestion control: sharing the road'
-    minutes: 35
+    minutes: 13
     summary: Nobody directs the traffic on the internet, and still millions of senders share it. This lesson shows how each of them feels its way to the right speed, why a lost packet is a useful message, and why slowing down is fair.
     objectives:
     - Explain how repeating lost packets can make a full road worse
@@ -9511,7 +11622,7 @@ chapters:
   lessons:
   - slug: sockets-a-programs-door
     title: 'Sockets: a program''s door to the network'
-    minutes: 35
+    minutes: 15
     summary: Nia's program never touches the network card. It asks somebody else to do everything. This lesson meets the kernel, opens a socket, and shows that a whole network conversation is seven lines of a program and four numbers.
     objectives:
     - Explain why programs may not use the network card themselves
@@ -10030,7 +12141,7 @@ chapters:
           How do you write a program that waits for strangers?
   - slug: servers-clients-and-listening
     title: 'Servers: waiting for strangers'
-    minutes: 35
+    minutes: 14
     summary: A server opens a door, puts a chair beside it and waits. This lesson writes Otto's cake server, shows how one port serves thousands of guests, and explains why one small address decides who can come in at all.
     objectives:
     - Put bind, listen, accept, connect, send and receive in the right order, and say who does what
@@ -10506,7 +12617,7 @@ chapters:
           What exactly happens in the next few millionths of a second?
   - slug: a-packet-arrives
     title: A packet arrives
-    minutes: 40
+    minutes: 15
     summary: Between the wire and the program lie a network card, two pieces of memory, a processor and the kernel. This lesson follows Pim through all of them, one step at a time, and says at each step who is working.
     objectives:
     - Put the steps from the wire to the program in the right order
@@ -11051,7 +13162,7 @@ chapters:
           - text: The processor, byte by byte
             correct: false
           explanation: The kernel has only prepared the slots. The card fills them by itself, and the processor can do other work.
-        - prompt: '`ip -s link` shows no errors and nothing missed, but the program gets no data. Where do you look next?'
+        - prompt: '`ip -s link` shows that the number of received packets grows each time the other side sends. There are no errors and nothing is missed. But the program gets no data. Where do you look next?'
           options:
           - text: At the cable
             correct: false
@@ -11061,7 +13172,7 @@ chapters:
             correct: true
           - text: At the provider
             correct: false
-          explanation: The card has received the frames and passed them on. Whatever is wrong now is inside the computer, not in the network.
+          explanation: The growing number proves that frames arrive, and no errors means that they arrive undamaged. The card has passed them on. Whatever is wrong now is inside the computer, not in the network.
         - prompt: The ACK for some data has arrived at the sender. What is certain?
           options:
           - text: The other program has read the data
@@ -11082,7 +13193,7 @@ chapters:
           `sendall`. And now everything again, in the other direction? Almost. On the way out there are two questions that the way in did not have: *where to*, and *what if it gets lost*?
   - slug: a-packet-leaves
     title: A packet leaves
-    minutes: 30
+    minutes: 11
     summary: The answer goes from the program's memory to the wire. This lesson follows it down through the kernel, shows where each header is written and who decides the way, and puts both halves of the journey into one picture.
     objectives:
     - Follow data from the program's write to the wire, step by step
@@ -11471,7 +13582,7 @@ chapters:
           Then somebody puts a photo of Otto's cake on a very popular website.
   - slug: when-traffic-is-heavy
     title: When traffic is heavy
-    minutes: 45
+    minutes: 23
     summary: A photo of Otto's cake becomes famous, and packets arrive faster than anybody can answer the bell. This lesson shows how a computer handles crowds, where packets fall when it cannot, and how an attacker uses exactly that.
     objectives:
     - Calculate why one interrupt for every packet does not work on a fast link
@@ -12377,7 +14488,7 @@ chapters:
           One thing stays in the head. A packet that has to be refused should be refused **early**, before it costs time. The program is much too late for that. So where inside the computer can the system say *no*?
   - slug: where-the-system-can-step-in
     title: Where the system can step in
-    minutes: 40
+    minutes: 19
     summary: Every packet passes through the kernel, so the kernel can refuse it, turn it round, or carry it to a computer that does not really exist. This lesson looks at the firewall inside the machine, the loopback, and how containers and virtual machines get their own network.
     objectives:
     - Say at which three places the firewall of the kernel looks at packets, and which one a packet meets
@@ -13178,7 +15289,7 @@ chapters:
   lessons:
   - slug: dns-from-names-to-addresses
     title: 'DNS: from names to addresses'
-    minutes: 40
+    minutes: 15
     summary: Nia types a name, but a packet needs a number. This lesson follows one tiny question through the largest address book in the world, which nobody owns completely, and shows who could write a lie into it.
     objectives:
     - Read a domain name from right to left and say who is responsible for each part
@@ -13748,7 +15859,7 @@ chapters:
           Until today, Nia's program and Otto's program had their own little language: *Is there cake?* But since the photo, everybody comes with a browser, and a browser has never heard of Otto's language. It wants to speak its own. Which one?
   - slug: http-asking-for-things
     title: 'HTTP: asking for things'
-    minutes: 40
+    minutes: 15
     summary: The connection is open, and now somebody has to say something. HTTP is the language of the web - short questions, clear answers, and no memory at all. This lesson reads it line by line and counts what a page really costs.
     objectives:
     - Take a URL apart and say what each part is used for
@@ -14292,7 +16403,7 @@ chapters:
           So who was she talking to?
   - slug: tls-a-private-conversation
     title: 'TLS: a private conversation'
-    minutes: 45
+    minutes: 16
     summary: Somebody pretended to be Otto, and Nia could not notice. This lesson builds the protection step by step - a secret agreed in public, a proof of who is speaking, and a seal on every message - and says honestly what it does not protect.
     objectives:
     - Name the three promises of TLS and what an attacker could do without each of them
@@ -14827,7 +16938,7 @@ chapters:
         kind: rfc
   - slug: quic-and-http-3
     title: QUIC and HTTP/3
-    minutes: 35
+    minutes: 16
     summary: Two greetings before the first word is too much when you are far away, and one lost packet should not stop everybody. QUIC solves both, on top of the simplest protocol of all. This lesson shows how, and what it costs.
     objectives:
     - Count the round trips before the first answer with TCP and TLS, and with QUIC
@@ -15359,7 +17470,7 @@ chapters:
       heading: Check yourself
       payload:
         questions:
-        - prompt: With a round trip of 250 ms, how much earlier does the first answer come with QUIC than with TCP and TLS 1.3?
+        - prompt: A browser visits a server for the first time. A round trip takes 250 ms. How much earlier does the first answer come with QUIC than with TCP and TLS 1.3?
           options:
           - text: It does not
             correct: false
@@ -15403,7 +17514,7 @@ chapters:
           There is something for this. It is older than the web.
   - slug: email-store-and-forward
     title: 'Email: store and forward'
-    minutes: 40
+    minutes: 16
     summary: A message for somebody who is asleep cannot go directly. It is handed from server to server and waits in a mailbox. This lesson follows Nia's order for a birthday cake, and finds out why anyone can write any name on the envelope.
     objectives:
     - Follow an email from the writer to the mailbox, and name the servers on the way
@@ -15975,7 +18086,7 @@ chapters:
       heading: Check yourself
       payload:
         questions:
-        - prompt: Otto's mail server is off from Friday to Sunday. What happens to Nia's order?
+        - prompt: Otto's mail server is off from Friday to Sunday. Nia sends her order on Saturday, and her own mail server takes it with *250 OK*. What happens to the order?
           options:
           - text: It is lost
             correct: false
@@ -16019,7 +18130,7 @@ chapters:
   lessons:
   - slug: firewalls-and-vpns
     title: Firewalls and VPNs
-    minutes: 45
+    minutes: 17
     summary: Ten thousand visitors are coming, and Otto must decide who may enter where, and how he gets in himself. This lesson cuts a network into zones, puts guards between them, and then builds a private tunnel through a public street.
     objectives:
     - Cut a small network into zones and say which connections may go in which direction
@@ -16652,7 +18763,7 @@ chapters:
           On Friday at ten the poster goes up all over the city, with a square code on it. Everybody holds up a phone at the same time. The guard lets them all in, because they are all welcome. And behind the guard stands *one* server.
   - slug: load-balancers-and-cdns
     title: Load balancers and CDNs
-    minutes: 40
+    minutes: 15
     summary: One server and ten thousand welcome visitors. This lesson shares the work between several servers, then moves most of it out into the world, close to the people who ask, and looks at the new questions this brings.
     objectives:
     - Calculate how many requests a crowd makes, and how many servers that needs
@@ -17191,7 +19302,7 @@ chapters:
           Now he looks at the bill. Six rented servers, for three days, ordered before he had heard of cache headers. He has never seen them. They stood in a building he does not know, in a network he did not build, and he ordered them with a few clicks, on a Thursday night, in his pyjamas. What *is* this network, and who has laid the cables?
   - slug: networks-in-the-cloud
     title: Networks in the cloud
-    minutes: 40
+    minutes: 15
     summary: A network that you draw in the evening and that exists one minute later. This lesson shows what is really behind it, finds every idea of this course again under a new name, and points at the few clicks that have opened many doors.
     objectives:
     - Explain how thousands of private networks can share the same cables without seeing each other
@@ -17765,7 +19876,7 @@ chapters:
   lessons:
   - slug: troubleshooting-a-method
     title: 'Troubleshooting: a method'
-    minutes: 45
+    minutes: 16
     summary: A page does not open, and everybody has an opinion. This lesson replaces guessing with a method - describe, compare, halve, test one idea at a time - and uses it on a real case, in which Nia finds the culprit in an unexpected place.
     objectives:
     - Describe a problem so exactly that it is already half solved
@@ -18355,7 +20466,7 @@ chapters:
           There is only one question left, and it is for you. Can **you** tell the whole story?
   - slug: the-whole-journey
     title: The whole journey
-    minutes: 45
+    minutes: 15
     summary: One click, a tenth of a second, and everything you have learned. The last lesson follows a web page from the finger to the picture, inside both computers and across the network, and then hands the story over to you.
     objectives:
     - Tell the complete story of a web page, from the click to the picture, in the right order
@@ -18927,7 +21038,7 @@ chapters:
       heading: Check yourself, one last time
       payload:
         questions:
-        - prompt: What is the right order when you open an https page for the first time?
+        - prompt: What is the right order when you open an https page for the first time, and the browser uses TCP?
           options:
           - text: TCP, DNS, TLS, HTTP
             correct: false
