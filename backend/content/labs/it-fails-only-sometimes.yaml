@@ -4102,7 +4102,7 @@ scenario:
       - when:
           tested: 'yes'
         status: ok
-        text: 8 of 8 connections work
+        text: 8 of 8 work
       - when:
           repaired: true
         status: warn
@@ -4125,7 +4125,7 @@ scenario:
       - when:
           vip: fw1
         status: ok
-        text: has the shared addresses
+        text: in charge now
       - when:
           ka1: 'off'
         status: warn
@@ -4148,7 +4148,7 @@ scenario:
       - when:
           vip: fw2
         status: ok
-        text: has the shared addresses
+        text: in charge now
       - when:
           ka2: 'off'
         status: warn

@@ -23600,7 +23600,7 @@
        "states": [
         {
          "status": "ok",
-         "text": "8 of 8 connections work",
+         "text": "8 of 8 work",
          "when": {
           "tested": "yes"
          }
@@ -23639,7 +23639,7 @@
         },
         {
          "status": "ok",
-         "text": "has the shared addresses",
+         "text": "in charge now",
          "when": {
           "vip": "fw1"
          }
@@ -23678,7 +23678,7 @@
         },
         {
          "status": "ok",
-         "text": "has the shared addresses",
+         "text": "in charge now",
          "when": {
           "vip": "fw2"
          }

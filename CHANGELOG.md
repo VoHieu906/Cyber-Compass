@@ -9,6 +9,11 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 
 ### Added
 
+- **A new beginner course: Computer Networking 101.** 35 lessons follow one small message from a
+  program on a laptop to a program on a server and back: cables, addresses, routers, TCP, the inside
+  of both computers, names, encryption, email, the cloud, and how to find a fault.
+- **Three network labs that go with it:** an office where only some computers see each other, a
+  tunnel in which small pages load and large ones hang, and a connection that fails only sometimes.
 - **Four new command line labs**, from easy to hard: a laptop that cannot reach the internet, a web
   shop that is down after a restart, a release that breaks a service on Kubernetes, and a sudden
   flood of requests on Google Cloud. You find the cause, repair it and prove that it works. More
@@ -35,6 +40,7 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 
 ### Fixed
 
+- **A feedback loop with three steps** no longer cuts off its lowest arrow.
 - **A course exported as a zip and imported back changes nothing.** An image with the same bytes
   and alt text as a stored one is reused, so unchanged lessons no longer get a draft and images are
   not stored twice. An import no longer changes the alt text of an image that is already stored.

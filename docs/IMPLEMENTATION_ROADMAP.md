@@ -88,6 +88,66 @@ Content only: a course file, its images and three labs, on `feature/networking-1
 | Topics, assessment and roadmap | None | The course is not in `topics.yaml`, like Computer Architecture 101 |
 | Block types, engines, migrations, API | None | Nothing new |
 
+### What is there
+
+- **The course** `computer-networking-101`: 35 lessons in 9 chapters, about 20 hours, 739 sections, 10 images (the picture of the whole journey is used twice), a course map that connects every lesson. English, difficulty 1.
+- **Three labs:** *Some desks see each other, some do not* (easy, lesson 10), *Small pages load, large ones hang* (medium, lesson 31), *It fails only sometimes* (hard, lesson 34). Each has three complete solutions, tempting decoys that can be undone, a decision with a trade-off, a check of side effects, and a prevention step.
+- **One fix in the code:** a feedback loop of three steps drew its lowest arrow partly outside the picture (`frontend/src/lib/graph/loop.ts`, with a test). One drawing of an existing course changed with it, as intended.
+
+### Decision log
+
+The owner was asleep; every choice can be changed. Restore point for all of them: `integration/1.4.0` (`a1bff05`), and the database dump in `docs/private/f34/`.
+
+| Choice | Why | Alternative, and how to switch | Recommendation |
+|---|---|---|---|
+| 35 lessons, not 24 to 30 | Sockets, servers, a packet in, a packet out and heavy traffic each need a lesson for a beginner | Merge lessons 1 and 2, 20 and 21, 22 and 23 in the course file | Keep |
+| **Keep Networking Fundamentals beside it** | It is a short reference, topic by topic, and careers, the assessment and the roadmap point to it | Retire it: first map its topics, exercises and course map to the new lessons, then archive it | Keep both. Name 101 "start here" and the old one "for reference and practice". Decide again after real learners have used 101 |
+| The course is not in `topics.yaml` | A topic change alters every learner's roadmap, and Computer Architecture 101 is not there either | Add its lessons to the networking topics | Leave it until the point above is decided |
+| Visible at once after an import (`published_at` 2026-12-24) | So that it can be opened on the dev stack | Remove `published_at` before a release that should not show it | Keep, if you like the course |
+| A cast of seven people and helpers: Nia, Otto, Pim, Bram, Kit, Lena, Mallory (and Tom, once) | A returning cast carries the story. Each one arrives when a lesson needs them | They live in the text only; the names are listed in the design notes | Keep |
+| No graded exercises | Not asked for; every lesson ends with a knowledge check | Add them as content files, as for Networking Fundamentals | A good next step |
+| Design notes and image source in `scripts/course-media/computer-networking-101/` | They belong to the course tooling and must outlive the working files | Move them to `docs/` | Keep |
+| Cloud words in lesson 33 are those of one large provider | Real words help more than invented ones; the lesson says that others use similar ones | Use neutral words only | Keep |
+| Lab 1 runs commands on the other machines through `ssh`, over an address that does not depend on the fault | The learner compares machines without a second console | None without engine work | Keep |
+| Lab 1: two ways to silence the second DHCP server count; switching off its wall socket does not | The socket also carries a telephone in use | Accept the socket in `labs/some-desks-see-each-other.yaml` | Keep: it is the trade-off of the lab |
+| Lab 3 belongs to *Troubleshooting: a method*, not to chapter 8 | It needs the method, and lesson 31 only promises it | Change `lesson` in its file | Keep |
+| Lab 3: the accepted repair sends the traffic to the shared address. A fixed route on the server, address translation or an open firewall are decoys | They hide the fault or break at the next failover | Accept another one as a solution | Keep |
+
+### Checks
+
+On `feature/networking-101`:
+
+- Go vet, the whole Go suite (38 packages) and golangci-lint clean; generated files and the AI guides current; TypeScript and ESLint clean; Vitest 1,856 passed.
+- The whole Playwright suite on a production build: 197 passed, 2 skipped (the storage specs, which need `E2E_STORAGE=1`; they passed on `integration/1.4.0`, and nothing about storage changed since). `e2e/networking-labs.spec.ts` plays each new lab from the first command to the review, with a wrong repair taken back in two of them, looks for answers in what the server sends, and runs the accessibility audit. After that run two short labels in the picture of the third lab were shortened; the lab check ran again, the browser test did not.
+- `content:check-labs`: all 12 labs, every solution passes and every decoy fails. The course map has no error.
+- All 35 lessons looked at in the dark theme at 1408 and 390 px: no overflow, broken image, console error or cut text. The slides of a sequence or a step-through after the first were not all looked at.
+- **The dev database before and after** (counts of every table, then every row compared): no row is gone, and in the rows that existed only `updated_at` changed, plus the new column `content_sha256`. Added: 1 course, 9 chapters, 35 lessons, 739 sections, 10 images, 7 labs (4 of F33, 3 of F34).
+
+### Independent review
+
+A fresh reader read each chapter as a beginner, a second one read the whole course for flow, contradictions and terms used too early, and each lab was reviewed by somebody who had not written it. What they found was fixed, except:
+
+- **Labs 2 and 3, right commands that get only an explanation:** logging in to `gw-hq` as `root@` or with `sudo` in front of the remote command, replacing a rule with `iptables -R`, clamping the segment size in `POSTROUTING` or with `--set-mss`, a rule bound to one interface with `-o eth1` (lab 2); `ss -p`, a capture filter `tcp port 80`, `iptables -S FORWARD`, `-I FORWARD 1`, `ip route del` followed by `add` (lab 3).
+- **Lab 1:** `cat office/*` is not expanded, a fixed address on desk-12 is not simulated, and a filter rule on the switch port is refused with an explanation.
+- **Counters per firewall rule** are shown only for the rules as they were found.
+- Commands joined with `&&`, `ifup` and `ifdown` are not simulated. The briefing says so.
+
+### Not checked, not verified
+
+- **No real beginner has read the course.** The readers were language models told to read like one.
+- **From own knowledge, no page could be opened:** the behaviour of `keepalived` during a failover (the manual page was not found), the exact output of `nstat`, and the last fields that `ip route get` prints. The counter for datagrams lost to a full buffer (`UdpRcvbufErrors`) is named without a citation of its own.
+- The Python program of chapter 6 and the lab commands were not run on real machines.
+- Not tried with a screen reader or on a real phone. The width of 390 px was checked in a desktop browser.
+- The interface around the course can be Vietnamese; the course and the labs are English only.
+- **A gap that is older:** the package validator accepts an unknown `architecture.shape` and an unknown lesson in a course map edge. The importer refuses the first; the second is dropped in silence. Not fixed here: it is not content.
+
+### Try it
+
+1. `docker compose exec api cybercompass migrate`, then `cybercompass content:hash-media` and `cybercompass content:import` (never `--force`).
+2. Open `/courses/computer-networking-101`. Read first: *TCP: a reliable conversation*, *A packet arrives*, *The whole journey*.
+3. The labs: `/labs/some-desks-see-each-other`, `/labs/small-pages-load-large-ones-hang`, `/labs/it-fails-only-sometimes`.
+4. Screenshots, dark, local only: `docs/private/f34/after/` (labs) and `docs/private/f34/shots/` (lessons).
+
 ## Feature report: F33 Command line labs that are visual (2026-12-24)
 
 **Branch `feature/f33-cli-labs`, from main `240a1ba`; not merged, waiting for the owner.** The rules are ARCHITECTURE §7.3 (task map) and §7.4 (declared systems); the decisions are D118 to D121.
