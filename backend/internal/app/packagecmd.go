@@ -23,6 +23,7 @@ type PackageOptions struct {
 	Lab      string   // export: a lab slug
 	Sections []string // export: only these section keys or uuids
 	Course   string   // overview: a course slug
+	Chapter  int      // overview: only this chapter in full, by its number; 0 is the whole course
 	JSON     bool     // overview: JSON instead of Markdown; validate and import: the report as JSON
 	Out      string   // where an export or overview is written; empty is standard output
 	// ReplaceMap: a course package may replace a course map that was saved in the admin.
@@ -123,11 +124,14 @@ func (a *App) Package(ctx context.Context, o PackageOptions, in io.Reader, w io.
 		if o.Course == "" {
 			return errors.New("--course <slug> is required")
 		}
+		if o.Chapter < 0 {
+			return errors.New("--chapter is the number of a chapter, from 1")
+		}
 		id, err := pk.IDBySlug(ctx, "course", o.Course)
 		if err != nil {
 			return fmt.Errorf("no course has the slug %q", o.Course)
 		}
-		ov, err := pk.Overview(ctx, actor, id)
+		ov, err := pk.Overview(ctx, actor, id, o.Chapter)
 		if err != nil {
 			return describe(err)
 		}

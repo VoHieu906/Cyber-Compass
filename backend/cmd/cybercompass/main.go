@@ -289,7 +289,7 @@ func contentImport(ctx context.Context, args []string) error {
 
 func contentPackage(ctx context.Context, args []string) error {
 	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
-		return errors.New("usage: content:package validate|import|export|overview [--as <admin email>] [--lesson <slug> | --post <slug>] [--sections a,b] [--course <slug>] [--replace-map] [--json] [--out <file>] [<package file (.ccpkg.json or .ccpkg.zip)>|-]")
+		return errors.New("usage: content:package validate|import|export|overview [--as <admin email>] [--lesson <slug> | --post <slug>] [--sections a,b] [--course <slug>] [--chapter <n>] [--replace-map] [--json] [--out <file>] [<package file (.ccpkg.json or .ccpkg.zip)>|-]")
 	}
 	action := args[0]
 	fset := flag.NewFlagSet("content:package", flag.ExitOnError)
@@ -301,6 +301,7 @@ func contentPackage(ctx context.Context, args []string) error {
 	fset.StringVar(&o.Lab, "lab", "", "export: the lab slug")
 	fset.StringVar(&sections, "sections", "", "export: only these section keys or uuids, comma separated")
 	fset.StringVar(&o.Course, "course", "", "overview or export: the course slug (a course export is a .ccpkg.zip: give --out)")
+	fset.IntVar(&o.Chapter, "chapter", 0, "overview: only the chapter with this number in full, the other lessons as titles and objectives")
 	fset.BoolVar(&o.ReplaceMap, "replace-map", false, "validate and import: let a course package replace a course map saved in the admin")
 	fset.BoolVar(&o.JSON, "json", false, "print JSON (the report, or the overview) instead of text")
 	fset.StringVar(&o.Out, "out", "", "write an export or overview to this file instead of standard output")

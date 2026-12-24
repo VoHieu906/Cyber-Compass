@@ -89,11 +89,18 @@ func (h *Handler) GetContentCourseOverview(ctx context.Context, req apigen.GetCo
 	if err != nil {
 		return nil, err
 	}
-	o, err := h.pkgs.Overview(ctx, actor, uint64(req.Id)) //nolint:gosec // at least 1 by the spec
+	chapter := 0
+	if req.Params.Chapter != nil {
+		chapter = *req.Params.Chapter
+	}
+	o, err := h.pkgs.Overview(ctx, actor, uint64(req.Id), chapter) //nolint:gosec // at least 1 by the spec
 	if err != nil {
 		return nil, err
 	}
 	name := o.Course.Slug + ".overview"
+	if chapter != 0 {
+		name = fmt.Sprintf("%s.chapter-%d.overview", o.Course.Slug, chapter)
+	}
 	if req.Params.Format != nil && *req.Params.Format == "json" {
 		data, err := conv[map[string]any](o)
 		if err != nil {

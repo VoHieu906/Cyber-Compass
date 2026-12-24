@@ -1864,6 +1864,9 @@
       "readyToApply": "Checked. Review the changes below, then apply them to drafts.",
       "moreErrors": "…and {count, plural, one {# more error} other {# more errors}}. Fix these first; checking again lists the rest.",
       "exportOverview": "Export course overview",
+      "chapterOverview": "Overview",
+      "chapterOverviewOf": "Overview of chapter {number}: {title}",
+      "overviewHint": "For a large course, choose Overview beside a chapter: a chatbot gets that chapter in full, and the titles and objectives of the other lessons.",
       "overviewJson": "as JSON",
       "downloadGuide": "Download AI guide",
       "fieldChange": {

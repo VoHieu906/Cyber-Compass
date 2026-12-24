@@ -230,7 +230,7 @@ export interface paths {
         };
         /**
          * What a chatbot reads before it writes for a course
-         * @description Markdown (an attachment) by default, JSON with `?format=json`. It holds each lesson's working copy with section keys, uuids, gists and the lesson's fingerprint, never an answer key. Audited as `course.overview_exported`.
+         * @description Markdown (an attachment) by default, JSON with `?format=json`. It holds each lesson's working copy with section keys, uuids, gists, sources and the lesson's fingerprint, and which sections an exercise uses, never a question or an answer. `?chapter=2` gives the second chapter in full and the other lessons as titles and objectives (422 `unknown_chapter` when the course has fewer). Audited as `course.overview_exported`.
          */
         get: operations["getContentCourseOverview"];
         put?: never;
@@ -4628,6 +4628,8 @@ export interface operations {
         parameters: {
             query?: {
                 format?: "markdown" | "json";
+                /** @description The chapter's place in the course, from 1. Without it the overview holds the whole course. */
+                chapter?: number;
             };
             header?: never;
             path: {

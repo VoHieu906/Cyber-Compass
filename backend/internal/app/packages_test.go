@@ -442,7 +442,7 @@ func TestTheCourseOverviewShowsHeadingLevels(t *testing.T) {
 	}
 	md := admin.do("GET", fmt.Sprintf("%s/courses/%d/overview", pkgBase, course), nil).Body.String()
 	for _, want := range []string{
-		"| # | key | uuid | type | heading | level | gist | sources |",
+		"| # | key | uuid | type | heading | level | gist | exercise | sources |",
 		"**Difficulty:** 1 of 3",
 	} {
 		if !strings.Contains(md, want) {
@@ -485,6 +485,145 @@ func TestTheCourseOverviewHasFingerprintsAndNoAnswers(t *testing.T) {
 	}
 	if got := auditCount(t, w, "course.overview_exported", course); got != 2 {
 		t.Errorf("each export is audited: %d", got)
+	}
+}
+
+// D122: one chapter in full, the rest as titles and objectives, small enough for a chatbot.
+func TestTheOverviewOfOneChapter(t *testing.T) {
+	w := authoringWorld(t)
+	admin, _ := adminOf(t, w)
+	var course uint64
+	if err := w.db.QueryRow(`SELECT id FROM courses WHERE slug = 'computer-architecture-101'`).Scan(&course); err != nil {
+		t.Fatal(err)
+	}
+	address := fmt.Sprintf("%s/courses/%d/overview", pkgBase, course)
+	overview := func(query string) obj {
+		return decode[obj](t, admin.do("GET", address+"?format=json"+query, nil))["data"].(obj)
+	}
+	whole, part := overview(""), overview("&chapter=5")
+	chapters, others := list(part["chapters"]), list(part["other_chapters"])
+	if len(chapters) != 1 || !reflect.DeepEqual(chapters[0], list(whole["chapters"])[4]) {
+		t.Fatal("the chapter is as in the whole overview, and alone")
+	}
+	if len(others) != len(list(whole["chapters"]))-1 || len(list(whole["other_chapters"])) != 0 {
+		t.Fatalf("%d other chapters", len(others))
+	}
+	first := others[0].(obj)
+	lesson := list(first["lessons"])[0].(obj)
+	if first["position"] != 1.0 || lesson["slug"] == nil || lesson["title"] == nil || lesson["status"] == nil || len(list(lesson["objectives"])) == 0 || len(lesson) != 4 {
+		t.Errorf("another lesson is its slug, title, status and objectives: %v", lesson)
+	}
+	// No term is lost: it keeps its places here, or is a name.
+	names := map[string]bool{}
+	for _, term := range list(part["terms"]) {
+		names[str(term.(obj)["term"])] = true
+	}
+	for _, term := range list(part["terms_elsewhere"]) {
+		if names[str(term)] {
+			t.Errorf("%v is listed twice", term)
+		}
+		names[str(term)] = true
+	}
+	if len(names) != len(list(whole["terms"])) {
+		t.Errorf("%d terms, the whole overview has %d", len(names), len(list(whole["terms"])))
+	}
+
+	all, md := admin.do("GET", address, nil).Body.Len(), admin.do("GET", address+"?chapter=5", nil)
+	if md.Body.Len() > all/3 {
+		t.Errorf("the largest chapter's overview has %d bytes, the course's %d", md.Body.Len(), all)
+	}
+	if got := md.Header().Get("Content-Disposition"); !strings.Contains(got, "computer-architecture-101.chapter-5.overview.md") {
+		t.Errorf("%s", got)
+	}
+	for _, want := range []string{"## The other chapters", "### Chapter 5: ", "**Terms the other chapters explain:** "} {
+		if !strings.Contains(md.Body.String(), want) {
+			t.Errorf("the overview lacks %q", want)
+		}
+	}
+	// A source is a label and its address, so an author can cite the same page.
+	sources := 0
+	for _, lesson := range list(chapters[0].(obj)["lessons"]) {
+		for _, section := range list(lesson.(obj)["sections"]) {
+			for _, source := range list(section.(obj)["sources"]) {
+				sources++
+				link := fmt.Sprintf("[%s](%s)", source.(obj)["label"], source.(obj)["url"])
+				if !strings.HasPrefix(str(source.(obj)["url"]), "http") || !strings.Contains(md.Body.String(), strings.ReplaceAll(link, "|", `\|`)) {
+					t.Errorf("%v", source)
+				}
+			}
+		}
+	}
+	if sources == 0 {
+		t.Error("the chapter has sources")
+	}
+	for _, chapter := range []string{"99", "0"} {
+		rec := admin.do("GET", address+"?chapter="+chapter, nil)
+		if rec.Code != 422 {
+			t.Errorf("chapter %s: %d", chapter, rec.Code)
+		}
+	}
+	if issues := issuePaths(decode[obj](t, admin.do("GET", address+"?chapter=99", nil))); issues["chapter"] != "unknown_chapter" {
+		t.Errorf("%v", issues)
+	}
+}
+
+// D122: which sections cannot be removed (D30), and not a word of what the exercise asks.
+func TestTheOverviewMarksTheSectionsOfExercisesAndShowsNoQuestion(t *testing.T) {
+	w := authoringWorld(t)
+	admin, _ := adminOf(t, w)
+	var course uint64
+	if err := w.db.QueryRow(`SELECT id FROM courses WHERE slug = 'networking-fundamentals'`).Scan(&course); err != nil {
+		t.Fatal(err)
+	}
+	used := map[string]bool{}
+	rows, err := w.db.Query(`SELECT DISTINCT s.uuid FROM exercise_questions q JOIN lesson_sections s ON s.id = q.lesson_section_id JOIN lessons l ON l.id = s.lesson_id JOIN course_chapters c ON c.id = l.course_chapter_id WHERE c.course_id = ? AND q.is_archived = 0`, course)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		used[id] = true
+	}
+	if err := rows.Err(); err != nil || len(used) == 0 {
+		t.Fatalf("%v, %d sections", err, len(used))
+	}
+	address := fmt.Sprintf("%s/courses/%d/overview", pkgBase, course)
+	js := admin.do("GET", address+"?format=json", nil)
+	for _, chapter := range list(decode[obj](t, js)["data"].(obj)["chapters"]) {
+		for _, lesson := range list(chapter.(obj)["lessons"]) {
+			for _, s := range list(lesson.(obj)["sections"]) {
+				section := s.(obj)
+				if section["used_by_exercise"] != used[str(section["uuid"])] {
+					t.Errorf("section %v: used_by_exercise %v", section["key"], section["used_by_exercise"])
+				}
+			}
+		}
+	}
+	md := admin.do("GET", address, nil).Body.String()
+	if !strings.Contains(md, "| keep |") {
+		t.Error("the Markdown marks the sections to keep")
+	}
+	// Not a word of a question.
+	questions, err := w.db.Query(`SELECT q.prompt FROM exercise_questions q JOIN lesson_sections s ON s.id = q.lesson_section_id JOIN lessons l ON l.id = s.lesson_id JOIN course_chapters c ON c.id = l.course_chapter_id WHERE c.course_id = ?`, course)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = questions.Close() }()
+	for questions.Next() {
+		var prompt string
+		if err := questions.Scan(&prompt); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(md, prompt) || strings.Contains(js.Body.String(), prompt) {
+			t.Errorf("the overview holds the question %q", prompt)
+		}
+	}
+	if err := questions.Err(); err != nil {
+		t.Fatal(err)
 	}
 }
 
