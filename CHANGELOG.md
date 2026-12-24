@@ -20,6 +20,12 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
   explained, Tab completes what you type, and a mistyped command gets a suggestion.
 - **For authors:** a lab can describe its own system and its own command line tools, in the lab
   editor or in a package written by an AI chatbot. The lab guide explains how, with a full example.
+- **An overview of one chapter for AI chatbots.** "Overview" beside a chapter on the Courses page
+  exports that chapter in full, with the titles and objectives of every other lesson, so a large
+  course fits into a chat. The command line has it as `--chapter`.
+- **The course overview says more:** the address of every source, and which sections cannot be
+  removed because a graded exercise uses them. In the JSON export, `sources` is now a list of
+  `{label, url, note}` instead of labels.
 
 ### Changed
 

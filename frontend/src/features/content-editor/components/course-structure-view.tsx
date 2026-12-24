@@ -10,7 +10,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { controlClasses } from "@/components/ui/input";
 import { useErrorMessage } from "@/features/auth/use-error-message";
-import { aiGuideUrl, courseOverviewUrl } from "@/features/content-packages/api";
+import { aiGuideUrl, chapterOverviewUrl, courseOverviewUrl } from "@/features/content-packages/api";
 import { ExportDialog } from "@/features/content-packages/components/export-dialog";
 import { ImportDialog } from "@/features/content-packages/components/import-dialog";
 import { moveItem } from "../editor-state";
@@ -156,6 +156,7 @@ function CourseDetails({ course }: { course: AdminCourse }) {
 
 function CourseOutline({ course }: { course: AdminCourse }) {
   const t = useTranslations("content.courses");
+  const tPackages = useTranslations("content.packages");
   const errorMessage = useErrorMessage();
   const reorderChapters = useReorderChapters();
   const reorderLessons = useReorderLessons();
@@ -185,22 +186,32 @@ function CourseOutline({ course }: { course: AdminCourse }) {
                 <ChapterTitle chapterId={chapter.id} position={chapter.position} title={chapter.title} />
                 {chapter.broken_count > 0 ? <BrokenChip count={chapter.broken_count} /> : null}
               </div>
-              <RowControlsNoRemove
-                index={ci}
-                count={course.chapters.length}
-                label={chapter.title}
-                disabled={pending}
-                onMove={(to) =>
-                  reorderChapters.mutate({
-                    courseId: course.id,
-                    ids: moveItem(
-                      course.chapters.map((c) => c.id),
-                      ci,
-                      to,
-                    ),
-                  })
-                }
-              />
+              <div className="flex items-center gap-2">
+                <a
+                  href={chapterOverviewUrl(course.id, ci + 1)}
+                  aria-label={tPackages("chapterOverviewOf", { number: ci + 1, title: chapter.title })}
+                  className={buttonVariants({ variant: "ghost", size: "sm" })}
+                >
+                  <FileText aria-hidden />
+                  {tPackages("chapterOverview")}
+                </a>
+                <RowControlsNoRemove
+                  index={ci}
+                  count={course.chapters.length}
+                  label={chapter.title}
+                  disabled={pending}
+                  onMove={(to) =>
+                    reorderChapters.mutate({
+                      courseId: course.id,
+                      ids: moveItem(
+                        course.chapters.map((c) => c.id),
+                        ci,
+                        to,
+                      ),
+                    })
+                  }
+                />
+              </div>
             </div>
             {chapter.lessons.length === 0 ? (
               <p className="px-5 py-4 text-sm">{t("emptyChapter")}</p>
@@ -419,6 +430,7 @@ function CoursePackages({ course, onApplied }: { course: AdminCourse; onApplied:
         onClose={() => setOpen(null)}
         subject={{ type: "course", id: course.id }}
       />
+      <p className="w-full max-w-[44rem] text-sm text-muted">{t("overviewHint")}</p>
     </div>
   );
 }

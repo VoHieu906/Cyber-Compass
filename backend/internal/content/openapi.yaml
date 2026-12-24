@@ -1641,7 +1641,9 @@ paths:
       summary: What a chatbot reads before it writes for a course
       description: >
         Markdown (an attachment) by default, JSON with `?format=json`. It holds each lesson's working copy with section
-        keys, uuids, gists and the lesson's fingerprint, never an answer key. Audited as `course.overview_exported`.
+        keys, uuids, gists, sources and the lesson's fingerprint, and which sections an exercise uses, never an exercise's
+        question or answer. `?chapter=2` gives the second chapter in full and the other lessons as titles and objectives (422
+        `unknown_chapter` when the course has fewer). Audited as `course.overview_exported`.
       x-rate-limit: admin
       security:
         - adminSession: []
@@ -1653,6 +1655,14 @@ paths:
           schema:
             type: string
             enum: [markdown, json]
+        - name: chapter
+          in: query
+          required: false
+          description: The chapter's place in the course, from 1. Without it the overview holds the whole course.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
       responses:
         "200":
           description: The overview.

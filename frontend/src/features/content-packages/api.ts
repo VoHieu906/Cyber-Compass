@@ -39,6 +39,10 @@ export const exportDownloadUrl = async (id: number) => {
 export const courseOverviewUrl = (courseId: number, format: "md" | "json" = "md") =>
   `${env.apiUrl}${base}/courses/${courseId}/overview${format === "json" ? "?format=json" : ""}`;
 
+/** One chapter in full, the other lessons as titles and objectives (D122). The number is the chapter's place in the course. */
+export const chapterOverviewUrl = (courseId: number, chapter: number) =>
+  `${env.apiUrl}${base}/courses/${courseId}/overview?chapter=${chapter}`;
+
 /** The AI lab authoring guide shipped with this release (D81): its own guide, apart from the lesson and post one. */
 export const labGuideUrl = () => `${env.apiUrl}${base}/labs/guide`;
 

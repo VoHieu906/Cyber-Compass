@@ -20,8 +20,9 @@ import (
 	"cybercompass/internal/platform/httpx"
 )
 
-// Overview is what a chatbot reads before it writes for a course (ARCHITECTURE §6.9). It holds no
-// answer key: exercise, assessment and lab tables are never read.
+// Overview is what a chatbot reads before it writes for a course, or for one chapter of it (ARCHITECTURE
+// §6.9, D122). Of the graded exercises it holds only
+// which sections they use, never a question or an answer.
 type Overview struct {
 	Format        string            `json:"format"`
 	FormatVersion int               `json:"format_version"`
@@ -31,8 +32,31 @@ type Overview struct {
 	Related       []OverviewRelated `json:"related_courses"`
 	Map           *OverviewMap      `json:"map"`
 	Chapters      []OverviewChapter `json:"chapters"`
-	Terms         []OverviewTerm    `json:"terms"`
-	BlockTypes    []string          `json:"block_types"`
+	// The rest of the course when the overview is of one chapter; empty otherwise.
+	OtherChapters  []OverviewOther `json:"other_chapters"`
+	Terms          []OverviewTerm  `json:"terms"`
+	TermsElsewhere []string        `json:"terms_elsewhere"` // only the other chapters explain them
+	BlockTypes     []string        `json:"block_types"`
+}
+
+type OverviewOther struct {
+	Position int             `json:"position"`
+	Title    string          `json:"title"`
+	Lessons  []OverviewBrief `json:"lessons"`
+}
+
+type OverviewBrief struct {
+	Slug             string   `json:"slug"`
+	Title            string   `json:"title"`
+	Status           string   `json:"status"`
+	UnpublishedDraft bool     `json:"unpublished_draft"`
+	Objectives       []string `json:"objectives"`
+}
+
+type OverviewSource struct {
+	Label string `json:"label"`
+	URL   string `json:"url"`
+	Note  string `json:"note,omitempty"` // "needs verification" must not get lost: an author would cite the page as checked
 }
 
 type OverviewCourse struct {
@@ -97,14 +121,15 @@ type OverviewObject struct {
 }
 
 type OverviewSection struct {
-	Key         string   `json:"key"`
-	UUID        string   `json:"uuid"`
-	Type        string   `json:"type"`
-	Heading     *string  `json:"heading"`
-	Level       int      `json:"heading_level,omitempty"` // 0: a callout or a section without a heading has none
-	Gist        string   `json:"gist"`
-	StatesFacts bool     `json:"states_facts"`
-	Sources     []string `json:"sources"`
+	Key         string           `json:"key"`
+	UUID        string           `json:"uuid"`
+	Type        string           `json:"type"`
+	Heading     *string          `json:"heading"`
+	Level       int              `json:"heading_level,omitempty"` // 0: a callout or a section without a heading has none
+	Gist        string           `json:"gist"`
+	StatesFacts bool             `json:"states_facts"`
+	Sources     []OverviewSource `json:"sources"`
+	InExercise  bool             `json:"used_by_exercise"` // it cannot be removed (D30)
 }
 
 type OverviewArch struct {
@@ -126,12 +151,13 @@ type OverviewTerm struct {
 	Where []string `json:"where"`
 }
 
-// Overview builds the overview of a course and audits `course.overview_exported`.
-func (s *Service) Overview(ctx context.Context, actor, courseID uint64) (*Overview, error) {
+// Overview builds the overview of a course, or of the chapter with this number when it is not 0, and
+// audits `course.overview_exported`.
+func (s *Service) Overview(ctx context.Context, actor, courseID uint64, chapter int) (*Overview, error) {
 	var o *Overview
 	err := authoring.InTx(ctx, s.db, func(q *store.Queries, tx *sql.Tx) error {
 		var err error
-		if o, err = s.buildOverview(ctx, q, courseID); err != nil {
+		if o, err = s.buildOverview(ctx, q, courseID, chapter); err != nil {
 			return err
 		}
 		return s.audit.Record(ctx, tx, authoring.Entry{Actor: actor, Action: "course.overview_exported", SubjectType: "course", SubjectID: courseID})
@@ -147,7 +173,7 @@ func strList(raw json.RawMessage) []string {
 	return l
 }
 
-func (s *Service) buildOverview(ctx context.Context, q *store.Queries, courseID uint64) (*Overview, error) {
+func (s *Service) buildOverview(ctx context.Context, q *store.Queries, courseID uint64, chapter int) (*Overview, error) {
 	c, err := q.OverviewCourse(ctx, courseID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, httpx.ErrNotFound
@@ -165,7 +191,7 @@ func (s *Service) buildOverview(ctx context.Context, q *store.Queries, courseID 
 	}
 	o := &Overview{Format: Format, FormatVersion: FormatVersion, ExportedAt: time.Now().UTC().Format("2006-01-02"), Guide: "AI_AUTHORING_GUIDE.md",
 		Course:  OverviewCourse{Slug: c.Slug, Title: c.Title, Domain: c.Domain, Difficulty: int(c.Difficulty), Summary: c.Summary, Objectives: strList(c.Objectives), Skills: orEmpty(skills), Prerequisites: []Ref{}},
-		Related: []OverviewRelated{}, Chapters: []OverviewChapter{}, Terms: []OverviewTerm{}, BlockTypes: s.reg.Keys()}
+		Related: []OverviewRelated{}, Chapters: []OverviewChapter{}, OtherChapters: []OverviewOther{}, Terms: []OverviewTerm{}, TermsElsewhere: []string{}, BlockTypes: s.reg.Keys()}
 	for _, p := range pre {
 		o.Course.Prerequisites = append(o.Course.Prerequisites, Ref{p.Slug, p.Title})
 	}
@@ -199,6 +225,13 @@ func (s *Service) buildOverview(ctx context.Context, q *store.Queries, courseID 
 	if err != nil {
 		return nil, err
 	}
+	if chapter > len(chapters) {
+		expected := fmt.Sprintf("a number from 1 to %d", len(chapters))
+		if len(chapters) == 0 {
+			expected = "no chapter: the course has no chapters yet"
+		}
+		return nil, httpx.Validation(documents.Mismatch("chapter", "unknown_chapter", "This course has no chapter with this number.", expected, strconv.Itoa(chapter), nil))
+	}
 	lessons, err := q.OverviewLessons(ctx, courseID)
 	if err != nil {
 		return nil, err
@@ -206,6 +239,7 @@ func (s *Service) buildOverview(ctx context.Context, q *store.Queries, courseID 
 	terms := map[string]*OverviewTerm{}
 	var termOrder []string
 	for ci, ch := range chapters {
+		brief := chapter != 0 && chapter != ci+1
 		oc := OverviewChapter{Position: ci + 1, Title: ch.Title, Lessons: []OverviewLesson{}}
 		for _, l := range lessons {
 			if l.CourseChapterID != ch.ID {
@@ -217,13 +251,52 @@ func (s *Service) buildOverview(ctx context.Context, q *store.Queries, courseID 
 			}
 			oc.Lessons = append(oc.Lessons, *ol)
 		}
+		if brief {
+			o.OtherChapters = append(o.OtherChapters, briefOf(oc))
+			continue
+		}
 		o.Chapters = append(o.Chapters, oc)
 	}
-	for _, id := range termOrder {
-		t := terms[id]
-		o.Terms = append(o.Terms, *t)
-	}
+	o.addTerms(terms, termOrder)
 	return o, nil
+}
+
+// maxTermPlaces is how many sections are named for one term.
+const maxTermPlaces = 5
+
+func briefOf(chapter OverviewChapter) OverviewOther {
+	other := OverviewOther{Position: chapter.Position, Title: chapter.Title, Lessons: []OverviewBrief{}}
+	for _, lesson := range chapter.Lessons {
+		objectives := []string{}
+		for _, objective := range lesson.Objectives {
+			objectives = append(objectives, objective.Objective)
+		}
+		other.Lessons = append(other.Lessons, OverviewBrief{Slug: lesson.Slug, Title: lesson.Title, Status: lesson.Status, UnpublishedDraft: lesson.UnpublishedDraft, Objectives: objectives})
+	}
+	return other
+}
+
+// addTerms keeps every term: with its places when a chapter shown in full explains it, else as a name.
+func (o *Overview) addTerms(terms map[string]*OverviewTerm, order []string) {
+	shown := map[string]bool{}
+	for _, chapter := range o.Chapters {
+		for _, lesson := range chapter.Lessons {
+			shown[lesson.Slug] = true
+		}
+	}
+	for _, id := range order {
+		here := OverviewTerm{Term: terms[id].Term}
+		for _, where := range terms[id].Where {
+			if lesson, _, _ := strings.Cut(where, "#"); shown[lesson] && len(here.Where) < maxTermPlaces {
+				here.Where = append(here.Where, where)
+			}
+		}
+		if len(here.Where) > 0 {
+			o.Terms = append(o.Terms, here)
+		} else {
+			o.TermsElsewhere = append(o.TermsElsewhere, here.Term)
+		}
+	}
 }
 
 func orEmpty(l []string) []string {
@@ -256,6 +329,14 @@ func (s *Service) overviewLesson(ctx context.Context, q *store.Queries, id uint6
 		ol.Minutes = int(m)
 	}
 	ol.UnpublishedDraft = status == "draft" || (hasDraft && differs(cur, live))
+	references, err := q.ReferencedLessonSections(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	inExercise := map[string]bool{}
+	for _, reference := range references {
+		inExercise[reference.Uuid] = true
+	}
 	keyOf := map[string]string{}
 	var used []string
 	var teaching []OverviewSection
@@ -263,14 +344,14 @@ func (s *Service) overviewLesson(ctx context.Context, q *store.Queries, id uint6
 		m, _ := sec.(map[string]any)
 		typ := stringOf(m["type"])
 		os := OverviewSection{Key: keys[i], UUID: stringOf(m["uuid"]), Type: typ, Heading: strPtr(m["heading"]), Gist: gist(m["payload"]),
-			StatesFacts: s.reg.StatesFacts(typ, m["payload"]), Sources: []string{}}
+			StatesFacts: s.reg.StatesFacts(typ, m["payload"]), Sources: []OverviewSource{}, InExercise: inExercise[stringOf(m["uuid"])]}
 		if os.Heading != nil && typ != "callout" {
 			os.Level = documents.LevelOf(m["heading_level"])
 		}
 		srcs, _ := m["sources"].([]any)
 		for _, x := range srcs {
 			xm, _ := x.(map[string]any)
-			os.Sources = append(os.Sources, stringOf(xm["label"]))
+			os.Sources = append(os.Sources, OverviewSource{Label: stringOf(xm["label"]), URL: stringOf(xm["url"]), Note: stringOf(xm["note"])})
 		}
 		keyOf[os.UUID] = os.Key
 		ol.Sections = append(ol.Sections, os)
@@ -287,7 +368,7 @@ func (s *Service) overviewLesson(ctx context.Context, q *store.Queries, id uint6
 				*order = append(*order, tid)
 			}
 			where := row.Slug + "#" + os.Key
-			if !contains(terms[tid].Where, where) && len(terms[tid].Where) < 5 {
+			if !contains(terms[tid].Where, where) {
 				terms[tid].Where = append(terms[tid].Where, where)
 			}
 		}
@@ -531,7 +612,7 @@ func (o *Overview) Markdown() string {
 			if len(l.Takeaways) > 0 {
 				add("- **Takeaways:** " + strings.Join(l.Takeaways, " · "))
 			}
-			add("- **Sections:**", "", "| # | key | uuid | type | heading | level | gist | sources |", "|---|---|---|---|---|---|---|---|")
+			add("- **Sections** (`keep`: a graded exercise uses the section, so it cannot be removed):", "", "| # | key | uuid | type | heading | level | gist | exercise | sources |", "|---|---|---|---|---|---|---|---|---|")
 			for i, s := range l.Sections {
 				head, level := "–", "–"
 				if s.Heading != nil {
@@ -542,9 +623,17 @@ func (o *Overview) Markdown() string {
 				}
 				src := "none"
 				if len(s.Sources) > 0 {
-					src = cell(strings.Join(s.Sources, "; "))
+					var links []string
+					for _, source := range s.Sources {
+						links = append(links, source.markdown())
+					}
+					src = cell(strings.Join(links, "; "))
 				}
-				add(fmt.Sprintf("| %d | `%s` | `%s` | %s | %s | %s | %s | %s |", i+1, s.Key, s.UUID, s.Type, cell(head), level, cell(s.Gist), src))
+				exercise := "–"
+				if s.InExercise {
+					exercise = "keep"
+				}
+				add(fmt.Sprintf("| %d | `%s` | `%s` | %s | %s | %s | %s | %s | %s |", i+1, s.Key, s.UUID, s.Type, cell(head), level, cell(s.Gist), exercise, src))
 			}
 			add("", "- **Block types used:** "+strings.Join(l.BlocksUsed, ", ")+". **Not used:** "+strings.Join(l.BlocksUnused, ", ")+".")
 			if a := l.Architecture; a != nil {
@@ -573,6 +662,19 @@ func (o *Overview) Markdown() string {
 			}
 		}
 	}
+	if len(o.OtherChapters) > 0 {
+		add("", "## The other chapters", "", "Only titles and objectives, so that you do not teach them again. For their sections, ask for the overview of that chapter.")
+		for _, other := range o.OtherChapters {
+			add("", fmt.Sprintf("### Chapter %d: %s", other.Position, other.Title), "")
+			for _, lesson := range other.Lessons {
+				state := ""
+				if lesson.UnpublishedDraft {
+					state = " (draft, not yet published)"
+				}
+				add(fmt.Sprintf("- **%s** (`%s`)%s: %s", lesson.Title, lesson.Slug, state, strings.Join(lesson.Objectives, " · ")))
+			}
+		}
+	}
 	add("", "## Terms already explained", "", "Terms the lessons introduce in bold, and where. Refer to these instead of explaining them again.", "")
 	for _, t := range o.Terms {
 		var ws []string
@@ -580,6 +682,9 @@ func (o *Overview) Markdown() string {
 			ws = append(ws, "`"+w+"`")
 		}
 		add(fmt.Sprintf("- **%s**: %s", t.Term, strings.Join(ws, ", ")))
+	}
+	if len(o.TermsElsewhere) > 0 {
+		add("", "**Terms the other chapters explain:** "+strings.Join(o.TermsElsewhere, ", ")+".")
 	}
 	add("", "## Block types available", "", strings.Join(o.BlockTypes, ", ")+". Their contracts and examples are in the AI authoring guide.")
 	return strings.Join(md, "\n") + "\n"
@@ -590,6 +695,15 @@ func orNone(l []string) string {
 		return "none"
 	}
 	return strings.Join(l, ", ")
+}
+
+// markdown is the source as a link that brackets in the label or the address cannot break.
+func (source OverviewSource) markdown() string {
+	link := "[" + strings.NewReplacer("[", `\[`, "]", `\]`).Replace(source.Label) + "](<" + source.URL + ">)"
+	if source.Note != "" {
+		link += " (" + source.Note + ")"
+	}
+	return link
 }
 
 func cell(t string) string { return strings.NewReplacer("|", `\|`, "\n", " ").Replace(t) }
