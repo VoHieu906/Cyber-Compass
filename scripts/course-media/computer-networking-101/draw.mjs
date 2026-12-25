@@ -451,6 +451,28 @@ const drawings = {
     svg += text(500, 560, "This queue has room for five packets.", { size: 34 });
     return [svg, 600];
   },
+  "hourglass": () => {
+    let svg = text(500, 48, "Many programs, one IP, many links", { size: 44, bold: true });
+    svg += `<path d="M20 90 H980 L640 370 L980 690 H20 L360 370 z" fill="${LIGHT}"/>`;
+    ["web", "email", "cake", "calls", "games"].forEach((name, index) => (svg += box(60 + index * 180, 110, 160, 72, name, { color: APP, size: 34 })));
+    svg += box(300, 225, 185, 72, "TCP", { color: TCP, size: 36 }) + box(515, 225, 185, 72, "UDP", { color: TCP, size: 36 });
+    svg += box(385, 335, 230, 84, "IP", { color: IP, size: 50, stroke: 8 });
+    [["Ethernet", 60], ["Wi-Fi", 285], ["fibre", 510], ["mobile", 735]].forEach(([name, x]) => (svg += box(x, 590, 205, 72, name, { color: LINK, size: 34 })));
+    svg += text(500, 505, "new kinds of links: IP stays the same", { size: 34, bold: true, color: LINK });
+    svg += text(840, 380, "everybody\nspeaks this", { size: 34, bold: true, color: IP }) + arrow([[745, 377], [628, 377]], { color: IP });
+    return [svg, 715];
+  },
+  "seven-and-four": () => {
+    let svg = text(500, 48, "Seven layers and four", { size: 44, bold: true });
+    svg += text(290, 112, "OSI", { size: 36, bold: true }) + text(760, 112, "Internet", { size: 36, bold: true });
+    const y = (row) => 140 + row * 82;
+    [["7", "Application", APP], ["6", "Presentation", APP], ["5", "Session", APP], ["4", "Transport", TCP], ["3", "Network", IP], ["2", "Data link", LINK], ["1", "Physical", GREY]]
+      .forEach(([number, name, color], row) => (svg += box(60, y(row), 70, 74, number, { color, size: 40 }) + box(140, y(row), 330, 74, name, { color, size: 36 })));
+    svg += box(560, y(0), 400, 238, "Application\n(the work of three)", { color: APP, size: 34 }) + box(560, y(3), 400, 74, "Transport", { color: TCP, size: 36 }) + box(560, y(4), 400, 74, "Internet", { color: IP, size: 36 }) + box(560, y(5), 400, 74, "Link", { color: LINK, size: 36 });
+    svg += text(760, y(6) + 37, "the signal itself:\nbelow the four layers", { size: 32, color: GREY });
+    [[1, 0], [3, 3], [4, 4], [5, 5]].forEach(([row]) => (svg += line([[474, y(row) + 37], [556, y(row) + 37]], { color: GREY, width: 5 })));
+    return [svg, 735];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });

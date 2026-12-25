@@ -2138,7 +2138,7 @@ chapters:
           Who writes all of that on him? And how does each machine on the road know which part is meant for it, and which part is none of its business?
   - slug: layers-read-only-your-own-label
     title: 'Layers: read only your own label'
-    minutes: 16
+    minutes: 26
     summary: Pim needs a door number, a street address and a label for the next stop, and no single machine should have to understand all of them. This lesson shows how layers divide the work, and how each one wraps the message in its own header.
     objectives:
     - Explain what a protocol and a layer are, and why networks use layers
@@ -2225,6 +2225,46 @@ chapters:
       - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
         url: https://www.rfc-editor.org/rfc/rfc1122
         kind: rfc
+    - type: sequence
+      heading: A protocol without a computer
+      heading_level: 2
+      payload:
+        actors:
+        - id: a
+          name: Nia
+        - id: b
+          name: Otto, on the phone
+        messages:
+        - from: b
+          to: a
+          label: Bakery, hello?
+          explanation: 'Nobody taught you this as a rule, but you know it: the one who is called speaks first. A telephone call has a protocol.'
+          states:
+            b: ready to listen
+        - from: a
+          to: b
+          label: Hello, this is Nia.
+          explanation: 'Rule two: say who you are. If she started with the order at once, Otto would ask who is speaking.'
+          states:
+            a: known
+        - from: a
+          to: b
+          label: Is there any cake left?
+          explanation: Only now comes the message itself. The words before it were not about cake at all. They were there to make the talk possible.
+        - from: b
+          to: a
+          label: Sorry, what?
+          explanation: 'Rule three: if you did not understand, say so, and the other one repeats. Many network protocols have exactly this rule.'
+        - from: a
+          to: b
+          label: CAKE. Is there any?
+          explanation: 'The second try. Notice what a protocol is made of: who speaks first, in which form, and what to do when something goes wrong.'
+          states:
+            b: understands
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.3 Architecture'
+        url: https://book.systemsapproach.org/foundation/architecture.html
+        kind: book
     - type: callout
       heading: null
       payload:
@@ -2331,6 +2371,52 @@ chapters:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
         kind: rfc
+    - type: cluster
+      heading: Where the layers live
+      heading_level: 2
+      payload:
+        groups:
+        - id: prog
+          label: Nia's program
+          tone: accent
+          common: Somebody wrote it for cake. Every program brings its own.
+        - id: os
+          label: The operating system
+          tone: neutral
+          common: Shared by all programs on the laptop. It comes with the computer.
+        - id: card
+          label: The network card
+          tone: muted
+          common: The part with the socket for the cable, or with the antenna.
+        items:
+        - id: app
+          label: Application layer
+          groups:
+          - prog
+          detail: This is why a new program can bring a new protocol at any time, without asking anybody.
+        - id: tr
+          label: Transport layer
+          groups:
+          - os
+          detail: Usually part of the operating system. Chapter 6 goes inside.
+        - id: ip
+          label: Internet layer
+          groups:
+          - os
+          detail: 'Also part of the operating system. That makes it slow to change: billions of machines have it.'
+        - id: li
+          label: Link layer
+          groups:
+          - os
+          - card
+          detail: Half software, half hardware. The software half is called a driver, and it belongs to one kind of card.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.3 Architecture'
+        url: https://book.systemsapproach.org/foundation/architecture.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.4 Software'
+        url: https://book.systemsapproach.org/foundation/software.html
+        kind: book
     - type: prose
       heading: Pim gets dressed
       payload:
@@ -2425,6 +2511,99 @@ chapters:
           file: courses/media/computer-networking-101/envelopes.webp
           alt: The message 'Is there cake?' in four rows. TCP adds a header in front, 34 bytes. IP adds another, 54 bytes. Ethernet adds one in front and a small check at the end, 72 bytes. The message inside stays the same.
         caption: 14 bytes of question, 58 bytes of wrapping. For one short question that is a lot of paper. For a full packet of 1,500 bytes it hardly counts.
+    - type: spectrum
+      heading: How much of it is paper?
+      heading_level: 2
+      payload:
+        scale: linear
+        unit: '%'
+        ends:
+          low: Nearly all message
+          high: Nearly all wrapping
+        markers:
+        - id: full
+          label: A full packet
+          value: 3.8
+          note: 3.8%
+          tone: accent
+          detail: '1,460 bytes of message, 58 of wrapping: 58 ÷ 1,518. A film travels like this.'
+        - id: mid
+          label: 500 bytes of message
+          value: 10.4
+          note: 10.4%
+          tone: muted
+          detail: 58 ÷ 558.
+        - id: hundred
+          label: 100 bytes of message
+          value: 36.7
+          note: 36.7%
+          tone: muted
+          detail: 58 ÷ 158.
+        - id: cake
+          label: Is there cake?
+          value: 80.6
+          note: 80.6%
+          tone: attn
+          detail: '14 bytes of message, 58 of wrapping: 58 ÷ 72. A program that sends every key you press as a message of its own is worse still.'
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'RFC 791: Internet Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc791
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
+        url: https://book.systemsapproach.org/direct/ethernet.html
+        kind: book
+    - type: prose
+      heading: What if a reader starts one byte too late?
+      heading_level: 2
+      payload:
+        text: |-
+          A header is only a row of bytes. No byte says "I am the port number". The *place* says it: in a TCP header, bytes 1 and 2 are the sender's port, bytes 3 and 4 the receiver's.
+
+          Below are the same bits, read twice. The first reader follows the protocol. The second makes a tiny mistake and starts one byte too late.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: bitfield
+      heading: The same bits, two readers
+      heading_level: 3
+      payload:
+        show_decimal: true
+        rows:
+        - label: Read correctly
+          fields:
+          - label: sender's port
+            bits: '1100011100111000'
+            tone: accent
+          - label: receiver's port
+            bits: '0001101101011000'
+            tone: attn
+        - label: One byte too late
+          fields:
+          - label: skipped
+            bits: '11000111'
+            tone: muted
+          - label: '"sender''s port"'
+            bits: '0011100000011011'
+            tone: plain
+          - label: rest
+            bits: '01011000'
+            tone: muted
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: The first reader finds 51000 and 7000. The second finds 14363, a perfectly normal port number, and completely wrong. **Nothing looks broken.** That is why protocols are written down so exactly, byte by byte, and why a careful program checks what it reads.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
     - type: callout
       heading: null
       payload:
@@ -2444,6 +2623,154 @@ chapters:
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.3 Architecture'
         url: https://book.systemsapproach.org/foundation/architecture.html
+        kind: book
+    - type: flow
+      heading: How does each layer know who is next?
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k2
+          label: Link
+        - color: k4
+          label: Internet
+        - color: k3
+          label: Transport
+        - color: k1
+          label: Application
+        nodes:
+        - id: f
+          label: A frame arrives at Otto's server
+          kind: start
+        - id: e
+          label: Ethernet header
+          kind: step
+          color: k2
+          detail: 'It has a field called type. Here it says: inside is an IP packet. So the rest goes to IP.'
+        - id: i
+          label: IP header
+          kind: step
+          color: k4
+          detail: It has a field called protocol. Here it holds the number of TCP. So the rest goes to TCP.
+        - id: t
+          label: TCP header
+          kind: step
+          color: k3
+          detail: 'It has the receiver''s port: 7000. So the rest goes to the program behind that door.'
+        - id: p
+          label: The cake program
+          kind: end
+          color: k1
+          detail: It gets 14 bytes, and no trace of the wrapping.
+        - id: o
+          label: ARP, IPv6, …
+          kind: end
+          detail: Other types of content. You meet them in chapters 2 and 3.
+        - id: u
+          label: UDP, ICMP, …
+          kind: end
+          detail: Other protocols above IP. Chapters 4 and 5.
+        - id: w
+          label: Other programs
+          kind: end
+          detail: Behind other ports of the same machine.
+        edges:
+        - from: f
+          to: e
+        - from: e
+          to: i
+          label: 'type: IP'
+          color: k2
+        - from: e
+          to: o
+          label: another type
+        - from: i
+          to: t
+          label: 'protocol: TCP'
+          color: k4
+        - from: i
+          to: u
+          label: another protocol
+        - from: t
+          to: p
+          label: 'port: 7000'
+          color: k3
+        - from: t
+          to: w
+          label: another port
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.3 Architecture'
+        url: https://book.systemsapproach.org/foundation/architecture.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
+        url: https://book.systemsapproach.org/direct/ethernet.html
+        kind: book
+      - label: 'RFC 791: Internet Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc791
+        kind: rfc
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: step-through
+      heading: Four ways to be turned away
+      heading_level: 2
+      payload:
+        steps:
+        - title: The link layer says no
+          text: A bit was damaged on the last cable. The check at the end of the frame does not fit, and the frame is thrown away. IP, TCP and the program never hear of it.
+          parts:
+          - label: check
+            tone: attn
+          - label: Ethernet
+            tone: attn
+          - label: IP
+            tone: muted
+          - label: TCP
+            tone: muted
+          - label: message
+            tone: muted
+          state:
+          - label: Somebody is told
+            value: Nobody
+        - title: The internet layer says no
+          text: 'The frame is fine, but the packet is addressed to another machine. A host is not a router: it throws the packet away in silence.'
+          parts:
+          - label: IP
+            tone: attn
+          - label: TCP
+            tone: muted
+          - label: message
+            tone: muted
+          state:
+          - label: Somebody is told
+            value: Nobody
+        - title: The transport layer says no
+          text: 'The machine is right, but no program waits at port 7001. TCP sends a short answer: nobody is here. Nia''s program can report an error at once, instead of waiting.'
+          parts:
+          - label: TCP
+            tone: attn
+          - label: message
+            tone: muted
+          state:
+          - label: Somebody is told
+            value: The sender, by TCP
+        - title: The program says no
+          text: All three layers below are content. But the message says `Is there coal?`, and the cake program does not know that word. Now only the program itself can answer with an error.
+          parts:
+          - label: Is there coal?
+            tone: attn
+          state:
+          - label: Somebody is told
+            value: The user, if the author thought of it
+      sources:
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.4 Error Detection'
+        url: https://book.systemsapproach.org/direct/error.html
         kind: book
     - type: layer-stack
       heading: The same layers on four machines
@@ -2602,49 +2929,51 @@ chapters:
       - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
         url: https://www.rfc-editor.org/rfc/rfc1122
         kind: rfc
-    - type: comparison
-      heading: Who reads what
+    - type: spectrum
+      heading: How deep does it look?
       heading_level: 2
       payload:
-        columns:
-        - label: Switch
+        scale: ordinal
+        ends:
+          low: Only the outside
+          high: Everything
+        markers:
+        - id: sw
+          label: Switch
+          note: reads the frame
           icon: network
-        - label: Router
+          detail: It reads the Ethernet header and passes the same frame on. Lesson 5.
+        - id: ro
+          label: Router
+          note: reads the IP header
           icon: router
-        - label: Host
+          tone: accent
+          detail: It throws the old frame away and writes a new one for the next link. Lesson 13.
+        - id: home
+          label: Home router
+          note: reads the ports too
+          icon: router
+          detail: Bram has a second job for which he needs the port numbers. Lesson 11.
+        - id: fw
+          label: Firewall
+          note: reads addresses and ports
+          icon: firewall
+          detail: 'It compares them with a list of rules: this may pass, that may not. Some look even deeper. Lesson 31.'
+        - id: host
+          label: Host
+          note: reads everything
           icon: server
-        rows:
-        - label: Reads the frame
-          values:
-          - 'Yes'
-          - Yes, then throws it away
-          - 'Yes'
-        - label: Reads the IP header
-          values:
-          - 'No'
-          - 'Yes'
-          - 'Yes'
-        - label: Reads the TCP header
-          values:
-          - 'No'
-          - Not needed for passing packets on (a home router has a second job, lesson 11)
-          - 'Yes'
-        - label: Reads the message
-          values:
-          - 'No'
-          - 'No'
-          - Yes, in the program
-        - label: Writes a new frame
-          values:
-          - No, it passes the same one on
-          - Yes, for every link
-          - Only when it sends
+          tone: attn
+          detail: Only here does the message reach a program that understands it.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.3 Architecture'
         url: https://book.systemsapproach.org/foundation/architecture.html
         kind: book
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.1 Switching Basics'
         url: https://book.systemsapproach.org/internetworking/switching.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.5 Example Systems'
+        url: https://book.systemsapproach.org/security/systems.html
         kind: book
     - type: callout
       heading: null
@@ -2665,82 +2994,150 @@ chapters:
           - **Parts can be replaced.** When Nia moves from cable to Wi-Fi, only the link layer changes. Her cake program does not notice.
           - **Parts can be shared.** Thousands of different programs use the same TCP. Nobody has to invent "send it again" for cake.
           - **Problems can be found.** When something fails, you can ask layer by layer: does the cable work, does the address work, does the program answer? Lesson 34 turns this into a method.
-
-          One layer is special. There are many kinds of link below, and countless programs above, but in the middle there is only one protocol that every machine must speak: **IP**. Pictures of the internet often look like an hourglass for this reason, wide at the top and at the bottom and narrow in the middle.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.3 Architecture'
         url: https://book.systemsapproach.org/foundation/architecture.html
         kind: book
+    - type: media
+      heading: The narrow middle
+      heading_level: 3
+      payload:
+        media:
+          file: courses/media/computer-networking-101/hourglass.webp
+          alt: 'An hourglass. At the top five programs: web, email, cake, calls, games. Below them TCP and UDP. In the narrow middle one box: IP, which everybody speaks. At the bottom four kinds of links: Ethernet, Wi-Fi, fibre and mobile.'
+        caption: 'Five kinds of programs and four kinds of links would make 20 pairs that have to fit together. With one IP in the middle, each has to fit only IP: 9.'
+    - type: cluster
+      heading: What changes on the road?
+      heading_level: 2
+      payload:
+        groups:
+        - id: stay
+          label: Stays the same
+          tone: accent
+          common: Written by one end for the other end.
+        - id: new
+          label: New on every link
+          tone: neutral
+          common: Written for the next neighbour only.
+        items:
+        - id: msg
+          label: The question
+          icon: message
+          groups:
+          - stay
+        - id: seq
+          label: TCP's byte numbers
+          icon: list
+          groups:
+          - stay
+          detail: The other end needs them exactly as they were written.
+        - id: ip
+          label: IP address of the receiver
+          icon: globe
+          groups:
+          - stay
+          detail: Every router needs it, so no router may lose it.
+        - id: hdr
+          label: The frame header
+          icon: label
+          groups:
+          - new
+          detail: The two neighbours are different on every link.
+        - id: chk
+          label: The check at the end
+          icon: check
+          groups:
+          - new
+          detail: The frame is new, so its check must be calculated again.
+        - id: kind
+          label: The kind of link
+          icon: cable
+          groups:
+          - new
+          detail: Radio to Bram, a cable or glass after him. Pim changes his clothes, not himself.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.3 Architecture'
+        url: https://book.systemsapproach.org/foundation/architecture.html
+        kind: book
+    - type: flow
+      heading: Who writes the rules?
+      heading_level: 2
+      payload:
+        direction: down
+        nodes:
+        - id: a
+          label: Somebody has an idea
+          kind: start
+          icon: idea
+          detail: A company, a university, or one person with a problem.
+        - id: b
+          label: They write it down
+          kind: step
+          icon: file
+          detail: Exactly enough that a stranger could build it.
+        - id: c
+          label: A group discusses it
+          kind: step
+          icon: user
+          detail: The IETF, the organization behind most internet protocols.
+        - id: d
+          label: Does it work in real programs?
+          kind: decision
+          detail: At least one working program is needed, better two that were written separately.
+        - id: e
+          label: Do most people agree?
+          kind: decision
+          detail: 'There is no formal voting. A T-shirt often seen at the meetings says: we believe in rough consensus and running code.'
+        - id: f
+          label: A standard
+          kind: end
+          icon: certificate
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+        - from: c
+          to: d
+        - from: d
+          to: e
+          label: 'Yes'
+        - from: d
+          to: b
+          label: 'No'
+        - from: e
+          to: f
+          label: Roughly
+        - from: e
+          to: b
+          label: 'No'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.3 Architecture'
+        url: https://book.systemsapproach.org/foundation/architecture.html
+        kind: book
+      - label: 'RFC 1958: Architectural Principles of the Internet'
+        url: https://www.rfc-editor.org/rfc/rfc1958
+        kind: rfc
     - type: prose
       heading: The other famous model
       payload:
         text: |-
           In many books, exams and job interviews you will hear "layer 7" or "layer 3". These numbers come from a second model with **seven** layers, the **OSI model**. The internet was not built from it, but its numbers stayed as a common language.
 
-          The extra layers, session and presentation, are done by the programs themselves on today's internet. And the OSI model has a layer for the pure signal on the wire.
-      sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.3 Architecture'
-        url: https://book.systemsapproach.org/foundation/architecture.html
-        kind: book
-    - type: comparison
-      heading: Seven names and four
-      heading_level: 2
-      payload:
-        columns:
-        - label: OSI, seven layers
-          icon: layers
-        - label: Internet, four layers
-          icon: globe
-        - label: Example
-          icon: idea
-        rows:
-        - label: '7'
-          values:
-          - Application
-          - Application
-          - The cake question, HTTP
-        - label: '6'
-          values:
-          - Presentation
-          - Part of the application
-          - How letters become bytes
-        - label: '5'
-          values:
-          - Session
-          - Part of the application
-          - Keeping a visit together
-        - label: '4'
-          values:
-          - Transport
-          - Transport
-          - TCP, UDP
-        - label: '3'
-          values:
-          - Network
-          - Internet
-          - IP
-        - label: '2'
-          values:
-          - Data link
-          - Link
-          - Ethernet, Wi-Fi
-        - label: '1'
-          values:
-          - Physical
-          - Below the link layer
-          - Voltage, light, radio
-      sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.3 Architecture'
-        url: https://book.systemsapproach.org/foundation/architecture.html
-        kind: book
-      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
-        url: https://www.rfc-editor.org/rfc/rfc1122
-        kind: rfc
+          The extra layers, session and presentation, are done by the programs themselves on today's internet: keeping a visit together, or agreeing how letters become bytes. And the OSI model has a layer for the pure signal on the wire.    src: [sa-foundation-architecture]
     - type: callout
       heading: null
       payload:
         tone: recap
         text: 'You need two sentences from this table. A "layer 2 device" is a switch, because it reads frames. A "layer 3 device" is a router, because it reads IP. And a "layer 7 problem" means: the network is fine, look at the program.'
+    - type: media
+      heading: Seven names and four
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/seven-and-four.webp
+          alt: 'On the left the seven OSI layers: 7 application, 6 presentation, 5 session, 4 transport, 3 network, 2 data link, 1 physical. On the right the internet''s layers: application stands beside 7, 6 and 5, transport beside 4, internet beside 3, link beside 2. The signal itself is below the four.'
+        caption: The colours show which layers do the same work. No network runs on the OSI layers today. Their numbers are everywhere.
     - type: knowledge-check
       heading: Check yourself
       payload:
