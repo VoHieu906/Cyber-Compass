@@ -904,6 +904,13 @@ const drawings = {
     svg += line([[125, 590], [955, 590]], { color: GREY, width: 3 }) + text(125, 635, "…cannot be baked before you have", { size: 36, anchor: "start" }) + text(125, 685, "paid. Please click here.", { size: 36, anchor: "start" });
     return [svg, 750];
   },
+  "eleven-knocks": () => {
+    let svg = text(20, 34, "Eleven attempts, without and with the guard", { size: 40, bold: true, anchor: "start" });
+    svg += text(715, 92, "without", { size: 32, bold: true, color: GREY }) + text(890, 92, "with", { size: 32, bold: true, color: IP });
+    const rows = [["Internet", "web page", true], ["Internet", "mail server", true], ["Internet", "web server, repairs (22)", false], ["Internet", "oven", false], ["Web server", "its neighbour, repairs (22)", true], ["Web server", "oven", false], ["Inside", "web server, repairs (22)", true], ["Inside", "internet", true], ["Visitors", "web page", true], ["Visitors", "internet", true], ["Visitors", "oven", false]];
+    rows.forEach(([from, to, open], k) => { const y = 120 + k * 56; svg += box(20, y, 960, 50, "", { color: "#E2E8F0", fill: k % 2 ? "#FFFFFF" : "#F8FAFC", radius: 4, stroke: 2 }); svg += text(35, y + 26, from, { size: 32, bold: true, anchor: "start" }) + text(215, y + 26, "→ " + to, { size: 32, anchor: "start" }); svg += text(715, y + 26, "open", { size: 32, color: INK }) + text(890, y + 26, open ? "open" : "silence", { size: 32, bold: true, color: open ? IP : BAD }); });
+    return [svg, 750];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });

@@ -235,6 +235,18 @@ About 230 claims checked: 2 wrong, 3 without support and 9 imprecise, all correc
 
 Two lessons are one and two minutes over 30: they hold the longest experiments of the course. About 430 claims checked: 5 wrong, 5 without support, 13 imprecise, all corrected. One of our own measurements was an outlier (734 guests served; three repeats gave 958, 964 and 923) and was replaced. Beginner review: 22 points, not fixed: the full waiting line is told in lessons 21 and 24 (24 uses it to find a fault); a window of 0 comes back in lessons 20, 22 and 23; *Address already in use* comes three times in lesson 21, each with another cause; the numbers on the scale "Early or late?" of lesson 25 only give an order. A test of SYN cookies under a real flood was not run: lesson 24 explains them from RFC 4987 only. Unsure about: the test with a published container port was built by hand with the kernel's own tools, not with Docker itself; Docker's documentation describes the same effect.
 
+#### Chapter 7: Names and applications
+
+| Lesson | Words | Visuals | Minutes |
+|---|---|---|---|
+| 26 DNS | 3,494 | 16 | 29 |
+| 27 HTTP | 3,300 | 15 | 29 |
+| 28 TLS | 3,916 | 16 | 32 |
+| 29 QUIC and HTTP/3 | 3,145 | 15 | 26 |
+| 30 Email | 3,471 | 17 | 30 |
+
+Lesson 28 is two minutes over 30: secrecy, the seal and the certificate only make sense together. About 330 claims checked in two passes: 2 wrong, 6 imprecise, 12 without support in the cited source; all corrected, given a source or reworded. Comparing every cited RFC with the official index showed two that had been replaced in 2026: TLS 1.3 is now RFC 9846 (was 8446) and DMARC RFC 9989 (was 7489); all lessons now cite the new ones. Beginner review: 24 points, all handled except one: the story of the one names file still appears in a short sentence and in the timeline of lesson 26. Unsure about: after a changed port, our QUIC test needed about one second for the next answer; the standard allows an immediate one, so the pause belongs to the test program and not to QUIC. The lesson gives it as our result only. In the QUIC loss test only the order of events is told, not the times, because the test server added a pause of its own.
+
 <!-- chapter notes -->
 
 ### Not checked, not verified

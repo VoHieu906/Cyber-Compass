@@ -26895,7 +26895,7 @@ chapters:
         text: |-
           Nobody remembers `198.51.100.20`. And that is good, because Otto may move his server one day, and then the number changes. The name `cake.example.com` stays. A name says *what* you want, an address says *where* it is today.
 
-          In the beginning of the internet, all names were in one file. One office kept it for everybody. Today the list would have many millions of lines. One file would be out of date before it was copied, and who should be allowed to write in it? (A small file like this still exists on every computer. On Linux it is `/etc/hosts`, and on most machines a line in it wins over DNS.)
+          In the beginning of the internet, all names were in one file. One office kept it for everybody. Today the list would have many millions of lines. One file would be out of date before it was copied, and who should be allowed to write in it? (A small file like this still exists on every computer. On Linux it is `/etc/hosts`, and often a line in it wins over DNS.)
 
           So the list was cut into pieces, and each piece was given to somebody. A name shows how it was cut, if you read it from the **right**.
       sources:
@@ -27554,11 +27554,11 @@ chapters:
         - id: b
           label: In the small file /etc/hosts?
           kind: decision
-          detail: On most Linux machines this is asked first. The order stands in another file, /etc/nsswitch.conf, and can be different.
+          detail: On our Linux machine this is asked first. The order stands in another file, /etc/nsswitch.conf, and can be different.
         - id: c
           label: Remembered on this machine?
           kind: decision
-          detail: Many systems and browsers keep answers for a short time themselves.
+          detail: A system may keep answers for a short time itself.
         - id: d
           label: Remembered by the resolver?
           kind: decision
@@ -27745,7 +27745,7 @@ chapters:
         - label: Is the answer genuine?
           values:
           - '**Yes**, this is what it is for'
-          - Only that it comes from *this resolver*, unchanged
+          - At most that it comes from *this resolver*, unchanged
         - label: Can others on the way read the question?
           values:
           - Yes, nothing is hidden
@@ -27965,7 +27965,7 @@ chapters:
           Until today, Nia's program and Otto's program had their own little language: *Is there cake?* But since the photo, everybody comes with a browser, and a browser has never heard of Otto's language. It wants to speak its own. Which one?
   - slug: http-asking-for-things
     title: 'HTTP: asking for things'
-    minutes: 30
+    minutes: 29
     summary: The connection is open, and now somebody has to say something. HTTP is the language of the web - short questions, clear answers, and no memory at all. This lesson reads it line by line and counts what a page really costs.
     objectives:
     - Take a URL apart and say what each part is used for
@@ -28704,7 +28704,7 @@ chapters:
         items:
         - '**A new connection for each thing**, one after the other: 1 round trip for the handshake + 1 for question and answer = 2. For 31 things: 31 × 2 × 20 ms = **1,240 ms**.'
         - '**Keep the connection open** and ask one after the other: 1 handshake + 31 questions = 32 round trips = **640 ms**. Half the time, for doing *less*.'
-        - '**Several connections at the same time**, as browsers often did. Let us take six: 2 round trips for the page, 1 to open five more connections, and 5 rounds of 6 pictures. 8 round trips = **160 ms**.'
+        - '**Several connections at the same time**, as browsers do. Six are common: 2 round trips for the page, 1 to open five more connections, and 5 rounds of 6 pictures. 8 round trips = **160 ms**.'
         - '**One connection, all questions at once**: 1 handshake, 1 for the page, 1 for all 30 pictures together = 3 round trips = **60 ms**.'
       sources:
       - label: 'RFC 9112: HTTP/1.1'
@@ -28713,6 +28713,9 @@ chapters:
       - label: 'RFC 9113: HTTP/2'
         url: https://www.rfc-editor.org/rfc/rfc9113
         kind: rfc
+      - label: 'MDN: Connection management in HTTP/1.x'
+        url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Connection_management_in_HTTP_1.x
+        kind: docs
     - type: media
       heading: Calculated and measured
       heading_level: 2
@@ -28879,7 +28882,7 @@ chapters:
         text: |-
           Everything you have read in this lesson could also be read by others. The request, the cookie, the answer: plain text, from Nia's laptop through the air of the café, through the café's router, through two providers. Whoever stands on the way can read it like a postcard. And with a pencil they can also **change** it.
 
-          This is not only a theory. Here is what Mallory sees in the café, with a tool that anyone can install. (You may use it for your own traffic, or where you have clear permission. Reading other people's conversations is forbidden in most countries, however easy it is.) (In the café, Nia's laptop has another address: `10.20.0.23`.)
+          This is not only a theory. Here is what Mallory sees in the café, with a tool that anyone can install. (You may use it for your own traffic, or where you have clear permission. Reading other people's conversations can be a crime, however easy it is.) (In the café, Nia's laptop has another address: `10.20.0.23`.)
       sources:
       - label: 'RFC 9110: HTTP Semantics'
         url: https://www.rfc-editor.org/rfc/rfc9110
@@ -29154,6 +29157,9 @@ chapters:
       sources:
       - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
         url: https://www.rfc-editor.org/rfc/rfc9846
+        kind: rfc
+      - label: 'RFC 9110: HTTP Semantics'
+        url: https://www.rfc-editor.org/rfc/rfc9110
         kind: rfc
     - type: comparison
       heading: Three attacks, three answers
@@ -29445,6 +29451,9 @@ chapters:
       - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
         url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
+      - label: 'Let''s Encrypt: Chains of Trust'
+        url: https://letsencrypt.org/certificates/
+        kind: docs
     - type: steps
       heading: What the browser checks
       heading_level: 2
@@ -29486,8 +29495,7 @@ chapters:
         - from: o
           to: ca
           label: It is on my website now
-          detail: /.well-known/acme-challenge/…
-          explanation: The program puts the text into a file at exactly this place.
+          explanation: 'The program puts the text into a file at a place that the rules name exactly: /.well-known/acme-challenge/…'
         - from: ca
           to: o
           label: GET this file
@@ -30332,7 +30340,7 @@ chapters:
         groups:
         - id: tcp
           label: Learned from TCP
-          common: Lessons 18 and 19
+          common: Lessons 17 and 19
           tone: untrusted
         - id: tls
           label: Taken from TLS 1.3
@@ -30503,6 +30511,12 @@ chapters:
       sources:
       - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
         url: https://www.rfc-editor.org/rfc/rfc9000
+        kind: rfc
+      - label: 'RFC 9308: Applicability of the QUIC Transport Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc9308
+        kind: rfc
+      - label: 'RFC 9065: Considerations around Transport Header Confidentiality, Network Operations, and the Evolution of Internet Transport Protocols'
+        url: https://www.rfc-editor.org/rfc/rfc9065
         kind: rfc
     - type: media
       heading: Open and locked
@@ -30899,6 +30913,9 @@ chapters:
       - label: 'RFC 9114: HTTP/3'
         url: https://www.rfc-editor.org/rfc/rfc9114
         kind: rfc
+      - label: 'RFC 8470: Using Early Data in HTTP'
+        url: https://www.rfc-editor.org/rfc/rfc8470
+        kind: rfc
     - type: step-through
       heading: Three times, and not more
       heading_level: 2
@@ -30995,7 +31012,7 @@ chapters:
         - id: b
           label: QUIC
           position: 88
-          text: A new version comes with the next update of the browser. But each program must bring this large and difficult part, keep it safe and renew it. And tools like ss can no longer show how a conversation is going.
+          text: A new version comes with the next update of the browser. But each program must bring this large and difficult part, keep it safe and renew it. And ss shows only one UDP socket, as you have just seen, and nothing about the conversations.
           left_effect: Kernel cannot help
           right_effect: Quick to change
       sources:
@@ -31334,6 +31351,9 @@ chapters:
       - label: 'RFC 1035: Domain Names: Implementation and Specification'
         url: https://www.rfc-editor.org/rfc/rfc1035
         kind: rfc
+      - label: 'RFC 6409: Message Submission for Mail'
+        url: https://www.rfc-editor.org/rfc/rfc6409
+        kind: rfc
     - type: prose
       heading: null
       payload:
@@ -31571,7 +31591,7 @@ chapters:
           color: k2
         - from: g
           to: b
-          label: 'No: in half an hour'
+          label: No, again
           color: k2
         - from: g
           to: h
@@ -31843,8 +31863,7 @@ chapters:
         messages:
         - from: o
           to: n
-          label: The mail and a signature
-          detail: d=example.com; s=s1
+          label: Mail and signature
           states:
             o: private key
           explanation: The server signs the text and some headers, From among them, with its private key. The new header line DKIM-Signature also says where the public key can be found.
@@ -31888,8 +31907,7 @@ chapters:
           explanation: Lena has an old address at her university. It passes everything on to her new one.
         - from: u
           to: l
-          label: The same mail, passed on
-          detail: 'envelope: example.com'
+          label: Passed on, same envelope
           states:
             l: 'SPF: fail'
           explanation: The envelope still names Otto's domain. But now the mail comes from a server of the university, and this one is not on Otto's list. An honest mail, and SPF says no.
@@ -32254,7 +32272,7 @@ chapters:
   lessons:
   - slug: firewalls-and-vpns
     title: Firewalls and VPNs
-    minutes: 17
+    minutes: 28
     summary: Ten thousand visitors are coming, and Otto must decide who may enter where, and how he gets in himself. This lesson cuts a network into zones, puts guards between them, and then builds a private tunnel through a public street.
     objectives:
     - Cut a small network into zones and say which connections may go in which direction
@@ -32262,12 +32280,14 @@ chapters:
     - Explain a VPN as a packet inside a packet, and calculate what the wrapping costs
     - Explain why a tunnel can make large packets disappear
     - Say what a VPN protects, and what it does not
+    - Say why rules for the way out matter, and why being inside is not a proof
     takeaways:
     - Sort machines into **zones** by who needs them. Then decide for each pair of zones who may *begin* a connection.
     - Public servers stand in a zone of their own (**DMZ**), so that a stolen server is not already inside the house.
     - A **VPN** puts the whole encrypted packet inside another packet.
     - The wrapping takes room, so less fits inside. If nobody tells the sender, large packets vanish.
     - A VPN protects the road. It does not make the machine at the other end healthy.
+    - Test rules by knocking from both sides. A rule that nobody has tried to break is a hope.
     resources:
     - url: https://book.systemsapproach.org/security/systems.html
       label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.5 Example Systems'
@@ -32421,9 +32441,65 @@ chapters:
         url: https://book.systemsapproach.org/security/systems.html
         kind: book
     - type: prose
-      heading: null
+      heading: 'DMZ: a zone for the day when it goes wrong'
+      heading_level: 2
       payload:
-        text: 'The zone for public servers has a military name: **DMZ**, demilitarised zone, the land between two borders. The thought behind it is a little sad, and very useful: *one day, the web server will be broken into.* Not certainly, but plan as if. Then the attacker sits in the DMZ. They have a web server. They do not have the accounts, because between the DMZ and the inside there is still the guard.'
+        text: 'The zone for public servers has a military name: **DMZ**, demilitarised zone, the land between two borders. The thought behind it is a little sad, and very useful: *one day, the web server will be broken into.* Not certainly, but plan as if. Let us play this evening twice.'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.5 Example Systems'
+        url: https://book.systemsapproach.org/security/systems.html
+        kind: book
+    - type: step-through
+      heading: The evening on which the web server falls
+      heading_level: 2
+      payload:
+        steps:
+        - title: A mistake in the web program
+          text: Somebody finds a mistake in the program that shows the cakes. It happens on port 443, the door that must be open. Now this person can run their own programs on the web server.
+          parts:
+          - label: Web server
+            tone: attn
+          - label: Accounts
+            tone: accent
+          state:
+          - label: Attacker has
+            value: one web server
+        - title: 'First evening: one network for all'
+          text: The web server and the accounts hang on one switch. From inside, nobody asks who is knocking. The laptop with the accounts has never been made for strangers.
+          parts:
+          - label: Web server
+            tone: attn
+          - label: Accounts
+            tone: attn
+          state:
+          - label: Between the two
+            value: nothing
+          - label: Attacker has
+            value: the whole house
+        - title: 'Second evening: with zones'
+          text: 'The same mistake, the same attacker. They try to reach the inside. Every packet must pass the guard, and the rule says: never. No answer, not even a refusal.'
+          parts:
+          - label: Web server
+            tone: attn
+          - label: Guard
+            tone: accent
+          - label: Accounts
+            tone: accent
+          state:
+          - label: Between the two
+            value: the guard
+          - label: Attacker has
+            value: one web server
+        - title: The next morning
+          text: Otto still has a bad day. He must clean the web server and find the mistake. But it is a bad day with one machine, not with all of them. And if Otto lets the guard write a log, he can read who knocked where.
+          parts:
+          - label: Web server
+            tone: muted
+          - label: Accounts
+            tone: accent
+          state:
+          - label: Damage
+            value: one machine
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.5 Example Systems'
         url: https://book.systemsapproach.org/security/systems.html
@@ -32475,16 +32551,21 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.5 Example Systems'
         url: https://book.systemsapproach.org/security/systems.html
         kind: book
-    - type: callout
-      heading: null
+    - type: media
+      heading: We knocked at every door
+      heading_level: 2
       payload:
-        tone: recap
-        text: 'Everything that is not in the table is forbidden: **default deny**. And most of the safety comes from three small words. *Never to the inside.*'
-    - type: callout
-      heading: null
-      payload:
-        tone: tip
-        text: 'Test your rules from **both** sides. That a visitor can open the web page is only half of the test. The other half: connect to the visitors'' Wi-Fi yourself and try to reach the oven. A rule that nobody has tried to break is a hope.'
+        media:
+          file: courses/media/computer-networking-101/eleven-knocks.webp
+          alt: 'Eleven connection attempts. Without rules, all are open. With rules, seven are open: internet to web page and mail, web server to its neighbour, inside to web server and internet, visitors to web page and internet. Four get only silence.'
+        caption: 'We built Otto''s zones from small separate networks on one computer, and knocked eleven times, first without rules, then with them. Everything that no rule allows is forbidden: this is called default deny. But look at line five: the guard has not stopped it. Why?'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.5 Example Systems'
+        url: https://book.systemsapproach.org/security/systems.html
+        kind: book
+      - label: 'Linux man-pages: nft(8)'
+        url: https://man7.org/linux/man-pages/man8/nft.8.html
+        kind: docs
     - type: prose
       heading: One guard or many?
       payload:
@@ -32532,22 +32613,62 @@ chapters:
       - label: 'Linux man-pages: iptables(8)'
         url: https://man7.org/linux/man-pages/man8/iptables.8.html
         kind: docs
-    - type: prose
-      heading: null
+    - type: sequence
+      heading: The call from inside
+      heading_level: 2
       payload:
-        text: |-
-          The answer is therefore: both. If one rule is wrong, the other is still there. This is called **defence in depth**.
-
-          But remember what a firewall can *not* see. Port 443 is open, and what passes through it is encrypted. For the guard, an order for cake and an attack on the web program look the same: noise, to the right door.
+        actors:
+        - id: l
+          name: A laptop inside
+        - id: g
+          name: The guard
+        - id: m
+          name: Mallory's server
+        messages:
+        - from: m
+          to: g
+          label: SYN to the laptop
+          states:
+            g: 'from outside: no'
+          explanation: The guard does its work. Nobody from outside may begin.
+        - from: l
+          to: g
+          label: SYN to Mallory, port 443
+          states:
+            g: 'from inside: yes'
+          explanation: Later, somebody inside opens a bad file from a mail. The program in it does not wait for a call. It calls.
+        - from: g
+          to: m
+          label: SYN, passed on
+          states:
+            g: remembers it
+          explanation: For the guard, this is the same as a visit to any website.
+        - from: m
+          to: l
+          label: What to do next
+          explanation: Mallory's orders come as an answer. So the stateful guard lets them in.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.5 Example Systems'
         url: https://book.systemsapproach.org/security/systems.html
         kind: book
-    - type: callout
-      heading: null
+      - label: 'Linux man-pages: nft(8)'
+        url: https://man7.org/linux/man-pages/man8/nft.8.html
+        kind: docs
+    - type: prose
+      heading: What a gate cannot see
+      heading_level: 2
       payload:
-        tone: info
-        text: 'A stateful guard must see **both directions** of a conversation. If a network has two guards for safety, and the question goes through one and the answer through the other, the second says: *I do not know you.* Then a connection fails although every rule is right. After lesson 34 there is a lab about this.'
+        text: |-
+          So the direction *out* deserves rules too. An oven must speak to a few places only: perhaps one for the time, one for updates. If one night it wants to talk to a stranger on the other side of the world, Otto should hear about it. For machines, such a list is easy to write. For people, who want to read the whole web, it is hard.
+
+          And what passes through port 443 is encrypted. For the guard, an order for cake and an attack on the web program look the same: noise, to the right door. That is why Otto uses both guards, updates his programs, and cuts his network into zones. If one of them fails, the next one is still there. This is called **defence in depth**.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.5 Example Systems'
+        url: https://book.systemsapproach.org/security/systems.html
+        kind: book
+      - label: 'Linux man-pages: nft(8)'
+        url: https://man7.org/linux/man-pages/man8/nft.8.html
+        kind: docs
     - type: prose
       heading: A private road through a public street
       payload:
@@ -32638,6 +32759,51 @@ chapters:
       - label: 'WireGuard: Protocol and cryptography'
         url: https://www.wireguard.com/protocol/
         kind: docs
+    - type: sequence
+      heading: How two guards say hello
+      heading_level: 2
+      payload:
+        actors:
+        - id: o
+          name: Otto's laptop
+        - id: g
+          name: The guard
+        messages:
+        - from: o
+          to: g
+          label: Hello, and my half
+          detail: UDP, encrypted parts
+          explanation: 'The idea of lesson 28: new secret numbers, half of a key exchange. But the message can only be made by somebody who knows the guard''s public key, and the guard can see from it which key pair is calling.'
+        - from: g
+          to: o
+          label: Hello, and my half
+          states:
+            g: 'knows: Otto''s key'
+            o: 'knows: the guard''s key'
+          explanation: One round trip, and both sides are sure. If the key is unknown, this answer does not come at all.
+        - from: o
+          to: g
+          label: First packet for the oven
+          explanation: From now on, the data travels with fresh keys.
+        - from: o
+          to: g
+          label: New hello, every 2 minutes
+          explanation: While data flows, the keys are changed every two minutes or so. The programs do it by themselves. If somebody ever found one of these keys, they could read only a short piece.
+        - from: o
+          to: g
+          label: I am still here, every 25 s
+          detail: only if switched on
+          explanation: Remember the notebook of a home router, which forgets quiet UDP conversations (lesson 25). If the bakery must be able to call Otto, his laptop can send a tiny packet regularly to keep the line in the notebook.
+      sources:
+      - label: 'WireGuard: Protocol and cryptography'
+        url: https://www.wireguard.com/protocol/
+        kind: docs
+      - label: 'WireGuard: Quick Start'
+        url: https://www.wireguard.com/quickstart/
+        kind: docs
+      - label: 'WireGuard: conceptual overview'
+        url: https://www.wireguard.com/
+        kind: docs
     - type: layer-stack
       heading: Who sees which packet?
       heading_level: 2
@@ -32690,15 +32856,105 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: 'The keys are the pairs you know from TLS, a private and a public one. But here **both** sides have a pair, and there is no CA: Otto wrote the public key of each side into the other one himself, beforehand. With **WireGuard**, a popular VPN, there is a nice short rule. Each public key has a list of inner addresses. A packet that comes out of the tunnel is accepted only if its *from* address is on the list of the key that encrypted it. So here, for once, an IP address *is* a proof.'
+        text: 'The keys are pairs, a private and a public one, as in TLS. But here **both** sides have a pair, and there is no CA: Otto wrote the public key of each side into the other one himself, beforehand. This VPN is called **WireGuard**, and it has a nice short rule. Each public key has a list of inner addresses. A packet that comes out of the tunnel is accepted only if its *from* address is on the list of the key that encrypted it. So here, for once, an IP address *is* a proof.'
       sources:
       - label: 'WireGuard: conceptual overview'
         url: https://www.wireguard.com/
         kind: docs
+    - type: step-through
+      heading: Four guests at the tunnel
+      heading_level: 2
+      payload:
+        steps:
+        - title: Otto, with his key
+          text: We tried this too. The key is known, the inner address belongs to it, and the rule allows this key to reach the oven.
+          parts:
+          - label: key
+            tone: accent
+          - label: inner address
+            tone: accent
+          - label: rule
+            tone: accent
+          state:
+          - label: Result
+            value: the oven answers
+        - title: Somebody with another key
+          text: A perfectly good key pair, but the guard has never heard of it.
+          parts:
+          - label: key
+            tone: attn
+          - label: inner address
+            tone: muted
+          - label: rule
+            tone: muted
+          state:
+          - label: Result
+            value: silence
+        - title: A stranger who writes only hello
+          text: The port is open, and still nothing comes back. A closed port nearby at least says no. So from outside one cannot see that there is a tunnel here.
+          parts:
+          - label: key
+            tone: attn
+          - label: inner address
+            tone: muted
+          - label: rule
+            tone: muted
+          state:
+          - label: Result
+            value: silence
+        - title: Otto's key, but a false inner address
+          text: The laptop uses 10.0.8.99, and this address does not belong to its key. The seal is right, and the packet is thrown away all the same.
+          parts:
+          - label: key
+            tone: accent
+          - label: inner address
+            tone: attn
+          - label: rule
+            tone: muted
+          state:
+          - label: Result
+            value: silence
+      sources:
+      - label: 'WireGuard: conceptual overview'
+        url: https://www.wireguard.com/
+        kind: docs
+      - label: 'WireGuard: Protocol and cryptography'
+        url: https://www.wireguard.com/protocol/
+        kind: docs
+    - type: tension
+      heading: What should go through the tunnel?
+      heading_level: 2
+      payload:
+        left:
+          label: Short ways
+          description: Only what must use the tunnel does.
+        right:
+          label: One protected way
+          description: The café sees nothing else.
+        settings:
+        - id: a
+          label: Only the bakery
+          position: 12
+          text: 'The routing table of the laptop has one additional line: 10.0.1.0/24 through the tunnel. A film goes directly to the internet, as always. The café sees the addresses that Otto visits.'
+          left_effect: The film takes the short way
+          right_effect: The café sees where he goes
+        - id: b
+          label: Everything
+          position: 88
+          text: Now the line is 0.0.0.0/0, all addresses. The café sees only one long conversation with the bakery. But the film travels to the bakery first and then out again, twice over Otto's line.
+          left_effect: Longer way for everything
+          right_effect: Only the tunnel can be seen
+      sources:
+      - label: 'WireGuard: conceptual overview'
+        url: https://www.wireguard.com/
+        kind: docs
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.5 Example Systems'
+        url: https://book.systemsapproach.org/security/systems.html
+        kind: book
     - type: prose
       heading: What the tunnel costs
       payload:
-        text: Wrapping needs room. The links between Otto and the bakery carry packets of 1,500 bytes, **with** the outer wrapping. So what is left for the inside?
+        text: Wrapping needs room. The links between Otto and the bakery carry packets of 1,500 bytes, **with** the outer wrapping. For WireGuard over IPv4, the wrapping is 20 (IP) + 8 (UDP) + 32 (its own header and seal) = **60 bytes**. So 1,440 bytes are left for the inner packet. This is the MTU of the tunnel. (Over IPv6 the outer header is 20 bytes longer, so many programs use 1,420 to be safe.)
       sources:
       - label: 'WireGuard: Protocol and cryptography'
         url: https://www.wireguard.com/protocol/
@@ -32747,30 +33003,44 @@ chapters:
       - label: 'WireGuard: Protocol and cryptography'
         url: https://www.wireguard.com/protocol/
         kind: docs
-    - type: steps
-      heading: How much still fits?
+    - type: spectrum
+      heading: Large packets pay less
       heading_level: 2
       payload:
-        items:
-        - The link allows 1,500 bytes.
-        - 'The wrapping of WireGuard over IPv4: 20 (IP) + 8 (UDP) + 32 (its own header and seal) = **60 bytes**.'
-        - 'Left for the inner packet: 1,500 − 60 = **1,440 bytes**. This is the MTU of the tunnel. (Over IPv6 the outer header is 20 bytes longer, so many programs use 1,420 to be safe.)'
-        - In the inner packet, 20 + 20 bytes are headers. So 1,400 bytes of data fit, instead of 1,460.
-        - 'The price: about 4 percent less data per packet. Nobody will notice that.'
+        scale: linear
+        unit: '%'
+        ends:
+          low: Little wrapping
+          high: Mostly wrapping
+        markers:
+        - id: a
+          label: 'Download: 1,440 bytes inside'
+          value: 4
+          tone: accent
+          detail: 60 of 1,500 bytes. Nobody will notice that.
+        - id: b
+          label: 'A piece of a phone call: 200 bytes'
+          value: 23
+          tone: muted
+          detail: 60 of 260 bytes. (The 200 bytes are an example.)
+        - id: c
+          label: 'A ping: 84 bytes'
+          value: 42
+          tone: attn
+          detail: 60 of 144 bytes.
+        - id: d
+          label: 'An empty TCP answer: 40 bytes'
+          value: 60
+          tone: attn
+          detail: 60 of 100 bytes. More wrapping than packet!
       sources:
       - label: 'WireGuard: Protocol and cryptography'
         url: https://www.wireguard.com/protocol/
         kind: docs
-      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
-        url: https://www.rfc-editor.org/rfc/rfc9293
-        kind: rfc
     - type: prose
-      heading: null
+      heading: When nobody knows about the tunnel
       payload:
-        text: |-
-          The size is not the problem. The problem comes when somebody **does not know** about it. Otto's laptop knows, because the tunnel begins inside it. But often the tunnel lies in the *middle*, between the routers of two offices. Then neither the laptop in one office nor the server in the other has heard of it. The server believes that 1,500 fit, and sends a full packet. The router at the tunnel drops it and sends the note *too big*.
-
-          If a firewall blocks the note, you know the picture from lesson 15: small things work, and the first long answer hangs for ever. Everybody will swear that it cannot be the VPN, because *the VPN is up*.
+        text: The size is not the problem. The problem comes when somebody **does not know** about it. Otto's laptop knows, because the tunnel begins inside it. But a firm with two offices puts the tunnel in the *middle*, between its two routers. The computers in the offices have never heard of it. (You can play this in the lab *Small pages load, large ones hang*.)
       sources:
       - label: 'RFC 1191: Path MTU Discovery'
         url: https://www.rfc-editor.org/rfc/rfc1191
@@ -32778,11 +33048,118 @@ chapters:
       - label: 'RFC 2923: TCP Problems with Path MTU Discovery'
         url: https://www.rfc-editor.org/rfc/rfc2923
         kind: rfc
-    - type: callout
-      heading: null
+    - type: topology
+      heading: Two offices, one tunnel
+      heading_level: 2
       payload:
-        tone: recap
-        text: 'Small things work, large things hang: think of the **MTU**, and of a tunnel. You can now play this in the lab *Small pages load, large ones hang*.'
+        aspect: '2:1'
+        legend:
+        - color: k1
+          label: 1,500 bytes fit
+        - color: k5
+          label: Only 1,440 fit
+        devices:
+        - id: a
+          label: Laptop in office A
+          kind: laptop
+          x: 10
+          y: 50
+          detail: 'Its network card says: 1,500 bytes. It knows nothing else.'
+        - id: ra
+          label: Router A
+          kind: router
+          x: 35
+          y: 50
+          detail: Packs everything for office B into the tunnel.
+        - id: rb
+          label: Router B
+          kind: router
+          x: 65
+          y: 50
+          detail: Must say too big, if a full packet does not fit into the tunnel.
+        - id: b
+          label: Server in office B
+          kind: server
+          x: 90
+          y: 50
+          detail: Also believes in 1,500 bytes. It sends the large answers, so the trouble begins here.
+        links:
+        - from: a
+          to: ra
+          color: k1
+        - from: ra
+          to: rb
+          label: tunnel
+          style: vpn
+          color: k5
+        - from: rb
+          to: b
+          color: k1
+      sources:
+      - label: 'RFC 1191: Path MTU Discovery'
+        url: https://www.rfc-editor.org/rfc/rfc1191
+        kind: rfc
+      - label: 'WireGuard: conceptual overview'
+        url: https://www.wireguard.com/
+        kind: docs
+    - type: step-through
+      heading: We built it, and blocked the note
+      heading_level: 2
+      payload:
+        steps:
+        - title: Everything as it should be
+          text: 'The server sends a full packet. Router B answers: too big, only 1,440 fit (lesson 15). The server cuts smaller pieces. Nobody notices.'
+          parts:
+          - label: ask 200 bytes
+            tone: accent
+          - label: ask 1,400
+            tone: accent
+          - label: ask 20,000
+            tone: accent
+          state:
+          - label: Arrived
+            value: all, at once
+        - title: Somebody blocks ICMP
+          text: Now the note is thrown away. The small answer still fits. For all larger ones, the connection opens, the question arrives, and then nothing comes any more.
+          parts:
+          - label: ask 200 bytes
+            tone: accent
+          - label: ask 1,400
+            tone: attn
+          - label: ask 20,000
+            tone: attn
+          state:
+          - label: Arrived
+            value: 200 bytes, then silence
+        - title: The best repair
+          text: Let the note through again. It is there for exactly this.
+          parts:
+          - label: 'ICMP: too big'
+            tone: accent
+          state:
+          - label: Arrived
+            value: all, at once
+        - title: The practical repair
+          text: 'If you cannot change the other firewalls: in the TCP hello, each side says how large its pieces may be. Router B can write a smaller number into this hello as it passes. We did it with one rule, and all three answers came. It helps only TCP.'
+          parts:
+          - label: 'SYN: pieces of 1,400'
+            tone: accent
+          state:
+          - label: Arrived
+            value: all, at once
+      sources:
+      - label: 'RFC 1191: Path MTU Discovery'
+        url: https://www.rfc-editor.org/rfc/rfc1191
+        kind: rfc
+      - label: 'RFC 2923: TCP Problems with Path MTU Discovery'
+        url: https://www.rfc-editor.org/rfc/rfc2923
+        kind: rfc
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'Linux man-pages: nft(8)'
+        url: https://man7.org/linux/man-pages/man8/nft.8.html
+        kind: docs
     - type: prose
       heading: What a VPN does not do
       payload:
@@ -32836,11 +33213,127 @@ chapters:
       - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
         url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
-    - type: callout
-      heading: null
+    - type: timeline
+      heading: One lost laptop
+      heading_level: 2
       payload:
-        tone: warning
-        text: A tunnel leads into the house, for everything that is on your laptop. If a stolen or infected laptop has the key, the guard greets it like Otto. So give each device its **own** key, let each key reach only what it needs, and delete it on the same day when a device is lost.
+        events:
+        - when: Friday, 18:40
+          title: The train leaves
+          icon: warning
+          detail: Lena is on the platform, and her laptop is in the train. It has a key for the bakery, because she helps with the website. (Our story, of course.)
+        - when: '18:44'
+          title: One phone call
+          icon: message
+          detail: She does not wait until Monday, and she does not feel ashamed. She calls Otto.
+        - when: '18:46'
+          title: One key deleted
+          icon: key
+          detail: Otto deletes this one public key from the guard. His own key and all the others go on working. If all of them had shared one key, he would now have to change it everywhere.
+        - when: '21:15'
+          title: Somebody opens the laptop
+          icon: attacker
+          detail: The program says that the tunnel is switched on. But the guard no longer knows this key, and says nothing.
+        - when: Saturday
+          title: One look at the list
+          icon: page
+          detail: Which key could reach what? Lena's could reach only the web server. So Otto has to check one machine, not all of them.
+      sources:
+      - label: 'WireGuard: conceptual overview'
+        url: https://www.wireguard.com/
+        kind: docs
+      - label: 'WireGuard: Protocol and cryptography'
+        url: https://www.wireguard.com/protocol/
+        kind: docs
+    - type: prose
+      heading: Is it enough to be inside?
+      payload:
+        text: |-
+          The guard at the tunnel greets a stolen laptop like a friend until somebody deletes its key. The same is true for everything that is already *inside*. This is the weak point of all walls: they ask you once, at the gate.
+
+          Therefore many firms now add another idea, called **zero trust**: nobody is trusted only because of the place where they are. Each program asks each time: who are you, on which device, and may you do *this*?
+      sources:
+      - label: 'NIST SP 800-207: Zero Trust Architecture'
+        url: https://csrc.nist.gov/pubs/sp/800/207/final
+        kind: docs
+    - type: flow
+      heading: Two ways to ask
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k5
+          label: Only the wall
+        - color: k4
+          label: Zero trust
+        nodes:
+        - id: a
+          label: A request for the accounts
+          kind: start
+        - id: b
+          label: Does it come from inside?
+          kind: decision
+          color: k5
+        - id: c
+          label: Welcome
+          kind: end
+          color: k5
+          detail: Also for the thief with the laptop and for the bad program from the mail.
+        - id: d
+          label: Who is it? Proof, please
+          kind: decision
+          color: k4
+          detail: A login, for example with a second proof on the phone.
+        - id: e
+          label: Is the device known and healthy?
+          kind: decision
+          color: k4
+        - id: f
+          label: May this person do this?
+          kind: decision
+          color: k4
+          detail: Lena may change the website. She does not need the accounts.
+        - id: g
+          label: Yes, this one time
+          kind: end
+          color: k4
+          detail: The next request is asked again.
+        - id: h
+          label: 'No'
+          kind: end
+        edges:
+        - from: a
+          to: b
+          color: k5
+        - from: b
+          to: c
+          label: 'Yes'
+          color: k5
+        - from: b
+          to: h
+          label: 'No'
+        - from: a
+          to: d
+          color: k4
+        - from: d
+          to: e
+          label: 'Yes'
+          color: k4
+        - from: e
+          to: f
+          label: 'Yes'
+          color: k4
+        - from: f
+          to: g
+          label: 'Yes'
+          color: k4
+        - from: f
+          to: h
+          label: 'No'
+      sources:
+      - label: 'NIST SP 800-207: Zero Trust Architecture'
+        url: https://csrc.nist.gov/pubs/sp/800/207/final
+        kind: docs
     - type: knowledge-check
       heading: Check yourself
       payload:
