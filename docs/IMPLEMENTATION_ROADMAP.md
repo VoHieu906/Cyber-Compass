@@ -90,7 +90,7 @@ Content only: a course file, its images and three labs, on `feature/networking-1
 
 ### What is there
 
-- **The course** `computer-networking-101`: 35 lessons in 9 chapters, about 20 hours, 739 sections, 10 images (the picture of the whole journey is used twice), a course map that connects every lesson. English, difficulty 1.
+- **The course** `computer-networking-101`: 35 lessons in 9 chapters, about 17 hours, 1,200 sections, 69 images (the picture of the whole journey is used twice), a course map that connects every lesson. English, difficulty 1.
 - **Three labs:** *Some desks see each other, some do not* (easy, lesson 10), *Small pages load, large ones hang* (medium, lesson 31), *It fails only sometimes* (hard, lesson 34). Each has three complete solutions, tempting decoys that can be undone, a decision with a trade-off, a check of side effects, and a prevention step.
 - **Two small fixes in the code.** A feedback loop of three steps drew its lowest arrow partly outside the picture (`frontend/src/lib/graph/loop.ts`, with a test). One drawing of an existing course changed with it, as intended. And a tall system picture in a lab left the console no room on a wide screen; it now takes at most 40% of the screen height and scrolls (`system-picture.tsx`, checked in `networking-labs.spec.ts`). It was found by looking at lab 1, whose picture also cut off the `/28` that the lab is about.
 
@@ -257,7 +257,27 @@ Lesson 28 is two minutes over 30: secrecy, the seal and the certificate only mak
 
 About 215 claims checked: 1 wrong (WireGuard fills small packets up to a multiple of 16 bytes, so three percentages were too low), 8 imprecise, 11 without support in the cited source; all corrected, given a source or removed. One source page no longer exists (the manual page of nft) and was replaced in every lesson; every other source link was requested again and answers, except two Cisco pages that refuse automatic requests. Beginner review: 22 points, all handled except one: in lesson 31 the layer drawing "Who sees which packet?" shows the same addresses as the step drawing before it; it stays because it answers another question (who can read what). Unsure about: the cloud lesson takes names and defaults from the pages of one provider (AWS); other providers use other names. Nothing was tried in a real cloud, only the wrapping itself, on our own computer.
 
-<!-- chapter notes -->
+#### Chapter 9: Putting it together
+
+| Lesson | Words | Visuals | Minutes |
+|---|---|---|---|
+| 34 Troubleshooting: a method | 3,583 | 17 | 32 |
+| 35 The whole journey | 3,381 | 16 | 29 |
+
+Lesson 34 is two minutes over 30: a method needs more than one case, and splitting it would part the method from its use. About 220 claims checked: 2 wrong (TCP repeats its first packet every second at the beginning, not with growing pauses; the TCP text of 1981 was not the first one), 8 imprecise, 2 without support; all corrected or removed. Beginner review: 23 points. Its best one: the second case (a wrong clock) was already told in lesson 28. It is now a hotel Wi-Fi with a login page, which we tested in our own small network. Not changed: the nine written steps beside the picture of the journey stay, although they repeat lessons 22 and 23 on purpose, and both ways to retell the story stay ("in three sizes" and "eight questions", which leads back to the lessons).
+
+#### The whole course, read once from beginning to end
+
+Two readers: one read lessons 1 to 19, the other 18 to 35, each line, and each opened the other half to check. A program also looked for sentences that appear twice and found only commands and fixed facts. 33 findings; 29 fixed. The important ones:
+
+- **Contradictions:** the cake program was UDP in lesson 16 and TCP everywhere else; the CDN of lesson 32 and the cloud shop of lesson 34 had the same address; Nia had three addresses in the same café and two MAC addresses; a satellite's round trip was counted once instead of twice; Otto's own server had silently become a rented one; Nia's own hosts entry made it impossible for her laptop to see the CDN (she uses her phone now); Mallory came to a party that had not begun.
+- **Wrong references:** six, for example "lesson 33" for CDNs, which are in lesson 32.
+- **Repetition:** one drawing removed (the café in lesson 8, already in lesson 4) and five passages shortened to a reminder with the lesson number.
+- **Not changed (4):** lesson 20 recalls in four sentences that TCP has no borders between messages (lesson 17); lesson 24 tells a guest's wait at a full door again, seen from her desk (lesson 21); lesson 23 keeps its drawing of the slow reader, because it shows the whole chain between two cities; the hang behind a tunnel in lesson 31 follows the same pattern as the one in lesson 15, now with a cause that can be repaired.
+
+**The course now:** 35 lessons, 17 hours, about 123,000 words with everything inside the drawings, 1,200 sections, 550 visuals. The course map has five new connections (for example from routing to CDNs, and from load balancers to the cloud) and lost one that they made unnecessary.
+
+
 
 ### Not checked, not verified
 

@@ -3836,11 +3836,11 @@ chapters:
           - label: MAC address
             value: 00:00:5e:00:53:23
           - label: IP address
-            value: 10.0.0.57
+            value: 10.8.0.51
           - label: Neighbours
             value: Everybody in the café
         - title: Seen from a router far away
-          text: '`10.0.0.57` begins like the other addresses of the café, so one line in a list can stand for all of them. The MAC address begins like all cards of the same maker, and these are spread over the whole world. That is why routers use IP addresses, and MAC addresses never leave the local network.'
+          text: '`10.8.0.51` begins like the other addresses of the café, so one line in a list can stand for all of them. The MAC address begins like all cards of the same maker, and these are spread over the whole world. That is why routers use IP addresses, and MAC addresses never leave the local network.'
           parts:
           - label: a router
             tone: accent
@@ -5937,7 +5937,7 @@ chapters:
         text: |-
           Look at the exchange once more, this time with the eyes of a thief. Bram answered, and the laptop believed him. Why? It had no reason. Nothing in ARP proves that the one who answers is telling the truth. ARP does not even remember whether it asked.
 
-          At Nia's party, one guest is not there for the cake. Mallory's laptop says to Nia's laptop: "`192.168.1.1` is at *my* MAC address". Then it says to Bram: "`192.168.1.23` is at *my* MAC address". Both believe it.
+          Imagine tomorrow's party. One guest is not there for the cake. Mallory's laptop says to Nia's laptop: "`192.168.1.1` is at *my* MAC address". Then it says to Bram: "`192.168.1.23` is at *my* MAC address". Both believe it.
       sources:
       - label: 'RFC 826: An Ethernet Address Resolution Protocol'
         url: https://www.rfc-editor.org/rfc/rfc826
@@ -6829,7 +6829,7 @@ chapters:
         - from: l
           to: ap
           label: I am Jo, from sales
-          explanation: In a big company, one password for all would be a bad idea. When one person leaves, everybody would need a new one. So each person has their own, or a card, or a certificate.
+          explanation: In a big company, one password for all would be a bad idea. When one person leaves, everybody would need a new one. So each person has their own, or a card, or a certificate (a kind of digital identity card, lesson 28).
         - from: ap
           to: s
           label: Do you know this person?
@@ -7151,7 +7151,7 @@ chapters:
   lessons:
   - slug: ipv4-addresses-that-say-where
     title: 'IPv4: an address that says where'
-    minutes: 27
+    minutes: 26
     summary: Four numbers with dots between them name a machine anywhere in the world, and the first part says which network it is in. This lesson shows what the numbers really are, where the network part ends, and why that single idea keeps the internet small enough to work.
     objectives:
     - Read an IPv4 address as four bytes and as 32 bits
@@ -7420,7 +7420,7 @@ chapters:
         text: |-
           32 bits give 2³² addresses. The small 32 means: 2 times 2 times 2, thirty-two times, because every bit doubles the number. That is about 4.3 billion. Imagine a router with a list of all of them, one line for each machine. The list would be enormous, it would change every second, and every packet would need a search through it.
 
-          The post solved this problem long ago. **The front part of an IP address names the network. The rest names one host inside it.** All machines in Otto's network have addresses that begin in the same way. So a router far away needs only one line: "everything that begins like this goes that way".
+          The post solved this problem long ago. **The front part of an IP address names the network. The rest names one host inside it.** All machines in Otto's network have addresses that begin in the same way. This is what helped Nia in the café in lesson 4: her card kept its name, but her address told the new place. So a router far away needs only one line: "everything that begins like this goes that way".
       sources:
       - label: 'RFC 791: Internet Protocol'
         url: https://www.rfc-editor.org/rfc/rfc791
@@ -7565,67 +7565,6 @@ chapters:
       - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
         url: https://www.rfc-editor.org/rfc/rfc4632
         kind: rfc
-    - type: topology
-      heading: Nia goes to the café
-      heading_level: 2
-      payload:
-        aspect: '16:9'
-        legend:
-        - color: k2
-          label: Stays the same
-        - color: k4
-          label: Changes with the place
-        devices:
-        - id: net
-          label: The internet
-          kind: internet
-          x: 50
-          y: 16
-        - id: home
-          label: Bram at home
-          kind: router
-          x: 24
-          y: 42
-          color: k4
-          address: 192.168.1.…
-        - id: cafe
-          label: Router in the café
-          kind: router
-          x: 76
-          y: 42
-          color: k4
-          address: 10.8.0.…
-        - id: l1
-          label: Laptop in the morning
-          kind: laptop
-          x: 24
-          y: 80
-          color: k2
-          address: 192.168.1.23
-          detail: 'MAC address 00:00:5e:00:53:23. The MAC address answers: who are you?'
-        - id: l2
-          label: Laptop at noon
-          kind: laptop
-          x: 76
-          y: 80
-          color: k2
-          address: 10.8.0.51
-          detail: 'MAC address 00:00:5e:00:53:23, the same as before. The IP address is new, because it answers another question: where are you?'
-        links:
-        - from: net
-          to: home
-        - from: net
-          to: cafe
-        - from: home
-          to: l1
-          style: wireless
-        - from: cafe
-          to: l2
-          style: wireless
-      sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
-        url: https://book.systemsapproach.org/internetworking/basic-ip.html
-        kind: book
     - type: tree
       heading: Who gave Otto this street?
       heading_level: 2
@@ -10350,15 +10289,15 @@ chapters:
         messages:
         - from: t
           to: b
-          label: REQUEST 10.8.0.51
+          label: REQUEST 10.8.0.77
           detail: broadcast
           explanation: 'Tom was in the café an hour ago. His phone still remembers the address from there, and its time is not over. So it skips the first two messages and asks directly: may I go on using it?'
           states:
-            t: remembers 10.8.0.51
+            t: remembers 10.8.0.77
         - from: b
           to: t
           label: No (NAK)
-          explanation: 10.8.0.51 does not belong to this network. A postman here could never find it. So Bram says no at once, and clearly. NAK is the opposite of ACK.
+          explanation: 10.8.0.77 does not belong to this network. A postman here could never find it. So Bram says no at once, and clearly. NAK is the opposite of ACK.
           states:
             t: forgets it
         - from: t
@@ -10888,19 +10827,19 @@ chapters:
           value: 65536
           note: 65,536 addresses
           tone: accent
-          detail: 192.168.0.0 to 192.168.255.255. Enough for 256 networks of the size of a home, so home routers often use a part of it.
+          detail: Enough for 256 networks of the size of a home. That is why you meet it in so many homes.
         - id: b
           label: 172.16.0.0/12
           value: 1048576
           note: 1,048,576 addresses
           tone: muted
-          detail: '172.16.0.0 to 172.31.255.255. The range people forget: 172.32 is not private any more.'
+          detail: 'The range people forget. It ends in the middle: 172.31 is private, 172.32 is not.'
         - id: c
           label: 10.0.0.0/8
           value: 16777216
           note: 16,777,216 addresses
           tone: accent
-          detail: 10.0.0.0 to 10.255.255.255. Large companies like it, because there is room for a good plan.
+          detail: Large companies like it, because there is room for a good plan.
       sources:
       - label: 'RFC 1918: Address Allocation for Private Internets'
         url: https://www.rfc-editor.org/rfc/rfc1918
@@ -12224,7 +12163,7 @@ chapters:
           We made this on a small Linux network with one router. (We have left out some words. The lines with `lft` say how long an address lives, in seconds.) The laptop has *three* addresses, and that is normal.
 
           - The last one begins with `fe80`. It is for this link only. It was there first.
-          - The middle one has the prefix of the router in front. The second half was made from the MAC address of the card, `32:ba:9f:18:01:06`: you can still find `ba`, `9f` and `18` in it, with `ff` and `fe` pushed into the middle. This half never changes.
+          - The middle one has the prefix of the router in front. The second half was made from the MAC address of the card in our test, `32:ba:9f:18:01:06`: you can still find `ba`, `9f` and `18` in it, with `ff` and `fe` pushed into the middle. This half never changes.
           - The first one is marked `temporary`. Its second half is random. After one day (86,400 seconds; the clock is already running) the laptop prefers a new one. This is the one it uses when it calls somebody.
 
           Look at the last line, too: the way out is the router's `fe80` address, and `ra` means that the router itself has announced it.
@@ -12244,7 +12183,7 @@ chapters:
       payload:
         steps:
         - title: Always the same second half
-          text: Nia reads the news at home. The website sees the network of her home and the half `30ba:9fff:fe18:106`.
+          text: Suppose that Nia's laptop had this half. She reads the news at home. The website sees the network of her home and the half `30ba:9fff:fe18:106`.
           parts:
           - label: home network
             tone: plain
@@ -13277,7 +13216,7 @@ chapters:
     - type: prose
       heading: What changes and what stays
       payload:
-        text: 'Now follow Pim over his links. At every router the same thing happens: the router takes him out of his frame, looks into its table, and packs him into a **new** frame for the next link. You met this idea in lesson 4: the MAC address is only for one link.'
+        text: 'You know the three taxis from lesson 6: on every link, Pim sits in a new frame. The next picture is a photo album of his whole trip. One thing in it is new, and it happens only once. Can you find it, and say who has done it (lesson 11)?'
       sources:
       - label: 'RFC 1812: Requirements for IP Version 4 Routers'
         url: https://www.rfc-editor.org/rfc/rfc1812
@@ -13798,7 +13737,7 @@ chapters:
           Nobody types that by hand. So who tells the routers?
   - slug: how-routers-learn-the-way
     title: How routers learn the way
-    minutes: 28
+    minutes: 29
     summary: A cable breaks between two providers, and a few moments later Pim takes another road without knowing it. This lesson shows how routers draw a map, how networks that do not trust each other share only promises, and what happens while everyone is still talking.
     objectives:
     - Say why large networks cannot use tables written by hand
@@ -14494,7 +14433,7 @@ chapters:
         text: |-
           News needs time to spread. Look at the map of provider A again, and suppose the link between South and East breaks. South knows it at once. North has not heard it yet. So South thinks: "To East? By North." And North still thinks: "To East? By South." Poor Pim goes back and forth between the two, and so do all the others behind him, until the link is full of packets that will never arrive.
 
-          This is why Pim carries a number in his IP header that you have not met yet: the **TTL**, time to live. A usual start value is 64. Every router takes 1 away. The router that makes it 0 throws the packet away.
+          This is why Pim carries a number in his IP header that you have seen, but not yet understood: the **TTL**, time to live. A usual start value is 64. Every router takes 1 away. The router that makes it 0 throws the packet away.
       sources:
       - label: 'RFC 791: Internet Protocol'
         url: https://www.rfc-editor.org/rfc/rfc791
@@ -14667,7 +14606,7 @@ chapters:
         - id: b
           label: Is there a signed list for these addresses?
           kind: decision
-          detail: 'The owner of the addresses can publish a list: who may announce them, and how exactly. A digital signature protects it, so nobody else can write one in the owner''s name. Every provider can read these lists.'
+          detail: 'The owner of the addresses can publish a list: who may announce them, and how exactly. A digital signature (a seal that only the owner can make, lesson 28) protects it, so nobody else can write one in the owner''s name. Every provider can read these lists.'
         - id: c
           label: Nobody knows
           kind: end
@@ -15800,7 +15739,7 @@ chapters:
   lessons:
   - slug: ports-and-udp
     title: 'Ports and UDP: which program?'
-    minutes: 26
+    minutes: 27
     summary: The address brought Pim to the right machine. A small number brings him to the right program. This lesson explains ports, meets the shortest useful header on the internet, and shows when "send it and hope" is a good plan.
     objectives:
     - Say what a port is, and why both sides need one
@@ -15999,7 +15938,10 @@ chapters:
     - type: prose
       heading: The shortest header
       payload:
-        text: 'Two ports are almost all you need to bring data to a program. There is a transport protocol that does this and hardly anything more: **UDP**, the User Datagram Protocol. A single UDP message is called a **datagram**. This is its whole header, 8 bytes, filled in for Nia''s question:'
+        text: |-
+          Two ports are almost all you need to bring data to a program. There is a transport protocol that does this and hardly anything more: **UDP**, the User Datagram Protocol. A single UDP message is called a **datagram**.
+
+          Up to now, a **TCP** header stood on Pim's chest. For this one lesson, imagine a second cake program that Otto has written with UDP, just to try it. In the next lesson you will see why he goes back. This is the whole UDP header, 8 bytes, filled in for Nia's question:
       sources:
       - label: 'RFC 768: User Datagram Protocol'
         url: https://www.rfc-editor.org/rfc/rfc768
@@ -18386,7 +18328,7 @@ chapters:
       payload:
         steps:
         - title: A tiny question to the other end of the world
-          text: '100 bytes, 20,000 km. The sending time is almost nothing. The travel time is everything. Here you cannot buy speed: you can only bring the answer nearer, and lesson 33 shows how that is done.'
+          text: '100 bytes, 20,000 km. The sending time is almost nothing. The travel time is everything. Here you cannot buy speed: you can only bring the answer nearer, and lesson 32 shows how that is done.'
           parts:
           - label: travel 200 ms
             tone: attn
@@ -18553,18 +18495,18 @@ chapters:
           note: 250,000 bytes
           tone: accent
           detail: More than five times the whole recipe fits on the road.
-        - id: s
-          label: Satellite
-          value: 28750000
-          note: about 29 million
-          tone: attn
-          detail: 1 Gbit/s, and 230 ms up to the satellite and down again.
         - id: f
           label: A wide fibre across a continent
           value: 50000000
           note: 50 million
           tone: attn
           detail: 10 Gbit/s, 4,000 km, a round trip of 40 ms. When the first byte is confirmed, 50 million others are already on their way.
+        - id: s
+          label: Satellite
+          value: 57500000
+          note: about 58 million
+          tone: attn
+          detail: 'Only 1 Gbit/s, but a round trip of 460 ms: the question goes up and down, and so does the answer.'
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
         url: https://book.systemsapproach.org/foundation/performance.html
@@ -19706,7 +19648,7 @@ chapters:
         text: |-
           Growing by the **same amount** leaves the difference as it is. **Halving** cuts the difference in half: 32, 16, 8, 4. Nobody has counted, nobody has complained, and there is no boss. Two sisters who share a cake like this would be a miracle.
 
-          We tried it. One download was alone on a road of 10 Mbit/s and got 9.5. Then a second one started. Twenty seconds later they had 4.9 and 4.7. But it is fair for each **connection**, not for each person: a program that opens eight connections gets about eight shares. This is the point from lesson 2 that we left open. And a connection with a short round trip grows more often than one with a long one.
+          We tried it. One download was alone on a road of 10 Mbit/s and got 9.5. Then a second one started. Twenty seconds later they had 4.9 and 4.7. But it is fair for each **connection**, not for each person: a program that opens eight connections gets about eight shares. And a connection with a short round trip grows more often than one with a long one.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
         url: https://book.systemsapproach.org/congestion/tcpcc.html
@@ -19814,7 +19756,7 @@ chapters:
           - label: The call waits for
             value: the whole line
         - title: A line for each conversation
-          text: Now the router looks at addresses and ports, and gives every conversation its own small line.
+          text: Do you remember the fair router of lesson 2? It looks at addresses and ports, and gives every conversation its own small line.
           parts:
           - label: 'line 1: up up up up up'
             tone: plain
@@ -22129,7 +22071,7 @@ chapters:
           label: Open it on purpose
           kind: end
           color: k4
-          detail: With a password or another check, with updates, and with a firewall that lets in only those who need it (lesson 31).
+          detail: With a password or another check, with updates, and with a firewall that lets in only those who need it (lesson 25).
         edges:
         - from: a
           to: b
@@ -24044,7 +23986,7 @@ chapters:
 
           So the copy stays on the shelf out until the ACK comes. This has a surprising effect. If Otto's program sends an enormous file to a guest with a bad connection, the shelf fills up with copies. When it is full, `sendall` does **not** finish. The program must wait, put to sleep by the kernel, until some ACKs come and there is room again.
 
-          You saw the two full shelves in lesson 20. Now follow the chain one step further, into another city. A slow reader on Nia's laptop makes her shelf full, so her window becomes 0, so Otto's shelf stays full, so Otto's program sleeps. One slow program in one city can stop another in a different one, without a single error message.
+          You saw the two full shelves in lesson 20. One of the drawings below follows the chain one step further, into another city.
       sources:
       - label: 'Linux man-pages: send(2)'
         url: https://man7.org/linux/man-pages/man2/send.2.html
@@ -27747,7 +27689,7 @@ chapters:
         columns:
         - label: 'DNSSEC: signed answers'
           icon: verified-user
-        - label: Encrypted DNS (over TLS or HTTPS)
+        - label: Encrypted DNS (locked, lesson 28)
           icon: encryption
         rows:
         - label: What it does
@@ -28894,7 +28836,7 @@ chapters:
         text: |-
           Everything you have read in this lesson could also be read by others. The request, the cookie, the answer: plain text, from Nia's laptop through the air of the café, through the café's router, through two providers. Whoever stands on the way can read it like a postcard. And with a pencil they can also **change** it.
 
-          This is not only a theory. Here is what Mallory sees in the café, with a tool that anyone can install. (You may use it for your own traffic, or where you have clear permission. Reading other people's conversations can be a crime, however easy it is.) (In the café, Nia's laptop has another address: `10.20.0.23`.)
+          This is not only a theory. Here is what Mallory sees in the café, with a tool that anyone can install. (You may use it for your own traffic, or where you have clear permission. Reading other people's conversations can be a crime, however easy it is.) (In the café, Nia's laptop has another address: `10.8.0.51`.)
       sources:
       - label: 'RFC 9110: HTTP Semantics'
         url: https://www.rfc-editor.org/rfc/rfc9110
@@ -28909,7 +28851,7 @@ chapters:
         language: console
         code: |-
           $ sudo tcpdump -A -i wlan0 'tcp port 80'
-          12:07:31.402118 IP 10.20.0.23.51044 > 198.51.100.20.80: Flags [P.], length 119
+          12:07:31.402118 IP 10.8.0.51.51044 > 198.51.100.20.80: Flags [P.], length 119
           POST /basket HTTP/1.1
           Host: cake.example.com
           Cookie: basket=7f3a91c2
@@ -30686,7 +30628,7 @@ chapters:
           label: 'TCP: thank you up to 1,000'
           states:
             s: for which of the two?
-          explanation: Was the first one only slow? Or is this the answer to the repeat? Without an extra option (timestamps), TCP cannot see it. So it cannot measure the road, exactly when it would need to know (lesson 17).
+          explanation: 'Was the first one only slow? Or is this the answer to the repeat? Without an extra option (timestamps), TCP cannot see it. So it cannot measure the road, exactly when it would need to know. (Why it measures: lesson 17.)'
         - from: s
           to: l
           label: 'QUIC: packet 7, bytes 1–1,000'
@@ -32284,7 +32226,7 @@ chapters:
   lessons:
   - slug: firewalls-and-vpns
     title: Firewalls and VPNs
-    minutes: 28
+    minutes: 29
     summary: Ten thousand visitors are coming, and Otto must decide who may enter where, and how he gets in himself. This lesson cuts a network into zones, puts guards between them, and then builds a private tunnel through a public street.
     objectives:
     - Cut a small network into zones and say which connections may go in which direction
@@ -33061,7 +33003,7 @@ chapters:
     - type: prose
       heading: When nobody knows about the tunnel
       payload:
-        text: The size is not the problem. The problem comes when somebody **does not know** about it. Otto's laptop knows, because the tunnel begins inside it. But a firm with two offices puts the tunnel in the *middle*, between its two routers. The computers in the offices have never heard of it. (You can play this in the lab *Small pages load, large ones hang*.)
+        text: The size is not the problem. The problem comes when somebody **does not know** about it. Otto's laptop knows, because the tunnel begins inside it. But a firm with two offices puts the tunnel in the *middle*, between its two routers. The computers in the offices have never heard of it. The result is the silent hang of lesson 15, and this time you can say where it comes from. (You can play it in the lab *Small pages load, large ones hang*.)
       sources:
       - label: 'RFC 1191: Path MTU Discovery'
         url: https://www.rfc-editor.org/rfc/rfc1191
@@ -33419,7 +33361,7 @@ chapters:
     - If any server may answer any question, nothing important may live in only one of them.
     - 'A **CDN** keeps copies near the users: less waiting for them, less work for you.'
     - Never let a shared cache keep a personal page.
-    - '**Anycast**: one address in many cities. Routing chooses the nearest.'
+    - '**Anycast**: one address in many cities. Routing chooses one of them, usually one that is near.'
     resources:
     - url: https://nginx.org/en/docs/http/load_balancing.html
       label: 'nginx: Using nginx as HTTP load balancer'
@@ -33795,7 +33737,7 @@ chapters:
     - type: prose
       heading: Whose basket is this?
       payload:
-        text: The servers hold, the guests are happy. Then, on Friday at 10:04, Nia calls. She has put a slice of cake into her basket. And now the basket is empty.
+        text: The servers hold, the guests are happy. Then, on Friday at 10:04, Nia calls from the street. On her phone, she has put a slice of cake into her basket. And now the basket is empty.
       sources:
       - label: 'RFC 6265: HTTP State Management Mechanism'
         url: https://www.rfc-editor.org/rfc/rfc6265
@@ -34072,7 +34014,7 @@ chapters:
           kind: router
           x: 35
           y: 20
-          detail: 'Hears from three sides: the way to 192.0.2.80 leads through me. It takes the shortest one (lesson 14).'
+          detail: 'Hears from three sides: the way to 192.0.2.80 leads through me. It chooses by its own rules, often the shortest path (lesson 14).'
         - id: r2
           label: Provider in the north
           kind: router
@@ -34565,7 +34507,7 @@ chapters:
       heading: What did Otto rent?
       payload:
         text: |-
-          Nothing magic. Somewhere there are very large buildings, full of computers, with thick cables between them. A company owns them and rents them out. Otto's "server" was a **virtual machine** (lesson 25): one of many on the same big computer, each with its own kernel, each believing that it is alone. That is the **cloud**.
+          Nothing magic. Somewhere there are very large buildings, full of computers, with thick cables between them. A company owns them and rents them out. Each of the seven servers for the festival was a **virtual machine** (lesson 25): one of many on the same big computer, each with its own kernel, each believing that it is alone. That is the **cloud**.
 
           The company has such buildings in many places. A **region** is a part of the world, for example one city and its surroundings. In each region there are several **availability zones**: separate places, each with one or more buildings, planned so that a fault in one does not reach the others. (Lesson 32 told you why you want two of everything. Here you see where to put the second one: *not* next to the first. And careful: in lesson 31, a zone was a group of machines behind a guard. Here it is a place.)
       sources:
@@ -35536,7 +35478,7 @@ chapters:
         - from: c
           to: o
           label: Your bill
-          explanation: 'The better way: programs in the cloud get short-lived keys through a role, and no key is written down anywhere. People use a second proof when they log in. And each key may do only what it must.'
+          explanation: 'The better way: the cloud itself gives the program a key that lives only for a short time, and nothing is written down anywhere. (This is called a role.) People use a second proof when they log in. And each key may do only what it must.'
       sources:
       - label: 'AWS IAM User Guide: Security best practices'
         url: https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html
@@ -36221,7 +36163,7 @@ chapters:
         - from: l
           to: q
           label: SYN, port 443
-          explanation: The first packet of every https visit (lesson 17).
+          explanation: The first packet of a TCP connection (lesson 17).
         - from: q
           to: l
           label: RST
@@ -36316,7 +36258,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: '`dig` always asks a name server. But on most machines, normal programs first look into the small file `/etc/hosts`, and only then ask DNS. The command `getent` looks up a name in the same way as they do. And `grep` shows the lines of a file that contain a word.'
+        text: '`dig` always asks a name server. But normal programs first look into the small file `/etc/hosts` (lesson 26). The command `getent` looks up a name in the same way as they do. And `grep` shows the lines of a file that contain a word.'
       sources:
       - label: 'Linux man-pages: getent(1)'
         url: https://man7.org/linux/man-pages/man1/getent.1.html
@@ -36991,7 +36933,7 @@ chapters:
           x: 8
           y: 50
           color: k4
-          detail: Program, kernel and card. Lessons 7 and 23.
+          detail: Program, kernel and card. Lessons 20 to 23.
         - id: bram
           label: Bram
           kind: router
@@ -37396,7 +37338,7 @@ chapters:
       heading: The answer comes home
       payload:
         text: |-
-          The page has 20,000 bytes. Now the same way back, with three differences:
+          The page has grown since lesson 27: today it has 20,000 bytes. Now the same way back, with three differences:
 
           - **It does not fit into one packet.** 20,000 ÷ 1,460 = 13.7, so 14 segments. At the beginning, TCP may send about 10 of them at once and must wait for the first ACKs. Then the rest.
           - **Bram looks into his notebook** and finds out for whom this packet is. Without the note from the way out, he would throw it away.
