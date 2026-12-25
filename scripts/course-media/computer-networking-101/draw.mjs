@@ -565,7 +565,7 @@ const drawings = {
     svg += text(545, 240, "other fields:\nlength, checks, …\n(later lessons)", { size: 34, color: GREY, anchor: "start" });
     svg += text(545, 450, "from", { size: 34, color: APP, anchor: "start" }) + text(640, 450, "192.168.1.23", { size: 42, bold: true, color: APP, anchor: "start" });
     svg += text(545, 555, "to", { size: 34, color: IP, anchor: "start" }) + text(640, 555, "198.51.100.20", { size: 42, bold: true, color: IP, anchor: "start" });
-    return [svg, 630];
+    return [svg, 650];
   },
   "dhcp-letter": () => {
     let svg = box(15, 20, 970, 700, "", { color: LINK, fill: "#FFFBEB" }) + text(45, 62, "Frame", { size: 38, bold: true, color: LINK, anchor: "start" });
@@ -617,8 +617,9 @@ const drawings = {
     [["1", [0], []], ["2", [0, 1, 2], [[0, 1], [0, 2]]], ["3", [0, 1, 2, 3], [[1, 3], [2, 3]]]].forEach(([number, know, arrows], n) => {
       const y = n * 390;
       svg += box(10, y + 10, 980, 370, "", { color: GREY, fill: "#FFFFFF" }) + step(55, y + 55, number, INK);
-      [[0, 1], [0, 2], [1, 3], [2, 3]].forEach(([a, b]) => { svg += line([[places[a][1], y + places[a][2]], [places[b][1], y + places[b][2]]], { color: "#CBD5E1", width: 5 }); });
+      [[0, 1], [0, 2], [1, 3], [2, 3], [1, 2]].forEach(([a, b]) => { svg += line([[places[a][1], y + places[a][2]], [places[b][1], y + places[b][2]]], { color: "#CBD5E1", width: 5 }); });
       arrows.forEach(([a, b]) => { const [, x1, y1] = places[a], [, x2, y2] = places[b], t = 0.3, u = 0.68; svg += arrow([[x1 + (x2 - x1) * t, y + y1 + (y2 - y1) * t], [x1 + (x2 - x1) * u, y + y1 + (y2 - y1) * u]], { color: TCP, width: 9 }) + text((x1 + x2) / 2, y + (y1 + y2) / 2 + (b === 1 || a === 1 ? -48 : 48), "no. 8", { size: 34, bold: true, color: TCP }); });
+      if (n === 2) svg += arrow([[478, y + 140], [478, y + 240]], { color: TCP, width: 8 }) + arrow([[522, y + 240], [522, y + 140]], { color: TCP, width: 8 }) + text(605, y + 190, "no. 8", { size: 34, bold: true, color: TCP });
       places.forEach(([name, x, py], k) => { const on = know.includes(k); svg += box(x - 85, y + py - 42, 170, 84, "", { color: on ? TCP : GREY, fill: on ? "#EDE9FE" : "#F8FAFC", radius: 42 }) + text(x, y + py, name, { size: 40, bold: true, color: on ? TCP : INK }); });
     });
     return [svg, 1170];
@@ -640,6 +641,15 @@ const drawings = {
     svg += text(105, 468, "from 203.0.113.7", { size: 36, anchor: "start", mono: true }) + text(105, 516, "to   198.51.100.20", { size: 36, anchor: "start", mono: true }) + text(105, 590, "port 40001 → port 7000", { size: 36, anchor: "start", mono: true });
     svg += text(900, 492, "which way?", { size: 34, anchor: "end", color: APP, bold: true }) + text(900, 590, "which talk?", { size: 34, anchor: "end", color: APP, bold: true });
     return [svg, 710];
+  },
+  "udp-bytes": () => {
+    const cell = (x, y, value, color, fill, below) => box(x, y, 110, 84, "", { color, fill }) + text(x + 55, y + 42, value, { size: 44, mono: true, bold: true, color }) + (below ? text(x + 55, y + 108, below, { size: 36, color: INK, bold: true }) : "");
+    let svg = text(20, 35, "Header: 8 bytes", { size: 42, bold: true, anchor: "start", color: TCP });
+    ["c7", "38", "1b", "58", "00", "16", "05", "6a"].forEach((value, n) => { svg += cell(20 + n * 120, 70, value, n < 4 ? TCP : n < 6 ? LINK : GREY, n < 4 ? "#EDE9FE" : n < 6 ? "#FFFBEB" : "#F1F5F9"); });
+    [["from port", "51000", TCP], ["to port", "7000", TCP], ["length", "22", LINK], ["checksum", "", GREY]].forEach(([name, value, color], n) => { svg += text(135 + n * 240, 185, name, { size: 34, color }) + text(135 + n * 240, 225, value, { size: 40, bold: true, color }); });
+    svg += text(20, 305, "Data: 14 bytes", { size: 42, bold: true, anchor: "start", color: APP });
+    ["49 I", "73 s", "20", "74 t", "68 h", "65 e", "72 r", "65 e", "20", "63 c", "61 a", "6b k", "65 e", "3f ?"].forEach((item, n) => { const [value, letter] = item.split(" "); svg += cell(20 + (n % 7) * 138, 340 + Math.floor(n / 7) * 160, value, APP, "#EFF6FF", letter || "space"); });
+    return [svg, 650];
   },
 };
 

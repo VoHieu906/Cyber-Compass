@@ -12910,15 +12910,18 @@ chapters:
       heading: null
       payload:
         text: |-
-          The last line looks strange. A prefix of length **0** means: zero bits must be equal. That is true for every address in the world, so this line always matches. It is called the **default route**, and it leads to the default gateway you know from lesson 9.
+          The last line of Bram's table, `0.0.0.0/0`, looks strange. A prefix of length **0** means: zero bits must be equal. That is true for every address in the world, so this line always matches. It is called the **default route**, and it leads to the default gateway you know from lesson 9.
 
-          Pim wants to go to `198.51.100.20`. Not my people, not the outside link, so: default. Bram hands him to provider A and is done. For a home router, this is almost the whole job. The large routers in the middle of the internet have no default line at all, and that has a consequence.
+          Pim wants to go to `198.51.100.20`. Not my people, not the outside link, so: default. Bram hands him to provider A and is done. For a home router, this is almost the whole job. A large router in the middle of the internet often does without a default line, because it knows the whole table. That has a consequence.
       sources:
       - label: 'RFC 1812: Requirements for IP Version 4 Routers'
         url: https://www.rfc-editor.org/rfc/rfc1812
         kind: rfc
       - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
         url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+      - label: 'RFC 7454: BGP Operations and Security'
+        url: https://www.rfc-editor.org/rfc/rfc7454
         kind: rfc
     - type: sequence
       heading: When no line fits
@@ -12985,7 +12988,7 @@ chapters:
             tone: muted
           - label: 198.51.100.128/25
             tone: muted
-          - label: 0.0.0.0/0
+          - label: 198.51.0.0/16
             tone: muted
           state:
           - label: To
@@ -12993,7 +12996,7 @@ chapters:
           - label: Lines that match
             value: '?'
         - title: 'Line by line: does the beginning fit?'
-          text: '`203.0.113.0/24`: no, wrong street. `198.51.100.0/24`: yes, the first 24 bits are equal. `198.51.100.128/25`: this is the upper half, .128 to .255, and 20 is in the lower half, so no. `0.0.0.0/0`: yes, as always.'
+          text: '`203.0.113.0/24`: no, wrong street. `198.51.100.0/24`: yes, the first 24 bits are equal. `198.51.100.128/25`: this is the upper half, .128 to .255, and 20 is in the lower half, so no. `198.51.0.0/16`: yes, here only the first 16 bits must be equal.'
           parts:
           - label: 203.0.113.0/24
             tone: muted
@@ -13001,15 +13004,15 @@ chapters:
             tone: accent
           - label: 198.51.100.128/25
             tone: muted
-          - label: 0.0.0.0/0
+          - label: 198.51.0.0/16
             tone: accent
           state:
           - label: To
             value: 198.51.100.20
           - label: Lines that match
-            value: /24 and /0
+            value: /24 and /16
         - title: The longest prefix wins
-          text: '24 is longer than 0. The line for `198.51.100.0/24` says: next hop provider B. Pim leaves on the direct link.'
+          text: '24 is longer than 16. The line for `198.51.100.0/24` says: next hop provider B. Pim leaves on the direct link.'
           parts:
           - label: 203.0.113.0/24
             tone: muted
@@ -13017,7 +13020,7 @@ chapters:
             tone: attn
           - label: 198.51.100.128/25
             tone: muted
-          - label: 0.0.0.0/0
+          - label: 198.51.0.0/16
             tone: muted
           state:
           - label: To
@@ -13025,7 +13028,7 @@ chapters:
           - label: Next hop
             value: provider B
         - title: Another packet, to 198.51.100.200
-          text: '200 is in the upper half. Now three lines match: /25, /24 and /0. The /25 is the longest, and its line says: take the spare way. Same street, other house, other road.'
+          text: '200 is in the upper half. Now three lines match: /25, /24 and /16. The /25 is the longest, and its line says: take the spare way. Same street, other house, other road.'
           parts:
           - label: 203.0.113.0/24
             tone: muted
@@ -13033,7 +13036,7 @@ chapters:
             tone: accent
           - label: 198.51.100.128/25
             tone: attn
-          - label: 0.0.0.0/0
+          - label: 198.51.0.0/16
             tone: accent
           state:
           - label: To
@@ -13087,7 +13090,7 @@ chapters:
         tone: recap
         text: The 25th bit decides. In `.20` it is 0, in the line `.128/25` it must be 1. One wrong bit, and the line does not match at all. "Almost" does not exist in a routing table.
     - type: tree
-      heading: One line for a thousand customers
+      heading: One line for hundreds of customers
       heading_level: 2
       payload:
         legend:
@@ -13215,7 +13218,7 @@ chapters:
             correct: false
           explanation: '"Almost" does not count. No line, no way.'
     - type: spectrum
-      heading: How much time is there?
+      heading: How soon is the next packet there?
       heading_level: 2
       payload:
         scale: log
@@ -13242,7 +13245,7 @@ chapters:
           tone: accent
           detail: '1,500 bytes are 12,000 bits. Big packets are easier for a router: the same amount of data, fewer questions.'
         - id: d
-          label: Nia's 50 Mbit/s line
+          label: Nia's 50 Mbit/s, big packets
           value: 240000
           note: 240,000 ns
           tone: muted
@@ -13453,7 +13456,7 @@ chapters:
           - label: In words
             value: 'near: do it yourself'
         - title: ip route get
-          text: 'The best trick of all: you ask the table, and it answers. For Otto''s server: via Bram, over Wi-Fi, with 192.168.1.23 as the from address.'
+          text: 'The best trick of all: you ask the table, and it answers. For Otto''s server: via Bram, over Wi-Fi, with 192.168.1.23 as the from address. (You can ignore `uid` and `cache` for now.)'
           parts:
           - label: ip route get 198.51.100.20
             tone: attn
@@ -13494,7 +13497,7 @@ chapters:
           - label: Way out
             value: the cable
         - title: The cable falls out
-          text: 'The card notices that there is no signal, and the system removes its line. Nobody has to write a new one: the other has been waiting there all the time.'
+          text: 'On many Linux laptops a program called NetworkManager looks after the cards. It notices that the cable is out, and after a few seconds it switches this card off. The card''s line goes too. Nobody has to write a new one: the other has been waiting there all the time.'
           parts:
           - label: default, wlan0, metric 600
             tone: accent
@@ -13507,6 +13510,9 @@ chapters:
         kind: docs
       - label: 'NetworkManager reference: IPv4 settings (route-metric)'
         url: https://networkmanager.dev/docs/api/latest/settings-ipv4.html
+        kind: docs
+      - label: 'NetworkManager.conf reference (ignore-carrier: what happens when a cable is pulled)'
+        url: https://networkmanager.dev/docs/api/latest/NetworkManager.conf.html
         kind: docs
     - type: flow
       heading: Read the table when nothing works
@@ -13651,7 +13657,7 @@ chapters:
       heading: The address nobody checks
       payload:
         text: |-
-          Did you notice what the router did **not** do? It never asked whether the *from* address is true. For its work it does not matter. But Mallory can use this. It is the **IP spoofing** from lesson 8: she writes another person's address in the *from* field, and the answers go to somebody who never asked for anything. In lesson 24 a very large attack is made of exactly this.
+          Did you notice what the router did **not** do? It never asked whether the *from* address is true. For its work it does not matter. But Mallory can use this. She writes another person's address in the *from* field. This is called **IP spoofing**, and the answers go to somebody who never asked for anything. (In lesson 6 she lied to the neighbours in the same street. This lie travels round the world.) In lesson 24 a very large attack is made of exactly this.
 
           The best place to stop it is the first router after Mallory. Her provider knows which addresses belong to that link. A packet that comes from there with a different *from* address is a lie, and the provider can drop it. Farther away, nobody can see the lie any more.
       sources:
@@ -13738,17 +13744,17 @@ chapters:
       heading: Check yourself
       payload:
         questions:
-        - prompt: A table has the lines 0.0.0.0/0, 198.51.0.0/16 and 198.51.100.0/24. Which one is used for 198.51.7.9?
+        - prompt: Nia's table has a line for 192.168.1.0/24, directly on wlan0, and a default line to Bram. By mistake somebody deletes the default line. What still works?
           options:
-          - text: 0.0.0.0/0, because it matches everything
+          - text: Nothing at all
             correct: false
-          - text: 198.51.0.0/16
+          - text: Everything, only more slowly
+            correct: false
+          - text: The printer at home, but not Otto's server
             correct: true
-          - text: 198.51.100.0/24, because it is the longest
+          - text: Otto's server, but not the printer
             correct: false
-          - text: None, the packet is dropped
-            correct: false
-          explanation: 'The /24 is longer, but it does not match: the third number would have to be 100. Of the lines that do match, /16 is longer than /0.'
+          explanation: The printer is near, and its line is still there. For Otto's address no line fits any more, so the laptop does not know where to send the packet.
         - prompt: Pim is on link 3, between the two providers. Which address in or on him belongs to Otto's server?
           options:
           - text: The to address in the IP header
@@ -13911,8 +13917,8 @@ chapters:
         - id: a
           label: Very short
           position: 6
-          text: Say hello many times a second and give up quickly. But if a router is busy for a moment, its neighbours believe that it is dead, tell everybody, and a little later tell everybody that it lives.
-          left_effect: A broken cable is found at once
+          text: Say hello every second and give up after very few. But if a router is busy for a moment, its neighbours believe that it is dead, tell everybody, and a little later tell everybody that it lives.
+          left_effect: A broken cable is found very fast
           right_effect: Many false alarms
         - id: b
           label: Seconds
@@ -13921,9 +13927,9 @@ chapters:
           left_effect: Some packets are lost
           right_effect: Few false alarms
         - id: c
-          label: Minutes
+          label: More than a minute
           position: 95
-          text: BGP suggests to wait 90 seconds before a silent neighbour is given up. It talks between different owners, and there each change travels through many networks.
+          text: BGP is the talk between routers of *different* owners. You will meet it later in this lesson. Its standard suggests 90 seconds of silence before a neighbour is given up. There, each change travels through many networks.
           left_effect: A long gap
           right_effect: Very quiet
         initial: a
@@ -13940,32 +13946,32 @@ chapters:
       payload:
         steps:
         - title: A simple plan
-          text: 'Each router tells its neighbours only: *so far am I from Otto*. You add one step and pass it on. No map, very little work. This idea is older than the map, and it works well while nothing breaks.'
+          text: 'Three routers stand in a row, Z, Y and X, and behind X is Otto. Each router tells its neighbours only: *so far am I from Otto*. You add one step and pass it on. No map, very little work. This idea is older than the map, and it works well while nothing breaks.'
           parts:
-          - label: 'A: 1'
-          - label: 'B: 2'
-          - label: 'C: 3'
+          - label: 'Z: 3'
+          - label: 'Y: 2'
+          - label: 'X: 1'
           state:
           - label: Real way
-            value: C, B, A, Otto
+            value: Z, Y, X, Otto
         - title: The last cable breaks
-          text: 'Router A loses its direct cable to Otto. Now nobody can reach him. But B has just said: I am 2 steps away. A thinks: wonderful, then I can go through B, and I am 3 away.'
+          text: 'The cable between X and Otto breaks. Now nobody can reach him. But Y has just said: I am 2 steps away. X thinks: wonderful, then I can go through Y, and I am 3 away.'
           parts:
-          - label: 'A: 3, by B'
+          - label: 'Z: 3'
+          - label: 'Y: 2, by X'
+          - label: 'X: 3, by Y'
             tone: attn
-          - label: 'B: 2, by A'
-          - label: 'C: 3'
           state:
           - label: Real way
             value: none
         - title: The rumour grows
-          text: B hears that A is now 3 away. B always went through A, so B is 4 away. Then A must be 5. Then B is 6. Both are honest, and both are wrong. Each believes the other, and nobody has seen Otto for a long time.
+          text: Y hears that X is now 3 away. Y always went through X, so Y is 4 away. Then X must be 5. Then Y is 6. Both are honest, and both are wrong. Each believes the other, and nobody has seen Otto for a long time.
           parts:
-          - label: 'A: 5'
+          - label: 'Z: 7'
             tone: attn
-          - label: 'B: 6'
+          - label: 'Y: 6'
             tone: attn
-          - label: 'C: 7'
+          - label: 'X: 5'
             tone: attn
           state:
           - label: Real way
@@ -13973,11 +13979,11 @@ chapters:
         - title: Count until somebody gives up
           text: 'One simple cure: call 16 *endless*. When the number reaches 16, everybody admits that there is no way. It stops the rumour, but slowly, and no way in such a network can be longer than 15 steps. That is why large networks prefer to share a map.'
           parts:
-          - label: 'A: 16'
+          - label: 'Z: 16'
             tone: muted
-          - label: 'B: 16'
+          - label: 'Y: 16'
             tone: muted
-          - label: 'C: 16'
+          - label: 'X: 16'
             tone: muted
           state:
           - label: Real way
@@ -13990,7 +13996,7 @@ chapters:
       heading: Everybody draws the same map
       payload:
         text: |-
-          Let us first look inside **one** network, the one of provider A. On our big map it is one box. In reality it is several routers, and all belong to the same company, so they trust each other. (After this lesson we count each provider as one router again, to keep the numbers small.)
+          Let us first look inside **one** network, the one of provider A. On our big map it is one box. In reality it is several routers, and all belong to the same company, so they trust each other. (When we come to the talk between providers, we count each one as a single router again, to keep the numbers small.)
 
           The idea is simple and beautiful:
 
@@ -14071,8 +14077,8 @@ chapters:
       payload:
         media:
           file: courses/media/computer-networking-101/news-wave.webp
-          alt: Three pictures of four routers. In the first, only West knows the news. In the second, West has told North and South. In the third, North and South have both told East. East keeps the first copy and throws the second away.
-        caption: West has news about one of its links. Every router keeps it and tells all its neighbours, except the one it came from. Each piece of news has a number. East gets number 8 twice, and the second copy ends there.
+          alt: Three pictures of four routers. In the first, only West knows the news. In the second, West has told North and South. In the third, North and South have both told East, and each other. Everybody keeps the first copy and throws the second away.
+        caption: West has news about one of its links. Every router keeps it and tells all its neighbours, except the one it came from. Each piece of news has a number. In picture 3, East gets number 8 twice, and North and South tell each other what both know already. The extra copies end there.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.4 Routing'
         url: https://book.systemsapproach.org/internetworking/routing.html
@@ -14215,11 +14221,11 @@ chapters:
           high: More than we need
         markers:
         - id: a
-          label: Announce one single prefix
+          label: With only one prefix
           value: 28377
           note: 28,377
           tone: muted
-          detail: More than a third of all networks. Often a company with one block of addresses and two providers.
+          detail: More than a third of all networks have just one single line in the world's table.
         - id: b
           label: Room in the first plan
           value: 65536
@@ -14357,9 +14363,9 @@ chapters:
       heading: null
       payload:
         text: |-
-          Why the whole path, and not just "it costs 2"? Because of a clever check: if a network sees **its own number** in the path, the promise has come back to where it started, and is thrown away. So a promise cannot travel in a circle. While news is still spreading, packets sometimes can: that is the next part.
+          Why the whole path, and not just "it costs 2"? Because of a clever check: if a network sees **its own number** in the path, the promise has come back to where it started, and is thrown away. So a promise cannot travel in a circle. Packets sometimes can, while the news is still spreading. You will see that a little later.
 
-          And why "fits the contracts"? Because carrying packets costs money. A provider prefers a way through a customer who pays for it to a way it has to pay for itself. So the road your packets take is not always the shortest one on the map. It is sometimes the one with the best lawyers.
+          And why "fits the contracts"? Because carrying packets costs money. A provider prefers a way through a customer who pays for it to a way it has to pay for itself. So the road your packets take is not always the shortest one on the map. It is the one with the better contract.
       sources:
       - label: 'RFC 4271: A Border Gateway Protocol 4 (BGP-4)'
         url: https://www.rfc-editor.org/rfc/rfc4271
@@ -14507,7 +14513,7 @@ chapters:
         - id: less
           label: TTL one smaller each time
           kind: decision
-          detail: Every router takes 1 away. After at most 64 routers the number is 0.
+          detail: Every router takes 1 away. If it starts at 64, it is 0 after 64 routers at the latest.
         - id: end
           label: Dropped
           kind: end
@@ -14533,7 +14539,7 @@ chapters:
       heading: null
       payload:
         text: |-
-          We built such a circle, with two Linux routers that each send unknown addresses to the other. One single packet was enough. It passed the same cable 62 times, back and forth, and every time its number was one smaller: 63, 62, 61, 60. Then the second router wrote to the sender: *Time to live exceeded*. Without the number, the packet would still be travelling today.
+          We built such a circle, with two Linux routers that each send unknown addresses to the other. One single packet was enough. It passed the same cable 63 times, back and forth, and every time its number was one smaller: 63, 62, 61, 60. Then the second router wrote to the sender: *Time to live exceeded*. Without the number, the packet would still be travelling today.
 
           Why *time*? The first plan was to count seconds, and to take away at least 1 at every router. Routers became so fast that they only ever took away 1. So it counts routers, and nobody changed the name. IPv6 did: there it is honestly called the hop limit.
       sources:
@@ -14641,15 +14647,15 @@ chapters:
         - color: k4
           label: Accept
         - color: k5
-          label: Refuse
+          label: Not valid
         nodes:
         - id: a
           label: A promise arrives
           kind: start
         - id: b
-          label: Has the owner signed a list for these addresses?
+          label: Is there a signed list for these addresses?
           kind: decision
-          detail: The owner of the addresses signs who may announce them, and how exact the announcement may be.
+          detail: 'The owner of the addresses can publish a list: who may announce them, and how exactly. A digital signature protects it, so nobody else can write one in the owner''s name. Every provider can read these lists.'
         - id: c
           label: Nobody knows
           kind: end
@@ -14658,13 +14664,14 @@ chapters:
           label: Is this network on the list?
           kind: decision
         - id: e
-          label: Refuse
+          label: Not valid
           kind: end
           color: k5
+          detail: The standard calls it invalid. What to do then is the choice of each network. Refusing it is the safe one.
         - id: f
           label: Is the prefix not too long?
           kind: decision
-          detail: If the list says /22 at most, a /24 from the same network is refused too.
+          detail: If the list says /22 at most, a /24 from the same network is not valid either.
         - id: g
           label: Accept
           kind: end
@@ -14747,7 +14754,7 @@ chapters:
           Should nobody at least send a card to the family?
   - slug: icmp-news-from-the-road
     title: 'ICMP: news from the road'
-    minutes: 27
+    minutes: 28
     summary: When a packet cannot go on, the router that drops it can write a short note to the sender. This lesson reads those notes, and shows how two famous tools, ping and traceroute, are built from them.
     objectives:
     - Say what ICMP is for, and who sends a message to whom
@@ -14872,13 +14879,21 @@ chapters:
       - label: 'RFC 792: Internet Control Message Protocol'
         url: https://www.rfc-editor.org/rfc/rfc792
         kind: rfc
-    - type: bitfield
+    - type: prose
       heading: Two numbers say what happened
       heading_level: 2
       payload:
+        text: 'What does a note look like for a machine? It has no words, only two small numbers at the beginning. The **type** says what kind of note this is, for example 11: your packet''s TTL reached 0. The **code** says it more exactly. Type 3 means "it could not be delivered", and the code gives the reason.'
+      sources:
+      - label: 'RFC 792: Internet Control Message Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc792
+        kind: rfc
+    - type: bitfield
+      heading: null
+      payload:
         show_decimal: true
         rows:
-        - label: Counted to the end
+        - label: TTL is 0
           fields:
           - label: type
             bits: '00001011'
@@ -15133,7 +15148,7 @@ chapters:
           - label: Tells you
             value: how long
         - title: 0% packet loss
-          text: The last lines count for you. Every question got its answer, so the road works in both directions.
+          text: 'The last lines count for you. Every question got its answer, so the road works in both directions. The very last line sums up the times: the fastest, the average and the slowest, and then *mdev*, how much they jump about.'
           parts:
           - label: 3 transmitted
             tone: plain
@@ -15157,7 +15172,7 @@ chapters:
       payload:
         steps:
         - title: 18, 18, 19, 18
-          text: All times are nearly equal. The road is quiet, and nothing stands in a queue. The distance decides, not the traffic.
+          text: These four stories are made up, but such numbers are common, and each gives you a first guess. Here all times are nearly equal. The road is quiet, and nothing stands in a queue. The distance decides, not the traffic.
           parts:
           - label: 18 ms
             tone: accent
@@ -15168,7 +15183,7 @@ chapters:
           - label: 18 ms
             tone: accent
           state:
-          - label: What to think
+          - label: A first guess
             value: healthy
         - title: 18, 95, 240, 31
           text: The best time is still 18, so the road is the same. But sometimes the packet waits. Somewhere a link is full, and there is a queue in front of it. Ask whether somebody at home is uploading holiday photos.
@@ -15182,10 +15197,10 @@ chapters:
           - label: 31 ms
             tone: plain
           state:
-          - label: What to think
+          - label: A first guess
             value: a queue somewhere
         - title: 18, nothing, 18, nothing
-          text: 'Half of the questions are lost, and the others are fast. That does not look like a queue. Weak Wi-Fi, a bad cable, or two ways of which one is broken: lesson 34 hunts such a fault.'
+          text: 'Half of the questions are lost, and the others are fast. That does not look like a queue. It can be weak Wi-Fi, a bad cable, or two ways of which one is broken: lesson 34 hunts such a fault.'
           parts:
           - label: 18 ms
             tone: accent
@@ -15196,10 +15211,10 @@ chapters:
           - label: lost
             tone: attn
           state:
-          - label: What to think
+          - label: A first guess
             value: some packets take a bad way
         - title: 900, 19, 18, 18
-          text: Only the first one is slow. Something had to be prepared, for example an ARP question on the way or a radio that was asleep. This is normal.
+          text: Only the first one is slow. Perhaps something had to be prepared first, for example an ARP question on the way. If all the others are fast, do not worry.
           parts:
           - label: 900 ms
             tone: attn
@@ -15210,8 +15225,8 @@ chapters:
           - label: 18 ms
             tone: accent
           state:
-          - label: What to think
-            value: the first one always has more work
+          - label: A first guess
+            value: the first one had more work
       sources:
       - label: 'Linux man-pages: ping(8)'
         url: https://man7.org/linux/man-pages/man8/ping.8.html
@@ -15219,6 +15234,9 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
         url: https://book.systemsapproach.org/foundation/performance.html
         kind: book
+      - label: 'RFC 826: An Ethernet Address Resolution Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc826
+        kind: rfc
     - type: callout
       heading: null
       payload:
@@ -15384,7 +15402,7 @@ chapters:
       heading: null
       payload:
         text: |-
-          Three packets are sent for each step, so there are three times. Line 4 is Otto's router, with the address it has on the outside: a router has one address on every link. And line 3? No note came back. Is the road broken there?
+          Three packets are sent for each step, so there are three times. Line 4 is Otto's router, with the address it has on the outside: a router has one address on every link. And line 3, provider B? This time no note came back. Is the road broken there?
 
           No! Lines 4 and 5 have answers, so the packets went **through** number 3. This router simply does not write notes, or not to everybody. Three stars in the middle are nothing to worry about. If the stars begin somewhere and **never stop**, then look near the place where they begin. Or the server simply does not answer such packets: test its program before you blame the road.
       sources:
@@ -15415,13 +15433,13 @@ chapters:
           y: 50
           color: k4
           address: 95 ms
-          detail: Passing packets on is done by fast hardware. Writing a note is work for its small processor, which has more important things to do. So the note comes late. The passing packets do not wait for it.
+          detail: In a large router, special hardware passes the packets on. Writing notes is extra work, often for a separate processor, and a router may limit it. So the note can come late or not at all. The passing packets do not wait for it.
         - id: d
-          label: Its small processor
+          label: The note writer
           kind: server
           icon: cpu
           x: 48
-          y: 88
+          y: 12
           color: k2
         - id: c
           label: Otto's server
@@ -15461,7 +15479,7 @@ chapters:
             correct: false
           - text: The packet was too big
             correct: false
-          explanation: Only the server itself can know that nobody uses this port. So the packet has arrived.
+          explanation: Normally the server itself writes this note, because only it knows which ports are in use. So the packet has arrived. (A firewall in front of it can pretend, but that is rare.)
         - prompt: In a traceroute, line 4 shows 95 ms and line 7 shows 18 ms. Where is the slow link?
           options:
           - text: Between 3 and 4
@@ -15470,7 +15488,7 @@ chapters:
             correct: false
           - text: At line 7
             correct: false
-          - text: 'Nowhere: router 4 only writes its notes slowly'
+          - text: 'Probably nowhere: router 4 is only slow at writing notes'
             correct: true
           explanation: The packets to line 7 pass through router 4. If they had to wait there, line 7 could not show 18 ms.
     - type: prose
@@ -15605,9 +15623,9 @@ chapters:
       heading: null
       payload:
         text: |-
-          We made the last link of a small test network narrow and sent a packet of exactly 1,500 bytes that must not be cut (`-M do`). *Frag needed* is the note "too big". In the last line you see what the laptop has learned, and that it will forget it after ten minutes: perhaps the road is better by then. The smallest MTU on a road is the **path MTU**, and this way of finding it is called *path MTU discovery*. Notice how much it depends on the note. If the note does not arrive, the sender sends the same big packet again, and again, and it is dropped every time, in silence.
+          We built a small test network with a narrow link behind provider A and sent a packet of exactly 1,500 bytes that must not be cut (`-M do`). *Frag needed* is the note "too big", and *DF* is the mark on the packet: don't fragment, do not cut. In the last line you see what the laptop has learned, and that it will forget it after ten minutes: perhaps the road is better by then. The smallest MTU on a road is the **path MTU**, and this way of finding it is called *path MTU discovery*. But what if the note gets lost?
 
-          The strange part: small packets still get through. When a page loads, the big packets come from the **server**, so it is the server that must get the note.
+          Then you see the strangest fault of all. Look who has to get the note: when a page loads, the big packets come from the **server**.
       sources:
       - label: 'RFC 1191: Path MTU Discovery'
         url: https://www.rfc-editor.org/rfc/rfc1191
@@ -15674,16 +15692,13 @@ chapters:
     - type: prose
       heading: Should you block it?
       payload:
-        text: Some people switch off all ICMP in their firewall, because it can be misused. They are not completely wrong. Ping helps an attacker to find machines too, and traceroute draws them a map. But look at what is lost.
+        text: Some people switch off all ICMP in their firewall, because it can be misused. They are not completely wrong. A tool that finds the way for you finds routers for an attacker too. But look at what is lost.
       sources:
       - label: 'RFC 2923: TCP Problems with Path MTU Discovery'
         url: https://www.rfc-editor.org/rfc/rfc2923
         kind: rfc
-      - label: 'RFC 1191: Path MTU Discovery'
-        url: https://www.rfc-editor.org/rfc/rfc1191
-        kind: rfc
-      - label: 'RFC 4443: ICMPv6'
-        url: https://www.rfc-editor.org/rfc/rfc4443
+      - label: 'RFC 7707: Network Reconnaissance in IPv6 Networks'
+        url: https://www.rfc-editor.org/rfc/rfc7707
         kind: rfc
     - type: tension
       heading: Quiet or repairable?
@@ -15773,7 +15788,7 @@ chapters:
   lessons:
   - slug: ports-and-udp
     title: 'Ports and UDP: which program?'
-    minutes: 12
+    minutes: 26
     summary: The address brought Pim to the right machine. A small number brings him to the right program. This lesson explains ports, meets the shortest useful header on the internet, and shows when "send it and hope" is a good plan.
     objectives:
     - Say what a port is, and why both sides need one
@@ -15781,6 +15796,7 @@ chapters:
     - Read a UDP header
     - Decide whether a program is better served by speed or by certainty
     - Explain what an open port means for an attacker
+    - Say what a program must do itself when it uses UDP
     takeaways:
     - The IP address finds the machine, the **port** finds the program on it.
     - A server waits at a port that everybody knows. A client gets a free one for a short time.
@@ -15968,6 +15984,64 @@ chapters:
       payload:
         tone: recap
         text: 'A pizza shop has one telephone number, and it is printed on every box. Your own number does not matter to the shop until you call. Server: a number that everyone knows. Client: any number will do, as long as the shop can call back.'
+    - type: step-through
+      heading: Three people at one door
+      heading_level: 2
+      payload:
+        steps:
+        - title: Three questions arrive
+          text: It is noon. Nia, Ana and Ben all want cake, and all three datagrams go to port 7000. They stand in one line in front of one program.
+          parts:
+          - label: '203.0.113.7 : 40001'
+            tone: accent
+          - label: '203.0.113.7 : 40003'
+            tone: accent
+          - label: '192.0.2.77 : 51000'
+            tone: accent
+          state:
+          - label: In the line
+            value: 3 questions
+        - title: How does the program know who is who?
+          text: 'Not by the to port: it is 7000 for all of them. With each question the system hands over the *from* address and the *from* port.'
+          parts:
+          - label: '203.0.113.7 : 40001'
+            tone: attn
+          - label: '203.0.113.7 : 40003'
+            tone: accent
+          - label: '192.0.2.77 : 51000'
+            tone: accent
+          state:
+          - label: First question from
+            value: '203.0.113.7 : 40001'
+        - title: Same address, another person
+          text: 'The second question comes from the *same* address: Ana and Nia sit behind the same router. Only the port is different. An address alone is not enough, and a port alone is not enough. Only both together name one program on one machine.'
+          parts:
+          - label: '203.0.113.7 : 40001'
+            tone: muted
+          - label: '203.0.113.7 : 40003'
+            tone: attn
+          - label: '192.0.2.77 : 51000'
+            tone: accent
+          state:
+          - label: Second question from
+            value: '203.0.113.7 : 40003'
+        - title: The line is too long
+          text: 'The line has room for only so many questions. If more arrive than the program can read, the system throws the new ones away. It tells nobody. This is UDP: no promise, not even at the last door.'
+          parts:
+          - label: '192.0.2.77 : 51000'
+            tone: accent
+          - label: one too many
+            tone: muted
+          state:
+          - label: Thrown away
+            value: the newest
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 5.1 Simple Demultiplexor (UDP)'
+        url: https://book.systemsapproach.org/e2e/udp.html
+        kind: book
+      - label: 'Linux man-pages: udp(7)'
+        url: https://man7.org/linux/man-pages/man7/udp.7.html
+        kind: docs
     - type: prose
       heading: The shortest header
       payload:
@@ -16001,36 +16075,203 @@ chapters:
       - label: 'RFC 768: User Datagram Protocol'
         url: https://www.rfc-editor.org/rfc/rfc768
         kind: rfc
-    - type: comparison
-      heading: The four numbers, one by one
+    - type: media
+      heading: The whole datagram, byte by byte
       heading_level: 2
       payload:
-        columns:
-        - label: Value
-          icon: hash
-        - label: What it is good for
-          icon: idea
-        rows:
-        - label: From port
-          values:
-          - '51000'
-          - The answer must know where to go
-        - label: To port
-          values:
-          - '7000'
-          - The cake program
-        - label: Length
-          values:
-          - '22'
-          - 8 bytes header and 14 bytes of question
-        - label: Checksum
-          values:
-          - a sum over the data, the ports and the addresses
-          - The receiver finds out if something was damaged on the way
+        media:
+          file: courses/media/computer-networking-101/udp-bytes.webp
+          alt: '22 bytes in boxes. First the header: c7 38 is from port 51000, 1b 58 is to port 7000, 00 16 is length 22, 05 6a is the checksum. Then 14 bytes of data: 49 73 20 74 68 65 72 65 20 63 61 6b 65 3f, which are the letters of Is there cake?'
+        caption: Nothing is hidden. Eight bytes of header, fourteen letters of question. The length, 22, counts both. The checksum is a sum over the data, the ports and the addresses, so that damage is noticed.
       sources:
       - label: 'RFC 768: User Datagram Protocol'
         url: https://www.rfc-editor.org/rfc/rfc768
         kind: rfc
+    - type: flow
+      heading: What happens when it arrives
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k4
+          label: The program gets it
+        - color: k5
+          label: Nobody is told
+        nodes:
+        - id: a
+          label: A datagram arrives
+          kind: start
+        - id: b
+          label: Does the checksum fit?
+          kind: decision
+        - id: c
+          label: Throw it away
+          kind: end
+          color: k5
+          detail: Damaged. The sender hears nothing.
+        - id: d
+          label: Does a program wait at this port?
+          kind: decision
+        - id: e
+          label: 'Send the note: port unreachable'
+          kind: end
+          detail: 'On our Linux computer, the program that had sent the question then got the message: Connection refused. A funny text, because UDP has no connection.'
+        - id: f
+          label: Is there room in its line?
+          kind: decision
+        - id: g
+          label: Put it into the line
+          kind: end
+          color: k4
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'No'
+          color: k5
+        - from: b
+          to: d
+          label: 'Yes'
+        - from: d
+          to: e
+          label: 'No'
+        - from: d
+          to: f
+          label: 'Yes'
+        - from: f
+          to: c
+          label: 'No'
+          color: k5
+        - from: f
+          to: g
+          label: 'Yes'
+          color: k4
+      sources:
+      - label: 'RFC 768: User Datagram Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc768
+        kind: rfc
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 5.1 Simple Demultiplexor (UDP)'
+        url: https://book.systemsapproach.org/e2e/udp.html
+        kind: book
+    - type: spectrum
+      heading: How long can one datagram be?
+      heading_level: 2
+      payload:
+        scale: log
+        unit: bytes
+        ends:
+          low: Nothing to say
+          high: The very end
+        markers:
+        - id: a
+          label: Is there cake?
+          value: 14
+          note: 14 bytes
+          tone: accent
+        - id: b
+          label: Fits into one Ethernet frame
+          value: 1472
+          note: 1,472 bytes
+          tone: accent
+          detail: 1,500 bytes, minus 20 for the IP header, minus 8 for the UDP header.
+        - id: c
+          label: The longest possible
+          value: 65507
+          note: 65,507 bytes
+          tone: attn
+          detail: '65,535, the most an IP packet can say, minus the same 28 bytes. We tried it on Linux: 65,507 left, and 65,508 was refused with the words Message too long.'
+      sources:
+      - label: 'RFC 768: User Datagram Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc768
+        kind: rfc
+      - label: 'RFC 791: Internet Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc791
+        kind: rfc
+      - label: 'RFC 8085: UDP Usage Guidelines'
+        url: https://www.rfc-editor.org/rfc/rfc8085
+        kind: rfc
+    - type: sequence
+      heading: Too long is a bad idea
+      heading_level: 2
+      payload:
+        actors:
+        - id: a
+          name: A careless program
+        - id: r
+          name: The road
+        - id: b
+          name: The other side
+        messages:
+        - from: a
+          to: r
+          label: 4,000 bytes at once
+          explanation: The program sends one large datagram. IP has to cut it into three pieces, because a frame holds only 1,500 bytes.
+        - from: r
+          to: b
+          label: Piece 1
+          states:
+            b: waits for 2 and 3
+          explanation: Only the first piece has the UDP header with the ports.
+        - from: r
+          to: b
+          label: 'Piece 2: lost'
+          states:
+            b: waits for 2
+          explanation: One of three is dropped.
+        - from: r
+          to: b
+          label: Piece 3
+          states:
+            b: waits, then gives up
+          explanation: Two of three pieces are there, and all of it is worthless. There is no way to ask for piece 2 alone. After a while everything is thrown away. That is why good programs cut their data themselves, into datagrams that fit.
+      sources:
+      - label: 'RFC 8085: UDP Usage Guidelines'
+        url: https://www.rfc-editor.org/rfc/rfc8085
+        kind: rfc
+      - label: 'RFC 791: Internet Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc791
+        kind: rfc
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: Two people at Nia's home ask Otto's program at the same moment. Both questions come from 203.0.113.7. How does the program send each answer to the right person?
+          options:
+          - text: It cannot, so both get both answers
+            correct: false
+          - text: By the length of the question
+            correct: false
+          - text: By the from port, which is different for each of them
+            correct: true
+          - text: By the MAC address of each laptop
+            correct: false
+          explanation: Bram gave each conversation its own port on the outside address (lesson 11). Address and port together name one conversation.
+        - prompt: 'A UDP header says: length 108. How many bytes of data does the datagram carry?'
+          options:
+          - text: '108'
+            correct: false
+          - text: '100'
+            correct: true
+          - text: '116'
+            correct: false
+          - text: '80'
+            correct: false
+          explanation: The length counts the header too, and the header is always 8 bytes. 108 minus 8 is 100.
+        - prompt: A program on Nia's laptop asks for a free port. Which number is a likely answer?
+          options:
+          - text: '53'
+            correct: false
+          - text: '443'
+            correct: false
+          - text: 7000, because the server uses it
+            correct: false
+          - text: '41822'
+            correct: true
+          explanation: Borrowed ports come from the upper range, so that they do not take a number that a service might need. The port at the other end does not matter for this.
     - type: prose
       heading: When hoping is good enough
       payload:
@@ -16080,13 +16321,19 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: The second good case is very short talks. "What is the address of cake.example.com?" "This one." One datagram there, one back. To open a careful conversation first would take as long as the talk itself, so everything would need twice the time. If no answer comes, the program simply asks again. Lesson 26 shows exactly this.
+        text: |-
+          The second good case is very short talks. "What is the address of cake.example.com?" "This one." One datagram there, one back. To open a careful conversation first would take as long as the talk itself. Lesson 26 shows exactly this.
+
+          The third case is a program that wants to do the careful part *itself*, in its own way. Then UDP is the plain road under it.
       sources:
       - label: 'RFC 1035: Domain Names: Implementation and Specification'
         url: https://www.rfc-editor.org/rfc/rfc1035
         kind: rfc
       - label: 'RFC 768: User Datagram Protocol'
         url: https://www.rfc-editor.org/rfc/rfc768
+        kind: rfc
+      - label: 'RFC 8085: UDP Usage Guidelines'
+        url: https://www.rfc-editor.org/rfc/rfc8085
         kind: rfc
     - type: tension
       heading: What does the program need?
@@ -16131,6 +16378,152 @@ chapters:
       - label: 'RFC 768: User Datagram Protocol'
         url: https://www.rfc-editor.org/rfc/rfc768
         kind: rfc
+    - type: step-through
+      heading: What a game adds by itself
+      heading_level: 2
+      payload:
+        steps:
+        - title: Where am I?
+          text: 'Ana and Tom play a game. Ten times a second, Tom''s phone sends where his figure stands. The programmer has added one small thing that UDP does not have: a number.'
+          parts:
+          - label: 'no. 7: door'
+            tone: accent
+          state:
+          - label: Ana sees Tom
+            value: at the door
+        - title: Number 8 is lost
+          text: Does it matter? No. In a tenth of a second the next one comes, and nobody needs to know where Tom *was*. So the program does not ask again.
+          parts:
+          - label: 'no. 7: door'
+            tone: accent
+          - label: 'no. 8: lost'
+            tone: muted
+          - label: 'no. 9: stairs'
+            tone: accent
+          state:
+          - label: Ana sees Tom
+            value: on the stairs
+        - title: Number 11 comes before number 10
+          text: 'UDP hands both over as they come. Without the number, Tom would jump back and forth. With it, the program says: 10 is older than what I know. Away with it.'
+          parts:
+          - label: 'no. 11: roof'
+            tone: accent
+          - label: 'no. 10: window'
+            tone: muted
+          state:
+          - label: Ana sees Tom
+            value: on the roof
+        - title: Tom finds the treasure
+          text: 'This news must not get lost! For this one message the program does more: it sends it again until Ana''s phone confirms it. A little care, only where it is needed. That is the freedom of UDP, and also the work.'
+          parts:
+          - label: treasure!
+            tone: attn
+          - label: treasure!
+            tone: attn
+          - label: got it
+            tone: accent
+          state:
+          - label: Sent until confirmed
+            value: yes, only this one
+      sources:
+      - label: 'RFC 8085: UDP Usage Guidelines'
+        url: https://www.rfc-editor.org/rfc/rfc8085
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 9.2 Multimedia Applications'
+        url: https://book.systemsapproach.org/applications/multimedia.html
+        kind: book
+    - type: prose
+      heading: No promise, and no brakes
+      payload:
+        text: |-
+          There is one more thing that UDP does not do, and it does not hurt the sender. It hurts everybody else. UDP has **no brakes**. If a program throws ten thousand datagrams at the road in one second, UDP passes them all on. When the road is full, other people's packets are dropped too.
+
+          So the people who write the rules of the internet have a clear message for programmers: whoever builds on UDP must watch for lost packets and slow down when there are many. A good video call does this. It sends a smaller, less sharp picture when the road gets narrow. How such brakes work is the story of lesson 19.
+      sources:
+      - label: 'RFC 8085: UDP Usage Guidelines'
+        url: https://www.rfc-editor.org/rfc/rfc8085
+        kind: rfc
+    - type: timeline
+      heading: Eight bytes with a long life
+      heading_level: 2
+      payload:
+        events:
+        - when: '1980'
+          title: UDP
+          icon: file
+          detail: The description of UDP has only three pages, and it still holds today.
+        - when: '1987'
+          title: Questions about names
+          icon: search
+          detail: 'The standard for DNS: a short question and a short answer, usually by UDP, at port 53. This is lesson 26.'
+        - when: '1997'
+          title: Asking for an address
+          icon: laptop
+          detail: DHCP, your friend from lesson 10. A computer without an address can hardly open a careful conversation. So it calls by UDP, from port 68 to port 67.
+        - when: '2003'
+          title: Sound and pictures
+          icon: camera
+          detail: RTP, a small header for live sound and video. It gives each piece a number and a time, and it usually travels inside UDP.
+        - when: '2021'
+          title: Whole web pages
+          icon: globe
+          detail: QUIC becomes a standard. It is as careful as anything you will meet in the next lesson, and it builds all of that itself, on top of UDP. This is lesson 29.
+      sources:
+      - label: 'RFC 768: User Datagram Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc768
+        kind: rfc
+      - label: 'RFC 1035: Domain Names: Implementation and Specification'
+        url: https://www.rfc-editor.org/rfc/rfc1035
+        kind: rfc
+      - label: 'RFC 2131: Dynamic Host Configuration Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc2131
+        kind: rfc
+      - label: 'RFC 3550: RTP: A Transport Protocol for Real-Time Applications'
+        url: https://www.rfc-editor.org/rfc/rfc3550
+        kind: rfc
+      - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
+        url: https://www.rfc-editor.org/rfc/rfc9000
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: '"UDP loses packets" is something many people say. It is not quite fair. **The network** loses packets, and it loses those of every protocol. UDP only does not tell you, and does not repair it. On the same road, a datagram travels exactly as well as any other packet.'
+    - type: sequence
+      heading: The answer comes to an empty room
+      heading_level: 2
+      payload:
+        actors:
+        - id: n
+          name: Nia's laptop
+        - id: o
+          name: Otto's server
+        messages:
+        - from: n
+          to: o
+          label: Is there cake?
+          detail: from port 51000
+          states:
+            n: '51000: cake program'
+          explanation: 'The question leaves by a borrowed door. The system remembers: number 51000 belongs to the cake program.'
+        - from: o
+          to: n
+          label: Yes, one slice
+          detail: to port 51000
+          states:
+            n: '51000: free'
+          explanation: But Nia has become impatient and closed the program. The system took the port back at once. The answer arrives at a door with nobody behind it.
+        - from: n
+          to: o
+          label: Port unreachable
+          explanation: The laptop writes the note you know from lesson 15. So this note does not always mean an attack or a broken server. Sometimes somebody has simply gone home.
+      sources:
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+      - label: 'RFC 792: Internet Control Message Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc792
+        kind: rfc
     - type: prose
       heading: Someone tries all the doors
       payload:
@@ -16145,11 +16538,117 @@ chapters:
       - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
         url: https://www.rfc-editor.org/rfc/rfc1122
         kind: rfc
+    - type: flow
+      heading: What Mallory can read from an answer
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k5
+          label: Interesting for her
+        nodes:
+        - id: a
+          label: A datagram to one port
+          kind: start
+        - id: b
+          label: Does the program answer?
+          kind: decision
+        - id: c
+          label: Open, and I know what it is
+          kind: end
+          color: k5
+        - id: d
+          label: 'Does the note come: port unreachable?'
+          kind: decision
+        - id: e
+          label: Closed
+          kind: end
+          detail: But the machine is there. That is news too.
+        - id: f
+          label: I do not know
+          kind: end
+          detail: 'Silence can mean three things: a firewall has dropped the datagram, it got lost, or the program is there and did not understand the question. With UDP, a scan is slow and uncertain.'
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'Yes'
+          color: k5
+        - from: b
+          to: d
+          label: 'No'
+        - from: d
+          to: e
+          label: 'Yes'
+        - from: d
+          to: f
+          label: 'No'
+      sources:
+      - label: 'RFC 792: Internet Control Message Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc792
+        kind: rfc
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+    - type: code
+      heading: Look at the doors of a Linux computer
+      heading_level: 2
+      payload:
+        language: console
+        code: |-
+          $ ss -lnu
+          State  Recv-Q Send-Q Local Address:Port Peer Address:Port
+          UNCONN 0      0            0.0.0.0:7000      0.0.0.0:*
+      sources:
+      - label: 'Linux man-pages: ss(8)'
+        url: https://man7.org/linux/man-pages/man8/ss.8.html
+        kind: docs
     - type: callout
       heading: null
       payload:
         tone: warning
-        text: The best protection for a program nobody needs is to stop it. A port is "open" only because a program waits there. No program, no door. A firewall is the second step, not the first.
+        text: The best protection for a program nobody needs is to stop it. A port is "open" only because a program waits there. No program, no door. A firewall is the second step, not the first. `ss -lnu` lists the UDP doors of a Linux computer. `Recv-Q` is the line in front of the program, and here nobody is waiting.
+    - type: cluster
+      heading: Who needs this door?
+      heading_level: 2
+      payload:
+        groups:
+        - id: w
+          label: The whole world
+          tone: untrusted
+          common: Keep the program up to date. Everybody can knock.
+        - id: s
+          label: Only some people
+          tone: trusted
+          common: Let a firewall ask who is knocking.
+        - id: x
+          label: Nobody
+          tone: neutral
+          common: Stop the program. A closed door needs no lock.
+        items:
+        - id: a
+          label: 7000, the cake program
+          groups:
+          - w
+        - id: b
+          label: 22, remote login
+          groups:
+          - s
+          detail: Only Otto uses it, from home.
+        - id: c
+          label: The oven's settings
+          groups:
+          - s
+        - id: d
+          label: A test from last summer
+          groups:
+          - x
+          detail: Otto tried something in July, it still runs, and nobody has updated it since. Such forgotten programs are Mallory's favourites.
+      sources:
+      - label: 'RFC 6335: Service Name and Port Number Registry Procedures'
+        url: https://www.rfc-editor.org/rfc/rfc6335
+        kind: rfc
     - type: knowledge-check
       heading: Check yourself
       payload:
