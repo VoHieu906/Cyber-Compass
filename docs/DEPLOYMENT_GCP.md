@@ -30,6 +30,7 @@ The architecture is in [ARCHITECTURE §8](ARCHITECTURE.md) (D104). GCP is the on
 - [Deploying F20 (recursive layers)](#deploying-f20-recursive-layers)
 - [Deploying 1.2.0](#deploying-120)
 - [Deploying 1.3.0](#deploying-130)
+- [Deploying 1.4.0](#deploying-140)
 - [See what the new text styles change (F28)](#see-what-the-new-text-styles-change-f28)
 - [List the hidden lessons that count as announced (F30)](#list-the-hidden-lessons-that-count-as-announced-f30)
 - [Test uploads locally before deploying](#test-uploads-locally-before-deploying)
@@ -635,6 +636,8 @@ If a check fails, roll back with `ROLLBACK_TAG=<the 1.1.2 image tag> infrastruct
 
 ## Deploying 1.3.0
 
+**1.4.0 is ready, so this section is needed only if you decide to release 1.3.0 first** ([Deploying 1.4.0](#deploying-140) goes straight from 1.2.0 and recommends that). `main` is now at 1.4.0 and the tag `v1.3.0` belongs on `240a1ba`: in step 1 use `git checkout v1.3.0` instead of `main`, and leave out the tag command of step 6.
+
 1.3.0 ships text styles (F28), the wider reading column (F29), publishing a whole course (F30) and the new AI authoring guides (F31). It has **one migration**, `00006_lesson_announced_at.sql` (one new column on `lessons`), and no new environment variable. Do the steps in order, in Git Bash, from the repository root, with `CLOUDSDK_PYTHON` set ([Before you start](#before-you-start-install-these)). Publish nothing in the admin from step 3 until step 7 is done, and let no package import or export run.
 
 - [ ] **1. Take the merged commit, clean, with CI green.** Then build both images from it, before you touch production:
@@ -706,6 +709,125 @@ If a check fails, roll back with `ROLLBACK_TAG=<the 1.1.2 image tag> infrastruct
   infrastructure/gcp/scripts/sleep.sh
   git checkout main
   ```
+
+## Deploying 1.4.0
+
+1.4.0 ships Computer Networking 101 with three labs (F34), four command line labs and the task map (F33), the overview of one chapter (F32) and reused images (F21). It has two migrations, `00007_media_content_hash.sql` and `00008_sync_outline_folding.sql` (one new column each, additive), 68 new images and **no new environment variable or secret**. Do the steps in order, in Git Bash, from the repository root, with `CLOUDSDK_PYTHON` set ([Before you start](#before-you-start-install-these)). Publish nothing in the admin from step 4 until step 9 is done, and let no package import or export run.
+
+**Two starting points.** Both were tested on copies of a real database (see "What was tested" below):
+
+| Live now | What is different |
+|---|---|
+| **1.2.0** (`8d9cb6d`), recommended: go straight to 1.4.0 | Do every step. The release job also runs `00006` of 1.3.0. Do not follow "Deploying 1.3.0" as well. |
+| **1.3.0** (`240a1ba`) | Skip steps 5 and 6: they belong to 1.3.0 and were done then. |
+
+- [ ] **1. Take the merged commit, clean, with CI green,** and build both images from it before you touch production:
+
+  ```bash
+  git checkout main && git pull --ff-only && git status --short      # prints nothing
+  cat VERSION                                                        # 1.4.0
+  gh run list --branch main --limit 3                                # the latest run: completed, success
+  infrastructure/gcp/scripts/build-images.sh                         # ends with "Both production images built."
+  source infrastructure/gcp/config.sh
+  ```
+
+  CI does not run for a push that changes only documentation, so the latest run can belong to an earlier commit: `git diff --stat <its commit> HEAD` must then list only files in `docs/` and `*.md`.
+
+- [ ] **2. Wake the app,** if it is asleep ([Pausing](#pausing-to-save-money)), and write down what runs now. `sha` is your rollback tag:
+
+  ```bash
+  infrastructure/gcp/scripts/wake.sh
+  curl -s "https://api.${DOMAIN}/api/v1/health"      # "version":"1.2.0","sha":"8d9cb6d", or "1.3.0","240a1ba"
+  gcloud artifacts docker tags list "${REGISTRY}/api" | grep <that sha>      # the image to go back to is still there
+  ```
+
+- [ ] **3. Tag the commit:**
+
+  ```bash
+  git tag -a v1.4.0 -m "CyberCompass 1.4.0" && git push origin v1.4.0
+  ```
+
+- [ ] **4. Back up the database:**
+
+  ```bash
+  gcloud sql backups create --instance="$SQL_INSTANCE" --description="before 1.4.0"
+  gcloud sql backups list --instance="$SQL_INSTANCE" --limit=1      # STATUS: SUCCESSFUL; note its ID
+  ```
+
+- [ ] **5. Hidden lessons (only from 1.2.0):** run the query of [List the hidden lessons that count as announced](#list-the-hidden-lessons-that-count-as-announced-f30). No rows: go on. A listed lesson will never be announced to learners: if one of them should be, stop here and decide first.
+- [ ] **6. Markup check (only from 1.2.0):** run the commands of [See what the new text styles change](#see-what-the-new-text-styles-change-f28) and read `markup-production.txt`. A text that would look wrong can be fixed in the editor now or after the release. Then remove the files, which hold production text:
+
+  ```bash
+  rm -f hidden-lessons.sql markup-production.txt && git status --short      # prints nothing
+  ```
+
+- [ ] **7. Deploy from the tag** ([what the script does](#step-12-the-first-deployment)):
+
+  ```bash
+  git checkout v1.4.0
+  source infrastructure/gcp/config.sh && infrastructure/gcp/scripts/deploy.sh      # ends with "Deployed <commit>"
+  ```
+
+  The release job should need **about 1 to 3 minutes**; its limit is 30 minutes. If it fails, the script stops and the old version keeps running on the new columns, which it ignores: read the job's log (the script prints the command) before you try again. Running the job again is safe.
+
+- [ ] **8. Read the job's log** (the two commands of "Read its log" in [Deploying 1.2.0](#deploying-120), step 3). It should say `Image hashes: N filled, 0 without a file.` (another number at the end means images whose file is missing in the bucket: they still work as before, but note them), `Labs: 12 written.`, and end with `Release 1.4.0 (<commit>) complete.` A lab or lesson after "skipped" was edited in the admin and keeps your version.
+
+- [ ] **9. Check the live site,** signed in as a learner:
+  - **Version:** `curl -s "https://api.${DOMAIN}/api/v1/health"` says `"version":"1.4.0"` and the tagged commit; the footer says `v1.4.0`; the admin overview's About panel shows no "different builds" warning.
+  - **Worker:** `gcloud logging read 'jsonPayload.msg="queue"' --limit=3 --freshness=5m` shows a line every minute with no failed jobs.
+  - **The new course:** Computer Networking 101 is on the Courses page with 35 lessons and its map. Open lesson 1 and lesson 17 on a computer and on a phone: the pictures load, nothing scrolls sideways.
+  - **"On this page":** fold a heading in the list and it folds in the text; Settings, Preferences has the switch that turns this off.
+  - **A new lab:** Labs lists 12. Start "Your laptop cannot reach the internet": the task map and the system picture appear; run `ip route`; "What do you want to do?" opens; reload the page: the command is still there.
+  - **An old lab:** one you had begun before the release still shows your progress.
+  - **Admin:** "Overview" beside a chapter on the Courses page downloads. Export a course with an image as a zip and open the import dialog with it: the plan reports no new images. Cancel it there.
+  - **From 1.2.0 also:** the checks "Reading", "Text styles" and "Whole course" of step 8 in [Deploying 1.3.0](#deploying-130).
+
+- [ ] **10. If a check fails, roll back** ([Updates and rollback](#updates-and-rollback)):
+
+  ```bash
+  ROLLBACK_TAG=<the sha of step 2> infrastructure/gcp/scripts/deploy.sh
+  ```
+
+  The database stays as it is. **Then hide the seven new labs**, because the older versions list them but cannot run them: their commands answer "command not found" and no learner can finish one. In Cloud SQL Studio (see [where to run it](#list-the-hidden-lessons-that-count-as-announced-f30)):
+
+  ```sql
+  UPDATE labs SET is_archived = 1 WHERE slug IN (
+    'a-release-breaks-the-orders-service', 'a-sale-or-a-flood', 'a-web-shop-is-down', 'it-fails-only-sometimes',
+    'laptop-cannot-reach-the-internet', 'small-pages-load-large-ones-hang', 'some-desks-see-each-other');
+  ```
+
+  Use this statement, not "Archive" in the admin: the admin's button makes the lab yours, and later releases would then skip it. The next deployment of 1.4.0 (or later) shows the labs again by itself, with every attempt.
+
+  While the older version runs:
+  - **Attempts started in 1.4.0 are not lost.** Looking at one changes nothing. Running a command in one makes the older version show fewer finished tasks; the first command after you are back on 1.4.0 counts them all again. A finished lab stays finished.
+  - The new course works; it needs nothing from 1.4.0.
+  - Images uploaded meanwhile have no hash; the next release adds it.
+  - On **1.2.0**, publish no new lessons (it does not record that they were announced), and `*italic*` and `++underline++` show their markers.
+
+  Restore the backup of step 4 only if data was damaged, because everything written since is lost: `gcloud sql backups restore <ID> --restore-instance="$SQL_INSTANCE"`.
+
+- [ ] **11. Optional: heading levels of lessons edited in the admin.** Step 10 of [Deploying 1.3.0](#deploying-130), if you never did it. Its backup is the one of step 4 here.
+- [ ] **12. Sleep,** when you are done:
+
+  ```bash
+  infrastructure/gcp/scripts/sleep.sh
+  git checkout main
+  ```
+
+**What was tested** (2026-12-25, on `e4d5135`, with the production images of all three versions, in an isolated network with its own database and object store; the release job had production's limits, 1 CPU and 1 GiB):
+
+| Starting point | Release job | Hashes | Content and images |
+|---|---|---|---|
+| A copy of the real development database on the 1.2.0 schema (10 courses, 276 stored images, lessons edited in the admin) | 56 s | 276 images, 3 s | 43 s |
+| The same content on 1.3.0 | 42 s | 276 images, 2 s | 34 s |
+| A database made by 1.2.0's own release job, with 80 ms of delay added to the storage's answers and 1 ms to the database's | 78 s | 76 images, 7 s | 67 s, with the 68 new images |
+| The job a second time (1.3.0 start, same delays) | 31 s | nothing left to do | 25 s |
+
+With about 0.1 s per image, 276 images on Cloud Storage need about half a minute, so expect 1 to 3 minutes in total. Not measured on Google Cloud: its CPU may be slower, but the limit leaves room for ten times as long.
+
+- **Up:** lab attempts begun on 1.2.0 and 1.3.0 kept their version, tasks and completion. The seven new labs ran; two were played to the end. Every lesson counted as announced, no learner was notified. The hidden-lessons query and the markup check ran on both starting points before any migration (from 1.2.0: no hidden lesson, 65 lines that look different, in the development content).
+- **Back:** the API, worker and website of 1.2.0 and of 1.3.0 ran on the 1.4.0 database without a server error; the course, a lesson, the dashboard, the lab list and nine labs opened without an error in the browser. The old lab engine sends no hidden part of a new lab. Played with their own solutions on 1.2.0, the new labs reached 0 or 1 finished tasks. An attempt with 5 of 10 tasks showed 1 of 10 after one command there, and 5 of 10 again after one command back on 1.4.0.
+- **Not tested:** Google Cloud itself, and the production database (its content may differ from the development copy).
 
 ## See what the new text styles change (F28)
 
