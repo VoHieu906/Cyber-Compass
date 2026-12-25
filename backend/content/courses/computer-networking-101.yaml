@@ -14747,7 +14747,7 @@ chapters:
           Should nobody at least send a card to the family?
   - slug: icmp-news-from-the-road
     title: 'ICMP: news from the road'
-    minutes: 15
+    minutes: 27
     summary: When a packet cannot go on, the router that drops it can write a short note to the sender. This lesson reads those notes, and shows how two famous tools, ping and traceroute, are built from them.
     objectives:
     - Say what ICMP is for, and who sends a message to whom
@@ -14755,6 +14755,7 @@ chapters:
     - Explain how traceroute makes every router on the road tell its name
     - Explain what happens to a packet that is too big for a link
     - Say why blocking all ICMP does harm
+    - Tell from a note how far a packet has come
     takeaways:
     - '**ICMP** carries short notes about packets, from the machine that has a problem to the machine that sent the packet.'
     - '**ping** asks "are you there?" and measures the time to the answer. No answer does not prove that nobody is there.'
@@ -14817,6 +14818,21 @@ chapters:
       - label: 'RFC 1812: Requirements for IP Version 4 Routers'
         url: https://www.rfc-editor.org/rfc/rfc1812
         kind: rfc
+    - type: media
+      heading: The note, opened
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/icmp-note.webp
+          alt: 'An IP packet from 203.0.113.1, provider A, to 203.0.113.7, Bram. Inside it an ICMP message: type 11, time exceeded. Inside that, a copy of the beginning of the lost packet: from 203.0.113.7 to 198.51.100.20, and the first bytes, which hold the ports.'
+        caption: 'A note is a packet with a piece of the lost packet inside. The copy is the clever part: from the addresses and ports, the sender knows which of its many packets is meant.'
+      sources:
+      - label: 'RFC 792: Internet Control Message Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc792
+        kind: rfc
+      - label: 'RFC 1812: Requirements for IP Version 4 Routers'
+        url: https://www.rfc-editor.org/rfc/rfc1812
+        kind: rfc
     - type: flow
       heading: Pim ends here, and a note goes home
       heading_level: 2
@@ -14852,6 +14868,48 @@ chapters:
           to: nia
           label: 'ICMP: what happened'
           color: k5
+      sources:
+      - label: 'RFC 792: Internet Control Message Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc792
+        kind: rfc
+    - type: bitfield
+      heading: Two numbers say what happened
+      heading_level: 2
+      payload:
+        show_decimal: true
+        rows:
+        - label: Counted to the end
+          fields:
+          - label: type
+            bits: '00001011'
+            tone: attn
+          - label: code
+            bits: '00000000'
+            tone: plain
+        - label: Nobody at this port
+          fields:
+          - label: type
+            bits: '00000011'
+            tone: attn
+          - label: code
+            bits: '00000011'
+            tone: accent
+        - label: Too big, and may not be cut
+          fields:
+          - label: type
+            bits: '00000011'
+            tone: attn
+          - label: code
+            bits: '00000100'
+            tone: accent
+        - label: Are you there?
+          fields:
+          - label: type
+            bits: '00001000'
+            tone: attn
+          - label: code
+            bits: '00000000'
+            tone: plain
       sources:
       - label: 'RFC 792: Internet Control Message Protocol'
         url: https://www.rfc-editor.org/rfc/rfc792
@@ -14910,17 +14968,90 @@ chapters:
       - label: 'RFC 4443: ICMPv6'
         url: https://www.rfc-editor.org/rfc/rfc4443
         kind: rfc
-    - type: callout
-      heading: null
+    - type: tree
+      heading: Unreachable, but how far did it get?
+      heading_level: 2
       payload:
-        tone: tip
-        text: What if the note itself gets lost? Then it is lost. Nobody writes an error message about an error message. Otherwise two confused routers could write letters to each other until the end of time.
+        nodes:
+        - id: r
+          label: Destination unreachable
+          icon: blocked
+        - id: a
+          label: No way to this network
+          parent: r
+          note: from a router on the way
+          detail: 'Code 0. The router has no line in its table. You saw this in lesson 13: the packet did not get far.'
+        - id: b
+          label: No answer from this host
+          parent: r
+          note: from the last router
+          detail: Code 1. The packet reached the right street. The last router asked with ARP, and nobody answered. The machine is off, or the address is wrong.
+        - id: c
+          label: Nobody at this port
+          parent: r
+          note: from the server itself
+          detail: Code 3. The best of the three bad news! The whole road works, the machine is on, and only the program is missing.
       sources:
       - label: 'RFC 792: Internet Control Message Protocol'
         url: https://www.rfc-editor.org/rfc/rfc792
         kind: rfc
+      - label: 'RFC 1812: Requirements for IP Version 4 Routers'
+        url: https://www.rfc-editor.org/rfc/rfc1812
+        kind: rfc
+    - type: flow
+      heading: May a note be written at all?
+      heading_level: 2
+      payload:
+        direction: down
+        nodes:
+        - id: a
+          label: I have to drop a packet
+          kind: start
+        - id: b
+          label: Is it itself a note about an error?
+          kind: decision
+        - id: c
+          label: Was it sent to everybody?
+          kind: decision
+          detail: If a hundred machines wrote home about one broadcast, the sender would be buried.
+        - id: d
+          label: Have I written very many notes just now?
+          kind: decision
+          detail: A router may limit how many notes it writes. Its first job is to carry packets.
+        - id: e
+          label: Drop it in silence
+          kind: end
+          detail: Two confused routers could otherwise write letters to each other until the end of time.
+        - id: f
+          label: Write the note
+          kind: end
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: e
+          label: 'Yes'
+        - from: b
+          to: c
+          label: 'No'
+        - from: c
+          to: e
+          label: 'Yes'
+        - from: c
+          to: d
+          label: 'No'
+        - from: d
+          to: e
+          label: 'Yes'
+        - from: d
+          to: f
+          label: 'No'
+      sources:
       - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
         url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+      - label: 'RFC 1812: Requirements for IP Version 4 Routers'
+        url: https://www.rfc-editor.org/rfc/rfc1812
         kind: rfc
     - type: prose
       heading: Are you there?
@@ -14952,36 +15083,67 @@ chapters:
       - label: 'Linux man-pages: ping(8)'
         url: https://man7.org/linux/man-pages/man8/ping.8.html
         kind: docs
-    - type: comparison
+    - type: step-through
       heading: Reading the output
       heading_level: 2
       payload:
-        columns:
-        - label: What it says
-          icon: search
-        - label: What you learn
-          icon: idea
-        rows:
-        - label: 56(84) bytes
-          values:
-          - '56 bytes of data. With 8 bytes ICMP header and 20 bytes IP header: 84'
-          - The size of each packet
-        - label: icmp_seq=1
-          values:
-          - The number of the question
-          - A missing number is a lost packet
-        - label: ttl=60
-          values:
-          - What is left of the TTL of the **answer**
-          - '64 at the start, 60 now: four routers on the way back'
-        - label: time=18.4 ms
-          values:
-          - There and back
-          - About 9 ms each way, if both ways are equal. You cannot know that they are
-        - label: 0% packet loss
-          values:
-          - Every question got an answer
-          - The road works, in both directions
+        steps:
+        - title: 56(84) bytes
+          text: 'The size of each packet: 56 bytes of data, 8 bytes ICMP header and 20 bytes IP header make 84.'
+          parts:
+          - label: 56(84) bytes
+            tone: accent
+          - label: icmp_seq=1
+          - label: ttl=60
+          - label: time=18.4 ms
+          state:
+          - label: Tells you
+            value: how big
+        - title: icmp_seq=1
+          text: The number of the question. If the answers are 1, 2, 4, then number 3 is lost.
+          parts:
+          - label: 56(84) bytes
+          - label: icmp_seq=1
+            tone: accent
+          - label: ttl=60
+          - label: time=18.4 ms
+          state:
+          - label: Tells you
+            value: which one
+        - title: ttl=60
+          text: What is left of the TTL of the **answer**. It probably began with 64, so it has met four routers on the way back.
+          parts:
+          - label: 56(84) bytes
+          - label: icmp_seq=1
+          - label: ttl=60
+            tone: accent
+          - label: time=18.4 ms
+          state:
+          - label: Tells you
+            value: how many routers
+        - title: time=18.4 ms
+          text: 'There and back. About 9 ms each way, if both ways are equal. You cannot know that they are: remember lesson 13.'
+          parts:
+          - label: 56(84) bytes
+          - label: icmp_seq=1
+          - label: ttl=60
+          - label: time=18.4 ms
+            tone: accent
+          state:
+          - label: Tells you
+            value: how long
+        - title: 0% packet loss
+          text: The last lines count for you. Every question got its answer, so the road works in both directions.
+          parts:
+          - label: 3 transmitted
+            tone: plain
+          - label: 3 received
+            tone: accent
+          - label: 0% loss
+            tone: accent
+          state:
+          - label: Tells you
+            value: how reliable
       sources:
       - label: 'Linux man-pages: ping(8)'
         url: https://man7.org/linux/man-pages/man8/ping.8.html
@@ -14989,11 +15151,138 @@ chapters:
       - label: 'RFC 792: Internet Control Message Protocol'
         url: https://www.rfc-editor.org/rfc/rfc792
         kind: rfc
+    - type: step-through
+      heading: Four pings, four stories
+      heading_level: 2
+      payload:
+        steps:
+        - title: 18, 18, 19, 18
+          text: All times are nearly equal. The road is quiet, and nothing stands in a queue. The distance decides, not the traffic.
+          parts:
+          - label: 18 ms
+            tone: accent
+          - label: 18 ms
+            tone: accent
+          - label: 19 ms
+            tone: accent
+          - label: 18 ms
+            tone: accent
+          state:
+          - label: What to think
+            value: healthy
+        - title: 18, 95, 240, 31
+          text: The best time is still 18, so the road is the same. But sometimes the packet waits. Somewhere a link is full, and there is a queue in front of it. Ask whether somebody at home is uploading holiday photos.
+          parts:
+          - label: 18 ms
+            tone: accent
+          - label: 95 ms
+            tone: attn
+          - label: 240 ms
+            tone: attn
+          - label: 31 ms
+            tone: plain
+          state:
+          - label: What to think
+            value: a queue somewhere
+        - title: 18, nothing, 18, nothing
+          text: 'Half of the questions are lost, and the others are fast. That does not look like a queue. Weak Wi-Fi, a bad cable, or two ways of which one is broken: lesson 34 hunts such a fault.'
+          parts:
+          - label: 18 ms
+            tone: accent
+          - label: lost
+            tone: attn
+          - label: 18 ms
+            tone: accent
+          - label: lost
+            tone: attn
+          state:
+          - label: What to think
+            value: some packets take a bad way
+        - title: 900, 19, 18, 18
+          text: Only the first one is slow. Something had to be prepared, for example an ARP question on the way or a radio that was asleep. This is normal.
+          parts:
+          - label: 900 ms
+            tone: attn
+          - label: 19 ms
+            tone: accent
+          - label: 18 ms
+            tone: accent
+          - label: 18 ms
+            tone: accent
+          state:
+          - label: What to think
+            value: the first one always has more work
+      sources:
+      - label: 'Linux man-pages: ping(8)'
+        url: https://man7.org/linux/man-pages/man8/ping.8.html
+        kind: docs
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+        url: https://book.systemsapproach.org/foundation/performance.html
+        kind: book
     - type: callout
       heading: null
       payload:
         tone: warning
         text: An answer proves that the machine can be reached. **No** answer proves very little. The machine may be off, the road may be broken, or somebody has told a firewall to ignore pings, and the bakery is happily selling cake.
+      sources:
+      - label: 'Linux man-pages: ping(8)'
+        url: https://man7.org/linux/man-pages/man8/ping.8.html
+        kind: docs
+    - type: flow
+      heading: From near to far
+      heading_level: 2
+      payload:
+        direction: down
+        nodes:
+        - id: a
+          label: Otto cannot be reached
+          kind: start
+        - id: b
+          label: 'Ping 192.168.1.1: does Bram answer?'
+          kind: decision
+        - id: c
+          label: Trouble inside your home
+          kind: end
+          detail: Wi-Fi, cable, address. Lessons 4 to 10.
+        - id: d
+          label: 'Ping the provider''s router: answer?'
+          kind: decision
+          detail: 'Its address is the next hop in Bram''s table: 203.0.113.1.'
+        - id: e
+          label: Trouble between you and the provider
+          kind: end
+          detail: Now a call to the provider makes sense, and you can say what you have tried.
+        - id: f
+          label: 'Ping Otto''s server: answer?'
+          kind: decision
+        - id: g
+          label: The road works. Look at the program
+          kind: end
+        - id: h
+          label: Ask the way with traceroute
+          kind: end
+          detail: It may also be that the server simply ignores pings.
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'No'
+        - from: b
+          to: d
+          label: 'Yes'
+        - from: d
+          to: e
+          label: 'No'
+        - from: d
+          to: f
+          label: 'Yes'
+        - from: f
+          to: h
+          label: 'No'
+        - from: f
+          to: g
+          label: 'Yes'
       sources:
       - label: 'Linux man-pages: ping(8)'
         url: https://man7.org/linux/man-pages/man8/ping.8.html
@@ -15012,6 +15301,11 @@ chapters:
       - label: 'RFC 792: Internet Control Message Protocol'
         url: https://www.rfc-editor.org/rfc/rfc792
         kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: 'Ping asks the last house: are you there? Traceroute asks every corner on the way: who are you? Ping for *whether*, traceroute for *which way*. And on Windows the second one is called `tracert`. It sends echo requests, so the last machine answers with an echo reply.'
     - type: sequence
       heading: One router more each time
       heading_level: 2
@@ -15097,11 +15391,88 @@ chapters:
       - label: 'Linux man-pages: traceroute(8)'
         url: https://man7.org/linux/man-pages/man8/traceroute.8.html
         kind: docs
-    - type: callout
-      heading: null
+    - type: topology
+      heading: The slow router that is not slow
+      heading_level: 2
       payload:
-        tone: recap
-        text: 'Ping asks the last house: are you there? Traceroute asks every corner on the way: who are you? Ping for *whether*, traceroute for *which way*.'
+        aspect: '2:1'
+        legend:
+        - color: k4
+          label: Packets that pass
+        - color: k2
+          label: Notes it has to write
+        devices:
+        - id: a
+          label: Provider A
+          kind: router
+          x: 10
+          y: 50
+          address: 8 ms
+        - id: b
+          label: A busy router
+          kind: router
+          x: 48
+          y: 50
+          color: k4
+          address: 95 ms
+          detail: Passing packets on is done by fast hardware. Writing a note is work for its small processor, which has more important things to do. So the note comes late. The passing packets do not wait for it.
+        - id: d
+          label: Its small processor
+          kind: server
+          icon: cpu
+          x: 48
+          y: 88
+          color: k2
+        - id: c
+          label: Otto's server
+          kind: server
+          x: 90
+          y: 50
+          address: 18 ms
+          detail: 'If the line in the middle were really slow, this one could not be fast: every packet to the server passes through it.'
+        links:
+        - from: a
+          to: b
+          color: k4
+        - from: b
+          to: c
+          color: k4
+        - from: b
+          to: d
+          color: k2
+      sources:
+      - label: 'RFC 1812: Requirements for IP Version 4 Routers'
+        url: https://www.rfc-editor.org/rfc/rfc1812
+        kind: rfc
+      - label: 'Linux man-pages: traceroute(8)'
+        url: https://man7.org/linux/man-pages/man8/traceroute.8.html
+        kind: docs
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: 'Nia sends a packet to port 6000 of Otto''s server and gets the note: nobody at this port. What does she know now?'
+          options:
+          - text: The server is off
+            correct: false
+          - text: The road to the server works, and the server is on
+            correct: true
+          - text: A router on the way has no line for the server
+            correct: false
+          - text: The packet was too big
+            correct: false
+          explanation: Only the server itself can know that nobody uses this port. So the packet has arrived.
+        - prompt: In a traceroute, line 4 shows 95 ms and line 7 shows 18 ms. Where is the slow link?
+          options:
+          - text: Between 3 and 4
+            correct: false
+          - text: Between 4 and 5
+            correct: false
+          - text: At line 7
+            correct: false
+          - text: 'Nowhere: router 4 only writes its notes slowly'
+            correct: true
+          explanation: The packets to line 7 pass through router 4. If they had to wait there, line 7 could not show 18 ms.
     - type: prose
       heading: A packet that does not fit
       payload:
@@ -15119,6 +15490,50 @@ chapters:
       - label: 'RFC 4443: ICMPv6'
         url: https://www.rfc-editor.org/rfc/rfc4443
         kind: rfc
+    - type: spectrum
+      heading: How big may a packet be?
+      heading_level: 2
+      payload:
+        scale: log
+        unit: bytes
+        ends:
+          low: Everybody must carry this
+          high: The largest there can be
+        markers:
+        - id: a
+          label: Every IPv4 link
+          value: 68
+          note: '68'
+          tone: muted
+          detail: So small that an IPv4 packet of this size must never be cut. Nobody builds links like that today, but it is the promise in the standard.
+        - id: b
+          label: Every IPv6 link
+          value: 1280
+          note: 1,280
+          tone: accent
+          detail: A more useful promise. A sender that is afraid of trouble can stay at this size and will always get through.
+        - id: d
+          label: Ethernet
+          value: 1500
+          note: 1,500
+          tone: attn
+          detail: The size your laptop tries first.
+        - id: e
+          label: The length field
+          value: 65535
+          note: 65,535
+          tone: muted
+          detail: The field for the length has 16 bits, so a packet cannot say that it is longer. Packets inside one computer can be this large. On a cable they are not.
+      sources:
+      - label: 'RFC 791: Internet Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc791
+        kind: rfc
+      - label: 'RFC 8200: Internet Protocol, Version 6 (IPv6)'
+        url: https://www.rfc-editor.org/rfc/rfc8200
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
+        url: https://book.systemsapproach.org/direct/ethernet.html
+        kind: book
     - type: step-through
       heading: The narrow link
       heading_level: 2
@@ -15167,19 +15582,94 @@ chapters:
       - label: 'RFC 1191: Path MTU Discovery'
         url: https://www.rfc-editor.org/rfc/rfc1191
         kind: rfc
+    - type: code
+      heading: See it on a real Linux network
+      heading_level: 2
+      payload:
+        language: console
+        code: |-
+          $ ping -c1 -M do -s 1472 198.51.100.20
+          PING 198.51.100.20 (198.51.100.20) 1472(1500) bytes of data.
+          From 203.0.113.1 icmp_seq=1 Frag needed and DF set (mtu = 1400)
+          $ ip route get 198.51.100.20
+          198.51.100.20 via 192.168.1.1 dev wlan0 src 192.168.1.23
+              cache expires 598sec mtu 1400
+      sources:
+      - label: 'Linux man-pages: ping(8)'
+        url: https://man7.org/linux/man-pages/man8/ping.8.html
+        kind: docs
+      - label: 'Linux man-pages: ip-route(8)'
+        url: https://man7.org/linux/man-pages/man8/ip-route.8.html
+        kind: docs
     - type: prose
       heading: null
       payload:
         text: |-
-          The smallest MTU on a road is the **path MTU**, and this way of finding it is called *path MTU discovery*. Notice how much it depends on the note. If the note does not arrive, the sender sends the same big packet again, and again, and it is dropped every time, in silence.
+          We made the last link of a small test network narrow and sent a packet of exactly 1,500 bytes that must not be cut (`-M do`). *Frag needed* is the note "too big". In the last line you see what the laptop has learned, and that it will forget it after ten minutes: perhaps the road is better by then. The smallest MTU on a road is the **path MTU**, and this way of finding it is called *path MTU discovery*. Notice how much it depends on the note. If the note does not arrive, the sender sends the same big packet again, and again, and it is dropped every time, in silence.
 
-          The strange part: small packets still get through. When a page loads, the big packets come from the **server**, so it is the server that must get the note. If the note is blocked, the page begins to load, and then hangs for ever. Remember this picture. After lesson 31 you will meet it in a lab.
+          The strange part: small packets still get through. When a page loads, the big packets come from the **server**, so it is the server that must get the note.
       sources:
       - label: 'RFC 1191: Path MTU Discovery'
         url: https://www.rfc-editor.org/rfc/rfc1191
         kind: rfc
       - label: 'RFC 2923: TCP Problems with Path MTU Discovery'
         url: https://www.rfc-editor.org/rfc/rfc2923
+        kind: rfc
+    - type: sequence
+      heading: The page that hangs for ever
+      heading_level: 2
+      payload:
+        actors:
+        - id: n
+          name: Nia's laptop
+        - id: t
+          name: Tunnel
+        - id: f
+          name: Strict firewall
+        - id: s
+          name: Web server
+        messages:
+        - from: n
+          to: s
+          label: The page please
+          detail: small
+          explanation: A question for a page is short. It fits everywhere.
+        - from: s
+          to: n
+          label: Ready, here it comes
+          detail: small
+          explanation: The first small answer arrives too. In the browser something begins to move.
+          states:
+            n: begins to load
+        - from: s
+          to: t
+          label: The page
+          detail: 1,500 bytes, do not cut
+          explanation: Now a full packet. The tunnel has room for 1,400. It drops the packet.
+        - from: t
+          to: f
+          label: Too big, at most 1,400
+          explanation: The tunnel does the right thing and writes a note to the server.
+        - from: f
+          to: t
+          label: (dropped)
+          states:
+            s: hears nothing
+          explanation: Somebody has forbidden all ICMP here, because it sounds dangerous. The note ends in front of the server's door.
+        - from: s
+          to: t
+          label: The page
+          detail: 1,500 bytes, again
+          states:
+            n: hangs
+            s: tries again and again
+          explanation: The server thinks that the packet was lost by accident and sends the same one again. And again. Ping works, small pages work, and nobody understands it. Remember this picture. After lesson 31 you will meet it in a lab.
+      sources:
+      - label: 'RFC 2923: TCP Problems with Path MTU Discovery'
+        url: https://www.rfc-editor.org/rfc/rfc2923
+        kind: rfc
+      - label: 'RFC 1191: Path MTU Discovery'
+        url: https://www.rfc-editor.org/rfc/rfc1191
         kind: rfc
     - type: prose
       heading: Should you block it?

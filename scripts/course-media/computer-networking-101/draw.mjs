@@ -631,6 +631,16 @@ const drawings = {
     [[150, 180], [450, 300], [550, 700], [850, 820]].forEach(([from, to]) => { svg += arrow([[from, 424], [to, 158]], { color: LINK, width: 7 }) + coin((from + to) / 2, 291); });
     return [svg, 570];
   },
+  "icmp-note": () => {
+    let svg = box(15, 15, 970, 680, "", { color: IP, fill: "#F0FDFA" }) + text(45, 60, "IP packet: the note", { size: 42, bold: true, anchor: "start", color: IP });
+    svg += text(45, 125, "from 203.0.113.1", { size: 38, anchor: "start", mono: true }) + text(955, 125, "provider A", { size: 36, anchor: "end", color: IP, bold: true });
+    svg += text(45, 175, "to   203.0.113.7", { size: 38, anchor: "start", mono: true }) + text(955, 175, "Bram, for Nia", { size: 36, anchor: "end", color: IP, bold: true });
+    svg += box(45, 215, 910, 455, "", { color: BAD, fill: "#FDF2F8" }) + text(75, 262, "ICMP", { size: 42, bold: true, anchor: "start", color: BAD }) + text(75, 320, "type 11: the counter reached 0", { size: 38, anchor: "start" });
+    svg += box(75, 360, 850, 285, "", { color: APP, fill: "#EFF6FF", dash: "14 10" }) + text(105, 405, "copy of Pim's first bytes", { size: 40, bold: true, anchor: "start", color: APP });
+    svg += text(105, 468, "from 203.0.113.7", { size: 36, anchor: "start", mono: true }) + text(105, 516, "to   198.51.100.20", { size: 36, anchor: "start", mono: true }) + text(105, 590, "port 40001 → port 7000", { size: 36, anchor: "start", mono: true });
+    svg += text(900, 492, "which way?", { size: 34, anchor: "end", color: APP, bold: true }) + text(900, 590, "which talk?", { size: 34, anchor: "end", color: APP, bold: true });
+    return [svg, 710];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });
