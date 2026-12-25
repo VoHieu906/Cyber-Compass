@@ -6063,8 +6063,8 @@ chapters:
       - label: 'Linux man-pages: ip-neighbour(8)'
         url: https://man7.org/linux/man-pages/man8/ip-neighbour.8.html
         kind: docs
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: knowledge-check
       heading: Check yourself
@@ -18151,8 +18151,8 @@ chapters:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
         kind: rfc
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: knowledge-check
       heading: Check yourself
@@ -29010,8 +29010,8 @@ chapters:
     - The seal needs the key. A checksum does not. That is the whole difference between an accident and an attack.
     - 'A certificate warning has a reason: chain, name or date. If *all* websites show it, look near yourself.'
     resources:
-    - url: https://www.rfc-editor.org/rfc/rfc8446
-      label: 'RFC 8446: TLS 1.3'
+    - url: https://www.rfc-editor.org/rfc/rfc9846
+      label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
     - url: https://www.rfc-editor.org/rfc/rfc5280
       label: 'RFC 5280: X.509 Public Key Infrastructure Certificate and CRL Profile'
     - url: https://www.rfc-editor.org/rfc/rfc6066
@@ -29065,8 +29065,8 @@ chapters:
 
           Go through the chapters with me and look for the moment when somebody could have noticed.
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
       - label: 'RFC 5452: Measures for Making DNS More Resilient against Forged Answers'
         url: https://www.rfc-editor.org/rfc/rfc5452
@@ -29135,8 +29135,8 @@ chapters:
           - label: Warning
             value: none
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
       - label: 'RFC 5452: Measures for Making DNS More Resilient against Forged Answers'
         url: https://www.rfc-editor.org/rfc/rfc5452
@@ -29149,8 +29149,8 @@ chapters:
 
           TLS sits between TCP and HTTP. TCP below does not know about it, and HTTP above does not have to change. It gives three promises, and each one answers another thing that Mallory can do. People often forget the third one. Without it the other two are worth nothing: a perfectly secret conversation with Mallory is still a conversation with Mallory.
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: comparison
       heading: Three attacks, three answers
@@ -29180,8 +29180,8 @@ chapters:
           - '**Authenticity**: you talk to the owner of the name'
           - A certificate and a signature
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: timeline
       heading: The lock has a history
@@ -29207,7 +29207,7 @@ chapters:
         - when: '2018'
           title: TLS 1.3
           icon: shield-check
-          detail: Old, weak methods are thrown out, and the handshake becomes shorter. This lesson describes this version.
+          detail: Old, weak methods are thrown out, and the handshake becomes shorter. This lesson describes this version. Its document was written anew in 2026, but the version stayed the same.
         - when: '2021'
           title: TLS 1.0 and 1.1 are forbidden
           icon: warning
@@ -29231,6 +29231,9 @@ chapters:
       - label: 'RFC 8996: Deprecating TLS 1.0 and TLS 1.1'
         url: https://www.rfc-editor.org/rfc/rfc8996
         kind: rfc
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
+        kind: rfc
     - type: media
       heading: What is left for Mallory's window
       heading_level: 2
@@ -29240,8 +29243,8 @@ chapters:
           alt: 'One request seen by two people. On the way Mallory records 17 03 03 00 71, the open part, and then 113 bytes that look like noise. With the key, the server reads GET /secret-cake HTTP/1.1 and Host: cake.example.com.'
         caption: 'Real bytes: we asked our own small test server for a secret cake and recorded the way. The first five bytes say: here comes a piece of data, 113 bytes long. In lesson 27, Mallory could read such a request like a postcard.'
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: prose
       heading: The seal
@@ -29251,8 +29254,8 @@ chapters:
 
           Each seal also depends on the number of the piece: first, second, third. The two sides simply count along. So she cannot send an old piece again either, or swap two of them.
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: step-through
       heading: We changed a single bit
@@ -29296,8 +29299,8 @@ chapters:
           - label: Lies believed
             value: '0'
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
       - label: 'Linux man-pages: curl(1)'
         url: https://man7.org/linux/man-pages/man1/curl.1.html
@@ -29312,8 +29315,8 @@ chapters:
 
           It can be done. The trick needs a calculation that is easy in one direction and very hard in the other. Watch it with tiny numbers. "mod 23" means: divide by 23 and keep only the rest.
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.3 Key Predistribution'
         url: https://book.systemsapproach.org/security/key-distro.html
@@ -29333,8 +29336,8 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.3 Key Predistribution'
         url: https://book.systemsapproach.org/security/key-distro.html
         kind: book
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: media
       heading: Easy there, hard back
@@ -29354,8 +29357,8 @@ chapters:
         tone: recap
         text: This is called the **Diffie-Hellman key exchange**. Each side mixes something secret into something public, and sends only the mixture. Whoever sees only the mixtures cannot separate them again. Real connections use new secret numbers every time. You will soon see why. (The course **Applied Cryptography Basics** goes deeper into keys and signatures.)
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.3 Key Predistribution'
         url: https://book.systemsapproach.org/security/key-distro.html
@@ -29373,8 +29376,8 @@ chapters:
       - label: 'RFC 5280: X.509 Public Key Infrastructure Certificate and CRL Profile'
         url: https://www.rfc-editor.org/rfc/rfc5280
         kind: rfc
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.4 Authentication Protocols'
         url: https://book.systemsapproach.org/security/authentication.html
@@ -29436,8 +29439,8 @@ chapters:
       - label: 'RFC 5280: X.509 Public Key Infrastructure Certificate and CRL Profile'
         url: https://www.rfc-editor.org/rfc/rfc5280
         kind: rfc
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: steps
       heading: What the browser checks
@@ -29452,8 +29455,8 @@ chapters:
       - label: 'RFC 5280: X.509 Public Key Infrastructure Certificate and CRL Profile'
         url: https://www.rfc-editor.org/rfc/rfc5280
         kind: rfc
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: sequence
       heading: How did Otto get his?
@@ -29647,8 +29650,8 @@ chapters:
       payload:
         text: Now put it all together. This is a TLS 1.3 handshake. TCP is already connected.
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: sequence
       heading: One round trip for trust
@@ -29693,8 +29696,8 @@ chapters:
           detail: encrypted
           explanation: HTTP, exactly as in the last lesson. Only that everyone on the way sees noise.
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: sequence
       heading: Mallory calculates too
@@ -29742,16 +29745,16 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.3 Key Predistribution'
         url: https://book.systemsapproach.org/security/key-distro.html
         kind: book
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: prose
       heading: null
       payload:
         text: 'So the key exchange and the certificate need each other. What remains for Mallory? She can pretend to be Otto, with a certificate of some kind. We tried it. Our small server showed the program curl five different certificates, one after another. (A copy of Otto''s own certificate does not help her: she cannot sign with his private key.)'
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: step-through
       heading: Five certificates at the door
@@ -29874,8 +29877,8 @@ chapters:
           - label: TLS 1.3
             value: still only noise
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: knowledge-check
       heading: 'Check yourself: halfway'
@@ -29908,8 +29911,8 @@ chapters:
       payload:
         text: TLS is one of the best things that has happened to the internet. But it is not magic, and people expect things from it that it never promised. What does somebody on the way still see?
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
       - label: 'RFC 6066: TLS Extensions: Extension Definitions'
         url: https://www.rfc-editor.org/rfc/rfc6066
@@ -29953,8 +29956,8 @@ chapters:
       - label: 'RFC 6066: TLS Extensions: Extension Definitions'
         url: https://www.rfc-editor.org/rfc/rfc6066
         kind: rfc
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: comparison
       heading: What does the lock mean?
@@ -29983,8 +29986,8 @@ chapters:
           - The page and the order are hidden
           - That you were there, with this name, can often be seen
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: callout
       heading: null
@@ -30072,8 +30075,8 @@ chapters:
 
           But count with me. DNS. TCP: one round trip. TLS: one round trip. Then the first question. For Nia, 20 ms each time, that is nothing. Lena is at the other end of the world this week. Her round trip takes 250 ms. She looks at a white page for a whole second and says: *"Safe, yes. But can't you two say hello only once?"*
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
   - slug: quic-and-http-3
     title: QUIC and HTTP/3
@@ -30149,8 +30152,8 @@ chapters:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
         kind: rfc
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: timeline
       heading: One second of politeness
@@ -30181,8 +30184,8 @@ chapters:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
         kind: rfc
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: prose
       heading: null
@@ -30804,8 +30807,8 @@ chapters:
 
           It sounds wonderful. Now put on Mallory's glasses. She cannot read this packet. But she can **copy** it and send it again. And again. The server has not said anything yet that would make this conversation different from the last one. So it may take the copy for real.
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
       - label: 'RFC 9001: Using TLS to Secure QUIC'
         url: https://www.rfc-editor.org/rfc/rfc9001
@@ -30848,8 +30851,8 @@ chapters:
             s: 3 cakes?
           explanation: With an order for cake, it is a joke. With a bank transfer, it is not.
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
       - label: 'RFC 8470: Using Early Data in HTTP'
         url: https://www.rfc-editor.org/rfc/rfc8470
@@ -30878,8 +30881,8 @@ chapters:
           left_effect: One round trip of waiting
           right_effect: A copy is worthless
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: callout
       heading: null
@@ -30887,8 +30890,8 @@ chapters:
         tone: warning
         text: 'The rule for programs: only questions that **change nothing** may travel as 0-RTT data. In the table with the verbs from lesson 27, look at the column *Changes something?*. Only verbs with a *No* there may travel early: `GET` may, `POST` may not. `PUT` and `DELETE` stay out too: a copy that arrives an hour later could undo something newer. A server may also refuse all early data, and then the browser simply asks again.'
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
       - label: 'RFC 9114: HTTP/3'
         url: https://www.rfc-editor.org/rfc/rfc9114
@@ -31047,7 +31050,7 @@ chapters:
           There is something for this. It is older than the web.
   - slug: email-store-and-forward
     title: 'Email: store and forward'
-    minutes: 16
+    minutes: 30
     summary: A message for somebody who is asleep cannot go directly. It is handed from server to server and waits in a mailbox. This lesson follows Nia's order for a birthday cake, and finds out why anyone can write any name on the envelope.
     objectives:
     - Follow an email from the writer to the mailbox, and name the servers on the way
@@ -31055,19 +31058,21 @@ chapters:
     - Tell the envelope from the letter, and say which one a reader sees
     - Explain what SPF, DKIM and DMARC each check
     - Read the most important header lines of a suspicious mail
+    - Decide what a mail server does with an answer that begins with 2, 4 or 5
     takeaways:
     - 'Email is **store and forward**: each server takes full responsibility, keeps the message, and passes it on.'
     - The **MX record** in DNS says which server takes the mail for a domain.
     - The **envelope** steers the mail, the **letter** is what you see. The names on them do not have to match.
     - '**SPF** checks the sending server, **DKIM** checks a signature, **DMARC** ties both to the visible From name.'
     - Even a mail that passes all checks proves only the domain, not good intentions.
+    - '**2** taken, **4** try again later, **5** no. And Base64 makes a file a third larger, but not secret.'
     resources:
     - url: https://www.rfc-editor.org/rfc/rfc5321
       label: 'RFC 5321: Simple Mail Transfer Protocol'
     - url: https://www.rfc-editor.org/rfc/rfc5322
       label: 'RFC 5322: Internet Message Format'
-    - url: https://www.rfc-editor.org/rfc/rfc7489
-      label: 'RFC 7489: Domain-based Message Authentication (DMARC)'
+    - url: https://www.rfc-editor.org/rfc/rfc9989
+      label: 'RFC 9989: Domain-based Message Authentication, Reporting, and Conformance (DMARC)'
     architecture:
       version: 1
       problem: How does a message reach somebody who is not there at the moment?
@@ -31151,6 +31156,94 @@ chapters:
       sources:
       - label: 'RFC 5321: Simple Mail Transfer Protocol'
         url: https://www.rfc-editor.org/rfc/rfc5321
+        kind: rfc
+    - type: spectrum
+      heading: How long does each one keep it?
+      heading_level: 2
+      payload:
+        scale: log
+        unit: seconds
+        ends:
+          low: A moment
+          high: Days
+        markers:
+        - id: r
+          label: A router, one packet
+          value: 0.01
+          tone: muted
+          detail: Thousandths of a second, if the waiting line is short. The value here is an example. After that, it forgets the packet.
+        - id: t
+          label: TCP in Linux, one piece
+          value: 924
+          tone: accent
+          detail: About 15 minutes. After 15 repeats without an answer, TCP gives up (lesson 18).
+        - id: h
+          label: 'Mail: first new try'
+          value: 1800
+          tone: attn
+          detail: After half an hour or more, says the standard.
+        - id: m
+          label: 'Mail: give up'
+          value: 432000
+          tone: attn
+          detail: After four or five days at the earliest. A mail survives a long weekend.
+      sources:
+      - label: 'RFC 5321: Simple Mail Transfer Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc5321
+        kind: rfc
+      - label: 'Linux kernel documentation: IP Sysctl'
+        url: https://docs.kernel.org/networking/ip-sysctl.html
+        kind: docs
+    - type: timeline
+      heading: Older than the web
+      heading_level: 2
+      payload:
+        events:
+        - when: '1973'
+          title: From
+          icon: idea
+          detail: 'RFC 561 proposes that every message should begin with the same lines: From, Date and Subject. There is no web, no DNS and no TCP as we know it.'
+        - when: '1982'
+          title: SMTP
+          icon: email
+          detail: 'RFC 821 describes the conversation between mail servers. MAIL, RCPT, DATA: you will read these words today, as they stand there.'
+        - when: '1986'
+          title: The MX record
+          icon: search
+          detail: 'Now a domain can say: my mail is taken by that machine over there.'
+        - when: '2006'
+          title: SPF
+          icon: server
+          detail: Spam is everywhere. The first of three protections is written down.
+        - when: '2007'
+          title: DKIM
+          icon: key
+          detail: Signatures on mails.
+        - when: '2015'
+          title: DMARC
+          icon: verified-user
+          detail: It ties the two to the name that people see. The current version is from 2026.
+      sources:
+      - label: 'RFC 561: Standardizing Network Mail Headers'
+        url: https://www.rfc-editor.org/rfc/rfc561
+        kind: rfc
+      - label: 'RFC 821: Simple Mail Transfer Protocol (1982)'
+        url: https://www.rfc-editor.org/rfc/rfc821
+        kind: rfc
+      - label: 'RFC 974: Mail routing and the domain system'
+        url: https://www.rfc-editor.org/rfc/rfc974
+        kind: rfc
+      - label: 'RFC 4408: Sender Policy Framework, Version 1 (2006)'
+        url: https://www.rfc-editor.org/rfc/rfc4408
+        kind: rfc
+      - label: 'RFC 4871: DomainKeys Identified Mail Signatures (2007)'
+        url: https://www.rfc-editor.org/rfc/rfc4871
+        kind: rfc
+      - label: 'RFC 7489: Domain-based Message Authentication (DMARC)'
+        url: https://www.rfc-editor.org/rfc/rfc7489
+        kind: rfc
+      - label: 'RFC 9989: Domain-based Message Authentication, Reporting, and Conformance (DMARC)'
+        url: https://www.rfc-editor.org/rfc/rfc9989
         kind: rfc
     - type: prose
       heading: The way of a mail
@@ -31255,6 +31348,50 @@ chapters:
       - label: 'RFC 9051: Internet Message Access Protocol (IMAP) Version 4rev2'
         url: https://www.rfc-editor.org/rfc/rfc9051
         kind: rfc
+    - type: sequence
+      heading: Otto opens his mailbox
+      heading_level: 2
+      payload:
+        actors:
+        - id: o
+          name: Otto's mail program
+        - id: s
+          name: Otto's mail server
+        messages:
+        - from: o
+          to: s
+          label: a1 LOGIN orders …
+          explanation: 'Inside TLS, of course: there is a password in this line. Each command has a small number in front.'
+        - from: s
+          to: o
+          label: a1 OK
+          explanation: The answer has the same number. So the program can ask several things without waiting.
+        - from: o
+          to: s
+          label: a2 SELECT INBOX
+          explanation: Open the box with the new mails.
+        - from: s
+          to: o
+          label: '* 172 EXISTS'
+          detail: a2 OK
+          states:
+            o: 172 mails
+          explanation: There are 172 mails in the box. Otto does not throw anything away.
+        - from: o
+          to: s
+          label: a3 FETCH 172 BODY[]
+          explanation: Give me the newest one, all of it.
+        - from: s
+          to: o
+          label: the mail
+          detail: a3 OK
+          states:
+            s: '172: seen'
+          explanation: The server notes that this mail has been read. The mark stays on the server, so it is also there on Otto's phone.
+      sources:
+      - label: 'RFC 9051: Internet Message Access Protocol (IMAP) Version 4rev2'
+        url: https://www.rfc-editor.org/rfc/rfc9051
+        kind: rfc
     - type: prose
       heading: Two mail servers talk
       payload:
@@ -31311,10 +31448,132 @@ chapters:
       - label: 'RFC 3207: SMTP Service Extension for Secure SMTP over TLS'
         url: https://www.rfc-editor.org/rfc/rfc3207
         kind: rfc
-    - type: prose
-      heading: null
+    - type: step-through
+      heading: We were the client
+      heading_level: 2
       payload:
-        text: 'What if Otto''s mail server is switched off that evening? Nothing bad. Nia''s server keeps the mail in its **queue** and tries again: after half an hour perhaps, then again and again. Only after four or five days it gives up, and writes to Nia: *I could not deliver your message.*'
+        steps:
+        - title: EHLO i.am.the.queen.example
+          text: We started a small mail server in a room without any network, and typed the lines by hand. First we introduce ourselves, not quite truthfully.
+          parts:
+          - label: EHLO
+            tone: accent
+          state:
+          - label: Answer
+            value: 250, and a list
+        - title: RCPT TO:<otto@example.com>
+          text: This mailbox does not exist. The server says so at once, before the letter travels. That saves road.
+          parts:
+          - label: MAIL FROM
+            tone: muted
+          - label: 'RCPT TO: otto'
+            tone: attn
+          state:
+          - label: Answer
+            value: 550 nobody here by that name
+        - title: RCPT TO:<orders@example.com>
+          text: This one exists. The same conversation simply goes on.
+          parts:
+          - label: MAIL FROM
+            tone: muted
+          - label: 'RCPT TO: orders'
+            tone: accent
+          state:
+          - label: Answer
+            value: 250 OK
+        - title: 'DATA, From: The King'
+          text: In the letter we write that it comes from a king in a castle. On the envelope stands x@mallory.example. The server takes it without a question.
+          parts:
+          - label: 'envelope: Mallory'
+            tone: attn
+          - label: 'letter: the king'
+            tone: attn
+          state:
+          - label: Answer
+            value: 250 OK, queued
+        - title: CAKE please
+          text: And one more, only for fun. This word is not in RFC 5321.
+          parts:
+          - label: CAKE
+            tone: attn
+          state:
+          - label: Answer
+            value: 500, not recognized
+      sources:
+      - label: 'RFC 5321: Simple Mail Transfer Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc5321
+        kind: rfc
+    - type: flow
+      heading: And if nobody opens?
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k2
+          label: Wait and try again
+        - color: k5
+          label: Give up
+        nodes:
+        - id: a
+          label: 'Ask DNS: who takes mail for example.com?'
+          kind: start
+          detail: Often there are two MX records with numbers, for example 10 and 20. The smaller number is tried first. The other server is a helper for bad days.
+        - id: b
+          label: Try them in order
+          kind: step
+        - id: c
+          label: What is the first digit?
+          kind: decision
+          detail: 'The same idea as in HTTP: the first digit tells you what to do.'
+        - id: d
+          label: '2: taken'
+          kind: end
+          detail: Now the other server is responsible.
+        - id: e
+          label: '4, or no answer: not now'
+          kind: step
+          color: k2
+          detail: The mailbox is busy, the disk is full, the server is switched off. The mail stays in the queue.
+        - id: f
+          label: '5: no, and do not ask again'
+          kind: end
+          color: k5
+          detail: 'For example: nobody here by that name. Nia gets a message at once.'
+        - id: g
+          label: Older than 4 to 5 days?
+          kind: decision
+          color: k2
+        - id: h
+          label: Tell Nia that it has failed
+          kind: end
+          color: k5
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+        - from: c
+          to: d
+          label: 2..
+        - from: c
+          to: e
+          label: 4..
+          color: k2
+        - from: c
+          to: f
+          label: 5..
+          color: k5
+        - from: e
+          to: g
+          color: k2
+        - from: g
+          to: b
+          label: 'No: in half an hour'
+          color: k2
+        - from: g
+          to: h
+          label: 'Yes'
+          color: k5
       sources:
       - label: 'RFC 5321: Simple Mail Transfer Protocol'
         url: https://www.rfc-editor.org/rfc/rfc5321
@@ -31324,6 +31583,116 @@ chapters:
       payload:
         tone: recap
         text: 'The rule behind it is one you have seen in TCP: **nobody deletes a copy before the next one has confirmed.** TCP does it in milliseconds between two kernels. Mail servers do it in hours, between two machines.'
+    - type: flow
+      heading: Two servers that never stop apologising
+      heading_level: 2
+      payload:
+        layout: loop
+        loop:
+        - a
+        - b
+        - c
+        - d
+        nodes:
+        - id: a
+          label: Server A sends a mail
+          kind: step
+        - id: b
+          label: 'Server B: this mailbox does not exist'
+          kind: step
+          color: k5
+        - id: c
+          label: 'Server A: your report cannot be delivered'
+          kind: step
+          color: k5
+        - id: d
+          label: 'Server B: your report about my report…'
+          kind: step
+          color: k5
+        - id: x
+          label: 'An empty sender: MAIL FROM:<>'
+          kind: lever
+          color: k4
+          detail: Every report about a failure must travel with an empty sender on the envelope. So there is no address for a report about the report. One empty line, and the circle cannot begin.
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: a report
+        - from: c
+          to: d
+          label: a report
+        - from: d
+          to: a
+          label: a report
+        - from: x
+          to: b
+          color: k4
+        legend:
+        - color: k5
+          label: Could go on for ever
+        - color: k4
+          label: What stops it
+      sources:
+      - label: 'RFC 5321: Simple Mail Transfer Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc5321
+        kind: rfc
+    - type: prose
+      heading: How does a photo get into a letter?
+      payload:
+        text: |-
+          Nia adds a photo of last year's cake. But a mail is made for lines of simple text. A photo has bytes of every kind, and some of them would confuse an old mail server.
+
+          So the mail program writes the photo with only 64 harmless signs: `A` to `Z`, `a` to `z`, `0` to `9`, `+` and `/`. The method is called **Base64**. It takes 24 bits, cuts them into four groups of 6, and writes one sign for each group.
+      sources:
+      - label: 'RFC 2045: MIME Part One: Format of Internet Message Bodies'
+        url: https://www.rfc-editor.org/rfc/rfc2045
+        kind: rfc
+    - type: bitfield
+      heading: Three bytes become four signs
+      heading_level: 2
+      payload:
+        show_decimal: true
+        rows:
+        - label: 'Three bytes: Cak'
+          fields:
+          - label: C
+            bits: '01000011'
+            tone: accent
+          - label: a
+            bits: '01100001'
+            tone: attn
+          - label: k
+            bits: '01101011'
+            tone: accent
+        - label: 'The same bits: Q2Fr'
+          fields:
+          - label: Q
+            bits: '010000'
+            tone: accent
+          - label: '2'
+            bits: '110110'
+            tone: attn
+          - label: F
+            bits: '000101'
+            tone: accent
+          - label: r
+            bits: '101011'
+            tone: attn
+      sources:
+      - label: 'RFC 2045: MIME Part One: Format of Internet Message Bodies'
+        url: https://www.rfc-editor.org/rfc/rfc2045
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: info
+        text: 'Four signs for three bytes: the letter becomes a third larger. In our test, a photo of 240,000 bytes made a mail of 325,046 bytes. That is why a mail server sometimes refuses a file that seems small enough. And note: Base64 is **not** encryption. Everybody can turn it back.'
+      sources:
+      - label: 'RFC 2045: MIME Part One: Format of Internet Message Bodies'
+        url: https://www.rfc-editor.org/rfc/rfc2045
+        kind: rfc
     - type: prose
       heading: The envelope and the letter
       payload:
@@ -31388,8 +31757,23 @@ chapters:
       payload:
         text: 'So on Saturday Nia gets a mail *from* `orders@example.com`: **"Your birthday cake cannot be baked before you have paid. Please click here."** It is a **phishing** mail. She fell for a false page once. How could her mail server have noticed?'
       sources:
-      - label: 'RFC 7489: Domain-based Message Authentication (DMARC)'
-        url: https://www.rfc-editor.org/rfc/rfc7489
+      - label: 'RFC 9989: Domain-based Message Authentication, Reporting, and Conformance (DMARC)'
+        url: https://www.rfc-editor.org/rfc/rfc9989
+        kind: rfc
+    - type: media
+      heading: Mallory's mail on Saturday
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/envelope-letter.webp
+          alt: 'An envelope and a letter. Envelope, only the servers see it: MAIL FROM x@mallory.example, RCPT TO nia@example.net. Letter, this is what Nia sees: From orders@example.com, To nia@example.net, Subject Your birthday cake.'
+        caption: Two different senders, marked in red. The mail program shows Nia only the lower part. All the checks that follow try to bring the two parts together.
+      sources:
+      - label: 'RFC 5321: Simple Mail Transfer Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc5321
+        kind: rfc
+      - label: 'RFC 5322: Internet Message Format'
+        url: https://www.rfc-editor.org/rfc/rfc5322
         kind: rfc
     - type: prose
       heading: Three questions about the sender
@@ -31402,8 +31786,8 @@ chapters:
       - label: 'RFC 6376: DomainKeys Identified Mail (DKIM)'
         url: https://www.rfc-editor.org/rfc/rfc6376
         kind: rfc
-      - label: 'RFC 7489: Domain-based Message Authentication (DMARC)'
-        url: https://www.rfc-editor.org/rfc/rfc7489
+      - label: 'RFC 9989: Domain-based Message Authentication, Reporting, and Conformance (DMARC)'
+        url: https://www.rfc-editor.org/rfc/rfc9989
         kind: rfc
     - type: comparison
       heading: Three records, three questions
@@ -31439,8 +31823,88 @@ chapters:
       - label: 'RFC 6376: DomainKeys Identified Mail (DKIM)'
         url: https://www.rfc-editor.org/rfc/rfc6376
         kind: rfc
-      - label: 'RFC 7489: Domain-based Message Authentication (DMARC)'
-        url: https://www.rfc-editor.org/rfc/rfc7489
+      - label: 'RFC 9989: Domain-based Message Authentication, Reporting, and Conformance (DMARC)'
+        url: https://www.rfc-editor.org/rfc/rfc9989
+        kind: rfc
+    - type: sequence
+      heading: A signature on a letter
+      heading_level: 2
+      payload:
+        actors:
+        - id: o
+          name: Otto's mail server
+        - id: n
+          name: Nia's mail server
+        - id: d
+          name: DNS
+        messages:
+        - from: o
+          to: n
+          label: The mail and a signature
+          detail: d=example.com; s=s1
+          states:
+            o: private key
+          explanation: The server signs the text and some headers, From among them, with its private key. The new header line DKIM-Signature also says where the public key can be found.
+        - from: n
+          to: d
+          label: TXT for s1._domainkey…
+          explanation: The whole name is s1._domainkey.example.com. The s1 is called the selector. So Otto can have several keys, and change them one after another.
+        - from: d
+          to: n
+          label: the public key
+          states:
+            n: public key
+          explanation: The idea of lesson 28, but without a CA. Whoever may write into this domain's DNS is believed.
+        - from: n
+          to: o
+          label: 250 OK
+          states:
+            n: signature fits
+          explanation: The text is unchanged, and somebody with Otto's private key has signed it. If one letter had been changed on the way, it would not fit.
+      sources:
+      - label: 'RFC 6376: DomainKeys Identified Mail (DKIM)'
+        url: https://www.rfc-editor.org/rfc/rfc6376
+        kind: rfc
+    - type: sequence
+      heading: Passed on, and suddenly suspicious
+      heading_level: 2
+      payload:
+        actors:
+        - id: o
+          name: Otto's mail server
+        - id: u
+          name: Lena's university
+        - id: l
+          name: Lena's own server
+        messages:
+        - from: o
+          to: u
+          label: Mail for lena@…
+          states:
+            u: 'SPF: pass'
+          explanation: Lena has an old address at her university. It passes everything on to her new one.
+        - from: u
+          to: l
+          label: The same mail, passed on
+          detail: 'envelope: example.com'
+          states:
+            l: 'SPF: fail'
+          explanation: The envelope still names Otto's domain. But now the mail comes from a server of the university, and this one is not on Otto's list. An honest mail, and SPF says no.
+        - from: u
+          to: l
+          label: The signature is still on it
+          states:
+            l: 'DKIM: pass'
+          explanation: The signature does not care which way the letter has travelled. If nobody has changed the text, it still fits. This is why two checks are better than one, and why DMARC needs only one of them.
+      sources:
+      - label: 'RFC 7208: Sender Policy Framework (SPF)'
+        url: https://www.rfc-editor.org/rfc/rfc7208
+        kind: rfc
+      - label: 'RFC 6376: DomainKeys Identified Mail (DKIM)'
+        url: https://www.rfc-editor.org/rfc/rfc6376
+        kind: rfc
+      - label: 'RFC 9989: Domain-based Message Authentication, Reporting, and Conformance (DMARC)'
+        url: https://www.rfc-editor.org/rfc/rfc9989
         kind: rfc
     - type: flow
       heading: What Nia's mail server does with it
@@ -31507,8 +31971,8 @@ chapters:
           label: quarantine or reject
           color: k5
       sources:
-      - label: 'RFC 7489: Domain-based Message Authentication (DMARC)'
-        url: https://www.rfc-editor.org/rfc/rfc7489
+      - label: 'RFC 9989: Domain-based Message Authentication, Reporting, and Conformance (DMARC)'
+        url: https://www.rfc-editor.org/rfc/rfc9989
         kind: rfc
     - type: code
       heading: The records of a careful Otto
@@ -31526,8 +31990,8 @@ chapters:
       - label: 'RFC 6376: DomainKeys Identified Mail (DKIM)'
         url: https://www.rfc-editor.org/rfc/rfc6376
         kind: rfc
-      - label: 'RFC 7489: Domain-based Message Authentication (DMARC)'
-        url: https://www.rfc-editor.org/rfc/rfc7489
+      - label: 'RFC 9989: Domain-based Message Authentication, Reporting, and Conformance (DMARC)'
+        url: https://www.rfc-editor.org/rfc/rfc9989
         kind: rfc
     - type: prose
       heading: null
@@ -31537,8 +32001,41 @@ chapters:
 
           Careful with the last word. If Otto writes `reject` today and has forgotten that his newsletter company also sends in his name, his own newsletters disappear. So one starts with `p=none`: change nothing, only send me reports. Then read them, repair the list, and only then become strict.
       sources:
-      - label: 'RFC 7489: Domain-based Message Authentication (DMARC)'
-        url: https://www.rfc-editor.org/rfc/rfc7489
+      - label: 'RFC 9989: Domain-based Message Authentication, Reporting, and Conformance (DMARC)'
+        url: https://www.rfc-editor.org/rfc/rfc9989
+        kind: rfc
+    - type: tension
+      heading: How strict should the owner be?
+      heading_level: 2
+      payload:
+        left:
+          label: No honest mail lost
+          description: Also not those that you have forgotten.
+        right:
+          label: No false mail delivered
+          description: Nobody can use your name.
+        settings:
+        - id: a
+          label: p=none
+          position: 8
+          text: 'Nothing changes for the mails. But every day you get reports: these servers have sent in your name. You will be surprised.'
+          left_effect: Everything arrives
+          right_effect: Mallory's mails too
+        - id: b
+          label: p=quarantine
+          position: 55
+          text: What fails goes into the spam folder. A forgotten newsletter is not lost, only hard to find.
+          left_effect: Can still be found
+          right_effect: Few people see it
+        - id: c
+          label: p=reject
+          position: 92
+          text: 'What fails should be refused. Good for a bakery or a bank. Difficult if people of this domain write to mailing lists: these often change the text, and then the signature breaks too. The standard says: whoever publishes reject must sign with DKIM, and not trust in SPF alone.'
+          left_effect: Some honest ones get lost
+          right_effect: Your name is protected
+      sources:
+      - label: 'RFC 9989: Domain-based Message Authentication, Reporting, and Conformance (DMARC)'
+        url: https://www.rfc-editor.org/rfc/rfc9989
         kind: rfc
     - type: prose
       heading: Is this really from Otto?
@@ -31578,16 +32075,64 @@ chapters:
       - label: 'RFC 5322: Internet Message Format'
         url: https://www.rfc-editor.org/rfc/rfc5322
         kind: rfc
-    - type: prose
-      heading: null
+    - type: step-through
+      heading: Read it line by line
+      heading_level: 2
       payload:
-        text: 'Look at the second line, because this one fools many people: **spf=pass**. SPF is satisfied! Of course: the envelope says `mallory.example`, and the mail really comes from Mallory''s server. She may send for her own domain. Only DMARC asks the question that matters to Nia: does this fit the name that she *sees*? No. **dmarc=fail**.'
+        steps:
+        - title: spf=pass
+          text: 'This line fools many people. SPF is satisfied! Of course: the envelope says mallory.example, and the mail really comes from Mallory''s server. She may send for her own domain.'
+          parts:
+          - label: spf=pass
+            tone: attn
+          - label: dkim=none
+            tone: muted
+          - label: dmarc=fail
+            tone: muted
+          state:
+          - label: Proves
+            value: the envelope is Mallory's
+        - title: dkim=none
+          text: No signature at all. This alone is no crime. But Otto's real mails always have one.
+          parts:
+          - label: spf=pass
+            tone: muted
+          - label: dkim=none
+            tone: attn
+          - label: dmarc=fail
+            tone: muted
+          state:
+          - label: Proves
+            value: nothing
+        - title: dmarc=fail
+          text: 'Only here comes the question that matters to Nia: does one of the two fit the name that she sees? mallory.example is not example.com. So no.'
+          parts:
+          - label: spf=pass
+            tone: muted
+          - label: dkim=none
+            tone: muted
+          - label: dmarc=fail
+            tone: attn
+          state:
+          - label: Proves
+            value: not from Otto's domain
+        - title: 'Received: from srv9.mallory.example'
+          text: 'Nia''s own server has written down who really knocked: 203.0.113.99. It saw this address itself, in the TCP connection. Lines further down could be invented.'
+          parts:
+          - label: Received
+            tone: accent
+          state:
+          - label: Proves
+            value: who brought it
       sources:
-      - label: 'RFC 7489: Domain-based Message Authentication (DMARC)'
-        url: https://www.rfc-editor.org/rfc/rfc7489
+      - label: 'RFC 9989: Domain-based Message Authentication, Reporting, and Conformance (DMARC)'
+        url: https://www.rfc-editor.org/rfc/rfc9989
         kind: rfc
       - label: 'RFC 8601: Message Header Field for Indicating Message Authentication Status'
         url: https://www.rfc-editor.org/rfc/rfc8601
+        kind: rfc
+      - label: 'RFC 5321: Simple Mail Transfer Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc5321
         kind: rfc
     - type: callout
       heading: null
@@ -31603,11 +32148,51 @@ chapters:
       payload:
         tone: tip
         text: 'And when everything says *pass*? Then the mail really comes from this domain. If the domain is `cake-example.com`, it is really from Mallory. The best check costs nothing: do not use the link in the mail. Type the address you know, or call.'
-    - type: callout
-      heading: null
+    - type: layer-stack
+      heading: Who can read it on the way?
+      heading_level: 2
       payload:
-        tone: info
-        text: 'TLS between mail servers protects the way, one step at a time. On each server, the mail lies there readable. If only the receiver should be able to read it, the **letter itself** must be encrypted before it leaves the laptop (end-to-end encryption). And plain STARTTLS has a weak point: somebody in the middle can delete the word STARTTLS from the greeting, and then the servers may talk without protection.'
+        scopes:
+        - id: a
+          label: Nia's laptop
+          icon: laptop
+        - id: b
+          label: Her mail server
+          icon: server
+        - id: c
+          label: Otto's mail server
+          icon: server
+        - id: d
+          label: Otto's laptop
+          icon: laptop
+        layers:
+        - id: t1
+          name: TLS, first step
+          span:
+          - a
+          - b
+          description: Protects the way from Nia to her server. At the server, the mail is unlocked.
+        - id: t2
+          name: TLS, if both agree
+          span:
+          - b
+          - c
+          description: 'Between servers this is often optional. Somebody in the middle can delete the word STARTTLS from the greeting, and then the servers may talk in the open. A newer rule, MTA-STS, lets a domain say: only with TLS, please.'
+        - id: t3
+          name: TLS, last step
+          span:
+          - c
+          - d
+          description: Protects the way when Otto fetches the mail.
+        - id: e
+          name: End-to-end encryption
+          span:
+          - a
+          - b
+          - c
+          - d
+          tone: accent
+          description: Here the letter itself is locked before it leaves the laptop. The servers can carry it, but not read it. Most mails do not have this. So do not write into a mail what a stranger must not know.
       sources:
       - label: 'RFC 3207: SMTP Service Extension for Secure SMTP over TLS'
         url: https://www.rfc-editor.org/rfc/rfc3207
@@ -31615,11 +32200,14 @@ chapters:
       - label: 'RFC 8314: Use of TLS for Email Submission and Access'
         url: https://www.rfc-editor.org/rfc/rfc8314
         kind: rfc
+      - label: 'RFC 8461: SMTP MTA Strict Transport Security'
+        url: https://www.rfc-editor.org/rfc/rfc8461
+        kind: rfc
     - type: knowledge-check
       heading: Check yourself
       payload:
         questions:
-        - prompt: Otto's mail server is off from Friday to Sunday. Nia sends her order on Saturday, and her own mail server takes it with *250 OK*. What happens to the order?
+        - prompt: Otto's mail server is off from Friday to Sunday. What happens to Nia's order?
           options:
           - text: It is lost
             correct: false
@@ -31641,17 +32229,17 @@ chapters:
           - text: The mail was changed on the way
             correct: false
           explanation: SPF passed for the domain on the envelope. This is not the domain that you see.
-        - prompt: Which record tells other servers where to deliver mail for example.com?
+        - prompt: A mail server answers *451, try again later*. What does the other server do, and what does Nia see?
           options:
-          - text: A
+          - text: It deletes the mail, and Nia sees nothing
             correct: false
-          - text: TXT
+          - text: It sends the mail to another domain
             correct: false
-          - text: MX
+          - text: It keeps the mail in the queue and tries again. Nia sees nothing for the moment
             correct: true
-          - text: DMARC
+          - text: It returns the mail to Nia at once
             correct: false
-          explanation: MX names the mail server. After that, its address is looked up with A or AAAA.
+          explanation: 'A 4 at the front means: not now. Only a 5, or several days without success, brings the mail back to Nia.'
     - type: prose
       heading: The question that is still open
       payload:
@@ -32242,8 +32830,8 @@ chapters:
       - label: 'WireGuard: conceptual overview'
         url: https://www.wireguard.com/
         kind: docs
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: callout
       heading: null
@@ -32753,8 +33341,8 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 9.4 Overlay Networks'
         url: https://book.systemsapproach.org/applications/overlays.html
         kind: book
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: comparison
       heading: What changes for Otto's server
@@ -33930,8 +34518,8 @@ chapters:
         - '**Name the cause in one sentence.** *A fixed address in /etc/hosts was out of date after the server had moved.* If you cannot write this sentence, you have not found the cause, you have only made it go away.'
         - '**Prevent it.** Fixed addresses get old. The protection against a false address is TLS, which checks *who* is there, and not a note on the laptop.'
       sources:
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
       - label: 'Linux man-pages: hosts(5)'
         url: https://man7.org/linux/man-pages/man5/hosts.5.html
@@ -34195,8 +34783,8 @@ chapters:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
         kind: rfc
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
       - label: 'RFC 9110: HTTP Semantics'
         url: https://www.rfc-editor.org/rfc/rfc9110
@@ -34406,8 +34994,8 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
         url: https://book.systemsapproach.org/foundation/performance.html
         kind: book
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
@@ -34431,8 +35019,8 @@ chapters:
       - label: 'RFC 5452: Measures for Making DNS More Resilient against Forged Answers'
         url: https://www.rfc-editor.org/rfc/rfc5452
         kind: rfc
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
       - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
         url: https://www.rfc-editor.org/rfc/rfc4987
@@ -34488,8 +35076,8 @@ chapters:
       - label: 'RFC 5452: Measures for Making DNS More Resilient against Forged Answers'
         url: https://www.rfc-editor.org/rfc/rfc5452
         kind: rfc
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
       - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
         url: https://www.rfc-editor.org/rfc/rfc4987

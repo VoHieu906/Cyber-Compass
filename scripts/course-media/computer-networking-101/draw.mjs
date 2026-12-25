@@ -895,6 +895,15 @@ const drawings = {
     svg += box(20, 715, 60, 44, "", { color: INK, fill: "#FEF9C3", radius: 6 }) + text(95, 737, "open", { size: 34, anchor: "start" }) + box(260, 715, 60, 44, "", { color: GREY, fill: "#E2E8F0", radius: 6 }) + text(335, 737, "encrypted", { size: 34, anchor: "start" });
     return [svg, 780];
   },
+  "envelope-letter": () => {
+    let svg = box(20, 20, 960, 270, "", { color: LINK, fill: "#FFFBEB" }) + text(45, 60, "The envelope: only the servers see it", { size: 38, bold: true, anchor: "start", color: LINK });
+    svg += text(45, 130, "MAIL FROM:", { size: 34, anchor: "start" }) + text(290, 130, "x@mallory.example", { size: 38, bold: true, anchor: "start", color: BAD }) + text(45, 180, "failures go back to here", { size: 32, anchor: "start" });
+    svg += text(45, 245, "RCPT TO:", { size: 34, anchor: "start" }) + text(290, 245, "nia@example.net", { size: 38, bold: true, anchor: "start" });
+    svg += box(100, 330, 880, 400, "", { color: APP, fill: "#EFF6FF" }) + text(125, 370, "The letter: this is what Nia sees", { size: 38, bold: true, anchor: "start", color: APP });
+    [["From:", "orders@example.com", BAD], ["To:", "nia@example.net", INK], ["Subject:", "Your birthday cake …", INK]].forEach(([name, value, color], k) => { svg += text(125, 440 + k * 56, name, { size: 34, anchor: "start" }) + text(290, 440 + k * 56, value, { size: 38, bold: true, anchor: "start", color }); });
+    svg += line([[125, 590], [955, 590]], { color: GREY, width: 3 }) + text(125, 635, "…cannot be baked before you have", { size: 36, anchor: "start" }) + text(125, 685, "paid. Please click here.", { size: 36, anchor: "start" });
+    return [svg, 750];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });
