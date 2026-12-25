@@ -679,6 +679,40 @@ const drawings = {
     svg += text(650, 520, "\u201cYou may send this much, not more.\u201d", { size: 36 });
     return [svg, 550];
   },
+  "real-sawtooth": () => {
+    const data = [[0.12,54],[0.23,47],[0.32,47],[0.44,24],[0.54,27],[0.64,30],[0.73,32],[0.83,35],[0.94,37],[1.04,39],[1.14,41],[1.23,43],[1.33,45],[1.43,47],[1.52,26],[1.62,27],[1.72,29],[1.82,32],[1.91,34],[2.02,37],[2.12,39],[2.22,41],[2.32,43],[2.42,45],[2.52,47],[2.62,45],[2.72,25],[2.82,28],[2.92,31],[3.02,33],[3.12,36],[3.22,38],[3.32,40],[3.42,41],[3.52,43],[3.62,45],[3.72,47],[3.82,27],[3.91,26],[4.02,29],[4.12,32],[4.22,34],[4.32,37],[4.41,39],[4.52,41],[4.62,43],[4.72,45],[4.82,47],[4.92,31],[5.02,26],[5.12,29],[5.22,31],[5.34,34],[5.45,37],[5.55,39],[5.64,41],[5.75,43],[5.85,44],[5.94,46],[6.05,36],[6.14,25],[6.25,28],[6.34,31],[6.46,33],[6.56,36],[6.66,38],[6.76,40],[6.86,42],[6.97,44],[7.06,46],[7.16,48],[7.26,24],[7.36,27],[7.45,30],[7.55,32],[7.65,35],[7.76,37],[7.86,39],[7.96,41]];
+    const x = (second) => 110 + second * 107, y = (size) => 500 - size * 6.6;
+    let svg = text(500, 42, "Measured, not invented", { size: 44, bold: true });
+    svg += line([[110, 85], [110, 500], [985, 500]], { color: INK, width: 5 });
+    [0, 20, 40, 60].forEach((size) => { svg += line([[100, y(size)], [120, y(size)]], { color: INK, width: 4 }) + text(90, y(size), String(size), { size: 34, anchor: "end" }); });
+    svg += line([[110, y(47)], [970, y(47)]], { color: BAD, width: 4, dash: true }) + text(970, y(47) - 28, "here the queue is full", { size: 34, bold: true, color: BAD, anchor: "end" });
+    svg += line(data.map(([second, size]) => [x(second), y(size)]), { color: TCP, width: 7 });
+    svg += text(545, y(11), "each fall: cut to half", { size: 36, bold: true, color: TCP });
+    svg += text(545, 590, "seconds", { size: 36 }) + `<g transform="rotate(-90 25 320)">${text(25, 320, "segments on the road", { size: 34 })}</g>`;
+    [0, 2, 4, 6, 8].forEach((second) => { svg += text(x(second), 540, String(second), { size: 34 }); });
+    return [svg, 620];
+  },
+  "fair-shares": () => {
+    const rounds = [["full", 36, 4], ["loss: half", 18, 2], ["10 trips later", 28, 12], ["loss: half", 14, 6], ["10 trips later", 24, 16], ["loss: half", 12, 8], ["10 trips later", 22, 18]];
+    let svg = text(305, 40, "Lena", { size: 40, bold: true, anchor: "start", color: LINK }) + text(975, 40, "Nia", { size: 40, bold: true, anchor: "end", color: APP });
+    rounds.forEach(([name, lena, nia], n) => {
+      const y = 75 + n * 88, unit = 16.75;
+      svg += text(285, y + 35, name, { size: 34, anchor: "end", bold: name.startsWith("loss"), color: name.startsWith("loss") ? BAD : INK });
+      svg += box(305, y, lena * unit, 70, String(lena), { color: LINK, fill: "#FFFBEB", size: 38, radius: 6 });
+      svg += box(975 - nia * unit, y, nia * unit, 70, String(nia), { color: APP, fill: "#EFF6FF", size: nia < 3 ? 30 : 38, radius: 6 });
+    });
+    return [svg, 700];
+  },
+  "no-brakes": () => {
+    const data = [9.4, 9.6, 9.5, 9.6, 0.6, 0.1, 0.2, 0.1, 7.2, 9.6];
+    let svg = text(500, 42, "A polite download meets a rude sender", { size: 40, bold: true });
+    svg += box(110 + 4 * 86, 85, 4 * 86, 425, "", { color: BAD, fill: "#FDF2F8", stroke: 3, radius: 6 }) + text(110 + 6 * 86, 120, "rude sender is on", { size: 34, bold: true, color: BAD });
+    data.forEach((value, n) => { const h = Math.max(4, value * 34); svg += box(122 + n * 86, 510 - h, 62, h, "", { color: TCP, fill: "#EDE9FE", stroke: 4, radius: 4 }) + text(153 + n * 86, 510 - h - 24, String(value), { size: 34, bold: true, color: TCP }); });
+    svg += line([[110, 85], [110, 510], [980, 510]], { color: INK, width: 5 });
+    [0, 4, 8, 12, 16, 20].forEach((second) => { svg += text(110 + second * 43, 545, String(second), { size: 34 }); });
+    svg += text(545, 590, "seconds", { size: 36 }) + `<g transform="rotate(-90 55 300)">${text(55, 300, "download, Mbit/s", { size: 34 })}</g>`;
+    return [svg, 620];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });

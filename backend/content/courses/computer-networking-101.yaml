@@ -19112,7 +19112,7 @@ chapters:
           Who speaks for the road?
   - slug: congestion-control-sharing-the-road
     title: 'Congestion control: sharing the road'
-    minutes: 13
+    minutes: 28
     summary: Nobody directs the traffic on the internet, and still millions of senders share it. This lesson shows how each of them feels its way to the right speed, why a lost packet is a useful message, and why slowing down is fair.
     objectives:
     - Explain how repeating lost packets can make a full road worse
@@ -19120,6 +19120,7 @@ chapters:
     - Follow how a sender doubles, meets a loss, halves and grows slowly
     - Show with numbers why this leads to equal shares
     - Say who does not follow these rules, and why that matters
+    - Explain why a long queue ruins a call, and what helps
     takeaways:
     - 'Every sender keeps a second limit, the **congestion window**: its own guess of what the road can carry.'
     - It starts small and doubles in every round trip. This is called **slow start**, and it is not slow.
@@ -19241,6 +19242,47 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
         url: https://book.systemsapproach.org/congestion/tcpcc.html
         kind: book
+    - type: timeline
+      heading: How the internet learned to brake
+      heading_level: 2
+      payload:
+        events:
+        - when: '1984'
+          title: A warning
+          icon: warning
+          detail: 'John Nagle describes how a full network can fall into this circle and stay in it. He had seen it: in an experiment, his team pushed its own network into the collapse, on purpose.'
+        - when: '1986'
+          title: The real thing
+          icon: incident
+          detail: The young internet suffers from it. Van Jacobson begins to work on a cure.
+        - when: '1988'
+          title: A cure for the senders
+          icon: patch
+          detail: Jacobson publishes the method. New software in the computers at the ends is enough. Not one cable is changed.
+        - when: '2013'
+          title: A braver start
+          icon: performance
+          detail: An experiment, described in RFC 6928, lets a sender begin with 10 segments. Before, it was 2 to 4.
+        - when: '2023'
+          title: CUBIC becomes a standard
+          icon: check
+          detail: By then it had been the usual method in Linux for many years.
+      sources:
+      - label: 'RFC 896: Congestion Control in IP/TCP Internetworks (1984)'
+        url: https://www.rfc-editor.org/rfc/rfc896
+        kind: rfc
+      - label: 'RFC 7567: IETF Recommendations Regarding Active Queue Management'
+        url: https://www.rfc-editor.org/rfc/rfc7567
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
+        url: https://book.systemsapproach.org/congestion/tcpcc.html
+        kind: book
+      - label: 'RFC 6928: Increasing TCP''s Initial Window'
+        url: https://www.rfc-editor.org/rfc/rfc6928
+        kind: rfc
+      - label: 'RFC 9438: CUBIC for Fast and Long-Distance Networks'
+        url: https://www.rfc-editor.org/rfc/rfc9438
+        kind: rfc
     - type: prose
       heading: A road that says almost nothing
       payload:
@@ -19274,10 +19316,6 @@ chapters:
           values:
           - '"Free: 0"'
           - A lost segment
-        - label: In our story
-          values:
-          - Nia's program is busy printing
-          - The whole street is watching films
       sources:
       - label: 'RFC 5681: TCP Congestion Control'
         url: https://www.rfc-editor.org/rfc/rfc5681
@@ -19285,6 +19323,68 @@ chapters:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
         kind: rfc
+    - type: step-through
+      heading: Who is braking now?
+      heading_level: 2
+      payload:
+        steps:
+        - title: The first second
+          text: A connection has just been opened. The laptop has much room. The sender knows nothing about the road yet, so its guess is small.
+          parts:
+          - label: 'receiver: 200 segments'
+            tone: muted
+          - label: 'guess: 10 segments'
+            tone: attn
+          state:
+          - label: On the road at most
+            value: '10'
+          - label: Who is braking?
+            value: the sender, out of care
+        - title: The road is good
+          text: Nothing gets lost, and the guess has grown to 300. But the laptop has room for only 200. More would only fall on the floor there.
+          parts:
+          - label: 'receiver: 200 segments'
+            tone: attn
+          - label: 'guess: 300 segments'
+            tone: muted
+          state:
+          - label: On the road at most
+            value: '200'
+          - label: Who is braking?
+            value: the receiver
+        - title: Eight in the evening
+          text: The whole street is watching films. There have been losses, and the guess has fallen to 40. All the free room in the laptop is of no use.
+          parts:
+          - label: 'receiver: 200 segments'
+            tone: muted
+          - label: 'guess: 40 segments'
+            tone: attn
+          state:
+          - label: On the road at most
+            value: '40'
+          - label: Who is braking?
+            value: the road, in a way
+        - title: Nothing to send
+          text: A third brake is easy to forget. The program at the other end writes only a little, because it is waiting for its disk. Both windows are wide open, and the road is empty.
+          parts:
+          - label: 'receiver: 200 segments'
+            tone: muted
+          - label: 'guess: 300 segments'
+            tone: muted
+          - label: 'to send: 2'
+            tone: attn
+          state:
+          - label: On the road
+            value: '2'
+          - label: Who is braking?
+            value: the sending program
+      sources:
+      - label: 'RFC 5681: TCP Congestion Control'
+        url: https://www.rfc-editor.org/rfc/rfc5681
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
+        url: https://book.systemsapproach.org/congestion/tcpcc.html
+        kind: book
     - type: prose
       heading: Feel your way to the limit
       payload:
@@ -19306,12 +19406,17 @@ chapters:
         url: https://book.systemsapproach.org/congestion/tcpcc.html
         kind: book
     - type: media
-      heading: null
+      heading: The teeth of the saw
+      heading_level: 2
       payload:
         media:
-          file: courses/media/computer-networking-101/sawtooth.webp
-          alt: A graph of the segments on the road over time. The line doubles quickly, reaches a dashed limit marked the road is full, drops to half at a loss, grows slowly to the limit again, and repeats, so that it looks like the teeth of a saw.
-        caption: 'The shape has a name: a sawtooth. Not to scale: the slow growth takes many more round trips than you see here.'
+          file: courses/media/computer-networking-101/real-sawtooth.webp
+          alt: 'A measured curve over 8 seconds. The number of segments on the road falls from 54 to 24, climbs evenly to about 47, falls to about 25, and repeats this six times, like the teeth of a saw. A dashed line at 47 is marked: here the queue is full.'
+        caption: We let a sender with the classic rules use a road of 10 Mbit/s and wrote down its congestion window ten times a second. Nobody told it where the limit is. It finds it again and again, about once a second.
+      sources:
+      - label: 'RFC 5681: TCP Congestion Control'
+        url: https://www.rfc-editor.org/rfc/rfc5681
+        kind: rfc
     - type: step-through
       heading: The film, round by round
       heading_level: 2
@@ -19390,144 +19495,146 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
         url: https://book.systemsapproach.org/foundation/performance.html
         kind: book
-    - type: callout
-      heading: null
+    - type: cluster
+      heading: How a road can speak
+      heading_level: 2
       payload:
-        tone: info
-        text: 'The numbers above are the classic rules. Today''s systems use refined versions. The usual one in Linux is called **CUBIC**: after a loss it goes down to 70 percent, not to 50, and it climbs fast at first, slowly near the place of the last loss, then faster again. Others also watch whether the round trip gets *longer*, and brake before something is lost. Some routers can set a mark in a packet that says *nearly full*. And if no answer comes at all and the clock runs out, the sender is most careful: it starts again from one segment. The idea has stayed the same: feel your way, and step back.'
+        groups:
+        - id: late
+          label: After a loss
+          tone: untrusted
+          common: 'Clear, but late: something is already gone and must be sent again.'
+        - id: early
+          label: Before a loss
+          tone: trusted
+          common: Early, but somebody has to look or to help.
+        items:
+        - id: three
+          label: Three equal answers
+          groups:
+          - late
+          icon: repeat
+          detail: One piece is missing, but others still arrive. So the road is not broken, only too full. The sender cuts its window and goes on.
+        - id: clock
+          label: The clock runs out
+          groups:
+          - late
+          icon: time
+          detail: 'No answer at all. That sounds bad, so the sender is most careful: it starts again from one segment.'
+        - id: rtt
+          label: Answers come later
+          groups:
+          - early
+          icon: performance
+          detail: If the round trip grows, a queue is growing. Some methods brake at this moment.
+        - id: mark
+          label: A mark on the packet
+          groups:
+          - early
+          icon: flag
+          detail: A router can write into the IP header that it is nearly full. You see it in the next picture.
       sources:
-      - label: 'RFC 9438: CUBIC for Fast and Long-Distance Networks'
-        url: https://www.rfc-editor.org/rfc/rfc9438
-        kind: rfc
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.4 Advanced Congestion Control'
-        url: https://book.systemsapproach.org/congestion/avoidance.html
-        kind: book
-    - type: prose
-      heading: Why Lena and Nia end up equal
-      payload:
-        text: Lena's film has been running for an hour and has 36 segments on the road. Nia's download has had bad luck with several losses, and has only 4 at the moment. Together 40, and the road holds exactly 40. Is that fair? Watch what the simple rules do with it. Both grow by the same number, both are cut to half at a loss. To keep it simple, both lose something at the same time.
-      sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
-        url: https://book.systemsapproach.org/congestion/tcpcc.html
-        kind: book
       - label: 'RFC 5681: TCP Congestion Control'
         url: https://www.rfc-editor.org/rfc/rfc5681
         kind: rfc
-    - type: comparison
-      heading: Three losses later
-      heading_level: 2
-      payload:
-        columns:
-        - label: Lena
-          icon: user
-        - label: Nia
-          icon: user
-        - label: The difference
-          icon: exchange
-        rows:
-        - label: The road is full (40)
-          values:
-          - '36'
-          - '4'
-          - '32'
-        - label: 'Loss: both take half'
-          values:
-          - '18'
-          - '2'
-          - '16'
-        - label: Ten round trips, +10 each
-          values:
-          - '28'
-          - '12'
-          - '16'
-        - label: 'Full again. Loss: half'
-          values:
-          - '14'
-          - '6'
-          - '8'
-        - label: Ten round trips, +10 each
-          values:
-          - '24'
-          - '16'
-          - '8'
-        - label: 'Full again. Loss: half'
-          values:
-          - '12'
-          - '8'
-          - '4'
-        - label: Ten round trips, +10 each
-          values:
-          - '22'
-          - '18'
-          - '4'
-      sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
-        url: https://book.systemsapproach.org/congestion/tcpcc.html
-        kind: book
-    - type: callout
-      heading: null
-      payload:
-        tone: recap
-        text: 'Growing by the **same amount** leaves the difference as it is. **Halving** cuts the difference in half. So with every round the two come nearer to each other: 32, 16, 8, 4. Nobody has counted, nobody has complained, and there is no boss. Two sisters who share a cake like this would be a miracle.'
-    - type: callout
-      heading: null
-      payload:
-        tone: tip
-        text: 'It is fair for each **connection**, not for each person. A program that opens eight connections gets about eight shares. This is the point from lesson 2 that we left open: who brings more items still gets more turns. The rule is also only roughly fair: a connection with a short round trip grows more often than one with a long one.'
-      sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
-        url: https://book.systemsapproach.org/congestion/tcpcc.html
-        kind: book
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.1 Issues in Resource Allocation'
-        url: https://book.systemsapproach.org/congestion/issues.html
-        kind: book
-    - type: prose
-      heading: A queue that is too long
-      payload:
-        text: |-
-          One more thing can go wrong, and you may know it from home. Lena uploads her film, and Nia's video call begins to stutter, although nothing is lost.
-
-          The reason is a router with *too much* memory for its queue. TCP slows down only when something is lost. If the queue is enormous, nothing is lost for a long time. It only gets longer and longer, and every packet must stand in line, also the small ones of the call.
-      sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.2 Queuing Disciplines'
-        url: https://book.systemsapproach.org/congestion/queuing.html
-        kind: book
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.4 Advanced Congestion Control'
         url: https://book.systemsapproach.org/congestion/avoidance.html
         kind: book
-    - type: steps
-      heading: How long is the line?
+      - label: 'RFC 3168: The Addition of Explicit Congestion Notification (ECN) to IP'
+        url: https://www.rfc-editor.org/rfc/rfc3168
+        kind: rfc
+    - type: sequence
+      heading: A warning without a loss
       heading_level: 2
       payload:
-        items:
-        - Suppose that Bram's link out carried only 10 Mbit/s, as at many homes, where sending is much slower than receiving.
-        - 'His queue can hold 1 megabyte: 8,000,000 bits.'
-        - 8,000,000 ÷ 10,000,000 = **0.8 seconds** of waiting, for every packet that joins a full line.
-        - Nia's call needs an answer in about 0.2 seconds to feel natural. It has no chance.
-        - 'Better: a short queue, or a separate line for each conversation. Many home routers can do this today.'
+        actors:
+        - id: s
+          name: Film server
+        - id: r
+          name: A busy router
+        - id: l
+          name: Lena's laptop
+        messages:
+        - from: s
+          to: r
+          label: A piece of the film
+          detail: mark me if you like
+          explanation: The two ends have agreed in the handshake that they understand marks. Each packet says so.
+        - from: r
+          to: l
+          label: A piece of the film
+          detail: 'mark: nearly full'
+          states:
+            r: queue grows
+          explanation: The queue is long, but not full. Without marks the router could only drop a packet as a warning. Now it sends the packet on and sets two small bits in the IP header.
+        - from: l
+          to: s
+          label: Got it
+          detail: and I saw a mark
+          explanation: 'The mark arrived at the wrong person: the receiver cannot slow down. So the laptop reports it back in the TCP header.'
+        - from: s
+          to: l
+          label: The next pieces
+          detail: I have slowed down
+          states:
+            s: smaller window
+            r: queue shrinks
+          explanation: The sender brakes just as after a loss. But nothing was lost, and nothing has to be sent twice. This is called ECN, explicit congestion notification. It only works if both ends and the router on the way join in.
       sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
-        url: https://book.systemsapproach.org/foundation/performance.html
-        kind: book
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.2 Queuing Disciplines'
-        url: https://book.systemsapproach.org/congestion/queuing.html
-        kind: book
+      - label: 'RFC 3168: The Addition of Explicit Congestion Notification (ECN) to IP'
+        url: https://www.rfc-editor.org/rfc/rfc3168
+        kind: rfc
     - type: prose
-      heading: Who does not play along
+      heading: When half is too much
       payload:
         text: |-
-          All of this lives in the two machines at the ends. No router checks whether you really halve your window. The internet works because almost everybody is polite.
+          Half, and then one segment more in each round trip: for Nia's road this is good. Now take a wide fibre across a continent, with 10 Gbit/s and 100 ms. Its window must be about 83,333 segments. After a single loss it is 41,667, and it needs 41,667 round trips to get back. That is more than an **hour**, for one lost packet.
 
-          Who is not? A program that uses UDP has no brake built in, so a good one brings its own (lesson 29 shows a famous one). And Mallory does not want a brake. If she controls a thousand machines and all of them send as fast as they can, the polite connections find losses everywhere and slow down, more and more, until almost nothing is left for them. The road then belongs to her. This is one form of a **denial of service** attack. Chapter 6 shows what it does inside the server.
+          So today's systems use refined rules. The usual one in Linux is **CUBIC**. After a loss it goes down to 70 percent, not to 50. It remembers where the loss was: it climbs fast at first, slowly near that place, and then faster again to look for more. The idea has stayed the same. Feel your way, and step back.
       sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.1 Issues in Resource Allocation'
-        url: https://book.systemsapproach.org/congestion/issues.html
-        kind: book
+      - label: 'RFC 3649: HighSpeed TCP for Large Congestion Windows'
+        url: https://www.rfc-editor.org/rfc/rfc3649
+        kind: rfc
+      - label: 'RFC 9438: CUBIC for Fast and Long-Distance Networks'
+        url: https://www.rfc-editor.org/rfc/rfc9438
+        kind: rfc
+    - type: spectrum
+      heading: One loss, and then?
+      heading_level: 2
+      payload:
+        scale: log
+        unit: seconds
+        ends:
+          low: Hardly noticed
+          high: A long lunch
+        markers:
+        - id: a
+          label: The film in our example
+          value: 0.4
+          note: 0.4 s
+          tone: accent
+          detail: From 40 back to 60 segments, 20 ms each.
+        - id: b
+          label: Nia's road alone
+          value: 1.7
+          note: about 1.7 s
+          tone: accent
+          detail: From 85 back to 171 segments, 20 ms each.
+        - id: c
+          label: The wide fibre
+          value: 4167
+          note: about 69 minutes
+          tone: attn
+          detail: From 41,667 back to 83,333 segments, 100 ms each.
+      sources:
+      - label: 'RFC 3649: HighSpeed TCP for Large Congestion Windows'
+        url: https://www.rfc-editor.org/rfc/rfc3649
+        kind: rfc
       - label: 'RFC 5681: TCP Congestion Control'
         url: https://www.rfc-editor.org/rfc/rfc5681
         kind: rfc
     - type: knowledge-check
-      heading: Check yourself
+      heading: 'Check yourself: halfway'
       payload:
         questions:
         - prompt: 'The receiver says "free: 500,000 bytes". The congestion window is 60,000 bytes. How much may be on the road?'
@@ -19552,6 +19659,349 @@ chapters:
           - text: '10'
             correct: false
           explanation: 10 + 20 + 40 = 70. This is why small files depend on the round-trip time.
+    - type: prose
+      heading: Why Lena and Nia end up equal
+      payload:
+        text: Lena's film has been running for an hour and has 36 segments on the road. Nia's download has had bad luck with several losses, and has only 4 at the moment. Together 40, and the road holds exactly 40. Is that fair? Watch what the simple rules do with it. Both grow by the same number, both are cut to half at a loss. To keep it simple, both lose something at the same time.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
+        url: https://book.systemsapproach.org/congestion/tcpcc.html
+        kind: book
+      - label: 'RFC 5681: TCP Congestion Control'
+        url: https://www.rfc-editor.org/rfc/rfc5681
+        kind: rfc
+    - type: media
+      heading: Three losses later
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/fair-shares.webp
+          alt: Seven bars. Lena and Nia start with 36 and 4 segments. After the first loss 18 and 2, then 28 and 12. After the second loss 14 and 6, then 24 and 16. After the third 12 and 8, then 22 and 18.
+        caption: Read it from top to bottom. Every loss takes half from both, so it takes more from the one who has more. Every climb gives both the same, here 10.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
+        url: https://book.systemsapproach.org/congestion/tcpcc.html
+        kind: book
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: |-
+          Growing by the **same amount** leaves the difference as it is. **Halving** cuts the difference in half: 32, 16, 8, 4. Nobody has counted, nobody has complained, and there is no boss. Two sisters who share a cake like this would be a miracle.
+
+          We tried it. One download was alone on a road of 10 Mbit/s and got 9.5. Then a second one started. Twenty seconds later they had 4.9 and 4.7. But it is fair for each **connection**, not for each person: a program that opens eight connections gets about eight shares. This is the point from lesson 2 that we left open. And a connection with a short round trip grows more often than one with a long one.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.3 TCP Congestion Control'
+        url: https://book.systemsapproach.org/congestion/tcpcc.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.1 Issues in Resource Allocation'
+        url: https://book.systemsapproach.org/congestion/issues.html
+        kind: book
+    - type: prose
+      heading: A queue that is too long
+      payload:
+        text: |-
+          One more thing can go wrong, and you may know it from home. Lena uploads her film, and Nia's video call begins to stutter, although nothing is lost.
+
+          The reason is a router with *too much* memory for its queue. TCP slows down only when something is lost. If the queue is enormous, nothing is lost for a long time. It only gets longer and longer, and every packet must stand in line, also the small ones of the call. This fault has a nice ugly name: **bufferbloat**.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.2 Queuing Disciplines'
+        url: https://book.systemsapproach.org/congestion/queuing.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.4 Advanced Congestion Control'
+        url: https://book.systemsapproach.org/congestion/avoidance.html
+        kind: book
+      - label: 'RFC 8290: The Flow Queue CoDel Packet Scheduler and Active Queue Management Algorithm'
+        url: https://www.rfc-editor.org/rfc/rfc8290
+        kind: rfc
+    - type: topology
+      heading: Where is the line?
+      heading_level: 2
+      payload:
+        aspect: '2:1'
+        legend:
+        - color: k5
+          label: Here the packets wait
+        devices:
+        - id: l
+          label: Lena's upload
+          kind: laptop
+          x: 10
+          y: 22
+        - id: n
+          label: Nia's call
+          kind: laptop
+          x: 10
+          y: 78
+        - id: b
+          label: Bram
+          kind: router
+          x: 45
+          y: 50
+          color: k5
+          detail: More comes in than can go out. A queue always grows in front of the narrowest link, and at home that is often the way out.
+        - id: a
+          label: Provider A
+          kind: router
+          x: 88
+          y: 50
+        links:
+        - from: l
+          to: b
+          label: 300 Mbit/s
+          style: wireless
+        - from: n
+          to: b
+          label: 300 Mbit/s
+          style: wireless
+        - from: b
+          to: a
+          label: 10 Mbit/s
+          color: k5
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.2 Queuing Disciplines'
+        url: https://book.systemsapproach.org/congestion/queuing.html
+        kind: book
+    - type: steps
+      heading: How long is the line?
+      heading_level: 2
+      payload:
+        items:
+        - Suppose that Bram's link out carries only 10 Mbit/s. At many homes, sending is slower than receiving.
+        - 'His queue can hold 1 megabyte: 8,000,000 bits.'
+        - 8,000,000 ÷ 10,000,000 = **0.8 seconds** of waiting, for every packet that joins a full line.
+        - In a conversation, that is a disaster. You ask something, wait, begin again, and at this moment the answer comes.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+        url: https://book.systemsapproach.org/foundation/performance.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.2 Queuing Disciplines'
+        url: https://book.systemsapproach.org/congestion/queuing.html
+        kind: book
+    - type: step-through
+      heading: One line or many?
+      heading_level: 2
+      payload:
+        steps:
+        - title: One line for everybody
+          text: Twelve large packets of the upload are waiting, and then a tiny one of the call arrives. It goes to the end, because that is what lines are for.
+          parts:
+          - label: up
+          - label: up
+          - label: up
+          - label: up
+          - label: up
+          - label: call
+            tone: attn
+          state:
+          - label: The call waits for
+            value: the whole line
+        - title: A line for each conversation
+          text: Now the router looks at addresses and ports, and gives every conversation its own small line.
+          parts:
+          - label: 'line 1: up up up up up'
+            tone: plain
+          - label: 'line 2: call'
+            tone: accent
+          state:
+          - label: The call waits for
+            value: one packet at most
+        - title: Take turns
+          text: It serves the lines in turn. The call has one small packet, so its line is empty at once, and it never waits long. The upload still gets everything that the call does not need.
+          parts:
+          - label: up
+            tone: plain
+          - label: call
+            tone: accent
+          - label: up
+            tone: plain
+          - label: up
+            tone: plain
+          state:
+          - label: The upload loses
+            value: almost nothing
+        - title: And no line may grow old
+          text: The router also watches how long packets wait in each line. If they wait too long for too long, it drops or marks one early. The sender of *this* line understands and slows down. The method is called FQ-CoDel, and some Linux systems use it from the start.
+          parts:
+          - label: 'upload: waits too long'
+            tone: attn
+          - label: 'call: fine'
+            tone: accent
+          state:
+          - label: Who is warned
+            value: only the one who fills the road
+      sources:
+      - label: 'RFC 8290: The Flow Queue CoDel Packet Scheduler and Active Queue Management Algorithm'
+        url: https://www.rfc-editor.org/rfc/rfc8290
+        kind: rfc
+    - type: spectrum
+      heading: The same download, three kinds of line
+      heading_level: 2
+      payload:
+        scale: log
+        unit: ms
+        ends:
+          low: Like an empty road
+          high: A stuttering call
+        markers:
+        - id: q
+          label: Nothing else on the road
+          value: 12.7
+          note: 13 ms
+          tone: muted
+        - id: f
+          label: A line for each
+          value: 10.9
+          note: 11 ms
+          tone: accent
+          detail: The road is completely full, and the ping does not notice.
+        - id: s
+          label: One short line
+          value: 25.8
+          note: 26 ms
+          tone: accent
+          detail: Room for 20 packets.
+        - id: l
+          label: One long line
+          value: 361.8
+          note: 362 ms
+          tone: attn
+          detail: 'Room for 700 packets. Nothing was lost. The download was not faster than with the short line: 9.5 instead of 9.4 Mbit/s.'
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: 'We measured this with a ping beside a running download, on a small test network with a 10 Mbit/s link. You can try it at home: let a ping run, start a large upload or download, and watch the times. If they jump from 20 ms to many hundreds, you have found a long line. Some home routers have a setting against it, often called SQM or smart queue.'
+      sources:
+      - label: 'RFC 8290: The Flow Queue CoDel Packet Scheduler and Active Queue Management Algorithm'
+        url: https://www.rfc-editor.org/rfc/rfc8290
+        kind: rfc
+    - type: tension
+      heading: How much room should a queue have?
+      heading_level: 2
+      payload:
+        left:
+          label: No waiting
+          description: Whoever arrives leaves again quickly.
+        right:
+          label: Nothing dropped
+          description: A sudden crowd finds room.
+        settings:
+        - id: a
+          label: Almost none
+          position: 6
+          text: If two packets arrive at the same moment, one is lost. The senders brake although the road was not really full.
+          left_effect: Very short times
+          right_effect: Part of the road stays empty
+        - id: b
+          label: A small crowd
+          position: 48
+          text: Room for a short rush, and then the line must become empty again. A queue is a good thing for a crowd and a bad thing for a habit.
+          left_effect: Short waits
+          right_effect: The road stays busy
+        - id: c
+          label: Enormous
+          position: 95
+          text: Memory is cheap, so some makers put in much too much. The line fills up, stays full, and everybody waits, all evening long.
+          left_effect: Every packet is late
+          right_effect: Hardly anything is lost
+        initial: c
+        recommended:
+          setting: b
+          note: And a line for each conversation.
+      sources:
+      - label: 'RFC 7567: IETF Recommendations Regarding Active Queue Management'
+        url: https://www.rfc-editor.org/rfc/rfc7567
+        kind: rfc
+      - label: 'RFC 8290: The Flow Queue CoDel Packet Scheduler and Active Queue Management Algorithm'
+        url: https://www.rfc-editor.org/rfc/rfc8290
+        kind: rfc
+    - type: prose
+      heading: Who does not play along
+      payload:
+        text: |-
+          All of this lives in the two machines at the ends. No router checks whether you really halve your window. The internet works because almost everybody is polite.
+
+          And if somebody is not? A program that uses UDP has no brake built in, so a good one brings its own (lesson 29 shows a famous one). We wrote a bad one. It sends 12 Mbit/s into a road of 10 and listens to nobody. On the same road, a polite TCP download was running.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.1 Issues in Resource Allocation'
+        url: https://book.systemsapproach.org/congestion/issues.html
+        kind: book
+      - label: 'RFC 5681: TCP Congestion Control'
+        url: https://www.rfc-editor.org/rfc/rfc5681
+        kind: rfc
+      - label: 'RFC 8085: UDP Usage Guidelines'
+        url: https://www.rfc-editor.org/rfc/rfc8085
+        kind: rfc
+    - type: media
+      heading: Politeness loses
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/no-brakes.webp
+          alt: Ten bars, one for every two seconds. A download runs at about 9.5 Mbit/s. From second 8 to 16 a rude sender is on, and the download falls to 0.6, 0.1, 0.2 and 0.1. Afterwards it recovers to 7.2 and then 9.6.
+        caption: Measured. The download sees losses everywhere, so it slows down, again and again, exactly as it has learned. As soon as the rude sender stops, it comes back by itself.
+      sources:
+      - label: 'RFC 8085: UDP Usage Guidelines'
+        url: https://www.rfc-editor.org/rfc/rfc8085
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: warning
+        text: Mallory does not want a brake. If she controls a thousand machines and all of them send as fast as they can, polite connections have no chance, and the road belongs to her. This is one form of a **denial of service** attack. No rule for senders helps against somebody who ignores rules. Lesson 24 shows what does.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.1 Issues in Resource Allocation'
+        url: https://book.systemsapproach.org/congestion/issues.html
+        kind: book
+      - label: 'RFC 7567: IETF Recommendations Regarding Active Queue Management'
+        url: https://www.rfc-editor.org/rfc/rfc7567
+        kind: rfc
+    - type: tree
+      heading: Who can help when a road is full?
+      heading_level: 2
+      payload:
+        nodes:
+        - id: r
+          label: A full road
+          icon: network
+        - id: s
+          label: The system of the sender
+          parent: r
+          note: makes its window smaller
+          detail: TCP does this for every program. Nobody has to think of it.
+        - id: p
+          label: The program itself
+          parent: r
+          note: must do it on UDP
+          detail: Send less, or send a less sharp picture.
+        - id: q
+          label: The router
+          parent: r
+          note: can only be fair
+          detail: It can keep lines short, give each conversation its own, and set marks. It cannot make the road wider.
+        - id: o
+          label: The owner of the road
+          parent: r
+          note: builds a wider one
+          detail: It takes months and costs money. The other three work within a second.
+      sources:
+      - label: 'RFC 5681: TCP Congestion Control'
+        url: https://www.rfc-editor.org/rfc/rfc5681
+        kind: rfc
+      - label: 'RFC 8085: UDP Usage Guidelines'
+        url: https://www.rfc-editor.org/rfc/rfc8085
+        kind: rfc
+      - label: 'RFC 7567: IETF Recommendations Regarding Active Queue Management'
+        url: https://www.rfc-editor.org/rfc/rfc7567
+        kind: rfc
+      - label: 'RFC 8290: The Flow Queue CoDel Packet Scheduler and Active Queue Management Algorithm'
+        url: https://www.rfc-editor.org/rfc/rfc8290
+        kind: rfc
+    - type: knowledge-check
+      heading: Check yourself
+      payload:
+        questions:
         - prompt: Why does TCP slow down after a loss, instead of only sending the lost segment again?
           options:
           - text: Because the receiver asks for it
@@ -19563,6 +20013,28 @@ chapters:
           - text: Because the router orders it
             correct: false
           explanation: If everyone only repeated, the full road would become fuller. A loss is the oldest and clearest message the road can give.
+        - prompt: During every upload, Nia's ping rises from 20 ms to 700 ms. No packet is lost. What is the best cure?
+          options:
+          - text: A router with more memory for its queue
+            correct: false
+          - text: A short queue, or a line for each conversation
+            correct: true
+          - text: A faster server at the other end
+            correct: false
+          - text: Sending every packet twice
+            correct: false
+          explanation: The packets wait in one long line in front of the narrow link. More memory makes the line even longer.
+        - prompt: Two connections share a road. One has 30 segments on it, the other 10. Both halve after a loss. How large is the difference now?
+          options:
+          - text: Still 20
+            correct: false
+          - text: '10'
+            correct: true
+          - text: '5'
+            correct: false
+          - text: '0'
+            correct: false
+          explanation: 15 and 5. Halving also halves the difference, and equal growth leaves it as it is. That is how they come nearer to each other.
     - type: prose
       heading: The question that is still open
       payload:
