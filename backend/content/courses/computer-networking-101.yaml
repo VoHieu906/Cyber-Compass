@@ -25638,7 +25638,7 @@ chapters:
           One thing stays in the head. A packet that has to be refused should be refused **early**, before it costs time. The program is much too late for that. So where inside the computer can the system say *no*?
   - slug: where-the-system-can-step-in
     title: Where the system can step in
-    minutes: 29
+    minutes: 30
     summary: Every packet passes through the kernel, so the kernel can refuse it, turn it round, or carry it to a computer that does not really exist. This lesson looks at the firewall inside the machine, the loopback, and how containers and virtual machines get their own network.
     objectives:
     - Say at which three places the firewall of the kernel looks at packets, and which one a packet meets
@@ -26041,6 +26041,36 @@ chapters:
       payload:
         tone: warning
         text: A firewall decides by addresses, ports and connections. It does not know whether the *content* is good. If port 7000 is open and the program behind it has a mistake, the attack comes in through the open door, politely, with a correct handshake.
+    - type: spectrum
+      heading: How long is a note kept?
+      heading_level: 2
+      payload:
+        scale: log
+        ends:
+          low: Forgotten soon
+          high: Kept for days
+        markers:
+        - id: a
+          label: UDP, one question
+          value: 30
+          note: 30 s
+          tone: attn
+          detail: No packet for 30 seconds, and the note is thrown away. UDP has no goodbye, so the kernel can only guess.
+        - id: b
+          label: SYN without an answer
+          value: 120
+          note: 2 min
+          tone: muted
+        - id: c
+          label: TCP, connection is open
+          value: 432000
+          note: 5 days
+          tone: accent
+          detail: 432,000 seconds of silence are allowed. These are the numbers that Linux begins with. Other firewalls can be much less patient.
+      sources:
+      - label: 'Linux kernel documentation: Netfilter conntrack sysctl'
+        url: https://docs.kernel.org/networking/nf_conntrack-sysctl.html
+        kind: docs
     - type: topology
       heading: Two gates that do not talk
       heading_level: 2
@@ -26199,7 +26229,7 @@ chapters:
         - id: k
           name: Kernel
         - id: h
-          name: Program on the server
+          name: The server
         messages:
         - from: h
           to: k
@@ -26569,7 +26599,7 @@ chapters:
       payload:
         media:
           file: courses/media/computer-networking-101/two-staircases.webp
-          alt: A packet comes from the real network card (1) up to a bridge in the outer kernel, from there (2) to a card made of software in the virtual machine, then through IP (3) and TCP (4) of the inner kernel to the shop program (5). A normal program beside it needs only the outer kernel.
+          alt: From the real card (1) to a bridge in the outer kernel, then (2) to a card of software in the virtual machine, through IP (3) and TCP (4) of the inner kernel to the shop (5). A normal program needs only the outer kernel.
         caption: 'Pink: the way to a program in a virtual machine. It crosses two kernels, and each has its own gates, its own notebook and its own buffers. Grey: the short way to a normal program on the same server.'
       sources:
       - label: 'QEMU: Introduction to system emulation'
