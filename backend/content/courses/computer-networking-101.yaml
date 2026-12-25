@@ -12293,19 +12293,16 @@ chapters:
         markers:
         - id: a
           label: A home, /24
-          value: 1
           note: 0.0003 s
           tone: attn
           detail: 256 addresses. Mallory does not even notice the time.
         - id: b
           label: All of IPv4
-          value: 2
           note: 72 minutes
           tone: attn
           detail: 4,294,967,296 addresses. So on the old internet a stranger can knock at every public door in one long lunch break.
         - id: c
           label: One IPv6 network
-          value: 3
           note: about 585,000 years
           tone: accent
           detail: 'And this is one single /64. But careful: people like easy numbers. If the server is ::1, ::23 or ::80, Mallory tries those first and needs a second. On the same link she can simply ask the group of everybody.'
@@ -13783,7 +13780,7 @@ chapters:
           Nobody types that by hand. So who tells the routers?
   - slug: how-routers-learn-the-way
     title: How routers learn the way
-    minutes: 15
+    minutes: 28
     summary: A cable breaks between two providers, and a few moments later Pim takes another road without knowing it. This lesson shows how routers draw a map, how networks that do not trust each other share only promises, and what happens while everyone is still talking.
     objectives:
     - Say why large networks cannot use tables written by hand
@@ -13791,12 +13788,13 @@ chapters:
     - Explain what BGP announces, and why its choice is not always the shortest way
     - Explain how a packet can go round in a circle, and what ends it
     - Explain how a false announcement can steal traffic
+    - Explain why money, and not only distance, chooses the way between networks
     takeaways:
     - Inside one network, routers tell everyone about their own links. Each draws the same **map** and works out the cheapest ways.
     - 'The internet is made of **autonomous systems**: networks with one owner and one plan, each with a number.'
     - 'Between them speaks **BGP**. It announces: these addresses can be reached through me, by this path.'
     - While news is still spreading, two routers can send a packet back and forth. The **TTL** counts down at every router and ends the circle.
-    - BGP believes what it is told. A false, more exact announcement can pull traffic to the wrong place.
+    - BGP believes what it is told. A false, more exact announcement can pull traffic to the wrong place. So programs must check for themselves who is answering (lesson 28).
     resources:
     - url: https://book.systemsapproach.org/internetworking/routing.html
       label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.4 Routing'
@@ -13852,6 +13850,138 @@ chapters:
           Tuesday, 11:20. Somewhere between the two providers a digger does what diggers like to do, and the direct cable between A and B is gone.
 
           If the tables were written by hand, somebody would now have to get up, understand the problem and change a line in every router that is affected. Until then, no cake for the whole city. For Bram, lines written by hand are fine: he has one way out, so there is nothing to choose. These are called **static routes**. For everyone else, the routers have to find the way by themselves, and they do this by talking to each other. The rules for this talk are called **routing protocols**.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.4 Routing'
+        url: https://book.systemsapproach.org/internetworking/routing.html
+        kind: book
+    - type: sequence
+      heading: How do you notice a silence?
+      heading_level: 2
+      payload:
+        actors:
+        - id: a
+          name: Router A
+        - id: b
+          name: Router B
+        messages:
+        - from: a
+          to: b
+          label: Hello
+          explanation: Routers that are neighbours say hello all the time, although they have nothing to tell. In one protocol an example value is every 10 seconds.
+          states:
+            b: A is alive
+        - from: b
+          to: a
+          label: Hello
+          states:
+            a: B is alive
+          explanation: The neighbour does the same, in the other direction. Each has its own clock.
+        - from: a
+          to: b
+          label: Hello
+          detail: lost in a hole in the street
+          explanation: Now the digger does its work. A does not know it. It has sent its hello, and there was never an answer to a hello.
+          states:
+            b: waits
+        - from: b
+          to: a
+          label: (nothing)
+          explanation: 'One missing hello can be an accident. So a router waits for several of them before it says: my neighbour is gone. Sometimes the card itself reports that the light in the cable is out, and then everything goes much faster.'
+          states:
+            a: 'no hello for a while: B is gone'
+            b: 'no hello for a while: A is gone'
+      sources:
+      - label: 'RFC 2328: OSPF Version 2'
+        url: https://www.rfc-editor.org/rfc/rfc2328
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.4 Routing'
+        url: https://book.systemsapproach.org/internetworking/routing.html
+        kind: book
+    - type: tension
+      heading: How patient should a router be?
+      heading_level: 2
+      payload:
+        left:
+          label: Notice it fast
+          description: Every second without a way costs packets.
+        right:
+          label: Stay calm
+          description: A false alarm makes everybody calculate again.
+        settings:
+        - id: a
+          label: Very short
+          position: 6
+          text: Say hello many times a second and give up quickly. But if a router is busy for a moment, its neighbours believe that it is dead, tell everybody, and a little later tell everybody that it lives.
+          left_effect: A broken cable is found at once
+          right_effect: Many false alarms
+        - id: b
+          label: Seconds
+          position: 50
+          text: For example a hello every 10 seconds, and patience for several of them. The network is quiet, and a broken cable is found in less than a minute.
+          left_effect: Some packets are lost
+          right_effect: Few false alarms
+        - id: c
+          label: Minutes
+          position: 95
+          text: BGP suggests to wait 90 seconds before a silent neighbour is given up. It talks between different owners, and there each change travels through many networks.
+          left_effect: A long gap
+          right_effect: Very quiet
+        initial: a
+      sources:
+      - label: 'RFC 2328: OSPF Version 2'
+        url: https://www.rfc-editor.org/rfc/rfc2328
+        kind: rfc
+      - label: 'RFC 4271: A Border Gateway Protocol 4 (BGP-4)'
+        url: https://www.rfc-editor.org/rfc/rfc4271
+        kind: rfc
+    - type: step-through
+      heading: First idea, just pass on numbers
+      heading_level: 2
+      payload:
+        steps:
+        - title: A simple plan
+          text: 'Each router tells its neighbours only: *so far am I from Otto*. You add one step and pass it on. No map, very little work. This idea is older than the map, and it works well while nothing breaks.'
+          parts:
+          - label: 'A: 1'
+          - label: 'B: 2'
+          - label: 'C: 3'
+          state:
+          - label: Real way
+            value: C, B, A, Otto
+        - title: The last cable breaks
+          text: 'Router A loses its direct cable to Otto. Now nobody can reach him. But B has just said: I am 2 steps away. A thinks: wonderful, then I can go through B, and I am 3 away.'
+          parts:
+          - label: 'A: 3, by B'
+            tone: attn
+          - label: 'B: 2, by A'
+          - label: 'C: 3'
+          state:
+          - label: Real way
+            value: none
+        - title: The rumour grows
+          text: B hears that A is now 3 away. B always went through A, so B is 4 away. Then A must be 5. Then B is 6. Both are honest, and both are wrong. Each believes the other, and nobody has seen Otto for a long time.
+          parts:
+          - label: 'A: 5'
+            tone: attn
+          - label: 'B: 6'
+            tone: attn
+          - label: 'C: 7'
+            tone: attn
+          state:
+          - label: Real way
+            value: none
+        - title: Count until somebody gives up
+          text: 'One simple cure: call 16 *endless*. When the number reaches 16, everybody admits that there is no way. It stops the rumour, but slowly, and no way in such a network can be longer than 15 steps. That is why large networks prefer to share a map.'
+          parts:
+          - label: 'A: 16'
+            tone: muted
+          - label: 'B: 16'
+            tone: muted
+          - label: 'C: 16'
+            tone: muted
+          state:
+          - label: Real way
+            value: none, and now they know it
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.4 Routing'
         url: https://book.systemsapproach.org/internetworking/routing.html
@@ -13935,6 +14065,29 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.4 Routing'
         url: https://book.systemsapproach.org/internetworking/routing.html
         kind: book
+    - type: media
+      heading: The news runs through the network
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/news-wave.webp
+          alt: Three pictures of four routers. In the first, only West knows the news. In the second, West has told North and South. In the third, North and South have both told East. East keeps the first copy and throws the second away.
+        caption: West has news about one of its links. Every router keeps it and tells all its neighbours, except the one it came from. Each piece of news has a number. East gets number 8 twice, and the second copy ends there.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.4 Routing'
+        url: https://book.systemsapproach.org/internetworking/routing.html
+        kind: book
+    - type: prose
+      heading: null
+      payload:
+        text: 'Why the number? Without it, news would run in circles too. A router that gets news looks at the number: have I already seen number 8 from West? Then stop. Is it 9? Then it is newer: keep it, and tell the others. So everybody ends up with the *latest* news, even if an old copy arrives late.'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.4 Routing'
+        url: https://book.systemsapproach.org/internetworking/routing.html
+        kind: book
+      - label: 'RFC 2328: OSPF Version 2'
+        url: https://www.rfc-editor.org/rfc/rfc2328
+        kind: rfc
     - type: prose
       heading: null
       payload:
@@ -14009,11 +14162,32 @@ chapters:
       - label: 'RFC 2328: OSPF Version 2'
         url: https://www.rfc-editor.org/rfc/rfc2328
         kind: rfc
-    - type: callout
-      heading: null
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
       payload:
-        tone: tip
-        text: 'Try it yourself: the link between North and South breaks. What does West choose now? Through North it costs 2 + 7 = **9**. Through South it costs 5 + 3 = **8**. So the next hop changes from North to South, and Pim never learns why.'
+        questions:
+        - prompt: In the map of provider A, the link between North and South breaks. Which way does West take to East now?
+          options:
+          - text: Still over North, for 6
+            correct: false
+          - text: Over North, for 9
+            correct: false
+          - text: Over South, for 8
+            correct: true
+          - text: No way is left
+            correct: false
+          explanation: Over North it costs 2 + 7 = 9, over South 5 + 3 = 8. So the next hop changes from North to South, and Pim never learns why.
+        - prompt: A router gets news number 8 from West, but it already has number 9 from West. What does it do?
+          options:
+          - text: It keeps the 8, because it came later
+            correct: false
+          - text: 'It throws the 8 away: it is older'
+            correct: true
+          - text: It asks West which one is right
+            correct: false
+          - text: It sends both to its neighbours
+            correct: false
+          explanation: The higher number is the newer news. A slow, old copy must not replace it.
     - type: prose
       heading: A network of networks
       payload:
@@ -14030,6 +14204,46 @@ chapters:
         kind: book
       - label: 'RFC 4271: A Border Gateway Protocol 4 (BGP-4)'
         url: https://www.rfc-editor.org/rfc/rfc4271
+        kind: rfc
+    - type: spectrum
+      heading: How many networks are there?
+      heading_level: 2
+      payload:
+        scale: log
+        ends:
+          low: Some
+          high: More than we need
+        markers:
+        - id: a
+          label: Announce one single prefix
+          value: 28377
+          note: 28,377
+          tone: muted
+          detail: More than a third of all networks. Often a company with one block of addresses and two providers.
+        - id: b
+          label: Room in the first plan
+          value: 65536
+          note: 65,536
+          tone: attn
+          detail: The first AS numbers had 16 bits. As with IPv4, that seemed enough.
+        - id: c
+          label: In use
+          value: 80255
+          note: 80,255
+          tone: accent
+          detail: Counted in the world's routing table on 25 December 2026. Already too many for the first plan.
+        - id: d
+          label: Room today
+          value: 4294967296
+          note: 4.3 billion
+          tone: accent
+          detail: AS numbers now have 32 bits.
+      sources:
+      - label: CIDR Report, 25 December 2026
+        url: https://www.cidr-report.org/as2.0/
+        kind: docs
+      - label: 'RFC 6793: BGP Support for Four-Octet AS Number Space'
+        url: https://www.rfc-editor.org/rfc/rfc6793
         kind: rfc
     - type: comparison
       heading: Two kinds of talk
@@ -14134,6 +14348,11 @@ chapters:
       - label: 'RFC 4271: A Border Gateway Protocol 4 (BGP-4)'
         url: https://www.rfc-editor.org/rfc/rfc4271
         kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: 'Inside a network: everybody shares the map, and the cheapest way wins. Between networks: nobody shares the map, only promises with a path, and each owner chooses by its own rules.'
     - type: prose
       heading: null
       payload:
@@ -14148,11 +14367,109 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 4.1 Global Internet'
         url: https://book.systemsapproach.org/scaling/global.html
         kind: book
-    - type: callout
-      heading: null
+    - type: media
+      heading: Follow the money
+      heading_level: 2
       payload:
-        tone: recap
-        text: 'Inside a network: everybody shares the map, and the cheapest way wins. Between networks: nobody shares the map, only promises with a path, and each owner chooses by its own rules.'
+        media:
+          file: courses/media/computer-networking-101/who-pays.webp
+          alt: 'Two large providers at the top, side by side, joined by a line marked: equal, nobody pays. Below them three smaller networks. Arrows marked with a coin go up from each smaller network to its provider. The middle one pays both providers.'
+        caption: The arrows show who pays whom. Two providers of the same size often connect for nothing, because both save money. The small network in the middle pays two, so that it still has a way when one cable breaks.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 4.1 Global Internet'
+        url: https://book.systemsapproach.org/scaling/global.html
+        kind: book
+    - type: flow
+      heading: Whom do I tell?
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k4
+          label: Told to everybody
+        - color: k2
+          label: Told only to customers
+        nodes:
+        - id: a
+          label: I have learned a new way
+          kind: start
+        - id: b
+          label: From a customer who pays me?
+          kind: decision
+        - id: c
+          label: Tell everybody
+          kind: end
+          color: k4
+          detail: The customer pays so that the whole world can reach him. More traffic, more money.
+        - id: d
+          label: From an equal, or from my own provider?
+          kind: decision
+        - id: e
+          label: Tell only my customers
+          kind: end
+          color: k2
+          detail: If I told my provider about another provider, I would carry packets between two giants, and I would pay for it on both sides.
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'Yes'
+          color: k4
+        - from: b
+          to: d
+          label: 'No'
+        - from: d
+          to: e
+          label: 'Yes'
+          color: k2
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 4.1 Global Internet'
+        url: https://book.systemsapproach.org/scaling/global.html
+        kind: book
+    - type: topology
+      heading: The small network that promised too much
+      heading_level: 2
+      payload:
+        aspect: '2:1'
+        legend:
+        - color: k5
+          label: The way the traffic suddenly takes
+        devices:
+        - id: a
+          label: Large provider 1
+          kind: router
+          x: 20
+          y: 22
+          color: k5
+        - id: b
+          label: Large provider 2
+          kind: router
+          x: 80
+          y: 22
+          color: k5
+          detail: 'It hears: my customer can reach all networks of provider 1! Customers pay, so it prefers this way to its own connection.'
+        - id: s
+          label: Small company
+          kind: router
+          x: 50
+          y: 78
+          color: k5
+          detail: It pays both, for safety. One wrong setting, and it tells each of them what it has learned from the other. No bad will, only a mistake. Then the traffic of a whole region arrives at a small office.
+        links:
+        - from: a
+          to: b
+          label: the usual, wide way
+        - from: a
+          to: s
+          color: k5
+        - from: s
+          to: b
+          color: k5
+      sources:
+      - label: 'RFC 7908: Problem Definition and Classification of BGP Route Leaks'
+        url: https://www.rfc-editor.org/rfc/rfc7908
+        kind: rfc
     - type: prose
       heading: Going round in circles
       payload:
@@ -14212,12 +14529,17 @@ chapters:
       - label: 'RFC 1812: Requirements for IP Version 4 Routers'
         url: https://www.rfc-editor.org/rfc/rfc1812
         kind: rfc
-    - type: callout
+    - type: prose
       heading: null
       payload:
-        tone: fun-fact
-        text: 'It is called time to live because the first plan was to count seconds. Every router had to take away at least 1, even if it was much faster. Routers became so fast that they only ever took away 1. So today the time to live counts routers and has nothing to do with time. Nobody changed the name. IPv6 did: there it is honestly called the hop limit.'
+        text: |-
+          We built such a circle, with two Linux routers that each send unknown addresses to the other. One single packet was enough. It passed the same cable 62 times, back and forth, and every time its number was one smaller: 63, 62, 61, 60. Then the second router wrote to the sender: *Time to live exceeded*. Without the number, the packet would still be travelling today.
+
+          Why *time*? The first plan was to count seconds, and to take away at least 1 at every router. Routers became so fast that they only ever took away 1. So it counts routers, and nobody changed the name. IPv6 did: there it is honestly called the hop limit.
       sources:
+      - label: 'RFC 1812: Requirements for IP Version 4 Routers'
+        url: https://www.rfc-editor.org/rfc/rfc1812
+        kind: rfc
       - label: 'RFC 791: Internet Protocol'
         url: https://www.rfc-editor.org/rfc/rfc791
         kind: rfc
@@ -14240,51 +14562,138 @@ chapters:
       - label: 'RFC 4271: A Border Gateway Protocol 4 (BGP-4)'
         url: https://www.rfc-editor.org/rfc/rfc4271
         kind: rfc
-    - type: comparison
-      heading: Why the lie wins
+    - type: timeline
+      heading: An evening without videos
       heading_level: 2
       payload:
-        columns:
-        - label: The real promise
+        events:
+        - when: Before
+          title: YouTube announces a /22
+          icon: check
+          detail: 208.65.152.0/22, a block of 1,024 addresses. This is real history, from the evening of 24 February 2008.
+        - when: '18:47'
+          title: Somebody announces a /24
+          icon: warning
+          detail: A telephone company in Pakistan, which was meant to block YouTube at home, announces 208.65.153.0/24. Its provider passes the promise on to the world. A /24 is more exact than a /22. Routers around the world now send YouTube's traffic to Pakistan.
+        - when: '20:07'
+          title: YouTube announces the same /24
           icon: shield
-        - label: The false promise
-          icon: bug
-        rows:
-        - label: The addresses
-          values:
-          - 198.51.100.0/24
-          - 198.51.100.0/25
-        - label: Made by
-          values:
-          - Provider B, who really has them
-          - A network that has nothing to do with them
-        - label: Which line wins for .20?
-          values:
-          - 'Loses: 24 bits'
-          - 'Wins: 25 bits'
+          detail: Now both are equally exact, and other rules decide, for example the shorter path. Some of the traffic comes back.
+        - when: '20:18'
+          title: Two /25
+          icon: shield
+          detail: YouTube cuts the block into two halves and announces both. 25 beats 24.
+        - when: '21:01'
+          title: The false promise is withdrawn
+          icon: check
+          detail: The provider of the telephone company stops passing it on. All in all, it took a little more than two hours. (All times are UTC.)
       sources:
-      - label: 'RFC 6811: BGP Prefix Origin Validation'
-        url: https://www.rfc-editor.org/rfc/rfc6811
-        kind: rfc
+      - label: 'RIPE NCC: YouTube Hijacking, a RIS case study'
+        url: https://www.ripe.net/about-us/news/youtube-hijacking-a-ripe-ncc-ris-case-study/
+        kind: docs
+    - type: tree
+      heading: Who is the most exact?
+      heading_level: 2
+      payload:
+        legend:
+        - color: k4
+          label: The real owner
+        - color: k5
+          label: The false promise
+        nodes:
+        - id: a
+          label: 208.65.152.0/22
+          note: 1,024 addresses
+          color: k4
+        - id: b
+          label: 208.65.153.0/24
+          parent: a
+          note: 256, more exact
+          color: k5
+          edge_color: k5
+          detail: 'Wins against the /22, in every router that hears it. The routers do nothing wrong: they follow the rule of lesson 13.'
+        - id: c
+          label: 208.65.153.0/25
+          parent: b
+          note: 128, even more
+          color: k4
+          edge_color: k4
+        - id: d
+          label: 208.65.153.128/25
+          parent: b
+          note: 128, even more
+          color: k4
+          edge_color: k4
+          detail: 'Together the two halves cover the whole stolen block. But this trick has an end: many networks do not accept anything more exact than a /24, and in fact the two /25 were seen in far fewer places.'
+      sources:
+      - label: 'RIPE NCC: YouTube Hijacking, a RIS case study'
+        url: https://www.ripe.net/about-us/news/youtube-hijacking-a-ripe-ncc-ris-case-study/
+        kind: docs
       - label: 'RFC 7454: BGP Operations and Security'
         url: https://www.rfc-editor.org/rfc/rfc7454
         kind: rfc
-    - type: prose
-      heading: null
+    - type: flow
+      heading: Is this promise allowed?
+      heading_level: 2
       payload:
-        text: What stops it? The owner of the addresses **signs** who may announce them, and how exact the announcement may be. Neighbours check the signature and refuse what does not fit.
-      sources:
-      - label: 'RFC 6811: BGP Prefix Origin Validation'
-        url: https://www.rfc-editor.org/rfc/rfc6811
-        kind: rfc
-      - label: 'RFC 7454: BGP Operations and Security'
-        url: https://www.rfc-editor.org/rfc/rfc7454
-        kind: rfc
-    - type: callout
-      heading: null
-      payload:
-        tone: warning
-        text: 'Signatures help only where providers check them, and they show only who may **begin** a promise, not whether the whole path is true. So never think: my data went to the right address, so it reached the right machine. Lesson 28 gives the programs their own way to check who is answering.'
+        direction: down
+        legend:
+        - color: k4
+          label: Accept
+        - color: k5
+          label: Refuse
+        nodes:
+        - id: a
+          label: A promise arrives
+          kind: start
+        - id: b
+          label: Has the owner signed a list for these addresses?
+          kind: decision
+          detail: The owner of the addresses signs who may announce them, and how exact the announcement may be.
+        - id: c
+          label: Nobody knows
+          kind: end
+          detail: Called not found. Usually it is still accepted, because many blocks have no list. That is the weak point.
+        - id: d
+          label: Is this network on the list?
+          kind: decision
+        - id: e
+          label: Refuse
+          kind: end
+          color: k5
+        - id: f
+          label: Is the prefix not too long?
+          kind: decision
+          detail: If the list says /22 at most, a /24 from the same network is refused too.
+        - id: g
+          label: Accept
+          kind: end
+          color: k4
+          detail: 'Even this is no full proof. The list says who may begin a promise, not whether the whole path is true. So never think: my data went to the right address, so it reached the right machine.'
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'No'
+        - from: b
+          to: d
+          label: 'Yes'
+        - from: d
+          to: e
+          label: 'No'
+          color: k5
+        - from: d
+          to: f
+          label: 'Yes'
+        - from: f
+          to: e
+          label: 'No'
+          color: k5
+        - from: f
+          to: g
+          label: 'Yes'
+          color: k4
       sources:
       - label: 'RFC 6811: BGP Prefix Origin Validation'
         url: https://www.rfc-editor.org/rfc/rfc6811

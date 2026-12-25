@@ -611,6 +611,26 @@ const drawings = {
     });
     return [svg, 910];
   },
+  "news-wave": () => {
+    let svg = "";
+    const places = [["West", 165, 190], ["North", 500, 90], ["South", 500, 290], ["East", 835, 190]];
+    [["1", [0], []], ["2", [0, 1, 2], [[0, 1], [0, 2]]], ["3", [0, 1, 2, 3], [[1, 3], [2, 3]]]].forEach(([number, know, arrows], n) => {
+      const y = n * 390;
+      svg += box(10, y + 10, 980, 370, "", { color: GREY, fill: "#FFFFFF" }) + step(55, y + 55, number, INK);
+      [[0, 1], [0, 2], [1, 3], [2, 3]].forEach(([a, b]) => { svg += line([[places[a][1], y + places[a][2]], [places[b][1], y + places[b][2]]], { color: "#CBD5E1", width: 5 }); });
+      arrows.forEach(([a, b]) => { const [, x1, y1] = places[a], [, x2, y2] = places[b], t = 0.3, u = 0.68; svg += arrow([[x1 + (x2 - x1) * t, y + y1 + (y2 - y1) * t], [x1 + (x2 - x1) * u, y + y1 + (y2 - y1) * u]], { color: TCP, width: 9 }) + text((x1 + x2) / 2, y + (y1 + y2) / 2 + (b === 1 || a === 1 ? -48 : 48), "no. 8", { size: 34, bold: true, color: TCP }); });
+      places.forEach(([name, x, py], k) => { const on = know.includes(k); svg += box(x - 85, y + py - 42, 170, 84, "", { color: on ? TCP : GREY, fill: on ? "#EDE9FE" : "#F8FAFC", radius: 42 }) + text(x, y + py, name, { size: 40, bold: true, color: on ? TCP : INK }); });
+    });
+    return [svg, 1170];
+  },
+  "who-pays": () => {
+    const coin = (x, y) => `<circle cx="${x}" cy="${y}" r="26" fill="#FDE68A" stroke="${LINK}" stroke-width="5"/>` + text(x, y, "$", { size: 38, bold: true, color: LINK });
+    let svg = box(60, 30, 340, 120, "Large provider 1", { color: IP, size: 38 }) + box(600, 30, 340, 120, "Large provider 2", { color: IP, size: 38 });
+    svg += line([[400, 90], [600, 90]], { color: IP, width: 8 }) + text(500, 65, "equal", { size: 36, bold: true, color: IP }) + text(500, 135, "nobody pays", { size: 32, color: IP });
+    svg += box(10, 430, 280, 120, "A school", { color: APP, size: 38 }) + box(360, 430, 280, 120, "A company", { color: APP, size: 38 }) + box(710, 430, 280, 120, "Otto's provider", { color: APP, size: 36 });
+    [[150, 180], [450, 300], [550, 700], [850, 820]].forEach(([from, to]) => { svg += arrow([[from, 424], [to, 158]], { color: LINK, width: 7 }) + coin((from + to) / 2, 291); });
+    return [svg, 570];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });
