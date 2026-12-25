@@ -26895,7 +26895,7 @@ chapters:
         text: |-
           Nobody remembers `198.51.100.20`. And that is good, because Otto may move his server one day, and then the number changes. The name `cake.example.com` stays. A name says *what* you want, an address says *where* it is today.
 
-          In the beginning of the internet, all names were in one file. One office kept it, and every machine fetched a copy. That worked for a few hundred machines. Today the list would have many millions of lines. One file would be out of date before it was copied, and who should be allowed to write in it? (A small file like this still exists on every computer. On Linux it is `/etc/hosts`, and on most machines a line in it wins over DNS.)
+          In the beginning of the internet, all names were in one file. One office kept it for everybody. Today the list would have many millions of lines. One file would be out of date before it was copied, and who should be allowed to write in it? (A small file like this still exists on every computer. On Linux it is `/etc/hosts`, and on most machines a line in it wins over DNS.)
 
           So the list was cut into pieces, and each piece was given to somebody. A name shows how it was cut, if you read it from the **right**.
       sources:
@@ -27174,7 +27174,7 @@ chapters:
           - label: ID
             value: '41873'
           - label: Flag
-            value: recursion desired
+            value: please do all the work
         - title: The name
           text: 'There are no dots! In front of each part stands its length: 4, then the four letters of *cake*. 7, and *example*. 3, and *com*. A 0 at the end is the root: a part with no letters at all.'
           parts:
@@ -27206,7 +27206,7 @@ chapters:
     - type: prose
       heading: Why the second time is faster
       payload:
-        text: 'Every answer in DNS has a **TTL**, a *time to live*, in seconds. (Pim has a TTL too, but his counts routers. Same name, different meaning: Pim''s TTL counts routers, this one counts seconds.) For this time, everybody who gets the answer may keep it and use it again. Such a memory is called a **cache**.'
+        text: 'Every answer in DNS has a **TTL**, a *time to live*, in seconds. (Same name, different meaning: Pim''s TTL counts routers, this one counts seconds.) For this time, everybody who gets the answer may keep it and use it again. Such a memory is called a **cache**.'
       sources:
       - label: 'RFC 1034: Domain Names: Concepts and Facilities'
         url: https://www.rfc-editor.org/rfc/rfc1034
@@ -27312,7 +27312,7 @@ chapters:
           value: 86400
           note: 1 day
           tone: accent
-          detail: 86,400 seconds. You will see what it is for at the end of this lesson.
+          detail: 86,400 seconds. A short code by which one can recognise the key of com. You will see what it is for at the end of this lesson.
         - id: c
           label: Who is responsible for com
           value: 172800
@@ -27332,7 +27332,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: 'The last three come from the real list of the root, which everybody may download. In December 2026 it had lines for 1,436 endings. That is a small file, much smaller than one photo of a cake! And this is the whole secret of the poor root servers: the list is short, and its answers live for days.'
+        text: 'The last three come from the real list of the root, which everybody may download. In December 2026 it had lines for 1,435 endings. That is a small file, about as large as a few photos of cake! And this is the whole secret of the poor root servers: the list is short, and its answers live for days.'
       sources:
       - label: 'IANA: Root Files (the root zone file)'
         url: https://www.iana.org/domains/root/files
@@ -27367,7 +27367,7 @@ chapters:
         - id: min
           label: 1 minute
           position: 92
-          text: Good before a move. A clever owner lowers the TTL one day **before** the change, moves, and raises it again.
+          text: Good before a move, as you will see in the next picture.
           left_effect: Many questions, and more waiting
           right_effect: A change needs a minute
       sources:
@@ -27629,7 +27629,7 @@ chapters:
             correct: false
           - text: Otto's name server
             correct: false
-          - text: 'None: they all say that this name does not exist'
+          - text: 'None: a clear no is a correct answer'
             correct: true
           explanation: A clear *no* is a good answer. Look at the spelling.
     - type: prose
@@ -27697,19 +27697,19 @@ chapters:
           value: 1000
           note: an example
           tone: attn
-          detail: So many false answers Mallory may perhaps send in 20 ms.
+          detail: Perhaps Mallory can send about 1,000 false answers in 20 ms.
         - id: b
           label: Only the ID
           value: 65536
           note: 2 to the power of 16
           tone: attn
-          detail: In the past, many resolvers always asked from the same port. With 1,000 tries in each race, the chance is about 1 in 65. She loses, tries again, and wins sooner or later.
+          detail: In the past, many resolvers always asked from the same port. With 1,000 tries in each race, the chance is about 1 in 65. If she loses, she waits for the next race. Sooner or later she wins.
         - id: c
           label: ID and port
           value: 4200000000
           note: about 4.2 billion
           tone: accent
-          detail: Today the port is chosen at random too, from about 64,000. 65,536 × 64,000. Not impossible, but very much harder. A second small random number protects the address book of the world.
+          detail: Today the port is chosen at random too, from about 64,000. 65,536 × 64,000. Not impossible, but very much harder. The random port is a second secret number, and it makes guessing much harder.
       sources:
       - label: 'RFC 5452: Measures for Making DNS More Resilient against Forged Answers'
         url: https://www.rfc-editor.org/rfc/rfc5452
@@ -27735,7 +27735,7 @@ chapters:
         columns:
         - label: 'DNSSEC: signed answers'
           icon: verified-user
-        - label: Encrypted DNS (DoT, DoH)
+        - label: Encrypted DNS (over TLS or HTTPS)
           icon: encryption
         rows:
         - label: What it does
@@ -27965,7 +27965,7 @@ chapters:
           Until today, Nia's program and Otto's program had their own little language: *Is there cake?* But since the photo, everybody comes with a browser, and a browser has never heard of Otto's language. It wants to speak its own. Which one?
   - slug: http-asking-for-things
     title: 'HTTP: asking for things'
-    minutes: 29
+    minutes: 30
     summary: The connection is open, and now somebody has to say something. HTTP is the language of the web - short questions, clear answers, and no memory at all. This lesson reads it line by line and counts what a page really costs.
     objectives:
     - Take a URL apart and say what each part is used for
@@ -28457,6 +28457,9 @@ chapters:
       - label: 'RFC 9110: HTTP Semantics'
         url: https://www.rfc-editor.org/rfc/rfc9110
         kind: rfc
+      - label: 'RFC 6585: Additional HTTP Status Codes'
+        url: https://www.rfc-editor.org/rfc/rfc6585
+        kind: rfc
     - type: callout
       heading: null
       payload:
@@ -28626,7 +28629,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: 'There is a second problem, without any thief. A page may contain a picture from quite another website. The browser fetches it there, and shows that website *its* ticket. This is called a **third-party cookie**: the ticket of somebody you did not want to visit. The standard itself warns about it, and browsers can block such cookies. A basket still works without them.'
+        text: 'There is a second problem, without any thief. A page may contain a picture from quite another website. The browser fetches it there, and shows that website *its* ticket. This is called a **third-party cookie**: the ticket of somebody you did not want to visit. The document that describes cookies warns about it, and browsers can block such cookies. A basket still works without them.'
       sources:
       - label: 'RFC 6265: HTTP State Management Mechanism'
         url: https://www.rfc-editor.org/rfc/rfc6265
@@ -28701,7 +28704,7 @@ chapters:
         items:
         - '**A new connection for each thing**, one after the other: 1 round trip for the handshake + 1 for question and answer = 2. For 31 things: 31 × 2 × 20 ms = **1,240 ms**.'
         - '**Keep the connection open** and ask one after the other: 1 handshake + 31 questions = 32 round trips = **640 ms**. Half the time, for doing *less*.'
-        - '**Several connections at the same time**, as browsers often did. Let us take six: the page needs 2 round trips, then 30 pictures in 5 rounds of 6, plus one for the new handshakes. 8 round trips = **160 ms**.'
+        - '**Several connections at the same time**, as browsers often did. Let us take six: 2 round trips for the page, 1 to open five more connections, and 5 rounds of 6 pictures. 8 round trips = **160 ms**.'
         - '**One connection, all questions at once**: 1 handshake, 1 for the page, 1 for all 30 pictures together = 3 round trips = **60 ms**.'
       sources:
       - label: 'RFC 9112: HTTP/1.1'
@@ -28728,7 +28731,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: 'The last line is what **HTTP/2** does. It cuts all answers into small pieces, gives each piece the number of its question, and mixes them on one TCP connection. Such a numbered conversation is called a **stream**. The meaning has not changed: methods, headers and status codes are the same as before. Only the packing is new, and it is no longer text that you can read directly.'
+        text: 'The last line is what **HTTP/2** does. It cuts all answers into small pieces, gives each piece the number of its question, and mixes them on one TCP connection. Such a numbered conversation is called a **stream**. (An unlucky word: it is not the same as the stream of bytes in TCP.) The meaning has not changed: methods, headers and status codes are the same as before. Only the packing is new, and it is no longer text that you can read directly.'
       sources:
       - label: 'RFC 9113: HTTP/2'
         url: https://www.rfc-editor.org/rfc/rfc9113
@@ -28992,7 +28995,7 @@ chapters:
           So who was she talking to?
   - slug: tls-a-private-conversation
     title: 'TLS: a private conversation'
-    minutes: 31
+    minutes: 32
     summary: Somebody pretended to be Otto, and Nia could not notice. This lesson builds the protection step by step - a secret agreed in public, a proof of who is speaking, and a seal on every message - and says honestly what it does not protect.
     objectives:
     - Name the three promises of TLS and what an attacker could do without each of them
@@ -29061,7 +29064,7 @@ chapters:
       heading: How to be Otto for a day
       payload:
         text: |-
-          What had happened? Nia had ordered in the café. Mallory sat two tables away. With the trick from lesson 6 she had put herself between Nia's laptop and the router. At first she only read along, as you saw. Then the 300 seconds of the old DNS answer were over, and the laptop asked for `cake.example.com` again. This time Mallory answered first, with **her own** address. The browser connected, asked `GET /`, and got a page. The same colours, the same photo, one additional field: *card number*.
+          What had happened? Nia had ordered in the café. Mallory sat two tables away. With the trick from lesson 6 she had put herself between Nia's laptop and the router. At first she only read along, as you saw. Then the 300 seconds of the old DNS answer were over, and the laptop asked for `cake.example.com` again. This time she did more than write a line into Otto's page. Mallory answered first, with **her own** address. The browser connected, asked `GET /`, and got a page. The same colours, the same photo, one additional field: *card number*.
 
           Go through the chapters with me and look for the moment when somebody could have noticed.
       sources:
@@ -29263,7 +29266,7 @@ chapters:
       payload:
         steps:
         - title: Otto's server sends the page
-          text: 'In our test, the page says: Cake, 4 euros. TLS makes a piece with 97 bytes out of the answer.'
+          text: 'The page says: Cake, 4 euros. TLS makes a piece with 97 bytes out of the answer.'
           parts:
           - label: noise and seal
             tone: accent
@@ -29993,7 +29996,7 @@ chapters:
       heading: null
       payload:
         tone: tip
-        text: 'Mallory can get a perfectly valid certificate: for `cake-example.com`, which belongs to her. The lock is there, and rightly so: you have a private conversation with Mallory. So read the **name**, not the lock. Read it from the right, as in lesson 26: which domain stands directly before `.com`?'
+        text: 'Mallory can get a perfectly valid certificate: for `cake-example.com`, which belongs to her. The lock is there, and rightly so: you have a private conversation with Mallory. So read the **name**, not the lock. Read it from the right, as in lesson 26: which name stands directly before the ending (`.com`, `.net`)?'
     - type: sequence
       heading: The first step in the open
       heading_level: 2
@@ -30017,7 +30020,7 @@ chapters:
         - from: n
           to: m
           label: 'http, port 80: GET /'
-          explanation: On a bad day, without this note. Mallory takes the postcard and does not pass on the 301. She answers herself, without any s. No certificate is needed, so there is no warning.
+          explanation: On a bad day, without this note. Mallory takes the postcard and does not pass on the 301. She answers herself, with http and not https. No certificate is needed, so there is no warning.
         - from: n
           to: o
           label: https, port 443
@@ -30348,7 +30351,7 @@ chapters:
           label: Numbers and answers
           groups:
           - tcp
-          detail: Lesson 18. Each packet has a number, and the other side says what has arrived.
+          detail: Lesson 17. Each packet has a number, and the other side says what has arrived.
         - id: b
           label: Repeats after a loss
           groups:
@@ -30377,7 +30380,7 @@ chapters:
           label: A name for the connection
           groups:
           - new
-          detail: You will need it at the hotel door.
+          detail: It helps when you change from one network to another.
         - id: h
           label: Almost all of it encrypted
           groups:
@@ -30405,7 +30408,7 @@ chapters:
           label: TCP and TLS
         nodes:
         - id: a
-          label: 'Very first visit: use TCP'
+          label: 'Usually, the first visit: use TCP'
           kind: start
           color: k2
           detail: The browser does not know yet whether this server speaks QUIC. TCP works nearly everywhere.
@@ -30657,7 +30660,7 @@ chapters:
           label: 'TCP: thank you up to 1,000'
           states:
             s: for which of the two?
-          explanation: Was the first one only slow? Or is this the answer to the repeat? TCP cannot see it here. So it cannot measure how long the road is, exactly when it would need to know (lesson 18).
+          explanation: Was the first one only slow? Or is this the answer to the repeat? Without an extra option (timestamps), TCP cannot see it. So it cannot measure the road, exactly when it would need to know (lesson 17).
         - from: s
           to: l
           label: 'QUIC: packet 7, bytes 1–1,000'
@@ -30749,9 +30752,9 @@ chapters:
       heading: null
       payload:
         text: |-
-          Why a *new* ID? Think of somebody who can watch both networks. If the same ID appeared in the hotel and then in the mobile network, this observer could follow Lena through the city. With a new ID that travelled only in encrypted form before, the two halves do not visibly belong together.
+          Why a *new* ID? Think of somebody who can watch both networks. If the same ID appeared in the hotel and then in the mobile network, this observer could follow Lena through the city. With a new ID that travelled only in encrypted form before, nobody outside can see that both are the same phone.
 
-          The phone need not even move. A home router may forget a line in its NAT notebook and choose another port (lesson 14). For TCP, this is a stranger. We tried it with QUIC.
+          The phone need not even move. A home router may forget a line in its NAT notebook and choose another port (lesson 11). For TCP, this is a stranger. We tried it with QUIC.
       sources:
       - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
         url: https://www.rfc-editor.org/rfc/rfc9000
@@ -30780,7 +30783,7 @@ chapters:
           - label: New hello
             value: none
         - title: The next question
-          text: It arrives from a port that the server has never seen. But the ID and the encryption fit. The answer comes, only a little late this time.
+          text: It arrives from a port that the server has never seen. But the ID and the encryption fit. The answer comes, this time almost a second late.
           parts:
           - label: port 44240
             tone: attn
@@ -30788,7 +30791,7 @@ chapters:
           - label: Answer after
             value: 1,070 ms
         - title: And one more
-          text: Everything is as before. The people at the two ends would have noticed one short pause, and no error.
+          text: Everything is as before. The people at the two ends would have noticed one pause, and no error.
           parts:
           - label: port 44240
             tone: accent
@@ -31045,7 +31048,7 @@ chapters:
         text: |-
           Fast, private, and even with open connections through the hotel door. Nia, Lena and Otto are happy.
 
-          But all these conversations have one thing in common: **both sides must be there at the same time.** On Friday evening, Nia wants to order a birthday cake for next week. The bakery is closed. Otto is asleep, his laptop is off. She does not need an answer now. She only wants to be sure that the message is waiting for him in the morning.
+          But all these conversations have one thing in common: **both sides must be there at the same time.** On Friday evening, Nia has a special wish: a birthday cake for next week, with a boat on it. No button on the website can do that. She must write to Otto himself. The bakery is closed. Otto is asleep, his laptop is off. She does not need an answer now. She only wants to be sure that the message is waiting for him in the morning.
 
           There is something for this. It is older than the web.
   - slug: email-store-and-forward
@@ -31176,7 +31179,7 @@ chapters:
           label: TCP in Linux, one piece
           value: 924
           tone: accent
-          detail: About 15 minutes. After 15 repeats without an answer, TCP gives up (lesson 18).
+          detail: About 15 minutes. After 15 repeats without an answer, TCP in Linux gives up.
         - id: h
           label: 'Mail: first new try'
           value: 1800
@@ -31613,7 +31616,7 @@ chapters:
           label: 'An empty sender: MAIL FROM:<>'
           kind: lever
           color: k4
-          detail: Every report about a failure must travel with an empty sender on the envelope. So there is no address for a report about the report. One empty line, and the circle cannot begin.
+          detail: Every report about a failure must travel with an empty sender on the envelope. So there is no address for a report about the report. The sender is empty, so the circle cannot begin.
         edges:
         - from: a
           to: b
@@ -31936,7 +31939,7 @@ chapters:
           detail: Now the usual spam filter looks at the rest.
         - id: pol
           label: What does the owner want?
-          detail: 'The DMARC record of example.com says it: nothing, quarantine, or reject.'
+          detail: 'The DMARC record of example.com says it: nothing, quarantine, or reject. It is a wish. The receiver looks at other signs too, before it really refuses a mail.'
         - id: anyway
           label: Delivered, and reported to the owner
           kind: end
@@ -32030,7 +32033,7 @@ chapters:
         - id: c
           label: p=reject
           position: 92
-          text: 'What fails should be refused. Good for a bakery or a bank. Difficult if people of this domain write to mailing lists: these often change the text, and then the signature breaks too. The standard says: whoever publishes reject must sign with DKIM, and not trust in SPF alone.'
+          text: 'What fails should not be delivered. But the receiver decides, and without other signs it uses only the spam folder. Good for a bakery or a bank. Difficult if people of this domain write to mailing lists: these often change the text, and then the signature breaks too. The standard says: whoever publishes reject must sign with DKIM, and not trust in SPF alone.'
           left_effect: Some honest ones get lost
           right_effect: Your name is protected
       sources:
@@ -32041,9 +32044,9 @@ chapters:
       heading: Is this really from Otto?
       payload:
         text: |-
-          A mail carries its history with it. Every server on the way adds a line at the **top**, so you read it from bottom to top. Your own mail server also writes down what its checks found. Most mail programs can show this ("show original" or "show source").
+          A mail carries its history with it. Every server on the way adds a `Received` line at the **top**, so you read these lines from bottom to top. Above them, your own mail server writes down what its checks found. Most mail programs can show this ("show original" or "show source").
 
-          This is how Mallory's mail looked on Saturday. On that day Otto's record still said `p=none`, so Nia's server wrote down the failure and delivered the mail anyway. Today it says `reject`.
+          This is how Mallory's mail looked on Saturday. On that day Otto's record still said `p=none`, so Nia's server wrote down the failure and delivered the mail anyway. Later, Otto changed it to `reject`.
       sources:
       - label: 'RFC 5321: Simple Mail Transfer Protocol'
         url: https://www.rfc-editor.org/rfc/rfc5321
