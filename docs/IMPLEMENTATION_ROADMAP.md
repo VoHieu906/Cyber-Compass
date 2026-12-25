@@ -247,6 +247,16 @@ Two lessons are one and two minutes over 30: they hold the longest experiments o
 
 Lesson 28 is two minutes over 30: secrecy, the seal and the certificate only make sense together. About 330 claims checked in two passes: 2 wrong, 6 imprecise, 12 without support in the cited source; all corrected, given a source or reworded. Comparing every cited RFC with the official index showed two that had been replaced in 2026: TLS 1.3 is now RFC 9846 (was 8446) and DMARC RFC 9989 (was 7489); all lessons now cite the new ones. Beginner review: 24 points, all handled except one: the story of the one names file still appears in a short sentence and in the timeline of lesson 26. Unsure about: after a changed port, our QUIC test needed about one second for the next answer; the standard allows an immediate one, so the pause belongs to the test program and not to QUIC. The lesson gives it as our result only. In the QUIC loss test only the order of events is told, not the times, because the test server added a pause of its own.
 
+#### Chapter 8: Modern networks
+
+| Lesson | Words | Visuals | Minutes |
+|---|---|---|---|
+| 31 Firewalls and VPNs | 3,498 | 15 | 28 |
+| 32 Load balancers and CDNs | 3,284 | 15 | 27 |
+| 33 Networks in the cloud | 3,336 | 16 | 29 |
+
+About 215 claims checked: 1 wrong (WireGuard fills small packets up to a multiple of 16 bytes, so three percentages were too low), 8 imprecise, 11 without support in the cited source; all corrected, given a source or removed. One source page no longer exists (the manual page of nft) and was replaced in every lesson; every other source link was requested again and answers, except two Cisco pages that refuse automatic requests. Beginner review: 22 points, all handled except one: in lesson 31 the layer drawing "Who sees which packet?" shows the same addresses as the step drawing before it; it stays because it answers another question (who can read what). Unsure about: the cloud lesson takes names and defaults from the pages of one provider (AWS); other providers use other names. Nothing was tried in a real cloud, only the wrapping itself, on our own computer.
+
 <!-- chapter notes -->
 
 ### Not checked, not verified

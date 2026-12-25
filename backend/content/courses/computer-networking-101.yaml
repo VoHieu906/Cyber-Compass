@@ -25892,8 +25892,8 @@ chapters:
       - label: 'Linux man-pages: iptables(8)'
         url: https://man7.org/linux/man-pages/man8/iptables.8.html
         kind: docs
-      - label: 'Linux man-pages: nft(8)'
-        url: https://man7.org/linux/man-pages/man8/nft.8.html
+      - label: 'nftables project: nft(8) manual page'
+        url: https://www.netfilter.org/projects/nftables/manpage.html
         kind: docs
     - type: prose
       heading: null
@@ -26558,8 +26558,8 @@ chapters:
       - label: 'Docker Docs: Port publishing and mapping'
         url: https://docs.docker.com/engine/network/port-publishing/
         kind: docs
-      - label: 'Linux man-pages: nft(8)'
-        url: https://man7.org/linux/man-pages/man8/nft.8.html
+      - label: 'nftables project: nft(8) manual page'
+        url: https://www.netfilter.org/projects/nftables/manpage.html
         kind: docs
     - type: knowledge-check
       heading: 'Check yourself: halfway'
@@ -32444,7 +32444,7 @@ chapters:
       heading: 'DMZ: a zone for the day when it goes wrong'
       heading_level: 2
       payload:
-        text: 'The zone for public servers has a military name: **DMZ**, demilitarised zone, the land between two borders. The thought behind it is a little sad, and very useful: *one day, the web server will be broken into.* Not certainly, but plan as if. Let us play this evening twice.'
+        text: 'The zone for public servers has a military name: **DMZ**, demilitarised zone. The thought behind it is a little sad, and very useful: *one day, the web server will be broken into.* Not certainly, but plan as if. Let us play this evening twice.'
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.5 Example Systems'
         url: https://book.systemsapproach.org/security/systems.html
@@ -32477,7 +32477,7 @@ chapters:
           - label: Attacker has
             value: the whole house
         - title: 'Second evening: with zones'
-          text: 'The same mistake, the same attacker. They try to reach the inside. Every packet must pass the guard, and the rule says: never. No answer, not even a refusal.'
+          text: 'The same mistake, the same attacker. They try to reach the inside. Every packet must pass the guard, and Otto''s rule will say: never. No answer, not even a refusal.'
           parts:
           - label: Web server
             tone: attn
@@ -32545,7 +32545,7 @@ chapters:
         - label: From the visitors
           values:
           - 'Yes'
-          - Only web, like everybody
+          - Web and names, like everybody
           - '**Never**'
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.5 Example Systems'
@@ -32558,13 +32558,13 @@ chapters:
         media:
           file: courses/media/computer-networking-101/eleven-knocks.webp
           alt: 'Eleven connection attempts. Without rules, all are open. With rules, seven are open: internet to web page and mail, web server to its neighbour, inside to web server and internet, visitors to web page and internet. Four get only silence.'
-        caption: 'We built Otto''s zones from small separate networks on one computer, and knocked eleven times, first without rules, then with them. Everything that no rule allows is forbidden: this is called default deny. But look at line five: the guard has not stopped it. Why?'
+        caption: 'We built Otto''s zones from small separate networks on one computer, and knocked eleven times, first without rules, then with them. What no rule allows is forbidden: default deny (lesson 25). But one visitor got in although no rule allows it: a neighbour in the same zone. Why?'
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.5 Example Systems'
         url: https://book.systemsapproach.org/security/systems.html
         kind: book
-      - label: 'Linux man-pages: nft(8)'
-        url: https://man7.org/linux/man-pages/man8/nft.8.html
+      - label: 'nftables project: nft(8) manual page'
+        url: https://www.netfilter.org/projects/nftables/manpage.html
         kind: docs
     - type: prose
       heading: One guard or many?
@@ -32651,8 +32651,8 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.5 Example Systems'
         url: https://book.systemsapproach.org/security/systems.html
         kind: book
-      - label: 'Linux man-pages: nft(8)'
-        url: https://man7.org/linux/man-pages/man8/nft.8.html
+      - label: 'nftables project: nft(8) manual page'
+        url: https://www.netfilter.org/projects/nftables/manpage.html
         kind: docs
     - type: prose
       heading: What a gate cannot see
@@ -32666,8 +32666,11 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.5 Example Systems'
         url: https://book.systemsapproach.org/security/systems.html
         kind: book
-      - label: 'Linux man-pages: nft(8)'
-        url: https://man7.org/linux/man-pages/man8/nft.8.html
+      - label: 'nftables project: nft(8) manual page'
+        url: https://www.netfilter.org/projects/nftables/manpage.html
+        kind: docs
+      - label: 'Amazon VPC User Guide: Infrastructure security'
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html
         kind: docs
     - type: prose
       heading: A private road through a public street
@@ -32780,7 +32783,7 @@ chapters:
           states:
             g: 'knows: Otto''s key'
             o: 'knows: the guard''s key'
-          explanation: One round trip, and both sides are sure. If the key is unknown, this answer does not come at all.
+          explanation: After one round trip, Otto is sure. The guard is quite sure when Otto's first real packet arrives. If the key is unknown, this answer does not come at all.
         - from: o
           to: g
           label: First packet for the oven
@@ -32793,7 +32796,7 @@ chapters:
           to: g
           label: I am still here, every 25 s
           detail: only if switched on
-          explanation: Remember the notebook of a home router, which forgets quiet UDP conversations (lesson 25). If the bakery must be able to call Otto, his laptop can send a tiny packet regularly to keep the line in the notebook.
+          explanation: Remember the notebook of a home router, which forgets quiet UDP conversations (lesson 11). If the bakery must be able to call Otto, his laptop can send a tiny packet regularly to keep the line in the notebook.
       sources:
       - label: 'WireGuard: Protocol and cryptography'
         url: https://www.wireguard.com/protocol/
@@ -32803,6 +32806,9 @@ chapters:
         kind: docs
       - label: 'WireGuard: conceptual overview'
         url: https://www.wireguard.com/
+        kind: docs
+      - label: 'Donenfeld: WireGuard, Next Generation Kernel Network Tunnel'
+        url: https://www.wireguard.com/papers/wireguard.pdf
         kind: docs
     - type: layer-stack
       heading: Who sees which packet?
@@ -32954,10 +32960,13 @@ chapters:
     - type: prose
       heading: What the tunnel costs
       payload:
-        text: Wrapping needs room. The links between Otto and the bakery carry packets of 1,500 bytes, **with** the outer wrapping. For WireGuard over IPv4, the wrapping is 20 (IP) + 8 (UDP) + 32 (its own header and seal) = **60 bytes**. So 1,440 bytes are left for the inner packet. This is the MTU of the tunnel. (Over IPv6 the outer header is 20 bytes longer, so many programs use 1,420 to be safe.)
+        text: Wrapping needs room. The links between Otto and the bakery carry packets of 1,500 bytes, **with** the outer wrapping. For WireGuard over IPv4, the wrapping is 20 (IP) + 8 (UDP) + 32 (its own header and seal) = **60 bytes**. So 1,440 bytes are left for the inner packet. This is the MTU of the tunnel. (Over IPv6 the outer header is 20 bytes longer, so you will often see 1,420, which fits both.)
       sources:
       - label: 'WireGuard: Protocol and cryptography'
         url: https://www.wireguard.com/protocol/
+        kind: docs
+      - label: 'Donenfeld: WireGuard, Next Generation Kernel Network Tunnel'
+        url: https://www.wireguard.com/papers/wireguard.pdf
         kind: docs
       - label: 'RFC 1191: Path MTU Discovery'
         url: https://www.rfc-editor.org/rfc/rfc1191
@@ -33020,19 +33029,19 @@ chapters:
           detail: 60 of 1,500 bytes. Nobody will notice that.
         - id: b
           label: 'A piece of a phone call: 200 bytes'
-          value: 23
+          value: 25
           tone: muted
-          detail: 60 of 260 bytes. (The 200 bytes are an example.)
+          detail: '68 of 268 bytes: 60, and 8 empty ones, because WireGuard fills the inner packet up to a multiple of 16. (The 200 bytes are an example.)'
         - id: c
           label: 'A ping: 84 bytes'
-          value: 42
+          value: 46
           tone: attn
-          detail: 60 of 144 bytes.
+          detail: 72 of 156 bytes.
         - id: d
           label: 'An empty TCP answer: 40 bytes'
-          value: 60
+          value: 63
           tone: attn
-          detail: 60 of 100 bytes. More wrapping than packet!
+          detail: 68 of 108 bytes. More wrapping than packet!
       sources:
       - label: 'WireGuard: Protocol and cryptography'
         url: https://www.wireguard.com/protocol/
@@ -33124,7 +33133,7 @@ chapters:
           parts:
           - label: ask 200 bytes
             tone: accent
-          - label: ask 1,400
+          - label: ask 1,400 + header
             tone: attn
           - label: ask 20,000
             tone: attn
@@ -33157,8 +33166,8 @@ chapters:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
         kind: rfc
-      - label: 'Linux man-pages: nft(8)'
-        url: https://man7.org/linux/man-pages/man8/nft.8.html
+      - label: 'nftables project: nft(8) manual page'
+        url: https://www.netfilter.org/projects/nftables/manpage.html
         kind: docs
     - type: prose
       heading: What a VPN does not do
@@ -33200,7 +33209,7 @@ chapters:
           - Everything, always
         - label: Does not help against
           values:
-          - 'Malware on your laptop: it has the key too'
+          - 'A bad program on your laptop: it has the key too'
           - A dishonest company; a false website
           - A dishonest website
       sources:
@@ -33251,7 +33260,7 @@ chapters:
         text: |-
           The guard at the tunnel greets a stolen laptop like a friend until somebody deletes its key. The same is true for everything that is already *inside*. This is the weak point of all walls: they ask you once, at the gate.
 
-          Therefore many firms now add another idea, called **zero trust**: nobody is trusted only because of the place where they are. Each program asks each time: who are you, on which device, and may you do *this*?
+          Therefore many firms now add another idea, called **zero trust**: nobody is trusted only because of the place where they are. Each program asks at the beginning of each session: who are you, on which device, and may you do *this*?
       sources:
       - label: 'NIST SP 800-207: Zero Trust Architecture'
         url: https://csrc.nist.gov/pubs/sp/800/207/final
@@ -33279,6 +33288,9 @@ chapters:
           kind: end
           color: k5
           detail: Also for the thief with the laptop and for the bad program from the mail.
+        - id: a2
+          label: The same request again
+          kind: start
         - id: d
           label: Who is it? Proof, please
           kind: decision
@@ -33294,10 +33306,10 @@ chapters:
           color: k4
           detail: Lena may change the website. She does not need the accounts.
         - id: g
-          label: Yes, this one time
+          label: Yes, for this session
           kind: end
           color: k4
-          detail: The next request is asked again.
+          detail: The next session is asked again.
         - id: h
           label: 'No'
           kind: end
@@ -33312,7 +33324,7 @@ chapters:
         - from: b
           to: h
           label: 'No'
-        - from: a
+        - from: a2
           to: d
           color: k4
         - from: d
@@ -33391,7 +33403,7 @@ chapters:
     - Explain why adding a server can move baskets, and how a ring keeps most of them in place
     takeaways:
     - 'Two ways to grow: a **bigger** server, or **more** servers. Only the second one survives a broken machine.'
-    - A **load balancer** shares requests, asks each server regularly *are you well?*, and leaves out the ones that are not.
+    - A **load balancer** shares requests, notices which servers are not well, and leaves out the ones that are not.
     - If any server may answer any question, nothing important may live in only one of them.
     - 'A **CDN** keeps copies near the users: less waiting for them, less work for you.'
     - Never let a shared cache keep a personal page.
@@ -33460,8 +33472,8 @@ chapters:
         - 10,000 people × 31 questions = 310,000 requests.
         - 'In one minute: 310,000 ÷ 60 = about **5,170 requests per second**.'
         - 'Otto has measured his server: it can answer 1,000 per second. Above that, the line at the door grows (lesson 24).'
-        - 5,170 ÷ 1,000 = 5.17. So he needs **6 servers**, and has none left if one breaks. Better 7.
-        - Next week he needs one again. The other six would stand around for the rest of the year.
+        - 5,170 ÷ 1,000 = 5.17. So he needs **6 servers**, but if one breaks, 5 are too few. Better **7**.
+        - Next week, one server is enough again. The other six would stand around for the rest of the year.
       sources:
       - label: 'MDN: How browsers work'
         url: https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work
@@ -33760,10 +33772,13 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: And who watches the watcher? If the only load balancer breaks, seven healthy servers stand behind a closed door. That is a **single point of failure**. So one takes two of them, and if the first is silent, the second takes over its address. Do you remember the machine in lesson 6 that called into the room *"this IP address is mine now"*? It was a trick there. Here it is a useful tool.
+        text: And who watches the watcher? If the only load balancer breaks, seven healthy servers stand behind a closed door. That is a **single point of failure**. So one takes two of them, and if the first is silent, the second takes over its address. (A common protocol for this is called VRRP.) Do you remember the machine in lesson 6 that called into the room *"this IP address is mine now"*? It was a trick there. Here it is a useful tool.
       sources:
       - label: 'RFC 826: An Ethernet Address Resolution Protocol'
         url: https://www.rfc-editor.org/rfc/rfc826
+        kind: rfc
+      - label: 'RFC 9568: Virtual Router Redundancy Protocol (VRRP) Version 3'
+        url: https://www.rfc-editor.org/rfc/rfc9568
         kind: rfc
     - type: prose
       heading: Whose basket is this?
@@ -33860,6 +33875,8 @@ chapters:
           The first column has a hidden trap. How does the load balancer know which server is *the same one*? It can calculate it from the ticket: take a number, divide by 4, and the rest names the server. This is quick, and nobody has to keep a list.
 
           Then Otto adds a fifth server, and now it divides by 5. For most tickets, the rest is another one! There is a cleverer way: a **ring**.
+
+          Think of the face of a clock. Each server gets a place on it, calculated from its name. Each ticket gets a place too, calculated from its number. A ticket belongs to the next server clockwise. If a new server arrives, it takes only the tickets that lie just before it. Nobody else moves.
       sources:
       - label: 'nginx: ngx_http_upstream_module'
         url: https://nginx.org/en/docs/http/ngx_http_upstream_module.html
@@ -34122,8 +34139,8 @@ chapters:
           detail: Now she is as near as Nia is to Otto.
         - id: cont
           label: Across a continent
-          value: 60
-          note: 60 ms
+          value: 100
+          note: 100 ms
         - id: lena
           label: Lena to Otto
           value: 250
@@ -34172,7 +34189,7 @@ chapters:
           detail: public, 1 hour
           states:
             c: '/basket: Hello Nia'
-          explanation: 'Here is the mistake. Otto''s server says: public, everybody may have this.'
+          explanation: 'Here is the mistake. Otto''s server says public: any cache may keep this. Right would be private (only Nia''s own browser may keep it) or no-store (nobody may).'
         - from: c
           to: n
           label: Hello Nia
@@ -34255,6 +34272,9 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 9.4 Overlay Networks'
         url: https://book.systemsapproach.org/applications/overlays.html
         kind: book
+      - label: 'RFC 4786: Operation of Anycast Services'
+        url: https://www.rfc-editor.org/rfc/rfc4786
+        kind: rfc
       - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
         url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
@@ -34289,11 +34309,11 @@ chapters:
           label: GET /cakes
           detail: for 203.0.113.7
           states:
-            o: 'log: Nia again?'
+            o: 'log: Nia (a lie!)'
           explanation: Mallory has found Otto's real address and walks around the helper. She writes the same header by hand. It is only text.
         - from: o
           to: m
-          label: refused
+          label: 'after the repair: refused'
           explanation: 'The repair: Otto''s firewall lets in only the helper''s addresses. Then this header is worth something.'
       sources:
       - label: 'nginx: ngx_http_proxy_module'
@@ -34336,7 +34356,7 @@ chapters:
         url: https://www.rfc-editor.org/rfc/rfc9110
         kind: rfc
     - type: flow
-      heading: Which helper does Otto need?
+      heading: What should Otto do when it is slow?
       heading_level: 2
       payload:
         direction: down
@@ -34348,7 +34368,7 @@ chapters:
           label: It is slow
           kind: start
         - id: b
-          label: For everybody?
+          label: Is it slow for everybody?
           kind: decision
         - id: c
           label: 'Only far away: a CDN'
@@ -34462,7 +34482,7 @@ chapters:
         text: |-
           The festival was wonderful. Otto sold out at two o'clock and slept until Sunday.
 
-          Now he looks at the bill. Six rented servers, for three days, ordered before he had heard of cache headers. He has never seen them. They stood in a building he does not know, in a network he did not build, and he ordered them with a few clicks, on a Thursday night, in his pyjamas. What *is* this network, and who has laid the cables?
+          Now he looks at the bill. Seven rented servers, for three days, ordered before he knew how much a cache can do. He has never seen them. They stood in a building he does not know, in a network he did not build, and he ordered them with a few clicks, on a Thursday night, in his pyjamas. What *is* this network, and who has laid the cables?
   - slug: networks-in-the-cloud
     title: Networks in the cloud
     minutes: 29
@@ -34480,7 +34500,7 @@ chapters:
     - A subnet is **public** only because its route table leads to the internet.
     - The provider protects the building. **You** protect what you put in and which doors you open.
     - '`0.0.0.0/0` in an inbound rule means: the whole world. Read it aloud before you click.'
-    - Whoever has the key to the control page can redraw the network. Protect it better than any port.
+    - Whoever has the key to the control page can redraw the network, as far as the key allows it. Protect it better than any port.
     resources:
     - url: https://docs.aws.amazon.com/vpc/latest/userguide/how-it-works.html
       label: 'Amazon VPC: How it works'
@@ -34533,9 +34553,9 @@ chapters:
       heading: What did Otto rent?
       payload:
         text: |-
-          Nothing magic. Somewhere there are very large buildings, full of computers, with thick cables between them. A company owns them and rents them out by the minute. Otto's "server" was a **virtual machine** (lesson 25): one of many on the same big computer, each with its own kernel, each believing that it is alone. That is the **cloud**.
+          Nothing magic. Somewhere there are very large buildings, full of computers, with thick cables between them. A company owns them and rents them out. Otto's "server" was a **virtual machine** (lesson 25): one of many on the same big computer, each with its own kernel, each believing that it is alone. That is the **cloud**.
 
-          The company has such buildings in many places. A **region** is a part of the world, for example one city and its surroundings. In each region there are several **availability zones**: separate places, each with one or more buildings, planned so that a fault in one does not reach the others. (Lesson 32 told you why you want two of everything. Here you see where to put the second one: *not* next to the first.)
+          The company has such buildings in many places. A **region** is a part of the world, for example one city and its surroundings. In each region there are several **availability zones**: separate places, each with one or more buildings, planned so that a fault in one does not reach the others. (Lesson 32 told you why you want two of everything. Here you see where to put the second one: *not* next to the first. And careful: in lesson 31, a zone was a group of machines behind a guard. Here it is a place.)
       sources:
       - label: 'Amazon EC2 User Guide: Regions and Zones'
         url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html
@@ -34608,7 +34628,7 @@ chapters:
       payload:
         steps:
         - title: Otto's shop asks Otto's database
-          text: From 10.0.1.10 to 10.0.2.20. The shop machine believes there is a switch and a router. Both are drawn, not built.
+          text: From 10.0.1.10 to 10.0.2.20. The shop machine believes there is a switch and a router. Both are drawn, not built. (These numbers are a first try. Soon you will see why Otto changes them.)
           parts:
           - label: 10.0.1.10 → 10.0.2.20
             tone: accent
@@ -34656,7 +34676,7 @@ chapters:
         media:
           file: courses/media/computer-networking-101/same-cable.webp
           alt: 'Two packets on one cable. Outside, both go from computer 192.0.2.77 to 192.0.2.12. Inside, both go from 10.0.2.20 to 10.0.1.10. Only the network number differs: 5001 with Otto''s two slices, 7300 with a stranger''s 41 bicycles.'
-        caption: Four small machines on two bigger ones. We asked the same question, Any cake?, to the same address, twice. Each customer got the answer of their own machine. The only difference on the cable was the number.
+        caption: Four small machines on two bigger ones. We asked the same question, Any cake?, to the same address, twice. Each customer got the answer of their own machine. In the addresses, the only difference was the number.
       sources:
       - label: 'RFC 7348: Virtual eXtensible Local Area Network (VXLAN)'
         url: https://www.rfc-editor.org/rfc/rfc7348
@@ -34665,7 +34685,7 @@ chapters:
       heading: null
       payload:
         text: |-
-          This is called an **overlay**: a network drawn on top of another one. A VLAN (lesson 5) has the same idea, but only 12 bits for the number: about 4,000 networks. That is too few for a building full of customers. **VXLAN**, a common format for overlays, has 24 bits: more than 16 million.
+          This is called an **overlay**: a network drawn on top of another one. A VLAN (lesson 5) has the same idea, but only 12 bits for the number: about 4,000 networks. That is too few for a building full of customers. **VXLAN**, a common format for overlays, has 24 bits: more than 16 million. Otto's 5001 looks like this in a real packet: `00 13 89`.
 
           And if a new machine starts, nobody has to plug in anything. The provider only adds one line to the list. That is why a network can exist one minute after you have drawn it.
       sources:
@@ -34727,7 +34747,7 @@ chapters:
           label: 10.0.2.21 is on 77
           states:
             a: 'list: one line more'
-          explanation: 'Everybody who has machines in network 5001 learns the new line. There are also overlays without a central list: there, the computers learn from the packets, as a switch does (lesson 4).'
+          explanation: 'Everybody who has machines in network 5001 learns the new line. There are also overlays without a central list: there, the computers learn from the packets, as a switch does (lesson 5).'
         - from: a
           to: b
           label: First packet, wrapped
@@ -34856,7 +34876,7 @@ chapters:
           detail: from port 51000
           states:
             n: '443 in: allowed'
-          explanation: This provider has two guards. The first one stands at the edge of the subnet. It is called a network ACL.
+          explanation: 'This provider has two guards. The first one stands at the edge of the subnet. It is called a network ACL (access control list: a list of who may pass).'
         - from: n
           to: s
           label: passed
@@ -34896,8 +34916,8 @@ chapters:
         tone: tip
         text: 'At the beginning, let the network ACL alone: the one that comes with a new network lets everything pass. Do the fine work with security groups, as the provider itself recommends. And if a connection does not work although the security group is right, remember the second guard.'
       sources:
-      - label: 'Amazon VPC User Guide: Network ACLs'
-        url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html
+      - label: 'Amazon VPC User Guide: Default network ACL'
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/default-network-acl.html
         kind: docs
       - label: 'Amazon VPC User Guide: Infrastructure security'
         url: https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html
@@ -34968,7 +34988,7 @@ chapters:
           address: 10.50.2.10
           detail: 'Security group: port 8080, only from the load balancer.'
         - id: db
-          label: Database
+          label: Database, 3306
           kind: database
           x: 80
           y: 74
@@ -34985,7 +35005,6 @@ chapters:
           color: k4
         - from: app
           to: db
-          label: '3306'
         - from: app
           to: nat
           label: updates
@@ -35081,7 +35100,7 @@ chapters:
       heading: null
       payload:
         tone: recap
-        text: 'Look at the three rules: from *everybody* to the load balancer, from the *load balancer* to the shop, from the *shop* to the database. A chain, in which each link trusts only the one before it. The rules do not name addresses but **roles**. When a second shop server appears tomorrow, it gets the role, and the rules fit already.'
+        text: 'Look at the three rules: from *everybody* to the load balancer, from the *load balancer* to the shop, from the *shop* to the database. A chain, in which each link trusts only the one before it. The rules do not name addresses but **groups**. When a second shop server appears tomorrow, it joins the group, and the rules fit already.'
       sources:
       - label: 'Amazon VPC User Guide: Security groups'
         url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
@@ -35181,7 +35200,7 @@ chapters:
       heading: And if a whole building goes dark?
       heading_level: 2
       payload:
-        text: 'The drawing still has a weak point: everything stands in *one* zone. The provider writes that its zones are up to about 100 km from each other, so that one storm or one fire does not hit two of them. And near enough for quick copies: light in glass needs half a millisecond for 100 km.'
+        text: 'The drawing still has a weak point: everything stands in *one* zone. The provider writes that its zones are up to about 100 km from each other, so that one storm or one fire does not hit two of them. And near enough for quick copies: light in glass needs half a millisecond for 100 km. (The next drawing leaves out the load balancer, to stay simple. It stands in both zones.)'
       sources:
       - label: 'AWS Whitepaper: Availability Zones'
         url: https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/availability-zones.html
@@ -35201,16 +35220,16 @@ chapters:
           label: Zone 1
           tone: untrusted
           x: 40
-          y: 8
+          y: 2
           w: 56
-          h: 32
+          h: 34
         - id: z2
           label: Zone 2
           tone: trusted
           x: 40
-          y: 58
+          y: 62
           w: 56
-          h: 32
+          h: 34
         devices:
         - id: net
           label: Guests
@@ -35223,27 +35242,27 @@ chapters:
           label: Shop 1
           kind: server
           x: 58
-          y: 24
+          y: 18
           color: k5
         - id: d1
           label: Database
           kind: database
           x: 84
-          y: 24
+          y: 18
           color: k5
           detail: Every order was copied to its twin at once.
         - id: s2
           label: Shop 2
           kind: server
           x: 58
-          y: 74
+          y: 78
           color: k4
           detail: Must be able to carry all guests alone. Two machines that are both 80 percent full are no safety.
         - id: d2
           label: Its twin
           kind: database
           x: 84
-          y: 74
+          y: 78
           color: k4
           detail: Was only a copy until now. Takes over.
         links:
@@ -35336,7 +35355,7 @@ chapters:
         - id: a
           label: A finished service
           position: 10
-          text: 'Otto rents a database as a service. The provider renews the operating system and the database program, and makes copies. Otto cannot look under the cover. His job: who may enter, and with which rights.'
+          text: 'Otto rents a database as a service. The provider renews the operating system and the database program. Otto cannot look under the cover. His job: who may enter, and with which rights.'
           left_effect: No updates at night
           right_effect: Only the buttons that exist
         - id: b
@@ -35358,7 +35377,7 @@ chapters:
     - type: prose
       heading: Two clicks that opened a door
       payload:
-        text: Most accidents in the cloud are not clever attacks. They are settings. Here is a list from Otto's first night. Read it like Mallory before you look at the table below it.
+        text: A door in the cloud needs no clever attack if a setting has left it open. Here is a list from Otto's first night. Read it like Mallory before you look at the table below it.
       sources:
       - label: 'Amazon VPC User Guide: Security groups'
         url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
@@ -35397,7 +35416,7 @@ chapters:
           common: Only machines of this group
           tone: trusted
         - id: vpn
-          label: 10.8.0.0/24
+          label: 10.0.8.0/24
           common: Only devices in the VPN
           tone: accent
         items:
@@ -35452,7 +35471,7 @@ chapters:
           values:
           - A quick test
           - Three months later it is still there
-          - A rule with an end date, and a look at the list each month
+          - An end date in the note of the rule, and a look at the list each month
         - label: Port 443, and All from sg-shop-test
           values:
           - Guests on the website; his own machines among themselves
@@ -35490,18 +35509,18 @@ chapters:
           label: My little shop program
           states:
             p: contains a key
-          explanation: A program can order machines too. It shows a secret access key instead of a password. Otto has written his key directly into the program, only for tonight. Then he shows the program to the world.
+          explanation: A program can order machines too. It does not type a password, it signs each order with a secret access key. Otto has written his key directly into the program, only for tonight. Then he shows the program to the world.
         - from: m
           to: p
           label: Any keys here?
           explanation: Mallory searches public pages for text that looks like a key.
         - from: m
           to: c
-          label: 50 large machines, please
+          label: 50 machines, please
           detail: with Otto's key
           states:
             c: for me, this is Otto
-          explanation: No firewall is in this picture. The control page of the cloud is itself on the internet. Whoever has the key can redraw the whole network.
+          explanation: No firewall is in this picture. The control page of the cloud is itself on the internet. Whoever has the key can do everything that the key may do. Otto's key may do everything.
         - from: c
           to: o
           label: Your bill
@@ -35540,7 +35559,7 @@ chapters:
           label: 'Compare: is it still like the file?'
           kind: step
           color: k5
-          detail: Somebody has clicked something at night? The comparison finds it. This difference is called drift.
+          detail: Somebody has changed a rule at night, by hand? For everything that is in the file, the comparison finds it. This difference is called drift.
         edges:
         - from: a
           to: b

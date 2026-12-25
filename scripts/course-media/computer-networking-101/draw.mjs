@@ -939,6 +939,22 @@ const drawings = {
     packet(430, "The stranger", "7300", "Stranger: 41 bicycles", BAD, "#FCE7F3");
     return [svg, 750];
   },
+  "ten-suspects": () => {
+    let svg = text(20, 34, "Ten suspects, four tests", { size: 42, bold: true, anchor: "start" });
+    const rows = [["At the beginning", 1, 10, 0, ""], ["Test after 5: works", 6, 10, 5, "good"], ["Test after 8: fails", 6, 8, 8, "bad"], ["Test after 6: works", 7, 8, 6, "good"], ["Test after 7: fails", 7, 7, 7, "bad"]];
+    rows.forEach(([label, from, to, cut, result], index) => { const y = 80 + index * 142; svg += text(20, y + 18, label, { size: 36, bold: true, anchor: "start", color: result === "bad" ? BAD : result === "good" ? IP : INK });
+      svg += text(980, y + 18, (to - from + 1) + (to === from ? " left: found" : " left"), { size: 36, anchor: "end" });
+      for (let part = 1; part <= 10; part++) { const alive = part >= from && part <= to; svg += box(20 + (part - 1) * 97, y + 46, 83, 64, String(part), { size: 36, bold: alive, color: alive ? BAD : GREY, fill: alive ? "#FCE7F3" : "#F1F5F9" }); }
+      if (cut) svg += line([[20 + cut * 97 - 7, y + 38], [20 + cut * 97 - 7, y + 118]], { color: INK, width: 6 }); });
+    return [svg, 780];
+  },
+  "good-report": () => {
+    let svg = text(20, 34, "A message that Otto can work with", { size: 42, bold: true, anchor: "start" });
+    const lines = [["Laptop. Since today, Thursday.", "who, since when", APP], ["https://cake.example.com", "what exactly", BAD], ["says: Connection refused", "the exact words", BAD], ["The phone, same Wi-Fi: works", "the comparison", IP], ["curl goes to 198.51.100.20", "what I measured", TCP], ["dig says 192.0.2.80", "and how", TCP], ["I have changed nothing yet.", "what was done", KERNEL]];
+    svg += box(20, 70, 960, 640, "", { color: GREY, fill: "#FFFFFF" });
+    lines.forEach(([words, note, color], index) => { const y = 120 + index * 88; svg += text(45, y, words, { size: 34, bold: true, anchor: "start" }) + text(955, y, note, { size: 34, anchor: "end", color }); if (index) svg += line([[45, y - 44], [955, y - 44]], { color: LIGHT }); });
+    return [svg, 730];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });
