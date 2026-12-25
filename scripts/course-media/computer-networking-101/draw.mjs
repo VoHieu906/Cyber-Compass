@@ -651,6 +651,34 @@ const drawings = {
     ["49 I", "73 s", "20", "74 t", "68 h", "65 e", "72 r", "65 e", "20", "63 c", "61 a", "6b k", "65 e", "3f ?"].forEach((item, n) => { const [value, letter] = item.split(" "); svg += cell(20 + (n % 7) * 138, 340 + Math.floor(n / 7) * 160, value, APP, "#EFF6FF", letter || "space"); });
     return [svg, 650];
   },
+  "bike-truck": () => {
+    const x = (minute) => 60 + minute * 13.2;
+    let svg = text(500, 40, "Same bakery, same party", { size: 42, bold: true });
+    const row = (y, name, color, fill, end, load, stay) => {
+      svg += text(20, y, name, { size: 40, bold: true, anchor: "start", color });
+      svg += line([[x(0), y + 60], [x(60), y + 60]], { color: "#CBD5E1", width: 14 }) + arrow([[x(0), y + 60], [x(end) - 8, y + 60]], { color, width: 14 });
+      svg += box(stay, y + 100, load.length * 24 + 40, 74, load, { color, fill, size: 38 });
+    };
+    row(110, "Bicycle", APP, "#EFF6FF", 10, "1 slice after 10 minutes", 20);
+    row(330, "Truck", LINK, "#FFFBEB", 60, "10,000 slices after 60 minutes", 220);
+    svg += line([[x(0), 560], [x(60), 560]], { color: INK, width: 5 });
+    [0, 10, 20, 30, 40, 50, 60].forEach((minute) => { svg += line([[x(minute), 548], [x(minute), 572]], { color: INK, width: 5 }) + text(x(minute), 605, String(minute), { size: 36 }); });
+    svg += text(500, 655, "minutes", { size: 36 });
+    return [svg, 690];
+  },
+  "receive-buffer": () => {
+    let svg = text(500, 42, "Nia's buffer: 8,000 bytes", { size: 44, bold: true });
+    svg += arrow([[985, 190], [905, 190]], { color: APP, width: 14 }) + text(945, 130, "in", { size: 38, bold: true, color: APP });
+    svg += arrow([[95, 190], [15, 190]], { color: KERNEL, width: 14 }) + text(55, 130, "out", { size: 38, bold: true, color: KERNEL });
+    svg += box(105, 110, 490, 160, "", { color: APP, fill: "#DBEAFE" }) + box(595, 110, 300, 160, "", { color: TCP, fill: "#FFFFFF", dash: "14 10" });
+    svg += text(350, 165, "5,000", { size: 52, bold: true, color: APP }) + text(350, 222, "waiting to be read", { size: 36, color: APP });
+    svg += text(745, 165, "3,000", { size: 52, bold: true, color: TCP }) + text(745, 222, "free", { size: 36, color: TCP });
+    svg += arrow([[745, 280], [745, 365]], { color: TCP, width: 8 });
+    svg += box(330, 370, 640, 110, "", { color: TCP, fill: "#EDE9FE" }) + text(650, 425, "answer: window 3000", { size: 44, bold: true, color: TCP, mono: true });
+    svg += text(20, 340, "The program", { size: 36, bold: true, anchor: "start", color: KERNEL }) + text(20, 385, "reads here", { size: 36, anchor: "start", color: KERNEL });
+    svg += text(650, 520, "\u201cYou may send this much, not more.\u201d", { size: 36 });
+    return [svg, 550];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });

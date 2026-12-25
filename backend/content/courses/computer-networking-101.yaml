@@ -13245,9 +13245,9 @@ chapters:
           tone: accent
           detail: '1,500 bytes are 12,000 bits. Big packets are easier for a router: the same amount of data, fewer questions.'
         - id: d
-          label: Nia's 50 Mbit/s, big packets
-          value: 240000
-          note: 240,000 ns
+          label: Nia's 100 Mbit/s, big packets
+          value: 120000
+          note: 120,000 ns
           tone: muted
           detail: Bram can do all his work in ordinary software, and even take a nap in between.
       sources:
@@ -18196,7 +18196,7 @@ chapters:
           Where did the time go?
   - slug: latency-bandwidth-and-flow-control
     title: Latency, bandwidth and the window
-    minutes: 13
+    minutes: 27
     summary: A faster link does not always make things faster. This lesson separates two kinds of fast, calculates where the time goes, and shows how a sender keeps the road busy without drowning the receiver.
     objectives:
     - Tell bandwidth and latency apart
@@ -18204,6 +18204,7 @@ chapters:
     - Explain why waiting for every answer wastes the road
     - Follow a sliding window
     - Explain how a slow receiver slows the sender down
+    - Find out what is braking a slow transfer
     takeaways:
     - '**Bandwidth** is how much fits through in a second. **Latency** is how long one bit is on the way.'
     - You can buy bandwidth. You cannot buy a faster speed of light.
@@ -18266,8 +18267,16 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
         url: https://book.systemsapproach.org/foundation/performance.html
         kind: book
+    - type: media
+      heading: One slice or ten thousand
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/bike-truck.webp
+          alt: Two arrows over a scale of 60 minutes. The bicycle arrives after 10 minutes with 1 slice. The truck arrives after 60 minutes with 10,000 slices.
+        caption: The bicycle has the better latency, the truck has the better bandwidth. To feed the party with the bicycle, Otto would have to ride for months.
     - type: comparison
-      heading: Wide or short
+      heading: Two numbers, two cures
       heading_level: 2
       payload:
         columns:
@@ -18276,14 +18285,6 @@ chapters:
         - label: Latency
           icon: time
         rows:
-        - label: Measured in
-          values:
-          - Bits per second
-          - Milliseconds
-        - label: A picture
-          values:
-          - How wide the road is
-          - How long the road is
         - label: You notice it when
           values:
           - A film loads, a large file is copied
@@ -18351,11 +18352,111 @@ chapters:
           note: 20,000 km, one way
           tone: attn
           detail: The way back needs another 100. Whoever sits at the other end of the world always waits at least 200 ms for an answer, with every link you can buy.
-        - id: eye
-          label: A blink of an eye
-          value: 300
-          note: roughly
-          detail: To compare.
+        - id: sat
+          label: Up to a high satellite
+          value: 230
+          note: up and down once
+          tone: attn
+          detail: Some satellites stand about 35,000 km above the ground. Even in empty space, where light is faster, one way up and down needs this long. A question and its answer need it twice.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+        url: https://book.systemsapproach.org/foundation/performance.html
+        kind: book
+    - type: step-through
+      heading: Which part is the biggest?
+      heading_level: 2
+      payload:
+        steps:
+        - title: A tiny question to the other end of the world
+          text: '100 bytes, 20,000 km. The sending time is almost nothing. The travel time is everything. Here you cannot buy speed: you can only bring the answer nearer, and lesson 33 shows how that is done.'
+          parts:
+          - label: travel 200 ms
+            tone: attn
+          - label: sending 0.008 ms
+            tone: muted
+          state:
+          - label: Decided by
+            value: latency
+        - title: A film from a server in the same city
+          text: '1 gigabyte, 30 km. Travel: 0.3 ms there and back. Sending: 8,000,000,000 bits at 100 Mbit/s are 80 seconds. A link that is ten times faster makes this ten times shorter.'
+          parts:
+          - label: travel 0.3 ms
+            tone: muted
+          - label: sending 80,000 ms
+            tone: attn
+          state:
+          - label: Decided by
+            value: bandwidth
+        - title: A photo from the other side of the country
+          text: '2 megabytes, 1,000 km. Travel: 10 ms there and back. Sending: 160 ms. With a link of 1,000 Mbit/s the sending needs only 16 ms, and then the two are almost equal. From here on, a faster link helps less and less.'
+          parts:
+          - label: travel 10 ms
+            tone: accent
+          - label: sending 160 ms
+            tone: attn
+          state:
+          - label: Decided by
+            value: bandwidth, for now
+        - title: And the waiting?
+          text: Nobody can calculate it in advance. It depends on all the others on the road, and it can change from one second to the next. In lesson 19 we measure one queue, and it is a shock.
+          parts:
+          - label: travel ?
+            tone: muted
+          - label: waiting ?
+            tone: attn
+          state:
+          - label: Decided by
+            value: the others
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+        url: https://book.systemsapproach.org/foundation/performance.html
+        kind: book
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: When all links work at the same time, data cannot flow faster than the narrowest one lets it through. So before you buy a faster connection, find out which link is the narrow one. If it is the Wi-Fi in the last room, a faster line to the house changes nothing. (The numbers in the picture are an example.)
+    - type: topology
+      heading: The narrowest link decides
+      heading_level: 2
+      payload:
+        aspect: '2:1'
+        legend:
+        - color: k5
+          label: The narrowest link
+        devices:
+        - id: n
+          label: Nia's laptop
+          kind: laptop
+          x: 8
+          y: 50
+        - id: b
+          label: Bram
+          kind: router
+          x: 34
+          y: 50
+        - id: a
+          label: Provider A
+          kind: router
+          x: 62
+          y: 50
+        - id: o
+          label: Otto's server
+          kind: server
+          x: 92
+          y: 50
+        links:
+        - from: n
+          to: b
+          label: 300 Mbit/s
+          style: wireless
+        - from: b
+          to: a
+          label: 100 Mbit/s
+          color: k5
+        - from: a
+          to: o
+          label: 10 Gbit/s
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
         url: https://book.systemsapproach.org/foundation/performance.html
@@ -18375,9 +18476,9 @@ chapters:
         items:
         - The recipe has 43,800 bytes. At 1,460 bytes in a segment, that is 43,800 ÷ 1,460 = 30 segments.
         - 'Each needs one round trip: 30 × 20 ms = **600 ms**.'
-        - So 1,460 bytes in every 20 ms. That is 1,460 × 50 = 73,000 bytes per second, or about 0.6 Mbit/s.
-        - The link can carry 100 Mbit/s. More than 99 percent of it stays empty.
+        - So 1,460 bytes in every 20 ms. That is 1,460 × 50 = 73,000 bytes per second, or about 0.6 Mbit/s. The link can carry 100 Mbit/s. More than 99 percent of it stays empty.
         - Lena's film of 1 gigabyte would need 1,000,000,000 ÷ 73,000 = about 13,700 seconds. That is nearly **four hours** instead of 80 seconds.
+        - 'Is this true outside of the calculation? We built such a road: small virtual computers and an artificial delay of 20 ms. The careful sender needed **736 ms**. A normal TCP connection brought the same data over the same road in about **60 ms**.'
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.5 Reliable Transmission'
         url: https://book.systemsapproach.org/direct/reliable.html
@@ -18409,6 +18510,44 @@ chapters:
           *bandwidth × round-trip time* = 100,000,000 bits per second × 0.02 seconds = 2,000,000 bits = **250,000 bytes**, or about 171 segments.
 
           This number is called the **bandwidth-delay product**. Think of a garden hose: how much water is in it depends on how wide **and** how long it is.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+        url: https://book.systemsapproach.org/foundation/performance.html
+        kind: book
+    - type: spectrum
+      heading: How much is on the road?
+      heading_level: 2
+      payload:
+        scale: log
+        unit: bytes
+        ends:
+          low: A short hose
+          high: A long and wide hose
+        markers:
+        - id: w
+          label: Wi-Fi in one room
+          value: 2
+          note: about 2 bytes
+          tone: muted
+          detail: '54 Mbit/s over 50 metres: 18 bits. Before the first letters of a packet have left the laptop, its beginning has already arrived.'
+        - id: n
+          label: Nia to Otto
+          value: 250000
+          note: 250,000 bytes
+          tone: accent
+          detail: Five times the whole recipe fits on the road.
+        - id: s
+          label: Satellite
+          value: 28750000
+          note: about 29 million
+          tone: attn
+          detail: 1 Gbit/s and a round trip of 230 ms.
+        - id: f
+          label: A wide fibre across a continent
+          value: 50000000
+          note: 50 million
+          tone: attn
+          detail: 10 Gbit/s, 4,000 km, a round trip of 40 ms. When the first byte is confirmed, 50 million others are already on their way.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
         url: https://book.systemsapproach.org/foundation/performance.html
@@ -18536,7 +18675,79 @@ chapters:
       heading: null
       payload:
         tone: recap
-        text: 'Four segments per round trip instead of one: four times as fast, on the same link. With a window of 171 segments, Nia''s link is completely used. The size of the window decides the speed: **window ÷ round-trip time**.'
+        text: 'Four segments per round trip instead of one: four times as fast, on the same link. The size of the window decides the speed: **window ÷ round-trip time**. Until the road itself is full: then a larger window does not help any more.'
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: A window of 50,000 bytes, a round trip of 100 ms, a very fast link. How fast can the transfer be?
+          options:
+          - text: 50,000 bytes per second
+            correct: false
+          - text: 500,000 bytes per second
+            correct: true
+          - text: 5,000,000 bytes per second
+            correct: false
+          - text: As fast as the link
+            correct: false
+          explanation: 'One window for each round trip: 50,000 ÷ 0.1 s = 500,000 bytes per second. To go faster, the window must grow.'
+        - prompt: 'The window has room for four segments: 5, 6, 7 and 8 are on the road. Now an answer says: everything up to 7 is here. What may the sender do?'
+          options:
+          - text: Nothing, it must wait for 8
+            correct: false
+          - text: Send one new segment
+            correct: false
+          - text: 'Send three new segments: 9, 10 and 11'
+            correct: true
+          - text: Send 5, 6 and 7 again
+            correct: false
+          explanation: Three are confirmed, so the window moves three places. Only 8 is still on the road, and four are allowed.
+    - type: spectrum
+      heading: The same road with five windows
+      heading_level: 2
+      payload:
+        scale: log
+        unit: Mbit/s
+        ends:
+          low: The road is nearly empty
+          high: The road is full
+        markers:
+        - id: a
+          label: 16 KB
+          value: 5.8
+          note: 5.8 Mbit/s
+          tone: attn
+          detail: 'At most 16,384 bytes in 20 ms: that is 6.5 Mbit/s. We got a little less.'
+        - id: b
+          label: 32 KB
+          value: 12.8
+          note: 12.8 Mbit/s
+          tone: attn
+          detail: Twice the window, twice the speed.
+        - id: c
+          label: 64 KB
+          value: 24.7
+          note: 24.7 Mbit/s
+          tone: accent
+        - id: d
+          label: 128 KB
+          value: 47.4
+          note: 47.4 Mbit/s
+          tone: accent
+        - id: e
+          label: Linux decides
+          value: 92.2
+          note: 92.2 Mbit/s
+          tone: accent
+          detail: Left alone, Linux makes the buffer larger while the data comes in, until the road is full. That is why you normally never touch this number.
+    - type: prose
+      heading: null
+      payload:
+        text: 'These numbers are not calculated. We measured them on our artificial road: 100 Mbit/s, 20 ms. Nothing was changed except the room that the receiver offered. The line was the same, and nothing was lost.'
+      sources:
+      - label: 'RFC 7323: TCP Extensions for High Performance'
+        url: https://www.rfc-editor.org/rfc/rfc7323
+        kind: rfc
     - type: prose
       heading: When the reader is slow
       payload:
@@ -18544,6 +18755,18 @@ chapters:
           So why not take an enormous window, always? Because somebody has to receive all this. When data arrives, it first waits in a piece of memory, a **buffer**, until the program reads it. If the program is busy (Nia is printing the recipe, page by page), the buffer fills up. When it is full, everything else would have to be thrown away.
 
           So the receiver writes a number into every answer: **the free space in its buffer**. The sender may never have more than that on the road. This is **flow control**, and the number lives in the *window* field of the TCP header you saw in the last lesson.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: media
+      heading: Where the number comes from
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/receive-buffer.webp
+          alt: 'A buffer of 8,000 bytes. New data comes in on the right, and the program reads on the left. 5,000 bytes are waiting to be read, 3,000 are free. An arrow leads from the free part to the answer: window 3000.'
+        caption: The window is not a wish and not a speed. It is simply the empty part of the buffer at this moment.
       sources:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
@@ -18556,7 +18779,7 @@ chapters:
         - id: prog
           name: Nia's program
         - id: nia
-          name: The buffer on Nia's laptop
+          name: Nia's buffer
         - id: otto
           name: Otto's side
         messages:
@@ -18579,7 +18802,7 @@ chapters:
         - from: nia
           to: otto
           label: 'Got it. Free: 0'
-          explanation: Stop. Nothing is lost, nobody is angry. The sender simply waits. From time to time it asks with a tiny segment whether there is room again.
+          explanation: Stop. Nothing is lost, nobody is angry. The sender simply waits.
           states:
             otto: Waits
         - from: nia
@@ -18598,14 +18821,248 @@ chapters:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
         kind: rfc
-    - type: callout
-      heading: null
+    - type: sequence
+      heading: What if the good news gets lost?
+      heading_level: 2
       payload:
-        tone: info
-        text: 'The window field has 16 bits, so it can say at most 65,535. With a round trip of 20 ms that would allow only 65,535 ÷ 0.02 = 3.3 million bytes per second, about 26 Mbit/s, on any link. So at the handshake both sides can agree on a factor: *multiply my numbers by 128*. This is called window scaling. Forgotten devices on the road that remove this option are a classic reason for a slow connection on a fast link.'
+        actors:
+        - id: nia
+          name: Nia's side
+        - id: otto
+          name: Otto's side
+        messages:
+        - from: nia
+          to: otto
+          label: 'Free: 0'
+          states:
+            otto: Waits
+          explanation: The buffer is full, and Otto's side stops.
+        - from: nia
+          to: otto
+          label: 'Free: 6,000 (lost)'
+          states:
+            nia: waits for data
+          explanation: There is room again. But this message is dropped on the way. Now Nia's side waits for data, and Otto's side waits for room. Both are polite, and both would wait until the end of the world.
+        - from: otto
+          to: nia
+          label: Room again?
+          states:
+            otto: asks when a clock runs out
+          explanation: So the sender does not trust the silence. After a while it sends a tiny probe, for example one single byte, and every receiver must answer it. If the window is still 0, it asks again later, and each time it waits longer.
+        - from: nia
+          to: otto
+          label: 'Yes! Free: 6,000'
+          states:
+            otto: Sends again
+          explanation: The answer always carries the current window. The two wake up. As long as the answers come, the connection stays open, even if the window is 0 for hours, because somebody has to buy paper for the printer.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: step-through
+      heading: The teaspoon problem
+      heading_level: 2
+      payload:
+        steps:
+        - title: A very slow reader
+          text: 'The buffer is full. The program reads *one* byte. Proudly the receiver reports: free, 1.'
+          parts:
+          - label: 7,999 full
+            tone: accent
+          - label: 1 free
+            tone: attn
+          state:
+          - label: Reported
+            value: 1 byte
+        - title: A silly packet
+          text: The sender sends one byte. Around it are 20 bytes of TCP header and 20 bytes of IP header. So 41 bytes travel for one. Then the program reads one more byte, and it all begins again.
+          parts:
+          - label: IP 20
+            tone: muted
+          - label: TCP 20
+            tone: muted
+          - label: data 1
+            tone: attn
+          state:
+          - label: Useful
+            value: 1 of 41 bytes
+        - title: The receiver learns to be silent
+          text: 'This really has a name: the **silly window syndrome**. The cure is simple. The receiver does not report every teaspoon. It waits until a whole segment fits again, or half of the buffer is empty. Only then does it say so.'
+          parts:
+          - label: 6,540 full
+            tone: accent
+          - label: 1,460 free
+            tone: accent
+          state:
+          - label: Reported
+            value: 0, then 1,460
+        - title: The sender learns it too
+          text: A program may also *write* in teaspoons. If something is still without an answer, TCP collects the small pieces and sends them together. This is called the **Nagle algorithm**. It is good for the road. For a game it can mean a small delay, so a program may switch it off.
+          parts:
+          - label: a
+            tone: plain
+          - label: b
+            tone: plain
+          - label: c
+            tone: plain
+          - label: abc
+            tone: accent
+          state:
+          - label: Sent
+            value: one packet instead of three
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: prose
+      heading: A field that is too small
+      payload:
+        text: |-
+          The window field has 16 bits, so it can say at most 65,535. With a round trip of 20 ms this allows 65,535 ÷ 0.02 = 3.3 million bytes per second, about 26 Mbit/s, on **any** link. When TCP was young, this was plenty.
+
+          The field could not grow, because every old computer in the world expected it to have 16 bits. So a small trick was added: in the handshake, each side can name a factor. *Multiply my numbers by 128.* This is called **window scaling**. We switched it off on our test road, and the same download fell from 92 Mbit/s to 23. If some old device on the road removes this option from the handshake, you get exactly this: a slow connection on a fast link, and nobody sees why.
       sources:
       - label: 'RFC 7323: TCP Extensions for High Performance'
         url: https://www.rfc-editor.org/rfc/rfc7323
+        kind: rfc
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: spectrum
+      heading: What 64 KB allow, near and far
+      heading_level: 2
+      payload:
+        scale: log
+        unit: Mbit/s
+        ends:
+          low: Far away
+          high: Next door
+        markers:
+        - id: d
+          label: The other end of the world
+          value: 2.6
+          note: '200 ms: 2.6 Mbit/s'
+          tone: attn
+        - id: c
+          label: Across a continent
+          value: 5.2
+          note: '100 ms: 5.2 Mbit/s'
+          tone: attn
+        - id: b
+          label: Nia
+          value: 26
+          note: '20 ms: 26 Mbit/s'
+          tone: accent
+        - id: a
+          label: The same building
+          value: 524
+          note: '1 ms: 524 Mbit/s'
+          tone: accent
+          detail: This is how such a fault stays hidden. In the office everything is fast. Only the customers far away complain.
+      sources:
+      - label: 'RFC 7323: TCP Extensions for High Performance'
+        url: https://www.rfc-editor.org/rfc/rfc7323
+        kind: rfc
+    - type: tension
+      heading: The window is too small, or too big
+      heading_level: 2
+      payload:
+        left:
+          label: A small window
+          description: Little memory for each connection.
+        right:
+          label: A large window
+          description: Every road can be filled.
+        settings:
+        - id: a
+          label: 64 KB
+          position: 8
+          text: A server keeps a copy of everything that is on the road. With 10,000 connections, that is at most about 650 megabytes. But a customer far away, with a round trip of 200 ms, gets only 2.6 Mbit/s, on the best line in the world.
+          left_effect: Cheap for the server
+          right_effect: Far customers wait
+        - id: b
+          label: As much as needed
+          position: 55
+          text: Begin small, and let the buffer grow only for connections that can use it. Linux does this by itself.
+          left_effect: Most connections are small
+          right_effect: The few fast ones get room
+        - id: c
+          label: 4 MB for everyone
+          position: 95
+          text: 10,000 connections could ask for 40 gigabytes of memory. Most of them only carry a short question and would never use it.
+          left_effect: The server can run out of memory
+          right_effect: Nobody is limited by the window
+        initial: a
+        recommended:
+          setting: b
+          note: The normal setting today.
+      sources:
+      - label: 'Linux kernel documentation: IP Sysctl'
+        url: https://docs.kernel.org/networking/ip-sysctl.html
+        kind: docs
+      - label: 'RFC 7323: TCP Extensions for High Performance'
+        url: https://www.rfc-editor.org/rfc/rfc7323
+        kind: rfc
+    - type: flow
+      heading: Slow! But why?
+      heading_level: 2
+      payload:
+        direction: down
+        nodes:
+        - id: a
+          label: A transfer is slow
+          kind: start
+        - id: b
+          label: Is it many small questions?
+          kind: decision
+          detail: If a page needs 50 questions, one after the other, latency counts 50 times.
+        - id: c
+          label: 'Latency: ask less often, or come nearer'
+          kind: end
+        - id: d
+          label: Is some link on the road full?
+          kind: decision
+        - id: e
+          label: 'Bandwidth: a wider link, or fewer users'
+          kind: end
+        - id: f
+          label: Does the receiver report a small window?
+          kind: decision
+        - id: g
+          label: The receiving program is slow
+          kind: end
+          detail: 'Look at that computer: is its disk busy, is its processor busy?'
+        - id: h
+          label: Then somebody else is braking
+          kind: end
+          detail: The sending program itself may be slow. Or the sender has its own reason to be careful, and that is the next lesson.
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'Yes'
+        - from: b
+          to: d
+          label: 'No'
+        - from: d
+          to: e
+          label: 'Yes'
+        - from: d
+          to: f
+          label: 'No'
+        - from: f
+          to: g
+          label: 'Yes'
+        - from: f
+          to: h
+          label: 'No'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+        url: https://book.systemsapproach.org/foundation/performance.html
+        kind: book
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
         kind: rfc
     - type: knowledge-check
       heading: Check yourself
@@ -18622,17 +19079,6 @@ chapters:
           - text: 2,000 ms
             correct: false
           explanation: A tiny question is limited by latency, the length of the road. More bandwidth does not make the road shorter.
-        - prompt: A window of 50,000 bytes, a round trip of 100 ms, a very fast link. How fast can the transfer be?
-          options:
-          - text: 50,000 bytes per second
-            correct: false
-          - text: 500,000 bytes per second
-            correct: true
-          - text: 5,000,000 bytes per second
-            correct: false
-          - text: As fast as the link
-            correct: false
-          explanation: 'One window for each round trip: 50,000 ÷ 0.1 s = 500,000 bytes per second. To go faster, the window must grow.'
         - prompt: The receiver sends the window 0. What has happened?
           options:
           - text: The connection is closed
@@ -18644,6 +19090,17 @@ chapters:
           - text: The road is full
             correct: false
           explanation: Window 0 is a message about the receiver, not about the road. The sender waits until there is room again.
+        - prompt: Two downloads from the same server. Ana's round trip is 10 ms, Tom's is 100 ms. Both have a window of 64 KB and very fast links. Who is faster?
+          options:
+          - text: Both are equally fast
+            correct: false
+          - text: Tom, because more data fits on a long road
+            correct: false
+          - text: Ana, ten times as fast
+            correct: true
+          - text: Ana, but only a little
+            correct: false
+          explanation: Each gets one window for each round trip. Ana's round trips are ten times as short, so she gets ten windows while Tom gets one.
     - type: prose
       heading: The question that is still open
       payload:
