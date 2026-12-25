@@ -751,6 +751,22 @@ const drawings = {
     svg += box(220, 605, 28, 44, "", { color: IP, fill: "#0F766E", radius: 4 }) + text(265, 628, "the moment guest 2 gets an answer", { size: 34, anchor: "start", color: IP });
     return [svg, 670];
   },
+  "who-works-when": () => {
+    let svg = "";
+    const lanes = [["The card", LINK, "#FFFBEB"], ["The kernel", KERNEL, "#F7FEE7"], ["Otto's program", APP, "#EFF6FF"], ["A backup", GREY, "#F1F5F9"]];
+    lanes.forEach(([name, color], k) => { svg += text(15, 90 + k * 125, name, { size: 36, bold: true, anchor: "start", color }) + line([[15, 145 + k * 125], [985, 145 + k * 125]], { color: "#CBD5E1", width: 2 }); });
+    const work = (lane, from, to, label, number) => { const [, color, fill] = lanes[lane]; const y = 48 + lane * 125; svg += box(from, y, to - from, 84, label, { color, fill, size: 32, radius: 8 }); if (number) svg += step(from + 4, y - 2, number, color); };
+    work(3, 300, 535, "computes", null);
+    work(0, 340, 505, "fills ring", 1);
+    work(1, 540, 720, "opens Pim", 2);
+    work(3, 725, 775, "", null);
+    work(2, 780, 970, "reads", 3);
+    svg += arrow([[508, 90], [622, 90], [622, 166]], { color: BAD, width: 6 }) + text(640, 90, "interrupt", { size: 32, bold: true, color: BAD, anchor: "start" });
+    svg += arrow([[722, 215], [860, 215], [860, 290]], { color: BAD, width: 6 }) + text(878, 215, "wake", { size: 32, bold: true, color: BAD, anchor: "start" });
+    svg += text(315, 340, "asleep", { size: 32, color: GREY, anchor: "start" });
+    svg += arrow([[300, 565], [985, 565]], { color: GREY, width: 4 }) + text(300, 600, "time", { size: 32, color: GREY, anchor: "start" });
+    return [svg, 625];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });

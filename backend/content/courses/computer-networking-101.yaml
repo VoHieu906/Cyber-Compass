@@ -22283,7 +22283,7 @@ chapters:
           What exactly happens in the next few millionths of a second?
   - slug: a-packet-arrives
     title: A packet arrives
-    minutes: 15
+    minutes: 30
     summary: Between the wire and the program lie a network card, two pieces of memory, a processor and the kernel. This lesson follows Pim through all of them, one step at a time, and says at each step who is working.
     objectives:
     - Put the steps from the wire to the program in the right order
@@ -22291,12 +22291,14 @@ chapters:
     - Explain why the card writes into memory by itself, and why it then rings a bell
     - Name the places on this way where a packet can be thrown away
     - Read the receive counters of a network card on Linux
+    - Find the type, the protocol and the port in the bytes of a real packet
     takeaways:
     - The **card** checks the frame, writes it into memory by itself (**DMA**), and rings the processor (**interrupt**).
     - 'The **kernel** opens the wrappers one after the other: Ethernet, IP, TCP or UDP. Then it finds the socket by the four numbers.'
     - The data goes on the shelf of the socket, the **receive buffer**. The kernel confirms it and wakes the program.
     - 'The **program** does only the last step: it asks with `recv`, the kernel copies the bytes into the program''s memory, and the program reads them.'
     - At every step a packet can be thrown away, and most steps leave a number that you can look up.
+    - Follow a lost packet from counter to counter. It fell where the numbers stop agreeing.
     resources:
     - url: https://docs.kernel.org/networking/napi.html
       label: 'Linux kernel documentation: NAPI'
@@ -22394,6 +22396,21 @@ chapters:
       - label: 'Linux kernel documentation: Dynamic DMA mapping guide'
         url: https://docs.kernel.org/core-api/dma-api-howto.html
         kind: docs
+    - type: media
+      heading: One processor, and everybody wants it
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/who-works-when.webp
+          alt: 'Four lanes over time: card, kernel, Otto''s program, a backup. The backup computes. At the same time the card fills the ring (1). An interrupt: the backup stops, and the kernel opens Pim (2). It wakes Otto''s program, which reads (3).'
+        caption: 'The lengths are not measured, only the order is right. Look at the backup: it has nothing to do with Pim, and still it has to stop for him. And only the card can work while another program is computing.'
+      sources:
+      - label: 'Linux kernel documentation: NAPI'
+        url: https://docs.kernel.org/networking/napi.html
+        kind: docs
+      - label: 'Linux man-pages: recv(2)'
+        url: https://man7.org/linux/man-pages/man2/recv.2.html
+        kind: docs
     - type: callout
       heading: null
       payload:
@@ -22446,6 +22463,121 @@ chapters:
       - label: 'Linux man-pages: recv(2)'
         url: https://man7.org/linux/man-pages/man2/recv.2.html
         kind: docs
+    - type: step-through
+      heading: Two fingers on a ring
+      heading_level: 2
+      payload:
+        steps:
+        - title: Six empty slots
+          text: Step 2 and step 4 meet at the ring, so let us look closer. Imagine two fingers. The **card's** finger points at the next slot to fill. The **kernel's** finger points at the next slot to empty. (Six slots are easy to draw. Real rings have many more.)
+          parts:
+          - label: '1'
+            tone: muted
+          - label: '2'
+            tone: muted
+          - label: '3'
+            tone: muted
+          - label: '4'
+            tone: muted
+          - label: '5'
+            tone: muted
+          - label: '6'
+            tone: muted
+          state:
+          - label: Card's finger
+            value: '1'
+          - label: Kernel's finger
+            value: '1'
+        - title: Three frames arrive
+          text: The card fills three slots and moves on. It does not have to ask anybody.
+          parts:
+          - label: '1'
+            tone: accent
+          - label: '2'
+            tone: accent
+          - label: '3'
+            tone: accent
+          - label: '4'
+            tone: muted
+          - label: '5'
+            tone: muted
+          - label: '6'
+            tone: muted
+          state:
+          - label: Card's finger
+            value: '4'
+          - label: Kernel's finger
+            value: '1'
+        - title: The kernel follows
+          text: It takes two frames, puts fresh empty places into the slots, and so gives them back. Both work at the same time, but never on the same slot.
+          parts:
+          - label: '1'
+            tone: muted
+          - label: '2'
+            tone: muted
+          - label: '3'
+            tone: accent
+          - label: '4'
+            tone: muted
+          - label: '5'
+            tone: muted
+          - label: '6'
+            tone: muted
+          state:
+          - label: Card's finger
+            value: '4'
+          - label: Kernel's finger
+            value: '3'
+        - title: Round and round
+          text: After slot 6 comes slot 1 again. This is why it is called a ring. Nothing is ever moved, only the two fingers walk in a circle.
+          parts:
+          - label: '1'
+            tone: accent
+          - label: '2'
+            tone: muted
+          - label: '3'
+            tone: accent
+          - label: '4'
+            tone: accent
+          - label: '5'
+            tone: accent
+          - label: '6'
+            tone: accent
+          state:
+          - label: Card's finger
+            value: '2'
+          - label: Kernel's finger
+            value: '3'
+        - title: The card catches up
+          text: One more frame, and the ring is full. If the kernel does not come now, the next frame has no place, and the card must throw it away. The kernel will never see it. Only the card knows.
+          parts:
+          - label: '1'
+            tone: attn
+          - label: '2'
+            tone: attn
+          - label: '3'
+            tone: attn
+          - label: '4'
+            tone: attn
+          - label: '5'
+            tone: attn
+          - label: '6'
+            tone: attn
+          state:
+          - label: Free slots
+            value: '0'
+          - label: Next frame
+            value: lost, counted as missed
+      sources:
+      - label: 'Linux kernel documentation: Dynamic DMA mapping guide'
+        url: https://docs.kernel.org/core-api/dma-api-howto.html
+        kind: docs
+      - label: 'Linux kernel documentation: Interface statistics'
+        url: https://docs.kernel.org/networking/statistics.html
+        kind: docs
+      - label: 'Linux man-pages: ethtool(8)'
+        url: https://man7.org/linux/man-pages/man8/ethtool.8.html
+        kind: docs
     - type: callout
       heading: null
       payload:
@@ -22455,42 +22587,73 @@ chapters:
       heading: Why so complicated?
       payload:
         text: Every step answers a question. Try to remove one, and see what happens.
-    - type: comparison
+    - type: step-through
       heading: Take one away
       heading_level: 2
       payload:
-        columns:
-        - label: The easy idea
-          icon: idea
-        - label: What would go wrong
-          icon: warning
-        rows:
-        - label: No DMA
-          values:
-          - The processor collects every byte from the card itself
-          - It would be busy with carrying and have no time for programs
-        - label: No interrupt
-          values:
-          - 'The processor asks the card again and again: anything new?'
-          - 'It asks thousands of times for nothing. But remember this idea: in lesson 24 it comes back'
-        - label: No ring
-          values:
-          - The card keeps the frame until somebody comes
-          - A second frame follows a few millionths of a second later. Where should it go?
-        - label: No socket buffer
-          values:
-          - The kernel gives the data directly to the program
-          - The program may be asleep, or busy with something else
-        - label: No copy into the program
-          values:
-          - The program reads the kernel's memory
-          - Then it could also read what belongs to others
+        steps:
+        - title: Without DMA
+          text: The processor collects every byte from the card itself. It is busy with carrying and has little time left for programs.
+          parts:
+          - label: card
+          - label: processor, carrying
+            tone: attn
+          - label: memory
+          state:
+          - label: Problem
+            value: a clever worker does dull work
+        - title: Without the bell
+          text: 'The processor asks the card again and again: *anything new?* Mostly the answer is no. But keep this idea in mind. In lesson 24 it comes back, and then it is a good one.'
+          parts:
+          - label: card
+          - label: anything new?
+            tone: attn
+          - label: processor
+          state:
+          - label: Problem
+            value: thousands of questions for nothing
+        - title: Without the ring
+          text: The card keeps the frame until somebody comes. But the next frame can follow less than a millionth of a second later. Where should it go?
+          parts:
+          - label: one frame
+            tone: attn
+          - label: next frame?
+            tone: attn
+          - label: processor
+          state:
+          - label: Problem
+            value: no room for two
+        - title: Without the socket buffer
+          text: The kernel would have to give the data directly to the program. But the program may be asleep, or busy with another guest.
+          parts:
+          - label: kernel
+          - label: data
+            tone: attn
+          - label: program, busy
+            tone: muted
+          state:
+          - label: Problem
+            value: nobody takes the data
+        - title: Without the last copy
+          text: 'The program reads directly in the kernel''s memory. Fast! But then it could also read what belongs to other programs: the letters in your mail program, for example.'
+          parts:
+          - label: your mail
+            tone: attn
+          - label: Pim's data
+            tone: accent
+          - label: program
+          state:
+          - label: Problem
+            value: no walls between programs
       sources:
       - label: 'Linux kernel documentation: Dynamic DMA mapping guide'
         url: https://docs.kernel.org/core-api/dma-api-howto.html
         kind: docs
       - label: 'Linux kernel documentation: NAPI'
         url: https://docs.kernel.org/networking/napi.html
+        kind: docs
+      - label: 'Linux man-pages: recv(2)'
+        url: https://man7.org/linux/man-pages/man2/recv.2.html
         kind: docs
     - type: prose
       heading: Kit opens the wrappers
@@ -22591,6 +22754,231 @@ chapters:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
         kind: rfc
+    - type: prose
+      heading: See it yourself
+      heading_level: 2
+      payload:
+        text: Pim is not only a story. We built two small Linux machines out of software, with Otto's address on one of them, and let `tcpdump` write down the frame with the question. These are the bytes that lay in the memory, two characters for each byte. Can you find the cake?
+      sources:
+      - label: 'Linux man-pages: tcpdump(8)'
+        url: https://man7.org/linux/man-pages/man8/tcpdump.8.html
+        kind: docs
+    - type: code
+      heading: Pim, byte by byte
+      heading_level: 2
+      payload:
+        language: console
+        code: |-
+          $ sudo tcpdump -n -i eth0 -xx tcp dst port 7000
+          0x0000:  0000 5e00 5320 0000 5e00 5301 0800 4500
+          0x0010:  0036 3d01 4000 4006 a944 c633 6401 c633
+          0x0020:  6414 c738 1b58 2f5f 21f7 95af 6019 5018
+          0x0030:  003f 54a5 0000 4973 2074 6865 7265 2063
+          0x0040:  616b 653f
+      sources:
+      - label: 'Linux man-pages: tcpdump(8)'
+        url: https://man7.org/linux/man-pages/man8/tcpdump.8.html
+        kind: docs
+    - type: bitfield
+      heading: Three small fields decide the way
+      heading_level: 2
+      payload:
+        show_decimal: true
+        rows:
+        - label: 'Type: 0800'
+          fields:
+          - label: '2048: IPv4 is inside'
+            bits: '0000100000000000'
+            tone: accent
+        - label: 'Protocol: 06'
+          fields:
+          - label: '6: TCP is inside'
+            bits: '00000110'
+            tone: accent
+        - label: 'To port: 1b58'
+          fields:
+          - label: '7000: Otto''s door'
+            bits: '0001101101011000'
+            tone: attn
+      sources:
+      - label: 'IANA: IEEE 802 Numbers (EtherTypes)'
+        url: https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.xhtml
+        kind: docs
+      - label: 'IANA: Protocol Numbers'
+        url: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
+        kind: docs
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          The frame begins with the two MAC addresses. Then comes `0800`, in the first line. In the second line you find `06`, just after `40`, which is the TTL of 64. In the third line, `c738` is port 51000 and `1b58` is port 7000. And from `4973` on, the rest is text: 49 is *I*, 73 is *s*, 20 is a space. *Is there cake?*
+
+          Two bytes, one byte, two bytes. With only these, the kernel finds the right part of itself three times. Each header says what is *inside* it, so nobody has to guess.
+      sources:
+      - label: 'IANA: IEEE 802 Numbers (EtherTypes)'
+        url: https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.xhtml
+        kind: docs
+      - label: 'RFC 791: Internet Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc791
+        kind: rfc
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: tree
+      heading: Where the three fields can lead
+      heading_level: 2
+      payload:
+        legend:
+        - color: k4
+          label: Pim's way
+        nodes:
+        - id: r
+          label: A frame
+          color: k4
+        - id: v4
+          parent: r
+          label: IPv4
+          note: type 0800
+          color: k4
+        - id: arp
+          parent: r
+          label: ARP
+          note: type 0806
+        - id: v6
+          parent: r
+          label: IPv6
+          note: type 86dd
+        - id: tcp
+          parent: v4
+          label: TCP
+          note: protocol 6
+          color: k4
+        - id: udp
+          parent: v4
+          label: UDP
+          note: protocol 17
+        - id: icmp
+          parent: v4
+          label: ICMP
+          note: protocol 1
+        - id: cake
+          parent: tcp
+          label: port 7000
+          color: k4
+        - id: ssh
+          parent: tcp
+          label: port 22
+      sources:
+      - label: 'IANA: IEEE 802 Numbers (EtherTypes)'
+        url: https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.xhtml
+        kind: docs
+      - label: 'IANA: Protocol Numbers'
+        url: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
+        kind: docs
+    - type: prose
+      heading: And if there is no table?
+      payload:
+        text: 'At the third step, the kernel looks for the socket by the four numbers. Pim is lucky: Nia''s connection is open, and her table is there. But the kernel must have an answer for *every* packet, also for the first one of a guest, and for one that nobody is waiting for.'
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: flow
+      heading: Which socket gets the segment?
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k4
+          label: It finds a place
+        - color: k5
+          label: Nobody wants it
+        nodes:
+        - id: a
+          label: A TCP segment
+          kind: start
+        - id: b
+          label: A table with these four numbers?
+          kind: decision
+        - id: c
+          label: That table
+          kind: end
+          color: k4
+          detail: This is Pim. The table is always asked first, because it fits exactly.
+        - id: d
+          label: 'A new guest: SYN?'
+          kind: decision
+        - id: e
+          label: A door for this port?
+          kind: decision
+          detail: A listening socket at this address or at 0.0.0.0, as in lesson 21.
+        - id: f
+          label: Begin the handshake
+          kind: end
+          color: k4
+        - id: g
+          label: 'Answer: RST'
+          kind: end
+          color: k5
+          detail: 'Nothing fits. The kernel says so at once, and no program ever hears of it. A machine that was restarted answers like this too: it has forgotten all its old tables.'
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'Yes'
+          color: k4
+        - from: b
+          to: d
+          label: 'No'
+        - from: d
+          to: e
+          label: 'Yes'
+        - from: d
+          to: g
+          label: 'No'
+          color: k5
+        - from: e
+          to: f
+          label: 'Yes'
+          color: k4
+        - from: e
+          to: g
+          label: 'No'
+          color: k5
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'Linux man-pages: accept(2)'
+        url: https://man7.org/linux/man-pages/man2/accept.2.html
+        kind: docs
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: The ring is full, and one more frame arrives. Who throws it away?
+          options:
+          - text: The kernel
+            correct: false
+          - text: The network card
+            correct: true
+          - text: The program
+            correct: false
+          - text: The switch
+            correct: false
+          explanation: There is no place in memory where the card could write it. The kernel never sees this frame. It can only read the card's counter.
+        - prompt: In the bytes of a packet, the protocol field says 17. What does the kernel do next?
+          options:
+          - text: It looks for the TCP conversation
+            correct: false
+          - text: It asks ARP
+            correct: false
+          - text: It reads the next header as UDP
+            correct: true
+          - text: It gives the packet to every program
+            correct: false
+          explanation: 6 is TCP, 17 is UDP, 1 is ICMP. The field in one header names the next one.
     - type: callout
       heading: null
       payload:
@@ -22646,6 +23034,59 @@ chapters:
       - label: 'Linux man-pages: tcp(7)'
         url: https://man7.org/linux/man-pages/man7/tcp.7.html
         kind: docs
+    - type: cluster
+      heading: Three memories, three owners
+      heading_level: 2
+      payload:
+        groups:
+        - id: ring
+          label: Ring
+          tone: neutral
+          common: Made by the kernel, filled by the card.
+        - id: kern
+          label: Kernel memory
+          tone: trusted
+          common: Only the kernel can read it. Every socket has its shelf here.
+        - id: prog
+          label: Program memory
+          tone: accent
+          common: Belongs to one program. Others cannot look inside.
+        items:
+        - id: a
+          label: Empty places
+          groups:
+          - ring
+          detail: Prepared before any frame comes. If the kernel forgets this, the best card cannot receive anything.
+        - id: b
+          label: Frames just arrived
+          groups:
+          - ring
+          detail: Complete frames, still with all their wrappers.
+        - id: c
+          label: The shelf in
+          groups:
+          - kern
+          detail: 'The receive buffer: data in the right order, not read yet.'
+        - id: d
+          label: Pieces that came too early
+          groups:
+          - kern
+          detail: They wait until the hole before them is filled (lesson 17).
+        - id: e
+          label: question
+          groups:
+          - prog
+          detail: The variable in Otto's program. Is there cake? is here only after step 7.
+      sources:
+      - label: 'Linux kernel documentation: Dynamic DMA mapping guide'
+        url: https://docs.kernel.org/core-api/dma-api-howto.html
+        kind: docs
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+      - label: 'Linux man-pages: recv(2)'
+        url: https://man7.org/linux/man-pages/man2/recv.2.html
+        kind: docs
     - type: prose
       heading: Confirmed is not read
       payload:
@@ -22660,6 +23101,148 @@ chapters:
       - label: 'Linux man-pages: tcp(7)'
         url: https://man7.org/linux/man-pages/man7/tcp.7.html
         kind: docs
+    - type: sequence
+      heading: Who comes first, the program or the data?
+      heading_level: 2
+      payload:
+        actors:
+        - id: p
+          name: The program
+        - id: k
+          name: The kernel
+        - id: n
+          name: The road
+        messages:
+        - from: p
+          to: k
+          label: recv
+          states:
+            p: sleeps
+          explanation: 'First case: the program is early. The shelf is empty, so it falls asleep.'
+        - from: n
+          to: k
+          label: 14 bytes
+          states:
+            k: 14 on the shelf
+          explanation: The data arrives, and the kernel confirms it.
+        - from: k
+          to: p
+          label: wake up, 14 bytes
+          states:
+            p: awake
+            k: shelf empty
+          explanation: This is the case of our seven steps.
+        - from: n
+          to: k
+          label: 14 more bytes
+          states:
+            p: busy with something else
+            k: 14 on the shelf
+          explanation: 'Second case: the data is early. Nobody is asking for it. It is confirmed all the same, and it waits.'
+        - from: n
+          to: k
+          label: 20 more bytes
+          states:
+            k: 34 on the shelf
+          explanation: TCP data is a stream, so the new bytes simply lie behind the old ones.
+        - from: p
+          to: k
+          label: recv
+          explanation: Now the program has time. There is something on the shelf, so it does not sleep at all.
+        - from: k
+          to: p
+          label: 34 bytes at once
+          states:
+            p: awake
+            k: shelf empty
+          explanation: Two packets, one recv, no wake-up. The program cannot tell how many packets there were.
+      sources:
+      - label: 'Linux man-pages: recv(2)'
+        url: https://man7.org/linux/man-pages/man2/recv.2.html
+        kind: docs
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+    - type: sequence
+      heading: A ping wakes nobody
+      heading_level: 2
+      payload:
+        actors:
+        - id: n
+          name: Nia's laptop
+        - id: c
+          name: Card and ring
+        - id: k
+          name: Otto's kernel
+        - id: p
+          name: Otto's program
+        messages:
+        - from: n
+          to: c
+          label: 'ping: are you there?'
+          states:
+            p: hangs since noon
+          explanation: The program has a fault and does not react to anything. Nia does not know this yet.
+        - from: c
+          to: k
+          label: bell, step 3
+          explanation: The same first steps as for Pim.
+        - from: k
+          to: n
+          label: I am here
+          explanation: The protocol field says ICMP. The kernel answers by itself. There is no socket and no program in this story, so step 6 and step 7 never happen.
+      sources:
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+      - label: 'RFC 792: Internet Control Message Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc792
+        kind: rfc
+    - type: spectrum
+      heading: How long does all this take?
+      heading_level: 2
+      payload:
+        scale: log
+        ends:
+          low: Hardly anything
+          high: A long journey
+        markers:
+        - id: a
+          label: Pim leaves the cable
+          value: 576
+          note: 0.6 µs
+          tone: muted
+          detail: '72 bytes of 8 bits each, at 1 Gbit/s: 576 billionths of a second.'
+        - id: b
+          label: Kernel to program, quiet
+          value: 88900
+          note: 89 µs
+          tone: accent
+          detail: 'Measured on our computer: from the moment the kernel noted the packet to the moment the program had the data. Half of 500 packets were faster than this.'
+        - id: c
+          label: Kernel to program, crowded
+          value: 3430000
+          note: 3.4 ms
+          tone: attn
+          detail: The same with three busy programs on the same processor. One packet in ten waited longer than this, because the program was awake but not yet on the processor.
+        - id: d
+          label: Nia to Otto and back
+          value: 20000000
+          note: 20 ms
+          tone: muted
+          detail: The round trip of our story.
+      sources:
+      - label: 'Linux man-pages: recv(2)'
+        url: https://man7.org/linux/man-pages/man2/recv.2.html
+        kind: docs
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
+        url: https://book.systemsapproach.org/direct/ethernet.html
+        kind: book
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: 'µs means a millionth of a second, ms a thousandth. Look at the third point: *awake* is not *working*. A program that has been woken must still wait until the processor is free. So a busy server can be slow although the network is perfect.'
     - type: prose
       heading: Where Pim can fall
       payload:
@@ -22808,11 +23391,90 @@ chapters:
       - label: 'Linux kernel documentation: Interface statistics'
         url: https://docs.kernel.org/networking/statistics.html
         kind: docs
-    - type: callout
-      heading: null
+    - type: step-through
+      heading: We threw away three thousand packets
+      heading_level: 2
       payload:
-        tone: tip
-        text: 'The absolute number says little: 12 dropped packets since spring is nothing. Look twice, ten seconds apart, and compare. A counter that **grows while the problem is there** is a clue. A counter that stands still is only history.'
+        steps:
+        - title: Everything is well
+          text: 'Can you *see* in which hole a packet has fallen? We tried it. One machine sent 1,000 datagrams to another one, four times, each time with a different fault. First, no fault at all: all numbers agree, from the card to the program.'
+          parts:
+          - label: 'card: 1000'
+          - label: 'IP: 1000'
+          - label: 'socket: 1000'
+          - label: 'program: 1000'
+            tone: accent
+          state:
+          - label: Counter that moved
+            value: UdpInDatagrams
+          - label: Lost
+            value: '0'
+        - title: The program sleeps
+          text: A program has the port, but it never reads. Its shelf had room for 136 datagrams. The rest fell off.
+          parts:
+          - label: 'card: 1000'
+          - label: 'IP: 1000'
+          - label: 'socket: 136'
+            tone: attn
+          - label: 'program: 0'
+            tone: muted
+          state:
+          - label: Counter that moved
+            value: UdpRcvbufErrors
+          - label: Lost
+            value: '864'
+        - title: The firewall says no
+          text: 'One rule: throw away everything for this port. The card and IP have counted all of them, and then they are gone. No counter of UDP moves. If you want to know, you must ask the firewall.'
+          parts:
+          - label: 'card: 1000'
+          - label: 'IP: 1000'
+          - label: firewall
+            tone: attn
+          - label: 'socket: 0'
+            tone: muted
+          state:
+          - label: Counter that moved
+            value: none of UDP
+          - label: Lost
+            value: '1000'
+        - title: Nobody is at home
+          text: No program has this port. The kernel notices it 1,000 times and counts every one.
+          parts:
+          - label: 'card: 1000'
+          - label: 'IP: 1000'
+          - label: no socket
+            tone: attn
+          - label: 'program: none'
+            tone: muted
+          state:
+          - label: Counter that moved
+            value: UdpNoPorts
+          - label: Lost
+            value: '1000'
+        - title: What we learned
+          text: 'In all four cases the card said: *1,000 received, no errors*. The card was right every time! It only knows its own part. To find a lost packet, follow it from counter to counter until the numbers stop agreeing. And look twice, ten seconds apart. Only a counter that grows *now* is a clue. The rest is history.'
+          parts:
+          - label: 'card: 4000'
+            tone: accent
+          - label: 'IP: 4000'
+            tone: accent
+          - label: 'programs: 1000'
+            tone: attn
+          state:
+          - label: Sent
+            value: '4000'
+          - label: Read by a program
+            value: '1000'
+      sources:
+      - label: 'Linux man-pages: nstat(8)'
+        url: https://man7.org/linux/man-pages/man8/nstat.8.html
+        kind: docs
+      - label: 'Linux kernel documentation: SNMP counter'
+        url: https://docs.kernel.org/networking/snmp_counter.html
+        kind: docs
+      - label: 'Linux man-pages: udp(7)'
+        url: https://man7.org/linux/man-pages/man7/udp.7.html
+        kind: docs
     - type: knowledge-check
       heading: Check yourself
       payload:
