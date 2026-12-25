@@ -141,7 +141,7 @@ A fresh reader read each chapter as a beginner, a second one read the whole cour
 
 ### Second round, part 2: deeper lessons, the pilot
 
-The other 33 lessons wait for the owner's approval of these two. The rule for the length and the time is in `scripts/course-media/computer-networking-101/README.md` ("Length and time"); `measure.mjs` counts and fails when a lesson states a wrong time.
+The owner approved these two as the model; the other lessons follow in the third round. The rule for the length and the time is in `scripts/course-media/computer-networking-101/README.md` ("Length and time"); `measure.mjs` counts and fails when a lesson states a wrong time.
 
 | Lesson | Sections | Words | Visuals | Text sections in a row | Honest minutes (stated) |
 |---|---|---|---|---|---|
@@ -152,9 +152,7 @@ The other 33 lessons wait for the owner's approval of these two. The rule for th
 
 - **Longer than the target of 20 to 30 minutes.** Both are hard topics. For the others the plan is 3,000 to 4,000 words.
 - **Fact check by separate reviewers who opened the sources:** TCP about 145 claims, 20 corrected; subnetting about 130 claims, 20 corrected. Left out for length or for lack of a source: proxy ARP, subnets in Kubernetes, the promise behind an ACK, and seven smaller sections.
-- **Review findings not fixed:** near and far is shown three times (text, image, flow); the six pieces picture and the five troubles table overlap; "Two ways to notice a loss" repeats its text as a drawing. The commands for a Mac were not tried, and the lesson says so. How Windows and macOS behave with a gateway outside their network was not checked.
 - **All 35 lessons now state honest minutes** (11 to 23 for the 33 short ones; they said 25 to 45).
-- **On a phone, the largest numbers of a `spectrum` scale are cut at the left edge** ("Small, large or gigantic"). This is the drawing component, not the lesson.
 
 ### Second round, parts 3 to 5: questions, real Linux, labs
 
@@ -162,6 +160,49 @@ The other 33 lessons wait for the owner's approval of these two. The rule for th
 - **Real Linux** (throwaway containers with their own networks). The Python program, `nstat`, `ip route get`, both captures, the wrong prefix length, the tunnel that swallows large packets, all its repairs and a `keepalived` failover behaved as described, with two differences, both corrected in lab 3: `ip route get` for one connection names the right way only with `from <address>`, and prints no ports; open connections are not always cut when the shared address moves, some go on and some hang.
 - **Commands that now work.** Lab 2: `iptables -R OUTPUT 1`, `--set-mss 1380`, clamping in `POSTROUTING`, and `-i wg0`. Lab 3: `ip route del`, `add` and `change`, `ss -p`, `tcpdump tcp port 80`. Three new solutions prove them at every import.
 - **Still only an explanation:** several commands in one line (`&&`, `;`), `ifup` and `ifdown`, a login as `root@`, `iptables -L`, `-S FORWARD` and `-I FORWARD 1` in lab 3, `cat` with a pattern, a fixed address on `desk-12`, the filter of the switch, and counters that grow for each rule. Outputs of `ping` and `tracepath` in lab 2 are shortened.
+
+### Third round: the other 33 lessons in full depth
+
+Rules for every lesson: `scripts/course-media/computer-networking-101/README.md`. A separate reviewer opened the sources and checked every added claim; a second one read as a beginner; every lesson was looked at in the dark theme at 1408 and 390 px.
+
+**The pilots first.** The three repetitions are gone (each kept its strongest form). Statements about Windows and macOS were confirmed on an official page or removed, and a command that was not tried says so.
+
+**Four faults in blocks, not in content, fixed with tests:** the numbers of a `spectrum` scale were cut at 390 px; a `tension` label of three lines covered the line below it; a long address in a question, a step or a sequence state ran off a phone; a row of more than about 20 bits did too (it now wraps at a byte).
+
+#### Chapter 1: One message, start to finish
+
+| Lesson | Words | Visuals | Minutes |
+|---|---|---|---|
+| 1 Two programs and a question | 3,837 | 15 | 30 |
+| 2 The first idea: packets | 3,534 | 15 | 28 |
+| 3 Layers | 3,266 | 15 | 26 |
+
+About 150 claims checked: 9 corrected (3 wrong, 6 imprecise), 5 without support corrected or given another source, 1 removed (jumbo frames). Beginner review: 22 points, not fixed: the layer picture of lesson 3 names TCP and HTTP before they are explained (the text says so); "499,500" is repeated in lesson 2; a damaged bit is mentioned before "links make mistakes". Unsure about: nothing.
+
+#### Chapter 2: The local link
+
+| Lesson | Words | Visuals | Minutes |
+|---|---|---|---|
+| 4 From bits to frames | 3,366 | 15 | 28 |
+| 5 Switches and VLANs | 3,614 | 16 | 30 |
+| 6 ARP | 2,923 | 15 | 26 |
+| 7 Wi-Fi | 3,104 | 16 | 27 |
+
+About 170 claims checked, with the changed claims of the TCP pilot: 5 corrected, 6 given a better source or softened, 5 removed. Lesson 6 stays a little under 3,000 words: the topic is short. Beginner review: 24 points, not fixed: "a MAC address says nothing about the place" comes three times in lesson 4; the listen, wait, ACK story of Wi-Fi is told in several forms. Unsure about: that a switch calculates the frame check again after it adds a tag follows from the frame format; no source says it directly.
+
+#### Chapter 3: Addresses
+
+| Lesson | Words | Visuals | Minutes |
+|---|---|---|---|
+| 8 IPv4 addresses | 2,904 | 17 | 27 |
+| 9 Subnetting (pilot) | 5,515 | 22 | 44 |
+| 10 DHCP | 3,230 | 15 | 27 |
+| 11 Private addresses and NAT | 3,129 | 15 | 27 |
+| 12 IPv6 | 3,217 | 16 | 28 |
+
+About 250 claims checked: 11 corrected (2 wrong), 6 without support softened or given another source, 1 removed. The exchanges of DHCP, NAT and IPv6 shown in the lessons were recorded in throwaway Linux networks. Beginner review: 18 points, not fixed: the café of lesson 8 repeats a point of lesson 4; the three private ranges are named in lessons 8 and 11. Unsure about: nothing.
+
+<!-- chapter notes -->
 
 ### Not checked, not verified
 
