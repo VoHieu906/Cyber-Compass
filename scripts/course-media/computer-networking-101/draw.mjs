@@ -521,6 +521,32 @@ const drawings = {
     svg += text(620, 130, "Nobody ever takes them out.", { size: 40, bold: true, color: BAD });
     return [svg, 740];
   },
+  "arp-letters": () => {
+    let svg = "";
+    const form = (x, title, to, color, rows) => {
+      svg += box(x, 20, 465, 610, "", { color, fill: "#FFFFFF" }) + box(x, 20, 465, 90, title, { color, size: 42 }) + text(x + 232, 145, to, { size: 34, color: GREY });
+      rows.forEach(([name, value, tone], n) => { const y = 180 + n * 110; svg += text(x + 18, y + 45, name, { size: 34, anchor: "start" }) + box(x + 182, y, 270, 90, value, { color: tone, size: 33, dash: value === "?" }); });
+    };
+    form(15, "Question", "to everybody", LINK, [["my MAC", "53:23", APP], ["my IP", "192.168.1.23", APP], ["your MAC", "?", BAD], ["your IP", "192.168.1.1", IP]]);
+    form(520, "Answer", "only to 53:23", LINK, [["my MAC", "53:01", IP], ["my IP", "192.168.1.1", IP], ["your MAC", "53:23", APP], ["your IP", "192.168.1.23", APP]]);
+    svg += box(190, 660, 280, 66, "Nia's laptop", { color: APP, size: 34 }) + box(530, 660, 280, 66, "Bram", { color: IP, size: 34 });
+    return [svg, 750];
+  },
+  "channels": () => {
+    let svg = "";
+    const home = (x, y, name, color, ch, talk) => {
+      svg += `<polygon points="${x},${y + 90} ${x + 215},${y} ${x + 430},${y + 90}" fill="${LIGHT}" stroke="${INK}" stroke-width="4"/>` + box(x + 25, y + 90, 380, 215, "", { color: INK, fill: "#FFFFFF" });
+      svg += text(x + 215, y + 62, name, { size: 32, bold: true });
+      svg += box(x + 50, y + 115, 330, 66, ch, { color, size: 36 });
+      svg += text(x + 215, y + 240, talk, { size: 38, bold: true, color: talk === "waits" ? GREY : color });
+    };
+    svg += text(500, 40, "The same channel", { size: 42, bold: true, color: BAD });
+    home(40, 70, "Nia", LINK, "channel 1", "speaks"); home(530, 70, "neighbour", LINK, "channel 1", "waits");
+    svg += line([[40, 415], [960, 415]], { color: "#CBD5E1", width: 3 });
+    svg += text(500, 465, "Two different channels", { size: 42, bold: true, color: IP });
+    home(40, 495, "Nia", LINK, "channel 1", "speaks"); home(530, 495, "neighbour", TCP, "channel 6", "speaks");
+    return [svg, 820];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });

@@ -5176,13 +5176,14 @@ chapters:
           The frame has an empty line after the word *to*. Who fills it in?
   - slug: arp-who-has-this-address
     title: 'ARP: who has this address?'
-    minutes: 11
+    minutes: 26
     summary: The laptop knows its router's IP address, but a frame needs a MAC address. The solution is to shout into the room and wait for the right voice. It is simple, it works everywhere, and it believes everyone.
     objectives:
     - Explain why a machine needs both an IP address and a MAC address of its neighbour
     - Follow an ARP question and answer, and say who hears each one
     - Say whose MAC address goes on a frame when the receiver is far away
     - Read a neighbour table on a real machine, and explain ARP spoofing
+    - Follow the life of an entry from the first question to FAILED
     takeaways:
     - '**ARP** finds the MAC address that belongs to an IPv4 address on the same local network.'
     - 'The question is a broadcast: everyone hears it. The answer goes to the one who asked.'
@@ -5240,6 +5241,43 @@ chapters:
           But the switch between them reads only MAC addresses. The frame must say *to: 00:00:5e:00:53:01*. Where could the laptop look that up? There is no big book of MAC addresses. The number was chosen in a factory, and it says nothing about Nia's home.
 
           So the laptop does what you would do in a waiting room when you know only a name: it calls out the name and waits for somebody to stand up.
+      sources:
+      - label: 'RFC 826: An Ethernet Address Resolution Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc826
+        kind: rfc
+    - type: tension
+      heading: Three ways to fill the line
+      heading_level: 2
+      payload:
+        left:
+          label: Always ready
+          description: The laptop should never have to wait for an address.
+        right:
+          label: Quiet network
+          description: Machines should not talk about things nobody needs.
+        initial: ask
+        recommended:
+          setting: ask
+          note: This is what the inventors chose in 1982, and it is still used.
+        settings:
+        - id: tell
+          label: Everybody announces itself regularly
+          position: 10
+          text: 'The inventors calculated it: 100 computers, each announcing itself every 10 minutes, make one broadcast every 6 seconds. That is possible. But most of the lines in your table would be about machines you never talk to.'
+          left_effect: The table is always full.
+          right_effect: A constant murmur.
+        - id: ask
+          label: Ask when you need it
+          position: 72
+          text: One question, one answer, and only for machines you really want to talk to.
+          left_effect: The first packet has to wait a moment.
+          right_effect: Quiet, unless somebody needs something.
+        - id: hand
+          label: A person writes the table
+          position: 96
+          text: It works for a few machines. Then somebody buys a new printer, and the table on every computer is wrong.
+          left_effect: Ready, until something changes.
+          right_effect: Silent.
       sources:
       - label: 'RFC 826: An Ethernet Address Resolution Protocol'
         url: https://www.rfc-editor.org/rfc/rfc826
@@ -5303,11 +5341,78 @@ chapters:
       - label: 'RFC 826: An Ethernet Address Resolution Protocol'
         url: https://www.rfc-editor.org/rfc/rfc826
         kind: rfc
-    - type: callout
-      heading: null
+    - type: media
+      heading: The question and the answer, side by side
+      heading_level: 2
       payload:
-        tone: recap
-        text: 'In the waiting room, the question is loud and the answer is quiet. That is why a big local network is a noisy one: every machine hears every "who has…?". It is one of the reasons to split networks into smaller ones.'
+        media:
+          file: courses/media/computer-networking-101/arp-letters.webp
+          alt: 'Two forms with the same four lines. Question, to everybody: my MAC 53:23, my IP 192.168.1.23, your MAC empty, your IP 192.168.1.1. Answer, to 53:23 only: my MAC 53:01, my IP 192.168.1.1, your MAC 53:23, your IP 192.168.1.23.'
+        caption: An ARP message is a form with four lines. The question leaves one of them empty. For the answer, Bram swaps *you* and *me* and fills in the missing line. Each form is only 28 bytes long.
+      sources:
+      - label: 'RFC 826: An Ethernet Address Resolution Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc826
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
+        url: https://book.systemsapproach.org/internetworking/basic-ip.html
+        kind: book
+    - type: flow
+      heading: What each machine does with the question
+      heading_level: 2
+      payload:
+        direction: down
+        nodes:
+        - id: a
+          label: An ARP question arrives
+          kind: start
+        - id: b
+          label: Is the asker already in my table?
+          kind: decision
+        - id: c
+          label: Refresh that line
+          kind: step
+          detail: If the asker has a new MAC address, the new one replaces the old one. Remember this small rule. It comes back later in this lesson, in worse company.
+        - id: d
+          label: Is the question about me?
+          kind: decision
+        - id: e
+          label: Stay silent
+          kind: end
+          detail: 'The television stops here. It does not even write down the asker: it will probably never need the address.'
+        - id: f
+          label: Write down the asker
+          kind: step
+          detail: Whoever asks for Bram will soon send him something, and he will want to answer.
+        - id: g
+          label: Answer the asker only
+          kind: end
+          icon: check
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'Yes'
+        - from: b
+          to: d
+          label: 'No'
+        - from: c
+          to: d
+        - from: d
+          to: e
+          label: 'No'
+        - from: d
+          to: f
+          label: 'Yes'
+        - from: f
+          to: g
+      sources:
+      - label: 'RFC 826: An Ethernet Address Resolution Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc826
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
+        url: https://book.systemsapproach.org/internetworking/basic-ip.html
+        kind: book
     - type: prose
       heading: A short memory
       payload:
@@ -5337,36 +5442,60 @@ chapters:
           192.168.1.1 dev eth0 lladdr 00:00:5e:00:53:01 REACHABLE
           192.168.1.30 dev eth0 lladdr 00:00:5e:00:53:30 STALE
           192.168.1.77 dev eth0 FAILED
-    - type: comparison
-      heading: How to read a line
+    - type: flow
+      heading: The life of an entry
       heading_level: 2
       payload:
-        columns:
-        - label: What it means
-          icon: idea
-        - label: What to do or know
-          icon: check
-        rows:
-        - label: dev eth0
-          values:
-          - The network card this neighbour is behind. Linux calls it an *interface*
-          - '`eth0` is a common name for the first cable card'
-        - label: lladdr 00:00:5e:00:53:01
-          values:
-          - The MAC address that belongs to this IP address
-          - '"Link layer address" is the general name'
-        - label: REACHABLE
-          values:
-          - Confirmed a moment ago
-          - Use it
-        - label: STALE
-          values:
-          - It worked before, but it is getting old
-          - Use it, and check that it is still true
-        - label: FAILED
-          values:
-          - Nobody answered the question
-          - Is the machine on? Is it really in this network?
+        direction: down
+        nodes:
+        - id: a
+          label: INCOMPLETE
+          kind: start
+          detail: The question is out, and there is no answer yet.
+        - id: b
+          label: REACHABLE
+          kind: step
+          color: k2
+          detail: Confirmed a moment ago. Use it. On Linux this lasts between 15 and 45 seconds with the normal settings, and longer if other traffic shows that the neighbour is alive.
+        - id: c
+          label: STALE
+          kind: step
+          detail: Stale is a word for old bread. The line is probably still good. The laptop may use it, but it will check it.
+        - id: d
+          label: PROBE
+          kind: decision
+          detail: 'The laptop asks again, this time quietly: only this one neighbour gets the question.'
+        - id: e
+          label: FAILED
+          kind: end
+          color: k5
+          detail: Nobody answered. By default Linux asks three times.
+        edges:
+        - from: a
+          to: b
+          label: answer
+        - from: a
+          to: e
+          label: silence
+          color: k5
+        - from: b
+          to: c
+          label: time passes
+        - from: c
+          to: d
+          label: used again
+        - from: d
+          to: b
+          label: answer
+        - from: d
+          to: e
+          label: silence
+          color: k5
+        legend:
+        - color: k2
+          label: Confirmed
+        - color: k5
+          label: No answer
       sources:
       - label: 'Linux man-pages: ip-neighbour(8)'
         url: https://man7.org/linux/man-pages/man8/ip-neighbour.8.html
@@ -5374,15 +5503,149 @@ chapters:
       - label: 'Linux man-pages: arp(7)'
         url: https://man7.org/linux/man-pages/man7/arp.7.html
         kind: docs
-    - type: callout
+    - type: prose
       heading: null
       payload:
-        tone: tip
-        text: '`FAILED` for your router is one of the best clues in troubleshooting. It says: the cable or the Wi-Fi may be fine, but nobody here answers to that address. The mistake is in this room, not on the internet.'
+        text: '`dev` names the network card behind which the neighbour lives. `eth0` is the first cable card. `lladdr` means *link layer address*, and that is the MAC address. The last word, in capital letters, is the state from the picture above.'
       sources:
       - label: 'Linux man-pages: ip-neighbour(8)'
         url: https://man7.org/linux/man-pages/man8/ip-neighbour.8.html
         kind: docs
+    - type: spectrum
+      heading: How long things take
+      heading_level: 2
+      payload:
+        scale: log
+        unit: ms
+        ends:
+          low: A blink
+          high: Almost a minute
+        markers:
+        - id: b
+          label: Second message to Bram
+          value: 0.44
+          note: there and back
+          tone: accent
+          detail: The address is in the table.
+        - id: a
+          label: First message to Bram
+          value: 2.21
+          note: with ARP before it
+          tone: attn
+          detail: Question, answer, and then the message itself.
+        - id: f
+          label: Nobody has this address
+          value: 3113
+          note: gives up after about 3 seconds
+          tone: attn
+          detail: Three questions into an empty room.
+        - id: r
+          label: An entry is trusted
+          value: 30000
+          note: around 30 seconds
+          tone: muted
+      sources:
+      - label: 'Linux man-pages: arp(7)'
+        url: https://man7.org/linux/man-pages/man7/arp.7.html
+        kind: docs
+    - type: prose
+      heading: null
+      payload:
+        text: The first three numbers come from our own small test network, so yours will be different. But the pattern is worth knowing. When an error comes *at once*, somebody often said no. When it takes about three seconds, perhaps nobody was there to say anything.
+      sources:
+      - label: 'Linux man-pages: arp(7)'
+        url: https://man7.org/linux/man-pages/man7/arp.7.html
+        kind: docs
+    - type: step-through
+      heading: Where does Pim wait?
+      heading_level: 2
+      payload:
+        steps:
+        - title: Pim is ready, the address is not
+          text: The question has gone out. It may take a few milliseconds until the answer comes. What happens to Pim in the meantime?
+          parts:
+          - label: Pim
+            tone: accent
+          - label: to = ?
+            tone: attn
+          state:
+          - label: Table
+            value: '192.168.1.1: asking'
+        - title: The first idea of 1982
+          text: Throw him away! The standard for ARP suggested exactly this. Somebody further up will notice the loss and send him again. Simple for the network card, rude to Pim.
+          parts:
+          - label: Pim
+            tone: muted
+          - label: to = ?
+            tone: attn
+          state:
+          - label: Cost
+            value: the first packet is always lost
+        - title: The better idea of 1989
+          text: 'A later standard says: keep at least the newest waiting packet, and send it when the answer comes. So Pim waits in the hall with his coat on.'
+          parts:
+          - label: Pim
+            tone: accent
+          - label: to = ?
+            tone: attn
+          state:
+          - label: Cost
+            value: a little memory
+        - title: The answer is here
+          text: The empty line is filled in, and Pim leaves. He has lost about two milliseconds, and nobody has to send him twice.
+          parts:
+          - label: Pim
+            tone: accent
+          - label: to = 53:01
+            tone: accent
+          state:
+          - label: Table
+            value: 192.168.1.1 = 53:01
+      sources:
+      - label: 'RFC 826: An Ethernet Address Resolution Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc826
+        kind: rfc
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+    - type: flow
+      heading: When the router itself says FAILED
+      heading_level: 2
+      payload:
+        direction: down
+        nodes:
+        - id: a
+          label: The line of the router is FAILED
+          kind: start
+          detail: One of the best clues in troubleshooting. The mistake is in this room, not on the internet.
+        - id: b
+          label: Does any other neighbour answer?
+          kind: decision
+          detail: Ask the printer, for example.
+        - id: c
+          label: Look at the router
+          kind: step
+          detail: The laptop's own connection works. The router may be switched off, or it may have another address now.
+        - id: d
+          label: Look at this laptop
+          kind: step
+          detail: 'A loose cable, the wrong Wi-Fi, or a port in the wrong VLAN: the laptop is shouting into the wrong room.'
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'Yes'
+        - from: b
+          to: d
+          label: 'No'
+      sources:
+      - label: 'Linux man-pages: ip-neighbour(8)'
+        url: https://man7.org/linux/man-pages/man8/ip-neighbour.8.html
+        kind: docs
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
+        url: https://book.systemsapproach.org/internetworking/ethernet.html
+        kind: book
     - type: prose
       heading: Whose address for a machine far away?
       payload:
@@ -5399,38 +5662,59 @@ chapters:
       - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
         url: https://www.rfc-editor.org/rfc/rfc1122
         kind: rfc
-    - type: comparison
-      heading: Two addresses, two jobs
+    - type: topology
+      heading: How far the shout goes
       heading_level: 2
       payload:
-        columns:
-        - label: On Nia's cable
-          icon: cable
-        - label: Between two routers
-          icon: router
-        - label: On Otto's cable
-          icon: server
-        rows:
-        - label: 'Frame: from'
-          values:
-          - Nia's laptop
-          - the router before
-          - Otto's router
-        - label: 'Frame: to'
-          values:
-          - '**Bram**'
-          - the router after
-          - Otto's server
-        - label: 'Packet: to (IP)'
-          values:
-          - 198.51.100.20
-          - 198.51.100.20
-          - 198.51.100.20
-        - label: Who writes this frame?
-          values:
-          - Nia's laptop
-          - The router before
-          - Otto's router, after asking ARP on *his* network
+        aspect: '2:1'
+        legend:
+        - color: k2
+          label: Hears the question
+        devices:
+        - id: nia
+          label: Nia's laptop
+          kind: laptop
+          x: 10
+          y: 20
+          color: k2
+          detail: 'The laptop asks: who has 192.168.1.1?'
+        - id: tv
+          label: Television
+          kind: workstation
+          x: 10
+          y: 80
+          color: k2
+          detail: Hears the question and stays silent.
+        - id: bram
+          label: Bram
+          kind: router
+          x: 36
+          y: 50
+          color: k2
+          detail: Hears it, answers, and does not pass it on. A router lets no broadcast through.
+        - id: net
+          label: Other routers
+          kind: internet
+          x: 62
+          y: 50
+          detail: Never hear anything about it.
+        - id: otto
+          label: Otto's server
+          kind: server
+          x: 88
+          y: 50
+          detail: If the laptop shouted for 198.51.100.20, nobody in the room would answer, and the server would never know.
+        links:
+        - from: nia
+          to: bram
+          color: k2
+        - from: tv
+          to: bram
+          color: k2
+        - from: bram
+          to: net
+        - from: net
+          to: otto
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
         url: https://book.systemsapproach.org/internetworking/basic-ip.html
@@ -5439,7 +5723,193 @@ chapters:
       heading: null
       payload:
         tone: recap
-        text: 'Pim wears a name badge with his destination, and it stays on for the whole journey. The frame is the taxi: at every corner he gets out of one and into the next, and each driver knows only his own street.'
+        text: 'In the waiting room, the question is loud and the answer is quiet. That is why a big local network is a noisy one: every machine hears every "who has…?". It is one of the reasons to split networks into smaller ones.'
+    - type: step-through
+      heading: Pim takes three taxis
+      heading_level: 2
+      payload:
+        steps:
+        - title: 'First taxi: in Nia''s home'
+          text: The laptop asked ARP for its router and wrote this frame. The badge on Pim's coat names a machine that this taxi will never see.
+          parts:
+          - label: 'to: Bram'
+            tone: attn
+          - label: 'from: laptop'
+            tone: attn
+          - label: 'Pim: to 198.51.100.20'
+            tone: accent
+          state:
+          - label: Who wrote the frame
+            value: Nia's laptop
+          - label: Whom ARP asked for
+            value: 192.168.1.1
+        - title: 'Second taxi: between two routers'
+          text: Bram throws the old frame away, looks where to go next, and writes a new one. He also has a neighbour table, with other neighbours in it.
+          parts:
+          - label: 'to: next router'
+            tone: attn
+          - label: 'from: Bram'
+            tone: attn
+          - label: 'Pim: to 198.51.100.20'
+            tone: accent
+          state:
+          - label: Who wrote the frame
+            value: Bram
+          - label: Whom ARP asked for
+            value: the next router
+        - title: 'Last taxi: on Otto''s network'
+          text: Now the destination is in the same room. Otto's router asks for `198.51.100.20` itself, and the server answers. For the first time, badge and taxi name the same machine.
+          parts:
+          - label: 'to: Otto''s server'
+            tone: accent
+          - label: 'from: Otto''s router'
+            tone: attn
+          - label: 'Pim: to 198.51.100.20'
+            tone: accent
+          state:
+          - label: Who wrote the frame
+            value: Otto's router
+          - label: Whom ARP asked for
+            value: 198.51.100.20
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
+        url: https://book.systemsapproach.org/internetworking/basic-ip.html
+        kind: book
+      - label: 'RFC 826: An Ethernet Address Resolution Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc826
+        kind: rfc
+    - type: cluster
+      heading: Two tables that people mix up
+      heading_level: 2
+      payload:
+        groups:
+        - id: sw
+          label: The table of a switch
+          tone: neutral
+          common: 'Answers: out of which port?'
+        - id: arp
+          label: The neighbour table
+          tone: accent
+          common: 'Answers: which MAC address?'
+        items:
+        - id: mac
+          label: MAC addresses
+          groups:
+          - sw
+          - arp
+          detail: The only thing that is in both.
+        - id: old
+          label: Old lines disappear
+          groups:
+          - sw
+          - arp
+        - id: port
+          label: Ports
+          groups:
+          - sw
+        - id: listen
+          label: Filled by listening
+          groups:
+          - sw
+          detail: The switch of lesson 5 asks nobody.
+        - id: ip
+          label: IP addresses
+          groups:
+          - arp
+          detail: A simple switch never looks at them.
+        - id: ask
+          label: Filled by asking
+          groups:
+          - arp
+        - id: all
+          label: In every computer and router
+          groups:
+          - arp
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
+        url: https://book.systemsapproach.org/internetworking/ethernet.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
+        url: https://book.systemsapproach.org/internetworking/basic-ip.html
+        kind: book
+    - type: knowledge-check
+      heading: 'Check yourself: read the signs'
+      payload:
+        questions:
+        - prompt: Nia's laptop asks "who has 192.168.1.1?". The television has never talked to the laptop. What does it write into its table?
+          options:
+          - text: The laptop's addresses, just in case
+            correct: false
+          - text: Nothing
+            correct: true
+          - text: Bram's addresses
+            correct: false
+          - text: The question itself
+            correct: false
+          explanation: The question is not about the television, and the laptop is not in its table yet. There is no reason to believe it will ever need the line.
+        - prompt: '`ip neigh` says `192.168.1.30 … STALE`. What should you do?'
+          options:
+          - text: Restart the printer
+            correct: false
+          - text: Delete the line quickly
+            correct: false
+          - text: 'Nothing: the laptop will check the line when it uses it again'
+            correct: true
+          - text: Call the maker of the network card
+            correct: false
+          explanation: Stale only means that nobody has confirmed the line lately. It is the normal state of a neighbour that has been quiet.
+        - prompt: Why is the ARP question a broadcast and the answer not?
+          options:
+          - text: Answers are secret
+            correct: false
+          - text: The asker does not know whom to ask, but the answerer knows exactly who asked
+            correct: true
+          - text: Broadcasts may contain only questions
+            correct: false
+          - text: The switch changes it on the way
+            correct: false
+          explanation: The question carries the asker's MAC address. So the answer can go straight back, and nobody else is disturbed.
+    - type: sequence
+      heading: Is this address still free?
+      heading_level: 2
+      payload:
+        actors:
+        - id: new
+          name: Lena's new laptop
+        - id: tv
+          name: Television
+        messages:
+        - from: new
+          to: tv
+          label: Who has 192.168.1.40?
+          detail: to everybody
+          explanation: 'Lena''s laptop would like to use this address. Before it does, it asks for its own future address and hopes for silence. As its own IP address it writes 0.0.0.0, which means: I have none yet. So nobody puts a wrong line into a table.'
+          states:
+            new: wants .40
+        - from: tv
+          to: new
+          label: I have it
+          detail: at 53:40
+          explanation: Bad news, and very useful news. Two machines with the same IP address would take turns in everybody's neighbour table, and both would lose packets for no visible reason.
+          states:
+            tv: has .40
+            new: must take another one
+      sources:
+      - label: 'Linux man-pages: arping(8)'
+        url: https://man7.org/linux/man-pages/man8/arping.8.html
+        kind: docs
+      - label: 'RFC 826: An Ethernet Address Resolution Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc826
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: 'You can ask such questions by hand. On Linux, `arping -D -c 2 -I eth0 192.168.1.40` sends the careful question from the picture. In our test the answer came from the television: `Unicast reply from 192.168.1.40 [00:00:5E:00:53:40]`. Ask only in your own network.'
+      sources:
+      - label: 'Linux man-pages: arping(8)'
+        url: https://man7.org/linux/man-pages/man8/arping.8.html
+        kind: docs
     - type: prose
       heading: The answer nobody checks
       payload:
@@ -5496,15 +5966,84 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.1 Trust and Threats'
         url: https://book.systemsapproach.org/security/trust.html
         kind: book
-    - type: prose
-      heading: null
+    - type: step-through
+      heading: How the lie gets into the table
+      heading_level: 2
       payload:
-        text: |-
-          This is **ARP spoofing**, and it makes Mallory a **machine in the middle**. What helps against it?
-
-          - **Keep strangers on another network.** ARP works only inside one local network. With the guests in their own VLAN, Mallory's false answers never reach Nia's laptop.
-          - **Let the switch check.** Many office switches can compare ARP answers with the addresses that were really given out, and drop the lies.
-          - **Encrypt.** If the two programs speak TLS (lesson 28), Mallory can still stand in the middle, but she sees only noise, and any change is noticed.
+        steps:
+        - title: Before the lie
+          text: This is a real test with three machines on one switch. Nia's laptop has asked, and the real router has answered.
+          parts:
+          - label: router = 53:01
+            tone: accent
+          state:
+          - label: Laptop's table
+            value: 192.168.1.1 → 53:01 REACHABLE
+        - title: One frame that nobody asked for
+          text: 'Mallory''s machine sends one single ARP message to everybody: *I am 192.168.1.1, and my MAC address is 53:66.* There was no question.'
+          parts:
+          - label: router = 53:66?
+            tone: attn
+          state:
+          - label: Laptop's table
+            value: 192.168.1.1 → 53:01 REACHABLE
+        - title: The small rule from before
+          text: The asker is already in the table and seems to have a new MAC address. *The new one replaces the old one.* The rule was made for honest people who buy a new network card.
+          parts:
+          - label: router = 53:66
+            tone: attn
+          state:
+          - label: Laptop's table
+            value: 192.168.1.1 → 53:66 STALE
+        - title: The same test with a fixed line
+          text: Now we write the router's line by hand and mark it `PERMANENT`. Mallory sends the same lie again. Nothing changes.
+          parts:
+          - label: router = 53:01
+            tone: accent
+          state:
+          - label: Laptop's table
+            value: 192.168.1.1 → 53:01 PERMANENT
+      sources:
+      - label: 'RFC 826: An Ethernet Address Resolution Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc826
+        kind: rfc
+      - label: 'Linux man-pages: ip-neighbour(8)'
+        url: https://man7.org/linux/man-pages/man8/ip-neighbour.8.html
+        kind: docs
+    - type: cluster
+      heading: What helps against it?
+      heading_level: 2
+      payload:
+        groups:
+        - id: stop
+          label: The lie does not arrive
+          tone: trusted
+          common: Mallory never gets into the middle.
+        - id: use
+          label: The lie is useless
+          tone: accent
+          common: Mallory stands in the middle and gets nothing out of it.
+        items:
+        - id: vlan
+          label: Strangers in another VLAN
+          groups:
+          - stop
+          detail: ARP works only inside one local network. With the guests in their own VLAN, her false answers never reach Nia's laptop.
+        - id: sw
+          label: A switch that checks
+          groups:
+          - stop
+          detail: Many office switches can compare ARP answers with the addresses that were really given out, and drop the lies.
+        - id: perm
+          label: A fixed line in the table
+          groups:
+          - stop
+          detail: As in our test. Good for one important neighbour, and too much work for a whole house.
+        - id: tls
+          label: Encryption with TLS
+          groups:
+          - use
+          detail: Lesson 28. She sees only noise, and any change is noticed. This helps on every link of the journey, not only on this one.
       sources:
       - label: 'RFC 826: An Ethernet Address Resolution Protocol'
         url: https://www.rfc-editor.org/rfc/rfc826
@@ -5512,6 +6051,9 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
         url: https://book.systemsapproach.org/internetworking/ethernet.html
         kind: book
+      - label: 'Linux man-pages: ip-neighbour(8)'
+        url: https://man7.org/linux/man-pages/man8/ip-neighbour.8.html
+        kind: docs
       - label: 'RFC 8446: TLS 1.3'
         url: https://www.rfc-editor.org/rfc/rfc8446
         kind: rfc
@@ -5534,7 +6076,7 @@ chapters:
           options:
           - text: The MAC address of Otto's server
             correct: false
-          - text: The MAC address of the router, which has the IP address 192.168.1.1
+          - text: The router's MAC address, 192.168.1.1
             correct: true
           - text: The broadcast address, so that everybody can help
             correct: false
@@ -5561,7 +6103,7 @@ chapters:
           Enough of cables. But without them there is no switch, no port and no wall between two conversations. There is only air, and everybody in the house is in it.
   - slug: wi-fi-sharing-the-air
     title: 'Wi-Fi: sharing the air'
-    minutes: 14
+    minutes: 27
     summary: Without a cable, everyone in the house speaks into the same air. This lesson shows how machines take turns without a boss, why two of them may not hear each other, how a laptop joins a network, and what the padlock next to its name really protects.
     objectives:
     - Explain why only one machine at a time can use a Wi-Fi channel
@@ -5569,6 +6111,7 @@ chapters:
     - Explain the hidden node problem
     - Follow a laptop as it finds and joins a network
     - Say what Wi-Fi encryption protects, and where that protection ends
+    - Find out why a Wi-Fi is slow, one question at a time
     takeaways:
     - All machines on one Wi-Fi channel share the same air. Two at the same time means that neither is understood.
     - Wi-Fi machines listen first, wait a random moment, then send. The receiver **confirms** what it gets, because the sender cannot hear a collision.
@@ -5625,7 +6168,7 @@ chapters:
 
           A radio wave does not go down one cable to one machine. It goes in all directions, through the wall and into the garden. Every machine nearby can receive it, on the same piece of the radio spectrum: the same **channel**.
 
-          So we are back at the shared cable of the first Ethernets. When two machines send at the same time on one channel, their waves mix and nobody understands either of them. That is a **collision**.
+          So we are back at the shared cable of the first Ethernets, with its **collisions** and its waiting. Only this time, nobody can put a switch in the middle. Air has no ports.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.7 Wireless Networks'
         url: https://book.systemsapproach.org/direct/wireless.html
@@ -5663,17 +6206,114 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.1 Switching Basics'
         url: https://book.systemsapproach.org/internetworking/switching.html
         kind: book
+    - type: spectrum
+      heading: How far does a voice carry?
+      heading_level: 2
+      payload:
+        scale: log
+        unit: m
+        ends:
+          low: On the desk
+          high: Over the hills
+        markers:
+        - id: bt
+          label: Bluetooth
+          value: 10
+          note: about 10 m
+          tone: muted
+          detail: 'For a headset or a keyboard. It speaks quietly on purpose: that saves the battery.'
+        - id: wifi
+          label: Wi-Fi
+          value: 100
+          note: about 100 m
+          tone: accent
+          detail: In the open. Every wall takes a part of it. The power of a Wi-Fi sender is limited by law, so that neighbours can live with each other.
+        - id: mob
+          label: The mobile network
+          value: 10000
+          note: tens of kilometres
+          tone: muted
+          detail: Here, companies get their own piece of the radio spectrum for one area. Wi-Fi uses pieces that everybody may use without asking.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.7 Wireless Networks'
+        url: https://book.systemsapproach.org/direct/wireless.html
+        kind: book
     - type: prose
       heading: How to take turns without a boss
       payload:
         text: |-
-          Nobody in the room is the chief who says "now you". So the machines follow the manners of polite people at a table:
+          On the old cable, a machine noticed a collision while it was sending, because it could hear the mixed signal. A radio cannot do that. Its own voice is so loud that it hears nothing else.
 
-          1. **Listen first.** If somebody is speaking, wait.
-          2. **When it becomes quiet, wait a short random time.** Otherwise all those who were waiting would start together, and all of them would collide.
-          3. **Speak.**
-          4. **Wait for a confirmation.** On a cable a card can hear a collision while it is sending. A radio cannot: its own voice is so loud that it hears nothing else. So the receiver answers a frame meant for it with a tiny frame of its own, an **ACK** (acknowledgement: "I have it"). (Frames for everybody are not confirmed, and new Wi-Fi often confirms several at once.)
-          5. **No ACK?** Then something went wrong. Wait again, with a longer random time, and repeat.
+          So Wi-Fi changes two manners. It tries harder *before* it speaks: everybody waits a random moment, even when the air is quiet. And it asks for a sign *afterwards*: the receiver answers with a tiny frame, an **ACK** (acknowledgement: "I have it"). No ACK means that something went wrong.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.7 Wireless Networks'
+        url: https://book.systemsapproach.org/direct/wireless.html
+        kind: book
+    - type: flow
+      heading: The manners of polite machines
+      heading_level: 2
+      payload:
+        direction: down
+        nodes:
+        - id: a
+          label: A frame is ready
+          kind: start
+          icon: packet
+        - id: b
+          label: Is anybody speaking?
+          kind: decision
+        - id: c
+          label: Wait until it is quiet
+          kind: step
+        - id: d
+          label: Wait a random moment
+          kind: step
+          icon: time
+          detail: Without this, all those who were waiting would start together.
+        - id: e
+          label: Send the whole frame
+          kind: step
+        - id: f
+          label: Did an ACK come back?
+          kind: decision
+          detail: Frames for everybody are not confirmed. And new Wi-Fi often confirms several frames at once.
+        - id: g
+          label: Done
+          kind: end
+          icon: check
+        - id: h
+          label: Choose a longer random time
+          kind: step
+          color: k5
+          detail: If there was a collision, there are probably many who want to speak. More patience is needed.
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'Yes'
+        - from: b
+          to: d
+          label: 'No'
+        - from: c
+          to: d
+        - from: d
+          to: e
+        - from: e
+          to: f
+        - from: f
+          to: g
+          label: 'Yes'
+        - from: f
+          to: h
+          label: 'No'
+          color: k5
+        - from: h
+          to: b
+          color: k5
+        legend:
+        - color: k5
+          label: Something went wrong
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.7 Wireless Networks'
         url: https://book.systemsapproach.org/direct/wireless.html
@@ -5729,6 +6369,67 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.7 Wireless Networks'
         url: https://book.systemsapproach.org/direct/wireless.html
         kind: book
+    - type: step-through
+      heading: And if both draw the same number?
+      heading_level: 2
+      payload:
+        steps:
+        - title: Two times 5
+          text: 'This time, both laptops draw a 5. They count together, politely and exactly: 4, 3, 2, 1.'
+          parts:
+          - label: Nia
+            tone: plain
+          - label: air
+            tone: muted
+          - label: Lena
+            tone: plain
+          state:
+          - label: Nia waits
+            value: '5'
+          - label: Lena waits
+            value: '5'
+        - title: Both send
+          text: Neither hears the other, because each is speaking. Both send their whole frame to the end. All of that time is lost.
+          parts:
+          - label: Nia
+            tone: attn
+          - label: noise
+            tone: attn
+          - label: Lena
+            tone: attn
+          state:
+          - label: Bram understands
+            value: nothing
+        - title: Silence
+          text: Bram cannot confirm what he did not understand. Both laptops wait for an ACK that does not come. That is how they learn about the accident.
+          parts:
+          - label: Nia
+            tone: plain
+          - label: air
+            tone: muted
+          - label: Lena
+            tone: plain
+          state:
+          - label: ACK
+            value: none
+        - title: A bigger dice
+          text: Now both choose from a larger range of numbers. Nia draws 11, Lena draws 2. The bigger the dice, the smaller the chance that both draw the same again.
+          parts:
+          - label: Nia
+            tone: plain
+          - label: Lena's frame
+            tone: accent
+          - label: Lena
+            tone: accent
+          state:
+          - label: Nia waits
+            value: 11, then 9 left
+          - label: Lena waits
+            value: 2, and sends
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.7 Wireless Networks'
+        url: https://book.systemsapproach.org/direct/wireless.html
+        kind: book
     - type: callout
       heading: null
       payload:
@@ -5752,17 +6453,161 @@ chapters:
           file: courses/media/computer-networking-101/hidden-node.webp
           alt: Two circles show how far each laptop's radio reaches. Nia's circle and Lena's circle both cover the access point in the middle, but neither covers the other laptop. Both send, and the frames collide at the access point.
         caption: Both can reach Bram. Neither can hear the other.
-    - type: prose
-      heading: null
+    - type: sequence
+      heading: Ask first, then speak
+      heading_level: 2
       payload:
-        text: |-
-          The cure is to ask first. The laptop sends a very short frame: "may I send? I need this much time". The access point answers: "yes, you may". And this answer is heard by *everyone* near the access point, also by the hidden one, who now stays silent for that long. The two short frames are called **RTS** and **CTS** (request to send, clear to send).
-
-          Asking costs time, so machines do it only when it is worth it, for example for long frames.
+        actors:
+        - id: nia
+          name: Nia, in the garden
+        - id: ap
+          name: Bram
+        - id: lena
+          name: Lena, upstairs
+        messages:
+        - from: nia
+          to: ap
+          label: May I send?
+          detail: RTS, very short
+          explanation: RTS means request to send. The frame also says how much time is needed. Lena cannot hear it. If it collides, only a tiny frame is lost.
+          states:
+            lena: hears nothing
+        - from: ap
+          to: nia
+          label: Yes, you may
+          detail: CTS
+          explanation: CTS means clear to send. It repeats how long the air will be busy.
+          states:
+            nia: may send
+        - from: ap
+          to: lena
+          label: Yes, you may
+          detail: the same CTS
+          explanation: 'Radio goes in all directions. So Lena''s laptop hears the permission too, and understands: it is not for me, somebody else will speak now, and I should be quiet for that long.'
+          states:
+            lena: stays silent
+        - from: nia
+          to: ap
+          label: The long frame
+          explanation: Lena still hears nothing. But now she knows that the silence is not real.
+          states:
+            nia: Sending
+        - from: ap
+          to: nia
+          label: ACK
+          explanation: Everything has arrived, and the air is free again.
+          states:
+            nia: Done
+            lena: may try now
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.7 Wireless Networks'
         url: https://book.systemsapproach.org/direct/wireless.html
         kind: book
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          Asking costs time. So machines use it only when it is worth it, for example for long frames.
+
+          By the way, there is also the opposite mistake: to be silent for no reason. Click on the four machines.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.7 Wireless Networks'
+        url: https://book.systemsapproach.org/direct/wireless.html
+        kind: book
+    - type: topology
+      heading: Too polite
+      heading_level: 2
+      payload:
+        aspect: '2:1'
+        legend:
+        - color: k2
+          label: First talk
+        - color: k4
+          label: Second talk
+        devices:
+        - id: a
+          label: A
+          kind: phone
+          x: 10
+          y: 50
+          color: k2
+          detail: Hears only B. It receives B's frame.
+        - id: b
+          label: B
+          kind: laptop
+          x: 37
+          y: 50
+          color: k2
+          detail: Sends to A. C can hear it.
+        - id: c
+          label: C
+          kind: laptop
+          x: 63
+          y: 50
+          color: k4
+          detail: Wants to send to D, hears B, and stays silent. But A is too far away to be disturbed by C, and D is too far away to be disturbed by B. Both talks could happen at the same time.
+        - id: d
+          label: D
+          kind: phone
+          x: 90
+          y: 50
+          color: k4
+          detail: Hears only C.
+        links:
+        - from: b
+          to: a
+          color: k2
+          style: wireless
+        - from: b
+          to: c
+          style: wireless
+          label: heard
+        - from: c
+          to: d
+          color: k4
+          style: wireless
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.7 Wireless Networks'
+        url: https://book.systemsapproach.org/direct/wireless.html
+        kind: book
+    - type: media
+      heading: The neighbours have Wi-Fi too
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/channels.webp
+          alt: 'Two homes side by side. Top: both use the same channel, so only Nia''s home speaks and the neighbour waits. Bottom: the homes use two different channels, and both speak at the same time.'
+        caption: A channel is a small part of the radio spectrum. Access points that stand close together usually take different ones, so that their machines do not have to wait for each other.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.7 Wireless Networks'
+        url: https://book.systemsapproach.org/direct/wireless.html
+        kind: book
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: A laptop sends a frame and gets no ACK. What does it know?
+          options:
+          - text: That the frame collided
+            correct: false
+          - text: That Bram is switched off
+            correct: false
+          - text: Only that something went wrong, and that it should try again
+            correct: true
+          - text: That the frame has arrived, but the network is slow
+            correct: false
+          explanation: 'It may have been a collision, a weak signal, or a lost ACK for a frame that did arrive. The laptop cannot tell, and the answer to all three is the same: try again.'
+        - prompt: Lena did not hear Nia ask for permission. Why does Lena stay silent all the same?
+          options:
+          - text: Bram switches her radio off
+            correct: false
+          - text: She hears Bram's answer to Nia, and it says how long the air will be busy
+            correct: true
+          - text: She always waits after a long film
+            correct: false
+          - text: Nia's frame is encrypted
+            correct: false
+          explanation: The clever part is that the *receiver* gives the permission. Everybody who could disturb the receiver is near enough to hear it.
     - type: prose
       heading: Joining the network
       payload:
@@ -5845,6 +6690,59 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.3 Architecture'
         url: https://book.systemsapproach.org/foundation/architecture.html
         kind: book
+    - type: sequence
+      heading: A walk through the school
+      heading_level: 2
+      payload:
+        actors:
+        - id: p
+          name: A pupil's phone
+        - id: a1
+          name: Access point 1, ground floor
+        - id: a2
+          name: Access point 2, first floor
+        messages:
+        - from: p
+          to: a1
+          label: Frames
+          explanation: The school has several access points, joined by cables and switches. The phone belongs to number 1. Now its owner walks up the stairs, and the signal gets weaker.
+          states:
+            p: with 1
+        - from: p
+          to: a2
+          label: Is anybody there?
+          detail: Probe
+          explanation: The phone is no longer happy with number 1 and looks for something better, while it is still connected.
+        - from: a2
+          to: p
+          label: Yes, me
+          detail: Probe Response
+          explanation: Every access point in reach may answer. The phone compares them.
+        - from: p
+          to: a2
+          label: I would like to join
+          detail: Association Request
+          states:
+            p: changing
+          explanation: The phone decides, not the access point.
+        - from: a2
+          to: p
+          label: Welcome
+          detail: Association Response
+          states:
+            p: with 2
+          explanation: From now on, frames for the phone have to go to the first floor.
+        - from: a2
+          to: a1
+          label: The phone is with me
+          detail: over the cable
+          states:
+            a1: forgets the phone
+          explanation: The new access point tells the old one. The film on the phone went on, and its owner has noticed nothing.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.7 Wireless Networks'
+        url: https://book.systemsapproach.org/direct/wireless.html
+        kind: book
     - type: prose
       heading: What the padlock protects
       payload:
@@ -5853,7 +6751,7 @@ chapters:
 
           The names you see in the settings are the generations of this protection. **WEP**, the first one, is broken and must not be used. **WPA2** and **WPA3** are the ones to choose, and WPA3 is the newest.
 
-          Now the part that many people get wrong. Where does this protection *end*?
+          But everyone in Nia's home knows the same password. Does that mean that everyone has the same key?
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.5 Example Systems'
         url: https://book.systemsapproach.org/security/systems.html
@@ -5861,6 +6759,76 @@ chapters:
       - label: 'Wi-Fi Alliance: Security'
         url: https://www.wi-fi.org/discover-wi-fi/security
         kind: docs
+    - type: tree
+      heading: One password, many keys
+      heading_level: 2
+      payload:
+        nodes:
+        - id: pw
+          label: The Wi-Fi password
+          detail: The same for everybody in the house. It is never sent through the air.
+        - id: mk
+          parent: pw
+          label: The master key
+          detail: Calculated from the password, on both sides. So the laptop and Bram have the same one without sending it.
+        - id: n
+          parent: mk
+          label: Keys for Nia's laptop
+          detail: Four short messages between the laptop and Bram are enough to agree on fresh keys. This step is called the 4-way handshake.
+        - id: l
+          parent: mk
+          label: Keys for Lena's laptop
+          detail: The same password, another handshake, other keys.
+        - id: nf
+          parent: n
+          label: The key for her frames
+          detail: Hides the content and shows if somebody has changed it.
+        - id: lf
+          parent: l
+          label: The key for her frames
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.5 Example Systems'
+        url: https://book.systemsapproach.org/security/systems.html
+        kind: book
+    - type: sequence
+      heading: In an office, everybody has a name
+      heading_level: 2
+      payload:
+        actors:
+        - id: l
+          name: An employee's laptop
+        - id: ap
+          name: Access point
+        - id: s
+          name: Server that knows everybody
+        messages:
+        - from: l
+          to: ap
+          label: I am Jo, from sales
+          explanation: In a big company, one password for all would be a bad idea. When one person leaves, everybody would need a new one. So each person has their own, or a card, or a certificate.
+        - from: ap
+          to: s
+          label: Do you know this person?
+          explanation: The access point does not decide. It only carries the messages between the two.
+        - from: s
+          to: l
+          label: Yes. And this is who I am
+          detail: through the access point
+          explanation: The proof goes both ways. The laptop also checks that this is really the company's network, and not a stranger's access point with the same name.
+        - from: s
+          to: ap
+          label: A key for this laptop only
+          states:
+            ap: opens the door
+          explanation: Each person gets a key of their own. If Jo leaves the company tomorrow, one line is deleted on the server, and nobody else notices.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.5 Example Systems'
+        url: https://book.systemsapproach.org/security/systems.html
+        kind: book
+    - type: prose
+      heading: null
+      payload:
+        text: Now the part that many people get wrong. Where does this protection *end*?
     - type: layer-stack
       heading: Where the protection ends
       heading_level: 2
@@ -5999,6 +6967,112 @@ chapters:
           text: The signal is strong. The two sides can use a fine alphabet with many different signs, and each sign carries many bits.
           left_effect: Works for a few metres.
           right_effect: The highest speeds.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.7 Wireless Networks'
+        url: https://book.systemsapproach.org/direct/wireless.html
+        kind: book
+    - type: spectrum
+      heading: How the voice became faster
+      heading_level: 2
+      payload:
+        scale: log
+        ends:
+          low: 1 megabit a second
+          high: 1 gigabit a second
+        markers:
+        - id: a
+          label: The original standard
+          value: 2
+          note: 2 Mbit/s
+          tone: attn
+        - id: b
+          label: 802.11b
+          value: 11
+          note: 11 Mbit/s
+          tone: accent
+          detail: 802.11 is the number of the family of standards. The letters after it are the members.
+        - id: g
+          label: 802.11g
+          value: 54
+          note: 54 Mbit/s
+          tone: accent
+          detail: And 802.11a, with the same speed on other frequencies.
+        - id: n
+          label: 802.11n
+          value: 150
+          note: 150 Mbit/s
+          tone: accent
+          detail: What one device typically gets. Several antennas speak at the same time.
+        - id: ac
+          label: 802.11ac
+          value: 450
+          note: 450 Mbit/s
+          tone: accent
+          detail: 'Also typical for one device. Wider channels: more road for the same cars. The first standard was more than two hundred times slower.'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.7 Wireless Networks'
+        url: https://book.systemsapproach.org/direct/wireless.html
+        kind: book
+    - type: flow
+      heading: When the Wi-Fi is slow
+      heading_level: 2
+      payload:
+        direction: down
+        nodes:
+        - id: a
+          label: The Wi-Fi is slow
+          kind: start
+        - id: b
+          label: Is it fast next to Bram?
+          kind: decision
+          detail: Carry the laptop there. It costs nothing, and it is the best first question.
+        - id: c
+          label: The way through the air is too long
+          kind: end
+          color: k2
+          detail: Move Bram to the middle of the home, or add a second access point.
+        - id: d
+          label: Is it fast late at night?
+          kind: decision
+        - id: e
+          label: Too many voices on the channel
+          kind: end
+          color: k2
+          detail: Your own machines or the neighbours'. Another channel can help. So can a cable for the television, which needs the air all evening.
+        - id: f
+          label: Is it fast with a cable?
+          kind: decision
+        - id: g
+          label: It is this laptop or its Wi-Fi card
+          kind: end
+        - id: h
+          label: It is not the Wi-Fi at all
+          kind: end
+          detail: The line to the provider, or the server at the other end. People like to blame the Wi-Fi, because they can see it.
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'Yes'
+        - from: b
+          to: d
+          label: 'No'
+        - from: d
+          to: e
+          label: 'Yes'
+        - from: d
+          to: f
+          label: 'No'
+        - from: f
+          to: g
+          label: 'Yes'
+        - from: f
+          to: h
+          label: 'No'
+        legend:
+        - color: k2
+          label: Something you can change at home
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.7 Wireless Networks'
         url: https://book.systemsapproach.org/direct/wireless.html
