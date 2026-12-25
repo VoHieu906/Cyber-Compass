@@ -955,6 +955,16 @@ const drawings = {
     lines.forEach(([words, note, color], index) => { const y = 120 + index * 88; svg += text(45, y, words, { size: 34, bold: true, anchor: "start" }) + text(955, y, note, { size: 34, anchor: "end", color }); if (index) svg += line([[45, y - 44], [955, y - 44]], { color: LIGHT }); });
     return [svg, 730];
   },
+  "whole-visit": () => {
+    let svg = text(20, 34, "One visit, 42 packets, 130 ms", { size: 42, bold: true, anchor: "start" });
+    svg += text(170, 88, "to Nia", { size: 34, bold: true, anchor: "start", color: LINK }) + text(500, 88, "from Nia", { size: 34, bold: true, anchor: "start", color: APP });
+    const rows = [["0 ms", 0, 1, "DNS: where?"], ["21 ms", 1, 1, "address, SYN"], ["42 ms", 1, 3, "open, hello"], ["66 ms", 4, 4, "proof, GET"], ["88 ms", 10, 3, "page begins"], ["108 ms", 7, 4, "page is there"], ["130 ms", 2, 1, "goodbye"]];
+    rows.forEach(([when, into, out, what], index) => { const y = 145 + index * 88; svg += text(20, y, when, { size: 34, bold: true, anchor: "start" });
+      for (let dot = 0; dot < into; dot++) svg += `<circle cx="${184 + (dot % 10) * 30}" cy="${y}" r="12" fill="${LINK}"/>`;
+      for (let dot = 0; dot < out; dot++) svg += `<circle cx="${514 + dot * 30}" cy="${y}" r="12" fill="${APP}"/>`;
+      svg += text(980, y, what, { size: 34, anchor: "end" }) + line([[20, y + 44], [980, y + 44]], { color: LIGHT }); });
+    return [svg, 730];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });

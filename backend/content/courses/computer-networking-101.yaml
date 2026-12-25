@@ -36842,19 +36842,21 @@ chapters:
           There is only one question left, and it is for you. Can **you** tell the whole story?
   - slug: the-whole-journey
     title: The whole journey
-    minutes: 15
+    minutes: 29
     summary: One click, a tenth of a second, and everything you have learned. The last lesson follows a web page from the finger to the picture, inside both computers and across the network, and then hands the story over to you.
     objectives:
     - Tell the complete story of a web page, from the click to the picture, in the right order
     - Say at each step who is working - program, kernel, card, router - and what it knows
     - Add up where the time goes
     - Say at each step what an attacker could try, and what stands in the way
+    - Recognise the few ideas that come back in every protocol
     takeaways:
     - 'Name, connection, secret, question: **DNS, TCP, TLS, HTTP**, in this order. IP carries all of them.'
     - 'Down the stairs, across the road, up the stairs. The same three workers on both sides: program, kernel, card.'
     - Most of the time is spent on the road, waiting. Not on calculating.
     - Every step trusts something. Security means knowing *what*, and checking it at the ends.
     - You can explain the internet now. Try it on somebody at dinner.
+    - 'A few ideas do almost everything: an envelope, a number, a notebook with a time limit, and asking again.'
     resources:
     - url: https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work
       label: 'MDN: How browsers work'
@@ -36885,7 +36887,7 @@ chapters:
         section: the-answer-comes-home
       - id: time
         label: Where the time goes
-        note: 80 milliseconds.
+        note: A tenth of a second.
         section: a-tenth-of-a-second
       - id: mal
         label: Mallory's list
@@ -36964,6 +36966,93 @@ chapters:
       - label: 'RFC 5280: X.509 Public Key Infrastructure Certificate and CRL Profile'
         url: https://www.rfc-editor.org/rfc/rfc5280
         kind: rfc
+    - type: topology
+      heading: Everybody who will take part
+      heading_level: 2
+      payload:
+        aspect: '2:1'
+        legend:
+        - color: k4
+          label: Works on every single packet
+        devices:
+        - id: nia
+          label: Nia's laptop
+          kind: laptop
+          x: 8
+          y: 50
+          color: k4
+          detail: Program, kernel and card. Lessons 7 and 23.
+        - id: bram
+          label: Bram
+          kind: router
+          x: 26
+          y: 50
+          color: k4
+          detail: Notebook, route table, two sides. Lessons 11 and 13.
+        - id: res
+          label: Resolver
+          kind: server
+          x: 44
+          y: 16
+          detail: Is asked once, then forgotten. Lesson 26.
+        - id: prov
+          label: Providers
+          kind: cloud
+          x: 50
+          y: 50
+          color: k4
+          detail: Networks that know each other only by promises. Lesson 14.
+        - id: cdn
+          label: CDN
+          kind: server
+          x: 60
+          y: 84
+          detail: Only during the festival. Today it has the day off. Lesson 32.
+        - id: lb
+          label: Load balancer
+          kind: router
+          x: 73
+          y: 50
+          color: k4
+          detail: 192.0.2.80. Strangers never come further than this. Lessons 32 and 33.
+        - id: shop
+          label: Shop
+          kind: server
+          x: 92
+          y: 26
+          detail: The program that knows what a cake is. Lesson 21.
+        - id: db
+          label: Database
+          kind: database
+          x: 92
+          y: 74
+          detail: Knows how many are left. Speaks only to the shop.
+        links:
+        - from: nia
+          to: bram
+          style: wireless
+          color: k4
+        - from: bram
+          to: prov
+          color: k4
+        - from: prov
+          to: res
+        - from: prov
+          to: cdn
+        - from: prov
+          to: lb
+          color: k4
+        - from: lb
+          to: shop
+        - from: shop
+          to: db
+      sources:
+      - label: 'MDN: How browsers work'
+        url: https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work
+        kind: docs
+      - label: 'Amazon VPC: How it works'
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/how-it-works.html
+        kind: docs
     - type: prose
       heading: Four conversations, and thirty more questions
       payload:
@@ -37008,12 +37097,11 @@ chapters:
         - from: nia
           to: srv
           label: '3 TLS: Client Hello'
-          detail: name, key share
-          explanation: The ACK of the handshake goes out, and right after it the greeting.
+          explanation: The ACK of the handshake goes out, and right after it the greeting, with the name and half of a key.
         - from: srv
           to: nia
-          label: Server Hello, certificate, signature
-          explanation: Name right? Dates right? Signed by somebody on my list? Has it signed this handshake? Four times yes.
+          label: Certificate, signature
+          explanation: Together with the Server Hello. Name right? Dates right? Signed by somebody on my list? Has it signed this handshake? Four times yes.
           states:
             nia: knows who, and has a key
         - from: nia
@@ -37049,6 +37137,88 @@ chapters:
       payload:
         tone: recap
         text: '**Where** (DNS), **a connection** (TCP), **with whom and in secret** (TLS), **what** (HTTP). If you remember only one sentence of this course, take this one. When something fails, it is one of these, in this order.'
+    - type: flow
+      heading: Is any of it known already?
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k4
+          label: Shorter
+        - color: k5
+          label: The whole way
+        nodes:
+        - id: a
+          label: Nia clicks
+          kind: start
+        - id: b
+          label: Is a fresh copy of the page here?
+          kind: decision
+          detail: The browser cache, lesson 27.
+        - id: c
+          label: Is a connection still open?
+          kind: decision
+          detail: HTTP keeps it for a while, lessons 27 and 29.
+        - id: d
+          label: Is the address still known?
+          kind: decision
+          detail: The DNS caches, lesson 26.
+        - id: e
+          label: No packet at all
+          kind: end
+          color: k4
+        - id: f
+          label: Only the question
+          kind: end
+          color: k4
+          detail: One round trip, if the page is small. In our test 21 ms.
+        - id: g
+          label: TCP, TLS, HTTP
+          kind: end
+          color: k4
+        - id: h
+          label: All four conversations
+          kind: end
+          color: k5
+          detail: This is the story of this lesson. It happens at the first visit, and seldom after that.
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: e
+          label: 'Yes'
+          color: k4
+        - from: b
+          to: c
+          label: 'No'
+        - from: c
+          to: f
+          label: 'Yes'
+          color: k4
+        - from: c
+          to: d
+          label: 'No'
+        - from: d
+          to: g
+          label: 'Yes'
+          color: k4
+        - from: d
+          to: h
+          label: 'No'
+          color: k5
+      sources:
+      - label: 'RFC 9111: HTTP Caching'
+        url: https://www.rfc-editor.org/rfc/rfc9111
+        kind: rfc
+      - label: 'RFC 9110: HTTP Semantics'
+        url: https://www.rfc-editor.org/rfc/rfc9110
+        kind: rfc
+      - label: 'RFC 1034: Domain Names: Concepts and Facilities'
+        url: https://www.rfc-editor.org/rfc/rfc1034
+        kind: rfc
+      - label: 'MDN: How browsers work'
+        url: https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work
+        kind: docs
     - type: prose
       heading: One packet from memory to memory
       payload:
@@ -37171,17 +37341,58 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.3 Architecture'
         url: https://book.systemsapproach.org/foundation/architecture.html
         kind: book
+    - type: sequence
+      heading: Behind Otto's door
+      heading_level: 2
+      payload:
+        actors:
+        - id: lb
+          name: Load balancer
+        - id: shop
+          name: The shop
+        - id: db
+          name: Database
+        messages:
+        - from: lb
+          to: shop
+          label: GET /today
+          detail: port 8080
+          explanation: TLS from Nia has ended here. The load balancer reads the question, chooses a server, and asks again in its own name. If Otto is careful, this short way is encrypted too.
+        - from: shop
+          to: db
+          label: How many cakes?
+          detail: port 3306
+          explanation: 'A new conversation, from a client again: this time the shop is the client. Each program can be both, one after the other.'
+        - from: db
+          to: shop
+          label: 2 large, 0 small
+          states:
+            shop: knows the cakes
+          explanation: The only machine in the whole story that really knows something about cake.
+        - from: shop
+          to: lb
+          label: 200 OK, the page
+          states:
+            lb: has the answer
+          explanation: The program puts the two numbers into 20,000 bytes of page. The way back to Nia can begin.
+      sources:
+      - label: 'nginx: ngx_http_proxy_module'
+        url: https://nginx.org/en/docs/http/ngx_http_proxy_module.html
+        kind: docs
+      - label: 'Amazon VPC User Guide: Security groups'
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
+        kind: docs
     - type: prose
       heading: The answer comes home
       payload:
         text: |-
-          Otto's program looks into the database (over the loopback, or over a private subnet) and finds: two large ones left. It writes 20,000 bytes of page. Now the same way back, with three differences:
+          The page has 20,000 bytes. Now the same way back, with three differences:
 
-          - **It does not fit into one packet.** 20,000 bytes are 14 segments. At the beginning, TCP may send about 10 of them at once and must wait for the first ACKs. Then the rest.
+          - **It does not fit into one packet.** 20,000 ÷ 1,460 = 13.7, so 14 segments. At the beginning, TCP may send about 10 of them at once and must wait for the first ACKs. Then the rest.
           - **Bram looks into his notebook** and finds out for whom this packet is. Without the note from the way out, he would throw it away.
           - **It may take another road.** Nobody has promised that the way back is the way there.
 
-          The browser decrypts, reads line by line, finds 30 pictures and asks for all of them at once, on the connection that is already open. (During the festival, a CDN server near her would have answered.) The first picture appears: a slice of cake, a little cream, evening light.
+          The browser decrypts, reads line by line, finds 30 pictures and asks for all of them at once, on the connection that is already open. The first picture appears: a slice of cake, a little cream, evening light.
       sources:
       - label: 'RFC 6928: Increasing TCP''s Initial Window'
         url: https://www.rfc-editor.org/rfc/rfc6928
@@ -37192,21 +37403,20 @@ chapters:
       - label: 'MDN: How browsers work'
         url: https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work
         kind: docs
-    - type: steps
-      heading: Twenty thousand bytes, in numbers
+    - type: media
+      heading: We wrote down every packet
       heading_level: 2
       payload:
-        items:
-        - 'With 1,460 bytes per segment: 20,000 ÷ 1,460 = 13.7, so **14 segments**.'
-        - 'First round trip: 10 segments. Second round trip: the other 4.'
-        - So the page is complete after 2 round trips from the question, not after 1.
-        - One page and one lost packet? Three repeated answers, or the clock, and TCP sends it again. The browser notices only a short pause.
+        media:
+          file: courses/media/computer-networking-101/whole-visit.webp
+          alt: 'Seven moments of one visit, with a dot for each packet. 0 ms: DNS question. 21: address, SYN. 42: open, hello. 66: proof, GET. 88: ten packets to Nia, the page begins. 108: seven more, the page is there. 130: goodbye. Together 42 packets.'
+        caption: 'A real visit in our test network, with a round trip of 20 ms. The first ten packets, then a pause of one round trip, then seven: here you see the beginning of TCP. (Why 17 and not 14? TLS and HTTP send small pieces of their own.)'
       sources:
       - label: 'RFC 6928: Increasing TCP''s Initial Window'
         url: https://www.rfc-editor.org/rfc/rfc6928
         kind: rfc
-      - label: 'RFC 5681: TCP Congestion Control'
-        url: https://www.rfc-editor.org/rfc/rfc5681
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
     - type: prose
       heading: A tenth of a second
@@ -37259,13 +37469,131 @@ chapters:
       heading: null
       payload:
         text: |-
-          Look at what is *not* in the list. The stairs inside the two computers, the ring, the bell, the copies, the encryption: together perhaps a few tenths of a millisecond. Nearly everything is **waiting for the road**. Five times there and back.
+          This was calculated. Our real visit took 110 ms to the last byte of the page, not 100. Where are the other ten? We took the road away and put both computers next to each other: the whole visit then needed only about **7 ms**. That is the work: both kernels, starting the program, checking the certificate, encrypting. The rest is **waiting for the road**. Five times there and back.
 
-          In this time, light could travel 30,000 km in empty space, three quarters of the way round the earth. And Nia blinks once, more slowly.
+          In a tenth of a second, light could travel 30,000 km in empty space, three quarters of the way round the earth.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
         url: https://book.systemsapproach.org/foundation/performance.html
         kind: book
+      - label: 'NIST: speed of light in vacuum'
+        url: https://physics.nist.gov/cgi-bin/cuu/Value?c
+        kind: docs
+    - type: spectrum
+      heading: The same page, under other circumstances
+      heading_level: 2
+      payload:
+        scale: log
+        unit: ms
+        ends:
+          low: quick
+          high: slow
+        markers:
+        - id: a
+          label: 'No road: 7 ms'
+          value: 7
+          tone: muted
+          detail: Both computers side by side. Only the work is left.
+        - id: b
+          label: 'Connection open: 21 ms'
+          value: 21
+          tone: accent
+          detail: The second question on the same connection. No DNS, no TCP, no TLS, and TCP may already send more at once.
+        - id: c
+          label: 'First visit: 110 ms'
+          value: 110
+          tone: plain
+          detail: Round trip 20 ms. This is Nia.
+        - id: d
+          label: 'Far away: 1,007 ms'
+          value: 1007
+          tone: attn
+          detail: Round trip 200 ms, everything else the same. Ten times the way, nine times the time. A faster processor would not help Lena at all.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+        url: https://book.systemsapproach.org/foundation/performance.html
+        kind: book
+      - label: 'Linux man-pages: curl(1)'
+        url: https://man7.org/linux/man-pages/man1/curl.1.html
+        kind: docs
+    - type: knowledge-check
+      heading: null
+      payload:
+        questions:
+        - prompt: Nia opens a second page of the shop, five seconds later. The connection is still open. What is left of the four conversations?
+          options:
+          - text: All four, in the same order
+            correct: false
+          - text: TCP and HTTP
+            correct: false
+          - text: Only HTTP
+            correct: true
+          - text: DNS and HTTP
+            correct: false
+          explanation: The address is known, the line is open, the secret is agreed. Only the new question goes out.
+        - prompt: The round trip to a server is 200 ms. You may improve one thing. What helps most at the first visit?
+          options:
+          - text: A faster processor in the server
+            correct: false
+          - text: A link with twice the bandwidth
+            correct: false
+          - text: Fewer round trips, or a copy that is nearer
+            correct: true
+          - text: A shorter name
+            correct: false
+          explanation: In our test, the work was 7 ms and the whole visit 1,007 ms. Almost all of it was the road.
+      sources:
+      - label: 'RFC 9110: HTTP Semantics'
+        url: https://www.rfc-editor.org/rfc/rfc9110
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+        url: https://book.systemsapproach.org/foundation/performance.html
+        kind: book
+    - type: spectrum
+      heading: One click, counted
+      heading_level: 2
+      payload:
+        scale: log
+        ends:
+          low: one finger
+          high: ten million bits
+        markers:
+        - id: a
+          label: 1 click
+          value: 1
+          tone: muted
+        - id: b
+          label: 4 conversations
+          value: 4
+          tone: accent
+          detail: DNS, TCP, TLS, HTTP.
+        - id: c
+          label: 31 questions
+          value: 31
+          tone: accent
+          detail: The page and its 30 pictures.
+        - id: d
+          label: 1,210 packets
+          value: 1210
+          tone: plain
+          detail: 'Counted in our test: the page and 30 pictures of 40,000 bytes each, on one connection, there and back. It took less than a quarter of a second.'
+        - id: e
+          label: 1,220,000 bytes
+          value: 1220000
+          tone: plain
+          detail: 20,000 for the page and 30 × 40,000 for the pictures.
+        - id: f
+          label: 9,760,000 bits
+          value: 9760000
+          tone: attn
+          detail: Times eight. And the headers are not even counted. Each of these bits was a small change in light, in voltage or in the air.
+      sources:
+      - label: 'Linux man-pages: curl(1)'
+        url: https://man7.org/linux/man-pages/man1/curl.1.html
+        kind: docs
+      - label: 'Linux man-pages: tcpdump(8)'
+        url: https://man7.org/linux/man-pages/man8/tcpdump.8.html
+        kind: docs
     - type: prose
       heading: The same way with Mallory's eyes
       payload:
@@ -37343,11 +37671,286 @@ chapters:
       - label: 'RFC 4033: DNS Security Introduction and Requirements'
         url: https://www.rfc-editor.org/rfc/rfc4033
         kind: rfc
+    - type: tension
+      heading: Guard the road, or guard the ends?
+      heading_level: 2
+      payload:
+        left:
+          label: Trust the road
+          description: Somebody on the way keeps it safe.
+        right:
+          label: Trust only the ends
+          description: Laptop and server check for themselves.
+        settings:
+        - id: a
+          label: Only the Wi-Fi password
+          position: 10
+          text: Safe through the air, and open again from Bram on. Every provider could read along.
+          left_effect: Nothing to install
+          right_effect: No protection after the first link
+        - id: b
+          label: A VPN
+          position: 50
+          text: Safe up to the other end of the tunnel. From there on, you trust whoever runs that end.
+          left_effect: Good for all programs at once
+          right_effect: Protects a part of the road
+        - id: c
+          label: TLS
+          position: 90
+          text: Safe from program to program, whatever the road is like. This is why a stranger's Wi-Fi is no disaster any more.
+          left_effect: The road may be bad
+          right_effect: The ends must be healthy
+      sources:
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
+        kind: rfc
+      - label: 'WireGuard: conceptual overview'
+        url: https://www.wireguard.com/
+        kind: docs
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.5 Example Systems'
+        url: https://book.systemsapproach.org/security/systems.html
+        kind: book
     - type: callout
       heading: null
       payload:
         tone: recap
         text: 'TLS appears four times on the right side. The network in the middle cannot be made honest, so the two **ends** check for themselves. This idea is called **end-to-end**. You met it in lesson 1, without the name: a network connects *programs*, and it is the programs that decide whom they trust.'
+    - type: prose
+      heading: What you can see from up here
+      payload:
+        text: 'Thirty-five lessons, hundreds of names. It looks like a lot to remember. But climb up a little, and look down on the whole country: the same few ideas come again and again, in other clothes. If you know the ideas, you can guess how a protocol works that you have never seen.'
+      sources:
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+    - type: tree
+      heading: One idea, six notebooks
+      heading_level: 2
+      payload:
+        nodes:
+        - id: r
+          label: Do not ask twice, write it down
+          icon: book
+        - id: a
+          label: Switch
+          parent: r
+          note: MAC → port
+          detail: Learns by listening. Lesson 5.
+        - id: b
+          label: ARP table
+          parent: r
+          note: IP → MAC
+          detail: Learns by calling. Lesson 6.
+        - id: c
+          label: Router
+          parent: r
+          note: prefix → next hop
+          detail: Learns from neighbours. Lessons 13 and 14.
+        - id: d
+          label: NAT
+          parent: r
+          note: port → machine
+          detail: Learns when somebody goes out. Lesson 11.
+        - id: e
+          label: Kernel
+          parent: r
+          note: 4 numbers → socket
+          detail: Learns when a connection opens. Lesson 20.
+        - id: f
+          label: Resolver
+          parent: r
+          note: name → address
+          detail: Learns by asking its way down. Lesson 26.
+      sources:
+      - label: 'RFC 826: An Ethernet Address Resolution Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc826
+        kind: rfc
+      - label: 'RFC 1812: Requirements for IP Version 4 Routers'
+        url: https://www.rfc-editor.org/rfc/rfc1812
+        kind: rfc
+      - label: 'RFC 3022: Traditional IP Network Address Translator'
+        url: https://www.rfc-editor.org/rfc/rfc3022
+        kind: rfc
+      - label: 'RFC 1034: Domain Names: Concepts and Facilities'
+        url: https://www.rfc-editor.org/rfc/rfc1034
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: 'And each notebook has the same weakness: **it can be out of date**. That is why most lines have a time limit. When something is wrong only for a while, or only for one machine, ask yourself: *which notebook is old?* (In lesson 34 it was a line without any limit.)'
+      sources:
+      - label: 'RFC 826: An Ethernet Address Resolution Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc826
+        kind: rfc
+      - label: 'RFC 1034: Domain Names: Concepts and Facilities'
+        url: https://www.rfc-editor.org/rfc/rfc1034
+        kind: rfc
+    - type: cluster
+      heading: Three tricks that never get old
+      heading_level: 2
+      payload:
+        groups:
+        - id: w
+          label: Put it into an envelope
+          tone: accent
+          common: So that the road need not understand it
+        - id: n
+          label: Give it a number
+          tone: trusted
+          common: So that many can share one thing
+        - id: a
+          label: No answer? Ask again
+          tone: untrusted
+          common: So that the road may lose things
+        items:
+        - id: a1
+          label: Packet in a frame
+          groups:
+          - w
+          detail: Lesson 3.
+        - id: a2
+          label: VPN
+          groups:
+          - w
+          detail: Lesson 31.
+        - id: a3
+          label: VXLAN
+          groups:
+          - w
+          - n
+          detail: An envelope with the number of the customer. Lesson 33.
+        - id: b1
+          label: VLAN
+          groups:
+          - n
+          detail: Lesson 5.
+        - id: b2
+          label: Ports
+          groups:
+          - n
+          detail: Lesson 16.
+        - id: c1
+          label: TCP
+          groups:
+          - n
+          - a
+          detail: Numbers for the bytes, a clock for the repeats. Lesson 17.
+        - id: c2
+          label: DNS question
+          groups:
+          - n
+          - a
+          detail: The number finds the right answer again. Lesson 26.
+        - id: d1
+          label: DHCP
+          groups:
+          - a
+          detail: Lesson 10.
+        - id: d2
+          label: Mail
+          groups:
+          - a
+          detail: With patience for days. Lesson 30.
+      sources:
+      - label: 'RFC 7348: Virtual eXtensible Local Area Network (VXLAN)'
+        url: https://www.rfc-editor.org/rfc/rfc7348
+        kind: rfc
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'RFC 1035: Domain Names: Implementation and Specification'
+        url: https://www.rfc-editor.org/rfc/rfc1035
+        kind: rfc
+      - label: 'RFC 2131: Dynamic Host Configuration Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc2131
+        kind: rfc
+      - label: 'RFC 5321: Simple Mail Transfer Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc5321
+        kind: rfc
+    - type: timeline
+      heading: How old is your click?
+      heading_level: 2
+      payload:
+        events:
+        - when: '1981'
+          title: IP, version 4
+          icon: packet
+          detail: RFC 791. Pim's form has hardly changed since.
+        - when: '1982'
+          title: ARP
+          icon: message
+          detail: RFC 826. The call into the room.
+        - when: '1987'
+          title: DNS
+          icon: search
+          detail: RFC 1034, the edition that is still used.
+        - when: '1997'
+          title: DHCP
+          icon: file
+          detail: RFC 2131. Bram's four settings.
+        - when: '2001'
+          title: NAT, as Bram does it
+          icon: router
+          detail: RFC 3022.
+        - when: '2006'
+          title: BGP, today's edition
+          icon: globe
+          detail: RFC 4271.
+        - when: '2021'
+          title: QUIC
+          icon: exchange
+          detail: RFC 9000.
+        - when: '2022'
+          title: TCP, written clean
+          icon: file
+          detail: RFC 9293. One text instead of the first one from 1981 and its many corrections.
+        - when: '2026'
+          title: TLS 1.3, newest edition
+          icon: lock
+          detail: RFC 9846. As fresh as Otto's cake.
+      sources:
+      - label: 'RFC 791: Internet Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc791
+        kind: rfc
+      - label: 'RFC 826: An Ethernet Address Resolution Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc826
+        kind: rfc
+      - label: 'RFC 1034: Domain Names: Concepts and Facilities'
+        url: https://www.rfc-editor.org/rfc/rfc1034
+        kind: rfc
+      - label: 'RFC 3022: Traditional IP Network Address Translator'
+        url: https://www.rfc-editor.org/rfc/rfc3022
+        kind: rfc
+      - label: 'RFC 4271: A Border Gateway Protocol 4 (BGP-4)'
+        url: https://www.rfc-editor.org/rfc/rfc4271
+        kind: rfc
+      - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
+        url: https://www.rfc-editor.org/rfc/rfc9000
+        kind: rfc
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: These people never met in one room. They did not know of web shops, of phones or of each other's plans. And yet their work fits together, forty-five years later, in a tenth of a second. It fits because each part promised little, wrote the promise down, and did not ask how the others keep theirs. This is what **layers** are for.
+      sources:
+      - label: 'RFC 791: Internet Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc791
+        kind: rfc
+      - label: 'RFC 2131: Dynamic Host Configuration Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc2131
+        kind: rfc
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.3 Architecture'
+        url: https://book.systemsapproach.org/foundation/architecture.html
+        kind: book
     - type: prose
       heading: Now you
       payload:
@@ -37355,6 +37958,53 @@ chapters:
           Close your eyes, or better: take a sheet of paper. Draw two computers and a road between them. Then tell the story aloud, to a friend, to a cat, to the wall. *Somebody clicks, and then …*
 
           When you get stuck, you have found the lesson to read again. This is not a failure. It is the only test in this course that really counts.
+    - type: step-through
+      heading: The same story in three sizes
+      heading_level: 2
+      payload:
+        steps:
+        - title: Ten seconds, in a lift
+          text: '*My laptop asks where the bakery is, opens a safe line to it, and asks for the page. The page comes back in small numbered pieces.*'
+          parts:
+          - label: Where
+            tone: accent
+          - label: Safe line
+            tone: accent
+          - label: Question
+            tone: accent
+          - label: Pieces
+            tone: accent
+        - title: One minute, at dinner
+          text: 'Now add the people on the way: Bram, who does not know the way but knows whom to ask. The providers. The list of names. The certificate. And why nobody in between can read it.'
+          parts:
+          - label: Bram
+            tone: accent
+          - label: Providers
+            tone: accent
+          - label: DNS
+            tone: accent
+          - label: TLS
+            tone: accent
+        - title: An evening, with paper
+          text: 'Now go inside. Program, socket, kernel, card. Down on one side, up on the other. And at each step the question of a child: *and if this one does not answer?*'
+          parts:
+          - label: Program
+            tone: accent
+          - label: Kernel
+            tone: accent
+          - label: Card
+            tone: accent
+          - label: What if?
+            tone: attn
+      sources:
+      - label: 'MDN: How browsers work'
+        url: https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: info
+        text: '**Where to go from here.** If you have not played the three labs yet, do it now: *Some desks see each other, some do not*, *Small pages load, large ones hang*, and *It fails only sometimes*. For the keys and signatures behind TLS, take **Applied Cryptography Basics**. For what attackers do with web programs, **Web Security Foundations**. And for the machine under the kernel, **Computer Architecture 101**.'
     - type: flow
       heading: Eight questions to tell it by
       heading_level: 2
@@ -37410,11 +38060,15 @@ chapters:
           to: f
         - from: f
           to: g
+      sources:
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
     - type: knowledge-check
       heading: Check yourself, one last time
       payload:
         questions:
-        - prompt: What is the right order when you open an https page for the first time, and the browser uses TCP?
+        - prompt: What is the right order when you open an https page for the first time?
           options:
           - text: TCP, DNS, TLS, HTTP
             correct: false
@@ -37460,8 +38114,3 @@ chapters:
           *"Is there cake?"* she asks.
 
           *"Yes,"* says Otto. *"One slice."*
-    - type: callout
-      heading: null
-      payload:
-        tone: info
-        text: '**Where to go from here.** If you have not played the three labs yet, do it now: *Some desks see each other, some do not*, *Small pages load, large ones hang*, and *It fails only sometimes*. For the keys and signatures behind TLS, take **Applied Cryptography Basics**. For what attackers do with web programs, **Web Security Foundations**. And for the machine under the kernel, **Computer Architecture 101**.'
