@@ -33380,7 +33380,7 @@ chapters:
           On Friday at ten the poster goes up all over the city, with a square code on it. Everybody holds up a phone at the same time. The guard lets them all in, because they are all welcome. And behind the guard stands *one* server.
   - slug: load-balancers-and-cdns
     title: Load balancers and CDNs
-    minutes: 15
+    minutes: 27
     summary: One server and ten thousand welcome visitors. This lesson shares the work between several servers, then moves most of it out into the world, close to the people who ask, and looks at the new questions this brings.
     objectives:
     - Calculate how many requests a crowd makes, and how many servers that needs
@@ -33388,12 +33388,14 @@ chapters:
     - Explain why servers behind a load balancer should not keep things to themselves
     - Explain what a CDN keeps near the user, and what it must never keep
     - Say what the helper in the middle can see, and what that means for trust
+    - Explain why adding a server can move baskets, and how a ring keeps most of them in place
     takeaways:
     - 'Two ways to grow: a **bigger** server, or **more** servers. Only the second one survives a broken machine.'
     - A **load balancer** shares requests, asks each server regularly *are you well?*, and leaves out the ones that are not.
     - If any server may answer any question, nothing important may live in only one of them.
     - 'A **CDN** keeps copies near the users: less waiting for them, less work for you.'
     - Never let a shared cache keep a personal page.
+    - '**Anycast**: one address in many cities. Routing chooses the nearest.'
     resources:
     - url: https://nginx.org/en/docs/http/load_balancing.html
       label: 'nginx: Using nginx as HTTP load balancer'
@@ -33413,7 +33415,7 @@ chapters:
       - id: grow
         label: Two ways to grow
         note: Bigger, or more.
-        section: bigger-or-more
+        section: two-ways-to-grow
       - id: lb
         label: The load balancer
         note: Shares and checks.
@@ -33464,10 +33466,39 @@ chapters:
       - label: 'MDN: How browsers work'
         url: https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work
         kind: docs
-    - type: prose
-      heading: Bigger or more?
+    - type: spectrum
+      heading: Where does the festival stand?
+      heading_level: 2
       payload:
-        text: There are two ways to get more power. You can buy a **bigger** machine, or you can take **more** of the same kind.
+        scale: log
+        ends:
+          low: A quiet hour
+          high: Festival
+        markers:
+        - id: q
+          label: A normal Tuesday
+          value: 2
+          tone: muted
+          detail: 'An example: two requests per second. The server is bored.'
+        - id: o
+          label: One server can do
+          value: 1000
+          tone: accent
+          detail: 'Otto has measured it: 1,000 requests per second.'
+        - id: f
+          label: The first minute
+          value: 5170
+          tone: attn
+          detail: Five times too much for one server.
+        - id: s
+          label: Seven servers can do
+          value: 7000
+          tone: accent
+          detail: Enough, and one of them may break.
+      sources:
+      - label: 'MDN: How browsers work'
+        url: https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work
+        kind: docs
     - type: comparison
       heading: Two ways to grow
       heading_level: 2
@@ -33498,13 +33529,96 @@ chapters:
           values:
           - Nothing
           - Somebody who shares the work
+      sources:
+      - label: 'nginx: Using nginx as HTTP load balancer'
+        url: https://nginx.org/en/docs/http/load_balancing.html
+        kind: docs
     - type: prose
       heading: One door and many tables
       payload:
         text: |-
-          People know one name and one address. Behind it there should now be seven servers. So somebody must stand at the door, take each request and give it to one of them. This is a **load balancer**.
+          So Otto takes more servers. But people know one name and one address. Behind it there should now be seven servers. So somebody must stand at the door, take each request and give it to one of them. This is a **load balancer**.
 
           It takes the place of the server: the name in DNS leads to it, and the TCP and TLS connections of the guests end at it. For each request, it speaks to one of the servers behind. Many load balancers are simply programs, on a machine like any other.
+      sources:
+      - label: 'nginx: Using nginx as HTTP load balancer'
+        url: https://nginx.org/en/docs/http/load_balancing.html
+        kind: docs
+    - type: topology
+      heading: Otto's plan for Friday
+      heading_level: 2
+      payload:
+        aspect: '16:9'
+        legend:
+        - color: k1
+          label: The way of a request
+        - color: k2
+          label: Questions about baskets
+        devices:
+        - id: net
+          label: 10000 phones
+          kind: phone
+          x: 8
+          y: 50
+          detail: They know one name and one address.
+        - id: lb
+          label: Load balancer
+          kind: router
+          x: 32
+          y: 30
+          color: k1
+          detail: TCP and TLS end here. It opens connections of its own to the servers.
+        - id: lb2
+          label: Its twin
+          kind: router
+          x: 32
+          y: 72
+          detail: Does nothing, and waits. If the first one falls silent, it takes over the address.
+        - id: s1
+          label: Server 1
+          kind: server
+          x: 60
+          y: 15
+          detail: Private address. Guests never see it.
+        - id: s2
+          label: Server 2
+          kind: server
+          x: 60
+          y: 50
+          color: k1
+        - id: s3
+          label: Server 3
+          kind: server
+          x: 60
+          y: 85
+          detail: And so on, up to 7.
+        - id: db
+          label: Baskets
+          kind: database
+          x: 90
+          y: 50
+          color: k2
+          detail: One place that all servers can ask. You will see in a moment why it is needed.
+        links:
+        - from: net
+          to: lb
+          color: k1
+        - from: net
+          to: lb2
+        - from: lb
+          to: s1
+        - from: lb
+          to: s2
+          color: k1
+        - from: lb
+          to: s3
+        - from: s1
+          to: db
+        - from: s2
+          to: db
+          color: k2
+        - from: s3
+          to: db
       sources:
       - label: 'nginx: Using nginx as HTTP load balancer'
         url: https://nginx.org/en/docs/http/load_balancing.html
@@ -33563,11 +33677,86 @@ chapters:
       - label: 'nginx: Using nginx as HTTP load balancer'
         url: https://nginx.org/en/docs/http/load_balancing.html
         kind: docs
+    - type: media
+      heading: We tried both ways
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/slow-question.webp
+          alt: 'One slow question of 3 seconds and 100 quick ones on three servers. In turn: 33 guests wait behind the slow one. The shortest line: nobody waits behind it, the other two servers take 53 and 47 guests, and all are answered in about 0.02 seconds.'
+        caption: A real load balancer (nginx) and three small servers, each of which serves one guest at a time. The number of servers was the same, and so were the questions. Only the rule at the door was different.
+      sources:
+      - label: 'nginx: Using nginx as HTTP load balancer'
+        url: https://nginx.org/en/docs/http/load_balancing.html
+        kind: docs
+      - label: 'nginx: ngx_http_upstream_module'
+        url: https://nginx.org/en/docs/http/ngx_http_upstream_module.html
+        kind: docs
     - type: callout
       heading: null
       payload:
         tone: tip
         text: What should the question *are you well?* ask for? If it only opens a TCP connection, the **kernel** answers, even if the program behind it is stuck, until the waiting line is full (lesson 21). So let it ask for a real small page that uses the real program.
+    - type: step-through
+      heading: A server dies at the worst moment
+      heading_level: 2
+      payload:
+        steps:
+        - title: Everything runs
+          text: 150 guests come, 50 in each second. The three servers share them equally.
+          parts:
+          - label: Server 1
+            tone: accent
+          - label: Server 2
+            tone: accent
+          - label: Server 3
+            tone: accent
+          state:
+          - label: Errors
+            value: '0'
+        - title: After one second
+          text: We kill the program on server 2, without any warning. The load balancer does not know it yet.
+          parts:
+          - label: Server 1
+            tone: accent
+          - label: Server 2 is dead
+            tone: attn
+          - label: Server 3
+            tone: accent
+          state:
+          - label: Server 2 has served
+            value: 15 guests
+        - title: The next guest for server 2
+          text: The connection is refused. The load balancer does not pass this on to the guest. It takes the same question to the next server.
+          parts:
+          - label: Server 1
+            tone: accent
+          - label: refused
+            tone: attn
+          - label: Server 3
+            tone: accent
+          state:
+          - label: The guest sees
+            value: a normal page
+        - title: The result
+          text: 'All 150 guests got their page, and the slowest needed 0.04 seconds. But careful: this works for questions that may be asked twice. With an order, the old doubt of lesson 27 comes back: has it arrived or not?'
+          parts:
+          - label: 'Server 1: 67'
+            tone: accent
+          - label: 'Server 2: 15'
+            tone: muted
+          - label: 'Server 3: 68'
+            tone: accent
+          state:
+          - label: Errors
+            value: '0'
+      sources:
+      - label: 'nginx: Using nginx as HTTP load balancer'
+        url: https://nginx.org/en/docs/http/load_balancing.html
+        kind: docs
+      - label: 'nginx: ngx_http_proxy_module'
+        url: https://nginx.org/en/docs/http/ngx_http_proxy_module.html
+        kind: docs
     - type: prose
       heading: null
       payload:
@@ -33579,10 +33768,45 @@ chapters:
     - type: prose
       heading: Whose basket is this?
       payload:
-        text: |-
-          Friday, 10:04. Nia puts a slice into her basket. The request goes to server 2. She opens her basket. This request goes to server 3. The basket is **empty**.
-
-          What went wrong? HTTP forgets, so the server had written the basket into its own memory, under the ticket number from the cookie (lesson 27). Server 3 has never seen this ticket.
+        text: The servers hold, the guests are happy. Then, on Friday at 10:04, Nia calls. She has put a slice of cake into her basket. And now the basket is empty.
+      sources:
+      - label: 'RFC 6265: HTTP State Management Mechanism'
+        url: https://www.rfc-editor.org/rfc/rfc6265
+        kind: rfc
+    - type: sequence
+      heading: Two servers, two memories
+      heading_level: 2
+      payload:
+        actors:
+        - id: n
+          name: Nia's browser
+        - id: a
+          name: Server 2
+        - id: b
+          name: Server 3
+        messages:
+        - from: n
+          to: a
+          label: 'POST /basket: one slice'
+          detail: 'Cookie: 7f3a'
+          states:
+            a: '7f3a: one slice'
+          explanation: HTTP forgets, so the server writes the basket into its own memory, under the number of the ticket (lesson 27). The load balancer in between is left out here.
+        - from: a
+          to: n
+          label: 200 OK
+          explanation: So far, so good.
+        - from: n
+          to: b
+          label: GET /basket
+          detail: 'Cookie: 7f3a'
+          states:
+            b: '7f3a: never seen'
+          explanation: The next request goes to the next server. It has never seen this ticket.
+        - from: b
+          to: n
+          label: '200 OK: empty'
+          explanation: No program has made a mistake. Each server remembers exactly what it has seen itself. And that is the mistake.
       sources:
       - label: 'RFC 6265: HTTP State Management Mechanism'
         url: https://www.rfc-editor.org/rfc/rfc6265
@@ -33629,11 +33853,35 @@ chapters:
       - label: 'RFC 6265: HTTP State Management Mechanism'
         url: https://www.rfc-editor.org/rfc/rfc6265
         kind: rfc
-    - type: callout
-      heading: null
+    - type: prose
+      heading: Always the same server, but which one?
       payload:
-        tone: recap
-        text: If **any** server may answer **any** question, you can add servers, repair them and throw them away. So keep what matters in a shared place, and nothing in the servers themselves.
+        text: |-
+          The first column has a hidden trap. How does the load balancer know which server is *the same one*? It can calculate it from the ticket: take a number, divide by 4, and the rest names the server. This is quick, and nobody has to keep a list.
+
+          Then Otto adds a fifth server, and now it divides by 5. For most tickets, the rest is another one! There is a cleverer way: a **ring**.
+      sources:
+      - label: 'nginx: ngx_http_upstream_module'
+        url: https://nginx.org/en/docs/http/ngx_http_upstream_module.html
+        kind: docs
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 9.4 Overlay Networks'
+        url: https://book.systemsapproach.org/applications/overlays.html
+        kind: book
+    - type: media
+      heading: Adding a server without losing the baskets
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/basket-ring.webp
+          alt: 'A ring with servers 1 to 4 and baskets as dots. Each basket belongs to the next server clockwise. A fifth server between 2 and 3 takes over only the two baskets just before it. Dividing: 80 of 100 baskets move. Ring: 20 of 100 move.'
+        caption: 'Server 5 takes only the baskets on the green piece. All others stay where they are. We calculated it for 10,000 invented tickets: with dividing, 7,974 changed their server, with the ring 1,967. CDNs use the same idea for their copies.'
+      sources:
+      - label: 'nginx: ngx_http_upstream_module'
+        url: https://nginx.org/en/docs/http/ngx_http_upstream_module.html
+        kind: docs
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 9.4 Overlay Networks'
+        url: https://book.systemsapproach.org/applications/overlays.html
+        kind: book
     - type: prose
       heading: Why not bake in every city?
       payload:
@@ -33658,7 +33906,7 @@ chapters:
         - id: lena
           name: Lena, far away
         - id: edge
-          name: CDN server, near Lena
+          name: CDN near Lena
         - id: otto
           name: Otto's server
         messages:
@@ -33674,7 +33922,7 @@ chapters:
           explanation: Not in my cache. This first time, the CDN has to ask. It is called a miss.
         - from: otto
           to: edge
-          label: '200, Cache-Control: max-age=3600'
+          label: '200, keep it: max-age=3600'
           explanation: Here it is, and you may keep it for one hour.
           states:
             edge: has cake.jpg, for 1 hour
@@ -33684,7 +33932,7 @@ chapters:
           explanation: The first visitor in this city had to wait as before.
         - from: lena
           to: edge
-          label: 'Lena''s neighbour: GET /cake.jpg'
+          label: 'A neighbour: GET /cake.jpg'
           explanation: Somebody else in the same city, one second later.
         - from: edge
           to: lena
@@ -33699,6 +33947,51 @@ chapters:
         kind: rfc
       - label: 'MDN: CDN'
         url: https://developer.mozilla.org/en-US/docs/Glossary/CDN
+        kind: docs
+    - type: step-through
+      heading: And if fifty come at once?
+      heading_level: 2
+      payload:
+        steps:
+        - title: One guest, then others
+          text: The nice case from above. The first one fetches the copy, and it is there for all who come later.
+          parts:
+          - label: 1 guest
+            tone: accent
+          - label: then 49
+            tone: accent
+          state:
+          - label: Origin is asked
+            value: once
+        - title: Fifty at the same moment
+          text: A film star shows the cake. The copy is not there yet. Each of the fifty finds an empty place, and each question travels on to Otto. We measured it.
+          parts:
+          - label: 50 guests at once
+            tone: attn
+          state:
+          - label: Origin is asked
+            value: 50 times
+        - title: One goes, 49 wait
+          text: With one more line in the configuration, the cache lets only the first question through. The others wait a moment and then take the copy.
+          parts:
+          - label: 1 guest
+            tone: accent
+          - label: 49 wait
+            tone: muted
+          state:
+          - label: Origin is asked
+            value: once
+        - title: The same line, some seconds later
+          text: 'Now the copy is there, but too old. We were surprised: 50 questions again! In our program (nginx), this line helps only for a *new* copy. For an old one there is another option: give the old copy to the others while one guest fetches the new one.'
+          parts:
+          - label: 50 guests, old copy
+            tone: attn
+          state:
+          - label: Origin is asked
+            value: 50 times
+      sources:
+      - label: 'nginx: ngx_http_proxy_module'
+        url: https://nginx.org/en/docs/http/ngx_http_proxy_module.html
         kind: docs
     - type: steps
       heading: The first minute again, with a CDN
@@ -33719,18 +34012,95 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: |-
-          How does Lena reach the *near* server, if there is only one name? There are two ways, and you know the tools for both:
-
-          - **By DNS.** The name server of the CDN looks at where the question comes from, and gives a different address in each region.
-          - **By routing.** Many places announce the **same** IP address with BGP (lesson 14). Each router sends the packets to the nearest one, in its own opinion. This is called **anycast**. The root servers from lesson 26 do it as well: a few addresses, hundreds of machines.
+        text: How does Lena reach the *near* server, if there is only one name? There are two ways. **By DNS:** the name server of the CDN looks at where the question comes from, and gives a different address in each region. Or **by routing**, and this is the more surprising one.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 9.4 Overlay Networks'
+        url: https://book.systemsapproach.org/applications/overlays.html
+        kind: book
+    - type: topology
+      heading: One address in three cities
+      heading_level: 2
+      payload:
+        aspect: '16:9'
+        legend:
+        - color: k4
+          label: Lena's way
+        - color: k1
+          label: Nia's way
+        devices:
+        - id: l
+          label: Lena
+          kind: phone
+          x: 8
+          y: 20
+        - id: n
+          label: Nia
+          kind: laptop
+          x: 8
+          y: 80
+        - id: r1
+          label: Provider in the south
+          kind: router
+          x: 35
+          y: 20
+          detail: 'Hears from three sides: the way to 192.0.2.80 leads through me. It takes the shortest one (lesson 14).'
+        - id: r2
+          label: Provider in the north
+          kind: router
+          x: 35
+          y: 80
+          detail: Hears the same three messages, and chooses another one.
+        - id: a
+          label: City A
+          kind: server
+          x: 78
+          y: 15
+          address: 192.0.2.80
+          color: k4
+        - id: b
+          label: City B
+          kind: server
+          x: 78
+          y: 50
+          address: 192.0.2.80
+          detail: If city A is switched off, it stops announcing its address. After a short time Lena's packets come here, and nobody has to change anything.
+        - id: c
+          label: City C
+          kind: server
+          x: 78
+          y: 85
+          address: 192.0.2.80
+          color: k1
+        links:
+        - from: l
+          to: r1
+          color: k4
+        - from: r1
+          to: a
+          color: k4
+        - from: r1
+          to: b
+        - from: n
+          to: r2
+          color: k1
+        - from: r2
+          to: c
+          color: k1
+        - from: r2
+          to: b
       sources:
       - label: 'RFC 4786: Operation of Anycast Services'
         url: https://www.rfc-editor.org/rfc/rfc4786
         kind: rfc
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 9.4 Overlay Networks'
-        url: https://book.systemsapproach.org/applications/overlays.html
-        kind: book
+    - type: callout
+      heading: null
+      payload:
+        tone: info
+        text: 'This is called **anycast**: many places announce the **same** address with BGP, and each router sends packets to the nearest one, in its own opinion. The root servers of lesson 26 do it too: a few addresses, hundreds of machines. There is a price. If the routes change in the middle of a TCP connection, the next packet reaches another city, which has never heard of this conversation.'
+      sources:
+      - label: 'RFC 4786: Operation of Anycast Services'
+        url: https://www.rfc-editor.org/rfc/rfc4786
+        kind: rfc
       - label: 'IANA: Root Servers'
         url: https://www.iana.org/domains/root/servers
         kind: docs
@@ -33767,14 +34137,62 @@ chapters:
     - type: prose
       heading: What may be copied?
       payload:
-        text: |-
-          Friday, 11:20. A visitor calls: *"I opened my basket, and it says Hello Nia."* Otto turns pale.
-
-          He had told the CDN to keep *everything* for an hour, because it was so nicely fast. Nia opened `/basket`. The CDN kept the answer. And the next person who asked for `/basket` got the copy. The address was the same, after all.
+        text: 'Friday, 11:20. A visitor calls: *"I opened my basket, and it says Hello Nia."* Otto turns pale. He had told the CDN to keep *everything* for an hour, because it was so nicely fast.'
       sources:
       - label: 'RFC 9111: HTTP Caching'
         url: https://www.rfc-editor.org/rfc/rfc9111
         kind: rfc
+    - type: sequence
+      heading: Hello Nia
+      heading_level: 2
+      payload:
+        actors:
+        - id: n
+          name: Nia
+        - id: c
+          name: CDN
+        - id: o
+          name: Otto's server
+        - id: s
+          name: A stranger
+        messages:
+        - from: n
+          to: c
+          label: GET /basket
+          detail: 'ticket: Nia'
+          explanation: Nia wants to see her basket.
+        - from: c
+          to: o
+          label: GET /basket
+          detail: 'ticket: Nia'
+          explanation: Not in the cache yet. The CDN passes the question on, with the ticket.
+        - from: o
+          to: c
+          label: Hello Nia
+          detail: public, 1 hour
+          states:
+            c: '/basket: Hello Nia'
+          explanation: 'Here is the mistake. Otto''s server says: public, everybody may have this.'
+        - from: c
+          to: n
+          label: Hello Nia
+          explanation: Nia is happy. Nothing looks wrong.
+        - from: s
+          to: c
+          label: GET /basket
+          detail: 'ticket: another'
+          explanation: The address is the same. By default, a cache compares addresses, not tickets.
+        - from: c
+          to: s
+          label: Hello Nia
+          explanation: 'We tried it with a real cache, and exactly this came back. Then we changed one word in the header, from public to private. The stranger got: Hello stranger.'
+      sources:
+      - label: 'RFC 9111: HTTP Caching'
+        url: https://www.rfc-editor.org/rfc/rfc9111
+        kind: rfc
+      - label: 'nginx: ngx_http_proxy_module'
+        url: https://nginx.org/en/docs/http/ngx_http_proxy_module.html
+        kind: docs
     - type: cluster
       heading: Keep, or never keep
       heading_level: 2
@@ -33821,7 +34239,7 @@ chapters:
       heading: null
       payload:
         tone: warning
-        text: 'This mistake really happens, also to large companies: a personal page in a shared cache is a **data leak** without any attacker. The safe way is both: let the CDN keep **only** what you have allowed by name, and still mark every personal page `private` or `no-store`. If one of the two is forgotten, the other one holds. It is default deny once more.'
+        text: 'A personal page in a shared cache is a **data leak** without any attacker. The safe way is both: let the CDN keep **only** what you have allowed by name, and still mark every personal page `private` or `no-store`. If one of the two is forgotten, the other one holds. It is default deny once more.'
       sources:
       - label: 'RFC 9111: HTTP Caching'
         url: https://www.rfc-editor.org/rfc/rfc9111
@@ -33840,6 +34258,50 @@ chapters:
       - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
         url: https://www.rfc-editor.org/rfc/rfc9846
         kind: rfc
+    - type: sequence
+      heading: Who is asking, please?
+      heading_level: 2
+      payload:
+        actors:
+        - id: n
+          name: Nia
+        - id: h
+          name: The helper
+        - id: o
+          name: Otto's server
+        - id: m
+          name: Mallory
+        messages:
+        - from: n
+          to: h
+          label: GET /cakes
+          detail: from 203.0.113.7
+          explanation: The helper sees Nia's address in the IP packet.
+        - from: h
+          to: o
+          label: GET /cakes
+          detail: for 203.0.113.7
+          states:
+            o: 'log: 203.0.113.7'
+          explanation: For Otto, every packet now comes from the helper. So the helper writes Nia's address into an additional header, often called X-Forwarded-For.
+        - from: m
+          to: o
+          label: GET /cakes
+          detail: for 203.0.113.7
+          states:
+            o: 'log: Nia again?'
+          explanation: Mallory has found Otto's real address and walks around the helper. She writes the same header by hand. It is only text.
+        - from: o
+          to: m
+          label: refused
+          explanation: 'The repair: Otto''s firewall lets in only the helper''s addresses. Then this header is worth something.'
+      sources:
+      - label: 'nginx: ngx_http_proxy_module'
+        url: https://nginx.org/en/docs/http/ngx_http_proxy_module.html
+        kind: docs
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 9.4 Overlay Networks'
+        url: https://book.systemsapproach.org/applications/overlays.html
+        kind: book
     - type: comparison
       heading: What changes for Otto's server
       heading_level: 2
@@ -33873,6 +34335,90 @@ chapters:
       - label: 'RFC 9110: HTTP Semantics'
         url: https://www.rfc-editor.org/rfc/rfc9110
         kind: rfc
+    - type: flow
+      heading: Which helper does Otto need?
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k4
+          label: What to do
+        nodes:
+        - id: a
+          label: It is slow
+          kind: start
+        - id: b
+          label: For everybody?
+          kind: decision
+        - id: c
+          label: 'Only far away: a CDN'
+          kind: end
+          color: k4
+          detail: Distance cannot be repaired with more servers.
+        - id: d
+          label: Are most answers the same for all?
+          kind: decision
+        - id: e
+          label: 'Yes: cache headers first'
+          kind: end
+          color: k4
+          detail: Costs nothing, and takes away the most work.
+        - id: f
+          label: Is one server busy, the others not?
+          kind: decision
+        - id: g
+          label: 'Yes: a better rule at the door'
+          kind: end
+          color: k4
+          detail: Look at the picture with the slow question.
+        - id: h
+          label: Do the servers wait for the database?
+          kind: decision
+        - id: i
+          label: 'No: more servers'
+          kind: end
+          color: k4
+        - id: j
+          label: 'Yes: more servers make it worse'
+          kind: end
+          detail: Every additional server asks the same database even more questions. First look for the slowest place, then add something.
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'No'
+        - from: b
+          to: d
+          label: 'Yes'
+        - from: d
+          to: e
+          label: 'Yes'
+        - from: d
+          to: f
+          label: 'No'
+        - from: f
+          to: g
+          label: 'Yes'
+        - from: f
+          to: h
+          label: 'No'
+        - from: h
+          to: i
+          label: 'No'
+        - from: h
+          to: j
+          label: 'Yes'
+      sources:
+      - label: 'nginx: Using nginx as HTTP load balancer'
+        url: https://nginx.org/en/docs/http/load_balancing.html
+        kind: docs
+      - label: 'RFC 9111: HTTP Caching'
+        url: https://www.rfc-editor.org/rfc/rfc9111
+        kind: rfc
+      - label: 'MDN: CDN'
+        url: https://developer.mozilla.org/en-US/docs/Glossary/CDN
+        kind: docs
     - type: knowledge-check
       heading: Check yourself
       payload:

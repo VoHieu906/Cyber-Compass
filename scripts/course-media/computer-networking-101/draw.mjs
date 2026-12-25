@@ -911,6 +911,27 @@ const drawings = {
     rows.forEach(([from, to, open], k) => { const y = 120 + k * 56; svg += box(20, y, 960, 50, "", { color: "#E2E8F0", fill: k % 2 ? "#FFFFFF" : "#F8FAFC", radius: 4, stroke: 2 }); svg += text(35, y + 26, from, { size: 32, bold: true, anchor: "start" }) + text(215, y + 26, "→ " + to, { size: 32, anchor: "start" }); svg += text(715, y + 26, "open", { size: 32, color: INK }) + text(890, y + 26, open ? "open" : "silence", { size: 32, bold: true, color: open ? IP : BAD }); });
     return [svg, 750];
   },
+  "slow-question": () => {
+    let svg = text(20, 34, "One slow question, 100 quick ones, three servers", { size: 38, bold: true, anchor: "start" });
+    const lane = (y, title, color, rows, note) => { svg += text(20, y, title, { size: 36, bold: true, anchor: "start", color }); rows.forEach(([name, count, slow], k) => { const x = 20 + k * 325; svg += box(x, y + 28, 305, 105, name + "\n" + count, { size: 32, bold: true, color: slow ? BAD : color, fill: slow ? "#FDF2F8" : "#FFFFFF" }); }); svg += text(20, y + 172, note, { size: 34, bold: true, anchor: "start" }); };
+    lane(95, "In turn", LINK, [["busy for 3 seconds", "33 guests wait", true], ["Server 2", "34 guests", false], ["Server 3", "33 guests", false]], "One guest in three waits up to 3 seconds.");
+    lane(345, "The shortest line", IP, [["busy for 3 seconds", "nobody else", true], ["Server 2", "53 guests", false], ["Server 3", "47 guests", false]], "All 100 have their answer after about 0.02 seconds.");
+    return [svg, 545];
+  },
+  "basket-ring": () => {
+    const cx = 330, cy = 390, r = 240;
+    const at = (deg, radius = r) => [cx + radius * Math.cos((deg - 90) * Math.PI / 180), cy + radius * Math.sin((deg - 90) * Math.PI / 180)];
+    let svg = text(20, 34, "Each basket goes on, clockwise, to the next server", { size: 38, bold: true, anchor: "start" });
+    svg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${GREY}" stroke-width="5"/>`;
+    const arc = (from, to, color) => { const [x1, y1] = at(from), [x2, y2] = at(to); svg += `<path d="M ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2}" fill="none" stroke="${color}" stroke-width="16"/>`; };
+    arc(95, 135, IP);
+    [20, 60, 110, 125, 160, 215, 250, 330].forEach((deg) => { const [x, y] = at(deg); svg += `<circle cx="${x}" cy="${y}" r="13" fill="${deg === 110 || deg === 125 ? IP : INK}"/>`; });
+    [["1", 0, APP], ["2", 95, APP], ["3", 185, APP], ["4", 280, APP], ["5", 135, IP]].forEach(([name, deg, color]) => { const [x, y] = at(deg); svg += box(x - 36, y - 36, 72, 72, name, { size: 44, bold: true, color, fill: color === IP ? "#F0FDFA" : "#EFF6FF" }); });
+    svg += text(330, 370, "4 servers,", { size: 34, bold: true }) + text(330, 415, "then a 5th", { size: 34, bold: true, color: IP });
+    svg += box(640, 130, 340, 220, "", { color: BAD, fill: "#FDF2F8" }) + text(810, 170, "Dividing", { size: 36, bold: true, color: BAD }) + text(810, 235, "80 of 100", { size: 48, bold: true }) + text(810, 300, "baskets move", { size: 34 });
+    svg += box(640, 390, 340, 220, "", { color: IP, fill: "#F0FDFA" }) + text(810, 430, "Ring", { size: 36, bold: true, color: IP }) + text(810, 495, "20 of 100", { size: 48, bold: true }) + text(810, 560, "baskets move", { size: 34 });
+    return [svg, 690];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });
