@@ -5,6 +5,53 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html): see "Releasing" in
 [docs/DEPLOYMENT_GCP.md](docs/DEPLOYMENT_GCP.md).
 
+## [1.4.0] - 2026-12-25
+
+### Added
+
+- **A new beginner course: Computer Networking 101.** 35 lessons follow one small message from a
+  program on a laptop to a program on a server and back: cables, addresses, routers, TCP, the inside
+  of both computers, names, encryption, email, the cloud, and how to find a fault.
+- **Three network labs that go with it:** an office where only some computers see each other, a
+  tunnel in which small pages load and large ones hang, and a connection that fails only sometimes.
+- **"On this page" and the text fold together.** Folding or opening a heading in one place does the
+  same in the other, in lessons and in blog posts, and a small sign in the list shows which text is
+  folded. Prefer them apart? Turn it off under Settings, Preferences.
+- **Four new command line labs**, from easy to hard: a laptop that cannot reach the internet, a web
+  shop that is down after a restart, a release that breaks a service on Kubernetes, and a sudden
+  flood of requests on Google Cloud. You find the cause, repair it and prove that it works. More
+  than one fix counts, and a wrong one shows what it did and can be undone.
+- **See what your commands do.** These labs draw the system beside the terminal and fill it in as
+  you find things out. Output can also be shown as a table or a chart, and a piped command shows
+  what each step passed on. Every drawing can be hidden.
+- **Less to memorise.** "What do you want to do?" leads from an aim to a command with its parts
+  explained, Tab completes what you type, and a mistyped command gets a suggestion.
+- **For authors:** a lab can describe its own system and its own command line tools, in the lab
+  editor or in a package written by an AI chatbot. The lab guide explains how, with a full example.
+- **An overview of one chapter for AI chatbots.** "Overview" beside a chapter on the Courses page
+  exports that chapter in full, with the titles and objectives of every other lesson, so a large
+  course fits into a chat. The command line has it as `--chapter`.
+- **The course overview says more:** the address of every source, and which sections cannot be
+  removed because a graded exercise uses them. In the JSON export, `sources` is now a list of
+  `{label, url, note}` instead of labels.
+
+### Changed
+
+- **A task map for every lab.** Tasks are shown as a map with one open task beside it, so a long
+  lab needs no scrolling back and forth. After you finish, the map becomes a review of how you
+  solved each task and why it mattered.
+
+### Fixed
+
+- **A feedback loop with three steps** no longer cuts off its lowest arrow.
+- **A course exported as a zip and imported back changes nothing.** An image with the same bytes
+  and alt text as a stored one is reused, so unchanged lessons no longer get a draft and images are
+  not stored twice. An import no longer changes the alt text of an image that is already stored.
+- **An exported course can always be imported again.** A text that began with a question mark was
+  written in a form that could not be read back.
+- **On a phone,** the numbers of a scale are no longer cut off, and long addresses and long rows of
+  bits wrap instead of running off the screen.
+
 ## [1.3.0] - 2026-12-24
 
 ### Added
@@ -158,6 +205,7 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 - First deployment on Google Cloud: learning paths, lessons, assessments, labs, the blog and the
   admin console, live for the first time.
 
+[1.4.0]: https://github.com/VoHieu906/Cyber-Compass/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/VoHieu906/Cyber-Compass/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/VoHieu906/Cyber-Compass/compare/v1.1.2...v1.2.0
 [1.1.2]: https://github.com/VoHieu906/Cyber-Compass/compare/v1.1.1...v1.1.2

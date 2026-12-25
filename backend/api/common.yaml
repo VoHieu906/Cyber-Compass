@@ -183,7 +183,7 @@ components:
     UserProfile:
       type: object
       additionalProperties: false
-      required: [avatar_url, phone, date_of_birth, education_level, locale, theme, timezone, compass_enabled, shortcuts]
+      required: [avatar_url, phone, date_of_birth, education_level, locale, theme, timezone, compass_enabled, sync_outline_folding, shortcuts]
       properties:
         avatar_url:
           type: string
@@ -211,6 +211,9 @@ components:
           description: IANA name; decides "today" for streaks and reminders. Null until the browser reports one.
         compass_enabled:
           type: boolean
+        sync_outline_folding:
+          type: boolean
+          description: Whether "On this page" and the content fold together (D113).
         shortcuts:
           $ref: "#/components/schemas/Shortcuts"
     Shortcuts:

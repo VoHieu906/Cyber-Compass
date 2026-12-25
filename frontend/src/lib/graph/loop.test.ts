@@ -29,6 +29,16 @@ describe("layoutLoop", () => {
     }
   });
 
+  it("keeps the sign in the middle of every arrow inside the bounds, also below a ring of three", () => {
+    const out = layoutLoop([node("a"), node("b"), node("c")], [], []);
+    for (const { mid } of out.arcs) {
+      expect(mid.x - 11).toBeGreaterThanOrEqual(0);
+      expect(mid.x + 11).toBeLessThanOrEqual(out.width);
+      expect(mid.y - 11).toBeGreaterThanOrEqual(0);
+      expect(mid.y + 11).toBeLessThanOrEqual(out.height);
+    }
+  });
+
   it("places outside nodes beyond the ring node they join, clear of everything", () => {
     const out = layoutLoop(
       [node("a"), node("b"), node("c")],

@@ -203,20 +203,21 @@ func (q *Queries) LocaleByUser(ctx context.Context, userID uint64) (UserProfiles
 }
 
 const profileByUser = `-- name: ProfileByUser :one
-SELECT avatar_path, phone, date_of_birth, education_level, locale, theme, timezone, compass_enabled, COALESCE(shortcuts, JSON_OBJECT()) AS shortcuts
+SELECT avatar_path, phone, date_of_birth, education_level, locale, theme, timezone, compass_enabled, sync_outline_folding, COALESCE(shortcuts, JSON_OBJECT()) AS shortcuts
 FROM user_profiles WHERE user_id = ?
 `
 
 type ProfileByUserRow struct {
-	AvatarPath     sql.NullString
-	Phone          sql.NullString
-	DateOfBirth    sql.NullTime
-	EducationLevel NullUserProfilesEducationLevel
-	Locale         UserProfilesLocale
-	Theme          UserProfilesTheme
-	Timezone       sql.NullString
-	CompassEnabled bool
-	Shortcuts      json.RawMessage
+	AvatarPath         sql.NullString
+	Phone              sql.NullString
+	DateOfBirth        sql.NullTime
+	EducationLevel     NullUserProfilesEducationLevel
+	Locale             UserProfilesLocale
+	Theme              UserProfilesTheme
+	Timezone           sql.NullString
+	CompassEnabled     bool
+	SyncOutlineFolding bool
+	Shortcuts          json.RawMessage
 }
 
 func (q *Queries) ProfileByUser(ctx context.Context, userID uint64) (ProfileByUserRow, error) {
@@ -231,6 +232,7 @@ func (q *Queries) ProfileByUser(ctx context.Context, userID uint64) (ProfileByUs
 		&i.Theme,
 		&i.Timezone,
 		&i.CompassEnabled,
+		&i.SyncOutlineFolding,
 		&i.Shortcuts,
 	)
 	return i, err
@@ -299,19 +301,21 @@ UPDATE user_profiles SET
   theme = COALESCE(?, theme),
   timezone = COALESCE(?, timezone),
   compass_enabled = COALESCE(?, compass_enabled),
+  sync_outline_folding = COALESCE(?, sync_outline_folding),
   shortcuts = IF(?, ?, shortcuts),
   updated_at = NOW()
 WHERE user_id = ?
 `
 
 type UpdatePreferencesParams struct {
-	Locale         NullUserProfilesLocale
-	Theme          NullUserProfilesTheme
-	Timezone       sql.NullString
-	CompassEnabled sql.NullBool
-	SetShortcuts   interface{}
-	Shortcuts      interface{}
-	UserID         uint64
+	Locale             NullUserProfilesLocale
+	Theme              NullUserProfilesTheme
+	Timezone           sql.NullString
+	CompassEnabled     sql.NullBool
+	SyncOutlineFolding sql.NullBool
+	SetShortcuts       interface{}
+	Shortcuts          interface{}
+	UserID             uint64
 }
 
 func (q *Queries) UpdatePreferences(ctx context.Context, arg UpdatePreferencesParams) error {
@@ -320,6 +324,7 @@ func (q *Queries) UpdatePreferences(ctx context.Context, arg UpdatePreferencesPa
 		arg.Theme,
 		arg.Timezone,
 		arg.CompassEnabled,
+		arg.SyncOutlineFolding,
 		arg.SetShortcuts,
 		arg.Shortcuts,
 		arg.UserID,

@@ -358,6 +358,9 @@ func (s *Service) Act(ctx context.Context, userID, id uint64, version uint32, ac
 			a.Debrief, a.hasDebrief = d, true
 		}
 	}
+	if a.hasDebrief {
+		s.provider.refreshReview(l.run(), step.State, a.Debrief)
+	}
 	first := step.Complete && !a.CompletedAt.Valid
 	if first {
 		a.CompletedAt = sql.NullTime{Time: s.now().UTC(), Valid: true}
@@ -461,12 +464,30 @@ func (s *Service) holding(l lab) []string {
 	return passed
 }
 
+// countsAsProgress says whether passing a task moves the count: conditions to keep and optional tasks do not.
+func countsAsProgress(l lab, holding []string) func(id string) bool {
+	counted := map[string]bool{}
+	for _, c := range engine.Items(l.scenario, "checkpoints") {
+		cp := engine.AsMap(c)
+		id := engine.Str(cp, "id")
+		counted[id] = !isOptional(cp) && !slices.Contains(holding, id)
+	}
+	return func(id string) bool { return counted[id] }
+}
+
 func (s *Service) summary(l lab, a *attempt) apigen.LabSummary {
 	holding := s.holding(l)
+	counts := countsAsProgress(l, holding)
+	total := 0
+	for _, c := range engine.Items(l.scenario, "checkpoints") {
+		if counts(engine.Str(engine.AsMap(c), "id")) {
+			total++
+		}
+	}
 	out := apigen.LabSummary{
 		Slug: l.Slug, Title: l.Title, Summary: l.Summary, Engine: apigen.LabSummaryEngine(l.Engine), Difficulty: apigen.LabSummaryDifficulty(l.Difficulty),
 		EstimatedMinutes: int(l.EstimatedMinutes), Domain: apicommon.DomainRef{Slug: l.DomainSlug, Name: l.DomainName},
-		Progress: apigen.LabProgress{Total: len(engine.Items(l.scenario, "checkpoints")) - len(holding), Holds: len(holding)},
+		Progress: apigen.LabProgress{Total: total, Holds: len(holding)},
 	}
 	out.Lesson.SetNull()
 	if l.LessonSlug != "" {
@@ -475,7 +496,7 @@ func (s *Service) summary(l lab, a *attempt) apigen.LabSummary {
 	if a != nil {
 		out.Progress.Started, out.Progress.Completed = true, a.CompletedAt.Valid
 		for _, p := range a.Passed {
-			if !slices.Contains(holding, p) {
+			if counts(p) {
 				out.Progress.Passed++
 			}
 		}
@@ -490,6 +511,14 @@ func (s *Service) detail(l lab, a *attempt) apigen.LabDetail {
 		Slug: sum.Slug, Title: sum.Title, Summary: sum.Summary, Engine: apigen.LabDetailEngine(sum.Engine), Difficulty: apigen.LabDetailDifficulty(sum.Difficulty),
 		EstimatedMinutes: sum.EstimatedMinutes, Domain: sum.Domain, Lesson: sum.Lesson, Progress: sum.Progress,
 		Briefing: l.Briefing, Scenario: e.PublicScenario(l.scenario), Checkpoints: s.checkpoints(l, a),
+	}
+	if phases := engine.Items(l.scenario, "phases"); len(phases) > 0 {
+		list := make([]apigen.LabPhase, len(phases))
+		for i, p := range phases {
+			phase := engine.AsMap(p)
+			list[i] = apigen.LabPhase{Id: engine.Str(phase, "id"), Title: engine.Str(phase, "title")}
+		}
+		d.Phases = &list
 	}
 	d.Attempt.SetNull()
 	if a != nil {
@@ -533,6 +562,11 @@ func (s *Service) checkpoints(l lab, a *attempt) []apigen.LabCheckpoint {
 		if h := engine.Str(cp, "hint"); h != "" {
 			v.Hint = nullable.NewNullableWithValue(h)
 		}
+		plan(&v, cp)
+		if a != nil && broken(a.State, id, v.StartsTrue, v.Passed) {
+			yes := true
+			v.Broken = &yes
+		}
 		if a != nil && v.Kind == "conclusion" {
 			question := engine.Str(cp, "question")
 			v.Question = &question
@@ -552,6 +586,24 @@ func (s *Service) checkpoints(l lab, a *attempt) []apigen.LabCheckpoint {
 		out = append(out, v)
 	}
 	return orEmpty(out)
+}
+
+// plan copies the task map's fields a learner may see (never `why`, D118).
+func plan(v *apigen.LabCheckpoint, cp engine.Obj) {
+	if phase := engine.Str(cp, "phase"); phase != "" {
+		v.Phase = &phase
+	}
+	if kind := engine.Str(cp, "type"); kind != "" {
+		t := apigen.LabCheckpointType(kind)
+		v.Type = &t
+	}
+	if isOptional(cp) {
+		yes := true
+		v.Optional = &yes
+	}
+	if after := engine.Strings(cp, "after"); len(after) > 0 {
+		v.After = &after
+	}
 }
 
 // ordered puts a conclusion's options in an order of their own, so the order authors wrote them in

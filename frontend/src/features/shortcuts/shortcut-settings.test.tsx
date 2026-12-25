@@ -17,7 +17,7 @@ const person = (role: "learner" | "admin", shortcuts: User["profile"]["shortcuts
   role,
   email_verified_at: null,
   created_at: null,
-  profile: { avatar_url: null, phone: null, date_of_birth: null, education_level: null, locale: "en", theme: "dark", timezone: null, compass_enabled: true, shortcuts },
+  profile: { avatar_url: null, phone: null, date_of_birth: null, education_level: null, locale: "en", theme: "dark", timezone: null, compass_enabled: true, sync_outline_folding: true, shortcuts },
   learning_goal: null,
 });
 

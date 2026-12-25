@@ -11,6 +11,7 @@ import { SettingsSection } from "./settings-section";
 
 export function PreferencesPanel() {
   const t = useTranslations("settings.preferences");
+  const { compassEnabled, syncOutlineFolding } = useNavPrefs();
   const [saved, setSaved] = useState<boolean | null>(null);
 
   return (
@@ -31,7 +32,15 @@ export function PreferencesPanel() {
         </div>
       </SettingsSection>
       <SettingsSection title={t("compass")} description={t("compassHint")}>
-        <CompassSwitch onSaved={setSaved} />
+        <PreferenceSwitch field="compass_enabled" checked={compassEnabled} label={t("compassToggle")} onSaved={setSaved} />
+      </SettingsSection>
+      <SettingsSection title={t("outline")} description={t("outlineHint")}>
+        <PreferenceSwitch
+          field="sync_outline_folding"
+          checked={syncOutlineFolding}
+          label={t("outlineToggle")}
+          onSaved={setSaved}
+        />
       </SettingsSection>
       {saved === true ? <Alert tone="success">{t("saved")}</Alert> : null}
       {saved === false ? <Alert tone="error">{t("saveFailed")}</Alert> : null}
@@ -39,10 +48,19 @@ export function PreferencesPanel() {
   );
 }
 
-/** The compass menu on or off (D51, D53); off unmounts the trigger and its shortcut. */
-function CompassSwitch({ onSaved }: { onSaved: (ok: boolean) => void }) {
-  const t = useTranslations("settings.preferences");
-  const { compassEnabled, save, saving } = useNavPrefs();
+/** A preference that is on or off: the compass menu (D51, D53), folding the list with the text (D113). */
+function PreferenceSwitch({
+  field,
+  checked,
+  label,
+  onSaved,
+}: {
+  field: "compass_enabled" | "sync_outline_folding";
+  checked: boolean;
+  label: string;
+  onSaved: (ok: boolean) => void;
+}) {
+  const { save, saving } = useNavPrefs();
   // Shows the new position at once; falls back to the saved value if the save fails.
   const [pending, setPending] = useState<boolean | null>(null);
   return (
@@ -50,18 +68,18 @@ function CompassSwitch({ onSaved }: { onSaved: (ok: boolean) => void }) {
       <input
         type="checkbox"
         role="switch"
-        checked={pending ?? compassEnabled}
+        checked={pending ?? checked}
         disabled={saving}
         onChange={(e) => {
           setPending(e.target.checked);
-          void save({ compass_enabled: e.target.checked }).then((ok) => {
+          void save({ [field]: e.target.checked }).then((ok) => {
             setPending(null);
             onSaved(ok);
           });
         }}
         className="size-4 rounded-chip border-field-edge accent-[var(--color-accent)]"
       />
-      {t("compassToggle")}
+      {label}
     </label>
   );
 }

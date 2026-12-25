@@ -1,0 +1,441 @@
+{
+  "scenario": {
+    "hostname": "desk-07",
+    "user": "learner",
+    "home": "/home/learner",
+    "cwd": "/home/learner",
+    "writable": true,
+    "sudo": true,
+    "files": {
+      "/home/learner/notes.txt": "The shared folder is on files.example.test (192.0.2.20).\n",
+      "/etc/hosts": "127.0.0.1 localhost\n192.0.2.99 files.example.test\n",
+      "/var/log/mount.log": "files.example.test (192.0.2.99): connection timed out\nshared.mount failed\n"
+    },
+    "vars": {
+      "mount": {
+        "initial": "failed",
+        "values": [
+          "failed",
+          "mounted"
+        ]
+      }
+    },
+    "facts": [
+      {
+        "id": "name-right",
+        "file": "/etc/hosts",
+        "contains": [
+          "192.0.2.20 files.example.test"
+        ]
+      }
+    ],
+    "discoveries": {
+      "server-address": "The shared folder is on 192.0.2.20.",
+      "wrong-address": "This machine looked for files.example.test at 192.0.2.99.",
+      "mount-failed": "The shared folder was not mounted.",
+      "mount-works": "The shared folder is mounted again."
+    },
+    "reads": [
+      {
+        "path": "/home/learner/notes.txt",
+        "reveals": [
+          "server-address"
+        ]
+      },
+      {
+        "path": "/etc/hosts",
+        "when": {
+          "name-right": false
+        },
+        "reveals": [
+          "wrong-address"
+        ]
+      },
+      {
+        "path": "/var/log/mount.log",
+        "reveals": [
+          "wrong-address",
+          "mount-failed"
+        ]
+      }
+    ],
+    "tools": [
+      {
+        "name": "systemctl",
+        "about": "Controls the services of a Linux system.",
+        "flags": [
+          {
+            "names": [
+              "--no-pager"
+            ],
+            "means": "print everything at once"
+          }
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "id": "ping",
+        "run": [
+          "ping <host>"
+        ],
+        "goal": "See whether another machine answers",
+        "about": "Sends small packets and reports which came back.",
+        "flags": [
+          {
+            "names": [
+              "-c"
+            ],
+            "arg": "count",
+            "means": "how many packets to send"
+          }
+        ],
+        "args": {
+          "host": {
+            "means": "a name or an address",
+            "values": [
+              "files.example.test",
+              "192.0.2.20",
+              "192.0.2.99"
+            ],
+            "otherwise": "ping: {{host}}: Name or service not known"
+          },
+          "count": {
+            "default": "4",
+            "values": ["1", "2", "3", "4", "5"],
+            "otherwise": "This lab sends 1 to 5 packets."
+          }
+        },
+        "outcomes": [
+          {
+            "when": {
+              "<host>": "files.example.test",
+              "name-right": false
+            },
+            "output": "PING files.example.test (192.0.2.99) 56(84) bytes of data.\n\n--- files.example.test ping statistics ---\n{{count}} packets transmitted, 0 received, 100% packet loss",
+            "error": true,
+            "reveals": [
+              "wrong-address"
+            ]
+          },
+          {
+            "when": {
+              "<host>": "192.0.2.99"
+            },
+            "output": "PING 192.0.2.99 (192.0.2.99) 56(84) bytes of data.\n\n--- 192.0.2.99 ping statistics ---\n{{count}} packets transmitted, 0 received, 100% packet loss",
+            "error": true
+          },
+          {
+            "output": "PING {{host}} (192.0.2.20) 56(84) bytes of data.\n64 bytes from 192.0.2.20: icmp_seq={{#count}} ttl=64 time=0.4 ms\n\n--- {{host}} ping statistics ---\n{{count}} packets transmitted, {{count}} received, 0% packet loss"
+          }
+        ]
+      },
+      {
+        "id": "units",
+        "run": [
+          "systemctl list-units"
+        ],
+        "goal": "See which services run",
+        "about": "Lists the units systemd has loaded and their state.",
+        "outcomes": [
+          {
+            "when": {
+              "mount": "failed"
+            },
+            "output": "UNIT  LOAD  ACTIVE  SUB\nssh.service  loaded  active  running\nshared.mount  loaded  failed  failed",
+            "reveals": [
+              "mount-failed"
+            ],
+            "show": {
+              "as": "table",
+              "columns": [
+                "UNIT",
+                "LOAD",
+                "ACTIVE",
+                "SUB"
+              ]
+            }
+          },
+          {
+            "output": "UNIT  LOAD  ACTIVE  SUB\nssh.service  loaded  active  running\nshared.mount  loaded  active  mounted",
+            "reveals": [
+              "mount-works"
+            ],
+            "show": {
+              "as": "table",
+              "columns": [
+                "UNIT",
+                "LOAD",
+                "ACTIVE",
+                "SUB"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "restart",
+        "run": [
+          "systemctl restart <unit>"
+        ],
+        "goal": "Start a service again",
+        "about": "Stops a unit and starts it again.",
+        "args": {
+          "unit": {
+            "means": "the name of the unit",
+            "values": [
+              "shared.mount"
+            ],
+            "otherwise": "Failed to restart {{unit}}: Unit {{unit}} not found."
+          }
+        },
+        "needs_root": "Failed to restart {{unit}}: Interactive authentication required. Put sudo in front of the command.",
+        "outcomes": [
+          {
+            "when": {
+              "name-right": true
+            },
+            "output": "",
+            "set": {
+              "mount": "mounted"
+            },
+            "consequence": "The mount started."
+          },
+          {
+            "output": "Job for shared.mount failed.",
+            "error": true,
+            "set": {
+              "mount": "failed"
+            },
+            "consequence": "The mount failed again: nothing answers at that address.",
+            "harm": true
+          }
+        ]
+      }
+    ],
+    "picture": {
+      "title": "This computer and the file server",
+      "nodes": [
+        {
+          "id": "desk",
+          "label": "This computer",
+          "icon": "computer"
+        },
+        {
+          "id": "server",
+          "label": "File server",
+          "icon": "server",
+          "hidden_until": [
+            "server-address",
+            "wrong-address"
+          ],
+          "status_after": [
+            "mount-failed",
+            "mount-works"
+          ],
+          "states": [
+            {
+              "when": {
+                "mount": "mounted"
+              },
+              "status": "ok",
+              "text": "mounted"
+            },
+            {
+              "status": "bad",
+              "text": "not mounted"
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "desk",
+          "to": "server",
+          "status_after": [
+            "wrong-address"
+          ],
+          "states": [
+            {
+              "when": {
+                "name-right": true
+              },
+              "status": "ok",
+              "text": "192.0.2.20"
+            },
+            {
+              "status": "bad",
+              "text": "192.0.2.99"
+            }
+          ]
+        }
+      ]
+    },
+    "phases": [
+      {
+        "id": "find",
+        "title": "Find the cause"
+      },
+      {
+        "id": "repair",
+        "title": "Repair and prove it"
+      }
+    ],
+    "checkpoints": [
+      {
+        "id": "see-failure",
+        "kind": "discover",
+        "found": [
+          "mount-failed"
+        ],
+        "title": "Find out what state the shared folder is in.",
+        "hint": "systemctl can list the units.",
+        "phase": "find",
+        "type": "investigate",
+        "why": "Start from what is broken, not from a guess."
+      },
+      {
+        "id": "find-address",
+        "kind": "discover",
+        "found": [
+          "wrong-address"
+        ],
+        "title": "Find the address this computer uses for the file server.",
+        "phase": "find",
+        "type": "investigate",
+        "why": "The name led to the wrong address, so no restart could help."
+      },
+      {
+        "id": "folder-back",
+        "kind": "state",
+        "when": {
+          "mount": "mounted",
+          "name-right": true
+        },
+        "title": "Get the shared folder mounted.",
+        "phase": "repair",
+        "type": "fix",
+        "after": [
+          "see-failure",
+          "find-address"
+        ],
+        "why": "The address had to be right before the mount could work."
+      },
+      {
+        "id": "prove",
+        "kind": "discover",
+        "found": [
+          "mount-works"
+        ],
+        "title": "Prove that the folder is mounted.",
+        "phase": "repair",
+        "type": "verify",
+        "after": [
+          "folder-back"
+        ],
+        "why": "A command without an error is not proof."
+      },
+      {
+        "id": "backup",
+        "kind": "read",
+        "path": "/etc/hosts.bak",
+        "title": "Keep a backup of the file you change, and look at it.",
+        "phase": "repair",
+        "type": "protect",
+        "optional": true,
+        "why": "With a backup, a wrong edit takes one command to undo."
+      }
+    ]
+  },
+  "solutions": {
+    "solutions": [
+      {
+        "name": "Edit in place with sed",
+        "actions": [
+          {
+            "type": "command",
+            "command": "systemctl list-units"
+          },
+          {
+            "type": "command",
+            "command": "ping -c 2 files.example.test"
+          },
+          {
+            "type": "command",
+            "command": "cat notes.txt"
+          },
+          {
+            "type": "command",
+            "command": "sudo sed -i.bak 's/192.0.2.99/192.0.2.20/' /etc/hosts"
+          },
+          {
+            "type": "command",
+            "command": "sudo systemctl restart shared.mount"
+          },
+          {
+            "type": "command",
+            "command": "systemctl list-units --no-pager"
+          }
+        ]
+      },
+      {
+        "name": "Edit in the editor",
+        "actions": [
+          {
+            "type": "command",
+            "command": "cat /var/log/mount.log"
+          },
+          {
+            "type": "command",
+            "command": "systemctl list-units"
+          },
+          {
+            "type": "command",
+            "command": "cat /etc/hosts"
+          },
+          {
+            "type": "command",
+            "command": "sudo nano /etc/hosts"
+          },
+          {
+            "type": "write",
+            "path": "/etc/hosts",
+            "text": "127.0.0.1 localhost\n192.0.2.20 files.example.test\n",
+            "sudo": true
+          },
+          {
+            "type": "command",
+            "command": "sudo systemctl restart shared.mount"
+          },
+          {
+            "type": "command",
+            "command": "systemctl list-units"
+          }
+        ]
+      }
+    ],
+    "decoys": [
+      {
+        "name": "Restart without finding the cause",
+        "actions": [
+          {
+            "type": "command",
+            "command": "systemctl list-units"
+          },
+          {
+            "type": "command",
+            "command": "sudo systemctl restart shared.mount"
+          },
+          {
+            "type": "command",
+            "command": "sudo systemctl restart shared.mount"
+          },
+          {
+            "type": "command",
+            "command": "systemctl list-units"
+          }
+        ]
+      }
+    ]
+  }
+}

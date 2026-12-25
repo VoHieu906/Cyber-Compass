@@ -4555,6 +4555,17 @@
         "additionalProperties": false,
         "description": "A `conclusion` also carries its question, the options (in this attempt's own order, so the order the author wrote them in cannot tell the answer), `max_cited` and what can be cited now. Never `answer`, `answers`, `evidence` or `explanation`.\n",
         "properties": {
+          "after": {
+            "description": "Tasks best done first. They guide; a task solved early still counts.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "broken": {
+            "description": "It was true (from the start or because I solved it) and no longer is.",
+            "type": "boolean"
+          },
           "citable": {
             "items": {
               "$ref": "#/components/schemas/LabCitable"
@@ -4574,6 +4585,10 @@
           "max_cited": {
             "type": "integer"
           },
+          "optional": {
+            "description": "The lab completes without this task.",
+            "type": "boolean"
+          },
           "options": {
             "items": {
               "$ref": "#/components/schemas/LabOption"
@@ -4583,6 +4598,10 @@
           "passed": {
             "type": "boolean"
           },
+          "phase": {
+            "description": "The phase of the task map this task belongs to (D118).",
+            "type": "string"
+          },
           "question": {
             "type": "string"
           },
@@ -4590,6 +4609,16 @@
             "type": "boolean"
           },
           "title": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "investigate",
+              "fix",
+              "verify",
+              "protect",
+              "decide"
+            ],
             "type": "string"
           }
         },
@@ -4672,6 +4701,13 @@
             ],
             "nullable": true
           },
+          "phases": {
+            "description": "The phases of the task map, in order; absent when the lab has none.",
+            "items": {
+              "$ref": "#/components/schemas/LabPhase"
+            },
+            "type": "array"
+          },
           "progress": {
             "$ref": "#/components/schemas/LabProgress"
           },
@@ -4748,6 +4784,22 @@
         "required": [
           "id",
           "text"
+        ],
+        "type": "object"
+      },
+      "LabPhase": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
         ],
         "type": "object"
       },
@@ -5969,6 +6021,9 @@
           "shortcuts": {
             "$ref": "#/components/schemas/Shortcuts"
           },
+          "sync_outline_folding": {
+            "type": "boolean"
+          },
           "theme": {
             "enum": [
               "light",
@@ -7003,6 +7058,10 @@
           "shortcuts": {
             "$ref": "#/components/schemas/Shortcuts"
           },
+          "sync_outline_folding": {
+            "description": "Whether \"On this page\" and the content fold together (D113).",
+            "type": "boolean"
+          },
           "theme": {
             "enum": [
               "light",
@@ -7026,6 +7085,7 @@
           "theme",
           "timezone",
           "compass_enabled",
+          "sync_outline_folding",
           "shortcuts"
         ],
         "type": "object"
@@ -7835,7 +7895,7 @@
     },
     "/api/v1/admin/content/courses/{id}/overview": {
       "get": {
-        "description": "Markdown (an attachment) by default, JSON with `?format=json`. It holds each lesson's working copy with section keys, uuids, gists and the lesson's fingerprint, never an answer key. Audited as `course.overview_exported`.\n",
+        "description": "Markdown (an attachment) by default, JSON with `?format=json`. It holds each lesson's working copy with section keys, uuids, gists, sources and the lesson's fingerprint, and which sections an exercise uses, never an exercise's question or answer. `?chapter=2` gives the second chapter in full and the other lessons as titles and objectives (422 `unknown_chapter` when the course has fewer). Audited as `course.overview_exported`.\n",
         "operationId": "getContentCourseOverview",
         "parameters": [
           {
@@ -7851,6 +7911,17 @@
                 "json"
               ],
               "type": "string"
+            }
+          },
+          {
+            "description": "The chapter's place in the course, from 1. Without it the overview holds the whole course.",
+            "in": "query",
+            "name": "chapter",
+            "required": false,
+            "schema": {
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
             }
           }
         ],

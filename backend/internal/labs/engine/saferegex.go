@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"regexp/syntax"
+	"strings"
 	"unicode/utf8"
 )
 
@@ -41,6 +42,25 @@ func (r *Regex) MatchingKeys(lines []string, invert bool) []int {
 		}
 	}
 	return keys
+}
+
+// maxReplaced bounds how many matches of one line are replaced: a pattern that matches everywhere
+// must not multiply a line by the length of the replacement.
+const maxReplaced = 1000
+
+// Replace puts a literal text in place of the first match in a line, or of every match.
+func (r *Regex) Replace(line, with string, everywhere bool) string {
+	limit := 1
+	if everywhere {
+		limit = maxReplaced
+	}
+	var out strings.Builder
+	at := 0
+	for _, m := range r.re.FindAllStringIndex(line, limit) {
+		out.WriteString(line[at:m[0]] + with)
+		at = m[1]
+	}
+	return out.String() + line[at:]
 }
 
 // maxRepeat bounds counted repetition: `x{1000}` inside a 100 character pattern would compile to a

@@ -12,6 +12,9 @@ import { ShortcutOverridesContext } from "@/lib/shortcuts/use-shortcut";
  */
 type GuestPrefs = { compass_enabled?: boolean; shortcuts?: Overrides };
 
+/** What an account can also save here; a guest always has the defaults. */
+type AccountPrefs = GuestPrefs & { sync_outline_folding?: boolean };
+
 const STORAGE_KEY = "cybercompass:prefs";
 const CHANGED = "cybercompass:prefs-changed";
 const EMPTY: GuestPrefs = {};
@@ -65,7 +68,7 @@ export function useNavPrefs() {
   const guest = useGuestPrefs();
   const update = useUpdatePreferences();
   const save = useCallback(
-    async (change: GuestPrefs): Promise<boolean> => {
+    async (change: AccountPrefs): Promise<boolean> => {
       if (!user) return writeGuest(change);
       try {
         await update.mutateAsync(change);
@@ -84,6 +87,8 @@ export function useNavPrefs() {
      */
     ready: dataUpdatedAt > 0 || errorUpdatedAt > 0,
     compassEnabled: source.compass_enabled ?? true,
+    /** "On this page" folds with the content (D113). */
+    syncOutlineFolding: user?.profile.sync_outline_folding ?? true,
     shortcuts: source.shortcuts ?? EMPTY_OVERRIDES,
     save,
     saving: update.isPending,

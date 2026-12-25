@@ -16,6 +16,12 @@ const FIXTURES = path.resolve(__dirname, "../../backend/contracts/blocks/fixture
 const read = (name: string) =>
   JSON.parse(fs.readFileSync(path.join(FIXTURES, name), "utf8")) as Record<string, unknown>[];
 const [slice, isolation, seven] = read("tension.valid.json");
+const long = {
+  ...isolation,
+  settings: (isolation.settings as { label: string }[]).map((s, i) =>
+    i === 0 ? { ...s, label: "Everything together in one single place" } : s,
+  ),
+};
 const sources = read("tension.example-sources.json");
 
 /** Attaches a screenshot of the block; with SHOTS_DIR set, also keeps it on disk (attachments are dropped when a test passes). */
@@ -51,7 +57,12 @@ test.describe("tension block", () => {
       title: "E2E tension blocks",
       summary: "Tension blocks, for the end-to-end suite.",
       tags: ["e2e-tension"],
-      sections: [section("Time slice", slice), section("Isolation", isolation), section("Seven settings", seven)],
+      sections: [
+        section("Time slice", slice),
+        section("Isolation", isolation),
+        section("Seven settings", seven),
+        section("Long labels", long),
+      ],
     });
     await admin.close();
   });
@@ -147,8 +158,24 @@ test.describe("tension block", () => {
     // No transition: the rendered angle is the target at once. The global reduced-motion rule leaves a
     // 0.01 ms transition on every element, which a read in the very frame of the key press still sees
     // as the old value; two frames later it is done (a spring would still be on its way).
-    await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    await page.evaluate(
+      () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+    );
     const target = Number(await beam.getAttribute("data-tilt"));
     expect(await angleOf(beam)).toBeCloseTo(target, 1);
+  });
+
+  test("a three-line stop label does not cover the line below it", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`/blog/${slug}`);
+    const block = page.getByTestId("tension").nth(3);
+    await expect(block.getByRole("slider")).toBeVisible({ timeout: 30_000 });
+    await expect(async () => {
+      const legend = (await block.getByTestId("tension-recommended-legend").boundingBox())!;
+      for (const label of await block.locator('[data-testid^="tension-stop-label-"]').all()) {
+        const box = (await label.boundingBox())!;
+        expect(box.y + box.height).toBeLessThanOrEqual(legend.y);
+      }
+    }).toPass({ timeout: 15_000 });
   });
 });

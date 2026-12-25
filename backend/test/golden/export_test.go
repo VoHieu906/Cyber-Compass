@@ -70,8 +70,8 @@ func TestExportRoundTrip(t *testing.T) {
 			exported++
 		}
 	}
-	if exported != 10 {
-		t.Fatalf("exported %d files, want 9 courses and 1 post", exported)
+	if exported != 11 {
+		t.Fatalf("exported %d files, want 10 courses and 1 post", exported)
 	}
 
 	fresh := &app.App{Config: cfg, Logger: a.Logger, DB: testkit.NewExtraDB(t, "rt")}

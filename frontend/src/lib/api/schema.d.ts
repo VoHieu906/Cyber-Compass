@@ -230,7 +230,7 @@ export interface paths {
         };
         /**
          * What a chatbot reads before it writes for a course
-         * @description Markdown (an attachment) by default, JSON with `?format=json`. It holds each lesson's working copy with section keys, uuids, gists and the lesson's fingerprint, never an answer key. Audited as `course.overview_exported`.
+         * @description Markdown (an attachment) by default, JSON with `?format=json`. It holds each lesson's working copy with section keys, uuids, gists, sources and the lesson's fingerprint, and which sections an exercise uses, never an exercise's question or answer. `?chapter=2` gives the second chapter in full and the other lessons as titles and objectives (422 `unknown_chapter` when the course has fewer). Audited as `course.overview_exported`.
          */
         get: operations["getContentCourseOverview"];
         put?: never;
@@ -3576,16 +3576,26 @@ export interface components {
         };
         /** @description A `conclusion` also carries its question, the options (in this attempt's own order, so the order the author wrote them in cannot tell the answer), `max_cited` and what can be cited now. Never `answer`, `answers`, `evidence` or `explanation`. */
         LabCheckpoint: {
+            /** @description Tasks best done first. They guide; a task solved early still counts. */
+            after?: string[];
+            /** @description It was true (from the start or because I solved it) and no longer is. */
+            broken?: boolean;
             citable?: components["schemas"]["LabCitable"][];
             hint: string | null;
             id: string;
             kind: string;
             max_cited?: number;
+            /** @description The lab completes without this task. */
+            optional?: boolean;
             options?: components["schemas"]["LabOption"][];
             passed: boolean;
+            /** @description The phase of the task map this task belongs to (D118). */
+            phase?: string;
             question?: string;
             starts_true: boolean;
             title: string;
+            /** @enum {string} */
+            type?: "investigate" | "fix" | "verify" | "protect" | "decide";
         };
         LabCitable: {
             id: string;
@@ -3603,6 +3613,8 @@ export interface components {
             engine: "linux-shell" | "firewall-rules" | "http-inspector" | "evidence-review" | "incident-response";
             estimated_minutes: number;
             lesson: components["schemas"]["LabLesson"] | null;
+            /** @description The phases of the task map, in order; absent when the lab has none. */
+            phases?: components["schemas"]["LabPhase"][];
             progress: components["schemas"]["LabProgress"];
             /** @description Only what the learner may see (never answers, hidden test packets, routes or files). */
             scenario: {
@@ -3622,6 +3634,10 @@ export interface components {
         LabOption: {
             id: string;
             text: string;
+        };
+        LabPhase: {
+            id: string;
+            title: string;
         };
         /** @description `passed` and `total` count tasks only; `holds` counts conditions already true at the start (to keep, not earn). */
         LabProgress: {
@@ -3910,6 +3926,7 @@ export interface components {
             /** @enum {string} */
             locale?: "en" | "vi";
             shortcuts?: components["schemas"]["Shortcuts"];
+            sync_outline_folding?: boolean;
             /** @enum {string} */
             theme?: "light" | "dark" | "system";
             /** @description An IANA name such as Asia/Ho_Chi_Minh. */
@@ -4181,6 +4198,8 @@ export interface components {
             locale: "en" | "vi";
             phone: string | null;
             shortcuts: components["schemas"]["Shortcuts"];
+            /** @description Whether "On this page" and the content fold together (D113). */
+            sync_outline_folding: boolean;
             /** @enum {string} */
             theme: "light" | "dark" | "system";
             /** @description IANA name; decides "today" for streaks and reminders. Null until the browser reports one. */
@@ -4628,6 +4647,8 @@ export interface operations {
         parameters: {
             query?: {
                 format?: "markdown" | "json";
+                /** @description The chapter's place in the course, from 1. Without it the overview holds the whole course. */
+                chapter?: number;
             };
             header?: never;
             path: {

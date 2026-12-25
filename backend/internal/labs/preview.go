@@ -181,6 +181,8 @@ func (a *Admin) PreviewAct(ctx context.Context, admin, id uint64, version uint32
 	e.state, e.passed, e.version = step.State, step.Passed, e.version+1
 	if e.debrief == nil && step.Complete {
 		e.debrief = a.svc.provider.Debrief(l.run(), step.State)
+	} else if e.debrief != nil {
+		a.svc.provider.refreshReview(l.run(), step.State, e.debrief)
 	}
 	if e.completed.IsZero() && step.Complete {
 		e.completed = a.now().UTC()

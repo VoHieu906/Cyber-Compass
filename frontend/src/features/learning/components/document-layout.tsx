@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Ellipsis } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   useEffect,
@@ -15,9 +15,10 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { goTo, useCompassPageItems } from "@/features/compass/page-items";
+import { useNavPrefs } from "@/features/shortcuts/prefs";
 import { useActiveSection } from "@/lib/use-active-section";
 import { cn } from "@/lib/utils";
-import { FoldingContext, useFolding } from "../folding";
+import { FoldingContext, keepPlace, useFolding, useMarkedHeading, type Folding } from "../folding";
 import { buildOutline, threadRails, type OutlineHeading } from "../outline";
 import type { LessonSection } from "../types";
 import { Section } from "./sections";
@@ -28,9 +29,9 @@ import { Section } from "./sections";
  * type supplies its own header and footer. `enhanced` turns on the long-read additions (heading
  * links, heavy blocks mounted near the viewport), used by posts only for now.
  *
- * Headings have levels and fold (D113): the list is a tree whose branches fold on their own, and the
- * content folds by heading; the two are independent, except that following an item of the list
- * unfolds the content's headings above it. Every open heading draws a rail down to the end of its
+ * Headings have levels and fold (D113): the content folds by heading, and the list, a tree, draws
+ * those same folds, or keeps its own when the learner turned the setting off. Following an item of
+ * the list unfolds the content's headings above it. Every open heading draws a rail down to the end of its
  * part, like a comment thread; the rails of the heading being read, and the one pointed at, stand out.
  */
 export function DocumentLayout({
@@ -48,6 +49,7 @@ export function DocumentLayout({
   const outline = useMemo(() => buildOutline(sections), [sections]);
   const headed = outline.headings;
   const fold = useFolding(outline);
+  const { syncOutlineFolding } = useNavPrefs();
   const reading = useActiveSection(headed.map((s) => s.id));
   // Show the target before the browser (or goTo) scrolls to it: flushSync commits the unfolding first.
   const follow = (id: string) => flushSync(() => fold.reveal(id));
@@ -60,6 +62,14 @@ export function DocumentLayout({
     // Folded from far down its part, the heading may be above the screen: do not lose the reader.
     document.getElementById(id)?.scrollIntoView?.({ block: "nearest" });
   };
+  const foldFromList = (id: string) =>
+    keepPlace(
+      sections.map((section) => section.id),
+      id,
+      () => flushSync(() => fold.toggle(id)),
+    );
+  const nearestShown = useMarkedHeading(outline, fold, reading);
+  const marked = syncOutlineFolding ? nearestShown : reading;
   const thread = useRef<HTMLDivElement>(null);
   // A heading opened under the pointer is already lit: light the rail that has just appeared with it.
   useLayoutEffect(() => {
@@ -75,7 +85,7 @@ export function DocumentLayout({
     if (item.offsetTop < box.scrollTop || item.offsetTop + item.offsetHeight > box.scrollTop + box.clientHeight) {
       box.scrollTop = item.offsetTop + item.offsetHeight / 2 - box.clientHeight / 2;
     }
-  }, [reading]);
+  }, [marked]);
   // The first jump to "#section" (the document loads after the page) is in useFolding, after the saved folds.
   useCompassPageItems(
     headed.map((s) => ({
@@ -99,7 +109,13 @@ export function DocumentLayout({
           className="sticky top-[calc(var(--header-height)+1.5rem)] flex max-h-[calc(100dvh-var(--header-height)-3rem)] flex-col gap-3 rounded-card border border-rule bg-paper-2 p-4"
         >
           <p className="text-sm font-title text-ink">{t("onThisPage")}</p>
-          <OutlineList items={outline.tree} reading={reading} onFollow={follow} listRef={list} />
+          <OutlineList
+            items={outline.tree}
+            marked={marked}
+            onFollow={follow}
+            listRef={list}
+            content={syncOutlineFolding ? { fold, toggle: foldFromList } : null}
+          />
         </nav>
       </aside>
 
@@ -173,28 +189,33 @@ const INDENT = { 1: "pl-3", 2: "pl-6", 3: "pl-9" } as const;
 
 /**
  * "On this page" as a tree (D113): each level indented, every link on the panel's one rule so the
- * current marker lines up. A heading with sub-headings folds them here, independently of the content.
+ * current marker lines up. A heading with sub-headings folds them here: with the content when `content`
+ * is given, else on its own (those folds are kept while the setting is on, for when it is turned off).
  */
 function OutlineList({
   items,
-  reading,
+  marked,
   onFollow,
   listRef,
+  content,
 }: {
   items: OutlineHeading[];
-  reading: string | null;
+  marked: string | null;
   onFollow: (id: string) => void;
   listRef?: RefObject<HTMLOListElement | null>;
+  content: { fold: Folding; toggle: (id: string) => void } | null;
 }) {
   const t = useTranslations("learn");
-  const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
-  const toggle = (id: string) =>
-    setFolded((f) => {
+  const [ownFolds, setOwnFolds] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleOwn = (id: string) =>
+    setOwnFolds((f) => {
       const next = new Set(f);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
+  const toggle = content?.toggle ?? toggleOwn;
+  const isFolded = (id: string) => (content ? content.fold.isFolded(id) : ownFolds.has(id));
 
   const render = (list: OutlineHeading[], top: boolean, id?: string, hidden?: boolean): ReactNode => (
     <ol
@@ -213,20 +234,27 @@ function OutlineList({
             <a
               href={`#${h.id}`}
               onClick={() => onFollow(h.id)}
-              aria-current={h.id === reading ? "location" : undefined}
+              aria-current={h.id === marked ? "location" : undefined}
               className={cn(
                 "-ml-px block min-w-0 flex-1 border-l border-transparent py-1 text-sm text-muted transition-[color,border-color] duration-[var(--dur-micro)] hover:border-rule-2 hover:text-ink aria-[current=location]:border-accent aria-[current=location]:text-ink",
                 INDENT[h.level],
               )}
             >
               {h.heading}
+              {content && !h.children.length && isFolded(h.id) ? (
+                <>
+                  {" "}
+                  <Ellipsis aria-hidden className="ml-0.5 inline size-3.5 align-middle" />
+                  <span className="sr-only">({t("outlineFolded")})</span>
+                </>
+              ) : null}
             </a>
             {h.children.length ? (
               <button
                 type="button"
                 onClick={() => toggle(h.id)}
-                aria-expanded={!folded.has(h.id)}
-                aria-controls={`toc-${h.id}`}
+                aria-expanded={!isFolded(h.id)}
+                aria-controls={content ? `toc-${h.id} ${content.fold.controls(h.id)}` : `toc-${h.id}`}
                 aria-label={t("foldOutline", { heading: h.heading })}
                 className="inline-flex size-6 shrink-0 items-center justify-center rounded-chip text-muted transition-[color] duration-[var(--dur-micro)] hover:text-ink"
               >
@@ -234,13 +262,13 @@ function OutlineList({
                   aria-hidden
                   className={cn(
                     "size-4 motion-safe:transition-transform motion-safe:duration-[var(--dur-micro)]",
-                    folded.has(h.id) && "-rotate-90",
+                    isFolded(h.id) && "-rotate-90",
                   )}
                 />
               </button>
             ) : null}
           </div>
-          {h.children.length ? render(h.children, false, `toc-${h.id}`, folded.has(h.id)) : null}
+          {h.children.length ? render(h.children, false, `toc-${h.id}`, isFolded(h.id)) : null}
         </li>
       ))}
     </ol>

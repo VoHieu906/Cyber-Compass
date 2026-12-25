@@ -8,6 +8,7 @@ import type { LessonSection } from "../types";
 import { DocumentLayout } from "./document-layout";
 
 const active = vi.hoisted(() => ({ id: null as string | null }));
+vi.mock("@/features/shortcuts/prefs", () => ({ useNavPrefs: () => ({ syncOutlineFolding: true }) }));
 vi.mock("@/lib/use-active-section", () => ({ useActiveSection: () => active.id }));
 
 const sections: LessonSection[] = Array.from({ length: 40 }, (_, i) => ({

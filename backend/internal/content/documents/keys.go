@@ -5,6 +5,8 @@ package documents
 
 import (
 	"crypto/sha1" //nolint:gosec // part of the media UUID's name, not a security hash (D56)
+	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"fmt"
 	"regexp"
@@ -37,6 +39,12 @@ func PostSectionUUID(postSlug, key string) string {
 func FileMediaUUID(path string, data []byte) string {
 	sum := sha1.Sum(data) //nolint:gosec // see the import
 	return uuid.NewSHA1(fileMediaNS, []byte(path+"#"+hex.EncodeToString(sum[:]))).String()
+}
+
+// ContentHash is the SHA-256 a media row keeps of its stored file (D123).
+func ContentHash(file []byte) sql.NullString {
+	sum := sha256.Sum256(file)
+	return sql.NullString{String: hex.EncodeToString(sum[:]), Valid: true}
 }
 
 // KeyInput is what a section's key is derived from.

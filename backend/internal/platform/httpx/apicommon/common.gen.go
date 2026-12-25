@@ -274,8 +274,11 @@ type UserProfile struct {
 	Phone          *string                    `json:"phone"`
 
 	// Shortcuts Keyboard shortcut overrides by action id (D52, D53): a binding, or null when the learner turned the action off.
-	Shortcuts Shortcuts        `json:"shortcuts"`
-	Theme     UserProfileTheme `json:"theme"`
+	Shortcuts Shortcuts `json:"shortcuts"`
+
+	// SyncOutlineFolding Whether "On this page" and the content fold together (D113).
+	SyncOutlineFolding bool             `json:"sync_outline_folding"`
+	Theme              UserProfileTheme `json:"theme"`
 
 	// Timezone IANA name; decides "today" for streaks and reminders. Null until the browser reports one.
 	Timezone *string `json:"timezone"`

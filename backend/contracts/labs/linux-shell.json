@@ -17,10 +17,173 @@
       "additionalProperties": { "type": "string" }
     },
     "dirs": { "type": "array", "maxItems": 100, "items": { "type": "string", "pattern": "^/" } },
+    "writable": { "description": "true: files can be changed with nano, cp, mv, rm, truncate, tee and sed.", "type": "boolean" },
+    "sudo": { "description": "true: the user may put sudo in front of a command.", "type": "boolean" },
+    "vars": {
+      "description": "What can change in the simulated system. Each variable has a few named values, or `lines: true` when it keeps the NAME=value lines a learner types.",
+      "type": "object",
+      "maxProperties": 40,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$", "maxLength": 40 },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["initial"],
+        "additionalProperties": false,
+        "properties": {
+          "initial": { "$ref": "#/$defs/value" },
+          "values": { "type": "array", "minItems": 2, "maxItems": 12, "uniqueItems": true, "items": { "$ref": "#/$defs/value" } },
+          "lines": { "const": true }
+        }
+      }
+    },
+    "facts": {
+      "description": "True or false, worked out from the variables and the files. Use one where several fixes are right.",
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "maxLength": 40 },
+          "any": { "description": "True when any one of these conditions holds.", "type": "array", "minItems": 1, "maxItems": 12, "items": { "$ref": "#/$defs/when" } },
+          "file": { "description": "True when this file exists, holds every text of contains and none of lacks. A text between two line breaks is a whole line, also the first or the last of the file.", "type": "string", "pattern": "^/" },
+          "contains": { "type": "array", "maxItems": 10, "items": { "type": "string", "minLength": 1, "maxLength": 200 } },
+          "lacks": { "type": "array", "maxItems": 10, "items": { "type": "string", "minLength": 1, "maxLength": 200 } }
+        }
+      }
+    },
+    "discoveries": {
+      "description": "What the learner can find out: an id and the sentence they read once they have found it.",
+      "type": "object",
+      "maxProperties": 60,
+      "propertyNames": { "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 60 },
+      "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 200 }
+    },
+    "reads": {
+      "description": "What reading a file reveals.",
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "required": ["path", "reveals"],
+        "additionalProperties": false,
+        "properties": { "path": { "type": "string", "pattern": "^/" }, "when": { "$ref": "#/$defs/when" }, "reveals": { "$ref": "#/$defs/ids" } }
+      }
+    },
+    "tools": {
+      "description": "What the commands of one tool share: a sentence about it and the options they all take.",
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": ["name", "about"],
+        "additionalProperties": false,
+        "properties": { "name": { "type": "string", "pattern": "^[a-z][a-z0-9._-]*$", "maxLength": 40 }, "about": { "type": "string", "minLength": 1, "maxLength": 300 }, "flags": { "$ref": "#/$defs/flags" } }
+      }
+    },
+    "commands": {
+      "description": "The commands of the tools this lab simulates.",
+      "type": "array",
+      "maxItems": 80,
+      "items": {
+        "type": "object",
+        "required": ["id", "run", "goal", "about", "outcomes"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "run": { "description": "The forms a learner may type, without options: words, a|b for either word, <name> for an argument.", "type": "array", "minItems": 1, "maxItems": 12, "items": { "type": "string", "pattern": "^\\S", "maxLength": 200 } },
+          "goal": { "description": "What a learner wants when they need it, such as See my IP address. Never says that it solves a task.", "type": "string", "minLength": 1, "maxLength": 100 },
+          "about": { "description": "What the command does, in one or two sentences.", "type": "string", "minLength": 1, "maxLength": 400 },
+          "parts": { "description": "What the words of the command mean.", "type": "array", "maxItems": 10, "items": { "type": "object", "required": ["text", "means"], "additionalProperties": false, "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 80 }, "means": { "type": "string", "minLength": 1, "maxLength": 200 } } } },
+          "flags": { "$ref": "#/$defs/flags" },
+          "args": {
+            "type": "object",
+            "maxProperties": 12,
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "means": { "type": "string", "maxLength": 200 },
+                "values": { "description": "The only values that work. Never shown to the learner.", "type": "array", "minItems": 1, "maxItems": 40, "items": { "type": "string", "minLength": 1, "maxLength": 300 } },
+                "default": { "type": "string", "maxLength": 200 },
+                "otherwise": { "description": "What the tool prints for any other value; {{name}} is what was typed.", "type": "string", "maxLength": 1000 }
+              }
+            }
+          },
+          "needs_root": { "description": "What the tool prints without sudo.", "type": "string", "minLength": 1, "maxLength": 500 },
+          "outcomes": {
+            "description": "The first one whose `when` holds is what happens; the last has no `when`.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 40,
+            "items": {
+              "type": "object",
+              "required": ["output"],
+              "additionalProperties": false,
+              "properties": {
+                "when": { "$ref": "#/$defs/when" },
+                "output": { "description": "What it prints; {{name}} is a variable or what was typed. A line with {{#count}} is printed once for each number up to that argument, and a line with {{#name}} once for each line of a variable that has `lines`.", "type": "string", "maxLength": 8000 },
+                "error": { "type": "boolean" },
+                "set": { "type": "object", "maxProperties": 12, "additionalProperties": { "$ref": "#/$defs/value" } },
+                "add": { "description": "A NAME=value line for a variable that has `lines`; it takes the place of the line with the same name.", "type": "object", "maxProperties": 4, "additionalProperties": { "$ref": "#/$defs/value" } },
+                "write": { "description": "Files it writes: path and text, or null to remove one.", "type": "object", "maxProperties": 6, "propertyNames": { "pattern": "^/" }, "additionalProperties": { "type": ["string", "null"], "maxLength": 8000 } },
+                "reveals": { "$ref": "#/$defs/ids" },
+                "consequence": { "description": "What it did to the system, as the learner reads it.", "type": "string", "minLength": 1, "maxLength": 400 },
+                "harm": { "description": "true: it made something worse.", "type": "boolean" },
+                "show": {
+                  "description": "The output is also shown as a table, or as a chart of numbers against the first column.",
+                  "type": "object",
+                  "required": ["as", "columns"],
+                  "additionalProperties": false,
+                  "properties": { "as": { "enum": ["table", "chart"] }, "columns": { "type": "array", "minItems": 2, "maxItems": 12, "items": { "type": "string", "minLength": 1, "maxLength": 40 } }, "unit": { "type": "string", "maxLength": 20 } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "picture": {
+      "description": "The system as a drawing. A part shows its condition only once the learner has found it out.",
+      "type": "object",
+      "required": ["title", "nodes"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": ["id", "label", "icon"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 40 },
+              "icon": { "type": "string", "maxLength": 40 },
+              "hidden_until": { "$ref": "#/$defs/ids" },
+              "status_after": { "$ref": "#/$defs/ids" },
+              "states": { "$ref": "#/$defs/states" }
+            }
+          }
+        },
+        "links": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": ["from", "to"],
+            "additionalProperties": false,
+            "properties": { "from": { "$ref": "#/$defs/id" }, "to": { "$ref": "#/$defs/id" }, "status_after": { "$ref": "#/$defs/ids" }, "states": { "$ref": "#/$defs/states" } }
+          }
+        }
+      }
+    },
     "checkpoints": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 20,
+      "maxItems": 40,
       "items": {
         "oneOf": [
           { "$ref": "#/$defs/answer" },
@@ -35,12 +198,77 @@
               "kind": { "const": "read" },
               "path": { "type": "string", "pattern": "^/" }
             }
+          },
+          {
+            "type": "object",
+            "required": ["id", "title", "kind", "found"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "title": { "$ref": "#/$defs/title" },
+              "hint": { "$ref": "#/$defs/hint" },
+              "kind": { "const": "discover" },
+              "found": { "$ref": "#/$defs/ids" },
+              "any": { "description": "true: one of them is enough.", "type": "boolean" }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["id", "title", "kind", "when"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "title": { "$ref": "#/$defs/title" },
+              "hint": { "$ref": "#/$defs/hint" },
+              "kind": { "const": "state" },
+              "when": { "$ref": "#/$defs/when" }
+            }
           }
         ]
       }
     }
   },
   "$defs": {
+    "value": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "ids": { "type": "array", "minItems": 1, "maxItems": 20, "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
+    "when": {
+      "description": "Every entry must hold: a variable with its value or a list of values, a fact with true or false, or <argument> with a value, a list, {min, max} or {contains}.",
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 12,
+      "additionalProperties": {
+        "anyOf": [
+          { "type": ["string", "boolean"] },
+          { "type": "array", "minItems": 1, "maxItems": 20, "items": { "type": ["string", "boolean"] } },
+          { "type": "object", "minProperties": 1, "additionalProperties": false, "properties": { "min": { "type": "number" }, "max": { "type": "number" }, "contains": { "type": "string", "minLength": 1, "maxLength": 200 } } }
+        ]
+      }
+    },
+    "flags": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "required": ["names", "means"],
+        "additionalProperties": false,
+        "properties": {
+          "names": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "type": "string", "pattern": "^[-+]", "maxLength": 60 } },
+          "arg": { "description": "Set when the option takes a value: the name conditions read it by, as <name>.", "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "maxLength": 40 },
+          "means": { "type": "string", "minLength": 1, "maxLength": 200 }
+        }
+      }
+    },
+    "states": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["status", "text"],
+        "additionalProperties": false,
+        "properties": { "when": { "$ref": "#/$defs/when" }, "status": { "enum": ["ok", "warn", "bad", "off"] }, "text": { "type": "string", "minLength": 1, "maxLength": 60 } }
+      }
+    },
     "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 60 },
     "title": { "type": "string", "minLength": 1, "maxLength": 300 },
     "hint": { "type": "string", "maxLength": 500 },

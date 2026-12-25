@@ -131,6 +131,33 @@ func (e LabAdminRowStatus) Valid() bool {
 	}
 }
 
+// Defines values for LabCheckpointType.
+const (
+	Decide      LabCheckpointType = "decide"
+	Fix         LabCheckpointType = "fix"
+	Investigate LabCheckpointType = "investigate"
+	Protect     LabCheckpointType = "protect"
+	Verify      LabCheckpointType = "verify"
+)
+
+// Valid indicates whether the value is a known member of the LabCheckpointType enum.
+func (e LabCheckpointType) Valid() bool {
+	switch e {
+	case Decide:
+		return true
+	case Fix:
+		return true
+	case Investigate:
+		return true
+	case Protect:
+		return true
+	case Verify:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LabDetailDifficulty.
 const (
 	LabDetailDifficultyN1 LabDetailDifficulty = 1
@@ -463,17 +490,32 @@ type LabAttempt struct {
 
 // LabCheckpoint A `conclusion` also carries its question, the options (in this attempt's own order, so the order the author wrote them in cannot tell the answer), `max_cited` and what can be cited now. Never `answer`, `answers`, `evidence` or `explanation`.
 type LabCheckpoint struct {
-	Citable    *[]LabCitable             `json:"citable,omitempty"`
-	Hint       nullable.Nullable[string] `json:"hint"`
-	Id         string                    `json:"id"`
-	Kind       string                    `json:"kind"`
-	MaxCited   *int                      `json:"max_cited,omitempty"`
-	Options    *[]LabOption              `json:"options,omitempty"`
-	Passed     bool                      `json:"passed"`
-	Question   *string                   `json:"question,omitempty"`
-	StartsTrue bool                      `json:"starts_true"`
-	Title      string                    `json:"title"`
+	// After Tasks best done first. They guide; a task solved early still counts.
+	After *[]string `json:"after,omitempty"`
+
+	// Broken It was true (from the start or because I solved it) and no longer is.
+	Broken   *bool                     `json:"broken,omitempty"`
+	Citable  *[]LabCitable             `json:"citable,omitempty"`
+	Hint     nullable.Nullable[string] `json:"hint"`
+	Id       string                    `json:"id"`
+	Kind     string                    `json:"kind"`
+	MaxCited *int                      `json:"max_cited,omitempty"`
+
+	// Optional The lab completes without this task.
+	Optional *bool        `json:"optional,omitempty"`
+	Options  *[]LabOption `json:"options,omitempty"`
+	Passed   bool         `json:"passed"`
+
+	// Phase The phase of the task map this task belongs to (D118).
+	Phase      *string            `json:"phase,omitempty"`
+	Question   *string            `json:"question,omitempty"`
+	StartsTrue bool               `json:"starts_true"`
+	Title      string             `json:"title"`
+	Type       *LabCheckpointType `json:"type,omitempty"`
 }
+
+// LabCheckpointType defines model for LabCheckpoint.Type.
+type LabCheckpointType string
 
 // LabCitable defines model for LabCitable.
 type LabCitable struct {
@@ -493,6 +535,9 @@ type LabDetail struct {
 	Engine           LabDetailEngine              `json:"engine"`
 	EstimatedMinutes int                          `json:"estimated_minutes"`
 	Lesson           nullable.Nullable[LabLesson] `json:"lesson"`
+
+	// Phases The phases of the task map, in order; absent when the lab has none.
+	Phases *[]LabPhase `json:"phases,omitempty"`
 
 	// Progress `passed` and `total` count tasks only; `holds` counts conditions already true at the start (to keep, not earn).
 	Progress LabProgress `json:"progress"`
@@ -526,6 +571,12 @@ type LabLesson struct {
 type LabOption struct {
 	Id   string `json:"id"`
 	Text string `json:"text"`
+}
+
+// LabPhase defines model for LabPhase.
+type LabPhase struct {
+	Id    string `json:"id"`
+	Title string `json:"title"`
 }
 
 // LabProgress `passed` and `total` count tasks only; `holds` counts conditions already true at the start (to keep, not earn).

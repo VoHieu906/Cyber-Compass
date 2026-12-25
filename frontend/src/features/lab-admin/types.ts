@@ -6,8 +6,19 @@ import type { Engine } from "@/features/labs/types";
  * nothing in this feature logs it or sends it anywhere else.
  */
 
-export type CheckpointDef = { id: string; title: string; kind: string; hint?: string } & Record<string, unknown>;
-export type Scenario = { checkpoints: CheckpointDef[] } & Record<string, unknown>;
+export type CheckpointDef = {
+  id: string;
+  title: string;
+  kind: string;
+  hint?: string;
+  phase?: string;
+  type?: string;
+  optional?: boolean;
+  after?: string[];
+  why?: string;
+} & Record<string, unknown>;
+export type PhaseDef = { id: string; title: string };
+export type Scenario = { checkpoints: CheckpointDef[]; phases?: PhaseDef[] } & Record<string, unknown>;
 export type Solution = { name: string; actions: Record<string, unknown>[] };
 export type LabSolutions = { solutions: Solution[]; decoys: Solution[] };
 

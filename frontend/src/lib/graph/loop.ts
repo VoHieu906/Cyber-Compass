@@ -32,6 +32,8 @@ const hit = (a: LoopPlaced, b: LoopPlaced, gap = GAP) =>
 /** Ring neighbours keep room for an arc, its effect marker and a short label between them. */
 const RING_GAP = 56;
 /** The loop's kind badge sits in the middle of the ring. */
+/** Half the width of the sign drawn in the middle of an arrow. */
+const SIGN = 11;
 const BADGE: LoopPlaced = { id: "", x: 0, y: 0, width: 44, height: 44 };
 
 function ringAt(ring: LoopNode[], rx: number, ry: number): LoopPlaced[] {
@@ -117,6 +119,9 @@ export function layoutLoop(
   const xs = all.flatMap((n) => [n.x - n.width / 2, n.x + n.width / 2]);
   const ys = all.flatMap((n) => [n.y - n.height / 2, n.y + n.height / 2]);
   for (const a of bare) {
+    // The sign on the arrow; below a ring of three it is the lowest point of the drawing.
+    xs.push(a.mid.x - SIGN, a.mid.x + SIGN);
+    ys.push(a.mid.y - SIGN, a.mid.y + SIGN);
     const w = labelWidths[a.from];
     if (!w) continue;
     const at = labelSpot(a.mid);

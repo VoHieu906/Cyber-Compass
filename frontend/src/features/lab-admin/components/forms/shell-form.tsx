@@ -53,6 +53,10 @@ export function ShellForm({ scenario, errors, onChange }: EngineFormProps) {
     setPicked(path);
   }
 
+  const sizeOf = (key: string) => {
+    const part = scenario[key];
+    return Array.isArray(part) ? part.length : part && typeof part === "object" ? Object.keys(part).length : 0;
+  };
   const dirs = (scenario.dirs as string[] | undefined) ?? [];
   const fileErrors = Object.entries(errors).filter(([p]) => p === "scenario.files" || p.startsWith("scenario.files."));
 
@@ -64,6 +68,36 @@ export function ShellForm({ scenario, errors, onChange }: EngineFormProps) {
         {text("home")}
         {text("cwd")}
       </div>
+
+      <section aria-labelledby="shell-system-heading" className="panel flex flex-col gap-3 p-5 sm:p-6">
+        <h2 id="shell-system-heading" className="text-[length:var(--text-title)]">
+          {t("system")}
+        </h2>
+        <p className="max-w-[44rem] text-sm">{t("systemIntro")}</p>
+        {(["writable", "sudo"] as const).map((key) => (
+          <label key={key} className="flex items-start gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              checked={scenario[key] === true}
+              onChange={(event) => {
+                const { [key]: _off, ...rest } = scenario;
+                void _off;
+                onChange((event.target.checked ? { ...scenario, [key]: true } : rest) as Scenario);
+              }}
+              className="mt-1"
+            />
+            <span>{t(key)}</span>
+          </label>
+        ))}
+        <p className="text-sm text-ink">
+          {t("systemCount", {
+            commands: sizeOf("commands"),
+            vars: sizeOf("vars"),
+            discoveries: sizeOf("discoveries"),
+            picture: scenario.picture ? "yes" : "no",
+          })}
+        </p>
+      </section>
 
       <section aria-labelledby="shell-files-heading" className="panel flex flex-col gap-4 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">

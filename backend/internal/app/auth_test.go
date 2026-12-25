@@ -119,6 +119,7 @@ type userBody struct {
 			Theme     string         `json:"theme"`
 			Timezone  *string        `json:"timezone"`
 			Compass   bool           `json:"compass_enabled"`
+			SyncFolds bool           `json:"sync_outline_folding"`
 			Shortcuts map[string]any `json:"shortcuts"`
 			Phone     *string        `json:"phone"`
 			Birth     *string        `json:"date_of_birth"`

@@ -46,7 +46,7 @@ function QuestionCard({ question, number }: { question: Question; number: number
   }
 
   return (
-    <fieldset className="flex flex-col gap-3 border-t border-rule pt-4 first-of-type:border-t-0 first-of-type:pt-0">
+    <fieldset className="flex min-w-0 flex-col gap-3 border-t border-rule pt-4 [overflow-wrap:anywhere] first-of-type:border-t-0 first-of-type:pt-0">
       <legend className="contents">
         <span className="max-w-measure font-title text-ink">
           {number ? <span className="measured mr-2 text-muted">{number}.</span> : null}

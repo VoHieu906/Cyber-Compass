@@ -49,7 +49,7 @@ export function useLabAction(slug: string) {
               checkpoints: result.checkpoints,
               progress: {
                 ...current.progress,
-                passed: result.checkpoints.filter((c) => c.passed && !c.starts_true).length,
+                passed: result.checkpoints.filter((task) => task.passed && !task.starts_true && !task.optional).length,
                 completed: current.progress.completed || result.attempt.completed_at !== null,
               },
             }

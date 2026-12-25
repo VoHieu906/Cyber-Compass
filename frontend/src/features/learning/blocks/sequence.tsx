@@ -38,7 +38,7 @@ export function Sequence({ data }: { data: SequenceData }) {
           {states.map(([actor, state]) => (
             <div key={actor} className="flex gap-2">
               <dt>{t("stateOf", { actor: nameOf.get(actor) ?? actor })}</dt>
-              <dd className="measured text-ink">{state}</dd>
+              <dd className="measured min-w-0 [overflow-wrap:anywhere] text-ink">{state}</dd>
             </div>
           ))}
         </dl>

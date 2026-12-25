@@ -1255,6 +1255,9 @@ type RestoreContentCourseGraphJSONBodySide string
 // GetContentCourseOverviewParams defines parameters for GetContentCourseOverview.
 type GetContentCourseOverviewParams struct {
 	Format *GetContentCourseOverviewParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+
+	// Chapter The chapter's place in the course, from 1. Without it the overview holds the whole course.
+	Chapter *int `form:"chapter,omitempty" json:"chapter,omitempty"`
 }
 
 // GetContentCourseOverviewParamsFormat defines parameters for GetContentCourseOverview.
@@ -2464,6 +2467,19 @@ func (siw *ServerInterfaceWrapper) GetContentCourseOverview(w http.ResponseWrite
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "format"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "format", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "chapter" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "chapter", r.URL.Query(), &params.Chapter, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "chapter"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "chapter", Err: err})
 		}
 		return
 	}

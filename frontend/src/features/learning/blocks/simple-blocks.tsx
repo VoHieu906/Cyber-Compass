@@ -146,23 +146,29 @@ export function Bitfield({ data }: { data: BitfieldData }) {
           <figcaption className="measured text-sm text-ink">{row.label}</figcaption>
           <div className="flex flex-wrap gap-x-2 gap-y-3">
             {row.fields.map((f, i) => (
-              <div key={i} className="flex flex-col gap-1">
+              <div key={i} className="flex min-w-0 flex-col gap-1">
                 <div
-                  className="flex"
+                  className="flex flex-wrap gap-y-1"
                   role="img"
                   aria-label={t("bitsAlt", { label: f.label, bits: f.bits, value: parseInt(f.bits, 2) })}
                 >
-                  {f.bits.split("").map((bit, b) => (
-                    <span
-                      key={b}
-                      aria-hidden
-                      className={cn(
-                        "measured flex h-7 w-[1.15rem] items-center justify-center border-y border-r text-sm first:rounded-l-chip first:border-l last:rounded-r-chip",
-                        toneClass[f.tone ?? "plain"],
-                        bit === "0" && "opacity-75",
-                      )}
-                    >
-                      {bit}
+                  {(f.bits.match(/.{1,8}/g) ?? []).map((byte, byteIndex, bytes) => (
+                    <span key={byteIndex} data-slot="byte" className={cn("flex", byteIndex > 0 && "-ml-px")}>
+                      {byte.split("").map((bit, bitIndex) => (
+                        <span
+                          key={bitIndex}
+                          aria-hidden
+                          className={cn(
+                            "measured flex h-7 w-[1.15rem] items-center justify-center border-y border-r text-sm first:border-l",
+                            byteIndex === 0 && "first:rounded-l-chip",
+                            byteIndex === bytes.length - 1 && "last:rounded-r-chip",
+                            toneClass[f.tone ?? "plain"],
+                            bit === "0" && "opacity-75",
+                          )}
+                        >
+                          {bit}
+                        </span>
+                      ))}
                     </span>
                   ))}
                 </div>
@@ -213,7 +219,12 @@ export function StepThrough({ data }: { data: StepThroughData }) {
               return (
                 <div key={i} className="flex items-baseline gap-2">
                   <dt>{s.label}</dt>
-                  <dd className={cn("measured", changed ? "rounded-chip bg-accent-soft px-1 text-ink" : "text-ink")}>
+                  <dd
+                    className={cn(
+                      "measured min-w-0 [overflow-wrap:anywhere]",
+                      changed ? "rounded-chip bg-accent-soft px-1 text-ink" : "text-ink",
+                    )}
+                  >
                     {s.value}
                     {changed ? <span className="sr-only"> ({t("changed")})</span> : null}
                   </dd>

@@ -8,7 +8,7 @@ INSERT INTO user_profiles (user_id, locale, created_at, updated_at) VALUES (?, ?
 INSERT IGNORE INTO user_profiles (user_id, created_at, updated_at) VALUES (?, NOW(), NOW());
 
 -- name: ProfileByUser :one
-SELECT avatar_path, phone, date_of_birth, education_level, locale, theme, timezone, compass_enabled, COALESCE(shortcuts, JSON_OBJECT()) AS shortcuts
+SELECT avatar_path, phone, date_of_birth, education_level, locale, theme, timezone, compass_enabled, sync_outline_folding, COALESCE(shortcuts, JSON_OBJECT()) AS shortcuts
 FROM user_profiles WHERE user_id = ?;
 
 -- name: UpdateProfile :exec
@@ -20,6 +20,7 @@ UPDATE user_profiles SET
   theme = COALESCE(sqlc.narg('theme'), theme),
   timezone = COALESCE(sqlc.narg('timezone'), timezone),
   compass_enabled = COALESCE(sqlc.narg('compass_enabled'), compass_enabled),
+  sync_outline_folding = COALESCE(sqlc.narg('sync_outline_folding'), sync_outline_folding),
   shortcuts = IF(sqlc.arg('set_shortcuts'), sqlc.narg('shortcuts'), shortcuts),
   updated_at = NOW()
 WHERE user_id = sqlc.arg('user_id');

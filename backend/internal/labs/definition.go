@@ -102,14 +102,19 @@ type Validator struct {
 
 // NewValidator builds a validator over the shipped contracts.
 func NewValidator(p *Provider) *Validator {
-	return &Validator{provider: p, schemas: jsonschema.NewSet(withConclusion{contracts.FS})}
+	return &Validator{provider: p, schemas: jsonschema.NewSet(withConclusion{FS: contracts.FS})}
 }
 
-// withConclusion is the contracts tree where every engine's schema has the core `conclusion`
-// checkpoint added to its checkpoint kinds (D80): the conclusion belongs to the core, not to an
-// engine, so its one definition (labs/core/conclusion.json) is added to each. Whether an engine can
-// be cited is the validator's check (Engine.CitableIDs).
-type withConclusion struct{ fs.FS }
+// withConclusion is the contracts tree where every engine's schema has the core parts added: the
+// `conclusion` checkpoint (D80, labs/core/conclusion.json) and the task map's fields (D118,
+// labs/core/plan.json: `phases`, and `phase`, `type`, `optional`, `after` and `why` on every kind of
+// checkpoint). They belong to the core, not to an engine, so each has one definition. Whether an
+// engine can be cited is the validator's check (Engine.CitableIDs). The authoring guide describes
+// the map's fields once, so it reads the schemas without them (noPlan).
+type withConclusion struct {
+	fs.FS
+	noPlan bool
+}
 
 var conclusionMu sync.Mutex
 
@@ -148,7 +153,40 @@ func (w withConclusion) ReadFile(name string) ([]byte, error) {
 			}
 		}
 	}
+	if !w.noPlan {
+		if err := addPlan(w.FS, schema); err != nil {
+			return nil, err
+		}
+	}
 	return json.Marshal(schema)
+}
+
+// addPlan adds the task map's optional fields to a combined engine schema.
+func addPlan(fsys fs.FS, schema map[string]any) error {
+	raw, err := fs.ReadFile(fsys, "labs/core/plan.json")
+	if err != nil {
+		return err
+	}
+	var plan struct {
+		Phases any            `json:"phases"`
+		Task   map[string]any `json:"task"`
+	}
+	if err := json.Unmarshal(raw, &plan); err != nil {
+		return err
+	}
+	props := engine.Map(schema, "properties")
+	props["phases"] = plan.Phases
+	defs := engine.Map(schema, "$defs")
+	for _, kind := range engine.Items(engine.Map(engine.Map(props, "checkpoints"), "items"), "oneOf") {
+		form := engine.AsMap(kind)
+		if ref := engine.Str(form, "$ref"); ref != "" {
+			form = engine.Map(defs, strings.TrimPrefix(ref, "#/$defs/"))
+		}
+		for field, def := range plan.Task {
+			engine.Map(form, "properties")[field] = def
+		}
+	}
+	return nil
 }
 
 // Check validates a definition; with replay it also runs every solution and decoy.
@@ -198,8 +236,35 @@ func (v *Validator) scenario(e engine.Engine, sc engine.Obj, errs engine.Errors)
 			}
 		}
 	}
+	planProblems(sc, errs)
+	pictureIcons(sc, errs)
 	for path, problems := range e.ValidateScenario(sc) {
 		errs["scenario."+path] = append(errs["scenario."+path], problems...)
+	}
+}
+
+// iconNames are the ids of the icon registry (D96).
+var iconNames = sync.OnceValue(func() map[string]bool {
+	out := map[string]bool{}
+	raw, err := fs.ReadFile(contracts.FS, "icons/registry.json")
+	var registry struct {
+		Icons []struct {
+			ID string `json:"id"`
+		} `json:"icons"`
+	}
+	if err == nil && json.Unmarshal(raw, &registry) == nil {
+		for _, icon := range registry.Icons {
+			out[icon.ID] = true
+		}
+	}
+	return out
+})
+
+func pictureIcons(sc engine.Obj, errs engine.Errors) {
+	for i, n := range engine.Items(engine.Map(sc, "picture"), "nodes") {
+		if icon := engine.Str(engine.AsMap(n), "icon"); !iconNames()[icon] {
+			errs.Mismatch(engine.Path("scenario.picture.nodes", i, "icon"), "unknown_icon", "The icon registry has no such icon.", "an icon id, such as server, laptop, router, dns, globe, database or cloud", fmt.Sprintf("%q", icon))
+		}
 	}
 }
 

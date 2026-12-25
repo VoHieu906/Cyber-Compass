@@ -152,6 +152,63 @@ export function useFolding(outline: Outline): Folding {
   }, [folded, printing, outline, headingIds, without]);
 }
 
+/** How far the reader scrolls, in pixels, before the mark of "On this page" follows them again. */
+const SCROLLED_ON = 40;
+
+/**
+ * The heading "On this page" marks while it folds with the content (D113). Folding the section being
+ * read moves another heading to the reading line; the reader is still at the part they folded, so its
+ * nearest heading still shown keeps the mark until they scroll on.
+ */
+export function useMarkedHeading(outline: Outline, fold: Folding, reading: string | null): string | null {
+  const [seen, setSeen] = useState(fold);
+  const [held, setHeld] = useState<string | null>(null);
+  const gone = (id: string) => fold.isHidden(id) || fold.isFolded(id);
+  if (seen !== fold) {
+    setSeen(fold);
+    const place = held ?? reading;
+    setHeld(place && gone(place) ? place : null);
+  }
+  useEffect(() => {
+    if (!held) return;
+    let start: number | null = null; // the first scroll is the page keeping the reader's place
+    const onScroll = () => {
+      start ??= window.scrollY;
+      if (Math.abs(window.scrollY - start) > SCROLLED_ON) setHeld(null);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [held]);
+  const place = held ?? reading;
+  return (place && (outline.above[place] ?? []).find((id) => fold.isFolded(id))) || place;
+}
+
+/**
+ * Folds or opens a heading from outside the text and keeps the reader's place (D113): the first
+ * section on the screen that is still shown stays where it was. A heading that was folded while its
+ * text ran over the top of the screen cannot hold the place; when nothing else can, the folded
+ * heading (or the one it is folded into) comes to the top.
+ */
+export function keepPlace(sectionIds: string[], toggled: string, change: () => void) {
+  const sections = sectionIds.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => el !== null);
+  // The sections' scroll margin is the space the sticky header takes.
+  const top = parseFloat(getComputedStyle(sections[0] ?? document.body).scrollMarginTop) || 0;
+  const onScreen = sections
+    .filter((el) => !el.hasAttribute("hidden"))
+    .map((el) => ({ el, before: el.getBoundingClientRect() }))
+    .filter(({ before }) => before.bottom > top && before.top < window.innerHeight);
+  const heading = document.getElementById(toggled);
+  const wasOpen = !document.getElementById(bodyId(toggled))?.hasAttribute("hidden");
+  change();
+  const anchor = onScreen.find(
+    ({ el, before }) => !el.hasAttribute("hidden") && !(wasOpen && el === heading && before.top < top),
+  );
+  if (anchor) {
+    const moved = anchor.el.getBoundingClientRect().top - anchor.before.top;
+    if (moved) window.scrollBy({ top: moved, behavior: "instant" });
+  } else if (onScreen.length) heading?.scrollIntoView?.({ block: "start", behavior: "instant" });
+}
+
 // Feature check once: without support the value falls back to a plain `hidden` (hidden from find-in-page too).
 const untilFound = () => typeof document !== "undefined" && "onbeforematch" in document.body;
 

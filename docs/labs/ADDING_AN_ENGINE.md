@@ -10,6 +10,10 @@ It never runs a process, reads a file, opens a network connection, reads the clo
 
 Decide first what the engine **is not**: it must not model human or social-engineering behaviour as something graded (D80), and it must not need anything outside the scenario.
 
+## 0. Do you need an engine?
+
+A new **command line tool** is not an engine. `linux-shell` reads its tools from the scenario (`vars`, `commands`, `outcomes`; [ARCHITECTURE §7.4](../ARCHITECTURE.md)), so a lab about `kubectl`, `gcloud` or a tool nobody has thought of yet is a YAML file and no Go. Add an engine only for a kind of work a command line cannot show, such as marking evidence or choosing between responses.
+
 ## 1. The package
 
 Create `backend/internal/labs/engines/<name>/<name>.go`, `package <name>`, importing only the standard library (except the forbidden list in section 7) and `cybercompass/internal/labs/engine`. Define `type Engine struct{}` with these methods (the interface is `engine.Engine` in `backend/internal/labs/engine/engine.go`):
@@ -46,6 +50,7 @@ Add `yourpkg.Engine{}` to `All()` in `backend/internal/labs/engines/engines.go`.
 Create `backend/contracts/labs/<key>.json` (JSON Schema draft 2020-12, `"title": "<key>"`, `"type": "object"`, `"additionalProperties": false` everywhere, every string with a `maxLength`, every array with a `maxItems`). It is the scenario's shape. Rules:
 
 - `checkpoints` is an array (`minItems` 1, a `maxItems`) whose `items.oneOf` lists the shared `answer` checkpoint (copy its `$defs.answer` from an existing schema, for example `contracts/labs/http-inspector.json`) and one entry per kind of yours, each with `id`, `title`, `kind` (a `const`) and what the kind needs.
+- Do **not** add the task map fields (`phases`, and `phase`, `type`, `optional`, `after`, `why` on a task): the validator adds them to every engine from `contracts/labs/core/plan.json` (D118), and the core handles completion, the map and the review. Your engine never reads them.
 - Do **not** add `conclusion`: the validator adds the core `conclusion` checkpoint (`contracts/labs/core/conclusion.json`) to every engine's list on its own.
 - Reuse the `id`, `title` and `hint` definitions of the existing schemas so ids look the same everywhere (`^[a-z0-9]+(-[a-z0-9]+)*$`, at most 60 characters).
 - Add the key to the `engine` enum in `backend/contracts/content/lab.schema.json`, so a content file may name it, and to the two `engine` enums of `backend/internal/labs/openapi.yaml` (`LabSummary` and `LabDetail`), then run `go generate ./...` and `npm run api:types`: a response with an engine outside the contract fails validation.
@@ -58,6 +63,7 @@ Create `backend/contracts/labs/fixtures/<key>/`:
 
 - `starter.json`: `{"scenario": {...}, "solutions": {"solutions": [...], "decoys": [...]}}`: a small **valid** lab with at least two solutions (different ways) and at least one decoy (a tempting wrong path that must not complete the lab). Authors copy it, so keep it believable and short. Solutions and decoys are lists of `{"name": "...", "actions": [{...}, ...]}` (up to 5 each, up to 200 actions per entry).
 - `invalid.json`: a list of `{"name", "check", "set", "error"}`: `set` changes the starter at dotted paths (`{"scenario.default": "drop"}`; an index just past the end of a list appends; a path containing `/` keeps its last part whole), `error` is the path prefix the validator must report, and `check` is `"schema"` (the JSON Schema refuses it, so the frontend mirror must too) or `"reference"` (only your `ValidateScenario` catches it). Cover every rule: each bound, each enum, each cross-reference, each duplicate, each way a lab could be impossible to finish.
+- Optional `system.json`: a larger valid example, when the starter leaves out much of what the engine can do. The lab guide prints it after the starter.
 - Optional variants (`code-review.json` next to the evidence engine's starter) when the engine serves more than one style.
 
 The Go test and the frontend's Vitest read the same files (`frontend/src/features/lab-admin/schemas.test.ts`).

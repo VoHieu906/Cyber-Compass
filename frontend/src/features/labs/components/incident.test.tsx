@@ -105,10 +105,10 @@ function Harness({
 }
 
 describe("the incident console", () => {
-  it("shows the state, an empty timeline and the actions as buttons, with the ones that are not open disabled", () => {
+  it("shows the state, an empty timeline and the actions as buttons, with the ones that are not open disabled", async () => {
     renderWithProviders(<Harness initial={lab(fresh)} />);
 
-    const state = screen.getByRole("region", { name: "Incident state" });
+    const state = await screen.findByRole("region", { name: "Incident state" });
     expect(within(state).getByText("Connected")).toBeInTheDocument();
     expect(screen.getByText(/No decisions yet/)).toBeInTheDocument();
     expect(screen.getByText(fresh.situation)).toBeInTheDocument();
@@ -122,7 +122,7 @@ describe("the incident console", () => {
     const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness initial={lab(fresh)} next={after} onAction={(a) => actions.push(a)} />);
 
-    await user.click(screen.getByRole("button", { name: "Disable fs-01's switch port" }));
+    await user.click(await screen.findByRole("button", { name: "Disable fs-01's switch port" }));
     expect(actions).toEqual([{ type: "choose", choice: "isolate-port" }]);
 
     const timeline = screen.getByRole("region", { name: "Timeline" });
@@ -138,11 +138,11 @@ describe("the incident console", () => {
     expect(live).toHaveTextContent(/The attacker's next move: The attacker reaches fs-02\./);
   });
 
-  it("says plainly that a task is out of reach, and points to starting over, without naming a choice", () => {
+  it("says plainly that a task is out of reach, and points to starting over, without naming a choice", async () => {
     const stuck: IncidentState = { ...after, dead_end: { unreachable: ["evidence-kept"] } };
     renderWithProviders(<Harness initial={lab(stuck)} />);
 
-    const alert = screen.getByText(
+    const alert = await screen.findByText(
       /This path can no longer complete every task\. Out of reach: Evidence is preserved\./,
     );
     expect(alert).toBeInTheDocument();
@@ -150,18 +150,18 @@ describe("the incident console", () => {
     expect(alert.closest('[role="alert"]')!.textContent).not.toMatch(/capture|power|isolate/i);
   });
 
-  it("says so when the tasks cannot be completed together", () => {
+  it("says so when the tasks cannot be completed together", async () => {
     renderWithProviders(<Harness initial={lab({ ...after, dead_end: { unreachable: [] } })} />);
 
-    expect(screen.getByText("This path can no longer complete every task together.")).toBeInTheDocument();
+    expect(await screen.findByText("This path can no longer complete every task together.")).toBeInTheDocument();
   });
 
-  it("shows no actions once the incident has ended", () => {
+  it("shows no actions once the incident has ended", async () => {
     renderWithProviders(
       <Harness initial={lab({ ...after, ended: true, choices: [], situation: "Recovery is complete." })} />,
     );
 
-    expect(screen.getByRole("heading", { name: "The incident has ended" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "The incident has ended" })).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Actions you can take" })).not.toBeInTheDocument();
   });
 });

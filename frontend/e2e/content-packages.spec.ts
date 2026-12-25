@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { account } from "./support/accounts";
-import { expect, signIn, test } from "./support/test";
+import { reviewShot } from "./support/review-shot";
+import { expect, pageOverflow, signIn, test } from "./support/test";
 import { png, zip } from "./support/zip";
 
 /**
@@ -38,7 +39,7 @@ test.describe("content packages", () => {
     await expect(page.getByText("Hardening basics")).toBeVisible();
 
     // 0. What a chatbot reads first: the course overview and the AI guide, from the course page.
-    const read = async (name: string) => {
+    const read = async (name: string | RegExp) => {
       const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name }).click()]);
       const chunks: Buffer[] = [];
       for await (const chunk of await download.createReadStream()) chunks.push(chunk as Buffer);
@@ -48,7 +49,17 @@ test.describe("content packages", () => {
     expect(overview.file).toBe("system-hardening.overview.md");
     expect(overview.text).toContain(`# Course overview: ${COURSE}`);
     expect(overview.text).toContain("Hardening basics");
-    expect(overview.text).toContain("| # | key | uuid | type | heading | level | gist | sources |");
+    expect(overview.text).toContain("| # | key | uuid | type | heading | level | gist | exercise | sources |");
+    // One chapter in full, for a course too large to read at once (D122).
+    const chapter = await read(/^Overview of chapter 1: /);
+    expect(chapter.file).toBe("system-hardening.chapter-1.overview.md");
+    expect(chapter.text).toContain("### Chapter 1: ");
+    await page.evaluate(() => document.documentElement.classList.add("dark"));
+    await reviewShot(page, "courses-1280");
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
+    await reviewShot(page, "courses-390");
+    await page.setViewportSize({ width: 1280, height: 900 });
     const guide = await read("Download AI guide");
     expect(guide.file).toBe("AI_AUTHORING_GUIDE.md");
     expect(guide.text).toContain("**Naming a section.** To change an existing section, name it by the `uuid` from the overview.");

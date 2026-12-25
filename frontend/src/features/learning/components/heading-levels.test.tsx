@@ -10,6 +10,8 @@ import { Section } from "./sections";
 
 const reading = vi.hoisted(() => ({ id: null as string | null }));
 vi.mock("@/lib/use-active-section", () => ({ useActiveSection: () => reading.id }));
+const prefs = vi.hoisted(() => ({ syncOutlineFolding: true }));
+vi.mock("@/features/shortcuts/prefs", () => ({ useNavPrefs: () => prefs }));
 
 const prose = (id: string, heading: string | null, level?: number): LessonSection => ({
   id,
@@ -35,12 +37,15 @@ const wrapper = ({ children }: { children: ReactNode }) => (
     <CompassPageProvider>{children}</CompassPageProvider>
   </NextIntlClientProvider>
 );
-const show = (list = sections) => render(<DocumentLayout sections={list} header={<h1>Title</h1>} />, { wrapper });
+const page = (list = sections) => <DocumentLayout sections={list} header={<h1>Title</h1>} />;
+const show = (list = sections) => render(page(list), { wrapper });
 
 const el = (id: string) => document.getElementById(id)!;
 const foldButton = (heading: string) => screen.getByRole("button", { name: `Contents of “${heading}”` });
 
 beforeEach(() => {
+  prefs.syncOutlineFolding = true;
+  reading.id = null;
   window.localStorage.clear();
   window.history.replaceState(null, "", "/learn/lesson");
 });
@@ -180,7 +185,8 @@ describe("folding by heading (D113)", () => {
     expect(el("tables")).toHaveAttribute("hidden");
   });
 
-  it("folds On this page independently, and following an item unfolds the content above it", () => {
+  it("with the setting off, folds On this page independently, and following an item unfolds the content above it", () => {
+    prefs.syncOutlineFolding = false;
     show();
     const nav = screen.getByTestId("on-this-page");
     const branch = within(nav).getByRole("button", { name: "Sub-headings of “Layers”" });
@@ -195,8 +201,10 @@ describe("folding by heading (D113)", () => {
     fireEvent.click(within(nav).getByRole("link", { name: "Layers" }));
     expect(foldButton("Network basics")).toHaveAttribute("aria-expanded", "true");
     expect(el("layers")).not.toHaveAttribute("hidden");
-    // The list keeps its own fold.
+    // The list keeps its own fold, and never says that a text is folded.
     expect(el("toc-layers")).toHaveAttribute("hidden");
+    fireEvent.click(foldButton("Physical"));
+    expect(within(nav).queryByText(/text folded/)).toBeNull();
   });
 
   it("unfolds everything for printing in browsers that hide folded parts completely", () => {
@@ -216,6 +224,114 @@ describe("folding by heading (D113)", () => {
     show([prose("a", null), prose("b", null)]);
     expect(screen.queryByTestId("fold-all")).toBeNull();
     expect(screen.queryByTestId("fold-section")).toBeNull();
+  });
+});
+
+describe("On this page folds with the content (D113, the default)", () => {
+  const nav = () => screen.getByTestId("on-this-page");
+  const branch = (name: string) => within(nav()).getByRole("button", { name: `Sub-headings of “${name}”` });
+  const state = (name: string) => [branch(name), foldButton(name)].map((b) => b.getAttribute("aria-expanded"));
+
+  it("folds and opens a heading in both places from either one", () => {
+    show();
+    fireEvent.click(branch("Layers"));
+    expect(state("Layers")).toEqual(["false", "false"]);
+    expect(el("physical")).toHaveAttribute("hidden");
+    expect(el("toc-layers")).toHaveAttribute("hidden");
+    fireEvent.click(foldButton("Layers"));
+    expect(state("Layers")).toEqual(["true", "true"]);
+    expect(el("toc-layers")).not.toHaveAttribute("hidden");
+  });
+
+  it("follows the rail, Collapse all, Expand all, a match of find-in-page and a #link", () => {
+    show();
+    fireEvent.click(document.querySelector('[data-testid="thread-rail"][data-thread="layers"]')!.firstElementChild!);
+    expect(state("Layers")).toEqual(["false", "false"]);
+    fireEvent.click(screen.getByTestId("fold-all")); // Expand all
+    expect(state("Layers")).toEqual(["true", "true"]);
+    fireEvent.click(screen.getByTestId("fold-all")); // Collapse all
+    expect(branch("Network basics")).toHaveAttribute("aria-expanded", "false");
+    act(() => {
+      el("physical-body").dispatchEvent(new Event("beforematch"));
+    });
+    expect(state("Network basics")).toEqual(["true", "true"]);
+    expect(state("Layers")).toEqual(["true", "true"]);
+    expect(state("Routing")).toEqual(["false", "false"]);
+    window.history.replaceState(null, "", "/learn/lesson#tables");
+    act(() => window.dispatchEvent(new HashChangeEvent("hashchange")));
+    expect(state("Routing")).toEqual(["true", "true"]);
+  });
+
+  it("restores the folds of the page in both places", () => {
+    window.localStorage.setItem("cc:folded:/learn/lesson", JSON.stringify(["layers"]));
+    show();
+    expect(state("Layers")).toEqual(["false", "false"]);
+  });
+
+  it("says in the list that the text of a heading without sub-headings is folded, not by colour alone", () => {
+    show();
+    const link = within(nav()).getByRole("link", { name: "Tables" });
+    expect(link.querySelector("svg")).toBeNull();
+    fireEvent.click(foldButton("Tables"));
+    expect(within(nav()).getByRole("link", { name: "Tables (text folded)" })).toBe(link);
+    expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    // A heading with sub-headings says it with its button.
+    fireEvent.click(foldButton("Layers"));
+    expect(within(nav()).getByRole("link", { name: "Layers" })).toBeInTheDocument();
+  });
+
+  it("marks the nearest heading still shown when the section being read is in a folded branch", () => {
+    reading.id = "physical";
+    show();
+    const current = () => [...nav().querySelectorAll('[aria-current="location"]')].map((a) => a.textContent);
+    expect(current()).toEqual(["Physical"]);
+    fireEvent.click(branch("Layers"));
+    expect(current()).toEqual(["Layers"]);
+    fireEvent.click(branch("Network basics"));
+    expect(current()).toEqual(["Network basics"]);
+  });
+
+  it("keeps that mark until the reader scrolls on, though another heading has moved to the reading line", () => {
+    reading.id = "physical";
+    const view = show();
+    const current = () => nav().querySelector('[aria-current="location"]')?.textContent;
+    fireEvent.click(foldButton("Layers"));
+    reading.id = "routing"; // what the page reports once the folded text is gone
+    view.rerender(page());
+    expect(current()).toBe("Layers");
+    const scrollTo = (y: number) => {
+      Object.defineProperty(window, "scrollY", { value: y, configurable: true });
+      fireEvent.scroll(window);
+    };
+    scrollTo(300); // the scroll that keeps the reader's place
+    expect(current()).toBe("Layers");
+    scrollTo(400);
+    expect(current()).toBe("Routing");
+    // Opening the heading ends it as well.
+    reading.id = "physical";
+    view.rerender(page());
+    fireEvent.click(foldButton("Layers"));
+    fireEvent.click(foldButton("Layers"));
+    reading.id = "routing";
+    view.rerender(page());
+    fireEvent.click(foldButton("Layers"));
+    expect(current()).toBe("Routing");
+  });
+
+  it("changes at once with the setting and loses the folds of neither", () => {
+    const view = show();
+    fireEvent.click(foldButton("Layers"));
+    prefs.syncOutlineFolding = false;
+    view.rerender(page());
+    expect(state("Layers")).toEqual(["true", "false"]); // the list's own state: open
+    fireEvent.click(branch("Routing"));
+    expect(state("Routing")).toEqual(["false", "true"]);
+    prefs.syncOutlineFolding = true;
+    view.rerender(page());
+    expect([state("Layers"), state("Routing")]).toEqual([["false", "false"], ["true", "true"]]);
+    prefs.syncOutlineFolding = false;
+    view.rerender(page());
+    expect(state("Routing")).toEqual(["false", "true"]);
   });
 });
 

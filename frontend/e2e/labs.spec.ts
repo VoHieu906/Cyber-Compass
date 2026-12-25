@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { account } from "./support/accounts";
+import { mapTask, openTask } from "./support/lab-tasks";
 import { expect, signIn, test } from "./support/test";
 
 /**
@@ -8,20 +9,22 @@ import { expect, signIn, test } from "./support/test";
  */
 const LAB = "/labs/investigate-a-suspicious-login";
 
+const transcript = (page: Page) => page.getByRole("log").locator("> ol > li");
+
 async function run(page: Page, command: string): Promise<string> {
-  const log = page.getByRole("log").locator("li");
+  const log = transcript(page);
   const before = await log.count();
   await page.locator("#lab-command").fill(command);
   await page.locator("#lab-command").press("Enter");
   await expect(log).toHaveCount(before + 1);
-  return (await log.last().innerText()).trim();
+  return (await log.last().locator("pre").first().innerText({ timeout: 1000 }).catch(() => "")).trim();
 }
 
 async function answerTask(page: Page, task: string, value: string, correct = true) {
-  const item = page.getByRole("complementary").locator("li").filter({ hasText: task });
-  await item.getByRole("textbox").fill(value);
-  await item.getByRole("button", { name: "Check" }).click();
-  if (correct) await expect(item.getByText(/^Task \d+, done:/)).toBeVisible();
+  const details = await openTask(page, task);
+  await details.getByRole("textbox").fill(value);
+  await details.getByRole("button", { name: "Check" }).click();
+  if (correct) await expect(mapTask(page, task)).toHaveAttribute("data-state", "done");
 }
 
 test.describe("labs", () => {
@@ -48,7 +51,7 @@ test.describe("labs", () => {
     expect(await run(page, "rm notes.txt")).toContain("not available in this lab");
     // A nested-quantifier pattern runs under SafeRegex's limits and answers quickly (§7.1).
     const started = Date.now();
-    expect(await run(page, "grep -E '(a+)+$' auth.log")).toContain("grep -E");
+    expect(await run(page, "grep -E '(a+)+$' auth.log")).toBe("");
     expect(Date.now() - started).toBeLessThan(5_000);
     expect(await run(page, "grep update.sh syslog | head -n 1")).toContain("/tmp/.cache/update.sh");
 
@@ -70,6 +73,6 @@ test.describe("labs", () => {
     await stale.locator("#lab-command").fill("whoami");
     await stale.locator("#lab-command").press("Enter");
     await expect(stale.getByText(/changed in another tab or window/)).toBeVisible();
-    await expect(stale.getByRole("log").locator("li").last()).toContainText("pwd");
+    await expect(transcript(stale).last()).toContainText("pwd");
   });
 });

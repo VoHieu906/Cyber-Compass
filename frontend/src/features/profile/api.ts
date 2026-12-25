@@ -11,7 +11,7 @@ export type ProfileInput = {
 };
 
 /** `timezone` is an IANA name such as Asia/Ho_Chi_Minh (D33). */
-export type PreferencesInput = Partial<{ locale: Locale; theme: ThemePreference; timezone: string; compass_enabled: boolean; shortcuts: Overrides }>;
+export type PreferencesInput = Partial<{ locale: Locale; theme: ThemePreference; timezone: string; compass_enabled: boolean; sync_outline_folding: boolean; shortcuts: Overrides }>;
 
 export type PasswordInput = { current_password: string; password: string; password_confirmation: string };
 
