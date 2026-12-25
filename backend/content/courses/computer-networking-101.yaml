@@ -170,7 +170,19 @@ graph:
   - from: tls-a-private-conversation
     to: the-whole-journey
     type: requires
+  - from: private-addresses-and-sharing-one
+    to: ports-and-udp
+    type: requires
+  - from: latency-bandwidth-and-flow-control
+    to: a-packet-leaves
+    type: requires
   - from: how-routers-learn-the-way
+    to: load-balancers-and-cdns
+    type: requires
+  - from: load-balancers-and-cdns
+    to: networks-in-the-cloud
+    type: builds-on
+  - from: networks-in-the-cloud
     to: the-whole-journey
     type: requires
   - from: troubleshooting-a-method
@@ -35647,7 +35659,7 @@ chapters:
     - Change **one thing at a time**, and test the thing that was broken, not something similar.
     - A quick *no* comes from somebody who is awake. Silence takes time.
     - Stuck? Find a second way to ask the same question. Two answers that do not agree are a gift.
-    - Read the exact words. *Not yet valid* and *refused* are half of the solution.
+    - Read the exact words. *Refused* and *timed out* are half of the solution.
     resources:
     - url: https://www.rfc-editor.org/rfc/rfc1122
       label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
@@ -35818,7 +35830,7 @@ chapters:
       heading: null
       payload:
         tone: recap
-        text: 'Look what the right column has done already. *Other websites work*: so the cable, the Wi-Fi, Bram, the provider and the resolver are fine. *The phone can*: so Otto is open. Two sentences, and nine tenths of the network are free of suspicion. Nobody has typed a single command.'
+        text: 'Look what the right column has done already. *Other websites work*: so the cable, the Wi-Fi, Bram, the provider and the resolver are fine. *The phone can*: so Otto is open. And nobody has typed a single command.'
     - type: prose
       heading: Two devices and one difference
       payload:
@@ -35891,7 +35903,7 @@ chapters:
     - type: prose
       heading: Cut the way in half
       payload:
-        text: Between Nia's browser and Otto's program there are about ten steps, and you know them all. (The drawing below groups them into six floors, with DNS beside them.) You could test them one after the other, from the cable upwards. That works, but it is slow. It is better to test **in the middle**. If the middle works, forget everything below it. If not, forget everything above it. Each test removes half.
+        text: Between Nia's browser and Otto's program there are about ten steps, and you know them all. (The card, the Wi-Fi, Bram, the provider, the resolver, the road, the server's kernel, its firewall, the certificate, the program.) You could test them one after the other, from the cable upwards. That works, but it is slow. It is better to test **in the middle**. If the middle works, forget everything below it. If not, forget everything above it. Each test removes half.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.3 Architecture'
         url: https://book.systemsapproach.org/foundation/architecture.html
@@ -35906,7 +35918,7 @@ chapters:
         media:
           file: courses/media/computer-networking-101/ten-suspects.webp
           alt: 'Five rows of ten numbered boxes. At the beginning all ten are suspicious. A test after 5 works: 6 to 10 are left. After 8 it fails: 6, 7, 8. After 6 it works: 7 and 8. After 7 it fails: only 7 is left.'
-        caption: At most four tests instead of ten. With 1,000 suspects, ten tests are enough, because 2¹⁰ = 1,024. Each test must be able to answer yes or no for a whole half.
+        caption: 'At most four tests instead of ten. With 1,000 suspects, ten tests are enough: 1,000, 500, 250, 125, and so on down to one. Each test must be able to answer yes or no for a whole half.'
       sources:
       - label: 'Site Reliability Engineering, chapter 12: Effective Troubleshooting'
         url: https://sre.google/sre-book/effective-troubleshooting/
@@ -35934,7 +35946,7 @@ chapters:
           span:
           - test
           - ok
-          description: TCP works, and the name and the dates fit.
+          description: TCP works, the name and the dates fit, and somebody on your list has signed the certificate.
         - id: tcp
           name: 'TCP: the line Connected in curl -v'
           span:
@@ -36091,8 +36103,8 @@ chapters:
           - Name, date, your own clock. Or Mallory
         - label: 4xx, 5xx
           values:
-          - The whole network works
-          - The request, or the program on the server
+          - The road works, up to whoever has answered
+          - 'The request, or the program on the server. For `502` and `504`: the road *behind* the load balancer'
         - label: Small works, large hangs
           values:
           - Large packets are lost in silence
@@ -36130,15 +36142,15 @@ chapters:
           tone: accent
           detail: In our test network, the refusal came after 0.3 ms. A quick no is an answer from a machine that is awake. (Over a real road, add one round trip.)
         - id: 'off'
-          label: 'Machine is off: 3 s'
+          label: 'Neighbour is off: 3 s'
           value: 3075
           tone: attn
-          detail: 'Somebody on the last link asks three times by ARP, one second each. Then: no route to host.'
+          detail: 'Somebody on the last link asks three times by ARP, one second each. Then: no route to host. (A machine far away that is off looks like the next case.)'
         - id: drop
           label: 'Dropped packets: 2 minutes'
           value: 134000
           tone: attn
-          detail: Nobody says anything. TCP repeats its SYN, with longer and longer pauses, until the kernel gives up. Many programs lose patience earlier.
+          detail: Nobody says anything. TCP repeats its SYN, first every second, then with longer and longer pauses, until the kernel gives up. Many programs lose patience earlier.
       sources:
       - label: 'Linux man-pages: connect(2)'
         url: https://man7.org/linux/man-pages/man2/connect.2.html
@@ -36161,7 +36173,7 @@ chapters:
         - id: a
           label: 'Ping: no answer'
           tone: attn
-          detail: Off? Far? Or only told not to answer? All three look the same.
+          detail: Off? Lost on the way? Or only told not to answer? From far away, all three look the same.
         - id: b
           label: 'Ping: answer'
           tone: plain
@@ -36173,7 +36185,7 @@ chapters:
         - id: d
           label: 'curl: 503'
           tone: accent
-          detail: Name, way, port and TLS are fine. The program itself says that it cannot.
+          detail: Name, way, port and TLS are fine. The server, or a load balancer in front of it, says that it cannot.
         - id: e
           label: 'curl: 200 and the page'
           tone: accent
@@ -36239,7 +36251,7 @@ chapters:
           2 packets transmitted, 2 received, 0% packet loss, time 1001ms
 
           $ dig +short cake.example.com
-          192.0.2.80
+          192.0.2.120
       sources:
       - label: 'Linux man-pages: curl(1)'
         url: https://man7.org/linux/man-pages/man1/curl.1.html
@@ -36256,7 +36268,7 @@ chapters:
         text: |-
           Stop. Read the three answers again, before you go on. One of them does not fit the others.
 
-          `curl` goes to **198.51.100.20**. `dig` asks DNS and gets **192.0.2.80**. The same name, two addresses! This contradiction is worth more than everything before it. Somebody on this laptop does not ask DNS.
+          `curl` goes to **198.51.100.20**. `dig` asks DNS and gets **192.0.2.120**. The same name, two addresses! This contradiction is worth more than everything before it. Collect your ideas, and then look what speaks against each of them.
       sources:
       - label: 'BIND 9 manual pages: dig'
         url: https://bind9.readthedocs.io/en/latest/manpages.html
@@ -36283,7 +36295,7 @@ chapters:
         - id: c
           label: The resolver has an old answer
           parent: r
-          note: 'no: dig shows .80, curl uses .20'
+          note: 'no: dig shows .120, curl uses .20'
         - id: d
           label: A firewall refuses the laptop
           parent: r
@@ -36304,7 +36316,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: '`dig` always asks a name server. But on most machines, normal programs first look into the small file `/etc/hosts`, and only then ask DNS. The command `getent` looks up a name in the same way as they do.'
+        text: '`dig` always asks a name server. But on most machines, normal programs first look into the small file `/etc/hosts`, and only then ask DNS. The command `getent` looks up a name in the same way as they do. And `grep` shows the lines of a file that contain a word.'
       sources:
       - label: 'Linux man-pages: getent(1)'
         url: https://man7.org/linux/man-pages/man1/getent.1.html
@@ -36350,7 +36362,7 @@ chapters:
         - when: Monday
           title: The shop moves to the cloud
           icon: cloud
-          detail: The new address is 192.0.2.80. Otto changes the record. On the old server he stops the web program.
+          detail: The new address is 192.0.2.120. Otto changes the record. On the old server he stops the web program.
         - when: Thursday
           title: Nia types a name
           icon: warning
@@ -36362,17 +36374,11 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: |-
-          Nia reads the line twice. It is her own. After the business with Mallory (lesson 28) she had put it there to be *safe*. Everybody in the world got the new address on Monday, except the one laptop that never asks. The old server is still on, it answers ping, but the website is gone.
-
-          It was not the router. It was not the weather.
+        text: Nia reads the line twice. It is her own. She had written it to be *safe*, and it has locked her out. It was not the router. It was not the weather.
       sources:
       - label: 'Linux man-pages: hosts(5)'
         url: https://man7.org/linux/man-pages/man5/hosts.5.html
         kind: docs
-      - label: 'Site Reliability Engineering, chapter 12: Effective Troubleshooting'
-        url: https://sre.google/sre-book/effective-troubleshooting/
-        kind: book
     - type: sequence
       heading: What really happened
       heading_level: 2
@@ -36409,7 +36415,7 @@ chapters:
           explanation: Nia removes the line. Now the name is asked in DNS again.
         - from: dns
           to: cu
-          label: 192.0.2.80
+          label: 192.0.2.120
           explanation: The new address. The page opens.
       sources:
       - label: 'Linux man-pages: hosts(5)'
@@ -36452,19 +36458,19 @@ chapters:
           label: The way out
         nodes:
         - id: a
-          label: Describe what you see
+          label: Describe
           kind: step
           detail: Exact words, times, who and who not. Write what you saw in one column, and what you think in another.
         - id: b
-          label: One idea that explains all of it
+          label: Compare
           kind: step
-          detail: An idea that explains only half of what you see is not good enough.
+          detail: What works, and what is different there?
         - id: c
-          label: What would I see if it were wrong?
+          label: One idea, and what speaks against it
           kind: step
-          detail: The most important box. A test that can only say yes tells you nothing.
+          detail: What would you see if the idea were wrong? A test that can only say yes tells you nothing.
         - id: d
-          label: Test it, one change only
+          label: 'Halve: one test, one change'
           kind: step
           color: k4
           detail: 'Found? Then repair, check, name the cause, prevent. Not found? Take the change back. You know more than before, so go round again. Write each round down, with the time: your future self will be thankful.'
@@ -36483,9 +36489,9 @@ chapters:
         url: https://sre.google/sre-book/effective-troubleshooting/
         kind: book
     - type: prose
-      heading: 'The second case: a dangerous world'
+      heading: 'The second case: five bars and no internet'
       payload:
-        text: 'The next evening, Lena calls. *"Every website is dangerous! The browser warns me everywhere. Is this Mallory?"* She has already said something useful: *every* website. Mallory would have to sit in front of all of them at once. So what do all websites have in common, on this one laptop? Try to find it before the last step.'
+        text: The next evening, Lena calls from a hotel. *"The Wi-Fi is perfect, five bars! But nothing opens. Is my laptop broken?"* Before you read on, use the method. What would you ask first? And which test stands in the middle?
       sources:
       - label: 'Site Reliability Engineering, chapter 12: Effective Troubleshooting'
         url: https://sre.google/sre-book/effective-troubleshooting/
@@ -36496,81 +36502,85 @@ chapters:
       payload:
         steps:
         - title: Compare
-          text: Her phone, in the same Wi-Fi, opens everything without a warning. So it is not the Wi-Fi and not the websites.
+          text: '*Does anybody else there have internet?* Yes: the man at the next table is watching a film, in the same Wi-Fi. So it is not the Wi-Fi, and not the hotel''s line. The difference is between him and her.'
           parts:
-          - label: Laptop
+          - label: Lena
             tone: attn
-          - label: Phone
+          - label: The man
             tone: accent
-          - label: Websites
+          - label: The hotel's line
             tone: accent
           state:
           - label: Left
-            value: something in this laptop
+            value: what is different about Lena
         - title: Halve
-          text: Ping works, the names are found, TCP connects. The trouble begins at the certificate. Everything below it is healthy.
+          text: 'Ping to the bakery works! So address, gateway and road are fine. But https says nothing at all, until it gives up: *timeout*. Silence at one port, and a road that works. Which clue in the big table is this?'
           parts:
-          - label: DNS
+          - label: Address
             tone: accent
-          - label: IP
+          - label: Road
             tone: accent
-          - label: TCP
-            tone: accent
-          - label: TLS
+          - label: Port 443
             tone: attn
           state:
           - label: Left
-            value: checking certificates
-        - title: Read the exact words
-          text: '*Lena, what exactly does it say?* She reads: *the certificate is not yet valid.* Not yet! Every certificate in the world, from the future?'
+            value: somebody drops packets for a port
+        - title: Ask in another way
+          text: 'The same question, once without TLS: `curl -i http://cake.example.com/`. And look, an answer! But not from Otto: *302 Found, Location: http://wifi.hotel.example/welcome.* Somebody in the middle has answered in his name.'
           parts:
-          - label: 'Name: fits'
-            tone: accent
-          - label: 'Signature: fits'
-            tone: accent
-          - label: 'Dates: do not fit'
+          - label: '302'
+            tone: attn
+          - label: wifi.hotel.example
             tone: attn
           state:
           - label: Left
-            value: 'one date is wrong: theirs, or hers'
-        - title: One look at the corner of the screen
-          text: The laptop had lain in a drawer for two years, its battery empty. Its clock says January 2020. It sets the clock, and the world is safe again. A clock, of all things, had closed the internet.
+            value: one idea
+        - title: One click
+          text: The hotel wants every guest to accept its rules first. Until then, its router lets hardly anything pass. The man has clicked *I agree* in the morning, Lena has not. She opens the page, clicks, and there is cake.
           parts:
-          - label: 'Clock: 1 January 2020'
-            tone: attn
+          - label: Rules accepted
+            tone: accent
           state:
           - label: Cause
-            value: the clock of the laptop
+            value: Lena was not on the hotel's list yet
       sources:
-      - label: 'RFC 5280: X.509 Public Key Infrastructure Certificate and CRL Profile'
-        url: https://www.rfc-editor.org/rfc/rfc5280
+      - label: 'RFC 8952: Captive Portal Architecture'
+        url: https://www.rfc-editor.org/rfc/rfc8952
         kind: rfc
-      - label: 'Site Reliability Engineering, chapter 12: Effective Troubleshooting'
-        url: https://sre.google/sre-book/effective-troubleshooting/
-        kind: book
+      - label: 'Linux man-pages: curl(1)'
+        url: https://man7.org/linux/man-pages/man1/curl.1.html
+        kind: docs
     - type: code
-      heading: We asked a program that lives in 2020
+      heading: We played the hotel (shortened)
       heading_level: 2
       payload:
         language: console
         code: |-
-          $ openssl verify -CAfile cake.pem cake.pem
-          cake.pem: OK
-          $ openssl verify -attime 1577836800 -CAfile cake.pem cake.pem
-          CN=cake.example.com
-          error 9 at 0 depth lookup: certificate is not yet valid
+          $ ping -c 2 192.0.2.120
+          2 packets transmitted, 2 received, 0% packet loss
+          $ curl -m 5 https://192.0.2.120/
+          curl: (28) Connection timed out after 5002 milliseconds
+          $ curl -i http://cake.example.com/
+          HTTP/1.0 302 Found
+          Location: http://wifi.hotel.example/welcome
       sources:
-      - label: 'OpenSSL documentation: openssl-verify'
-        url: https://docs.openssl.org/3.5/man1/openssl-verify/
+      - label: 'RFC 8952: Captive Portal Architecture'
+        url: https://www.rfc-editor.org/rfc/rfc8952
+        kind: rfc
+      - label: 'Linux man-pages: curl(1)'
+        url: https://man7.org/linux/man-pages/man1/curl.1.html
         kind: docs
     - type: prose
       heading: null
       payload:
-        text: We made this certificate ourselves, on the day of the test. The number after `-attime` is the first second of 2020, counted from 1970. The same file, the same check, only another clock. Two hours of searching for a virus would not have found this. The exact words found it in a minute.
+        text: 'Such a page is called a **captive portal**. Our small hotel router did two things: it threw away everything for port 443, and it sent questions for port 80 to its own little web server. It could do this only because plain HTTP does not check who answers (lesson 28). With TLS, the same trick is a certificate warning. So if a new Wi-Fi seems dead, first look for its welcome page. And never click a warning away to get there.'
       sources:
-      - label: 'OpenSSL documentation: openssl-verify'
-        url: https://docs.openssl.org/3.5/man1/openssl-verify/
-        kind: docs
+      - label: 'RFC 8952: Captive Portal Architecture'
+        url: https://www.rfc-editor.org/rfc/rfc8952
+        kind: rfc
+      - label: 'RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc9846
+        kind: rfc
     - type: topology
       heading: 'The third case: somewhere on the way'
       heading_level: 2
@@ -36606,14 +36616,14 @@ chapters:
           x: 59
           y: 50
           color: k4
-          detail: 'Second recording: five SYNs have come in here. So this router got them, and did not pass them on. A forgotten rule stood in its firewall: drop port 9000.'
+          detail: 'Second look: five SYNs have come in here. So this router got them, and did not pass them on. A forgotten rule stood in its firewall: drop port 9000.'
         - id: r4
           label: 'Router 4: 0'
           kind: router
           x: 76
           y: 50
           color: k5
-          detail: 'First recording: nothing. So look on the left side.'
+          detail: 'First look: nothing. So look on the left side.'
         - id: s
           label: 'Server: 0'
           kind: server
@@ -36645,9 +36655,9 @@ chapters:
       heading: null
       payload:
         text: |-
-          This one belongs to the people who run networks. A client gets a *timeout* at port 9000, while ping and `traceroute` show a perfect way through four routers. We built this road on our own computer and let `tcpdump` count at every station while the client knocked for five seconds.
+          This one belongs to the people who run networks. A client gets a *timeout* at port 9000, while ping and `traceroute` show a perfect way through four routers. We built this road on our own computer and let `tcpdump` count at every station while the client knocked for five seconds. The number beside each router says how many SYNs came past.
 
-          The numbers in the drawing are the SYNs that arrived. You do not need all five recordings. The first at router 4: nothing. The second at router 3: there they are. Between two neighbours, one with the packet and one without it, stands the culprit. But notice what you need for this: somebody who may look into the routers. Nia may not. So she must be able to *ask* well.
+          You do not need all five numbers. Begin behind the middle, at router 4: 0. So look on the left. Router 3: 5, there they are. Between two neighbours, one with the packet and one without it, stands the culprit. But notice what you need for this: somebody who may look into the routers. Nia may not. So she must be able to *ask* well.
       sources:
       - label: 'Linux man-pages: tcpdump(8)'
         url: https://man7.org/linux/man-pages/man8/tcpdump.8.html
@@ -36693,24 +36703,24 @@ chapters:
           - text: At router 4
             correct: false
           explanation: It was still there on one side and is missing on the other. The culprit stands between the two recordings, or it is router 2 itself.
-        - prompt: 'Every https website shows a warning on one laptop: *not yet valid*. All other devices are fine. What do you check first?'
+        - prompt: In a new Wi-Fi, ping works, https runs into a timeout, and plain http answers with a page of the café. What is the best idea?
           options:
-          - text: The cable
+          - text: The website is down
             correct: false
-          - text: The clock of the laptop
+          - text: The network waits until you accept its rules
             correct: true
-          - text: The certificate of each website
+          - text: Your card is broken
             correct: false
-          - text: The router
+          - text: DNS does not work
             correct: false
-          explanation: All websites cannot have the same wrong date. What they have in common is the clock that they are compared with.
+          explanation: The road is fine, one port is silent, and somebody else answers at the other. This is a captive portal.
       sources:
       - label: 'Linux man-pages: tcpdump(8)'
         url: https://man7.org/linux/man-pages/man8/tcpdump.8.html
         kind: docs
-      - label: 'OpenSSL documentation: openssl-verify'
-        url: https://docs.openssl.org/3.5/man1/openssl-verify/
-        kind: docs
+      - label: 'RFC 8952: Captive Portal Architecture'
+        url: https://www.rfc-editor.org/rfc/rfc8952
+        kind: rfc
       - label: 'Linux man-pages: connect(2)'
         url: https://man7.org/linux/man-pages/man2/connect.2.html
         kind: docs
@@ -36728,7 +36738,7 @@ chapters:
         - id: a
           label: The shop is down for all
           position: 15
-          text: Go back to yesterday's version, send people to the healthy server. The cause can wait until the guests are served. But save the logs first, they take a minute.
+          text: Go back to yesterday's version, send people to the healthy server. The cause can wait until the guests are served. But save the logs first, the diary of the server. It takes a minute.
           left_effect: Cake is sold
           right_effect: Perhaps harder to explain later
         - id: b
@@ -36767,26 +36777,26 @@ chapters:
         scale: linear
         unit: '%'
         ends:
-          low: Only luck of the devil
-          high: Quite normal
+          low: Hardly ever luck
+          high: Mostly luck
         markers:
         - id: a
-          label: 1 good try
+          label: '1 good try: 80 % luck'
           value: 80
           tone: attn
           detail: Proves nothing at all.
         - id: b
-          label: 5 good tries
+          label: '5 good tries: 33 %'
           value: 33
           tone: attn
           detail: Still one time in three.
         - id: c
-          label: 10 good tries
+          label: '10 good tries: 11 %'
           value: 11
           tone: plain
           detail: Better.
         - id: d
-          label: 20 good tries
+          label: '20 good tries: 1 %'
           value: 1
           tone: accent
           detail: Now you may begin to believe it. The rarer the fault, the more tries you need.
@@ -37014,7 +37024,7 @@ chapters:
           x: 73
           y: 50
           color: k4
-          detail: 192.0.2.80. Strangers never come further than this. Lessons 32 and 33.
+          detail: 192.0.2.120. Strangers never come further than this. Lessons 32 and 33.
         - id: shop
           label: Shop
           kind: server
@@ -37080,7 +37090,7 @@ chapters:
           explanation: The browser asks the system, the system finds nothing in /etc/hosts (not any more!), and one small datagram goes out.
         - from: res
           to: nia
-          label: 192.0.2.80
+          label: 192.0.2.120
           explanation: From the cache. Somebody in the city has asked for cake a minute ago.
           states:
             nia: knows where
@@ -37454,7 +37464,7 @@ chapters:
         - when: 100 ms
           title: The page is complete
           icon: check
-          detail: The other 4 segments. The questions for the pictures are already on their way.
+          detail: The rest of it. The questions for the pictures are already on their way.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
         url: https://book.systemsapproach.org/foundation/performance.html
@@ -37471,7 +37481,7 @@ chapters:
         text: |-
           This was calculated. Our real visit took 110 ms to the last byte of the page, not 100. Where are the other ten? We took the road away and put both computers next to each other: the whole visit then needed only about **7 ms**. That is the work: both kernels, starting the program, checking the certificate, encrypting. The rest is **waiting for the road**. Five times there and back.
 
-          In a tenth of a second, light could travel 30,000 km in empty space, three quarters of the way round the earth.
+          In a tenth of a second, light could travel 30,000 km in empty space.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
         url: https://book.systemsapproach.org/foundation/performance.html
@@ -37550,13 +37560,13 @@ chapters:
         url: https://book.systemsapproach.org/foundation/performance.html
         kind: book
     - type: spectrum
-      heading: One click, counted
+      heading: How one click grows
       heading_level: 2
       payload:
         scale: log
         ends:
           low: one finger
-          high: ten million bits
+          high: a million bytes
         markers:
         - id: a
           label: 1 click
@@ -37581,12 +37591,7 @@ chapters:
           label: 1,220,000 bytes
           value: 1220000
           tone: plain
-          detail: 20,000 for the page and 30 × 40,000 for the pictures.
-        - id: f
-          label: 9,760,000 bits
-          value: 9760000
-          tone: attn
-          detail: Times eight. And the headers are not even counted. Each of these bits was a small change in light, in voltage or in the air.
+          detail: '20,000 for the page and 30 × 40,000 for the pictures. The headers are not even counted. Eight times as many bits: each one was a small change in light, in voltage or in the air.'
       sources:
       - label: 'Linux man-pages: curl(1)'
         url: https://man7.org/linux/man-pages/man1/curl.1.html
@@ -37639,12 +37644,12 @@ chapters:
           values:
           - What neighbours announce
           - Announce somebody else's prefix
-          - Signed routes, filters, and TLS
+          - Signed lists of who may announce what, filters, and TLS
         - label: TCP
           values:
           - The *from* address of a SYN
           - Fill the memory
-          - SYN cookies, help before the link
+          - SYN cookies; for a flood, help from the provider
         - label: TLS
           values:
           - The list of CAs, the name you typed
@@ -37685,7 +37690,7 @@ chapters:
         - id: a
           label: Only the Wi-Fi password
           position: 10
-          text: Safe through the air, and open again from Bram on. Every provider could read along.
+          text: A lock for the air only, and none at all against guests who know the password. From Bram on, everything is open again. Every provider could read along.
           left_effect: Nothing to install
           right_effect: No protection after the first link
         - id: b
@@ -37714,7 +37719,7 @@ chapters:
       heading: null
       payload:
         tone: recap
-        text: 'TLS appears four times on the right side. The network in the middle cannot be made honest, so the two **ends** check for themselves. This idea is called **end-to-end**. You met it in lesson 1, without the name: a network connects *programs*, and it is the programs that decide whom they trust.'
+        text: 'TLS appears four times on the right side. The network in the middle cannot be made honest, so the two **ends** check for themselves. This idea is called **end-to-end**. You met the idea in lesson 1, and the name with the mails in lesson 30: a network connects *programs*, and it is the programs that decide whom they trust.'
     - type: prose
       heading: What you can see from up here
       payload:
@@ -37904,7 +37909,7 @@ chapters:
         - when: '2022'
           title: TCP, written clean
           icon: file
-          detail: RFC 9293. One text instead of the first one from 1981 and its many corrections.
+          detail: RFC 9293. One text instead of the one from 1981 (RFC 793) and its many corrections.
         - when: '2026'
           title: TLS 1.3, newest edition
           icon: lock
@@ -37937,7 +37942,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: These people never met in one room. They did not know of web shops, of phones or of each other's plans. And yet their work fits together, forty-five years later, in a tenth of a second. It fits because each part promised little, wrote the promise down, and did not ask how the others keep theirs. This is what **layers** are for.
+        text: Forty-five years lie between the oldest text and the newest, and many different people have written them. And yet their work fits together, in a tenth of a second. It fits because each part promised little, wrote the promise down, and did not ask how the others keep theirs. This is what **layers** are for.
       sources:
       - label: 'RFC 791: Internet Protocol'
         url: https://www.rfc-editor.org/rfc/rfc791
@@ -37975,7 +37980,7 @@ chapters:
           - label: Pieces
             tone: accent
         - title: One minute, at dinner
-          text: 'Now add the people on the way: Bram, who does not know the way but knows whom to ask. The providers. The list of names. The certificate. And why nobody in between can read it.'
+          text: 'Now add the people on the way: Bram, who does not know the way but knows whom to ask. The providers. DNS, the phone book of names. The certificate. And why nobody in between can read it.'
           parts:
           - label: Bram
             tone: accent
@@ -38023,7 +38028,7 @@ chapters:
         - id: b
           label: Near or far, and who is next?
           icon: router
-          detail: Lessons 6, 9, 13, 14 and 15.
+          detail: Lessons 6, 9, 13, 14 and 15, and in a cloud lesson 33.
         - id: c
           label: Has everything arrived?
           icon: exchange
@@ -38039,7 +38044,7 @@ chapters:
         - id: f
           label: What do you want?
           icon: message
-          detail: Lessons 27, 29, 30.
+          detail: Lessons 27, 29, 30, and for many guests at once lesson 32.
         - id: g
           label: And if it does not work?
           kind: end
@@ -38079,7 +38084,7 @@ chapters:
           - text: HTTP, TLS, TCP, DNS
             correct: false
           explanation: First where, then a connection, then who and in secret, then what.
-        - prompt: The packet with the question is on its way between two providers. What can the router there read?
+        - prompt: The packet with the question is on its way between two providers. What could its owner see there, if they looked?
           options:
           - text: The path /today
             correct: false
