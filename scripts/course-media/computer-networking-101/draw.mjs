@@ -833,6 +833,25 @@ const drawings = {
     svg += step(455, 500, "4", BAD) + text(490, 500, "who has answered", { size: 32, color: BAD, bold: true, anchor: "start" });
     return [svg, 605];
   },
+  "request-response": () => {
+    let svg = "";
+    const row = (x, y, w, h, value, color, fill) => { svg += box(x, y, w, h, "", { color, fill, radius: 6, stroke: 3 }); value.forEach((v, k) => { svg += text(x + 18, y + 30 + k * 42, v, { size: 32, mono: true, anchor: "start" }); }); };
+    svg += text(20, 32, "The question", { size: 40, bold: true, anchor: "start", color: APP }) + text(20, 412, "The answer", { size: 40, bold: true, anchor: "start", color: KERNEL });
+    row(20, 65, 640, 62, ["GET /today HTTP/1.1"], APP, "#DBEAFE"); row(20, 137, 640, 104, ["Host: cake.example.com", "Accept-Language: en"], TCP, "#F5F3FF"); row(20, 251, 640, 50, [""], BAD, "#FDF2F8");
+    svg += text(340, 276, "an empty line", { size: 32, color: BAD, bold: true });
+    row(20, 445, 640, 62, ["HTTP/1.1 200 OK"], KERNEL, "#ECFCCB"); row(20, 517, 640, 104, ["Content-Type: text/html", "Content-Length: 80"], TCP, "#F5F3FF"); row(20, 631, 640, 50, [""], BAD, "#FDF2F8"); row(20, 691, 640, 62, ["<h1>Cake today</h1> ..."], LINK, "#FFFBEB");
+    svg += text(340, 656, "an empty line", { size: 32, color: BAD, bold: true });
+    const note = (y, number, value, color) => { svg += step(700, y, number, color) + text(735, y, value, { size: 34, bold: true, color, anchor: "start" }); };
+    note(96, "1", "what I want", APP); note(189, "2", "remarks", TCP); note(276, "3", "that was all", BAD); note(476, "4", "how it went", KERNEL); note(569, "2", "remarks", TCP); note(722, "5", "the thing", LINK);
+    return [svg, 775];
+  },
+  "four-ways": () => {
+    let svg = text(20, 34, "One page, 30 small pictures", { size: 40, bold: true, anchor: "start" });
+    const rows = [["A new connection each time", 1240, 1284, BAD, "#FDF2F8"], ["One connection, one by one", 640, 660, LINK, "#FFFBEB"], ["Six connections", 160, 171, TCP, "#F5F3FF"], ["All questions at once", 60, 82, IP, "#F0FDFA"]];
+    rows.forEach(([name, planned, measured, color, fill], k) => { const y = 80 + k * 140; svg += text(20, y + 14, name, { size: 34, bold: true, anchor: "start", color }); svg += box(20, y + 38, measured * 0.55, 62, "", { color, fill, radius: 6 }); svg += line([[20 + planned * 0.55, y + 32], [20 + planned * 0.55, y + 106]], { color: INK, width: 5 }); svg += text(Math.max(20 + measured * 0.55 + 18, 60), y + 69, measured + " ms", { size: 36, bold: true, anchor: "start" }); });
+    svg += line([[26, 650], [26, 690]], { color: INK, width: 5 }) + text(45, 670, "calculated", { size: 32, anchor: "start" }) + box(300, 652, 50, 36, "", { color: GREY, fill: "#F1F5F9", radius: 4 }) + text(365, 670, "measured", { size: 32, anchor: "start" });
+    return [svg, 705];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });

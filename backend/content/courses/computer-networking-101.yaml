@@ -27965,7 +27965,7 @@ chapters:
           Until today, Nia's program and Otto's program had their own little language: *Is there cake?* But since the photo, everybody comes with a browser, and a browser has never heard of Otto's language. It wants to speak its own. Which one?
   - slug: http-asking-for-things
     title: 'HTTP: asking for things'
-    minutes: 15
+    minutes: 29
     summary: The connection is open, and now somebody has to say something. HTTP is the language of the web - short questions, clear answers, and no memory at all. This lesson reads it line by line and counts what a page really costs.
     objectives:
     - Take a URL apart and say what each part is used for
@@ -27973,6 +27973,7 @@ chapters:
     - Tell the most common methods and status codes apart
     - Explain how a website knows you again, although HTTP forgets everything
     - Calculate how many round trips a page needs, and what reusing a connection saves
+    - Decide whether a request may be repeated, and whether a copy may be used again
     takeaways:
     - 'HTTP is **request and response**: a method and a path go out, a status code and usually some content come back.'
     - 'The first digit of the status tells who should act: 2 fine, 3 look elsewhere, 4 *your* mistake, 5 *our* mistake.'
@@ -28043,6 +28044,44 @@ chapters:
       - label: 'MDN: How browsers work'
         url: https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work
         kind: docs
+    - type: timeline
+      heading: From one line to the web of today
+      heading_level: 2
+      payload:
+        events:
+        - when: '1990'
+          title: The first web
+          icon: idea
+          detail: 'HTTP is in use from this year on. The first version, later called 0.9, knows one single sentence: GET and a path. No headers, no status, no picture types.'
+        - when: '1996'
+          title: HTTP/1.0
+          icon: file
+          detail: RFC 1945 writes down what everybody already does. Now there are headers and status codes. As a rule, each question gets a new connection.
+        - when: '1997'
+          title: HTTP/1.1
+          icon: repeat
+          detail: The connection stays open for the next question, and the Host line becomes a duty. This version is still everywhere, and it is the one that we read in this lesson.
+        - when: '2015'
+          title: HTTP/2
+          icon: exchange
+          detail: Many questions at the same time on one connection.
+        - when: '2022'
+          title: HTTP/3
+          icon: performance
+          detail: The same language, on a new road. Lesson 29 is about it.
+      sources:
+      - label: 'RFC 1945: HTTP/1.0'
+        url: https://www.rfc-editor.org/rfc/rfc1945
+        kind: rfc
+      - label: 'RFC 2068: HTTP/1.1 (1997)'
+        url: https://www.rfc-editor.org/rfc/rfc2068
+        kind: rfc
+      - label: 'RFC 7540: HTTP/2'
+        url: https://www.rfc-editor.org/rfc/rfc7540
+        kind: rfc
+      - label: 'RFC 9114: HTTP/3'
+        url: https://www.rfc-editor.org/rfc/rfc9114
+        kind: rfc
     - type: comparison
       heading: Four pieces
       heading_level: 2
@@ -28087,6 +28126,18 @@ chapters:
       - label: 'RFC 9112: HTTP/1.1'
         url: https://www.rfc-editor.org/rfc/rfc9112
         kind: rfc
+    - type: media
+      heading: The shape of a message
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/request-response.webp
+          alt: 'A question and an answer, each in coloured blocks. Question: 1 the line GET /today HTTP/1.1, 2 headers, 3 an empty line. Answer: 4 the line HTTP/1.1 200 OK, 2 headers, 3 an empty line, 5 the content.'
+        caption: 'Both have the same form: one important line, some remarks, an empty line. Then the answer brings the thing itself. Keep this picture in mind for the next two sections.'
+      sources:
+      - label: 'RFC 9112: HTTP/1.1'
+        url: https://www.rfc-editor.org/rfc/rfc9112
+        kind: rfc
     - type: code
       heading: The request
       heading_level: 2
@@ -28114,6 +28165,54 @@ chapters:
           - An **empty line** ends it. That is how the server knows: the question is complete.
 
           The `Host` line looks silly. The server knows its own name, doesn't it? Not always. One server with one address can offer a hundred websites. The IP address brings you to the building. `Host` says whose door.
+      sources:
+      - label: 'RFC 9112: HTTP/1.1'
+        url: https://www.rfc-editor.org/rfc/rfc9112
+        kind: rfc
+      - label: 'RFC 9110: HTTP Semantics'
+        url: https://www.rfc-editor.org/rfc/rfc9110
+        kind: rfc
+    - type: flow
+      heading: One building, many doors
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k1
+          label: Nia's question
+        nodes:
+        - id: a
+          label: Connection to 198.51.100.20, port 80
+          kind: start
+          color: k1
+        - id: b
+          label: What does Host say?
+          kind: decision
+          color: k1
+        - id: c
+          label: cake.example.com
+          kind: end
+          color: k1
+          detail: Otto's shop.
+        - id: d
+          label: bread.example.net
+          kind: end
+          detail: Another website of somebody else, on the same server and with the same address.
+        - id: e
+          label: 'No Host line: status 400'
+          kind: end
+          detail: In HTTP/1.1 the line is a duty. Without it, the server must refuse the question.
+        edges:
+        - from: a
+          to: b
+          color: k1
+        - from: b
+          to: c
+          color: k1
+        - from: b
+          to: d
+        - from: b
+          to: e
       sources:
       - label: 'RFC 9112: HTTP/1.1'
         url: https://www.rfc-editor.org/rfc/rfc9112
@@ -28155,6 +28254,66 @@ chapters:
       - label: 'RFC 9112: HTTP/1.1'
         url: https://www.rfc-editor.org/rfc/rfc9112
         kind: rfc
+    - type: step-through
+      heading: We typed it by hand
+      heading_level: 2
+      payload:
+        steps:
+        - title: A correct question
+          text: We started a small web server and wrote into the socket ourselves, without a browser. First the question from the picture.
+          parts:
+          - label: GET /today HTTP/1.1
+            tone: accent
+          state:
+          - label: Answer
+            value: 200 OK
+          - label: Content
+            value: 80 bytes
+        - title: A page that does not exist
+          text: Otto has never baked a pie. The server says so, and sends a small page with it, for the human in front of the screen.
+          parts:
+          - label: GET /pie HTTP/1.1
+            tone: accent
+          state:
+          - label: Answer
+            value: '404'
+          - label: Content
+            value: 335 bytes
+        - title: A verb that does not exist
+          text: GIVE is English, but not HTTP. This little server answers that it does not support such a method.
+          parts:
+          - label: GIVE /today HTTP/1.1
+            tone: attn
+          state:
+          - label: Answer
+            value: '501'
+        - title: Just being friendly
+          text: 'And what about a normal sentence? A person would understand it. A server reads the first line, finds no question in it, and says: bad request.'
+          parts:
+          - label: cake please
+            tone: attn
+          state:
+          - label: Answer
+            value: '400'
+        - title: Only the label
+          text: With HEAD we ask for the picture, but want only the headers. We learn that it has 240,000 bytes, and not one of them travels. Useful before a large download.
+          parts:
+          - label: HEAD /cake.jpg HTTP/1.1
+            tone: accent
+          state:
+          - label: Answer
+            value: 200 OK
+          - label: Content-Length
+            value: '240000'
+          - label: Content
+            value: 0 bytes
+      sources:
+      - label: 'RFC 9112: HTTP/1.1'
+        url: https://www.rfc-editor.org/rfc/rfc9112
+        kind: rfc
+      - label: 'RFC 9110: HTTP Semantics'
+        url: https://www.rfc-editor.org/rfc/rfc9110
+        kind: rfc
     - type: callout
       heading: null
       payload:
@@ -28164,6 +28323,59 @@ chapters:
       heading: Verbs and numbers
       payload:
         text: 'A method is a verb. A few verbs are enough for almost everything. But one difference is important: may I ask twice? If the connection breaks and no answer comes, the browser does not know whether the question arrived. For *give me the page*, asking again is harmless. For *order one cake*, it is not.'
+      sources:
+      - label: 'RFC 9110: HTTP Semantics'
+        url: https://www.rfc-editor.org/rfc/rfc9110
+        kind: rfc
+    - type: flow
+      heading: No answer came. May I ask again?
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k4
+          label: Ask again
+        - color: k5
+          label: Careful!
+        nodes:
+        - id: a
+          label: The connection breaks
+          kind: start
+        - id: b
+          label: Was it only a question?
+          kind: decision
+          detail: GET and HEAD change nothing on the server.
+        - id: c
+          label: Is twice the same as once?
+          kind: decision
+          detail: Put the price to 4. Do it twice, and the price is still 4. The technical word for this is idempotent.
+        - id: d
+          label: The browser may simply repeat it
+          kind: end
+          color: k4
+        - id: e
+          label: Ask the human first
+          kind: end
+          color: k5
+          detail: Perhaps the order has arrived, and only the answer was lost. A good shop gives every order a number of its own. Then the server can see that the second one is the same.
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: d
+          label: 'Yes'
+          color: k4
+        - from: b
+          to: c
+          label: 'No'
+        - from: c
+          to: d
+          label: 'Yes'
+          color: k4
+        - from: c
+          to: e
+          label: 'No'
+          color: k5
       sources:
       - label: 'RFC 9110: HTTP Semantics'
         url: https://www.rfc-editor.org/rfc/rfc9110
@@ -28250,6 +28462,65 @@ chapters:
       payload:
         tone: tip
         text: 'Any status code at all is good news for the network. `404` and `500` mean: the name, the road and TCP work, and a web server has answered. Do not touch the cables. Look at the program behind it, or at what you typed.'
+    - type: sequence
+      heading: This page has moved
+      heading_level: 2
+      payload:
+        actors:
+        - id: b
+          name: Nia's browser
+        - id: s
+          name: Otto's website
+        messages:
+        - from: b
+          to: s
+          label: GET /today
+          explanation: Nia has an old box with the old address on it.
+        - from: s
+          to: b
+          label: 301 Moved Permanently
+          detail: 'Location: /cakes'
+          explanation: There is nothing here any more. The header Location says where to look.
+        - from: b
+          to: s
+          label: GET /cakes
+          explanation: The browser asks again by itself. Nia sees only that the address in the line has changed. The price is one more round trip.
+        - from: s
+          to: b
+          label: 200 OK
+          states:
+            b: remembers the new address
+          explanation: 301 means for ever, so the browser may go directly to the new address next time. For a short time Otto should use 302 or 307 instead. A wrong for ever is hard to take back.
+      sources:
+      - label: 'RFC 9110: HTTP Semantics'
+        url: https://www.rfc-editor.org/rfc/rfc9110
+        kind: rfc
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: The header `Content-Length` says 80, but the server sends only 60 bytes and keeps the connection open. What does the browser do?
+          options:
+          - text: It shows the page and is happy
+            correct: false
+          - text: It waits for 20 more bytes
+            correct: true
+          - text: It asks DNS again
+            correct: false
+          - text: It sends the 20 bytes itself
+            correct: false
+          explanation: The number is a promise. TCP cannot know that something is missing, because nothing got lost on the way.
+        - prompt: 'A server sends `302` with `Location: /summer`. Who makes the next request?'
+          options:
+          - text: The server
+            correct: false
+          - text: The router
+            correct: false
+          - text: The browser
+            correct: true
+          - text: Nobody, the page is broken
+            correct: false
+          explanation: The answer only names another address. The browser asks there.
     - type: prose
       heading: The waiter who forgets you
       payload:
@@ -28303,11 +28574,108 @@ chapters:
       - label: 'RFC 6265: HTTP State Management Mechanism'
         url: https://www.rfc-editor.org/rfc/rfc6265
         kind: rfc
+    - type: sequence
+      heading: The same ticket in another hand
+      heading_level: 2
+      payload:
+        actors:
+        - id: n
+          name: Nia's browser
+        - id: m
+          name: Mallory
+        - id: s
+          name: Otto's website
+        messages:
+        - from: n
+          to: s
+          label: GET /basket
+          detail: 'Cookie: basket=7f3a91c2'
+          states:
+            s: '7f3a91c2: one slice'
+          explanation: The request goes through the air of the café, without any protection.
+        - from: n
+          to: m
+          label: the same radio waves
+          states:
+            m: has read 7f3a91c2
+          explanation: Mallory only listens. Nia's browser and Otto's server notice nothing.
+        - from: m
+          to: s
+          label: GET /basket
+          detail: 'Cookie: basket=7f3a91c2'
+          explanation: Later, from her own computer. For the server, it is the same ticket.
+        - from: s
+          to: m
+          label: 200 OK, one slice
+          states:
+            s: 'thinks: hello again'
+          explanation: No password was asked, and none was broken. The server did exactly what it was built for.
+      sources:
+      - label: 'RFC 6265: HTTP State Management Mechanism'
+        url: https://www.rfc-editor.org/rfc/rfc6265
+        kind: rfc
     - type: callout
       heading: null
       payload:
         tone: warning
         text: Whoever shows the ticket gets the basket. If Mallory copies Nia's cookie, she **is** Nia for this website, without any password. That is why such a number must be long and random, why the server should mark it `Secure` (send only over an encrypted connection) and `HttpOnly` (hide from scripts in the page), and why it is a good idea to log out on somebody else's computer.
+      sources:
+      - label: 'RFC 6265: HTTP State Management Mechanism'
+        url: https://www.rfc-editor.org/rfc/rfc6265
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: 'There is a second problem, without any thief. A page may contain a picture from quite another website. The browser fetches it there, and shows that website *its* ticket. This is called a **third-party cookie**: the ticket of somebody you did not want to visit. The standard itself warns about it, and browsers can block such cookies. A basket still works without them.'
+      sources:
+      - label: 'RFC 6265: HTTP State Management Mechanism'
+        url: https://www.rfc-editor.org/rfc/rfc6265
+        kind: rfc
+    - type: topology
+      heading: The ticket that follows you
+      heading_level: 2
+      payload:
+        aspect: '16:9'
+        legend:
+        - color: k5
+          label: 'Always the same ticket: ad.example'
+        devices:
+        - id: b
+          label: Nia's browser
+          kind: laptop
+          x: 12
+          y: 50
+          detail: Has one cookie for each website. Also one for ad.example, although Nia has never typed this name.
+        - id: c
+          label: A cake shop
+          kind: server
+          x: 52
+          y: 12
+          detail: Its page contains a small picture from ad.example.
+        - id: n
+          label: A newspaper
+          kind: server
+          x: 52
+          y: 88
+          detail: Its page also contains a picture from ad.example.
+        - id: a
+          label: ad.example
+          kind: server
+          x: 88
+          y: 50
+          color: k5
+          detail: 'Gets a question from Nia''s browser each time, together with its own ticket. So it can write a list: number 5512 likes cake, and reads about sport.'
+        links:
+        - from: b
+          to: c
+          label: the page
+        - from: b
+          to: n
+          label: the news
+        - from: b
+          to: a
+          label: picture and cookie
+          color: k5
       sources:
       - label: 'RFC 6265: HTTP State Management Mechanism'
         url: https://www.rfc-editor.org/rfc/rfc6265
@@ -28341,6 +28709,21 @@ chapters:
         kind: rfc
       - label: 'RFC 9113: HTTP/2'
         url: https://www.rfc-editor.org/rfc/rfc9113
+        kind: rfc
+    - type: media
+      heading: Calculated and measured
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/four-ways.webp
+          alt: 'Bars for four ways to load a page with 30 pictures. A new connection each time: calculated 1,240, measured 1,284 ms. One connection, one by one: 640 and 660. Six connections: 160 and 171. All questions at once: 60 and 82 ms.'
+        caption: We tried all four, with a round trip of 20 ms. Three agree well with the calculation. The last one needs one round trip more. Do you know why? The 30 pictures were too large for the first window of a new connection (lesson 19).
+      sources:
+      - label: 'RFC 9112: HTTP/1.1'
+        url: https://www.rfc-editor.org/rfc/rfc9112
+        kind: rfc
+      - label: 'RFC 6928: Increasing TCP''s Initial Window'
+        url: https://www.rfc-editor.org/rfc/rfc6928
         kind: rfc
     - type: prose
       heading: null
@@ -28412,11 +28795,74 @@ chapters:
       - label: 'RFC 9112: HTTP/1.1'
         url: https://www.rfc-editor.org/rfc/rfc9112
         kind: rfc
-    - type: callout
-      heading: null
+    - type: tension
+      heading: How long may the copy live?
+      heading_level: 2
       payload:
-        tone: info
-        text: 'The fastest question is the one you do not ask. `Cache-Control: max-age=60` tells the browser: *you may use this answer for 60 seconds again.* It is the idea of the TTL in DNS once more. After that time the browser can ask *has it changed?*, and a short `304 Not Modified` saves sending the picture again.'
+        left:
+          label: Short
+          description: Changes are seen at once.
+        right:
+          label: Long
+          description: Pages open at once.
+        settings:
+        - id: a
+          label: Do not keep it
+          position: 6
+          text: Right for Nia's basket and for anything that belongs to one person. Every look costs the whole answer.
+          left_effect: Always new
+          right_effect: Always slow
+        - id: b
+          label: A minute
+          position: 40
+          text: The page with today's cakes. If the last slice is sold, some guests learn it a minute later.
+          left_effect: A minute old at most
+          right_effect: Quick for a short visit
+        - id: c
+          label: A year
+          position: 94
+          text: 'The picture of the shop sign. But what if it does change one day? Nobody asks for a year! The trick: give the new picture a new name, sign-2.jpg, and change the name in the page.'
+          left_effect: Never looks for changes
+          right_effect: No question at all
+        initial: b
+      sources:
+      - label: 'RFC 9111: HTTP Caching'
+        url: https://www.rfc-editor.org/rfc/rfc9111
+        kind: rfc
+    - type: sequence
+      heading: The question you do not have to ask
+      heading_level: 2
+      payload:
+        actors:
+        - id: b
+          name: Nia's browser
+        - id: s
+          name: Otto's website
+        messages:
+        - from: b
+          to: s
+          label: GET /cake.jpg
+          explanation: The first visit.
+        - from: s
+          to: b
+          label: 200 OK, 240,000 bytes
+          detail: 'Cache-Control: max-age=60'
+          states:
+            b: keeps it, fresh for 60 s
+          explanation: 'The picture comes with a time. It is the TTL idea of DNS once more: for 60 seconds, the browser may use its copy without asking.'
+        - from: b
+          to: s
+          label: 'after 90 s: has it changed?'
+          detail: 'If-Modified-Since: …'
+          states:
+            b: copy is too old
+          explanation: 'The time is over. But the copy may still be good. So the browser asks a careful question: send it only if it is newer than mine.'
+        - from: s
+          to: b
+          label: 304 Not Modified
+          states:
+            b: fresh again
+          explanation: No content at all. In our test this answer had 0 bytes of content instead of 240,000. It still costs one round trip, but hardly any road.
       sources:
       - label: 'RFC 9111: HTTP Caching'
         url: https://www.rfc-editor.org/rfc/rfc9111
@@ -28430,7 +28876,7 @@ chapters:
         text: |-
           Everything you have read in this lesson could also be read by others. The request, the cookie, the answer: plain text, from Nia's laptop through the air of the café, through the café's router, through two providers. Whoever stands on the way can read it like a postcard. And with a pencil they can also **change** it.
 
-          This is not only a theory. Here is what Mallory sees in the café, with a tool that anyone can install. (In the café, Nia's laptop has another address: `10.20.0.23`.)
+          This is not only a theory. Here is what Mallory sees in the café, with a tool that anyone can install. (You may use it for your own traffic, or where you have clear permission. Reading other people's conversations is forbidden in most countries, however easy it is.) (In the café, Nia's laptop has another address: `10.20.0.23`.)
       sources:
       - label: 'RFC 9110: HTTP Semantics'
         url: https://www.rfc-editor.org/rfc/rfc9110
@@ -28456,11 +28902,48 @@ chapters:
       - label: 'Linux man-pages: tcpdump(8)'
         url: https://man7.org/linux/man-pages/man8/tcpdump.8.html
         kind: docs
-    - type: callout
-      heading: null
+    - type: step-through
+      heading: And with a pencil
+      heading_level: 2
       payload:
-        tone: warning
-        text: Listen only to your own traffic, or where you have clear permission. Reading other people's conversations is forbidden in most countries, however easy it is.
+        steps:
+        - title: What Otto's server sends
+          text: A page with a price. TCP adds its checksum, as it always does.
+          parts:
+          - label: 'One slice: 4 euros'
+            tone: accent
+          - label: checksum fits
+          state:
+          - label: Written by
+            value: Otto
+        - title: On the way
+          text: 'Mallory stands between the two. She does not only read, she writes: a new line at the end of the page. Then she calculates a new checksum. Everybody can do that, it needs no secret.'
+          parts:
+          - label: 'One slice: 4 euros'
+            tone: accent
+          - label: Please type your card number
+            tone: attn
+          - label: checksum fits
+          state:
+          - label: Written by
+            value: Otto and Mallory
+        - title: On Nia's screen
+          text: The page has the right address, the right colours and the right price. The browser cannot see that two people have written it. Nothing in HTTP says who an answer comes from.
+          parts:
+          - label: a perfect page
+            tone: attn
+          state:
+          - label: Status
+            value: 200 OK
+          - label: Warning
+            value: none
+      sources:
+      - label: 'RFC 9112: HTTP/1.1'
+        url: https://www.rfc-editor.org/rfc/rfc9112
+        kind: rfc
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
     - type: knowledge-check
       heading: Check yourself
       payload:
