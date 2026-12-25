@@ -40,8 +40,10 @@ const CARD_MAX = 200; // px, widest card on a horizontal axis; text wraps past i
 const CARD_GAP = 6; // between stacked cards
 const AXIS_ZONE = 52;
 const AXIS_Y = 14;
-const V_AXIS_X = 64;
-const V_PILL_X = 88;
+const V_AXIS_MIN = 64; // px left of a vertical axis; longer tick labels move the axis
+const TICK_GAP = 10;
+const TICK_CHAR = 6.8; // px, a wide 11 px character
+const PILL_GAP = 24; // between a vertical axis and its cards
 
 const dotTone: Record<Tone, string> = {
   accent: "text-accent",
@@ -148,7 +150,11 @@ export function Spectrum({ data }: { data: SpectrumData }) {
       observer.current?.unobserve(el);
     };
   }, []);
-  const maxCard = vertical ? Math.max(120, width - V_PILL_X) : CARD_MAX;
+  const ticks = numeric && domain ? ticksOf(scale, domain) : [];
+  const longestTick = Math.max(0, ...ticks.map((value) => formatValue(value, unit).length));
+  const axisX = Math.max(V_AXIS_MIN, Math.ceil(longestTick * TICK_CHAR) + TICK_GAP);
+  const pillX = axisX + PILL_GAP;
+  const maxCard = vertical ? Math.max(120, width - pillX) : CARD_MAX;
   const pills = markers.map((m, i) => {
     const second = m.note ?? show(m);
     const size = cardSize(m.label, second, Boolean(m.icon), maxCard);
@@ -208,17 +214,16 @@ export function Spectrum({ data }: { data: SpectrumData }) {
       height - pills[pills.length - 1].h / 2,
     );
     placed = pills.map((p, k) => ({
-      left: V_PILL_X,
-      width: Math.min(p.width, Math.max(80, width - V_PILL_X)),
+      left: pillX,
+      width: Math.min(p.width, Math.max(80, width - pillX)),
       h: p.h,
       above: false,
-      axisX: V_AXIS_X,
+      axisX,
       axisY: pad + p.x * (height - pad * 2),
       top: ys[k] - p.h / 2,
     }));
   }
 
-  const ticks = numeric && domain ? ticksOf(scale, domain) : [];
   const pos = (v: number) => (numeric && domain ? fraction(scale, domain, v) : 0);
   const chosen = selected.map((id) => markers.find((m) => m.id === id)).filter((m): m is Marker => Boolean(m));
   const comparison =
@@ -285,20 +290,20 @@ export function Spectrum({ data }: { data: SpectrumData }) {
                   {(data.bands ?? []).map((b, i) => (
                     <rect
                       key={i}
-                      x={V_AXIS_X - 7}
+                      x={axisX - 7}
                       width={14}
                       y={VPAD + pos(b.from) * (height - VPAD * 2)}
                       height={(pos(b.to) - pos(b.from)) * (height - VPAD * 2)}
                       className={cn("fill-current opacity-25", dotTone[b.tone ?? "accent"])}
                     />
                   ))}
-                  <line x1={V_AXIS_X} x2={V_AXIS_X} y1={0} y2={height} className="stroke-rule-2" strokeWidth={2} />
+                  <line x1={axisX} x2={axisX} y1={0} y2={height} className="stroke-rule-2" strokeWidth={2} />
                   {ticks.map((v) => {
                     const y = VPAD + pos(v) * (height - VPAD * 2);
                     return (
                       <g key={v}>
-                        <line x1={V_AXIS_X - 5} x2={V_AXIS_X + 5} y1={y} y2={y} className="stroke-rule-2" />
-                        <text x={V_AXIS_X - 10} y={y + 4} textAnchor="end" className="fill-muted text-[11px]">
+                        <line x1={axisX - 5} x2={axisX + 5} y1={y} y2={y} className="stroke-rule-2" />
+                        <text x={axisX - TICK_GAP} y={y + 4} textAnchor="end" className="fill-muted text-[11px]">
                           {formatValue(v, unit)}
                         </text>
                       </g>

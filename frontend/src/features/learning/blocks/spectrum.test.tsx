@@ -67,6 +67,27 @@ describe("spectrum block", () => {
     expect(within(screen.getByTestId("spectrum-axis")).getAllByRole("button")).toHaveLength(4);
   });
 
+  it("leaves room for long tick labels left of the vertical axis, and keeps the narrow axis for short ones", () => {
+    widthOf(340);
+    const axisX = () => Number(screen.getByTestId("spectrum-axis").querySelector("svg line")!.getAttribute("x1"));
+    const long: SpectrumData = {
+      scale: "log",
+      ends: { low: "Few", high: "Many" },
+      markers: [
+        { id: "small", label: "Small", value: 254 },
+        { id: "large", label: "Large", value: 16_777_214 },
+      ],
+    };
+    const { unmount } = renderWithProviders(<Spectrum data={long} />);
+    const longest = within(screen.getByTestId("spectrum-axis")).getByText("100,000,000");
+    // An 11 px digit is about 6.5 px wide; the label ends at x and must start inside the drawing.
+    expect(Number(longest.getAttribute("x")) - "100,000,000".length * 6.5).toBeGreaterThanOrEqual(0);
+    expect(parseFloat(screen.getAllByRole("button", { name: /Small|Large/ })[0].style.left)).toBe(axisX() + 24);
+    unmount();
+    renderWithProviders(<Spectrum data={memory} />);
+    expect(axisX()).toBe(64);
+  });
+
   it("selecting a marker shows its detail and a second click clears it", async () => {
     widthOf(800);
     const user = userEvent.setup({ delay: null });
