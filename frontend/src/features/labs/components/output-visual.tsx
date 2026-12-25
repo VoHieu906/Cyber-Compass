@@ -1,13 +1,21 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import type { Datum } from "@/lib/charts/chart-parts";
-import { ColumnChart } from "@/lib/charts/column-chart";
-import { LineChart } from "@/lib/charts/line-chart";
 import { BlockIcon } from "@/lib/icons/block-icon";
 import { cn } from "@/lib/utils";
 import type { ShellStage, ShellTable } from "../types";
+
+// Most outputs are text or a table, so the charts load with the first one that is drawn.
+const ChartLoading = () => <div className="h-[132px] rounded-control bg-paper motion-safe:animate-pulse" />;
+const ColumnChart = dynamic(() => import("@/lib/charts/column-chart").then((module) => module.ColumnChart), {
+  loading: ChartLoading,
+});
+const LineChart = dynamic(() => import("@/lib/charts/line-chart").then((module) => module.LineChart), {
+  loading: ChartLoading,
+});
 
 /** Words tools print for a condition. The word itself is always shown; the tone and icon repeat it. */
 const GOOD = /^(active|running|up|ok|ready|healthy|available|completed|succeeded|enabled|established|listen|bound|true|allow)$/i;

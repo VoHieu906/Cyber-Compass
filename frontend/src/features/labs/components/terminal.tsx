@@ -2,6 +2,7 @@
 
 import { Compass } from "lucide-react";
 import { useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ShellCode } from "@/components/shared/shell-code";
 import { Button } from "@/components/ui/button";
@@ -9,10 +10,14 @@ import { BlockIcon } from "@/lib/icons/block-icon";
 import { cn } from "@/lib/utils";
 import { complete, completions } from "../completion";
 import type { LabAction, LabActionResult, ShellEdit, ShellEntry, ShellScenario, ShellState } from "../types";
-import { CommandHelper } from "./command-helper";
-import { FileEditor } from "./file-editor";
 import { OutputVisual, PipeStages } from "./output-visual";
-import { SystemPicture } from "./system-picture";
+
+// Only some labs have a toolbox, an editor or a picture (which carries the layout engine, dagre): each loads on demand.
+const CommandHelper = dynamic(() => import("./command-helper").then((module) => module.CommandHelper));
+const FileEditor = dynamic(() => import("./file-editor").then((module) => module.FileEditor));
+const SystemPicture = dynamic(() => import("./system-picture").then((module) => module.SystemPicture), {
+  loading: () => <div className="h-48 rounded-card border border-rule bg-paper-3 motion-safe:animate-pulse" />,
+});
 
 /**
  * The lab shell's screen. Every command runs on the server (D28); this only draws the
@@ -236,22 +241,24 @@ export function Terminal({
         </p>
       </section>
 
-      <CommandHelper
-        open={helping}
-        toolbox={scenario.toolbox ?? []}
-        onClose={() => setHelping(false)}
-        onUse={(command) => {
-          setHelping(false);
-          type(command);
-          requestAnimationFrame(() => {
-            const field = input.current;
-            field?.focus();
-            // The first <part> to fill in is selected, ready to be typed over.
-            const gap = /<[^>]+>/.exec(command);
-            if (gap) field?.setSelectionRange(gap.index, gap.index + gap[0].length);
-          });
-        }}
-      />
+      {scenario.toolbox?.length ? (
+        <CommandHelper
+          open={helping}
+          toolbox={scenario.toolbox}
+          onClose={() => setHelping(false)}
+          onUse={(command) => {
+            setHelping(false);
+            type(command);
+            requestAnimationFrame(() => {
+              const field = input.current;
+              field?.focus();
+              // The first <part> to fill in is selected, ready to be typed over.
+              const gap = /<[^>]+>/.exec(command);
+              if (gap) field?.setSelectionRange(gap.index, gap.index + gap[0].length);
+            });
+          }}
+        />
+      ) : null}
     </div>
   );
 }

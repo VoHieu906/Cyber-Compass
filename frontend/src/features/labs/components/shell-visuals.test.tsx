@@ -72,7 +72,7 @@ describe("the visual shell", () => {
   it("draws only what is known, and says it in words too", async () => {
     const user = userEvent.setup({ delay: null });
     renderWithProviders(<Terminal scenario={scenario} state={state} busy={false} onAction={answer({})} />);
-    const picture = screen.getByRole("group", { name: "Laptop to internet" });
+    const picture = await screen.findByRole("group", { name: "Laptop to internet" });
     expect(within(picture).getByText("192.0.2.10")).toBeInTheDocument();
     expect(within(picture).getByText("Not found yet")).toBeInTheDocument();
     expect(within(picture).getByText("Laptop to Not found yet: not checked")).toBeInTheDocument();

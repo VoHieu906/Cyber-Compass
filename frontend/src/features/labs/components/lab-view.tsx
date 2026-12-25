@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ChevronRight, Play, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
@@ -33,14 +34,17 @@ import type {
   ShellState,
 } from "../types";
 import { Debrief, hasDebrief } from "./debrief";
-import { EvidenceConsole } from "./evidence-console";
-import { FirewallConsole } from "./firewall-console";
-import { HttpConsole } from "./http-console";
-import { IncidentConsole } from "./incident-console";
 import { DIFFICULTY, ENGINE_ICON } from "./labs-list";
 import { TASK_TITLE_ID } from "./task-details";
 import { TaskPanel } from "./task-panel";
 import { Terminal } from "./terminal";
+
+// A lab has one console, so it loads only its own. The terminal, the most used, comes with the page.
+const ConsoleLoading = () => <div className="h-96 rounded-card border border-rule bg-paper-3 motion-safe:animate-pulse" />;
+const EvidenceConsole = dynamic(() => import("./evidence-console").then((module) => module.EvidenceConsole), { loading: ConsoleLoading });
+const FirewallConsole = dynamic(() => import("./firewall-console").then((module) => module.FirewallConsole), { loading: ConsoleLoading });
+const HttpConsole = dynamic(() => import("./http-console").then((module) => module.HttpConsole), { loading: ConsoleLoading });
+const IncidentConsole = dynamic(() => import("./incident-console").then((module) => module.IncidentConsole), { loading: ConsoleLoading });
 
 export function LabView({ slug }: { slug: string }) {
   const t = useTranslations("labs");

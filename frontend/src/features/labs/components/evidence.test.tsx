@@ -99,10 +99,10 @@ function Harness({
 }
 
 describe("the evidence console", () => {
-  it("shows artifacts as inert text: no element, link, image or script comes out of a line", () => {
+  it("shows artifacts as inert text: no element, link, image or script comes out of a line", async () => {
     const { container } = renderWithProviders(<Harness initial={lab()} />);
 
-    expect(screen.getByText(HOSTILE[0])).toBeInTheDocument();
+    expect(await screen.findByText(HOSTILE[0])).toBeInTheDocument();
     expect(screen.getByText(HOSTILE[1])).toBeInTheDocument();
     expect(screen.getByText(HOSTILE[2])).toBeInTheDocument();
     expect(screen.getByText(HOSTILE[3])).toBeInTheDocument();
@@ -118,7 +118,7 @@ describe("the evidence console", () => {
     const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness initial={lab()} onAction={(a) => actions.push(a)} />);
 
-    const lines = screen.getAllByRole("option");
+    const lines = await screen.findAllByRole("option");
     lines[0].focus();
     await user.keyboard("{ArrowDown}{ArrowDown}");
     expect(lines[2]).toHaveFocus();
@@ -139,23 +139,23 @@ describe("the evidence console", () => {
     const user = userEvent.setup({ delay: null });
     renderWithProviders(<Harness initial={lab()} />);
 
-    expect(screen.getByRole("radiogroup", { name: "Views of The email" })).toBeInTheDocument();
+    expect(await screen.findByRole("radiogroup", { name: "Views of The email" })).toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: "What the recipient saw" }));
     expect(screen.getAllByRole("option")).toHaveLength(2);
     expect(screen.getByText("Dear customer")).toBeInTheDocument();
     expect(screen.queryByText(HOSTILE[4])).not.toBeInTheDocument();
   });
 
-  it("tells the learner when an artifact holds more marks than its limit", () => {
+  it("tells the learner when an artifact holds more marks than its limit", async () => {
     renderWithProviders(<Harness initial={lab({}, ["email:raw:1", "email:raw:2", "email:seen:1"])} />);
 
-    expect(screen.getByText(/Too many lines marked here: at most 2/)).toBeInTheDocument();
+    expect(await screen.findByText(/Too many lines marked here: at most 2/)).toBeInTheDocument();
   });
 
-  it("counts the marks against the limit before that", () => {
+  it("counts the marks against the limit before that", async () => {
     renderWithProviders(<Harness initial={lab({}, ["email:raw:1"])} />);
 
-    expect(screen.getByText("1 of at most 2 lines marked")).toBeInTheDocument();
+    expect(await screen.findByText("1 of at most 2 lines marked")).toBeInTheDocument();
   });
 });
 
@@ -245,7 +245,7 @@ describe("the debrief", () => {
     const { unmount } = renderWithProviders(<Harness initial={lab()} debriefAfterAction={debrief} />);
     expect(screen.queryByRole("region", { name: "Debrief" })).not.toBeInTheDocument();
 
-    screen.getAllByRole("option")[0].focus();
+    (await screen.findAllByRole("option"))[0].focus();
     await user.keyboard(" ");
     const region = await screen.findByRole("region", { name: "Debrief" });
     expect(document.getElementById("lab-console")!.contains(region)).toBe(false);

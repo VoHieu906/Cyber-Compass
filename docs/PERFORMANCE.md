@@ -91,6 +91,8 @@ About 205 KB of every route is Next.js and React. The rest: TanStack Query 13 KB
 
 Measured on CI after the change in §5, which took zod off the public pages and the dashboard (219 and 224 KB before). The budgets were set before that change and now leave more room. CI enforces them with `E2E_PERF=1`; locally (`next dev`, unminified) the spec only writes its report.
 
+**Lab pages load only what the lab uses (F34 gate, 2026-12-25).** The system picture and the charts of the shell labs (F21) had taken `/labs/investigate-a-suspicious-login` from about 260 to 287 KB, over its budget of 265. The picture (with dagre), the charts, the command helper, the file editor and the four consoles other than the terminal now load on demand (`next/dynamic` in `terminal.tsx`, `output-visual.tsx` and `lab-view.tsx`): 264 KB on a local production build. The budget was not raised, so there is almost no room left: a new part of the lab screen loads on demand too. Signed-in pages have grown as well since the table above (the dashboard 193 to 214 KB), within their budgets.
+
 **Development doubles API traffic.** Under `next dev` every page mounts twice, so each full page load fetches `/me` and its data twice. A test that loads many pages in a row from one account therefore meets the `api` limit locally sooner than it would in production; the sweep pauses between its passes when it runs against the dev server.
 
 **The `api` limit (120 a minute per learner).** A dashboard load makes 9 API requests (8 panels and the unread count), and the bell then polls once a minute. A learner can reload the dashboard about 13 times a minute before reaching the limit, far beyond normal use; the performance spec asserts the dashboard stays at 14 requests or fewer.
