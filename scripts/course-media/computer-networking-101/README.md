@@ -86,6 +86,9 @@ Limits of the blocks worth knowing: 3 questions in one knowledge check (use "Che
 | Otto's first program | TCP port `7000`; later the website on `443` |
 | Nia's port | `51000` |
 | Name server Nia uses | `192.0.2.53` |
+| The café: Nia's laptop, Tom's phone | `10.8.0.51`, `10.8.0.77` |
+| The CDN of the festival (one address, three cities; lesson 32) | `192.0.2.80` |
+| The shop after its move to the cloud (lessons 34 and 35) | `192.0.2.120` |
 
 Sizes used everywhere: 14 bytes of message, 20 of TCP header, 20 of IPv4 header, 14 of Ethernet header and 4 of frame check: a 54-byte packet in a 72-byte frame.
 
