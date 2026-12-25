@@ -186,7 +186,7 @@ About 150 claims checked: 9 corrected (3 wrong, 6 imprecise), 5 without support 
 | 4 From bits to frames | 3,366 | 15 | 28 |
 | 5 Switches and VLANs | 3,614 | 16 | 30 |
 | 6 ARP | 2,923 | 15 | 26 |
-| 7 Wi-Fi | 3,104 | 16 | 27 |
+| 7 Wi-Fi | 3,112 | 16 | 27 |
 
 About 170 claims checked, with the changed claims of the TCP pilot: 5 corrected, 6 given a better source or softened, 5 removed. Lesson 6 stays a little under 3,000 words: the topic is short. Beginner review: 24 points, not fixed: "a MAC address says nothing about the place" comes three times in lesson 4; the listen, wait, ACK story of Wi-Fi is told in several forms. Unsure about: that a switch calculates the frame check again after it adds a tag follows from the frame format; no source says it directly.
 
@@ -194,11 +194,11 @@ About 170 claims checked, with the changed claims of the TCP pilot: 5 corrected,
 
 | Lesson | Words | Visuals | Minutes |
 |---|---|---|---|
-| 8 IPv4 addresses | 2,904 | 17 | 27 |
+| 8 IPv4 addresses | 2,843 | 16 | 26 |
 | 9 Subnetting (pilot) | 5,515 | 22 | 44 |
 | 10 DHCP | 3,230 | 15 | 27 |
-| 11 Private addresses and NAT | 3,129 | 15 | 27 |
-| 12 IPv6 | 3,217 | 16 | 28 |
+| 11 Private addresses and NAT | 3,109 | 15 | 27 |
+| 12 IPv6 | 3,227 | 16 | 28 |
 
 About 250 claims checked: 11 corrected (2 wrong), 6 without support softened or given another source, 1 removed. The exchanges of DHCP, NAT and IPv6 shown in the lessons were recorded in throwaway Linux networks. Beginner review: 18 points, not fixed: the café of lesson 8 repeats a point of lesson 4; the three private ranges are named in lessons 8 and 11. Unsure about: nothing.
 
@@ -207,7 +207,7 @@ About 250 claims checked: 11 corrected (2 wrong), 6 without support softened or 
 | Lesson | Words | Visuals | Minutes |
 |---|---|---|---|
 | 13 The next hop | 3,484 | 16 | 29 |
-| 14 How routers learn the way | 3,496 | 15 | 28 |
+| 14 How routers learn the way | 3,508 | 15 | 29 |
 | 15 ICMP, ping and traceroute | 3,182 | 15 | 28 |
 
 About 150 claims checked: 2 wrong (a link missing in a drawing; 62 steps instead of 63, measured again), 7 without support and 8 imprecise, all corrected or softened. Beginner review: 19 points, not fixed: the tree "Who is the most exact?" of lesson 14 partly repeats its timeline; the message "too big" is shown in several forms in lesson 15; the words of `ip route` in lesson 13 partly repeat lesson 9. Unsure about: nothing.
@@ -216,10 +216,10 @@ About 150 claims checked: 2 wrong (a link missing in a drawing; 62 steps instead
 
 | Lesson | Words | Visuals | Minutes |
 |---|---|---|---|
-| 16 Ports and UDP | 2,994 | 15 | 26 |
+| 16 Ports and UDP | 3,035 | 15 | 27 |
 | 17 TCP (pilot) | 5,389 | 20 | 42 |
-| 18 Latency, bandwidth and the window | 3,315 | 15 | 28 |
-| 19 Congestion control | 3,427 | 15 | 28 |
+| 18 Latency, bandwidth and the window | 3,324 | 15 | 28 |
+| 19 Congestion control | 3,423 | 15 | 28 |
 
 About 230 claims checked: 2 wrong, 3 without support and 9 imprecise, all corrected (one more was called wrong by the reviewer, but the measurement supports the lesson). The curves and numbers called "on our computer" were measured in throwaway Linux networks. Beginner review: 22 points, not fixed: "30 segments" comes several times in lesson 17; "UDP does not repair" and "port unreachable" are told in more than one place in lesson 16; the 69 minutes of lesson 19 stand in the text and in the scale; "Who is braking?" is close to the flow of lesson 18. Unsure about: the measured numbers depend on one kernel and will differ on another computer; the lessons say so.
 
@@ -227,9 +227,10 @@ About 230 claims checked: 2 wrong, 3 without support and 9 imprecise, all correc
 
 | Lesson | Words | Visuals | Minutes |
 |---|---|---|---|
+| 20 Sockets: a program's door to the network | 3,406 | 15 | 29 |
 | 21 Servers: waiting for strangers | 3,655 | 15 | 32 |
-| 22 A packet arrives | 3,535 | 15 | 30 |
-| 23 A packet leaves | 3,164 | 15 | 27 |
+| 22 A packet arrives | 3,532 | 15 | 30 |
+| 23 A packet leaves | 3,126 | 15 | 27 |
 | 24 When traffic is heavy | 3,879 | 15 | 31 |
 | 25 Where the system can step in | 3,633 | 15 | 30 |
 
@@ -239,10 +240,10 @@ Two lessons are one and two minutes over 30: they hold the longest experiments o
 
 | Lesson | Words | Visuals | Minutes |
 |---|---|---|---|
-| 26 DNS | 3,494 | 16 | 29 |
+| 26 DNS | 3,493 | 16 | 29 |
 | 27 HTTP | 3,300 | 15 | 29 |
 | 28 TLS | 3,916 | 16 | 32 |
-| 29 QUIC and HTTP/3 | 3,145 | 15 | 26 |
+| 29 QUIC and HTTP/3 | 3,148 | 15 | 26 |
 | 30 Email | 3,471 | 17 | 30 |
 
 Lesson 28 is two minutes over 30: secrecy, the seal and the certificate only make sense together. About 330 claims checked in two passes: 2 wrong, 6 imprecise, 12 without support in the cited source; all corrected, given a source or reworded. Comparing every cited RFC with the official index showed two that had been replaced in 2026: TLS 1.3 is now RFC 9846 (was 8446) and DMARC RFC 9989 (was 7489); all lessons now cite the new ones. Beginner review: 24 points, all handled except one: the story of the one names file still appears in a short sentence and in the timeline of lesson 26. Unsure about: after a changed port, our QUIC test needed about one second for the next answer; the standard allows an immediate one, so the pause belongs to the test program and not to QUIC. The lesson gives it as our result only. In the QUIC loss test only the order of events is told, not the times, because the test server added a pause of its own.
@@ -251,9 +252,9 @@ Lesson 28 is two minutes over 30: secrecy, the seal and the certificate only mak
 
 | Lesson | Words | Visuals | Minutes |
 |---|---|---|---|
-| 31 Firewalls and VPNs | 3,498 | 15 | 28 |
-| 32 Load balancers and CDNs | 3,284 | 15 | 27 |
-| 33 Networks in the cloud | 3,336 | 16 | 29 |
+| 31 Firewalls and VPNs | 3,517 | 15 | 29 |
+| 32 Load balancers and CDNs | 3,295 | 15 | 27 |
+| 33 Networks in the cloud | 3,351 | 16 | 29 |
 
 About 215 claims checked: 1 wrong (WireGuard fills small packets up to a multiple of 16 bytes, so three percentages were too low), 8 imprecise, 11 without support in the cited source; all corrected, given a source or removed. One source page no longer exists (the manual page of nft) and was replaced in every lesson; every other source link was requested again and answers, except two Cisco pages that refuse automatic requests. Beginner review: 22 points, all handled except one: in lesson 31 the layer drawing "Who sees which packet?" shows the same addresses as the step drawing before it; it stays because it answers another question (who can read what). Unsure about: the cloud lesson takes names and defaults from the pages of one provider (AWS); other providers use other names. Nothing was tried in a real cloud, only the wrapping itself, on our own computer.
 
@@ -261,7 +262,7 @@ About 215 claims checked: 1 wrong (WireGuard fills small packets up to a multipl
 
 | Lesson | Words | Visuals | Minutes |
 |---|---|---|---|
-| 34 Troubleshooting: a method | 3,583 | 17 | 32 |
+| 34 Troubleshooting: a method | 3,584 | 17 | 32 |
 | 35 The whole journey | 3,381 | 16 | 29 |
 
 Lesson 34 is two minutes over 30: a method needs more than one case, and splitting it would part the method from its use. About 220 claims checked: 2 wrong (TCP repeats its first packet every second at the beginning, not with growing pauses; the TCP text of 1981 was not the first one), 8 imprecise, 2 without support; all corrected or removed. Beginner review: 23 points. Its best one: the second case (a wrong clock) was already told in lesson 28. It is now a hotel Wi-Fi with a login page, which we tested in our own small network. Not changed: the nine written steps beside the picture of the journey stay, although they repeat lessons 22 and 23 on purpose, and both ways to retell the story stay ("in three sizes" and "eight questions", which leads back to the lessons).
