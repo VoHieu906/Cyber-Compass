@@ -3,15 +3,36 @@ package yamlx
 import (
 	"bytes"
 	"encoding/json"
+	"strings"
 
 	"github.com/goccy/go-yaml"
+	"github.com/goccy/go-yaml/ast"
+	"github.com/goccy/go-yaml/printer"
+	"github.com/goccy/go-yaml/token"
 )
 
 // Marshal writes v as YAML the way content files are written: two-space indentation, indented
 // list items, multi-line text as literal blocks (|) so Markdown and code stay readable. Ordered
 // maps (yaml.MapSlice) keep their key order.
 func Marshal(v any) ([]byte, error) {
-	return yaml.MarshalWithOptions(v, yaml.UseLiteralStyleIfMultiline(true), yaml.Indent(2), yaml.IndentSequence(true))
+	node, err := yaml.ValueToNode(v, yaml.UseLiteralStyleIfMultiline(true), yaml.Indent(2), yaml.IndentSequence(true))
+	if err != nil {
+		return nil, err
+	}
+	ast.Walk(questionQuoter{}, node)
+	var p printer.Printer
+	return p.PrintNode(node), nil
+}
+
+// questionQuoter quotes a text that begins with "? ": the library (1.19.2) writes it plain, and YAML
+// reads that as the start of a complex key.
+type questionQuoter struct{}
+
+func (q questionQuoter) Visit(node ast.Node) ast.Visitor {
+	if text, ok := node.(*ast.StringNode); ok && strings.HasPrefix(text.Value, "? ") && !strings.Contains(text.Value, "\n") {
+		text.Token.Type = token.DoubleQuoteType
+	}
+	return q
 }
 
 // FromJSON decodes JSON keeping object key order (yaml.MapSlice) and whole numbers as int64,

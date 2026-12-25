@@ -275,6 +275,8 @@ Two readers: one read lessons 1 to 19, the other 18 to 35, each line, and each o
 - **Repetition:** one drawing removed (the café in lesson 8, already in lesson 4) and five passages shortened to a reminder with the lesson number.
 - **Not changed (4):** lesson 20 recalls in four sentences that TCP has no borders between messages (lesson 17); lesson 24 tells a guest's wait at a full door again, seen from her desk (lesson 21); lesson 23 keeps its drawing of the slow reader, because it shows the whole chain between two cities; the hang behind a tunnel in lesson 31 follows the same pattern as the one in lesson 15, now with a cause that can be repaired.
 
+**A fault in the exporter, fixed with a test:** a text that begins with `? ` was exported without quotes (`platform/yamlx` `Marshal`). As a field, the file could not be imported again; in a list, its meaning changed without an error. The round-trip test found it with one line of lesson 17.
+
 **The course now:** 35 lessons, 17 hours, about 123,000 words with everything inside the drawings, 1,200 sections, 550 visuals. The course map has five new connections (for example from routing to CDNs, and from load balancers to the cloud) and lost one that they made unnecessary.
 
 

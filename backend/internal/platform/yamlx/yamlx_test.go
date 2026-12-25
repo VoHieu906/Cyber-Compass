@@ -1,6 +1,7 @@
 package yamlx
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -58,6 +59,28 @@ func TestLocateNamesLineAndColumn(t *testing.T) {
 		line, col, ok := Locate([]byte(doc), v, path)
 		if !ok || line != want[0] {
 			t.Errorf("%s: got %d:%d %v, want line %d", path, line, col, ok, want[0])
+		}
+	}
+}
+
+func TestMarshalWritesTextThatReadsBack(t *testing.T) {
+	for _, text := range []string{"? I did not ask", "?", "?no space", "- item", "a: b", "# note", "yes", "007", "two\n? lines\n", "? two\nlines", " lead"} {
+		for _, value := range []any{
+			map[string]any{"n": text},
+			map[string]any{"list": []any{text, "plain"}},
+		} {
+			data, err := Marshal(value)
+			if err != nil {
+				t.Fatal(err)
+			}
+			back, err := Generic(data)
+			if err != nil {
+				t.Errorf("%q does not read back: %v\n%s", text, err, data)
+				continue
+			}
+			if !reflect.DeepEqual(back, value) {
+				t.Errorf("%q came back as %#v\n%s", text, back, data)
+			}
 		}
 	}
 }
