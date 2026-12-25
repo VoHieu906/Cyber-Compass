@@ -21373,9 +21373,9 @@ chapters:
           label: Python's web server for tests
           value: 5
           tone: attn
-          detail: The line of Python's little http.server. We saw it with ss. It is made for trying things out, not for a crowd.
+          detail: So many guests may wait in line at Python's little http.server, before the program takes them. (More about this line in a moment.) It is made for trying things out, not for a crowd.
         - id: b
-          label: Longest line on Linux today
+          label: Longest waiting line on Linux
           value: 4096
           tone: accent
           detail: However long a line the program asks for, the kernel cuts it at this number. Before Linux 5.4 it was 128. An administrator can change it.
@@ -21821,7 +21821,7 @@ chapters:
           left_effect: Still readable
           right_effect: Good for many guests
         - id: event
-          label: One waiter with a list
+          label: One worker with a list
           position: 90
           text: 'The program gives the kernel a list of all tables and asks: who needs something? It serves only those. On Linux this is called epoll, and it was made for large numbers of sockets.'
           left_effect: Needs careful programming
@@ -21835,7 +21835,7 @@ chapters:
         url: https://docs.python.org/3/howto/sockets.html
         kind: docs
     - type: step-through
-      heading: The waiter with a list
+      heading: One worker with a list
       heading_level: 2
       payload:
         steps:
@@ -22444,7 +22444,7 @@ chapters:
       heading_level: 2
       payload:
         items:
-        - text: '**The card receives.** It turns the signal into bits, finds the start of the frame, and checks two things: is the MAC address mine, and is the frame check correct? If not, the frame ends here.'
+        - text: '**The card receives.** It turns the signal into bits, finds the start of the frame, and checks two things: is the MAC address mine, and is the frame check (the CRC of lesson 4) correct? If not, the frame ends here.'
           icon: chip
         - text: '**The card writes the frame into memory, by DMA.** The kernel has prepared places for this before: a **ring** of slots, in the main memory. The card always fills the next free slot. The processor does nothing at all during this step.'
           icon: memory
@@ -22763,7 +22763,7 @@ chapters:
       heading: See it yourself
       heading_level: 2
       payload:
-        text: Pim is not only a story. We built two small Linux machines out of software, with Otto's address on one of them, and let `tcpdump` write down the frame with the question. These are the bytes that lay in the memory, two characters for each byte. Can you find the cake?
+        text: Pim is not only a story. We built two small Linux machines out of software and connected them directly, without a Bram and without routers. So the sender has another address here, 198.51.100.1, and its own port, 51000. Then we let `tcpdump` write down the frame with the question. These are the bytes that lay in the memory, two characters for each byte. Can you find the cake?
       sources:
       - label: 'Linux man-pages: tcpdump(8)'
         url: https://man7.org/linux/man-pages/man8/tcpdump.8.html
@@ -22988,7 +22988,7 @@ chapters:
       heading: null
       payload:
         tone: tip
-        text: 'The arrows 4 and 5 in the picture show who *has* the data, not a second copy. Linux normally leaves the frame where the card wrote it, gives the ring a fresh empty place, and only moves a marker forward: the header is read, so the interesting part now begins 14 bytes later. *Taking off a wrapper* is a movement of a finger. *On the shelf* means that the socket now knows where the data lies. The first real copy is step 7.'
+        text: 'In the first big picture, the arrows 4 and 5 show who *has* the data, not a second copy. Linux normally leaves the frame where the card wrote it, gives the ring a fresh empty place, and only moves a marker forward: the header is read, so the interesting part now begins 14 bytes later. *Taking off a wrapper* is a movement of a finger. *On the shelf* means that the socket now knows where the data lies. The first real copy is step 7.'
     - type: layer-stack
       heading: What does each of them see of Pim?
       heading_level: 2
@@ -23397,7 +23397,7 @@ chapters:
         url: https://docs.kernel.org/networking/statistics.html
         kind: docs
     - type: step-through
-      heading: We threw away three thousand packets
+      heading: Four times a thousand packets
       heading_level: 2
       payload:
         steps:
@@ -23410,12 +23410,12 @@ chapters:
           - label: 'program: 1000'
             tone: accent
           state:
-          - label: Counter that moved
+          - label: Counter that moved (command nstat -az)
             value: UdpInDatagrams
           - label: Lost
             value: '0'
         - title: The program sleeps
-          text: A program has the port, but it never reads. Its shelf had room for 136 datagrams. The rest fell off.
+          text: A program has the port, but it never reads. Its shelf had room for 136 datagrams, and they still lie there. The rest fell off.
           parts:
           - label: 'card: 1000'
           - label: 'IP: 1000'
@@ -24032,7 +24032,7 @@ chapters:
 
           So the copy stays on the shelf out until the ACK comes. This has a surprising effect. If Otto's program sends an enormous file to a guest with a bad connection, the shelf fills up with copies. When it is full, `sendall` does **not** finish. The program must wait, put to sleep by the kernel, until some ACKs come and there is room again.
 
-          Do you see the chain? A slow reader on Nia's laptop makes her shelf full, so her window becomes 0, so Otto's shelf stays full, so Otto's program sleeps. One slow program in one city can stop another in a different one, without a single error message.
+          You saw the two full shelves in lesson 20. Now follow the chain one step further, into another city. A slow reader on Nia's laptop makes her shelf full, so her window becomes 0, so Otto's shelf stays full, so Otto's program sleeps. One slow program in one city can stop another in a different one, without a single error message.
       sources:
       - label: 'Linux man-pages: send(2)'
         url: https://man7.org/linux/man-pages/man2/send.2.html
@@ -24229,7 +24229,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: 'Remember the numbers of the example, not the exact sizes: they are made up to show the problem. The rule behind them is real. A copy must live for a whole round trip, so the shelf has to hold everything that is on the road. It is the calculation of lesson 18, this time from the sender''s side.'
+        text: The sizes in this example are made up. The rule behind them is real. A copy must live for a whole round trip, so the shelf has to hold everything that is on the road. It is the calculation of lesson 18, this time from the sender's side.
       sources:
       - label: 'Linux man-pages: tcp(7)'
         url: https://man7.org/linux/man-pages/man7/tcp.7.html
@@ -24339,7 +24339,7 @@ chapters:
       heading: null
       payload:
         tone: tip
-        text: 'Both runs used one processor fully, on the same computer, between two machines made of software. No real card took part, so the numbers say nothing about cards. They say something about the **kernel**: carrying a large piece costs hardly more than carrying a small one. What costs time is the number of pieces.'
+        text: 'We measured each way twice. Every run used one processor fully, on the same computer, between two machines made of software. No real card took part, so the numbers say nothing about cards. They say something about the **kernel**: carrying a large piece costs hardly more than carrying a small one. What costs time is the number of pieces.'
       sources:
       - label: 'Linux kernel documentation: Segmentation Offloads'
         url: https://docs.kernel.org/networking/segmentation-offloads.html
@@ -24428,7 +24428,7 @@ chapters:
           - label: True?
             value: who knows
         - title: Mallory at home
-          text: On her own computer, Mallory is the administrator. She writes another address into the from field. Her kernel sends it. No router needs this field to find the way, so most of them do not look at it.
+          text: This is the IP spoofing of lesson 13, seen from the inside. On her own computer, Mallory is the administrator. She writes another address into the from field. Her kernel sends it. No router needs this field to find the way, so most of them do not look at it.
           parts:
           - label: 'from: 198.51.100.20'
             tone: attn
@@ -24793,7 +24793,7 @@ chapters:
         initial: a
         recommended:
           setting: b
-          note: 'The way back is the same: when the ring is empty, the bell is switched on again.'
+          note: And when the ring is empty, the bell is switched on again, so the next quiet hour begins by itself.
       sources:
       - label: 'Linux kernel documentation: NAPI'
         url: https://docs.kernel.org/networking/napi.html
@@ -25124,11 +25124,11 @@ chapters:
       heading: null
       payload:
         text: |-
-          Lesson 21 told you how to read the first table. For a listening door, `Recv-Q` is the number of guests in the line, and `Send-Q` is how long the line may be. At port 7000 the line is full. (It shows 129 and not 128 because Linux lets one more in before it says *full*.)
+          Lesson 21 told you how to read the first table. For a listening door, `Recv-Q` is the number of guests in the line, and `Send-Q` is how long the line may be. At port 7000 the line is full. (Again one more than the program asked for.)
 
           The second command counts how often a knock (a `SYN`) was thrown away because the line was full. The number has grown since the machine started, so one look says little. Two looks say a lot: 52,337 − 48,210 = **4,127 knocks in ten seconds**. That is not 4,127 guests: whoever gets no answer knocks again, and is counted again.
 
-          So all packets arrive. The road is fine, the card is fine, the kernel is fine. Otto's program calls `accept` too slowly, because it prepares every answer with great care. When the line is full, the kernel throws the next `SYN` away. Nia's side hears nothing, waits a second, sends it again, and sometimes she is lucky.
+          So all packets arrive. The road is fine, the card is fine, the kernel is fine. Otto's program calls `accept` too slowly, because it prepares every answer with great care.
       sources:
       - label: 'Linux kernel documentation: SNMP counter'
         url: https://docs.kernel.org/networking/snmp_counter.html
@@ -25267,7 +25267,7 @@ chapters:
         text: |-
           Until now, everybody wanted cake. Now Mallory comes, and she wants no cake. She wants that nobody else gets any. An attack that makes a service unreachable is called **denial of service**. She does not need to break in. She only has to fill something up, and this lesson has just given her a list.
 
-          Her first idea is as old as TCP. For every `SYN`, the kernel remembers a **half-open** connection and waits for the third message of the handshake. So she sends `SYN` after `SYN`, each with an invented *from* address. The third message never comes.
+          Her first idea is as old as TCP. For every `SYN`, the kernel makes a note, *a conversation is beginning*, and waits for the third message of the handshake. So she sends `SYN` after `SYN`, each with an invented *from* address. The third message never comes. The connection stays **half-open**. (Lesson 17 used this word for a connection that one side has lost. Here it is one that was never finished.)
       sources:
       - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
         url: https://www.rfc-editor.org/rfc/rfc4987
@@ -25568,7 +25568,7 @@ chapters:
           label: What do they ask for?
         - id: c
           parent: r
-          label: Do they read the answer?
+          label: Do they wait for the answer?
         - id: a1
           parent: a
           label: Most of them do
@@ -25591,7 +25591,7 @@ chapters:
           color: k4
         - id: c2
           parent: c
-          label: No, they never wait
+          label: No, hardly ever
           color: k5
       sources:
       - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
@@ -25796,7 +25796,7 @@ chapters:
       heading: null
       payload:
         tone: recap
-        text: 'Each packet meets exactly **one** of the three gates on its way through the machine. A question to Otto''s server: *input*. The answer: *output*. The same question on its way through Bram: *forward*. (Two programs on the same machine are the exception: their packets leave by *output* and come in again by *input*.)'
+        text: 'Each packet meets exactly **one** of the three gates on its way through the machine. A question to Otto''s server: *input*. The answer: *output*. The same question on its way through Bram: *forward*. (Two programs on the same machine are the exception. More about them in a moment.)'
     - type: prose
       heading: null
       payload:
@@ -25895,7 +25895,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: Rule 0 is easy to forget. Without it, two programs on the same server could not talk to each other. You will see why in a moment. A real list also lets in the ICMP notes of lesson 15.
+        text: 'Rule 0 is easy to forget. Two programs on the same server also talk through the gates: out by *output*, and in again by *input*. Without rule 0 they could not reach each other. A real list also lets in the ICMP notes of lesson 15.'
       sources:
       - label: 'Linux man-pages: iptables(8)'
         url: https://man7.org/linux/man-pages/man8/iptables.8.html
@@ -26291,7 +26291,7 @@ chapters:
           - label: Reaches outside?
             value: Network is unreachable
         - title: Lay a cable
-          text: 'A pair of virtual cards: one end in the flat, the other in the bridge. The flat gets the address 172.17.0.2. Now it can ping the bridge at 172.17.0.1.'
+          text: 'A pair of virtual cards: one end in the flat, the other in a **bridge**, a switch made of software. The flat gets the address 172.17.0.2. Now it can ping the bridge at 172.17.0.1.'
           parts:
           - label: 'shop: eth0'
             tone: accent
