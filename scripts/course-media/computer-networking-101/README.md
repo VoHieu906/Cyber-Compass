@@ -59,6 +59,20 @@ A *visual* is an image or a drawn block. Text, callouts, steps, code and compari
 
 **Every added fact has a source that somebody opened**, cited on its section. After a lesson is written, somebody else opens the sources and checks every claim. What cannot be confirmed is left out.
 
+## How a lesson is written
+
+"Subnetting, step by step" and "TCP: a reliable conversation" are the models. They may stay at 40 to 45 minutes; every other lesson keeps the target above. A topic that truly needs more becomes two lessons, or the report says why not.
+
+1. **List what the neighbours already explain** (at least the two lessons before and the two after), and refer to them instead of teaching it again.
+2. **Vary the shape.** Not every lesson needs a timeline, a list of wrong beliefs and an attacker scene. Choose what fits the topic.
+3. **One idea, one strongest form.** A picture, a table and a text that say the same are two too many. Each section teaches something new or shows it in a truly different way.
+4. **Open the source first, then write.** A computer's output is copied from a computer that ran the command; a command nobody could try says so in the text. Statements about Windows and macOS come from the makers' own pages.
+5. **Numbers made up for an exercise are introduced as an example.** Nia, Otto and the others are clearly a story; real events are clearly real and have a source.
+6. **Check on two widths,** 1408 and 390 pixels. Labels in a sequence stay under about 30 characters, or a phone cuts them off.
+7. **A separate reviewer** opens the sources and checks every added claim. A second one reads as a beginner.
+
+Limits of the blocks worth knowing: 3 questions in one knowledge check (use "Check yourself: halfway" for more), 5 actors in a sequence, 4 columns in a table, 24 items in a cluster, 7 stops in a tension.
+
 ## The addresses (the same in every lesson)
 
 | Thing | Value |

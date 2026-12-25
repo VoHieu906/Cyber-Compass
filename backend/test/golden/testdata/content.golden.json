@@ -51290,7 +51290,7 @@
    "heading_level": 1,
    "lesson": "subnetting-step-by-step",
    "payload": {
-    "text": "Lena sets her laptop by hand and is in a hurry. Her address is right, `192.168.1.40`. But for the length she types /27 instead of /25.\n\nSome systems warn that the router does not fit, and many people click the warning away. The laptop cannot know which number is wrong. It simply draws its border in another place."
+    "text": "Lena sets her laptop by hand and is in a hurry. Her address is right, `192.168.1.40`. But for the length she types /27 instead of /25.\n\nThe laptop cannot know that this number is wrong. It simply draws its border in another place."
    },
    "position": 42,
    "sources": [
@@ -57897,10 +57897,10 @@
    "heading_level": 2,
    "lesson": "subnetting-step-by-step",
    "payload": {
-    "caption": "The inner envelope always names the last stop. Near or far only decides who is written on the outer one.",
+    "caption": "What the answer changes: only the name on the outer envelope. The inner one always names the last stop.",
     "media": "2e7c0332-637e-5403-b643-8a656fb51f3e"
    },
-   "position": 2,
+   "position": 4,
    "sources": [
     {
      "kind": "rfc",
@@ -59741,7 +59741,7 @@
    "heading_level": 1,
    "lesson": "tcp-a-reliable-conversation",
    "payload": {
-    "text": "The recipe is 43,800 bytes long. A packet carries at most 1,460 of them, so it becomes 30 packets. Every one travels alone, and every one can have an adventure.\n\nImagine you send a friend a book as 30 postcards. What can go wrong, and what would you do about it? Think for a moment before you look at the table. You will probably invent most of TCP yourself."
+    "text": "The recipe is 43,800 bytes long. A packet carries at most 1,460 of them, so it becomes 30 packets. Every one travels alone, and every one can have an adventure.\n\nImagine you send a friend a book as 30 postcards. What can go wrong, and what would you do about it? Think for a moment before you read on. You will probably invent most of TCP yourself."
    },
    "position": 1,
    "sources": [
@@ -63897,7 +63897,7 @@
    "heading_level": 2,
    "lesson": "tcp-a-reliable-conversation",
    "payload": {
-    "caption": "Four accidents on the road. The fifth trouble, nobody at home, comes before the first piece leaves.",
+    "caption": "Four accidents on the road. There is a fifth trouble: perhaps nobody is at home at all.",
     "media": "ad201f44-495b-54b7-876a-e46b11a62209"
    },
    "position": 2,
@@ -65852,7 +65852,7 @@
       "to": "lena"
      },
      {
-      "explanation": "In our test, a Linux laptop answered: for this it does not ask about near and far. (Some systems check the way back first. Then there is silence already here.)",
+      "explanation": "In our test, a Linux laptop answered: for this it does not ask about near and far. (We have tried this only with Linux.)",
       "from": "lena",
       "label": "That is me",
       "states": {
@@ -67739,85 +67739,6 @@
    "uuid": "56deea2d-0bb5-53f0-bb03-519fde3337ca"
   },
   {
-   "heading": "Two ways to notice a loss",
-   "heading_level": 2,
-   "lesson": "tcp-a-reliable-conversation",
-   "payload": {
-    "edges": [
-     {
-      "from": "send",
-      "to": "q"
-     },
-     {
-      "from": "q",
-      "label": "An answer comes",
-      "to": "ok"
-     },
-     {
-      "from": "q",
-      "label": "Three repeats",
-      "to": "fast"
-     },
-     {
-      "from": "q",
-      "label": "The clock runs out",
-      "to": "slow"
-     },
-     {
-      "from": "slow",
-      "to": "q"
-     },
-     {
-      "from": "fast",
-      "to": "q"
-     }
-    ],
-    "nodes": [
-     {
-      "id": "send",
-      "kind": "start",
-      "label": "Send a segment and start the clock"
-     },
-     {
-      "id": "q",
-      "kind": "decision",
-      "label": "What happens first?"
-     },
-     {
-      "detail": "The bytes can be thrown out of the sender's memory. Until this moment it had to keep a copy.",
-      "id": "ok",
-      "kind": "end",
-      "label": "Done with it"
-     },
-     {
-      "detail": "Fast retransmit: other pieces are arriving, so the road is open.",
-      "id": "fast",
-      "label": "Send the missing piece at once"
-     },
-     {
-      "detail": "Nothing arrives at all. The sender becomes careful.",
-      "id": "slow",
-      "label": "Send it again, wait twice as long"
-     }
-    ]
-   },
-   "position": 31,
-   "sources": [
-    {
-     "kind": "rfc",
-     "label": "RFC 5681: TCP Congestion Control",
-     "url": "https://www.rfc-editor.org/rfc/rfc5681"
-    },
-    {
-     "kind": "rfc",
-     "label": "RFC 6298: Computing TCP's Retransmission Timer",
-     "url": "https://www.rfc-editor.org/rfc/rfc6298"
-    }
-   ],
-   "type": "flow",
-   "uuid": "571c522f-6351-587c-8579-2951d4436b7b"
-  },
-  {
    "heading": null,
    "heading_level": 1,
    "lesson": "ports-and-udp",
@@ -69293,7 +69214,7 @@
    "heading_level": 2,
    "lesson": "tcp-a-reliable-conversation",
    "payload": {
-    "text": "One of the five troubles was a card that the rain has made unreadable. The computer cannot see that. It can only calculate.\n\nThe sender adds up everything in the segment, as numbers, and writes the result into the header. This is the **checksum**. The receiver adds again. If the result is different, something has changed on the way, and the segment is thrown away without a word. For the sender it is now simply a lost one. Here is the idea with three small numbers."
+    "text": "One of the accidents was a card that the rain has made unreadable. The computer cannot see that. It can only calculate.\n\nThe sender adds up everything in the segment, as numbers, and writes the result into the header. This is the **checksum**. The receiver adds again. If the result is different, something has changed on the way, and the segment is thrown away without a word. For the sender it is now simply a lost one. Here is the idea with three small numbers."
    },
    "position": 15,
    "sources": [
@@ -72060,6 +71981,24 @@
    "sources": null,
    "type": "prose",
    "uuid": "6ac419ee-bc87-561d-b3cb-f01b5df9ab05"
+  },
+  {
+   "heading": null,
+   "heading_level": 1,
+   "lesson": "subnetting-step-by-step",
+   "payload": {
+    "text": "Two things in this picture are easy to miss. The router in the last box has a name in the settings of every computer: the **default gateway**. *Gateway* is simply an old word for router. And the laptop uses only its *own* prefix length. It has no way to know the other machine's. Remember that: it is how things go wrong later in this lesson."
+   },
+   "position": 3,
+   "sources": [
+    {
+     "kind": "rfc",
+     "label": "RFC 1122: Requirements for Internet Hosts: Communication Layers",
+     "url": "https://www.rfc-editor.org/rfc/rfc1122"
+    }
+   ],
+   "type": "prose",
+   "uuid": "6acb479f-906f-5efa-94aa-d8cb846d3145"
   },
   {
    "heading": "Two deliberate mistakes and a signal handler (trap.c)",
@@ -75789,70 +75728,6 @@
    "uuid": "7a1e23ca-f3d4-54f9-8454-54489694fa1d"
   },
   {
-   "heading": "Five troubles, five simple ideas",
-   "heading_level": 2,
-   "lesson": "tcp-a-reliable-conversation",
-   "payload": {
-    "columns": [
-     {
-      "icon": "idea",
-      "label": "What you would do"
-     },
-     {
-      "icon": "exchange",
-      "label": "What TCP calls it"
-     }
-    ],
-    "rows": [
-     {
-      "label": "A postcard is lost",
-      "values": [
-       "Ask your friend to tell you what has arrived, and send the rest again",
-       "Acknowledgement and retransmission"
-      ]
-     },
-     {
-      "label": "Card 7 arrives before card 6",
-      "values": [
-       "Write a number on every card",
-       "Sequence number"
-      ]
-     },
-     {
-      "label": "Card 9 arrives twice",
-      "values": [
-       "Your friend looks at the number and throws one away",
-       "The same sequence number helps"
-      ]
-     },
-     {
-      "label": "Rain has made card 12 unreadable",
-      "values": [
-       "Treat it like a lost one",
-       "Checksum"
-      ]
-     },
-     {
-      "label": "Your friend is not at home",
-      "values": [
-       "Call first",
-       "The handshake, before any data"
-      ]
-     }
-    ]
-   },
-   "position": 3,
-   "sources": [
-    {
-     "kind": "rfc",
-     "label": "RFC 9293: Transmission Control Protocol (TCP)",
-     "url": "https://www.rfc-editor.org/rfc/rfc9293"
-    }
-   ],
-   "type": "comparison",
-   "uuid": "7a24db91-0475-53ba-a0f1-5259d11e825f"
-  },
-  {
    "heading": "What the lock does not say",
    "heading_level": 1,
    "lesson": "tls-a-private-conversation",
@@ -77561,7 +77436,7 @@
    "heading_level": 1,
    "lesson": "tcp-a-reliable-conversation",
    "payload": {
-    "text": "These ideas together are **TCP**, the Transmission Control Protocol. The unit it sends is called a **segment**: a TCP header and a piece of the data. The segment travels inside a packet, and Pim and his friends still know nothing about it. All the cleverness is in the two computers at the ends. The network in the middle remains as simple as before."
+    "text": "These tools together are **TCP**, the Transmission Control Protocol. The unit it sends is called a **segment**: a TCP header and a piece of the data. The segment travels inside a packet, and Pim and his friends still know nothing about it. All the cleverness is in the two computers at the ends. The network in the middle remains as simple as before."
    },
    "position": 4,
    "sources": [
@@ -85213,7 +85088,7 @@
    "heading_level": 1,
    "lesson": "subnetting-step-by-step",
    "payload": {
-    "text": "Three o'clock. Nia's laptop, `192.168.1.23/24`, wants to send something to `192.168.1.30`. Is that machine near, in the same network, or far, behind the router?\n\nThe laptop looks at its own address and prefix length and asks: does the other address have the same network part as mine?\n\n- /24 means the first 24 bits, so the first three numbers.\n- Mine: `192.168.1`. The other: `192.168.1`. **The same: near.** The laptop asks ARP for the machine and sends the frame straight to it.\n- For `198.51.100.20` the network part would be `198.51.100`. **Different: far.** The frame goes to the router.\n\nThat is all. The laptop makes this decision before every packet, and it uses only its *own* prefix length. It has no way to know the other machine's."
+    "text": "Three o'clock. Nia's laptop, `192.168.1.23/24`, has two packets to send: one to the printer, `192.168.1.30`, and one to Otto, `198.51.100.20`. Which of the two machines is **near**, in the same network? Which is **far**, behind the router?\n\nLesson 6 left this question open. The laptop answers it before every packet, in the same three steps. Select the steps with a dot to see them with Nia's numbers."
    },
    "position": 1,
    "sources": [
@@ -88626,24 +88501,6 @@
    ],
    "type": "steps",
    "uuid": "a166e74c-cb89-5163-a964-5508a8916053"
-  },
-  {
-   "heading": null,
-   "heading_level": 1,
-   "lesson": "subnetting-step-by-step",
-   "payload": {
-    "text": "One new word is hidden in the last box. In the settings of a computer, the router for everything far away is called the **default gateway**. *Gateway* is simply an old word for router."
-   },
-   "position": 4,
-   "sources": [
-    {
-     "kind": "rfc",
-     "label": "RFC 1122: Requirements for Internet Hosts: Communication Layers",
-     "url": "https://www.rfc-editor.org/rfc/rfc1122"
-    }
-   ],
-   "type": "prose",
-   "uuid": "a1b14535-78c2-5cf2-b6cd-4bd1910d740f"
   },
   {
    "heading": null,
@@ -93195,12 +93052,13 @@
       "label": "A packet to send"
      },
      {
-      "detail": "The first bits, as many as my prefix length says.",
+      "detail": "The first bits, as many as my prefix length says. Nia's laptop has 192.168.1.23/24. 24 bits are three numbers, so: 192.168.1",
       "id": "b",
       "kind": "step",
       "label": "Take the network part of my address"
      },
      {
+      "detail": "For the printer, 192.168.1.30, this gives 192.168.1. For Otto, 198.51.100.20, it gives 198.51.100",
       "id": "c",
       "kind": "step",
       "label": "Take the same number of bits of the other address"
@@ -93227,7 +93085,7 @@
      }
     ]
    },
-   "position": 3,
+   "position": 2,
    "sources": [
     {
      "kind": "rfc",
@@ -100794,10 +100652,15 @@
    "heading_level": 1,
    "lesson": "subnetting-step-by-step",
    "payload": {
-    "text": "Your computer makes this decision all day, and you can watch it. Nothing here changes a setting.\n\n- **Windows:** type `ipconfig`. Look for the address, the *subnet mask* and the *default gateway*. Is your gateway near? Check it with the stencil.\n- **Linux:** `ip route` shows the rules, and `ip route get` asks: how would you send a packet to this address? It only answers. It does not send one. In the output, *dev e0* means \"through the network card e0\". You can ignore `uid 0` and `cache`.\n- **Mac:** the network settings of the system show the same three numbers. We have not tried the commands for a Mac.\n\nThis is Lena's laptop, after she has corrected her mistake. Your addresses will be different."
+    "text": "Your computer makes this decision all day, and you can watch it. Nothing here changes a setting.\n\n- **Windows:** type `ipconfig`. Look for the address, the *subnet mask* and the *default gateway*. Is your gateway near? Check it with the stencil.\n- **Linux:** `ip route` shows the rules, and `ip route get` asks: how would you send a packet to this address? It only answers. It does not send one. In the output, *dev e0* means \"through the network card e0\". You can ignore `uid 0` and `cache`.\n- **Mac:** open System Settings, then Network, then your connection, Details and TCP/IP. There are fields for the address, the subnet mask and the router. (We have this from Apple's help page. We have not tried it.)\n\nThis is Lena's laptop, after she has corrected her mistake. Your addresses will be different."
    },
    "position": 49,
    "sources": [
+    {
+     "kind": "docs",
+     "label": "Apple Support: Use DHCP or a manual IP address on Mac",
+     "url": "https://support.apple.com/guide/mac-help/use-dhcp-or-a-manual-ip-address-on-mac-mchlp2718/mac"
+    },
     {
      "kind": "docs",
      "label": "Microsoft Learn: ipconfig",
@@ -101793,19 +101656,19 @@
    "heading_level": 1,
    "lesson": "tcp-a-reliable-conversation",
    "payload": {
-    "text": "Sending a missing piece again at once, after three repeated answers, is called **fast retransmit**. But what if the *last* segment is lost? Then nothing comes after it, there are no repeated answers, and both sides would wait politely for ever.\n\nSo the sender also has a clock. It has measured how long an answer usually takes. If one takes much longer, it sends the segment again without being asked. If there is still no answer, it waits twice as long, then again twice as long. This patience is important: perhaps the road is only full, and shouting louder would not make it emptier."
+    "text": "Sending a missing piece again at once, after three repeated answers, is called **fast retransmit**. It works because later pieces keep arriving and keep asking for the hole.\n\nBut what if the *last* piece of the recipe is lost? Nothing comes after it, so nobody repeats an answer. Both sides would wait politely for ever. For this case, the sender has a second helper: a clock."
    },
    "position": 30,
    "sources": [
     {
      "kind": "rfc",
-     "label": "RFC 6298: Computing TCP's Retransmission Timer",
-     "url": "https://www.rfc-editor.org/rfc/rfc6298"
+     "label": "RFC 5681: TCP Congestion Control",
+     "url": "https://www.rfc-editor.org/rfc/rfc5681"
     },
     {
      "kind": "rfc",
-     "label": "RFC 5681: TCP Congestion Control",
-     "url": "https://www.rfc-editor.org/rfc/rfc5681"
+     "label": "RFC 6298: Computing TCP's Retransmission Timer",
+     "url": "https://www.rfc-editor.org/rfc/rfc6298"
     }
    ],
    "type": "prose",
@@ -105878,6 +105741,63 @@
    "sources": null,
    "type": "knowledge-check",
    "uuid": "e707b432-8135-5a68-9f8a-58054af04bac"
+  },
+  {
+   "heading": "Four tools, and their price",
+   "heading_level": 2,
+   "lesson": "tcp-a-reliable-conversation",
+   "payload": {
+    "columns": [
+     {
+      "icon": "check",
+      "label": "It repairs"
+     },
+     {
+      "icon": "performance",
+      "label": "What it costs"
+     }
+    ],
+    "rows": [
+     {
+      "label": "Number every piece",
+      "values": [
+       "Wrong order, and the same piece twice",
+       "Four bytes in every header"
+      ]
+     },
+     {
+      "label": "Confirm, and send again",
+      "values": [
+       "A lost piece",
+       "Answers travel back, and the sender keeps a copy until it is confirmed"
+      ]
+     },
+     {
+      "label": "Send a sum along",
+      "values": [
+       "A damaged piece",
+       "Two bytes, and some arithmetic at both ends"
+      ]
+     },
+     {
+      "label": "Call before you write",
+      "values": [
+       "Nobody at home",
+       "One round trip before the first byte of the recipe"
+      ]
+     }
+    ]
+   },
+   "position": 3,
+   "sources": [
+    {
+     "kind": "rfc",
+     "label": "RFC 9293: Transmission Control Protocol (TCP)",
+     "url": "https://www.rfc-editor.org/rfc/rfc9293"
+    }
+   ],
+   "type": "comparison",
+   "uuid": "e707cf11-087a-5826-a1b8-4497ad4a2d8b"
   },
   {
    "heading": "How much time is there for one frame?",
@@ -110512,6 +110432,79 @@
    ],
    "type": "prose",
    "uuid": "f82362fd-3a54-58a2-8e17-84aa55645fa3"
+  },
+  {
+   "heading": "When the last piece is lost",
+   "heading_level": 2,
+   "lesson": "tcp-a-reliable-conversation",
+   "payload": {
+    "actors": [
+     {
+      "id": "otto",
+      "name": "Otto's side"
+     },
+     {
+      "id": "nia",
+      "name": "Nia's side"
+     }
+    ],
+    "messages": [
+     {
+      "detail": "lost on the way",
+      "explanation": "Nia's side has everything but the end. It does not know that something is missing: from here, silence looks the same as a pause.",
+      "from": "otto",
+      "label": "The last piece",
+      "states": {
+       "nia": "Waiting",
+       "otto": "Clock set to 0.3 s"
+      },
+      "to": "nia"
+     },
+     {
+      "detail": "after 0.3 s, lost again",
+      "explanation": "No answer, so the clock has run out and the piece goes again. (0.3 seconds is an example.) Now the sender doubles its patience: perhaps the road is only full, and shouting louder would not make it emptier.",
+      "from": "otto",
+      "label": "The last piece",
+      "states": {
+       "nia": "Waiting",
+       "otto": "Clock set to 0.6 s"
+      },
+      "to": "nia"
+     },
+     {
+      "detail": "0.6 s later",
+      "explanation": "This one arrives. Without the doubling, a full road would get more and more copies, exactly when it needs fewer.",
+      "from": "otto",
+      "label": "The last piece",
+      "states": {
+       "nia": "Has the whole recipe",
+       "otto": "Clock set to 1.2 s"
+      },
+      "to": "nia"
+     },
+     {
+      "detail": "everything is here",
+      "explanation": "Only now may the sender throw its copy away. The end of the recipe was 0.9 seconds late, although nothing was wrong with either computer.",
+      "from": "nia",
+      "label": "ACK",
+      "states": {
+       "nia": "Done",
+       "otto": "Copy thrown away"
+      },
+      "to": "otto"
+     }
+    ]
+   },
+   "position": 31,
+   "sources": [
+    {
+     "kind": "rfc",
+     "label": "RFC 6298: Computing TCP's Retransmission Timer",
+     "url": "https://www.rfc-editor.org/rfc/rfc6298"
+    }
+   ],
+   "type": "sequence",
+   "uuid": "f85463ab-7ed8-57ce-a5ce-12831bb72482"
   },
   {
    "heading": "The question that is still open",
