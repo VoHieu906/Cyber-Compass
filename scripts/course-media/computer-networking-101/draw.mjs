@@ -878,6 +878,23 @@ const drawings = {
     svg += box(45, 560, 910, 125, "", { color: BAD, fill: "#FDF2F8" }) + text(70, 598, "5  Signature of the CA over 1, 2, 3 and 4", { size: 36, bold: true, anchor: "start", color: BAD }) + text(70, 648, "Change one letter above, and it does not fit any more.", { size: 34, anchor: "start" });
     return [svg, 730];
   },
+  "greeting-race": () => {
+    let svg = text(20, 34, "From the click to the first byte, round trip 250 ms", { size: 38, bold: true, anchor: "start" });
+    const scale = 1.2;
+    const lane = (y, title, color, fill, parts, total) => { svg += text(20, y, title, { size: 36, bold: true, anchor: "start", color }); let x = 20; for (const [name, ms, useful] of parts) { svg += box(x, y + 28, ms * scale, 96, "", { color: useful ? IP : color, fill: useful ? "#F0FDFA" : fill, radius: 6 }) + text(x + ms * scale / 2, y + 77, name, { size: 32, bold: true, color: useful ? IP : color }); x += ms * scale; } svg += text(20, y + 160, "measured: " + total, { size: 36, bold: true, anchor: "start" }); };
+    lane(95, "HTTP/1.1 with TCP and TLS 1.3", LINK, "#FFFBEB", [["TCP hello", 250, false], ["TLS hello", 250, false], ["GET, answer", 250, true]], "759 ms");
+    lane(325, "HTTP/3 with QUIC", TCP, "#F5F3FF", [["both hellos", 250, false], ["GET, answer", 250, true]], "514 ms");
+    svg += line([[640, 350], [640, 465]], { color: BAD, width: 4, dash: "10 8" }) + text(660, 385, "one round trip", { size: 32, bold: true, anchor: "start", color: BAD }) + text(660, 425, "less", { size: 32, bold: true, anchor: "start", color: BAD });
+    return [svg, 520];
+  },
+  "open-and-locked": () => {
+    let svg = text(20, 34, "What can a box on the road read?", { size: 42, bold: true, anchor: "start" });
+    const column = (x, title, color, rows) => { svg += text(x + 235, 95, title, { size: 38, bold: true, color }); rows.forEach(([name, open], k) => { const y = 125 + k * 82; svg += box(x, y, 470, 72, name, { size: 33, bold: open, color: open ? INK : "#475569", fill: open ? "#FEF9C3" : "#E2E8F0", radius: 6 }); }); };
+    column(20, "TCP with TLS", LINK, [["Addresses", true], ["Ports", true], ["Number of the byte", true], ["Answers (ACK)", true], ["Free space (window)", true], ["Hello and goodbye", true], ["HTTP", false]]);
+    column(510, "QUIC", TCP, [["Addresses", true], ["Ports", true], ["Connection ID", true], ["Number of the packet", false], ["Answers and free space", false], ["Streams and goodbye", false], ["HTTP", false]]);
+    svg += box(20, 715, 60, 44, "", { color: INK, fill: "#FEF9C3", radius: 6 }) + text(95, 737, "open", { size: 34, anchor: "start" }) + box(260, 715, 60, 44, "", { color: GREY, fill: "#E2E8F0", radius: 6 }) + text(335, 737, "encrypted", { size: 34, anchor: "start" });
+    return [svg, 780];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });

@@ -30077,7 +30077,7 @@ chapters:
         kind: rfc
   - slug: quic-and-http-3
     title: QUIC and HTTP/3
-    minutes: 16
+    minutes: 26
     summary: Two greetings before the first word is too much when you are far away, and one lost packet should not stop everybody. QUIC solves both, on top of the simplest protocol of all. This lesson shows how, and what it costs.
     objectives:
     - Count the round trips before the first answer with TCP and TLS, and with QUIC
@@ -30085,12 +30085,14 @@ chapters:
     - Explain why QUIC was built on UDP and not as a new protocol beside TCP
     - Say how a connection survives a change of network
     - Name the risk of sending data in the very first packet
+    - Say what a box on the road can still read, and what QUIC costs
     takeaways:
     - QUIC says hello and agrees on keys **in the same** round trip.
     - Each **stream** has its own order. A hole in one does not stop the others.
     - QUIC runs on **UDP**, because old boxes on the road let only TCP and UDP through.
     - A **connection ID** replaces the four numbers, so a conversation can survive the walk from Wi-Fi to mobile.
     - '**0-RTT** data can be replayed by an attacker. It is only for questions that change nothing.'
+    - A repeated packet gets a **new number**, so the sender knows what was answered.
     resources:
     - url: https://www.rfc-editor.org/rfc/rfc9000
       label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
@@ -30282,7 +30284,7 @@ chapters:
           explanation: 'This single packet is two greetings: “let us open a connection” and “this is my half of the key exchange”. It is filled up to at least 1,200 bytes. You will soon see why.'
         - from: srv
           to: lena
-          label: Hello, my key share, certificate
+          label: Hello, my share, certificate
           explanation: Both answers in one round trip. After 250 ms, both have the keys, and the browser knows who it is talking to.
         - from: lena
           to: srv
@@ -30299,13 +30301,155 @@ chapters:
       - label: 'RFC 9001: Using TLS to Secure QUIC'
         url: https://www.rfc-editor.org/rfc/rfc9001
         kind: rfc
-    - type: prose
-      heading: null
+    - type: media
+      heading: We measured it
+      heading_level: 2
       payload:
-        text: 'How does the browser know that Otto''s server speaks QUIC? Often it does not, on the very first visit. It comes over TCP, and the answer contains a line: *you can also reach me with HTTP/3.* The browser remembers this for the next time.'
+        media:
+          file: courses/media/computer-networking-101/greeting-race.webp
+          alt: 'Two rows of blocks for a round trip of 250 ms. HTTP/1.1 with TCP and TLS 1.3: TCP hello, TLS hello, GET and answer, measured 759 ms. HTTP/3 with QUIC: both hellos together, GET and answer, measured 514 ms.'
+        caption: Our own small server, our own artificial delay, and the program curl. We tried each way three times, and the results differ by a few milliseconds only. (Without DNS.)
+      sources:
+      - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
+        url: https://www.rfc-editor.org/rfc/rfc9000
+        kind: rfc
+      - label: 'RFC 9114: HTTP/3'
+        url: https://www.rfc-editor.org/rfc/rfc9114
+        kind: rfc
+      - label: 'Linux man-pages: curl(1)'
+        url: https://man7.org/linux/man-pages/man1/curl.1.html
+        kind: docs
+    - type: cluster
+      heading: Old friends in a new house
+      heading_level: 2
+      payload:
+        groups:
+        - id: tcp
+          label: Learned from TCP
+          common: Lessons 18 and 19
+          tone: untrusted
+        - id: tls
+          label: Taken from TLS 1.3
+          common: Lesson 28
+          tone: trusted
+        - id: h2
+          label: Moved over from HTTP/2
+          common: Lesson 27
+          tone: accent
+        - id: new
+          label: Really new
+          common: Not in TCP, TLS or HTTP/2
+          tone: neutral
+        items:
+        - id: a
+          label: Numbers and answers
+          groups:
+          - tcp
+          detail: Lesson 18. Each packet has a number, and the other side says what has arrived.
+        - id: b
+          label: Repeats after a loss
+          groups:
+          - tcp
+          detail: 'With the same two signs: a later packet has overtaken it, or the timer runs out.'
+        - id: c
+          label: The brake for full roads
+          groups:
+          - tcp
+          detail: Slow start, and less after a loss (lesson 19).
+        - id: d
+          label: Key exchange
+          groups:
+          - tls
+        - id: e
+          label: Certificates
+          groups:
+          - tls
+          detail: The same chain, the same checks as in lesson 28.
+        - id: f
+          label: Many streams at once
+          groups:
+          - h2
+          detail: In HTTP/2, only the program knew about streams. Now the transport knows them too.
+        - id: g
+          label: A name for the connection
+          groups:
+          - new
+          detail: You will need it at the hotel door.
+        - id: h
+          label: Almost all of it encrypted
+          groups:
+          - new
+          detail: Not only the letter, but most of the envelope too.
+      sources:
+      - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
+        url: https://www.rfc-editor.org/rfc/rfc9000
+        kind: rfc
+      - label: 'RFC 9001: Using TLS to Secure QUIC'
+        url: https://www.rfc-editor.org/rfc/rfc9001
+        kind: rfc
+      - label: 'RFC 9002: QUIC Loss Detection and Congestion Control'
+        url: https://www.rfc-editor.org/rfc/rfc9002
+        kind: rfc
+    - type: flow
+      heading: But how does she learn about it?
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k3
+          label: QUIC over UDP
+        - color: k2
+          label: TCP and TLS
+        nodes:
+        - id: a
+          label: 'Very first visit: use TCP'
+          kind: start
+          color: k2
+          detail: The browser does not know yet whether this server speaks QUIC. TCP works nearly everywhere.
+        - id: b
+          label: 'The answer has a line: Alt-Svc: h3'
+          kind: step
+          color: k2
+          detail: 'Alternative service: you can also reach me with HTTP/3, on this UDP port. The browser remembers it.'
+        - id: c
+          label: 'Next time: try QUIC'
+          kind: step
+          color: k3
+        - id: d
+          label: Does an answer come back?
+          kind: decision
+        - id: e
+          label: One greeting saved
+          kind: end
+          color: k3
+        - id: f
+          label: Back to TCP
+          kind: end
+          color: k2
+          detail: Some networks throw all UDP away. The document RFC 9308 speaks of 3 to 5 percent of networks. So a good program always has the old way ready.
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          color: k3
+        - from: c
+          to: d
+          color: k3
+        - from: d
+          to: e
+          label: 'Yes'
+          color: k3
+        - from: d
+          to: f
+          label: 'No'
+          color: k2
       sources:
       - label: 'RFC 9114: HTTP/3'
         url: https://www.rfc-editor.org/rfc/rfc9114
+        kind: rfc
+      - label: 'RFC 9308: Applicability of the QUIC Transport Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc9308
         kind: rfc
     - type: prose
       heading: Why not simply improve TCP?
@@ -30353,6 +30497,24 @@ chapters:
       sources:
       - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
         url: https://www.rfc-editor.org/rfc/rfc9000
+        kind: rfc
+    - type: media
+      heading: Open and locked
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/open-and-locked.webp
+          alt: 'What a box on the road can read. TCP with TLS: addresses, ports, number of the byte, answers, window, hello and goodbye are open, only HTTP is encrypted. QUIC: addresses, ports and connection ID are open, all the rest is encrypted.'
+        caption: 'In lesson 28 we locked the letter, but TCP stayed open for everybody. A box can not only read these fields, it can also change them, for example send a false goodbye. In QUIC, it cannot. (Shown: a packet after the handshake. One or two single bits are open as well.)'
+      sources:
+      - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
+        url: https://www.rfc-editor.org/rfc/rfc9000
+        kind: rfc
+      - label: 'RFC 9001: Using TLS to Secure QUIC'
+        url: https://www.rfc-editor.org/rfc/rfc9001
+        kind: rfc
+      - label: 'RFC 9065: Considerations around Transport Header Confidentiality, Network Operations, and the Evolution of Internet Transport Protocols'
+        url: https://www.rfc-editor.org/rfc/rfc9065
         kind: rfc
     - type: callout
       heading: null
@@ -30441,7 +30603,7 @@ chapters:
           - label: Pictures finished
             value: 2 of 3
         - title: One round trip later
-          text: B1 is sent again and arrives. Now all three are finished in both cases. But for a whole round trip, Lena could already look at two pictures.
+          text: 'B1 is sent again and arrives. Now all three are finished in both cases. But for a whole round trip, Lena could already look at two pictures. We tried it and threw away one single packet: with QUIC, exactly one of three pictures came late. With one TCP connection, all three did.'
           parts:
           - label: A1
             tone: accent
@@ -30465,6 +30627,57 @@ chapters:
       - label: 'RFC 9113: HTTP/2'
         url: https://www.rfc-editor.org/rfc/rfc9113
         kind: rfc
+    - type: sequence
+      heading: Which one have you answered?
+      heading_level: 2
+      payload:
+        actors:
+        - id: s
+          name: Otto's server
+        - id: l
+          name: Lena's phone
+        messages:
+        - from: s
+          to: l
+          label: 'TCP: bytes 1 to 1,000'
+          detail: seq 1
+          states:
+            s: waits, then repeats
+          explanation: First the old way. The answer is late.
+        - from: s
+          to: l
+          label: 'TCP: the same bytes again'
+          detail: seq 1
+          explanation: The repeat looks exactly like the first one.
+        - from: l
+          to: s
+          label: 'TCP: thank you up to 1,000'
+          states:
+            s: for which of the two?
+          explanation: Was the first one only slow? Or is this the answer to the repeat? TCP cannot see it here. So it cannot measure how long the road is, exactly when it would need to know (lesson 18).
+        - from: s
+          to: l
+          label: 'QUIC: packet 7, bytes 1–1,000'
+          states:
+            s: waits, then repeats
+          explanation: Now QUIC. The number of the packet and the place of the bytes are two different things.
+        - from: s
+          to: l
+          label: 'QUIC: packet 9, bytes 1–1,000'
+          explanation: The same bytes, but in a new packet with a new number. A number is never used twice.
+        - from: l
+          to: s
+          label: 'QUIC: I have packet 9'
+          states:
+            s: road measured
+          explanation: No doubt any more. A small idea, and much guessing is gone.
+      sources:
+      - label: 'RFC 9002: QUIC Loss Detection and Congestion Control'
+        url: https://www.rfc-editor.org/rfc/rfc9002
+        kind: rfc
+      - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
+        url: https://www.rfc-editor.org/rfc/rfc9000
+        kind: rfc
     - type: callout
       heading: null
       payload:
@@ -30483,38 +30696,105 @@ chapters:
       - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
         url: https://www.rfc-editor.org/rfc/rfc9000
         kind: rfc
-    - type: comparison
+    - type: sequence
       heading: Changing the network in the middle of a film
       heading_level: 2
       payload:
-        columns:
-        - label: TCP
-          icon: exchange
-        - label: QUIC
-          icon: identity
-        rows:
-        - label: Knows the connection by
-          values:
-          - Two addresses and two ports
-          - A connection ID
-        - label: The phone changes the network
-          values:
-          - The connection breaks
-          - The connection moves along
-        - label: The home router changes the port
-          values:
-          - The connection breaks
-          - The connection goes on
-        - label: A stranger copies the ID
-          values:
-          - (there is none)
-          - Useless without the keys
+        actors:
+        - id: l
+          name: Lena's phone
+        - id: s
+          name: Film server
+        messages:
+        - from: s
+          to: l
+          label: Film, to 203.0.113.7
+          detail: ID 5c1e
+          states:
+            l: hotel Wi-Fi
+          explanation: Everything as usual. (The IDs here are short examples.)
+        - from: l
+          to: s
+          label: More, please
+          detail: from 192.0.2.44, ID a907
+          states:
+            l: mobile network
+          explanation: 'A new address, and also a new ID. The server had given her some spare ones before, encrypted. So it knows: a907 is Lena too.'
+        - from: s
+          to: l
+          label: Are you really there?
+          detail: a random number
+          states:
+            s: checks the new address
+          explanation: Anybody can write a false sender on a packet. The server does not send the whole film to a stranger who has not asked for it.
+        - from: l
+          to: s
+          label: Yes, here is your number
+          explanation: Only somebody who receives packets at the new address can know this number.
+          states:
+            s: new address is fine
+        - from: s
+          to: l
+          label: Film, to 192.0.2.44
+          detail: ID 7b30
+          explanation: No new hello, no new keys. The film goes on in the middle of the scene.
       sources:
       - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
         url: https://www.rfc-editor.org/rfc/rfc9000
         kind: rfc
-      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
-        url: https://www.rfc-editor.org/rfc/rfc9293
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          Why a *new* ID? Think of somebody who can watch both networks. If the same ID appeared in the hotel and then in the mobile network, this observer could follow Lena through the city. With a new ID that travelled only in encrypted form before, the two halves do not visibly belong together.
+
+          The phone need not even move. A home router may forget a line in its NAT notebook and choose another port (lesson 14). For TCP, this is a stranger. We tried it with QUIC.
+      sources:
+      - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
+        url: https://www.rfc-editor.org/rfc/rfc9000
+        kind: rfc
+    - type: step-through
+      heading: We changed the port in the middle
+      heading_level: 2
+      payload:
+        steps:
+        - title: A question through port 37413
+          text: 'Between the two programs stands a small helper of ours, which behaves like a NAT router. Round trip: 250 ms.'
+          parts:
+          - label: port 37413
+            tone: accent
+          state:
+          - label: Answer after
+            value: 254 ms
+        - title: The router forgets
+          text: The helper closes its port and continues with another one. The two programs are not told.
+          parts:
+          - label: port 37413
+            tone: muted
+          - label: port 44240
+            tone: attn
+          state:
+          - label: New hello
+            value: none
+        - title: The next question
+          text: It arrives from a port that the server has never seen. But the ID and the encryption fit. The answer comes, only a little late this time.
+          parts:
+          - label: port 44240
+            tone: attn
+          state:
+          - label: Answer after
+            value: 1,070 ms
+        - title: And one more
+          text: Everything is as before. The people at the two ends would have noticed one short pause, and no error.
+          parts:
+          - label: port 44240
+            tone: accent
+          state:
+          - label: Answer after
+            value: 252 ms
+      sources:
+      - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
+        url: https://www.rfc-editor.org/rfc/rfc9000
         kind: rfc
     - type: prose
       heading: Can it be even faster?
@@ -30529,6 +30809,50 @@ chapters:
         kind: rfc
       - label: 'RFC 9001: Using TLS to Secure QUIC'
         url: https://www.rfc-editor.org/rfc/rfc9001
+        kind: rfc
+    - type: sequence
+      heading: One letter, copied
+      heading_level: 2
+      payload:
+        actors:
+        - id: l
+          name: Lena's browser
+        - id: m
+          name: Mallory
+        - id: s
+          name: Otto's server
+        messages:
+        - from: l
+          to: s
+          label: 'Hello again, and: POST /order'
+          detail: 0-RTT, encrypted
+          states:
+            s: 1 cake
+          explanation: The browser would not do this, and you will see why. Suppose a careless program does.
+        - from: l
+          to: m
+          label: the same packet
+          states:
+            m: has a copy, cannot read it
+          explanation: Mallory only sees noise. That is enough for her.
+        - from: m
+          to: s
+          label: the copy
+          states:
+            s: 2 cakes?
+          explanation: 'The packet is real: the key is right, the seal is right. A server that does not remember every first packet cannot know that it comes for the second time.'
+        - from: m
+          to: s
+          label: and again
+          states:
+            s: 3 cakes?
+          explanation: With an order for cake, it is a joke. With a bank transfer, it is not.
+      sources:
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+      - label: 'RFC 8470: Using Early Data in HTTP'
+        url: https://www.rfc-editor.org/rfc/rfc8470
         kind: rfc
     - type: tension
       heading: What may be in the first packet?
@@ -30569,11 +30893,48 @@ chapters:
       - label: 'RFC 9114: HTTP/3'
         url: https://www.rfc-editor.org/rfc/rfc9114
         kind: rfc
-    - type: callout
-      heading: null
+    - type: step-through
+      heading: Three times, and not more
+      heading_level: 2
       payload:
-        tone: info
-        text: 'Remember the reflection attack from lesson 24: small question, large answer, false *from* address. A QUIC server answers a stranger over UDP, and its certificate is large. So there are two rules. The first packet must have at least 1,200 bytes, and until the server is sure of the address, it may send **at most three times** as much as it has received. Good protocols learn from old attacks.'
+        steps:
+        - title: The old trick
+          text: In lesson 24, an attacker sent small questions with a false sender address, and large answers hit somebody else. A QUIC server also answers strangers over UDP, and its certificate is large.
+          parts:
+          - label: small question
+          - label: large answer
+            tone: attn
+          state:
+          - label: Danger
+            value: reflection
+        - title: 'Rule 1: the question must be large'
+          text: The first packet has at least 1,200 bytes. Empty space is filled up. So the attacker has to pay for the road too.
+          parts:
+          - label: 1,200 bytes in
+            tone: accent
+          state:
+          - label: Received
+            value: 1,200
+        - title: 'Rule 2: at most three times as much back'
+          text: Until the server is sure of the address, it may send no more than three times what it has received. Then it must stop and wait.
+          parts:
+          - label: 1,200 bytes in
+            tone: accent
+          - label: 3,600 bytes out
+            tone: attn
+          state:
+          - label: Received
+            value: 1,200
+          - label: May send
+            value: 3,600
+        - title: The real guest answers
+          text: Her answer shows that she receives at this address. The limit is gone. And if the address was false? Then nobody answers, and the server has sent three packets and not three thousand.
+          parts:
+          - label: address checked
+            tone: accent
+          state:
+          - label: May send
+            value: what the road allows
       sources:
       - label: 'RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport'
         url: https://www.rfc-editor.org/rfc/rfc9000
@@ -30598,39 +30959,72 @@ chapters:
       heading: null
       payload:
         text: |-
-          One line, for all guests. The kernel sees only one UDP socket. Who belongs to which conversation is known only to the program, and the kernel cannot help with numbers and repeats any more. This is part of the price: at the same speed, QUIC often needs more work from the processor.
+          One line, for all guests. The kernel sees only one UDP socket. Who belongs to which conversation is known only to the program. Numbers, repeats and brakes, which the kernel did for free until now, are work for the program too.
 
-          And if a firewall on the way blocks UDP? Then the browser goes back to HTTP/2 over TCP. Nobody notices, except that the old greetings are back. When you open UDP port 443 on your own firewall, think of this: it is a second door, and it needs the same rules as the first.
+          And if you open UDP port 443 on your own firewall, think of this: it is a second door, and it needs the same rules as the first.
       sources:
       - label: 'RFC 9114: HTTP/3'
         url: https://www.rfc-editor.org/rfc/rfc9114
+        kind: rfc
+      - label: 'RFC 9308: Applicability of the QUIC Transport Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc9308
+        kind: rfc
+    - type: tension
+      heading: In the kernel or in the program?
+      heading_level: 2
+      payload:
+        left:
+          label: In the kernel
+          description: One TCP for all programs.
+        right:
+          label: In the program
+          description: Each program brings its own QUIC.
+        settings:
+        - id: a
+          label: TCP
+          position: 10
+          text: Every program gets it without doing anything, even the smallest. But a new idea has to wait until the machines on both sides have a new kernel.
+          left_effect: Nothing to do
+          right_effect: Slow to change
+        - id: b
+          label: QUIC
+          position: 88
+          text: A new version comes with the next update of the browser. But each program must bring this large and difficult part, keep it safe and renew it. And tools like ss can no longer show how a conversation is going.
+          left_effect: Kernel cannot help
+          right_effect: Quick to change
+      sources:
+      - label: 'RFC 9308: Applicability of the QUIC Transport Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc9308
+        kind: rfc
+      - label: 'RFC 9065: Considerations around Transport Header Confidentiality, Network Operations, and the Evolution of Internet Transport Protocols'
+        url: https://www.rfc-editor.org/rfc/rfc9065
         kind: rfc
     - type: knowledge-check
       heading: Check yourself
       payload:
         questions:
-        - prompt: A browser visits a server for the first time. A round trip takes 250 ms. How much earlier does the first answer come with QUIC than with TCP and TLS 1.3?
+        - prompt: Nia sits in the bakery, 2 ms away from the server. Lena is 250 ms away. Both visit it with QUIC and not with TCP and TLS. Who notices it?
           options:
-          - text: It does not
+          - text: Both, because QUIC is faster everywhere
             correct: false
-          - text: 250 ms, one round trip
+          - text: 'Lena: one round trip less is 250 ms for her, and 2 ms for Nia'
             correct: true
-          - text: 750 ms
+          - text: Nia, because her link is better
             correct: false
-          - text: It depends on the bandwidth
+          - text: Nobody, because the bandwidth is the same
             correct: false
-          explanation: TCP and TLS need two greetings, one after the other. QUIC puts them into one.
-        - prompt: Why does a lost packet stop only one picture in HTTP/3?
+          explanation: QUIC saves round trips. What a round trip is worth depends on the distance.
+        - prompt: A provider wants to look into the traffic and see how many packets of a QUIC conversation are repeated. What does it see?
           options:
-          - text: UDP does not lose packets
+          - text: All numbers, as with TCP
             correct: false
-          - text: The pictures have separate connections
-            correct: false
-          - text: Each stream has its own order, so only the stream with the hole waits
+          - text: Addresses, ports, the connection ID and sizes, but neither packet numbers nor answers
             correct: true
-          - text: The router sends it again
+          - text: Nothing at all, not even the addresses
             correct: false
-          explanation: In TCP there is one order for all bytes. In QUIC, there is one for each stream.
+          - text: Only the HTTP headers
+            correct: false
+          explanation: Good for privacy. Not so good for the people who look for a fault in the network, because this view is gone for them too.
         - prompt: A programmer wants to send *transfer 100 euros* as 0-RTT data, because it is faster. What do you say?
           options:
           - text: Good idea, it is encrypted
