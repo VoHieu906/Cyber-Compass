@@ -932,6 +932,13 @@ const drawings = {
     svg += box(640, 390, 340, 220, "", { color: IP, fill: "#F0FDFA" }) + text(810, 430, "Ring", { size: 36, bold: true, color: IP }) + text(810, 495, "20 of 100", { size: 48, bold: true }) + text(810, 560, "baskets move", { size: 34 });
     return [svg, 690];
   },
+  "same-cable": () => {
+    let svg = text(20, 34, "Two customers, the same addresses, one cable", { size: 40, bold: true, anchor: "start" });
+    const packet = (y, owner, number, answer, color, fill) => { svg += text(20, y, owner, { size: 36, bold: true, anchor: "start", color }); svg += box(20, y + 30, 960, 270, "", { color: GREY, fill: "#F1F5F9" }) + text(45, y + 65, "Outside: computer 192.0.2.77 → computer 192.0.2.12", { size: 32, bold: true, anchor: "start" }); svg += box(45, y + 95, 330, 60, "network " + number, { size: 36, bold: true, color, fill }); svg += box(45, y + 170, 910, 112, "", { color, fill: "#FFFFFF" }) + text(70, y + 202, "10.0.2.20 → 10.0.1.10", { size: 36, bold: true, anchor: "start" }) + text(70, y + 250, answer, { size: 36, anchor: "start", color }); };
+    packet(90, "Otto", "5001", "Otto: two slices", APP, "#DBEAFE");
+    packet(430, "The stranger", "7300", "Stranger: 41 bicycles", BAD, "#FCE7F3");
+    return [svg, 750];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });

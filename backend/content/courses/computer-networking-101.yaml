@@ -34465,7 +34465,7 @@ chapters:
           Now he looks at the bill. Six rented servers, for three days, ordered before he had heard of cache headers. He has never seen them. They stood in a building he does not know, in a network he did not build, and he ordered them with a few clicks, on a Thursday night, in his pyjamas. What *is* this network, and who has laid the cables?
   - slug: networks-in-the-cloud
     title: Networks in the cloud
-    minutes: 15
+    minutes: 29
     summary: A network that you draw in the evening and that exists one minute later. This lesson shows what is really behind it, finds every idea of this course again under a new name, and points at the few clicks that have opened many doors.
     objectives:
     - Explain how thousands of private networks can share the same cables without seeing each other
@@ -34473,12 +34473,14 @@ chapters:
     - Build a small, sensible cloud network with a public and a private part
     - Say which part of security the provider does, and which part stays with you
     - Find the most common dangerous settings in a list of rules
+    - Follow a burglar through a drawing, and say which rule stops them where
     takeaways:
     - The cloud is somebody else's computers and cables. *Your* network is drawn on top of theirs, as packets inside packets.
     - 'The ideas are the same: addresses, routes, NAT, firewalls. Only the names are new.'
     - A subnet is **public** only because its route table leads to the internet.
     - The provider protects the building. **You** protect what you put in and which doors you open.
     - '`0.0.0.0/0` in an inbound rule means: the whole world. Read it aloud before you click.'
+    - Whoever has the key to the control page can redraw the network. Protect it better than any port.
     resources:
     - url: https://docs.aws.amazon.com/vpc/latest/userguide/how-it-works.html
       label: 'Amazon VPC: How it works'
@@ -34647,6 +34649,18 @@ chapters:
       - label: 'RFC 7348: Virtual eXtensible Local Area Network (VXLAN)'
         url: https://www.rfc-editor.org/rfc/rfc7348
         kind: rfc
+    - type: media
+      heading: We built it, with two customers
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/same-cable.webp
+          alt: 'Two packets on one cable. Outside, both go from computer 192.0.2.77 to 192.0.2.12. Inside, both go from 10.0.2.20 to 10.0.1.10. Only the network number differs: 5001 with Otto''s two slices, 7300 with a stranger''s 41 bicycles.'
+        caption: Four small machines on two bigger ones. We asked the same question, Any cake?, to the same address, twice. Each customer got the answer of their own machine. The only difference on the cable was the number.
+      sources:
+      - label: 'RFC 7348: Virtual eXtensible Local Area Network (VXLAN)'
+        url: https://www.rfc-editor.org/rfc/rfc7348
+        kind: rfc
     - type: prose
       heading: null
       payload:
@@ -34658,36 +34672,75 @@ chapters:
       - label: 'RFC 7348: Virtual eXtensible Local Area Network (VXLAN)'
         url: https://www.rfc-editor.org/rfc/rfc7348
         kind: rfc
-    - type: comparison
-      heading: Wrapped twice, for two reasons
+    - type: bitfield
+      heading: The eight bytes that keep customers apart
       heading_level: 2
       payload:
-        columns:
-        - label: VPN, lesson 31
-          icon: vpn
-        - label: Overlay in the cloud
-          icon: cloud
         rows:
-        - label: What is inside
-          values:
-          - A packet with private addresses
-          - The same
-        - label: What is outside
-          values:
-          - Public addresses of the two ends
-          - Addresses of the provider's computers
-        - label: The extra number
-          values:
-          - Which key
-          - Which drawn network
-        - label: The reason
-          values:
-          - Nobody on the way should read it
-          - Nobody's addresses should get in the way of others
-        - label: Encrypted?
-          values:
-          - 'Yes'
-          - '**Not by itself.** Some providers do it, some do not. So use TLS inside as well'
+        - label: 'Bytes 1 to 4: 08 00 00 00'
+          fields:
+          - label: '08: a number follows'
+            bits: '00001000'
+            tone: muted
+          - label: not used
+            bits: '000000000000000000000000'
+            tone: muted
+        - label: 'Bytes 5 to 8: 00 13 89 00'
+          fields:
+          - label: '001389: network 5001'
+            bits: '000000000001001110001001'
+            tone: accent
+          - label: not used
+            bits: '00000000'
+            tone: muted
+      sources:
+      - label: 'RFC 7348: Virtual eXtensible Local Area Network (VXLAN)'
+        url: https://www.rfc-editor.org/rfc/rfc7348
+        kind: rfc
+    - type: sequence
+      heading: A new machine moves in
+      heading_level: 2
+      payload:
+        actors:
+        - id: o
+          name: Otto
+        - id: c
+          name: The control program
+        - id: a
+          name: Computer 12
+        - id: b
+          name: Computer 77
+        messages:
+        - from: o
+          to: c
+          label: One more machine, please
+          detail: network 5001
+          explanation: One click, at 23:10. The control program looks for a computer with free room.
+        - from: c
+          to: b
+          label: 'Start it: 10.0.2.21'
+          states:
+            b: runs 10.0.2.21 in 5001
+          explanation: Nobody walks through the building. The machine is a program that starts.
+        - from: c
+          to: a
+          label: 10.0.2.21 is on 77
+          states:
+            a: 'list: one line more'
+          explanation: 'Everybody who has machines in network 5001 learns the new line. There are also overlays without a central list: there, the computers learn from the packets, as a switch does (lesson 4).'
+        - from: a
+          to: b
+          label: First packet, wrapped
+          explanation: The old machine asks the new one something. It believes that somebody has plugged in a cable.
+      sources:
+      - label: 'RFC 7348: Virtual eXtensible Local Area Network (VXLAN)'
+        url: https://www.rfc-editor.org/rfc/rfc7348
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: warning
+        text: 'An overlay is **not encryption**. In our test, the words *two slices* stood on the cable, readable for everybody who owns it. A VPN wraps packets so that nobody can read them, an overlay only so that nobody''s addresses get in the way of others. Some providers encrypt as well, some do not. So use TLS inside, too. And the wrapping needs room here as well: 50 bytes for VXLAN. Of 1,500 bytes, 1,450 were left in our test.'
       sources:
       - label: 'RFC 7348: Virtual eXtensible Local Area Network (VXLAN)'
         url: https://www.rfc-editor.org/rfc/rfc7348
@@ -34695,6 +34748,34 @@ chapters:
       - label: 'WireGuard: conceptual overview'
         url: https://www.wireguard.com/
         kind: docs
+    - type: spectrum
+      heading: How many networks fit on one cable?
+      heading_level: 2
+      payload:
+        scale: log
+        ends:
+          low: few networks
+          high: many networks
+        markers:
+        - id: o
+          label: '1 network: Otto''s'
+          value: 1
+          tone: muted
+          detail: In the bakery, nobody needed a number.
+        - id: v
+          label: 4,094 VLANs
+          value: 4094
+          tone: attn
+          detail: 12 bits make 4,096 numbers, and two of them are reserved. Enough for an office. One large building of a provider has more customers.
+        - id: x
+          label: 16,777,216 with VXLAN
+          value: 16777216
+          tone: accent
+          detail: 24 bits. Twice as many bits, but 4,096 times as many networks.
+      sources:
+      - label: 'RFC 7348: Virtual eXtensible Local Area Network (VXLAN)'
+        url: https://www.rfc-editor.org/rfc/rfc7348
+        kind: rfc
     - type: prose
       heading: Old friends with new names
       payload:
@@ -34754,6 +34835,72 @@ chapters:
         kind: docs
       - label: 'Amazon VPC User Guide: Subnets'
         url: https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html
+        kind: docs
+    - type: sequence
+      heading: The guard with a memory, and the one without
+      heading_level: 2
+      payload:
+        actors:
+        - id: g
+          name: A guest
+        - id: n
+          name: Subnet rules
+        - id: s
+          name: Security group
+        - id: w
+          name: Otto's machine
+        messages:
+        - from: g
+          to: n
+          label: To port 443
+          detail: from port 51000
+          states:
+            n: '443 in: allowed'
+          explanation: This provider has two guards. The first one stands at the edge of the subnet. It is called a network ACL.
+        - from: n
+          to: s
+          label: passed
+          states:
+            s: '443 in: allowed, noted'
+          explanation: The second one stands in front of each machine. It writes the conversation into its notebook (lesson 25).
+        - from: s
+          to: w
+          label: the question
+          explanation: Two guards have said yes. Only now does the machine notice that somebody is there.
+        - from: w
+          to: s
+          label: the answer
+          detail: to port 51000
+          states:
+            s: 'I know you: pass'
+          explanation: 'Stateful: the answer needs no rule.'
+        - from: s
+          to: n
+          label: to port 51000
+          states:
+            n: '51000 out: no rule!'
+          explanation: The first guard has no memory at all. For it, this is a new packet to a strange port. If Otto has written rules here himself and has forgotten the way back, everything ends here.
+      sources:
+      - label: 'Amazon VPC User Guide: Network ACLs'
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html
+        kind: docs
+      - label: 'Amazon VPC User Guide: Infrastructure security'
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html
+        kind: docs
+      - label: 'Amazon VPC User Guide: Security groups'
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: 'At the beginning, let the network ACL alone: the one that comes with a new network lets everything pass. Do the fine work with security groups, as the provider itself recommends. And if a connection does not work although the security group is right, remember the second guard.'
+      sources:
+      - label: 'Amazon VPC User Guide: Network ACLs'
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html
+        kind: docs
+      - label: 'Amazon VPC User Guide: Infrastructure security'
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html
         kind: docs
     - type: prose
       heading: Otto draws his network
@@ -34851,6 +34998,85 @@ chapters:
       - label: 'Amazon VPC User Guide: Security groups'
         url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
         kind: docs
+    - type: flow
+      heading: Can a stranger reach this machine?
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k5
+          label: Reachable
+        - color: k4
+          label: Not reachable
+        nodes:
+        - id: a
+          label: A stranger knocks
+          kind: start
+        - id: b
+          label: Does the route table lead to the internet gateway?
+          kind: decision
+          detail: Not the name of the subnet. The table.
+        - id: c
+          label: Has the machine a public address?
+          kind: decision
+        - id: d
+          label: Do both guards let this port in?
+          kind: decision
+        - id: e
+          label: Does a program listen there?
+          kind: decision
+          detail: Otherwise the kernel answers with a refusal (lesson 16).
+        - id: f
+          label: Yes, from the whole world
+          kind: end
+          color: k5
+        - id: g
+          label: 'No'
+          kind: end
+          color: k4
+          detail: 'One no is enough. But do not rest on only one of them: one click can change it.'
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'Yes'
+        - from: c
+          to: d
+          label: 'Yes'
+        - from: d
+          to: e
+          label: 'Yes'
+        - from: e
+          to: f
+          label: 'Yes'
+          color: k5
+        - from: b
+          to: g
+          label: 'No'
+          color: k4
+        - from: c
+          to: g
+          label: 'No'
+          color: k4
+        - from: d
+          to: g
+          label: 'No'
+          color: k4
+        - from: e
+          to: g
+          label: 'No'
+          color: k4
+      sources:
+      - label: 'Amazon VPC User Guide: Subnets'
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html
+        kind: docs
+      - label: 'Amazon VPC User Guide: Security groups'
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
+        kind: docs
+      - label: 'Amazon VPC User Guide: Network ACLs'
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html
+        kind: docs
     - type: callout
       heading: null
       payload:
@@ -34859,6 +35085,187 @@ chapters:
       sources:
       - label: 'Amazon VPC User Guide: Security groups'
         url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
+        kind: docs
+    - type: step-through
+      heading: Let us break one machine after another
+      heading_level: 2
+      payload:
+        steps:
+        - title: The stranger outside
+          text: Of the four machines, exactly one can be seen from the street. Even its name leads only there.
+          parts:
+          - label: Load balancer
+            tone: accent
+          - label: Shop
+            tone: muted
+          - label: Database
+            tone: muted
+          state:
+          - label: Can speak to
+            value: the load balancer, port 443
+        - title: The load balancer has fallen
+          text: 'Bad: it can read what passes. But the way to the database is still closed. The database listens only to the shop.'
+          parts:
+          - label: Load balancer
+            tone: attn
+          - label: Shop
+            tone: accent
+          - label: Database
+            tone: muted
+          state:
+          - label: Can speak to
+            value: the shop, port 8080
+        - title: The shop has fallen
+          text: Now it is serious. The shop *must* reach the database, so its burglar can do it too. No firewall can help here, because the rule is right.
+          parts:
+          - label: Load balancer
+            tone: muted
+          - label: Shop
+            tone: attn
+          - label: Database
+            tone: attn
+          state:
+          - label: Can speak to
+            value: the database, port 3306
+        - title: What still helps
+          text: Rights *inside* the database. The shop must read cakes and write orders. It need not delete the list of all customers. And no way out for the database, so that a stolen list cannot simply leave.
+          parts:
+          - label: Shop
+            tone: attn
+          - label: 'Database: few rights'
+            tone: accent
+          state:
+          - label: Damage
+            value: smaller
+      sources:
+      - label: 'Amazon VPC User Guide: Security groups'
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
+        kind: docs
+      - label: 'AWS IAM User Guide: Security best practices'
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html
+        kind: docs
+    - type: knowledge-check
+      heading: null
+      payload:
+        questions:
+        - prompt: The security group lets port 443 in. The network ACL lets port 443 in too, but its outbound list allows nothing. What does the guest see?
+          options:
+          - text: The page, because 443 is open
+            correct: false
+          - text: 'Nothing comes back: the question arrives, the answer is stopped at the edge of the subnet'
+            correct: true
+          - text: A page without pictures
+            correct: false
+          - text: The answer goes out through the security group instead
+            correct: false
+          explanation: The network ACL has no memory. It does not know that this packet is an answer, so the way back needs its own rule.
+        - prompt: The shop has been taken over. Which measure still protects the list of customers?
+          options:
+          - text: 'A firewall rule: only the shop may reach the database'
+            correct: false
+          - text: A private subnet for the database
+            correct: false
+          - text: Few rights inside the database for the shop's account
+            correct: true
+          - text: A second load balancer
+            correct: false
+          explanation: The burglar now sits in the shop, and the shop is allowed to come in. From here on, only the rights inside help.
+      sources:
+      - label: 'Amazon VPC User Guide: Network ACLs'
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html
+        kind: docs
+      - label: 'Amazon VPC User Guide: Security groups'
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
+        kind: docs
+    - type: prose
+      heading: And if a whole building goes dark?
+      heading_level: 2
+      payload:
+        text: 'The drawing still has a weak point: everything stands in *one* zone. The provider writes that its zones are up to about 100 km from each other, so that one storm or one fire does not hit two of them. And near enough for quick copies: light in glass needs half a millisecond for 100 km.'
+      sources:
+      - label: 'AWS Whitepaper: Availability Zones'
+        url: https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/availability-zones.html
+        kind: docs
+    - type: topology
+      heading: The same drawing, twice
+      heading_level: 2
+      payload:
+        aspect: '16:9'
+        legend:
+        - color: k5
+          label: Zone 1 has no electricity
+        - color: k4
+          label: The way now
+        zones:
+        - id: z1
+          label: Zone 1
+          tone: untrusted
+          x: 40
+          y: 8
+          w: 56
+          h: 32
+        - id: z2
+          label: Zone 2
+          tone: trusted
+          x: 40
+          y: 58
+          w: 56
+          h: 32
+        devices:
+        - id: net
+          label: Guests
+          kind: internet
+          x: 10
+          y: 50
+          color: k4
+          detail: They notice a short pause, perhaps.
+        - id: s1
+          label: Shop 1
+          kind: server
+          x: 58
+          y: 24
+          color: k5
+        - id: d1
+          label: Database
+          kind: database
+          x: 84
+          y: 24
+          color: k5
+          detail: Every order was copied to its twin at once.
+        - id: s2
+          label: Shop 2
+          kind: server
+          x: 58
+          y: 74
+          color: k4
+          detail: Must be able to carry all guests alone. Two machines that are both 80 percent full are no safety.
+        - id: d2
+          label: Its twin
+          kind: database
+          x: 84
+          y: 74
+          color: k4
+          detail: Was only a copy until now. Takes over.
+        links:
+        - from: net
+          to: s1
+        - from: net
+          to: s2
+          color: k4
+        - from: s1
+          to: d1
+        - from: s2
+          to: d2
+          color: k4
+        - from: d1
+          to: d2
+          label: copies
+      sources:
+      - label: 'AWS Whitepaper: Availability Zones'
+        url: https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/availability-zones.html
+        kind: docs
+      - label: 'Amazon EC2 User Guide: Regions and Zones'
+        url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html
         kind: docs
     - type: prose
       heading: Whose job is it?
@@ -34915,6 +35322,39 @@ chapters:
       - label: 'AWS: Shared Responsibility Model'
         url: https://aws.amazon.com/compliance/shared-responsibility-model/
         kind: docs
+    - type: tension
+      heading: How much do you want to do yourself?
+      heading_level: 2
+      payload:
+        left:
+          label: Less work
+          description: The provider does it.
+        right:
+          label: More freedom
+          description: You can change everything.
+        settings:
+        - id: a
+          label: A finished service
+          position: 10
+          text: 'Otto rents a database as a service. The provider renews the operating system and the database program, and makes copies. Otto cannot look under the cover. His job: who may enter, and with which rights.'
+          left_effect: No updates at night
+          right_effect: Only the buttons that exist
+        - id: b
+          label: A virtual machine
+          position: 60
+          text: Otto installs the database himself. Any version, any setting. And each update is his job, also at Christmas.
+          left_effect: Much to do
+          right_effect: Nearly everything
+        - id: c
+          label: Your own computer
+          position: 95
+          text: As in the bakery until now. Also the dust in the fan and the broken disk belong to Otto.
+          left_effect: Everything is yours
+          right_effect: Everything is yours
+      sources:
+      - label: 'AWS: Shared Responsibility Model'
+        url: https://aws.amazon.com/compliance/shared-responsibility-model/
+        kind: docs
     - type: prose
       heading: Two clicks that opened a door
       payload:
@@ -34939,6 +35379,49 @@ chapters:
           TCP        22       0.0.0.0/0       "only for tonight"
           TCP        3306     0.0.0.0/0       "database does not connect??"
           All        All      sg-shop-test    machines of this group
+      sources:
+      - label: 'Amazon VPC User Guide: Security groups'
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
+        kind: docs
+    - type: cluster
+      heading: Who fits through which "From"?
+      heading_level: 2
+      payload:
+        groups:
+        - id: all
+          label: 0.0.0.0/0
+          common: Everybody with an address
+          tone: untrusted
+        - id: sg
+          label: sg-shop-test
+          common: Only machines of this group
+          tone: trusted
+        - id: vpn
+          label: 10.8.0.0/24
+          common: Only devices in the VPN
+          tone: accent
+        items:
+        - id: m
+          label: Mallory
+          groups:
+          - all
+        - id: l
+          label: Lena and all guests
+          groups:
+          - all
+        - id: s
+          label: The shop
+          groups:
+          - sg
+        - id: d
+          label: The database
+          groups:
+          - sg
+        - id: n
+          label: Nia, with the VPN on
+          groups:
+          - vpn
+          - all
       sources:
       - label: 'Amazon VPC User Guide: Security groups'
         url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
@@ -34983,12 +35466,100 @@ chapters:
       heading: null
       payload:
         tone: warning
-        text: Machines that search the whole internet for open ports do it day and night, and they do not need to know your name. A new public address with an open door gets its first visitors quickly. *"Nobody knows this address"* is not protection.
-    - type: callout
-      heading: null
+        text: '**0.0.0.0/0** means the whole world, day and night. Programs that try one address after another do not need to know your name. *Nobody knows this address* is not protection.'
+      sources:
+      - label: 'Amazon VPC User Guide: Security groups'
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
+        kind: docs
+    - type: sequence
+      heading: A key in the wrong place
+      heading_level: 2
       payload:
-        tone: tip
-        text: 'In a cloud, the drawing **is** the network. That has a good side: you can write it down as a text file, let a colleague read it, compare it with last week, and build it again after an accident. Nobody has to crawl under a desk to see where the cable goes.'
+        actors:
+        - id: o
+          name: Otto
+        - id: p
+          name: Public code page
+        - id: m
+          name: Mallory
+        - id: c
+          name: The provider
+        messages:
+        - from: o
+          to: p
+          label: My little shop program
+          states:
+            p: contains a key
+          explanation: A program can order machines too. It shows a secret access key instead of a password. Otto has written his key directly into the program, only for tonight. Then he shows the program to the world.
+        - from: m
+          to: p
+          label: Any keys here?
+          explanation: Mallory searches public pages for text that looks like a key.
+        - from: m
+          to: c
+          label: 50 large machines, please
+          detail: with Otto's key
+          states:
+            c: for me, this is Otto
+          explanation: No firewall is in this picture. The control page of the cloud is itself on the internet. Whoever has the key can redraw the whole network.
+        - from: c
+          to: o
+          label: Your bill
+          explanation: 'The better way: programs in the cloud get short-lived keys through a role, and no key is written down anywhere. People use a second proof when they log in. And each key may do only what it must.'
+      sources:
+      - label: 'AWS IAM User Guide: Security best practices'
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html
+        kind: docs
+      - label: 'AWS IAM User Guide: Access keys'
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html
+        kind: docs
+    - type: flow
+      heading: The drawing as a file
+      heading_level: 2
+      payload:
+        layout: loop
+        loop:
+        - a
+        - b
+        - c
+        - d
+        nodes:
+        - id: a
+          label: Write the network into a file
+          kind: step
+          detail: Subnets, routes, rules, one line each. In a cloud, the drawing is the network.
+        - id: b
+          label: A colleague reads it
+          kind: step
+          detail: 0.0.0.0/0 on port 3306? Two eyes see it before the world does.
+        - id: c
+          label: A program builds it
+          kind: step
+          detail: The same file, the same network, also after an accident or in another region.
+        - id: d
+          label: 'Compare: is it still like the file?'
+          kind: step
+          color: k5
+          detail: Somebody has clicked something at night? The comparison finds it. This difference is called drift.
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: agreed
+        - from: c
+          to: d
+          label: each day
+        - from: d
+          to: a
+          label: repair it
+        legend:
+        - color: k5
+          label: Finds what was only for tonight
+      sources:
+      - label: 'AWS CloudFormation User Guide: Drift detection'
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-stack-drift.html
+        kind: docs
     - type: knowledge-check
       heading: Check yourself
       payload:
