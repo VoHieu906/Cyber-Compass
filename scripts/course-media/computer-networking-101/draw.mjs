@@ -599,6 +599,18 @@ const drawings = {
     svg += text(500, 365, "64 bits: which network", { size: 40, bold: true, color: IP }) + text(500, 540, "64 bits: which host", { size: 40, bold: true, color: APP });
     return [svg, 575];
   },
+  "five-frames": () => {
+    let svg = "";
+    [["1", "Nia's laptop", "Bram, inside", "192.168.1.23", true], ["2", "Bram, outside", "provider A", "203.0.113.7", false], ["3", "provider A", "provider B", "203.0.113.7", false], ["5", "Otto's router", "Otto's server", "203.0.113.7", false]].forEach(([link, from, to, ip, first], n) => {
+      const y = 15 + n * 225;
+      svg += step(45, y + 100, link, INK) + box(95, y, 890, 200, "", { color: LINK, fill: "#FFFBEB" });
+      svg += text(120, y + 45, "frame: " + from + " → " + to, { size: 38, bold: true, anchor: "start", color: LINK });
+      svg += box(120, y + 70, 840, 110, "", { color: IP, fill: "#F0FDFA" });
+      svg += text(145, y + 138, "from", { size: 34, anchor: "start", color: INK }) + text(240, y + 138, ip, { size: 40, bold: true, anchor: "start", color: first ? BAD : IP });
+      svg += text(555, y + 138, "to", { size: 34, anchor: "start", color: INK }) + text(605, y + 138, "198.51.100.20", { size: 40, bold: true, anchor: "start", color: IP });
+    });
+    return [svg, 910];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });

@@ -7139,7 +7139,7 @@ chapters:
   lessons:
   - slug: ipv4-addresses-that-say-where
     title: 'IPv4: an address that says where'
-    minutes: 26
+    minutes: 27
     summary: Four numbers with dots between them name a machine anywhere in the world, and the first part says which network it is in. This lesson shows what the numbers really are, where the network part ends, and why that single idea keeps the internet small enough to work.
     objectives:
     - Read an IPv4 address as four bytes and as 32 bits
@@ -7363,7 +7363,7 @@ chapters:
         media:
           file: courses/media/computer-networking-101/header-hex.webp
           alt: 'The 20 bytes of an IP header, written in hexadecimal in five rows of four. The first three rows are grey: other fields, later. Row four is c0 a8 01 17, the from address 192.168.1.23. Row five is c6 33 64 14, the to address 198.51.100.20.'
-        caption: Pim's label, as a program that watches the network would show it. No dots, no words, only bytes. The last eight are the two addresses.
+        caption: 'Pim''s label, as a program that watches the network would show it. No dots, no words, only bytes. Each is written with two signs, and the first counts sixteens: c is 12 and 0 is 0, so c0 is 12 × 16 + 0 = 192. The last eight bytes are the two addresses.'
       sources:
       - label: 'RFC 791: Internet Protocol'
         url: https://www.rfc-editor.org/rfc/rfc791
@@ -7394,16 +7394,19 @@ chapters:
           parent: r
           label: '3325256724'
           note: one single number
-          detail: Some programs accept even this. On our Linux computer, ping 2130706433 answered from 127.0.0.1. Tricksters use such numbers to hide where a link leads.
+          detail: Some programs accept even this. When we typed 2130706433 on our Linux computer, it understood 127.0.0.1. Tricksters can use such numbers to hide where a link leads.
       sources:
       - label: 'RFC 791: Internet Protocol'
         url: https://www.rfc-editor.org/rfc/rfc791
+        kind: rfc
+      - label: 'RFC 3986: Uniform Resource Identifier (section 7.4, rare address formats)'
+        url: https://www.rfc-editor.org/rfc/rfc3986
         kind: rfc
     - type: prose
       heading: Street first, then house
       payload:
         text: |-
-          32 bits give 2³² addresses, about 4.3 billion. Imagine a router with a list of all of them, one line for each machine. The list would be enormous, it would change every second, and every packet would need a search through it.
+          32 bits give 2³² addresses. The small 32 means: 2 times 2 times 2, thirty-two times, because every bit doubles the number. That is about 4.3 billion. Imagine a router with a list of all of them, one line for each machine. The list would be enormous, it would change every second, and every packet would need a search through it.
 
           The post solved this problem long ago. **The front part of an IP address names the network. The rest names one host inside it.** All machines in Otto's network have addresses that begin in the same way. So a router far away needs only one line: "everything that begins like this goes that way".
       sources:
@@ -7468,12 +7471,12 @@ chapters:
         - id: a
           label: Provider A's networks
           parent: root
-          note: 203.0.113.0/24
+          note: all begin with 203.0.113
           detail: Provider A uses these addresses for its customers. A router elsewhere needs one line for all of them.
         - id: b
           label: Otto's network
           parent: root
-          note: 198.51.100.0/24
+          note: all begin with 198.51.100
           color: k4
           edge_color: k4
           detail: Every address that begins with 198.51.100 is here.
@@ -7572,14 +7575,14 @@ chapters:
           x: 24
           y: 42
           color: k4
-          address: 192.168.1.0/24
+          address: 192.168.1.…
         - id: cafe
           label: Router in the café
           kind: router
           x: 76
           y: 42
           color: k4
-          address: 10.8.0.0/24
+          address: 10.8.0.…
         - id: l1
           label: Laptop in the morning
           kind: laptop
@@ -7860,7 +7863,7 @@ chapters:
         - from: n
           to: t
           label: To 192.168.1.255
-          explanation: The laptop writes one packet to the last address of its network. In the frame it writes the broadcast address you know from lesson 5, so the switch gives it to everybody.
+          explanation: The laptop writes one packet to the last address of its network. In the frame it writes the broadcast address you know from lesson 4, so the switch gives it to everybody.
           states:
             t: reads it
         - from: n
@@ -7969,7 +7972,7 @@ chapters:
           label: 10.0.0.0/8
           groups:
           - private
-          detail: Private. 10.0.0.0 to 10.255.255.255. Popular in companies.
+          detail: Private. 10.0.0.0 to 10.255.255.255. Often used in companies.
         - id: p172
           label: 172.16.0.0/12
           groups:
@@ -7979,7 +7982,7 @@ chapters:
           label: 192.168.0.0/16
           groups:
           - private
-          detail: Private. 192.168.0.0 to 192.168.255.255. Almost every home router uses a part of it.
+          detail: Private. 192.168.0.0 to 192.168.255.255. Home routers often use a part of it.
         - id: ll
           label: 169.254.0.0/16
           groups:
@@ -8018,7 +8021,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: Nobody has ever given this address to our Linux computer, and still it answers itself. The whole block `127.0.0.0/8` belongs to the machine you are sitting at. You can try it with the network cable out. (We tried this only on Linux.)
+        text: '`ping` asks a machine: are you there? (Lesson 15 explains its other numbers.) Nobody has ever given this address to our Linux computer, and still it answers itself. The whole block `127.0.0.0/8` belongs to the machine you are sitting at. You can try it with the network cable out. (We tried this only on Linux.)'
       sources:
       - label: 'RFC 6890: Special-Purpose IP Address Registries'
         url: https://www.rfc-editor.org/rfc/rfc6890
@@ -9963,7 +9966,7 @@ chapters:
       payload:
         media:
           file: courses/media/computer-networking-101/dhcp-letter.webp
-          alt: 'The DISCOVER message, opened layer by layer. Frame: to ff:ff:ff:ff:ff:ff, everybody; from 53:41, the phone. IP: to 255.255.255.255, everybody; from 0.0.0.0, no address yet. UDP: to 67, server; from 68, client. Inside: Who can help 53:41?'
+          alt: 'The DISCOVER message, layer by layer. Frame: to ff:ff:ff:ff:ff:ff, everybody; from the phone. IP: to 255.255.255.255, everybody; from 0.0.0.0, no address yet. UDP: to 67, server; from 68, client. Inside: DISCOVER, who can help 00:00:5e:00:53:41?'
         caption: 'The IP label says almost nothing: from nobody, to everybody. That is why the message itself names the MAC address of the phone. Bram knows from it whom he is talking to. (UDP and its two numbers wait for chapter 5.)'
       sources:
       - label: 'RFC 2131: Dynamic Host Configuration Protocol'
@@ -10258,7 +10261,7 @@ chapters:
           - label: Free
             value: '0'
         - title: The fourth friend
-          text: 'Three friends are online. The fourth sees: no internet. The room has space, the Wi-Fi is strong, and the notebook is full of people who are not here any more.'
+          text: 'Three friends are online. The fourth sees: no internet. The room has space, the Wi-Fi is strong, and Bram''s list is full of people who are not here any more.'
           parts:
           - label: lent, but gone
             tone: attn
@@ -10541,9 +10544,9 @@ chapters:
       heading: When the wrong one answers
       payload:
         text: |-
-          The opposite can happen too: *two* answers. In the middle of the party Tom wants better Wi-Fi in the garden. He found an old router in his bag (Tom is that kind of person) and plugs it into Nia's switch, into the one port that she has set to VLAN 20 for the guests.
+          The opposite can happen too: *two* answers. In the middle of the party Tom wants better Wi-Fi in the garden. He found an old router in his bag (Tom is that kind of person) and plugs it into the last free port of Nia's switch. By bad luck, that is a port she has set to VLAN 20, the network of the guests.
 
-          That router also has a DHCP server, fresh from the factory. It has never heard of Nia's plan. From now on, each new phone gets the offer that arrives **first**, and that is a matter of milliseconds.
+          That router also has a DHCP server, fresh from the factory. It has never heard of Nia's plan. From now on, each new phone usually takes the offer that arrives **first**, and that is a matter of milliseconds.
       sources:
       - label: 'RFC 2131: Dynamic Host Configuration Protocol'
         url: https://www.rfc-editor.org/rfc/rfc2131
@@ -10580,7 +10583,7 @@ chapters:
           kind: switch
           x: 50
           y: 40
-          detail: Floods every DISCOVER to all ports of the VLAN, so both servers hear it.
+          detail: Bram passes every DISCOVER from the guest Wi-Fi on to the switch, and the switch floods it to all ports of the VLAN. So both servers hear it.
         - id: p1
           label: Ana's phone
           kind: phone
@@ -10600,18 +10603,16 @@ chapters:
         links:
         - from: bram
           to: sw
-          color: k4
         - from: old
           to: sw
           color: k5
-        - from: sw
+        - from: bram
           to: p1
           style: wireless
           color: k4
-        - from: sw
+        - from: bram
           to: p2
           style: wireless
-          color: k5
       sources:
       - label: 'RFC 2131: Dynamic Host Configuration Protocol'
         url: https://www.rfc-editor.org/rfc/rfc2131
@@ -10748,7 +10749,7 @@ chapters:
           Three machines, one address. An address was supposed to name one place in the world. Is the internet broken?
   - slug: private-addresses-and-sharing-one
     title: Private addresses, and sharing one with NAT
-    minutes: 26
+    minutes: 27
     summary: Three machines in three places have the same address, and everything still works. This lesson shows why private addresses may repeat, how Bram lets a whole party share one public address, and why his small notebook is not a wall.
     objectives:
     - Explain what private addresses are, and why they can repeat
@@ -10851,7 +10852,7 @@ chapters:
           label: Laptops and phones
           groups:
           - out
-          detail: Most of our machines are here. The people who wrote the standard hoped that a few special servers would do the talking for them. NAT has solved it in another way, as you will see.
+          detail: Most of our machines are here. The people who wrote the standard expected that a few special servers would do the talking for many of them. NAT has solved it in another way, as you will see.
         - id: e
           label: Otto's server
           groups:
@@ -10875,7 +10876,7 @@ chapters:
           value: 65536
           note: 65,536 addresses
           tone: accent
-          detail: 192.168.0.0 to 192.168.255.255. Enough for 256 networks of the size of a home, so most home routers use a part of it.
+          detail: 192.168.0.0 to 192.168.255.255. Enough for 256 networks of the size of a home, so home routers often use a part of it.
         - id: b
           label: 172.16.0.0/12
           value: 1048576
@@ -10911,7 +10912,7 @@ chapters:
         - when: '1981'
           title: IPv4 is written down
           icon: flag
-          detail: 32 bits, 4.3 billion addresses, for a network of a few hundred machines. It looked generous.
+          detail: 32 bits, 4.3 billion addresses. It looked generous.
         - when: May 1994
           title: NAT is described
           icon: exchange
@@ -10921,7 +10922,7 @@ chapters:
           icon: lock
           detail: RFC 1918 names the three ranges you have just seen.
         - when: 3 February 2011
-          title: The central box is empty
+          title: The last blocks are given out
           icon: warning
           detail: The five regional registries announce that the free pool of IPv4 addresses is used up. Each of the five receives one last large block.
         - when: April 2012
@@ -10986,7 +10987,7 @@ chapters:
           states:
             o: Network is unreachable
             n: waits for ever
-          explanation: 'This arrow is only a wish. Otto''s server looks for a way to 192.168.1.23 and finds none. Which of the millions of machines with this address should it be? In our test, the computer said: Network is unreachable. The answer never left.'
+          explanation: 'This arrow is only a wish. Otto''s server looks for a way to 192.168.1.23 and finds none. Which of the millions of machines with this address should it be? In our test, the computer said: Network is unreachable. The answer never left. On a real server it may get as far as the first routers, and one of them drops it.'
       sources:
       - label: 'RFC 1918: Address Allocation for Private Internets'
         url: https://www.rfc-editor.org/rfc/rfc1918
@@ -11096,7 +11097,7 @@ chapters:
         text: |-
           In the picture before, look at Nia's laptop and Tom's phone. Both have chosen the port 51000, and both talk to Otto's server. Inside, that is no problem, because their addresses differ. Outside, both have the *same* address, Bram's, so the port must be different. That is exactly what his own numbers are for.
 
-          We built the same thing with a Linux router and looked into its notebook. This router is a little lazy: it keeps the old port when nobody else uses it, and only the second machine gets a new one.
+          We built the same thing with a Linux router and looked into its notebook. This router is a little lazy: it keeps the old port when nobody else uses it, and only the second machine gets a new one. So its outside numbers differ from those of our story. The idea is the same.
       sources:
       - label: 'RFC 3022: Traditional IP Network Address Translator'
         url: https://www.rfc-editor.org/rfc/rfc3022
@@ -11125,7 +11126,7 @@ chapters:
           value: 2
           note: 2 minutes
           tone: attn
-          detail: 'UDP has no goodbye. Bram can only guess when a conversation is over. The rules say: never forget it in less than two minutes.'
+          detail: 'UDP is a way of sending without any hello or goodbye (lesson 16). Bram can only guess when a conversation is over. The rules say: never forget it in less than two minutes.'
         - id: b
           label: UDP, better
           value: 5
@@ -11137,7 +11138,7 @@ chapters:
           value: 124
           note: 2 hours 4 minutes
           tone: accent
-          detail: TCP says hello and goodbye, so Bram sees the end. For a silent conversation he must wait more than two hours. Why such a strange number? A computer may check a silent TCP conversation every two hours, and the line must survive until then.
+          detail: TCP is a way of sending that begins with a hello and ends with a goodbye (lesson 17), so Bram sees the end. For a silent conversation he must wait more than two hours. Why such a strange number? A computer may check a silent TCP conversation every two hours, and the line must survive until then.
       sources:
       - label: 'RFC 4787: NAT Behavioral Requirements for Unicast UDP'
         url: https://www.rfc-editor.org/rfc/rfc4787
@@ -11166,7 +11167,7 @@ chapters:
         - from: b
           to: a
           label: (silence, too long)
-          explanation: Nothing is sent. Bram needs the space and crosses the line out. He does not tell anybody.
+          explanation: Nothing is sent. The time of the line is up, and Bram crosses it out. He does not tell anybody.
           states:
             b: no line
         - from: s
@@ -11180,7 +11181,7 @@ chapters:
           label: Are you still there?
           states:
             b: a new line
-          explanation: 'Ben opens the app. The first packet from inside makes a new line, and all messages arrive at once. So: when messages come only after you open the app, think of a forgotten line.'
+          explanation: 'Ben opens the app. The app connects again. Its first packet from inside makes a new line, and the waiting messages arrive. So: when messages come only after you open the app, think of a forgotten line.'
       sources:
       - label: 'RFC 4787: NAT Behavioral Requirements for Unicast UDP'
         url: https://www.rfc-editor.org/rfc/rfc4787
@@ -11268,7 +11269,7 @@ chapters:
             correct: false
           explanation: Without a line, packets from outside are dropped. Opening the app sends a packet from inside, and that makes a new line.
     - type: sequence
-      heading: Calling yourself from outside
+      heading: Ana takes the long way to Tom
       heading_level: 2
       payload:
         actors:
@@ -11398,7 +11399,7 @@ chapters:
           - f
           detail: The conversation starts inside, so Bram writes a line for it with pleasure. A firewall can have a rule against that server.
         - id: c
-          label: A knock on an open port
+          label: Use of a forwarded port
           groups:
           - f
           detail: 'A forwarded port is a door for the whole world. A firewall can say: only for this friend''s address.'
@@ -11406,7 +11407,7 @@ chapters:
           label: Mallory in the same room
           groups:
           - x
-          detail: Her false ARP answers from lesson 6 never reach the router part of the box.
+          detail: Her false ARP answers from lesson 6 go straight to the other machines in the room. They do not cross the border between inside and outside, where the notebook and the rules are.
         - id: e
           label: A bad file in an email
           groups:
@@ -11453,7 +11454,7 @@ chapters:
           - label: Who is blocked
             value: everybody at the party
         - title: What Otto can learn from this
-          text: An IP address is not a person. A better rule also looks at the account, not only at the address. And whoever writes a log should note the *port* and the exact time, because only the three together lead to one line in one notebook.
+          text: An IP address is not a person. A better rule also looks at the account, not only at the address. And whoever writes a list of visitors (a log) should note the *port* and the exact time, because only the three together lead to one line in one notebook.
           parts:
           - label: address
             tone: plain
@@ -12040,9 +12041,11 @@ chapters:
       heading: null
       payload:
         text: |-
-          These 8 bytes, then the two addresses with 16 bytes each: 40 bytes, always. That is all.
+          These 8 bytes, then the two addresses with 16 bytes each: 40 bytes, always. (If somebody needs something special, a small extra header can follow behind it.)
 
-          Compare it with the label of IPv4 in lesson 8. The addresses are four times as long, but there are fewer other fields. The checksum has gone. In IPv4, every router must calculate it again; here, the frame below and the protocols above do the checking. And only the sender may cut a packet into pieces, never a router on the way. The idea behind it: give the routers less to do.
+          *Next* says what is inside, here TCP. *Hops* is a counter that you will meet in lesson 14. *Class* and *flow* can mark packets that belong together or are in a hurry.
+
+          The addresses are four times as long as in IPv4, but there are fewer other fields. In lesson 8 those were the grey rows. One of them is a checksum, a small sum to find damage, and it has gone. In IPv4, every router must calculate it again; here, the frame below and the protocols above do the checking. And only the sender may cut a packet into pieces, never a router on the way. The idea behind it: give the routers less to do.
       sources:
       - label: 'RFC 8200: Internet Protocol, Version 6 (IPv6)'
         url: https://www.rfc-editor.org/rfc/rfc8200
@@ -12102,7 +12105,7 @@ chapters:
         - from: n
           to: g
           label: Who has …::42?
-          explanation: In IPv4, ARP woke up everybody in the room. IPv6 is more polite. The laptop makes the name of a small group, ff02::1:ff00:42, from the last 24 bits of the address it looks for, and asks only this group. Usually one single machine is in it.
+          explanation: The laptop wants to print, and knows the printer's address, which ends in ::42. In IPv4, ARP woke up everybody in the room. IPv6 is more polite. The laptop makes the name of a small group, ff02::1:ff00:42, from the last 24 bits of the address it looks for, and asks only this group. Usually one single machine is in it.
           states:
             n: looks for …::42
         - from: g
@@ -12141,7 +12144,7 @@ chapters:
         - id: bram
           name: Bram
         - id: all
-          name: Everyone here
+          name: A small group
         messages:
         - from: nia
           to: bram
@@ -12161,7 +12164,7 @@ chapters:
           to: all
           label: Is …:23 in use?
           detail: before using it
-          explanation: The laptop puts the network part and a second half of its own choice together. Before it uses the address, it asks whether somebody has it already.
+          explanation: The laptop puts the network part and a second half of its own choice together. Before it uses the address, it asks a small group, chosen by the end of the address, whether somebody has it already.
           states:
             nia: Tests 2001:db8:0:1::23
         - from: nia
@@ -12177,6 +12180,9 @@ chapters:
         kind: rfc
       - label: 'RFC 4861: Neighbor Discovery for IP version 6'
         url: https://www.rfc-editor.org/rfc/rfc4861
+        kind: rfc
+      - label: 'RFC 8106: IPv6 Router Advertisement Options for DNS'
+        url: https://www.rfc-editor.org/rfc/rfc8106
         kind: rfc
     - type: code
       heading: What a real laptop shows
@@ -12203,11 +12209,11 @@ chapters:
       heading: Three addresses on one card
       payload:
         text: |-
-          We made this on a small Linux network with one router. (We have left out some words at the ends of the lines.) The laptop has *three* addresses, and that is normal.
+          We made this on a small Linux network with one router. (We have left out some words. The lines with `lft` say how long an address lives, in seconds.) The laptop has *three* addresses, and that is normal.
 
           - The last one begins with `fe80`. It is for this link only. It was there first.
-          - The middle one has the prefix of the router in front. The second half was made from the MAC address of the card: look for `ff:fe` in the middle, it is always there when this is done. This half never changes.
-          - The first one is marked `temporary`. Its second half is random. After 86,400 seconds, one day, the laptop prefers a new one. This is the one it uses when it calls somebody.
+          - The middle one has the prefix of the router in front. The second half was made from the MAC address of the card, `32:ba:9f:18:01:06`: you can still find `ba`, `9f` and `18` in it, with `ff` and `fe` pushed into the middle. This half never changes.
+          - The first one is marked `temporary`. Its second half is random. After one day (86,400 seconds; the clock is already running) the laptop prefers a new one. This is the one it uses when it calls somebody.
 
           Look at the last line, too: the way out is the router's `fe80` address, and `ra` means that the router itself has announced it.
       sources:
@@ -12258,7 +12264,7 @@ chapters:
           - label: What the website can write down
             value: Nia's whole day
         - title: With a random half
-          text: 'Now the second half says nothing. It is no magic cloak: the first half still shows the network, and a cookie or a login (lesson 26) recognises her at once.'
+          text: 'Now the second half says nothing. It is no magic cloak: the first half still shows the network, and a login recognises her at once.'
           parts:
           - label: café network
             tone: plain
@@ -12275,32 +12281,31 @@ chapters:
       heading: null
       payload:
         tone: recap
-        text: 'DHCP is a hotel: the desk gives you a room number and writes your name into a book. SLAAC is a very large meadow: the sign at the gate says which meadow it is, you put your tent wherever you like, and first you ask loudly whether somebody is already lying there.'
+        text: 'DHCP is a hotel: the desk gives you a room number and writes your name into a book. SLAAC is a very large meadow: the sign at the gate says which meadow it is, you put your tent wherever you like, and first you ask whether somebody is already lying there.'
     - type: spectrum
       heading: How long to knock at every door?
       heading_level: 2
       payload:
-        scale: log
-        unit: h
+        scale: ordinal
         ends:
           low: Less than a second
           high: Longer than all of history
         markers:
         - id: a
           label: A home, /24
-          value: 1.0e-07
+          value: 1
           note: 0.0003 s
           tone: attn
           detail: 256 addresses. Mallory does not even notice the time.
         - id: b
           label: All of IPv4
-          value: 1.2
+          value: 2
           note: 72 minutes
           tone: attn
-          detail: 4,294,967,296 addresses. So on the old internet every public address is visited by strangers all the time.
+          detail: 4,294,967,296 addresses. So on the old internet a stranger can knock at every public door in one long lunch break.
         - id: c
           label: One IPv6 network
-          value: 5124000000
+          value: 3
           note: about 585,000 years
           tone: accent
           detail: 'And this is one single /64. But careful: people like easy numbers. If the server is ::1, ::23 or ::80, Mallory tries those first and needs a second. On the same link she can simply ask the group of everybody.'
@@ -12399,7 +12404,7 @@ chapters:
         - id: none
           label: 10 ms
           position: 5
-          text: Fast, but IPv4 is called almost every time, too, and the servers have twice the work. The standard forbids anything shorter.
+          text: Fast, but IPv4 is called almost every time, too, and the servers have twice the work. The standard for this race (RFC 8305) forbids anything shorter.
           left_effect: No waiting
           right_effect: Two calls for almost every page
         - id: mid
@@ -12491,14 +12496,14 @@ chapters:
           x: 45
           y: 80
           color: k4
-          detail: Both ways go through the same box. For IPv4 somebody has written rules. For IPv6 nobody has thought about it.
+          detail: This is one box, drawn twice. For IPv4 somebody has written rules. For IPv6 nobody has thought about it.
         - id: c
           label: Office server
           kind: server
           x: 88
           y: 50
           color: k4
-          address: 2001:db8:0:1::23
+          address: 2001:db8:0:7::80
           detail: It has two addresses. The person who tested it from outside tested only one, and went home happily.
         links:
         - from: m
@@ -12650,13 +12655,14 @@ chapters:
   lessons:
   - slug: routers-and-the-next-hop
     title: Routers and the next hop
-    minutes: 15
+    minutes: 29
     summary: No machine on the internet knows the whole way to the bakery, and Pim arrives anyway. This lesson opens the small table inside every router, shows how one line of it wins, and follows Pim over five links.
     objectives:
     - Read a routing table and say what each line means
     - Choose the winning line by the longest matching prefix
     - Say which addresses change at every step and which stay
     - Read the routing table of a Linux computer
+    - Follow the work of one router from the old frame to the new one
     takeaways:
     - 'A **routing table** has one line for each known prefix: for addresses like these, this is the next step.'
     - 'If several lines match, the **longest prefix** wins: the most exact description is the best one.'
@@ -12871,19 +12877,88 @@ chapters:
       - label: 'Linux man-pages: ip-route(8)'
         url: https://man7.org/linux/man-pages/man8/ip-route.8.html
         kind: docs
+    - type: spectrum
+      heading: How long is the table?
+      heading_level: 2
+      payload:
+        scale: log
+        unit: lines
+        ends:
+          low: One way out
+          high: Knows the whole world
+        markers:
+        - id: a
+          label: Nia's laptop
+          value: 2
+          note: 2 lines
+          tone: muted
+          detail: Near, and far. You will see them later in this lesson.
+        - id: b
+          label: Bram
+          value: 3
+          note: 3 lines
+          tone: accent
+          detail: Two sides and one way out.
+        - id: c
+          label: The largest routers
+          value: 1095526
+          note: 1,095,526 lines
+          tone: attn
+          detail: This was the size of the world's IPv4 table on 25 December 2026. A large provider has nobody to whom it could say "ask over there". It is over there.
+      sources:
+      - label: CIDR Report, 25 December 2026
+        url: https://www.cidr-report.org/as2.0/
+        kind: docs
     - type: prose
       heading: null
       payload:
         text: |-
           The last line looks strange. A prefix of length **0** means: zero bits must be equal. That is true for every address in the world, so this line always matches. It is called the **default route**, and it leads to the default gateway you know from lesson 9.
 
-          Pim wants to go to `198.51.100.20`. Not my people, not the outside link, so: default. Bram hands him to provider A and is done. For a home router, this is almost the whole job.
+          Pim wants to go to `198.51.100.20`. Not my people, not the outside link, so: default. Bram hands him to provider A and is done. For a home router, this is almost the whole job. The large routers in the middle of the internet have no default line at all, and that has a consequence.
       sources:
       - label: 'RFC 1812: Requirements for IP Version 4 Routers'
         url: https://www.rfc-editor.org/rfc/rfc1812
         kind: rfc
       - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
         url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+    - type: sequence
+      heading: When no line fits
+      heading_level: 2
+      payload:
+        actors:
+        - id: n
+          name: Nia's laptop
+        - id: b
+          name: Bram
+        - id: a
+          name: Provider A
+        messages:
+        - from: n
+          to: b
+          label: To 100.64.9.9
+          explanation: Nia mistyped an address. Her laptop does not notice. It is far away, so it goes to Bram.
+          states:
+            n: 'line: default'
+        - from: b
+          to: a
+          label: To 100.64.9.9
+          explanation: Bram does not notice either. Anything else? Ask over there.
+          states:
+            b: 'line: default'
+        - from: a
+          to: n
+          label: No way to this network
+          states:
+            a: no line fits
+          explanation: 'Provider A looks through its table. No line fits, and it has no default route. So the journey ends here, and the packet is thrown away. We tried this on three small Linux computers, and the laptop said: Destination Net Unreachable. The answer came from provider A, not from Bram: only the first machine that knows better can say no.'
+      sources:
+      - label: 'RFC 1812: Requirements for IP Version 4 Routers'
+        url: https://www.rfc-editor.org/rfc/rfc1812
+        kind: rfc
+      - label: 'RFC 792: Internet Control Message Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc792
         kind: rfc
     - type: prose
       heading: When two lines are right
@@ -13014,6 +13089,179 @@ chapters:
       payload:
         tone: recap
         text: The 25th bit decides. In `.20` it is 0, in the line `.128/25` it must be 1. One wrong bit, and the line does not match at all. "Almost" does not exist in a routing table.
+    - type: tree
+      heading: One line for a thousand customers
+      heading_level: 2
+      payload:
+        legend:
+        - color: k4
+          label: The line others see
+        - color: k2
+          label: Only provider B sees these
+        nodes:
+        - id: r
+          label: 198.51.0.0/16
+          note: One line for the world
+          color: k4
+          detail: 'Provider B tells the others only this: everything that begins with 198.51 is behind me. (The number is an example.)'
+        - id: a
+          label: 198.51.100.0/24
+          parent: r
+          note: Otto's bakery
+          color: k2
+          edge_color: k2
+        - id: b
+          label: 198.51.101.0/24
+          parent: r
+          note: A flower shop
+          color: k2
+          edge_color: k2
+        - id: c
+          label: 198.51.102.0/24
+          parent: r
+          note: A school
+          color: k2
+          edge_color: k2
+        - id: d
+          label: and 253 more
+          parent: r
+          color: k2
+          edge_color: k2
+      sources:
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          Why does the longest prefix win, and not, for example, the first line? Because of a wish: the tables should be **short**. If the addresses of all customers of provider B begin in the same way, the rest of the world needs one line, not 256.
+
+          But then there must be a way to make exceptions. And there is one, without any new rule.
+      sources:
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+    - type: step-through
+      heading: The flower shop moves out
+      heading_level: 2
+      payload:
+        steps:
+        - title: Everybody in one line
+          text: The flower shop has 198.51.101.0/24 and is a customer of provider B. Far away, a router has one line for it and all its neighbours.
+          parts:
+          - label: 198.51.0.0/16 → B
+            tone: accent
+          state:
+          - label: To 198.51.101.5
+            value: provider B
+        - title: The shop changes its provider
+          text: Now provider C brings the flowers. The shop would like to keep its addresses, because they are written in many places. But the line in the far router still points to B. Wrong!
+          parts:
+          - label: 198.51.0.0/16 → B
+            tone: attn
+          state:
+          - label: To 198.51.101.5
+            value: provider B (too late)
+        - title: One more exact line
+          text: Provider C announces only this small piece. The old line stays as it is. For the shop, 24 beats 16. For all others, the old line is still right.
+          parts:
+          - label: 198.51.0.0/16 → B
+            tone: plain
+          - label: 198.51.101.0/24 → C
+            tone: accent
+          state:
+          - label: To 198.51.101.5
+            value: provider C
+          - label: To 198.51.100.20
+            value: provider B
+        - title: The price
+          text: It works, but every large router in the world now has one line more, for one flower shop. Every exception makes the world's table longer. So the shop is asked, politely, to take new addresses one day.
+          parts:
+          - label: 198.51.0.0/16 → B
+            tone: plain
+          - label: 198.51.101.0/24 → C
+            tone: attn
+          state:
+          - label: Lines before
+            value: '1'
+          - label: Lines now
+            value: '2'
+      sources:
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: A table has the lines 0.0.0.0/0, 198.51.0.0/16 and 198.51.100.0/24. Which one is used for 198.51.7.9?
+          options:
+          - text: 0.0.0.0/0, because it matches everything
+            correct: false
+          - text: 198.51.0.0/16
+            correct: true
+          - text: 198.51.100.0/24, because it is the longest
+            correct: false
+          - text: None, the packet is dropped
+            correct: false
+          explanation: 'The /24 is longer, but it does not match: the third number would have to be 100. Of the lines that do match, /16 is longer than /0.'
+        - prompt: A router without a default route gets a packet, and no line fits. What happens?
+          options:
+          - text: It sends it out of all links
+            correct: false
+          - text: It keeps it until a line appears
+            correct: false
+          - text: It drops it, and can tell the sender
+            correct: true
+          - text: It takes the line that fits best, even if some bits are wrong
+            correct: false
+          explanation: '"Almost" does not count. No line, no way.'
+    - type: spectrum
+      heading: How much time is there?
+      heading_level: 2
+      payload:
+        scale: log
+        unit: ns
+        ends:
+          low: Hurry!
+          high: Time for a coffee
+        markers:
+        - id: a
+          label: 100 Gbit/s, small packets
+          value: 5
+          note: 5 ns
+          tone: attn
+          detail: '64 bytes are 512 bits. Divided by 100 bits in each nanosecond: about 5. In this time light moves one and a half metres.'
+        - id: b
+          label: 10 Gbit/s, small packets
+          value: 51
+          note: 51 ns
+          tone: attn
+        - id: c
+          label: 10 Gbit/s, big packets
+          value: 1200
+          note: 1,200 ns
+          tone: accent
+          detail: '1,500 bytes are 12,000 bits. Big packets are easier for a router: the same amount of data, fewer questions.'
+        - id: d
+          label: Nia's 50 Mbit/s line
+          value: 240000
+          note: 240,000 ns
+          tone: muted
+          detail: Bram can do all his work in ordinary software, and even take a nap in between.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.5 Implementation'
+        url: https://book.systemsapproach.org/internetworking/impl.html
+        kind: book
+    - type: prose
+      heading: null
+      payload:
+        text: 'This is our own calculation: how long a packet needs to arrive is also the time until the next one is waiting. A router that looks through a million lines one after the other would never finish. Large routers therefore use a special memory that compares the address with very many lines **at the same moment**. Bram does not need it.'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.5 Implementation'
+        url: https://book.systemsapproach.org/internetworking/impl.html
+        kind: book
     - type: prose
       heading: What changes and what stays
       payload:
@@ -13025,40 +13273,14 @@ chapters:
       - label: 'RFC 826: An Ethernet Address Resolution Protocol'
         url: https://www.rfc-editor.org/rfc/rfc826
         kind: rfc
-    - type: comparison
+    - type: media
       heading: The same Pim, a new frame each time
       heading_level: 2
       payload:
-        columns:
-        - Link 1, Nia to Bram
-        - Link 2, Bram to A
-        - Link 3, A to B
-        - Link 5, Otto's router to the server
-        rows:
-        - label: To, IP address
-          values:
-          - 198.51.100.20
-          - 198.51.100.20
-          - 198.51.100.20
-          - 198.51.100.20
-        - label: From, IP address
-          values:
-          - 192.168.1.23
-          - 203.0.113.7
-          - 203.0.113.7
-          - 203.0.113.7
-        - label: To, MAC address
-          values:
-          - Bram's inside card
-          - A's router
-          - B's router
-          - The server's card
-        - label: From, MAC address
-          values:
-          - Nia's laptop
-          - Bram's outside card
-          - A's router
-          - Otto's router
+        media:
+          file: courses/media/computer-networking-101/five-frames.webp
+          alt: Four frames, one under the other, for links 1, 2, 3 and 5. The frame addresses are different in every row. The packet inside always goes to 198.51.100.20. Its from address is 192.168.1.23 on link 1 and 203.0.113.7 on all the others.
+        caption: 'The outer box is the frame, the inner box is Pim. Look down the columns: what changes, and what stays?'
       sources:
       - label: 'RFC 1812: Requirements for IP Version 4 Routers'
         url: https://www.rfc-editor.org/rfc/rfc1812
@@ -13069,7 +13291,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: 'Read the rows, not the columns. The *to* address of the packet never changes: it names the bakery from the first link to the last. The *from* address changes exactly once, and you know who did it: Bram, with his notebook. The MAC addresses are different on every link.'
+        text: 'The *to* address of the packet never changes: it names the bakery from the first link to the last. The *from* address changes exactly once, and you know who did it: Bram, with his notebook. The MAC addresses are different on every link.'
       sources:
       - label: 'RFC 1812: Requirements for IP Version 4 Routers'
         url: https://www.rfc-editor.org/rfc/rfc1812
@@ -13082,6 +13304,71 @@ chapters:
       payload:
         tone: tip
         text: 'This gives you a useful rule for later. The *from* MAC address names the machine that put the frame on **this** link. The *from* IP address names the sender as the packet tells it: behind NAT that is the home router, and, as you will see at the end of this lesson, it can be false.'
+    - type: step-through
+      heading: One router, close up
+      heading_level: 2
+      payload:
+        steps:
+        - title: Unpack
+          text: Provider A gets a frame from Bram. The frame is addressed to its own card, so it opens it and throws the frame away. Now Pim lies on the table.
+          parts:
+          - label: frame
+            tone: attn
+          - label: Pim
+            tone: plain
+          state:
+          - label: Question
+            value: Is this frame for me?
+        - title: Is the label in order?
+          text: 'Is the checksum of the IP header right? Is the length possible? A broken label is worse than none: Pim would travel to a wrong place. If something is wrong, he is dropped.'
+          parts:
+          - label: Pim
+            tone: accent
+          state:
+          - label: Question
+            value: Can I trust what I read?
+        - title: Which line?
+          text: Look up the to address. The longest prefix that fits gives the next hop and the link.
+          parts:
+          - label: Pim
+            tone: accent
+          - label: table
+            tone: attn
+          state:
+          - label: Answer
+            value: provider B, link 3
+        - title: Count
+          text: A small number in the header becomes one smaller. You will learn in the next lesson what it is good for. Because the header has changed, its checksum must be calculated again.
+          parts:
+          - label: Pim
+            tone: attn
+          state:
+          - label: Changed
+            value: one number, and the checksum
+        - title: Who is that, in MAC language?
+          text: The next hop has an IP address. For the frame, the router needs its MAC address. On an Ethernet link, ARP knows it.
+          parts:
+          - label: Pim
+            tone: plain
+          - label: neighbour list
+            tone: attn
+          state:
+          - label: Answer
+            value: the MAC address of provider B's card
+        - title: Pack and send
+          text: A new frame, new addresses on it, out on link 3. The router forgets Pim at once. It has no list of the packets it has seen.
+          parts:
+          - label: new frame
+            tone: accent
+          - label: Pim
+            tone: plain
+          state:
+          - label: What the router remembers
+            value: nothing
+      sources:
+      - label: 'RFC 1812: Requirements for IP Version 4 Routers'
+        url: https://www.rfc-editor.org/rfc/rfc1812
+        kind: rfc
     - type: prose
       heading: A table on your own laptop
       payload:
@@ -13106,47 +13393,262 @@ chapters:
       - label: 'Linux man-pages: ip-route(8)'
         url: https://man7.org/linux/man-pages/man8/ip-route.8.html
         kind: docs
-    - type: comparison
+    - type: step-through
       heading: Reading it word by word
       heading_level: 2
       payload:
-        columns:
-        - label: Meaning
-          icon: search
-        - label: For Nia
-          icon: laptop
-        rows:
-        - label: default via 192.168.1.1
-          values:
-          - The default route, and its next hop
-          - Everything far away goes to Bram
-        - label: 192.168.1.0/24 … scope link
-          values:
-          - 'This network is directly on the link: no next hop needed'
-          - Neighbours are found with ARP
-        - label: dev wlan0
-          values:
-          - The network card to use. `wlan0` is a common name for a Wi-Fi card
-          - Out over the air
-        - label: proto dhcp, proto kernel
-          values:
-          - Who wrote the line
-          - DHCP brought the first. The system made the second when the card got its address
-        - label: src 192.168.1.23
-          values:
-          - The *from* address to use on this way
-          - The laptop's own address
-        - label: metric 600
-          values:
-          - If two lines are equally exact, the smaller number wins
-          - With a cable plugged in, the cable usually has the smaller number
-        - label: ip route get …
-          values:
-          - 'Ask the table: what would you do with this address?'
-          - To Bram, with 192.168.1.23 as the *from* address
+        steps:
+        - title: default via 192.168.1.1
+          text: 'The default route and its next hop: everything far away goes to Bram.'
+          parts:
+          - label: default via 192.168.1.1
+            tone: accent
+          - label: dev wlan0
+          - label: proto dhcp
+          - label: metric 600
+          state:
+          - label: In words
+            value: 'far away: ask Bram'
+        - title: dev wlan0
+          text: 'The network card to use. `wlan0` is a common name for a Wi-Fi card. So: out over the air.'
+          parts:
+          - label: default via 192.168.1.1
+          - label: dev wlan0
+            tone: accent
+          - label: proto dhcp
+          - label: metric 600
+          state:
+          - label: In words
+            value: with this card
+        - title: proto dhcp
+          text: 'Who wrote the line. Here, DHCP brought it. In the second line stands `proto kernel`: the system made it by itself when the card got its address.'
+          parts:
+          - label: default via 192.168.1.1
+          - label: dev wlan0
+          - label: proto dhcp
+            tone: accent
+          - label: metric 600
+          state:
+          - label: In words
+            value: Bram told me so
+        - title: metric 600
+          text: If two lines are equally exact, the smaller number wins. With one card this is not important yet.
+          parts:
+          - label: default via 192.168.1.1
+          - label: dev wlan0
+          - label: proto dhcp
+          - label: metric 600
+            tone: accent
+          state:
+          - label: In words
+            value: my place in the queue
+        - title: The second line
+          text: '`scope link` means: this network is directly on the link. There is no next hop, and neighbours are found with ARP. `src` is the from address the laptop uses here.'
+          parts:
+          - label: 192.168.1.0/24
+            tone: accent
+          - label: dev wlan0
+          - label: scope link
+            tone: accent
+          - label: src 192.168.1.23
+            tone: accent
+          state:
+          - label: In words
+            value: 'near: do it yourself'
+        - title: ip route get
+          text: 'The best trick of all: you ask the table, and it answers. For Otto''s server: via Bram, over Wi-Fi, with 192.168.1.23 as the from address.'
+          parts:
+          - label: ip route get 198.51.100.20
+            tone: attn
+          state:
+          - label: Answer
+            value: via 192.168.1.1 dev wlan0
       sources:
       - label: 'Linux man-pages: ip-route(8)'
         url: https://man7.org/linux/man-pages/man8/ip-route.8.html
+        kind: docs
+    - type: step-through
+      heading: Cable and Wi-Fi at the same time
+      heading_level: 2
+      payload:
+        steps:
+        - title: Two ways out
+          text: Nia plugs in a cable, and Wi-Fi is still on. Now her table has *two* default routes, both to Bram, and both equally exact.
+          parts:
+          - label: default, eth0, metric 100
+            tone: accent
+          - label: default, wlan0, metric 600
+            tone: muted
+          state:
+          - label: Longest prefix
+            value: a draw
+          - label: Way out
+            value: the cable
+        - title: The metric decides
+          text: When two lines are equally long, the smaller metric wins. The system gave the cable the smaller number, because a cable is usually the better way. (The numbers are an example. Your system may choose others.)
+          parts:
+          - label: default, eth0, metric 100
+            tone: accent
+          - label: default, wlan0, metric 600
+            tone: muted
+          state:
+          - label: Lower number
+            value: '100'
+          - label: Way out
+            value: the cable
+        - title: The cable falls out
+          text: 'The card notices that there is no signal, and the system removes its line. Nobody has to write a new one: the other has been waiting there all the time.'
+          parts:
+          - label: default, wlan0, metric 600
+            tone: accent
+          state:
+          - label: Way out
+            value: Wi-Fi
+      sources:
+      - label: 'Linux man-pages: ip-route(8)'
+        url: https://man7.org/linux/man-pages/man8/ip-route.8.html
+        kind: docs
+      - label: 'NetworkManager reference: IPv4 settings (route-metric)'
+        url: https://networkmanager.dev/docs/api/latest/settings-ipv4.html
+        kind: docs
+    - type: flow
+      heading: Read the table when nothing works
+      heading_level: 2
+      payload:
+        direction: down
+        nodes:
+        - id: a
+          label: The laptop cannot reach Otto
+          kind: start
+        - id: b
+          label: Is there a line for its own network?
+          kind: decision
+        - id: c
+          label: The card has no address
+          kind: end
+          detail: 'Go back to lesson 10: did DHCP answer?'
+        - id: d
+          label: Is there a default line?
+          kind: decision
+        - id: e
+          label: Only neighbours can be reached
+          kind: end
+          detail: The printer works, the world does not. The gateway is missing.
+        - id: f
+          label: Is its next hop a neighbour that answers?
+          kind: decision
+          detail: ip neigh, from lesson 6, shows it.
+        - id: g
+          label: Wrong gateway or a dead router
+          kind: end
+        - id: h
+          label: Your table is fine
+          kind: end
+          detail: The trouble is farther away. Lesson 15 has the tools for that.
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'No'
+        - from: b
+          to: d
+          label: 'Yes'
+        - from: d
+          to: e
+          label: 'No'
+        - from: d
+          to: f
+          label: 'Yes'
+        - from: f
+          to: g
+          label: 'No'
+        - from: f
+          to: h
+          label: 'Yes'
+      sources:
+      - label: 'Linux man-pages: ip-route(8)'
+        url: https://man7.org/linux/man-pages/man8/ip-route.8.html
+        kind: docs
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+    - type: topology
+      heading: The way back is another question
+      heading_level: 2
+      payload:
+        aspect: '2:1'
+        legend:
+        - color: k4
+          label: The question
+        - color: k3
+          label: The answer
+        devices:
+        - id: n
+          label: Nia's home
+          kind: laptop
+          x: 7
+          y: 50
+        - id: a
+          label: Provider A
+          kind: router
+          x: 32
+          y: 50
+          color: k4
+          detail: A decides about the way to the bakery.
+        - id: s
+          label: Spare way
+          kind: router
+          x: 52
+          y: 85
+          color: k3
+        - id: b
+          label: Provider B
+          kind: router
+          x: 70
+          y: 50
+          color: k3
+          detail: B decides about the way back, and nobody has asked A. Perhaps B's direct link is more expensive for B.
+        - id: o
+          label: Otto's server
+          kind: server
+          x: 93
+          y: 50
+        links:
+        - from: n
+          to: a
+          color: k4
+        - from: a
+          to: b
+          color: k4
+          label: there
+        - from: b
+          to: s
+          color: k3
+          label: back
+        - from: s
+          to: a
+          color: k3
+        - from: b
+          to: o
+          color: k4
+      sources:
+      - label: 'RFC 1812: Requirements for IP Version 4 Routers'
+        url: https://www.rfc-editor.org/rfc/rfc1812
+        kind: rfc
+      - label: 'Linux man-pages: tracepath(8)'
+        url: https://man7.org/linux/man-pages/man8/tracepath.8.html
+        kind: docs
+    - type: prose
+      heading: null
+      payload:
+        text: Each router decides for itself, for each packet, from its own table. So the answer may take quite a different road than the question, and both may be right. When something is slow, remember that there are always **two** ways to look at.
+      sources:
+      - label: 'RFC 1812: Requirements for IP Version 4 Routers'
+        url: https://www.rfc-editor.org/rfc/rfc1812
+        kind: rfc
+      - label: 'Linux man-pages: tracepath(8)'
+        url: https://man7.org/linux/man-pages/man8/tracepath.8.html
         kind: docs
     - type: prose
       heading: The address nobody checks
@@ -13155,6 +13657,40 @@ chapters:
           Did you notice what the router did **not** do? It never asked whether the *from* address is true. For its work it does not matter. But Mallory can use this. It is the **IP spoofing** from lesson 8: she writes another person's address in the *from* field, and the answers go to somebody who never asked for anything. In lesson 24 a very large attack is made of exactly this.
 
           The best place to stop it is the first router after Mallory. Her provider knows which addresses belong to that link. A packet that comes from there with a different *from* address is a lie, and the provider can drop it. Farther away, nobody can see the lie any more.
+      sources:
+      - label: 'RFC 2827: Network Ingress Filtering'
+        url: https://www.rfc-editor.org/rfc/rfc2827
+        kind: rfc
+    - type: sequence
+      heading: Post for the wrong person
+      heading_level: 2
+      payload:
+        actors:
+        - id: m
+          name: Mallory
+        - id: o
+          name: Otto's server
+        - id: n
+          name: Nia's home
+        messages:
+        - from: m
+          to: o
+          label: Is there cake?
+          detail: from 203.0.113.7 (a lie)
+          explanation: Mallory writes the address of Nia's home into the from field. All routers pass the packet on. They look at the to address, and that one is right.
+        - from: o
+          to: n
+          label: Yes, plenty!
+          detail: to 203.0.113.7
+          states:
+            n: '? I did not ask'
+          explanation: Otto's server answers politely to the address it was given. Mallory never sees the answer. So with a false address she cannot have a conversation, but she can annoy somebody, and stay hidden.
+        - from: m
+          to: o
+          label: Again, again, again
+          explanation: One answer is harmless. What if she asks ten thousand servers at the same time?
+          states:
+            n: buried in answers
       sources:
       - label: 'RFC 2827: Network Ingress Filtering'
         url: https://www.rfc-editor.org/rfc/rfc2827
