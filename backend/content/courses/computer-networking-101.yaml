@@ -23521,7 +23521,7 @@ chapters:
           `sendall`. And now everything again, in the other direction? Almost. On the way out there are two questions that the way in did not have: *where to*, and *what if it gets lost*?
   - slug: a-packet-leaves
     title: A packet leaves
-    minutes: 11
+    minutes: 27
     summary: The answer goes from the program's memory to the wire. This lesson follows it down through the kernel, shows where each header is written and who decides the way, and puts both halves of the journey into one picture.
     objectives:
     - Follow data from the program's write to the wire, step by step
@@ -23529,12 +23529,14 @@ chapters:
     - Explain why the kernel keeps a copy, and when it throws it away
     - Explain why a capture on the sending machine can show packets that are far too big
     - Tell the whole story of one message through both computers
+    - Explain why the from address of a packet is only a claim
     takeaways:
     - The kernel copies the data to the **send buffer** of the socket. For the program, the work is done.
     - TCP cuts and numbers, IP asks the routing table, ARP gives the MAC address, the card puts the frame on the wire.
     - On the way out, headers are **added in front**. On the way in, they are taken off in the opposite order.
     - The copy in the send buffer stays until the **ACK** has come.
     - 'Modern cards do part of the work: they cut large pieces and calculate checksums.'
+    - A **from** address is written by the sending computer. Nobody has to tell the truth there.
     resources:
     - url: https://man7.org/linux/man-pages/man7/tcp.7.html
       label: 'Linux man-pages: tcp(7)'
@@ -23599,9 +23601,9 @@ chapters:
         - id: prog
           name: Otto's program
         - id: sock
-          name: 'Kernel: socket and TCP'
+          name: Socket and TCP
         - id: ip
-          name: 'Kernel: IP and ARP'
+          name: IP and ARP
         - id: card
           name: Network card
         messages:
@@ -23645,6 +23647,85 @@ chapters:
       - label: 'Linux kernel documentation: NAPI'
         url: https://docs.kernel.org/networking/napi.html
         kind: docs
+    - type: flow
+      heading: May it leave now?
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k3
+          label: It leaves
+        - color: k2
+          label: It waits on the shelf
+        nodes:
+        - id: a
+          label: 15 bytes on the shelf out
+          kind: start
+        - id: b
+          label: Room at Nia's side?
+          kind: decision
+          detail: Her window from the last ACK (lesson 18).
+        - id: c
+          label: Room on the road?
+          kind: decision
+          detail: The congestion window, our own careful guess (lesson 19).
+        - id: d
+          label: Enough for a full segment?
+          kind: decision
+        - id: e
+          label: Is anything still unconfirmed?
+          kind: decision
+          detail: Otto's 15 bytes are far from a full segment. But nothing else of his is on the road, so there is no reason to wait. Only small pieces that follow each other quickly are collected (lesson 18).
+        - id: f
+          label: Send it now
+          kind: end
+          color: k3
+        - id: g
+          label: Wait for an ACK
+          kind: end
+          color: k2
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'Yes'
+        - from: b
+          to: g
+          label: 'No'
+          color: k2
+        - from: c
+          to: d
+          label: 'Yes'
+        - from: c
+          to: g
+          label: 'No'
+          color: k2
+        - from: d
+          to: f
+          label: 'Yes'
+          color: k3
+        - from: d
+          to: e
+          label: 'No'
+        - from: e
+          to: f
+          label: 'No'
+          color: k3
+        - from: e
+          to: g
+          label: 'Yes'
+          color: k2
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'RFC 5681: TCP Congestion Control'
+        url: https://www.rfc-editor.org/rfc/rfc5681
+        kind: rfc
+      - label: 'RFC 896: Congestion Control in IP/TCP Internetworks (1984)'
+        url: https://www.rfc-editor.org/rfc/rfc896
+        kind: rfc
     - type: prose
       heading: The answer gets dressed
       payload:
@@ -23719,11 +23800,79 @@ chapters:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
         kind: rfc
-    - type: callout
-      heading: null
+    - type: media
+      heading: Room in front
+      heading_level: 2
       payload:
-        tone: tip
-        text: On the way in, taking off a wrapper was only the movement of a finger. On the way out there is a similar trick. The kernel leaves some empty room **in front of** the data from the beginning. Each layer writes its header into this room, right before the last one. Nothing has to be moved.
+        media:
+          file: courses/media/computer-networking-101/room-in-front.webp
+          alt: One block of memory at four moments. First there is empty room and then the text Yes. One slice. Then TCP writes 20 bytes directly in front of the text, IP writes 20 bytes in front of TCP, and Ethernet writes 14 bytes in front of IP.
+        caption: 'The trick: the kernel leaves empty room in front of the data from the beginning. Each layer writes its header into this room. The 15 bytes themselves never move.'
+      sources:
+      - label: 'Linux kernel documentation: struct sk_buff'
+        url: https://docs.kernel.org/networking/skbuff.html
+        kind: docs
+    - type: cluster
+      heading: Where does each number come from?
+      heading_level: 2
+      payload:
+        groups:
+        - id: sock
+          label: The socket
+          tone: accent
+          common: Known since the handshake. Nobody has to search.
+        - id: tab
+          label: Tables of the kernel
+          tone: neutral
+          common: Can change at any time, so the kernel looks again.
+        - id: calc
+          label: Calculated now
+          tone: trusted
+          common: New for every packet.
+        items:
+        - id: ports
+          label: Both ports
+          groups:
+          - sock
+        - id: ips
+          label: Both IP addresses
+          groups:
+          - sock
+        - id: seq
+          label: Sequence number
+          groups:
+          - sock
+          detail: The socket counts the bytes it has sent.
+        - id: hop
+          label: The next hop
+          groups:
+          - tab
+          detail: From the routing table. It is not written into the packet at all.
+        - id: mac
+          label: The MAC address of the hop
+          groups:
+          - tab
+          detail: From the ARP table.
+        - id: win
+          label: Free space on my shelf
+          groups:
+          - calc
+          detail: So every answer also tells Nia how much she may send.
+        - id: chk
+          label: Three checks
+          groups:
+          - calc
+          detail: The checksums of IP and TCP, and the frame check at the end. The card can help with this, as you will see below.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'Linux man-pages: ip(7)'
+        url: https://man7.org/linux/man-pages/man7/ip.7.html
+        kind: docs
+      - label: 'Linux kernel documentation: Checksum Offloads'
+        url: https://docs.kernel.org/networking/checksum-offloads.html
+        kind: docs
     - type: comparison
       heading: In and out, side by side
       heading_level: 2
@@ -23768,6 +23917,108 @@ chapters:
       - label: 'Linux man-pages: send(2)'
         url: https://man7.org/linux/man-pages/man2/send.2.html
         kind: docs
+    - type: flow
+      heading: Where the way out can end
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k5
+          label: The program gets an error
+        - color: k2
+          label: The program only waits
+        nodes:
+        - id: a
+          label: The program wants to send
+          kind: start
+        - id: b
+          label: Room on the shelf out?
+          kind: decision
+        - id: c
+          label: Is there a route?
+          kind: decision
+        - id: d
+          label: Does the neighbour answer?
+          kind: decision
+          detail: The kernel asks with ARP, and holds the packet back until it knows the MAC address.
+        - id: e
+          label: Out to the card
+          kind: end
+        - id: w
+          label: Sleep
+          kind: end
+          color: k2
+          detail: Until an ACK makes room. This is the next section.
+        - id: n
+          label: Network is unreachable
+          kind: end
+          color: k5
+          detail: At once. The packet has not even begun its journey.
+        - id: h
+          label: No route to host
+          kind: end
+          color: k5
+          detail: '[Errno 113]. The name is confusing: there is a route. We asked for a machine in our own network that did not exist. After 3.07 seconds without an ARP answer, the kernel gave up.'
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'Yes'
+        - from: b
+          to: w
+          label: 'No'
+          color: k2
+        - from: c
+          to: d
+          label: 'Yes'
+        - from: c
+          to: n
+          label: 'No'
+          color: k5
+        - from: d
+          to: e
+          label: 'Yes'
+        - from: d
+          to: h
+          label: 'No'
+          color: k5
+      sources:
+      - label: 'Linux man-pages: send(2)'
+        url: https://man7.org/linux/man-pages/man2/send.2.html
+        kind: docs
+      - label: 'Linux man-pages: connect(2)'
+        url: https://man7.org/linux/man-pages/man2/connect.2.html
+        kind: docs
+      - label: 'RFC 826: An Ethernet Address Resolution Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc826
+        kind: rfc
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: 'The routing table says: the next hop is 198.51.100.1. Where in the packet does this IP address stand?'
+          options:
+          - text: In the *to* field of the IP header
+            correct: false
+          - text: In the *from* field
+            correct: false
+          - text: Nowhere
+            correct: true
+          - text: In the TCP header
+            correct: false
+          explanation: The packet is addressed to Nia's side from the beginning to the end. Only the MAC address of the next hop goes into the frame.
+        - prompt: Otto's program gets *No route to host* after three seconds. The address is in his own network. What is the most likely cause?
+          options:
+          - text: The internet is down
+            correct: false
+          - text: No machine at this address answers ARP
+            correct: true
+          - text: The port is closed
+            correct: false
+          - text: The window is 0
+            correct: false
+          explanation: In your own network, the first question is for the MAC address. If nobody answers it, the packet cannot get a frame.
     - type: prose
       heading: The copy that stays behind
       payload:
@@ -23783,6 +24034,118 @@ chapters:
         kind: docs
       - label: 'Linux man-pages: tcp(7)'
         url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+    - type: timeline
+      heading: The life of a copy
+      heading_level: 2
+      payload:
+        events:
+        - when: 0 ms
+          title: Born
+          icon: message
+          detail: '`sendall` copies 15 bytes from the program to the shelf out.'
+        - when: a moment later
+          title: On the wire
+          icon: upload
+          detail: 'The card has read the frame from memory and sent it. It tells the kernel: this slot of the ring is free. The slot, not the copy!'
+        - when: about 10 ms
+          title: At Nia's side
+          icon: laptop
+          detail: Now the bytes exist twice, in two cities. Otto's kernel does not know it yet.
+        - when: about 20 ms
+          title: The ACK
+          icon: check
+          detail: Everything up to byte 15 has arrived. Now, and not earlier, the copy may go.
+        - when: 'or: more than 200 ms'
+          title: No ACK
+          icon: repeat
+          detail: The clock runs out. The kernel takes the copy, builds a new frame and tries again. And again, with longer and longer pauses.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'Linux kernel documentation: NAPI'
+        url: https://docs.kernel.org/networking/napi.html
+        kind: docs
+    - type: step-through
+      heading: The program is gone, and the answer still arrives
+      heading_level: 2
+      payload:
+        steps:
+        - title: Cut the road
+          text: 'If the copy really belongs to the kernel, then the program should not matter any more. We tested it. First we cut the road: every packet is thrown away.'
+          parts:
+          - label: program
+            tone: accent
+          - label: kernel
+          - label: 'road: cut'
+            tone: attn
+          - label: other side
+          state:
+          - label: Bytes at the other side
+            value: '0'
+        - title: Send and leave
+          text: Now the program calls `sendall` for `Yes. One slice.` The call is finished after 0.4 thousandths of a second, without an error. The program ends. It does not exist any more.
+          parts:
+          - label: program ended
+            tone: muted
+          - label: kernel
+            tone: accent
+          - label: 'road: cut'
+            tone: attn
+          - label: other side
+          state:
+          - label: Bytes at the other side
+            value: '0'
+        - title: The orphan
+          text: '`ss` still shows the connection. It belongs to nobody. Its Send-Q is 16: the 15 bytes, and one for the goodbye. Beside it runs a clock, and the kernel tries again and again.'
+          parts:
+          - label: nobody
+            tone: muted
+          - label: 'kernel: 16 waiting'
+            tone: accent
+          - label: 'road: cut'
+            tone: attn
+          - label: other side
+          state:
+          - label: State
+            value: FIN-WAIT-1
+          - label: Tries after 3 seconds
+            value: 3 more
+        - title: Repair the road
+          text: 'After about three seconds we connect the road again. At the next try, everything arrives: 15 bytes and the goodbye. The other side sees nothing strange, only a slow answer.'
+          parts:
+          - label: nobody
+            tone: muted
+          - label: 'kernel: empty'
+            tone: muted
+          - label: road
+          - label: 15 bytes
+            tone: accent
+          state:
+          - label: Arrived after
+            value: 3.5 seconds
+        - title: And if the power goes out?
+          text: 'Then the kernel is gone too, and with it the copy. `sendall` without an error means only: *the kernel has it*. If an order must never be lost, the other **program** has to say: I have written it down.'
+          parts:
+          - label: program
+            tone: muted
+          - label: 'kernel: gone'
+            tone: attn
+          - label: road
+          - label: other side
+          state:
+          - label: The copy
+            value: lost
+      sources:
+      - label: 'Linux man-pages: ss(8)'
+        url: https://man7.org/linux/man-pages/man8/ss.8.html
+        kind: docs
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+      - label: 'Linux man-pages: send(2)'
+        url: https://man7.org/linux/man-pages/man2/send.2.html
         kind: docs
     - type: flow
       heading: How a slow reader stops a writer
@@ -23818,6 +24181,54 @@ chapters:
       - label: 'Linux man-pages: send(2)'
         url: https://man7.org/linux/man-pages/man2/send.2.html
         kind: docs
+    - type: tension
+      heading: How big should the shelf be?
+      heading_level: 2
+      payload:
+        left:
+          label: Small shelf
+          description: Little memory for each guest.
+        right:
+          label: Large shelf
+          description: The road is always busy.
+        settings:
+        - id: a
+          label: 16,000 bytes
+          position: 8
+          text: 'Copies must stay for a whole round trip. With 20 ms there and back, only 50 such shelves leave in a second: 800,000 bytes, although the link could carry far more.'
+          left_effect: Room for very many guests
+          right_effect: The road is mostly empty
+        - id: b
+          label: The kernel decides
+          position: 55
+          text: Linux begins with a small shelf and lets it grow while the connection needs it. It also looks at how much memory is left. A slow guest with a short message never gets a large one.
+          left_effect: Memory only where it helps
+          right_effect: Fast guests get a large shelf
+        - id: c
+          label: Always 4 million bytes
+          position: 95
+          text: One guest is happy. But 10,000 slow guests could now hold 40 billion bytes in memory. And if a guest closes the film after a minute, a lot of film was written for nobody.
+          left_effect: Memory runs out
+          right_effect: Fast on every road
+        initial: b
+        recommended:
+          setting: b
+          note: Do not set a size yourself unless you have measured that you need it.
+      sources:
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: 'Remember the numbers of the example, not the exact sizes: they are made up to show the problem. The rule behind them is real. A copy must live for a whole round trip, so the shelf has to hold everything that is on the road. It is the calculation of lesson 18, this time from the sender''s side.'
+      sources:
+      - label: 'Linux man-pages: tcp(7)'
+        url: https://man7.org/linux/man-pages/man7/tcp.7.html
+        kind: docs
     - type: prose
       heading: When the card helps
       payload:
@@ -23832,6 +24243,101 @@ chapters:
         kind: docs
       - label: 'Linux kernel documentation: Checksum Offloads'
         url: https://docs.kernel.org/networking/checksum-offloads.html
+        kind: docs
+    - type: step-through
+      heading: One large piece becomes ten
+      heading_level: 2
+      payload:
+        steps:
+        - title: The program sends a photo
+          text: 14,600 bytes of cake. With 1,460 bytes in each segment, that is work for ten headers.
+          parts:
+          - label: 14,600 bytes
+            tone: accent
+          state:
+          - label: Written by
+            value: the program
+        - title: The kernel writes one header
+          text: 'It does all its work only *once*: look at the windows, ask for the route, write the headers. Then it gives the whole piece to the card and adds a note: cut after 1,460 bytes.'
+          parts:
+          - label: header, seq 1
+            tone: attn
+          - label: 14,600 bytes
+          state:
+          - label: Packets in the kernel
+            value: '1'
+          - label: Note
+            value: 1,460 each
+        - title: The card cuts
+          text: It copies the header in front of each piece and corrects the numbers. The second piece begins at byte 1,461, the third at 2,921. It also calculates every checksum.
+          parts:
+          - label: seq 1
+            tone: attn
+          - label: seq 1461
+            tone: attn
+          - label: seq 2921
+            tone: attn
+          - label: …
+          - label: seq 13141
+            tone: attn
+          state:
+          - label: Frames on the wire
+            value: '10'
+        - title: The other side
+          text: 'Nia''s side sees ten normal segments. Nothing tells it that a card has made them. And her kernel may use the trick backwards: it puts neighbouring segments together before TCP looks at them.'
+          parts:
+          - label: 10 segments
+            tone: accent
+          - label: →
+          - label: one large piece
+            tone: accent
+          state:
+          - label: Called on this side
+            value: receive offload
+      sources:
+      - label: 'Linux kernel documentation: Segmentation Offloads'
+        url: https://docs.kernel.org/networking/segmentation-offloads.html
+        kind: docs
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: spectrum
+      heading: What is it worth?
+      heading_level: 2
+      payload:
+        scale: linear
+        unit: Gbit/s
+        ends:
+          low: Much work for few bytes
+          high: Little work for many
+        markers:
+        - id: a
+          label: Small packets from the start
+          value: 4.5
+          note: 4.3 and 4.8
+          tone: attn
+          detail: 'The kernel cut everything into packets of 1,500 bytes at the top and carried each one through all its layers. In three seconds: more than a million packets.'
+        - id: b
+          label: Large pieces
+          value: 28
+          note: 30.3 and 26.1
+          tone: accent
+          detail: 'The kernel carried pieces of about 60,000 bytes. In three seconds: fewer than 200,000 pieces, and six times as many bytes.'
+      sources:
+      - label: 'Linux kernel documentation: Segmentation Offloads'
+        url: https://docs.kernel.org/networking/segmentation-offloads.html
+        kind: docs
+      - label: 'Linux man-pages: ethtool(8)'
+        url: https://man7.org/linux/man-pages/man8/ethtool.8.html
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: 'Both runs used one processor fully, on the same computer, between two machines made of software. No real card took part, so the numbers say nothing about cards. They say something about the **kernel**: carrying a large piece costs hardly more than carrying a small one. What costs time is the number of pieces.'
+      sources:
+      - label: 'Linux kernel documentation: Segmentation Offloads'
+        url: https://docs.kernel.org/networking/segmentation-offloads.html
         kind: docs
     - type: callout
       heading: null
@@ -23848,6 +24354,109 @@ chapters:
       - label: 'Linux man-pages: tcpdump(8)'
         url: https://man7.org/linux/man-pages/man8/tcpdump.8.html
         kind: docs
+    - type: flow
+      heading: Where the tool stands
+      heading_level: 2
+      payload:
+        direction: right
+        legend:
+        - color: k5
+          label: tcpdump looks here
+        nodes:
+        - id: a
+          label: TCP and IP
+          kind: start
+        - id: b
+          label: One piece, 14,600 bytes
+          kind: step
+          color: k5
+          detail: tcpdump sees one enormous packet with an unfinished checksum. In our test it showed packets of 7,292 and 14,532 bytes, with an MTU of 1,500, and wrote incorrect beside every checksum.
+        - id: c
+          label: The card cuts and calculates
+          kind: step
+        - id: d
+          label: Ten correct frames
+          kind: end
+          detail: 'To see these, you must look at another place: at the other computer, or at a switch in between.'
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+        - from: c
+          to: d
+      sources:
+      - label: 'Linux kernel documentation: Segmentation Offloads'
+        url: https://docs.kernel.org/networking/segmentation-offloads.html
+        kind: docs
+      - label: 'Linux man-pages: tcpdump(8)'
+        url: https://man7.org/linux/man-pages/man8/tcpdump.8.html
+        kind: docs
+    - type: step-through
+      heading: Who may write a header?
+      heading_level: 2
+      payload:
+        steps:
+        - title: An honest program
+          text: Otto's program says *what*, never *from whom*. The kernel writes the from address, and it takes one of its own. With a normal socket, a program cannot lie about it.
+          parts:
+          - label: 'from: 198.51.100.20'
+            tone: accent
+          - label: 'to: 203.0.113.7'
+          - label: data
+          state:
+          - label: Written by
+            value: the kernel
+          - label: True?
+            value: 'yes'
+        - title: A raw socket
+          text: There is a second kind of socket, for tools like `ping` and for research. With it, a program may write the IP header *itself*. On Linux only an administrator, or a program with a special right, may open one.
+          parts:
+          - label: 'from: ?'
+            tone: attn
+          - label: 'to: ?'
+            tone: attn
+          - label: data
+          state:
+          - label: Written by
+            value: the program
+          - label: True?
+            value: who knows
+        - title: Mallory at home
+          text: On her own computer, Mallory is the administrator. She writes another address into the from field. Her kernel sends it. No router needs this field to find the way, so most of them do not look at it.
+          parts:
+          - label: 'from: 198.51.100.20'
+            tone: attn
+          - label: 'to: anybody'
+          - label: data
+          state:
+          - label: Written by
+            value: Mallory
+          - label: True?
+            value: 'no'
+        - title: What does she get?
+          text: 'Not the answers: they go to the address she wrote, so to Otto. For a TCP conversation this is useless. But there is one thing it is good for, and it is not nice. You will see it in the next lesson.'
+          parts:
+          - label: answer
+            tone: attn
+          - label: →
+          - label: Otto
+            tone: attn
+          state:
+          - label: Remember
+            value: a from address is a claim
+      sources:
+      - label: 'Linux man-pages: raw(7)'
+        url: https://man7.org/linux/man-pages/man7/raw.7.html
+        kind: docs
+      - label: 'RFC 2827: Network Ingress Filtering'
+        url: https://www.rfc-editor.org/rfc/rfc2827
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: 'Down on one side: *what* (program), *which conversation* (socket and TCP), *which machine* (IP), *which neighbour* (Ethernet). Along the road: every router opens only the lowest two. Up on the other side: neighbour, machine, conversation, and at last a program that knows what cake is.'
     - type: prose
       heading: Everything in one picture
       payload:
@@ -23859,11 +24468,6 @@ chapters:
           file: courses/media/computer-networking-101/journey.webp
           alt: Nia's laptop and Otto's server, each with program, socket, TCP, IP and card from top to bottom. A blue line goes down through the laptop, along four routers and up through the server. A grey line returns. TCP, IP and the card level each add a header.
         caption: The question goes down, across and up. In this picture the answer takes the same road back. On the real internet it may take another one. We will meet this picture again in the last lesson.
-    - type: callout
-      heading: null
-      payload:
-        tone: recap
-        text: 'Down on one side: *what* (program), *which conversation* (socket and TCP), *which machine* (IP), *which neighbour* (Ethernet). Along the road: every router opens only the lowest two. Up on the other side: neighbour, machine, conversation, and at last a program that knows what cake is.'
     - type: knowledge-check
       heading: Check yourself
       payload:

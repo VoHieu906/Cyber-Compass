@@ -767,6 +767,22 @@ const drawings = {
     svg += arrow([[300, 565], [985, 565]], { color: GREY, width: 4 }) + text(300, 600, "time", { size: 32, color: GREY, anchor: "start" });
     return [svg, 625];
   },
+  "room-in-front": () => {
+    let svg = "";
+    const widths = { eth: 150, ip: 150, tcp: 150, data: 300 };
+    const rows = [["1", "Socket", ["", "", "", "data"]], ["2", "TCP", ["", "", "tcp", "data"]], ["3", "IP", ["", "ip", "tcp", "data"]], ["4", "Ethernet", ["eth", "ip", "tcp", "data"]]];
+    svg += text(500, 36, "One place in memory, four moments", { size: 40, bold: true });
+    rows.forEach(([number, who, cells], k) => {
+      const y = 85 + k * 125; svg += step(38, y + 40, number, KERNEL) + text(72, y + 40, who, { size: 32, bold: true, anchor: "start" });
+      const left = 230; svg += box(left, y, 750, 80, "", { color: GREY, fill: "#F8FAFC", dash: true, radius: 6, stroke: 3 });
+      const names = { tcp: ["TCP, 20", TCP, "#F5F3FF"], ip: ["IP, 20", IP, "#F0FDFA"], eth: ["MAC, 14", LINK, "#FFFBEB"], data: ["Yes. One slice.", APP, "#EFF6FF"] };
+      const order = ["eth", "ip", "tcp", "data"]; let x = left;
+      cells.forEach((cell, c) => { const w = widths[order[c]]; if (cell) { const [label, color, fill] = names[cell]; svg += box(x, y, w, 80, label, { color, fill, size: 32, radius: 6 }); } x += w; });
+      const empty = cells.filter((cell) => !cell).length; if (empty) svg += text(left + empty * 75, y + 40, empty === 1 ? "empty" : "empty room", { size: 32, color: GREY });
+    });
+    svg += arrow([[640, 590], [240, 590]], { color: KERNEL, width: 7 }) + text(660, 590, "it grows to the front", { size: 32, color: KERNEL, bold: true, anchor: "start" });
+    return [svg, 625];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });
