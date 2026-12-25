@@ -322,7 +322,7 @@ chapters:
         - from: otto
           to: time
           label: What time is it?
-          explanation: Otto's program wants to know whether the bakery is still open. So it asks a third program, on another machine. In *this* conversation Otto's program starts, so now it is a client.
+          explanation: Otto's program wants to know whether the bakery is still open. So it asks a third program, on another machine. In this conversation Otto's program starts, so now it is a client.
           states:
             otto: server for Nia, client here
             time: server
@@ -1201,7 +1201,7 @@ chapters:
           Luckily not. The next lesson cuts everything into small pieces. One of those pieces is called Pim, and he is in a hurry.
   - slug: why-messages-travel-in-packets
     title: Why messages travel in packets
-    minutes: 16
+    minutes: 27
     summary: Lena's film is enormous, Nia's question is tiny, and both use the same link. This lesson shows how cutting everything into packets makes sharing work, what a router does with each packet, and what happens when too many arrive at once.
     objectives:
     - Explain what a packet is, and why networks cut messages into packets
@@ -1216,6 +1216,10 @@ chapters:
     - When packets arrive faster than they can leave, they wait in a queue. When the queue is full, the next one is **dropped**.
     - The network does its best and promises nothing. Loss, delay and order are left to the two ends.
     resources:
+    - url: https://www.rfc-editor.org/rfc/rfc1958
+      label: 'RFC 1958: Architectural Principles of the Internet'
+    - url: https://www.internetsociety.org/internet/history-internet/brief-history-internet/
+      label: 'Internet Society: A Brief History of the Internet'
     - url: https://book.systemsapproach.org/foundation/requirements.html
       label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
     - url: https://book.systemsapproach.org/congestion/queuing.html
@@ -1282,6 +1286,14 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
         url: https://book.systemsapproach.org/foundation/performance.html
         kind: book
+    - type: media
+      heading: Three people, one link
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/slots.webp
+          alt: Twelve turns on one link. With reserved turns Lena, Nia and Tom come round in a fixed order and 6 of the 12 turns stay empty. With packets, whoever has something uses the next turn, and none stays empty.
+        caption: Reserved turns are fair and wasteful. The dashed boxes have been paid for, and nobody uses them.
     - type: prose
       heading: null
       payload:
@@ -1309,6 +1321,46 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
         url: https://book.systemsapproach.org/internetworking/basic-ip.html
         kind: book
+    - type: spectrum
+      heading: How many packets does it take?
+      heading_level: 2
+      payload:
+        scale: log
+        ends:
+          low: One packet
+          high: Hundreds of thousands
+        markers:
+        - id: q
+          label: The cake question
+          value: 1
+          note: 1 packet
+          tone: attn
+          detail: 14 bytes. Pim has a lot of room left.
+        - id: photo
+          label: A photo of 3 MB
+          value: 2055
+          note: 2,055 packets
+          tone: accent
+          detail: 3,000,000 ÷ 1,460 = 2,054.8, and the last one is not full. Why 1,460 and not 1,500? About 40 bytes of each packet are needed for addresses and notes. The next lesson opens them.
+        - id: song
+          label: A song of 5 MB
+          value: 3425
+          note: 3,425 packets
+          tone: accent
+          detail: 5,000,000 ÷ 1,460 = 3,424.7.
+        - id: film
+          label: Lena's film of 1 GB
+          value: 684932
+          note: 684,932 packets
+          tone: accent
+          detail: 1,000,000,000 ÷ 1,460 = 684,931.5. Every one of them carries the address of her friend's machine.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
+        url: https://book.systemsapproach.org/foundation/requirements.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
+        url: https://book.systemsapproach.org/internetworking/basic-ip.html
+        kind: book
     - type: media
       heading: null
       payload:
@@ -1316,6 +1368,11 @@ chapters:
           file: courses/media/computer-networking-101/sharing-one-link.webp
           alt: Two time lines of the same link. Without packets the whole film goes first and the question waits until the end. With packets, pieces of the film, the question and a song take turns, so the question leaves early.
         caption: The same link, the same film. Only the size of the pieces has changed.
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: 'Imagine one supermarket checkout. A customer with 900 items goes first, and you stand behind them with one apple. Packets change the rule: everyone puts one item on the belt, then goes to the end of the line. The big shopping takes almost as long as before. You are home with your apple. (Someone who brings more items still gets more turns. Lesson 19 comes back to that.)'
     - type: steps
       heading: The wait, with packets
       heading_level: 2
@@ -1329,11 +1386,50 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
         url: https://book.systemsapproach.org/foundation/performance.html
         kind: book
-    - type: callout
-      heading: null
+    - type: spectrum
+      heading: One packet on five links
+      heading_level: 2
       payload:
-        tone: recap
-        text: 'Imagine one supermarket checkout. A customer with 900 items goes first, and you stand behind them with one apple. Packets change the rule: everyone puts one item on the belt, then goes to the end of the line. The big shopping takes almost as long as before. You are home with your apple. (Someone who brings more items still gets more turns. Lesson 19 comes back to that.)'
+        scale: log
+        unit: ns
+        ends:
+          low: Fast link
+          high: Slow link
+        markers:
+        - id: g10
+          label: 10 Gbit/s
+          value: 1200
+          note: 1.2 µs
+          tone: muted
+          detail: Common inside data centres. A µs, microsecond, is a millionth of a second.
+        - id: g1
+          label: 1 Gbit/s
+          value: 12000
+          note: 0.012 ms
+          tone: accent
+          detail: A gigabit is 1,000 megabits.
+        - id: m100
+          label: 100 Mbit/s
+          value: 120000
+          note: '0.12 ms: Nia''s link'
+          tone: attn
+          detail: The number from the steps above.
+        - id: m10
+          label: 10 Mbit/s
+          value: 1200000
+          note: 1.2 ms
+          tone: accent
+          detail: Ten times slower, so ten times longer.
+        - id: m1
+          label: 1 Mbit/s
+          value: 12000000
+          note: 12 ms
+          tone: accent
+          detail: Here ten waiting packets already mean more than a tenth of a second. On slow links, one big download can be felt in every click.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+        url: https://book.systemsapproach.org/foundation/performance.html
+        kind: book
     - type: comparison
       heading: Packets or a reserved line?
       heading_level: 2
@@ -1464,36 +1560,14 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
         url: https://book.systemsapproach.org/foundation/requirements.html
         kind: book
-    - type: comparison
+    - type: media
       heading: One file, three links
       heading_level: 3
       payload:
-        columns:
-        - label: As one big piece
-          icon: archive
-        - label: As packets of 1,000 bytes
-          icon: packet
-        rows:
-        - label: Time to send the file on one link
-          values:
-          - 8,000,000 ÷ 10,000,000 = 0.8 s
-          - Also 0.8 s in total
-        - label: Second link starts
-          values:
-          - After 0.8 s, when the whole file is in
-          - After 0.0008 s, when the first packet is in
-        - label: Third link starts
-          values:
-          - After 1.6 s
-          - After 0.0016 s
-        - label: All of it has arrived
-          values:
-          - After 0.8 × 3 = 2.4 s
-          - After 0.8 + 0.0016 ≈ 0.802 s
-      sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
-        url: https://book.systemsapproach.org/foundation/performance.html
-        kind: book
+        media:
+          file: courses/media/computer-networking-101/train.webp
+          alt: Time lines of three links. As one big piece, each link waits until the one before has finished, and the file needs 2.4 seconds. As small packets, all three links work at the same time, and it needs about 0.8 seconds.
+        caption: Drawn with 6 packets. With 1,000 packets of 1,000 bytes, link 2 starts after 0.0008 s instead of 0.8 s, and the whole file has arrived after 0.802 s.
     - type: tension
       heading: How small should a packet be?
       heading_level: 2
@@ -1535,6 +1609,63 @@ chapters:
         url: https://www.rfc-editor.org/rfc/rfc791
         kind: rfc
     - type: prose
+      heading: One wrong bit
+      heading_level: 2
+      payload:
+        text: |-
+          There is a third reason for small pieces, and it is a strong one: **links make mistakes.** Lightning, a bad plug or a microwave oven can turn a 0 into a 1. The book this lesson uses gives a number for a typical copper cable: between one wrong bit in a million and one in ten million.
+
+          Take the better cable, one wrong bit in 10,000,000. The film has 8,000,000,000 bits. That makes about **800 wrong bits**. If the film were one single piece, no copy would ever arrive whole, however often Lena tried.
+
+          A packet of 12,000 bits has a much better chance: only about one in 830 is damaged. So Lena's laptop sends some 800 packets again, out of 684,932, and the film is perfect.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
+        url: https://book.systemsapproach.org/foundation/requirements.html
+        kind: book
+    - type: spectrum
+      heading: How much fits between two mistakes?
+      heading_level: 3
+      payload:
+        scale: log
+        ends:
+          low: Few bits
+          high: Many bits
+        markers:
+        - id: p
+          label: One packet
+          value: 12000
+          note: 12,000 bits
+          tone: accent
+          detail: Most packets pass between two mistakes.
+        - id: err
+          label: One wrong bit on this cable
+          value: 10000000
+          note: every 10,000,000 bits, on average
+          tone: attn
+          detail: 'Only an average: mistakes often come in small groups.'
+        - id: ph
+          label: A photo of 3 MB
+          value: 24000000
+          note: 24,000,000 bits
+          tone: muted
+          detail: 'As one piece, it would usually be damaged: two or three mistakes on average.'
+        - id: film
+          label: The film
+          value: 8000000000
+          note: 8,000,000,000 bits
+          tone: muted
+          detail: As one piece, it would never arrive whole.
+        - id: fib
+          label: One wrong bit on glass fibre
+          value: 1000000000000
+          note: every 1,000,000,000,000 bits or more
+          tone: attn
+          detail: Light in glass is hardly disturbed by lightning or ovens. This is one reason why long links are made of it.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
+        url: https://book.systemsapproach.org/foundation/requirements.html
+        kind: book
+    - type: prose
       heading: When too many arrive at once
       payload:
         text: |-
@@ -1550,6 +1681,13 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.2 Queuing Disciplines'
         url: https://book.systemsapproach.org/congestion/queuing.html
         kind: book
+    - type: media
+      heading: null
+      payload:
+        media:
+          file: courses/media/computer-networking-101/queue-fills.webp
+          alt: 'A queue with room for five packets. Quiet: empty, no waiting. A small crowd: two waiting, a short wait. A long crowd: five waiting, a long wait. One more: it is dropped.'
+        caption: The same queue, four moments of one evening.
     - type: flow
       heading: Send, wait or drop
       heading_level: 2
@@ -1627,6 +1765,187 @@ chapters:
       - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
         url: https://www.rfc-editor.org/rfc/rfc4987
         kind: rfc
+    - type: step-through
+      heading: Who goes first?
+      heading_level: 2
+      payload:
+        steps:
+        - title: First come, first served
+          text: 'The simplest rule: the queue is a line, and nobody jumps it. Four packets of the film arrived before Pim. He waits for all four.'
+          parts:
+          - label: film
+          - label: film
+          - label: film
+          - label: film
+          - label: Pim
+            tone: accent
+          state:
+          - label: Pim waits for
+            value: 4 packets
+          - label: The rule is
+            value: simple and fast
+        - title: One line for each conversation
+          text: 'Another rule: the router keeps a small line for each conversation and takes one packet from each in turn. Pim has a line of his own, so he waits for one packet at most.'
+          parts:
+          - label: film
+          - label: Pim
+            tone: accent
+          - label: film
+          - label: film
+          - label: film
+          state:
+          - label: Pim waits for
+            value: 1 packet
+          - label: The rule is
+            value: fairer, and more work
+        - title: Important ones first
+          text: 'A third rule: some packets are marked as urgent and always go first, a phone call for example. It works well in one company, where one person decides. On the open internet, everybody would mark their own packets as urgent.'
+          parts:
+          - label: call
+            tone: attn
+          - label: call
+            tone: attn
+          - label: Pim
+            tone: accent
+          - label: film
+          - label: film
+          state:
+          - label: Pim waits for
+            value: every urgent packet
+          - label: The rule is
+            value: useful, if somebody guards the marks
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
+        url: https://book.systemsapproach.org/foundation/requirements.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.2 Queuing Disciplines'
+        url: https://book.systemsapproach.org/congestion/queuing.html
+        kind: book
+    - type: steps
+      heading: A second calculation
+      heading_level: 2
+      payload:
+        items:
+        - Nia is at her grandmother's. The link there carries only **20 Mbit/s**. (All numbers are an example.)
+        - 'One full packet: 12,000 bits ÷ 20,000,000 = 0.0006 s = **0.6 ms**.'
+        - The router serves first come, first served. When Pim arrives, one packet has just started and **9 more** are waiting.
+        - So he waits at most 10 × 0.6 ms = **6 ms**. Nia would never feel it.
+        - 'Now somebody starts a big upload, and the queue holds **500** packets: 500 × 0.6 ms = **300 ms**. That, she feels. A bigger queue loses fewer packets and makes everybody wait longer. Lesson 19 comes back to this.'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+        url: https://book.systemsapproach.org/foundation/performance.html
+        kind: book
+    - type: tree
+      heading: One idea, found three times
+      heading_level: 2
+      payload:
+        nodes:
+        - id: q
+          label: How can many people share one network?
+          icon: idea
+          note: the early 1960s
+        - id: mit
+          label: MIT
+          parent: q
+          note: 1961 to 1967
+          detail: 'Leonard Kleinrock published the first paper on the theory in July 1961. His subject: computers that share a network.'
+        - id: rand
+          label: RAND
+          parent: q
+          note: 1962 to 1965
+          detail: Paul Baran and others wrote in 1964 about packets for secure telephone calls of the military.
+        - id: npl
+          label: NPL, from the UK
+          parent: q
+          note: 1964 to 1967
+          detail: Donald Davies and Roger Scantlebury. The word "packet" comes from their work.
+      sources:
+      - label: 'Internet Society: A Brief History of the Internet'
+        url: https://www.internetsociety.org/internet/history-internet/brief-history-internet/
+        kind: other
+    - type: topology
+      heading: A router fails in the middle of the film
+      heading_level: 2
+      payload:
+        aspect: '2:1'
+        legend:
+        - color: k5
+          label: The way until now
+        - color: k4
+          label: The way of the next packets
+        devices:
+        - id: lena
+          label: Lena
+          kind: laptop
+          x: 6
+          y: 50
+          detail: Her laptop does not know that anything has happened. It sends the next packet as always.
+        - id: a
+          label: Router A
+          kind: router
+          x: 28
+          y: 50
+          detail: It notices that the neighbour is silent and uses its other link. It decides for each packet, so the next packet can already go the other way.
+        - id: b
+          label: Router B
+          kind: router
+          x: 50
+          y: 20
+          color: k5
+          detail: Somebody pulled the wrong plug. The packets in its memory are lost, and only those.
+        - id: c
+          label: Router C
+          kind: router
+          x: 50
+          y: 80
+          color: k4
+          detail: It never heard of Lena's film before this moment, and it does not need to. The address in each packet says enough.
+        - id: d
+          label: Router D
+          kind: router
+          x: 72
+          y: 50
+        - id: fr
+          label: Her friend
+          kind: laptop
+          x: 94
+          y: 50
+          detail: A few packets are missing and are sent again. The film goes on.
+        links:
+        - from: lena
+          to: a
+        - from: a
+          to: b
+          color: k5
+        - from: b
+          to: d
+          color: k5
+        - from: a
+          to: c
+          color: k4
+        - from: c
+          to: d
+          color: k4
+        - from: d
+          to: fr
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
+        url: https://book.systemsapproach.org/foundation/requirements.html
+        kind: book
+      - label: 'RFC 1958: Architectural Principles of the Internet'
+        url: https://www.rfc-editor.org/rfc/rfc1958
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: 'With a reserved line, this would be the end of the conversation: the line existed only in the routers on the way, and one of them is gone. Packets do not care. No router remembers the film, so no router''s death can kill it.'
+      sources:
+      - label: 'RFC 1958: Architectural Principles of the Internet'
+        url: https://www.rfc-editor.org/rfc/rfc1958
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
+        url: https://book.systemsapproach.org/foundation/requirements.html
+        kind: book
     - type: prose
       heading: 'What the network promises: nothing'
       payload:
@@ -1643,11 +1962,61 @@ chapters:
       - label: 'RFC 791: Internet Protocol'
         url: https://www.rfc-editor.org/rfc/rfc791
         kind: rfc
-    - type: callout
-      heading: null
+    - type: sequence
+      heading: Three packets, two roads
+      heading_level: 2
       payload:
-        tone: recap
-        text: 'Best effort is a postal service that says: we carry your cards as fast as we can, we lose a few, and we never phone you about it. If you need to be sure, number your cards and ask your friend to confirm them. TCP, in lesson 17, does exactly that.'
+        actors:
+        - id: a
+          name: Lena's laptop
+        - id: up
+          name: Upper road
+        - id: low
+          name: Lower road
+        - id: f
+          name: Her friend
+        messages:
+        - from: a
+          to: up
+          label: Packet 1
+          explanation: Three packets of the film leave one after another. The first one takes the upper road.
+          states:
+            f: has nothing
+        - from: a
+          to: low
+          label: Packet 2
+          explanation: The routers send the second one by the lower road. A long queue is waiting there.
+          states:
+            low: long queue
+        - from: a
+          to: up
+          label: Packet 3
+          explanation: The third one goes by the upper road again.
+        - from: up
+          to: f
+          label: Packet 1
+          explanation: The first one arrives.
+          states:
+            f: has 1
+        - from: up
+          to: f
+          label: Packet 3
+          explanation: And now packet 3, before packet 2! The friend's laptop may not simply put it behind packet 1. The film would jump.
+          states:
+            f: has 1 and 3, a hole at 2
+        - from: low
+          to: f
+          label: Packet 2
+          explanation: 'Here it is, late but healthy. The numbers on the packets tell where it belongs. But notice what the laptop could not know a moment ago: was packet 2 lost, or only late? From the outside both look the same.'
+          states:
+            f: has 1, 2 and 3
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
+        url: https://book.systemsapproach.org/foundation/requirements.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
+        url: https://book.systemsapproach.org/internetworking/basic-ip.html
+        kind: book
     - type: callout
       heading: null
       payload:
@@ -1657,6 +2026,72 @@ chapters:
       - label: 'RFC 1149: IP Datagrams on Avian Carriers'
         url: https://www.rfc-editor.org/rfc/rfc1149
         kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: recap
+        text: 'Best effort is a postal service that says: we carry your cards as fast as we can, we lose a few, and we never phone you about it. If you need to be sure, number your cards and ask your friend to confirm them. TCP, in lesson 17, does exactly that.'
+    - type: cluster
+      heading: Who does what?
+      heading_level: 2
+      payload:
+        groups:
+        - id: net
+          label: The routers
+          tone: neutral
+          common: Simple work, millions of times, for everybody.
+        - id: ends
+          label: The two ends
+          tone: accent
+          common: Careful work, for their own conversations only.
+        items:
+        - id: fwd
+          label: Choose the next link
+          icon: branch
+          groups:
+          - net
+        - id: hold
+          label: Keep packets for a moment
+          icon: memory
+          groups:
+          - net
+          detail: Only until the link is free. Then the packet is forgotten.
+        - id: check
+          label: Look for damage
+          icon: search
+          groups:
+          - net
+          - ends
+          detail: Each link can throw away a damaged packet at once. But only the end can be sure that everything is right.
+        - id: cut
+          label: Cut and put together
+          icon: split
+          groups:
+          - ends
+        - id: num
+          label: Number the pieces
+          icon: list
+          groups:
+          - ends
+        - id: again
+          label: Send again
+          icon: repeat
+          groups:
+          - ends
+          detail: Lesson 17 shows how the ends notice a loss.
+        - id: secret
+          label: Keep it secret
+          icon: lock
+          groups:
+          - ends
+          detail: 'A router could not do it: it would have to be trusted with the secret.'
+      sources:
+      - label: 'RFC 1958: Architectural Principles of the Internet'
+        url: https://www.rfc-editor.org/rfc/rfc1958
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
+        url: https://book.systemsapproach.org/foundation/requirements.html
+        kind: book
     - type: knowledge-check
       heading: Check yourself
       payload:

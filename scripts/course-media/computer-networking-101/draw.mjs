@@ -414,6 +414,43 @@ const drawings = {
     svg += text(750, 575, "one cable each to a middle", { size: 34 }) + text(750, 625, "6 cables", { size: 44, bold: true, color: LINK });
     return [svg, 670];
   },
+  "train": () => {
+    let svg = text(500, 48, "One file over three links", { size: 44, bold: true });
+    const x = (seconds) => 170 + seconds * 330;
+    const rows = (top) => ["link 1", "link 2", "link 3"].map((name, row) => text(150, top + 32 + row * 76, name, { size: 32, anchor: "end" }) + line([[170, top + 66 + row * 76], [975, top + 66 + row * 76]], { color: GREY, width: 2 })).join("");
+    svg += text(30, 112, "As one big piece: 2.4 s", { size: 36, bold: true, color: BAD, anchor: "start" }) + rows(145);
+    for (let row = 0; row < 3; row++) svg += box(x(row * 0.8), 149 + row * 76, 264, 58, "the whole file", { color: BAD, size: 32, radius: 6 });
+    svg += text(30, 430, "As small packets: about 0.8 s", { size: 36, bold: true, color: IP, anchor: "start" }) + rows(463);
+    for (let row = 0; row < 3; row++) for (let n = 0; n < 6; n++) svg += box(x(row * 0.133 + n * 0.133), 467 + row * 76, 40, 58, n + 1, { color: IP, size: 32, radius: 6 });
+    svg += arrow([[170, 725], [980, 725]], { color: INK, width: 5 }) + text(575, 765, "time", { size: 34, bold: true });
+    svg += text(975, 496, "all links work at once", { size: 34, bold: true, color: IP, anchor: "end" });
+    return [svg, 800];
+  },
+  "slots": () => {
+    let svg = text(500, 48, "Three people, one link", { size: 44, bold: true });
+    const colors = { L: LINK, N: APP, T: TCP };
+    const rowOf = (top, items) => items.forEach((who, index) => { const x = 30 + index * 79; svg += who ? box(x, top, 73, 90, who, { color: colors[who], size: 40, radius: 8 }) : box(x, top, 73, 90, "", { color: GREY, fill: "#FFFFFF", dash: true, radius: 8, stroke: 3 }); });
+    svg += text(30, 115, "Reserved turns: always L, N, T", { size: 36, bold: true, anchor: "start" });
+    rowOf(145, ["L", "N", "", "L", "", "", "L", "", "T", "L", "", ""]);
+    svg += text(500, 270, "6 of 12 turns stay empty", { size: 34, color: BAD, bold: true });
+    svg += text(30, 345, "Packets: whoever has something", { size: 36, bold: true, anchor: "start" });
+    rowOf(375, ["L", "N", "L", "L", "T", "L", "L", "L", "L", "L", "L", "L"]);
+    svg += text(500, 500, "no turn stays empty, and the film is done sooner", { size: 34, color: IP, bold: true });
+    svg += text(500, 565, "L = Lena's film,  N = Nia,  T = Tom", { size: 32 });
+    return [svg, 600];
+  },
+  "queue-fills": () => {
+    let svg = text(500, 48, "How a queue fills", { size: 44, bold: true });
+    const row = (top, label, waiting, note, color) => {
+      svg += text(30, top + 40, label, { size: 34, bold: true, anchor: "start" });
+      for (let place = 0; place < 5; place++) svg += place < waiting ? box(330 + place * 74, top, 66, 80, "", { color: IP, radius: 8 }) : box(330 + place * 74, top, 66, 80, "", { color: GREY, fill: "#FFFFFF", radius: 8, dash: true, stroke: 3 });
+      svg += text(720, top + 40, note, { size: 34, bold: true, color, anchor: "start" });
+    };
+    row(95, "quiet", 0, "no waiting", IP); row(205, "a small crowd", 2, "a short wait", IP); row(315, "a long crowd", 5, "a long wait", LINK); row(425, "one more", 5, "dropped", BAD);
+    svg += box(900, 425, 66, 80, "", { color: BAD, radius: 8 }) + line([[905, 430], [961, 500]], { color: BAD }) + line([[961, 430], [905, 500]], { color: BAD });
+    svg += text(500, 560, "This queue has room for five packets.", { size: 34 });
+    return [svg, 600];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });
