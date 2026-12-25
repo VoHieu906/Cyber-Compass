@@ -24514,7 +24514,7 @@ chapters:
           Then somebody puts a photo of Otto's cake on a very popular website.
   - slug: when-traffic-is-heavy
     title: When traffic is heavy
-    minutes: 23
+    minutes: 31
     summary: A photo of Otto's cake becomes famous, and packets arrive faster than anybody can answer the bell. This lesson shows how a computer handles crowds, where packets fall when it cannot, and how an attacker uses exactly that.
     objectives:
     - Calculate why one interrupt for every packet does not work on a fast link
@@ -24528,6 +24528,7 @@ chapters:
     - TCP brakes the sender before the buffer is full. UDP does not, so a full buffer means a lost datagram.
     - A **SYN flood** fills the kernel's memory of half-open connections. **SYN cookies** let the kernel remember nothing.
     - A **DDoS** can fill the road itself. Then the packets must be stopped *before* they reach the server.
+    - A longer line helps against a **short** crowd. Against one that stays, it only makes everybody wait longer.
     resources:
     - url: https://docs.kernel.org/networking/napi.html
       label: 'Linux kernel documentation: NAPI'
@@ -24755,6 +24756,46 @@ chapters:
       - label: 'Linux kernel documentation: NAPI'
         url: https://docs.kernel.org/networking/napi.html
         kind: docs
+    - type: tension
+      heading: How long should the bell stay silent?
+      heading_level: 2
+      payload:
+        left:
+          label: Ring at once
+          description: No packet waits.
+        right:
+          label: Collect for longer
+          description: Little work for each packet.
+        settings:
+        - id: a
+          label: Ring for every frame
+          position: 5
+          text: The best service on a quiet day, and a disaster at noon. The processor runs from bell to bell.
+          left_effect: Shortest wait
+          right_effect: Most work
+        - id: b
+          label: Collect while it is busy
+          position: 45
+          text: What Linux normally does. The first frame rings at once, and all the others that come in the meantime are collected. On a quiet day nobody waits.
+          left_effect: Hardly any wait
+          right_effect: Batches when needed
+        - id: c
+          label: Wait on purpose
+          position: 88
+          text: The card can also wait a little before it rings, in case more frames come. Good for a server that sends backups. In a game, every such pause is felt.
+          left_effect: Each packet waits
+          right_effect: Few bells even in quiet times
+        initial: a
+        recommended:
+          setting: b
+          note: 'The way back is the same: when the ring is empty, the bell is switched on again.'
+      sources:
+      - label: 'Linux kernel documentation: NAPI'
+        url: https://docs.kernel.org/networking/napi.html
+        kind: docs
+      - label: 'Linux man-pages: ethtool(8)'
+        url: https://man7.org/linux/man-pages/man8/ethtool.8.html
+        kind: docs
     - type: prose
       heading: More than one pair of hands
       payload:
@@ -24845,27 +24886,12 @@ chapters:
         url: https://docs.kernel.org/networking/statistics.html
         kind: docs
     - type: step-through
-      heading: A ring with six slots
+      heading: Three frames too many
       heading_level: 2
       payload:
         steps:
-        - title: A quiet moment
-          text: One frame in, one frame out. The ring is nearly empty. The buffer has nothing to do.
-          parts:
-          - label: '1'
-            tone: accent
-          - label: ·
-          - label: ·
-          - label: ·
-          - label: ·
-          - label: ·
-          state:
-          - label: In the ring
-            value: 1 of 6
-          - label: Missed
-            value: '0'
         - title: A short crowd
-          text: 'Five come at once, and Kit takes them one by one. This is what a buffer is for: it makes a short crowd harmless. Every frame waits a little, none is lost.'
+          text: 'You know the ring from lesson 22. Our small one has six slots, and Kit takes three frames in each round. Now five come at once. No problem: this is what a buffer is for. Every frame waits a little, none is lost.'
           parts:
           - label: '1'
             tone: accent
@@ -24881,10 +24907,10 @@ chapters:
           state:
           - label: In the ring
             value: 5 of 6
-          - label: Missed
+          - label: Lost
             value: '0'
         - title: The crowd stays
-          text: Four come in for every three that go out. It looks harmless. But one is left over each time, and the ring fills.
+          text: Then four come in for every three that go out. It looks harmless. But one is left over in every round, and the ring fills.
           parts:
           - label: '4'
             tone: accent
@@ -24901,10 +24927,10 @@ chapters:
           state:
           - label: In the ring
             value: 6 of 6
-          - label: Missed
+          - label: Lost
             value: '0'
-        - title: No free slot
-          text: Frame 10 arrives. The card has no place for it, and it cannot ask the wire to wait. The frame is gone, and the card adds 1 to a counter.
+        - title: From now on, one in four
+          text: 'Once the ring is full, exactly the frame that is too much gets lost, in every round. The card can do nothing about it: it cannot ask the wire to wait.'
           parts:
           - label: '4'
             tone: accent
@@ -24923,18 +24949,18 @@ chapters:
           state:
           - label: In the ring
             value: 6 of 6
-          - label: Missed
-            value: '1'
+          - label: Lost
+            value: one in every round
         - title: Would a bigger ring help?
-          text: With 60 slots the first loss would come ten times later. But it would come. And every frame would now wait behind 59 others. You know this from the long queue in lesson 19.
+          text: With 60 slots the first loss would come much later. But it would come. And every frame would now wait behind 59 others. You know this from the long queue in lesson 19.
           parts:
           - label: 60 slots, all full
             tone: attn
           state:
           - label: In the ring
             value: 60 of 60
-          - label: Missed
-            value: growing again
+          - label: Lost
+            value: one in every round again
       sources:
       - label: 'Linux kernel documentation: Interface statistics'
         url: https://docs.kernel.org/networking/statistics.html
@@ -24958,36 +24984,54 @@ chapters:
       - label: 'Linux man-pages: udp(7)'
         url: https://man7.org/linux/man-pages/man7/udp.7.html
         kind: docs
-    - type: comparison
+    - type: sequence
       heading: Who puts on the brake?
       heading_level: 2
       payload:
-        columns:
-        - label: TCP
-          icon: exchange
-        - label: UDP
-          icon: packet
-        rows:
-        - label: The program reads too slowly
-          values:
-          - The free space in every ACK gets smaller
-          - The sender hears nothing
-        - label: The socket buffer is full
-          values:
-          - The window is 0, the sender waits
-          - The datagram is thrown away in the kernel
-        - label: What the program notices
-          values:
-          - Nothing is missing, it is only slower
-          - Something is missing, or nobody notices at all
-        - label: A loss before the socket (ring, router)
-          values:
-          - Is sent again, and the sender slows down
-          - Is lost
-        - label: Where you see it
-          values:
-          - '`ss -tn`: a full Recv-Q'
-          - '`nstat -az UdpRcvbufErrors`: a growing number'
+        actors:
+        - id: s
+          name: The sender
+        - id: k
+          name: Kernel
+        - id: p
+          name: A slow program
+        messages:
+        - from: s
+          to: k
+          label: 'TCP: 1,000 bytes'
+          states:
+            k: TCP shelf full
+          explanation: First the TCP shelf. This was the last free place.
+        - from: k
+          to: s
+          label: ACK, window 0
+          states:
+            s: waits
+          explanation: The kernel can speak to the sender, because every TCP segment gets an answer. Stop, please!
+        - from: p
+          to: k
+          label: recv
+          states:
+            k: TCP shelf has room
+          explanation: The program finally reads.
+        - from: k
+          to: s
+          label: window 1,000
+          states:
+            s: sends again
+          explanation: Go on. Nothing was lost, it only took longer.
+        - from: s
+          to: k
+          label: 'UDP: 1,000 bytes'
+          states:
+            k: UDP shelf full
+          explanation: Now the UDP shelf. It is full as well, but UDP has no answer in which the kernel could say so.
+        - from: s
+          to: k
+          label: 'UDP: 1,000 bytes'
+          states:
+            k: one datagram lost
+          explanation: 'The sender knows nothing and simply goes on. The kernel throws the datagram away and adds 1 to a counter: UdpRcvbufErrors, which nstat shows. A full TCP shelf you see with ss -tn, as a large Recv-Q.'
       sources:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
@@ -24997,6 +25041,9 @@ chapters:
         kind: docs
       - label: 'Linux man-pages: nstat(8)'
         url: https://man7.org/linux/man-pages/man8/nstat.8.html
+        kind: docs
+      - label: 'Linux man-pages: ss(8)'
+        url: https://man7.org/linux/man-pages/man8/ss.8.html
         kind: docs
     - type: prose
       heading: The line in front of the door
@@ -25040,6 +25087,34 @@ chapters:
       - label: 'Linux kernel documentation: SNMP counter'
         url: https://docs.kernel.org/networking/snmp_counter.html
         kind: docs
+    - type: timeline
+      heading: One o'clock, at Nia's desk
+      heading_level: 2
+      payload:
+        events:
+        - when: 0 s
+          title: She presses Enter
+          icon: message
+          detail: Her kernel sends a SYN. It arrives at the server, and the line is full. Thrown away. Nobody tells her.
+        - when: 1 s
+          title: The second knock
+          icon: repeat
+          detail: Her kernel has heard nothing and sends the SYN again. Full again. The counter at Otto's side has grown by two, for one single guest.
+        - when: a few seconds
+          title: The third knock
+          icon: check
+          detail: Just now, somebody has left the line. Nia gets the free place, and she is connected. (Lena was lucky with her first knock. That is the only difference between the two.)
+        - when: a little later
+          title: Her turn
+          icon: exchange
+          detail: Now she waits behind 128 others until the program calls accept for her.
+      sources:
+      - label: 'Linux kernel documentation: SNMP counter'
+        url: https://docs.kernel.org/networking/snmp_counter.html
+        kind: docs
+      - label: 'Linux kernel documentation: IP Sysctl'
+        url: https://docs.kernel.org/networking/ip-sysctl.html
+        kind: docs
     - type: prose
       heading: null
       payload:
@@ -25056,40 +25131,72 @@ chapters:
       - label: 'Linux man-pages: listen(2)'
         url: https://man7.org/linux/man-pages/man2/listen.2.html
         kind: docs
-    - type: comparison
-      heading: The same complaint, two causes
+    - type: flow
+      heading: Is it the network or the computer?
       heading_level: 2
       payload:
-        columns:
-        - label: The network is guilty
-          icon: network
-        - label: The computer is guilty
-          icon: server
-        rows:
-        - label: ping
-          values:
-          - Losses or long times
-          - Quick and complete
-        - label: Other doors of the same machine
-          values:
-          - Bad as well
-          - Fine
-        - label: ip -s link
-          values:
-          - Perhaps `errors`
-          - Quiet. Or `missed`, if the kernel is too slow
-        - label: ss -tln and ss -tn
-          values:
-          - Empty lines
-          - A full `Recv-Q`
-        - label: Packets seen on the server
-          values:
-          - Do not arrive
-          - Arrive, and get no answer
-        - label: What helps
-          values:
-          - Repair the road
-          - A faster program, more helpers, a second server
+        direction: down
+        legend:
+        - color: k2
+          label: The road is guilty
+        - color: k1
+          label: The computer is guilty
+        nodes:
+        - id: a
+          label: It hangs!
+          kind: start
+        - id: b
+          label: Is ping quick and complete?
+          kind: decision
+        - id: c
+          label: Look at the road
+          kind: end
+          color: k2
+          detail: Losses or long times. Then ip -s link may show errors, and packets do not arrive at the server at all.
+        - id: d
+          label: Do other doors work?
+          kind: decision
+          detail: For example remote login at port 22, on the same machine.
+        - id: e
+          label: Look at the whole computer
+          kind: end
+          color: k1
+          detail: Is the processor busy all the time? Does missed grow in ip -s link?
+        - id: f
+          label: 'ss -tln: is the line full?'
+          kind: decision
+        - id: g
+          label: The program is too slow
+          kind: end
+          color: k1
+          detail: The kernel lets guests in, and nobody comes to the door. A faster program, more helpers, or a second server.
+        - id: h
+          label: Look inside the program
+          kind: end
+          color: k1
+          detail: It takes guests in, and then something behind it is slow. Perhaps a database.
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'No'
+          color: k2
+        - from: b
+          to: d
+          label: 'Yes'
+        - from: d
+          to: e
+          label: 'No'
+        - from: d
+          to: f
+          label: 'Yes'
+        - from: f
+          to: g
+          label: 'Yes'
+        - from: f
+          to: h
+          label: 'No'
       sources:
       - label: 'Linux man-pages: ss(8)'
         url: https://man7.org/linux/man-pages/man8/ss.8.html
@@ -25100,15 +25207,55 @@ chapters:
       - label: 'Linux kernel documentation: SNMP counter'
         url: https://docs.kernel.org/networking/snmp_counter.html
         kind: docs
-    - type: callout
-      heading: null
+    - type: prose
+      heading: Then make the line longer!
       payload:
-        tone: tip
-        text: 'The last line of the table matters. You could make the line longer: ask for 1,000 places in `listen`. That is a good answer to a short crowd. But if the program is too slow every minute of the day, guests now wait a long time in a long line, and many give up before it is their turn.'
+        text: |-
+          This is what most people try first, and Otto too. We tested it for him. A program needs a hundredth of a second for each guest, so it can serve about 100 in a second. We sent it 150 friendly guests in every second, for ten seconds. Each guest waited for five seconds at most and then gave up.
+
+          With a line for 16, about half of the guests were served: 734 of 1,500. With a line for 1,000, it was 1,350. A great success? Look at *how long* they waited.
       sources:
       - label: 'Linux man-pages: listen(2)'
         url: https://man7.org/linux/man-pages/man2/listen.2.html
         kind: docs
+    - type: media
+      heading: A line for a thousand
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/longer-line.webp
+          alt: 'Bar chart. Guests who came in the first second waited 0.29 seconds. The wait grows evenly: 0.84, 1.4, 1.95, 2.51, 3.06, 3.61, 4.16 and 4.72 seconds. Guests of the tenth second reached the limit of 5 seconds and gave up.'
+        caption: Every second, about 50 more guests come than leave, so every second the wait grows by half a second. All guests of the last second gave up, although the program never paused. A long line turns no into not yet, and that helps only if the crowd goes away soon.
+      sources:
+      - label: 'Linux man-pages: listen(2)'
+        url: https://man7.org/linux/man-pages/man2/listen.2.html
+        kind: docs
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: A program can serve 200 guests in a second, and 220 come, all day long. What does a line that is ten times longer change?
+          options:
+          - text: All guests are served now
+            correct: false
+          - text: The trouble begins later, and the waiting times get longer
+            correct: true
+          - text: The program gets faster
+            correct: false
+          - text: Nothing at all, not even at the beginning
+            correct: false
+          explanation: Twenty guests are left over in every second. A longer line holds them for some time. Then it is full too.
+        - prompt: Why does the kernel switch the bell off when many frames come?
+          options:
+          - text: To save electricity
+            correct: false
+          - text: To lose fewer bits on the cable
+            correct: false
+          - text: Because answering each bell costs more time than there is
+            correct: true
+          - text: Because the card is broken
+            correct: false
+          explanation: One bell is enough to say that there is work. After that, the kernel collects frame after frame without being called.
     - type: prose
       heading: When somebody does it on purpose
       payload:
@@ -25167,35 +25314,54 @@ chapters:
       - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
         url: https://www.rfc-editor.org/rfc/rfc4987
         kind: rfc
-    - type: comparison
-      heading: Two ways to know a guest again
+    - type: sequence
+      heading: A guest, and a ghost
       heading_level: 2
       payload:
-        columns:
-        - label: Remember
-          icon: memory
-        - label: SYN cookie
-          icon: hash
-        rows:
-        - label: After a SYN
-          values:
-          - Write it in a list
-          - Calculate a number, send it, forget
-        - label: 100,000 false SYNs
-          values:
-          - 100,000 places needed
-          - No places needed
-        - label: An honest guest answers
-          values:
-          - Look into the list
-          - Calculate again and compare
-        - label: The price
-          values:
-          - Memory
-          - Some calculating, and some TCP options may be lost
+        actors:
+        - id: n
+          name: Nia's kernel
+        - id: k
+          name: Otto's kernel
+        - id: g
+          name: Invented address
+        messages:
+        - from: n
+          to: k
+          label: SYN
+          states:
+            k: calculates
+          explanation: The list is full, so Otto's kernel calculates a number from the addresses, the ports, the time and its secret.
+        - from: k
+          to: n
+          label: SYN-ACK, number 7,301
+          states:
+            k: remembers nothing
+          explanation: The number is made up for this example. It travels to Nia, and Otto's kernel forgets it.
+        - from: k
+          to: g
+          label: SYN-ACK, number 2,954
+          states:
+            k: remembers nothing
+          explanation: The same happens for a false SYN. The number travels to an address where nobody has asked.
+        - from: n
+          to: k
+          label: ACK 7,302
+          states:
+            k: calculates again
+          explanation: Nia answers with the number plus one, as TCP always does. She does not know that she carried the note for Otto's kernel.
+        - from: k
+          to: n
+          label: Welcome
+          states:
+            k: one real table
+          explanation: 7,302 minus 1 is 7,301. It fits. Only now does the kernel use memory for this guest. From the invented address nothing ever comes.
       sources:
       - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
         url: https://www.rfc-editor.org/rfc/rfc4987
+        kind: rfc
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
         kind: rfc
     - type: callout
       heading: null
@@ -25297,15 +25463,33 @@ chapters:
       - label: 'RFC 2827: Network Ingress Filtering'
         url: https://www.rfc-editor.org/rfc/rfc2827
         kind: rfc
-    - type: steps
-      heading: The flood, in numbers
+    - type: spectrum
+      heading: Eighty times as much
       heading_level: 3
       payload:
-        items:
-        - Mallory's own link sends 50 Mbit/s of questions.
-        - With certain DNS questions, the answer can be about **80 times** as large as the question (a number from RFC 5358).
-        - 50 × 80 = 4,000 Mbit/s = **4 Gbit/s** arrive in front of Otto.
-        - His link carries 1 Gbit/s. Of four packets, at least three are thrown away, and the provider's router cannot know which one was Nia's.
+        scale: log
+        unit: Mbit/s
+        ends:
+          low: A small link
+          high: A wide road
+        markers:
+        - id: a
+          label: What Mallory sends
+          value: 50
+          note: '50'
+          tone: attn
+          detail: 'An example: her own link is nothing special.'
+        - id: b
+          label: What Otto's link can carry
+          value: 1000
+          note: 1,000
+          tone: accent
+        - id: c
+          label: What arrives in front of it
+          value: 4000
+          note: 4,000
+          tone: attn
+          detail: With certain DNS questions, the answer can be about 80 times as large as the question (RFC 5358). 50 × 80 = 4,000. Of four packets, at least three are thrown away, and the provider's router cannot know which one was Nia's.
       sources:
       - label: 'RFC 5358: Preventing Use of Recursive Nameservers in Reflector Attacks'
         url: https://www.rfc-editor.org/rfc/rfc5358
@@ -25328,32 +25512,14 @@ chapters:
       - label: 'RFC 5358: Preventing Use of Recursive Nameservers in Reflector Attacks'
         url: https://www.rfc-editor.org/rfc/rfc5358
         kind: rfc
-    - type: comparison
-      heading: Fill what, stop where
+    - type: media
+      heading: Five narrow places
       heading_level: 2
       payload:
-        columns:
-        - label: What is full
-          icon: archive
-        - label: Where to stop it
-          icon: shield
-        rows:
-        - label: Slow program
-          values:
-          - The accept queue
-          - 'In the program: faster, or more helpers'
-        - label: SYN flood
-          values:
-          - The list of half-open connections
-          - 'In the kernel: SYN cookies'
-        - label: Very many tiny packets
-          values:
-          - The ring, the processor
-          - As early as possible, before much work is done
-        - label: Reflection, DDoS
-          values:
-          - The link
-          - 'Before the link: provider, large network in front'
+        media:
+          file: courses/media/computer-networking-101/narrow-places.webp
+          alt: Five boxes from top to bottom. 1 The link, stop it at the provider. 2 The ring, refuse early with little work. 3 The list of half-open connections, SYN cookies. 4 The accept queue, a faster program. 5 The program, a second server.
+        caption: All five places of this lesson, in the order in which a packet meets them. Find the first one that is full. Work on a later one changes nothing for the packets that never get there.
       sources:
       - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
         url: https://www.rfc-editor.org/rfc/rfc4987
@@ -25369,11 +25535,63 @@ chapters:
       payload:
         tone: warning
         text: Never try a flood out on machines that are not yours, not even "for a second". It is a crime in many countries, it hits everyone who shares the link, and a test tool is not an excuse. If you want to see it, use two virtual machines of your own, with no connection to the outside.
-    - type: callout
-      heading: null
+    - type: prose
+      heading: A crowd or a flood?
       payload:
-        tone: info
-        text: 'A famous photo and an attack can look the same in the first minutes: many addresses, a full line. A few questions help. Do the guests finish their handshakes? Do they ask for something real? Do they come back after an answer? A crowd wants cake. A flood does not wait for it.'
+        text: 'A famous photo and an attack can look the same in the first minutes: many addresses, a full line. But a crowd wants cake, and a flood does not wait for it. A few questions help to tell them apart. No single answer proves anything. Several together make a picture.'
+      sources:
+      - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
+        url: https://www.rfc-editor.org/rfc/rfc4987
+        kind: rfc
+    - type: tree
+      heading: Three questions for a full house
+      heading_level: 2
+      payload:
+        legend:
+        - color: k4
+          label: More like a crowd
+        - color: k5
+          label: More like a flood
+        nodes:
+        - id: r
+          label: Who are all these guests?
+        - id: a
+          parent: r
+          label: Do they finish the handshake?
+        - id: b
+          parent: r
+          label: What do they ask for?
+        - id: c
+          parent: r
+          label: Do they read the answer?
+        - id: a1
+          parent: a
+          label: Most of them do
+          color: k4
+        - id: a2
+          parent: a
+          label: Hardly any
+          color: k5
+        - id: b1
+          parent: b
+          label: The photo, then the prices
+          color: k4
+        - id: b2
+          parent: b
+          label: Always the same, or nothing
+          color: k5
+        - id: c1
+          parent: c
+          label: Yes, and some come back
+          color: k4
+        - id: c2
+          parent: c
+          label: No, they never wait
+          color: k5
+      sources:
+      - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
+        url: https://www.rfc-editor.org/rfc/rfc4987
+        kind: rfc
     - type: knowledge-check
       heading: Check yourself
       payload:

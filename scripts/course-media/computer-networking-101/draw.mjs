@@ -783,6 +783,29 @@ const drawings = {
     svg += arrow([[640, 590], [240, 590]], { color: KERNEL, width: 7 }) + text(660, 590, "it grows to the front", { size: 32, color: KERNEL, bold: true, anchor: "start" });
     return [svg, 625];
   },
+  "longer-line": () => {
+    let svg = text(500, 34, "How long guests waited, second by second", { size: 40, bold: true });
+    const waits = [0.29, 0.84, 1.4, 1.95, 2.51, 3.06, 3.61, 4.16, 4.72]; const base = 545; const Y = (s) => base - s * 84;
+    [1, 2, 3, 4, 5].forEach((s) => { svg += line([[110, Y(s)], [985, Y(s)]], { color: s === 5 ? BAD : "#CBD5E1", width: s === 5 ? 5 : 2, dash: s === 5 }) + text(55, Y(s), s + " s", { size: 32, color: s === 5 ? BAD : GREY }); });
+    svg += text(125, Y(5) - 28, "here a guest gives up", { size: 32, bold: true, color: BAD, anchor: "start" });
+    waits.forEach((w, k) => { svg += box(125 + k * 86, Y(w), 66, w * 84, "", { color: KERNEL, fill: "#ECFCCB", radius: 4 }); });
+    svg += box(125 + 9 * 86, Y(5), 66, 5 * 84, "", { color: BAD, fill: "#FDF2F8", radius: 4 });
+    svg += line([[110, base], [985, base]], { color: INK, width: 4 });
+    for (let k = 0; k < 10; k += 1) svg += text(158 + k * 86, base + 30, String(k + 1), { size: 32 });
+    svg += text(545, base + 74, "second in which the guest came", { size: 32, color: GREY });
+    return [svg, 645];
+  },
+  "narrow-places": () => {
+    let svg = "";
+    const place = (y, inset, number, name, full, stop, color, fill) => { svg += box(45 + inset, y, 450 - inset * 2, 100, "", { color, fill }) + step(45 + inset, y + 6, number, color) + text(270, y + 34, name, { size: 36, bold: true, color }) + text(270, y + 72, full, { size: 32 }) + text(520, y + 34, "Stop it here:", { size: 30, color: GREY, anchor: "start" }) + text(520, y + 72, stop, { size: 32, bold: true, anchor: "start" }); };
+    place(20, 0, 1, "The link", "full of bits", "at the provider, before it", LINK, "#FFFBEB");
+    place(165, 18, 2, "The ring", "full of frames", "refuse early, little work", KERNEL, "#F7FEE7");
+    place(310, 36, 3, "Half-open list", "full of SYNs", "SYN cookies", TCP, "#F5F3FF");
+    place(455, 54, 4, "Accept queue", "full of guests", "a faster program", TCP, "#F5F3FF");
+    place(600, 72, 5, "The program", "too much work", "a second server", APP, "#EFF6FF");
+    [120, 265, 410, 555].forEach((y) => { svg += arrow([[270, y + 3], [270, y + 41]], { color: GREY, width: 7 }); });
+    return [svg, 720];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });
