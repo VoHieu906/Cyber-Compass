@@ -21643,6 +21643,11 @@ chapters:
       heading_level: 2
       payload:
         layout: loop
+        loop:
+        - a
+        - b
+        - c
+        - d
         nodes:
         - id: a
           label: accept
