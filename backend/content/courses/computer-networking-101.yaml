@@ -25638,7 +25638,7 @@ chapters:
           One thing stays in the head. A packet that has to be refused should be refused **early**, before it costs time. The program is much too late for that. So where inside the computer can the system say *no*?
   - slug: where-the-system-can-step-in
     title: Where the system can step in
-    minutes: 19
+    minutes: 29
     summary: Every packet passes through the kernel, so the kernel can refuse it, turn it round, or carry it to a computer that does not really exist. This lesson looks at the firewall inside the machine, the loopback, and how containers and virtual machines get their own network.
     objectives:
     - Say at which three places the firewall of the kernel looks at packets, and which one a packet meets
@@ -25646,12 +25646,14 @@ chapters:
     - Follow a packet that never leaves the machine, over the loopback
     - Explain at a high level how a container and a virtual machine get their own network
     - Say what is shared between a container and its host, and why that matters for security
+    - Find out which gate a packet for a container meets, and test it from outside
     takeaways:
     - 'The kernel''s firewall has three gates: **input** (for this machine), **output** (from this machine), **forward** (passing through).'
     - 'A **stateful** firewall remembers connections: answers to your own questions may come in, strangers may not.'
     - Packets to 127.0.0.1 never reach a network card. They turn round inside the kernel.
     - A **container** gets its own view of the network from the *same* kernel. A **virtual machine** brings its *own* kernel and gets a card made of software.
     - 'Refuse as early as possible, but remember: a rule on the server cannot empty the road in front of it.'
+    - Packets for a published container port meet the gate **forward**, not *input*. Check from outside.
     resources:
     - url: https://man7.org/linux/man-pages/man8/iptables.8.html
       label: 'Linux man-pages: iptables(8)'
@@ -25801,46 +25803,89 @@ chapters:
       - label: 'Linux man-pages: iptables(8)'
         url: https://man7.org/linux/man-pages/man8/iptables.8.html
         kind: docs
-    - type: comparison
-      heading: Otto's input gate, read from top to bottom
+    - type: step-through
+      heading: Three guests at Otto's input gate
       heading_level: 2
       payload:
-        columns:
-        - label: The rule in words
-          icon: list
-        - label: Nia to port 7000
-          icon: message
-        - label: Mallory to port 8080
-          icon: attacker
-        rows:
-        - label: Rule 0
-          values:
-          - Comes from this machine itself (loopback, `lo`)? Let in
-          - Does not fit
-          - Does not fit
-        - label: Rule 1
-          values:
-          - Belongs to a known connection? Let in
-          - 'New: does not fit'
-          - 'New: does not fit'
-        - label: Rule 2
-          values:
-          - New, TCP, port 7000? Let in
-          - '**Fits. Let in**'
-          - Does not fit
-        - label: Rule 3
-          values:
-          - TCP, port 22, from Otto's home? Let in
-          - Not read any more
-          - Does not fit
-        - label: Policy
-          values:
-          - 'Everything else: drop'
-          - Not read any more
-          - '**Drop**'
+        steps:
+        - title: The list
+          text: Four rules, and one answer for everything else. Now three packets come, one after the other.
+          parts:
+          - label: '0: from this machine? in'
+          - label: '1: known connection? in'
+          - label: '2: port 7000? in'
+          - label: '3: port 22, Otto''s home? in'
+          - label: 'policy: drop'
+          state:
+          - label: Reads
+            value: from top to bottom
+        - title: Nia, port 7000
+          text: She does not come from this machine, and her connection is new. Rule 2 fits. In! The kernel stops reading here.
+          parts:
+          - label: '0: no'
+            tone: muted
+          - label: '1: no'
+            tone: muted
+          - label: '2: yes, in'
+            tone: accent
+          - label: '3'
+          - label: policy
+          state:
+          - label: Rules read
+            value: '3'
+          - label: Decision
+            value: let in
+        - title: Nia's second packet
+          text: Now her connection is known, and rule 1 fits. Most packets of a day end here. That is why this rule stands near the top.
+          parts:
+          - label: '0: no'
+            tone: muted
+          - label: '1: yes, in'
+            tone: accent
+          - label: '2'
+          - label: '3'
+          - label: policy
+          state:
+          - label: Rules read
+            value: '2'
+          - label: Decision
+            value: let in
+        - title: Mallory, port 8080
+          text: No rule fits, not one. So the policy decides.
+          parts:
+          - label: '0: no'
+            tone: muted
+          - label: '1: no'
+            tone: muted
+          - label: '2: no'
+            tone: muted
+          - label: '3: no'
+            tone: muted
+          - label: 'policy: drop'
+            tone: attn
+          state:
+          - label: Rules read
+            value: all
+          - label: Decision
+            value: drop
+        - title: The same rules, in a bad order
+          text: 'We tried this too: first a rule *port 8080: drop*, and below it *port 8080: let in*. The guest stood outside until the time ran out. The second rule was correct, and nobody ever read it.'
+          parts:
+          - label: port 8080? drop
+            tone: attn
+          - label: port 8080? in
+            tone: muted
+          state:
+          - label: Rules read
+            value: '1'
+          - label: Decision
+            value: drop
       sources:
       - label: 'Linux man-pages: iptables(8)'
         url: https://man7.org/linux/man-pages/man8/iptables.8.html
+        kind: docs
+      - label: 'Linux man-pages: nft(8)'
+        url: https://man7.org/linux/man-pages/man8/nft.8.html
         kind: docs
     - type: prose
       heading: null
@@ -25855,6 +25900,43 @@ chapters:
       payload:
         tone: tip
         text: Do you remember the forgotten test page at port 8080 in lesson 21? This list protects it, although Otto has forgotten it. *Everything is forbidden, except what is on the list* is called **default deny**. The opposite, forbidding the bad things one by one, works only if you think of everything. Nobody does.
+    - type: tension
+      heading: How strict should the gate be?
+      heading_level: 2
+      payload:
+        left:
+          label: Convenient
+          description: Everything simply works.
+        right:
+          label: Strict
+          description: Only what is needed gets through.
+        settings:
+        - id: a
+          label: Allow all, forbid some
+          position: 8
+          text: Otto writes down every danger he knows. The danger he does not know walks in.
+          left_effect: No complaints
+          right_effect: Every forgotten door is open
+        - id: b
+          label: Forbid all, allow some, coming in
+          position: 55
+          text: New guests only at the doors on the list. Whatever the server itself sends may go out. A good beginning for most servers.
+          left_effect: A new service needs a new rule
+          right_effect: Forgotten doors are closed
+        - id: c
+          label: Forbid all, in both directions
+          position: 92
+          text: The server may also speak only to machines on a list. A stolen program can no longer call home. But the first update fails on Monday, because nobody has thought of the update server.
+          left_effect: Every change needs work
+          right_effect: Very few ways in and out
+        initial: a
+        recommended:
+          setting: b
+          note: Take the third one for machines that hold something precious.
+      sources:
+      - label: 'Linux man-pages: iptables(8)'
+        url: https://man7.org/linux/man-pages/man8/iptables.8.html
+        kind: docs
     - type: prose
       heading: A firewall with a memory
       payload:
@@ -25959,6 +26041,69 @@ chapters:
       payload:
         tone: warning
         text: A firewall decides by addresses, ports and connections. It does not know whether the *content* is good. If port 7000 is open and the program behind it has a mistake, the attack comes in through the open door, politely, with a correct handshake.
+    - type: topology
+      heading: Two gates that do not talk
+      heading_level: 2
+      payload:
+        aspect: '16:9'
+        legend:
+        - color: k4
+          label: The question
+        - color: k5
+          label: The answer, dropped
+        devices:
+        - id: n
+          label: Office
+          kind: laptop
+          x: 8
+          y: 50
+        - id: a
+          label: Firewall A
+          kind: firewall
+          x: 40
+          y: 15
+          color: k4
+          detail: Sees the SYN go out and writes the conversation into its notebook.
+        - id: b
+          label: Firewall B
+          kind: firewall
+          x: 40
+          y: 85
+          color: k5
+          detail: Gets a SYN-ACK for a conversation it has never heard of. A stranger! It drops the packet. Its rules are correct.
+        - id: c
+          label: The internet
+          kind: cloud
+          x: 70
+          y: 50
+          detail: The routers here choose the way back by themselves (lesson 14).
+        - id: s
+          label: Server
+          kind: server
+          x: 93
+          y: 50
+          detail: Has answered politely, and wonders why the guest does not react.
+        links:
+        - from: n
+          to: a
+          label: SYN
+          color: k4
+        - from: a
+          to: c
+          color: k4
+        - from: c
+          to: s
+          color: k4
+        - from: c
+          to: b
+          label: SYN-ACK
+          color: k5
+        - from: b
+          to: n
+      sources:
+      - label: 'Linux kernel documentation: Netfilter conntrack sysctl'
+        url: https://docs.kernel.org/networking/nf_conntrack-sysctl.html
+        kind: docs
     - type: prose
       heading: A packet that never leaves home
       payload:
@@ -26044,11 +26189,43 @@ chapters:
       payload:
         tone: tip
         text: This is why `ping 127.0.0.1` is a small but useful test. It says nothing about your cable or your Wi-Fi. It says that the network part of the kernel is alive. And if a server answers at 127.0.0.1 but not from outside, you know which half of the way to look at.
-    - type: callout
-      heading: null
+    - type: sequence
+      heading: Whose 127.0.0.1?
+      heading_level: 2
       payload:
-        tone: recap
-        text: 'Now you can explain the rule from lesson 21 all the way down: a server that listens only on 127.0.0.1 is safe from outside, because packets for this address never come through a card.'
+        actors:
+        - id: c
+          name: Shop in a container
+        - id: k
+          name: Kernel
+        - id: h
+          name: Program on the server
+        messages:
+        - from: h
+          to: k
+          label: connect 127.0.0.1:8080
+          explanation: First we knock from the server itself. A little web server listens there.
+        - from: k
+          to: h
+          label: connected
+          explanation: Of course. Down the stairs, and up again.
+        - from: c
+          to: k
+          label: connect 127.0.0.1:8080
+          explanation: Now the same words from inside a container, a flat of its own on this server. How this flat is built, you will see next.
+        - from: k
+          to: c
+          label: Connection refused
+          states:
+            c: nobody here at 8080
+          explanation: The kernel has not made a mistake. 127.0.0.1 means this machine itself, and for the container that is the container. It knocked at its own empty room.
+      sources:
+      - label: 'Linux man-pages: network_namespaces(7)'
+        url: https://man7.org/linux/man-pages/man7/network_namespaces.7.html
+        kind: docs
+      - label: 'Linux man-pages: ip(7)'
+        url: https://man7.org/linux/man-pages/man7/ip.7.html
+        kind: docs
     - type: prose
       heading: A flat that thinks it is a house
       payload:
@@ -26062,6 +26239,89 @@ chapters:
         kind: docs
       - label: 'Linux man-pages: namespaces(7)'
         url: https://man7.org/linux/man-pages/man7/namespaces.7.html
+        kind: docs
+    - type: step-through
+      heading: Build a flat, one step at a time
+      heading_level: 2
+      payload:
+        steps:
+        - title: Four empty walls
+          text: We built one by hand, with the same tools of the kernel that container programs use. After `ip netns add shop`, the new flat has nothing but a loopback, and even that is switched off.
+          parts:
+          - label: 'shop: lo, off'
+            tone: muted
+          - label: server
+          - label: outside
+          state:
+          - label: Reaches outside?
+            value: Network is unreachable
+        - title: Lay a cable
+          text: 'A pair of virtual cards: one end in the flat, the other in the bridge. The flat gets the address 172.17.0.2. Now it can ping the bridge at 172.17.0.1.'
+          parts:
+          - label: 'shop: eth0'
+            tone: accent
+          - label: bridge
+            tone: accent
+          - label: server
+          - label: outside
+          state:
+          - label: Reaches the bridge?
+            value: 'yes'
+          - label: Reaches outside?
+            value: Network is unreachable
+        - title: Show the way
+          text: 'The cable is there, but the routing table knows only the neighbours. We add a default gateway: the bridge. The error is gone. But no answer comes back either!'
+          parts:
+          - label: 'shop: eth0'
+            tone: accent
+          - label: bridge
+            tone: accent
+          - label: server, forward
+            tone: accent
+          - label: outside
+            tone: attn
+          state:
+          - label: Error
+            value: none
+          - label: Answer
+            value: none
+        - title: Translate the address
+          text: 'Of course: 172.17.0.2 is a private address. The machine outside does not know the way back. So the server must do what Bram does for Nia: NAT. One more rule, and the answer is there.'
+          parts:
+          - label: 'shop: eth0'
+            tone: accent
+          - label: bridge
+            tone: accent
+          - label: server, NAT
+            tone: accent
+          - label: outside
+            tone: accent
+          state:
+          - label: Reaches outside?
+            value: 'yes'
+          - label: Outside sees
+            value: 198.51.100.20
+        - title: What we have used
+          text: A card, a cable, a switch, an address, a route and NAT. Six old friends from this course, and not one new idea. When a container has no network, check them in this order.
+          parts:
+          - label: card
+          - label: address
+          - label: bridge
+          - label: route
+          - label: forward
+          - label: NAT
+          state:
+          - label: Look for a fault
+            value: from the inside to the outside
+      sources:
+      - label: 'Linux man-pages: ip-netns(8)'
+        url: https://man7.org/linux/man-pages/man8/ip-netns.8.html
+        kind: docs
+      - label: 'Linux man-pages: veth(4)'
+        url: https://man7.org/linux/man-pages/man4/veth.4.html
+        kind: docs
+      - label: 'Linux man-pages: network_namespaces(7)'
+        url: https://man7.org/linux/man-pages/man7/network_namespaces.7.html
         kind: docs
     - type: prose
       heading: null
@@ -26195,11 +26455,64 @@ chapters:
       - label: 'Linux man-pages: veth(4)'
         url: https://man7.org/linux/man-pages/man4/veth.4.html
         kind: docs
-    - type: callout
-      heading: null
+    - type: step-through
+      heading: The rule that looked right
+      heading_level: 2
       payload:
-        tone: warning
-        text: 'A surprise that has opened many databases to the world: packets for a container go through the gate **forward**, not **input**. So a careful list of rules at *input* may not protect a published container port at all. After you publish a port, check from **outside** who can reach it. If only the server itself needs it, publish it on 127.0.0.1.'
+        steps:
+        - title: Close everything
+          text: Otto is careful. His input gate drops everything except port 7000. We built exactly this and knocked from outside at port 8080, where a program of the server itself listens.
+          parts:
+          - label: guest
+          - label: 'input: drop'
+            tone: attn
+          - label: program
+          state:
+          - label: Port 8080
+            value: timed out
+        - title: Publish a port of the shop
+          text: Now the container publishes its port 80 as port 8000 of the server. The input gate stays as it is. It still drops everything. So port 8000 is closed too. Is it?
+          parts:
+          - label: guest
+          - label: 'input: drop'
+            tone: attn
+          - label: shop, port 80
+          state:
+          - label: Port 8000
+            value: '?'
+        - title: Open to the world
+          text: The guest is in. The input counters have not moved at all. The packet got a new *to* address first, 172.17.0.2, so it is not for this machine any more. It goes through **forward**, and nobody has written a rule there.
+          parts:
+          - label: guest
+          - label: 'forward: empty'
+            tone: accent
+          - label: shop, port 80
+            tone: accent
+          state:
+          - label: Port 8000
+            value: open
+        - title: The right gate
+          text: One rule at the forward gate, and the door is closed. After you publish a port, always knock once from *outside*. If only the server itself needs it, publish it on 127.0.0.1.
+          parts:
+          - label: guest
+          - label: 'forward: drop'
+            tone: attn
+          - label: shop, port 80
+          state:
+          - label: Port 8000
+            value: timed out
+        - title: Real container programs
+          text: 'The documentation of Docker says the same: packets for published ports are redirected before they reach the input rules of a common firewall tool for Linux. So this is not a mistake in our test. Many people meet it by surprise.'
+          parts:
+          - label: guest
+          - label: 'input: not asked'
+            tone: muted
+          - label: forward
+            tone: accent
+          - label: container
+          state:
+          - label: Remember
+            value: which gate does it meet?
       sources:
       - label: 'Docker Docs: Packet filtering and firewalls'
         url: https://docs.docker.com/engine/network/packet-filtering-firewalls/
@@ -26207,9 +26520,35 @@ chapters:
       - label: 'Docker Docs: Port publishing and mapping'
         url: https://docs.docker.com/engine/network/port-publishing/
         kind: docs
-      - label: 'Linux man-pages: iptables(8)'
-        url: https://man7.org/linux/man-pages/man8/iptables.8.html
+      - label: 'Linux man-pages: nft(8)'
+        url: https://man7.org/linux/man-pages/man8/nft.8.html
         kind: docs
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: A program in a container connects to 127.0.0.1, port 3306. The database runs directly on the server, not in the container. What happens?
+          options:
+          - text: It works, both are on the same computer
+            correct: false
+          - text: 'Connection refused: inside the container, 127.0.0.1 is the container itself'
+            correct: true
+          - text: The packet goes to the internet
+            correct: false
+          - text: The firewall asks for a password
+            correct: false
+          explanation: The container has its own loopback. Nobody listens there.
+        - prompt: 'A new rule *port 22: let in* stands at the very end of the list, below *everything: drop*. What does it change?'
+          options:
+          - text: Port 22 is open now
+            correct: false
+          - text: Port 22 is open only for known connections
+            correct: false
+          - text: 'Nothing: the rule above it already fits every packet'
+            correct: true
+          - text: The kernel reads both and takes the friendlier one
+            correct: false
+          explanation: The first rule that fits decides. The order is part of the rule.
     - type: prose
       heading: A house inside the house
       payload:
@@ -26217,6 +26556,21 @@ chapters:
           A **virtual machine** goes further. It is a complete computer made of software, with its **own kernel**. Its Kit is another Kit, who believes that there is a real card, a real ring, a real bell.
 
           Below, a program of the main system plays the hardware. When the inner kernel puts a frame into its ring, the outer system takes it out and hands it to a bridge, or to the real card. So a packet for a virtual machine climbs the stairs of one kernel up to the bridge, and then all the stairs of a second one.
+      sources:
+      - label: 'QEMU: Introduction to system emulation'
+        url: https://www.qemu.org/docs/master/system/introduction.html
+        kind: docs
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.5 Implementation'
+        url: https://book.systemsapproach.org/internetworking/impl.html
+        kind: book
+    - type: media
+      heading: Two staircases
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/two-staircases.webp
+          alt: A packet comes from the real network card (1) up to a bridge in the outer kernel, from there (2) to a card made of software in the virtual machine, then through IP (3) and TCP (4) of the inner kernel to the shop program (5). A normal program beside it needs only the outer kernel.
+        caption: 'Pink: the way to a program in a virtual machine. It crosses two kernels, and each has its own gates, its own notebook and its own buffers. Grey: the short way to a normal program on the same server.'
       sources:
       - label: 'QEMU: Introduction to system emulation'
         url: https://www.qemu.org/docs/master/system/introduction.html

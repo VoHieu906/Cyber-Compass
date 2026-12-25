@@ -806,6 +806,20 @@ const drawings = {
     [120, 265, 410, 555].forEach((y) => { svg += arrow([[270, y + 3], [270, y + 41]], { color: GREY, width: 7 }); });
     return [svg, 720];
   },
+  "two-staircases": () => {
+    let svg = box(15, 15, 970, 640, "", { color: KERNEL, fill: "#F7FEE7" }) + text(40, 625, "Otto's server", { size: 36, bold: true, anchor: "start", color: KERNEL });
+    svg += box(520, 45, 440, 430, "", { color: TCP, fill: "#F5F3FF" }) + text(740, 75, "Virtual machine", { size: 36, bold: true, color: TCP });
+    const floor = (x, y, w, label, color, fill) => { svg += box(x, y, w, 66, label, { color, fill, size: 32, radius: 8 }); };
+    floor(600, 105, 280, "The shop", APP, "#EFF6FF"); floor(600, 195, 280, "Inner kernel: TCP", TCP, "#FFFFFF"); floor(600, 285, 280, "Inner kernel: IP", TCP, "#FFFFFF"); floor(600, 375, 280, "Card of software", LINK, "#FFFBEB");
+    floor(60, 105, 330, "A normal program", APP, "#EFF6FF"); floor(60, 285, 330, "Outer kernel: TCP, IP", KERNEL, "#FFFFFF");
+    floor(230, 510, 440, "Bridge, in the outer kernel", KERNEL, "#ECFCCB"); 
+    svg += box(230, 720, 440, 70, "The real network card", { color: LINK, fill: "#FFFBEB", size: 34 });
+    [[740, 372, 354], [740, 282, 264], [740, 192, 174]].forEach(([x, from, to]) => { svg += arrow([[x, from], [x, to]], { color: BAD, width: 8 }); });
+    svg += arrow([[450, 717], [450, 582]], { color: BAD, width: 8 }) + arrow([[674, 543], [740, 543], [740, 447]], { color: BAD, width: 8 });
+    svg += arrow([[300, 507], [225, 507], [225, 357]].slice(1), { color: GREY, width: 6 }) + arrow([[225, 282], [225, 177]], { color: GREY, width: 6 });
+    svg += step(415, 680, "1", BAD) + step(705, 580, "2", BAD) + step(918, 318, "3", BAD) + step(918, 228, "4", BAD) + step(918, 138, "5", BAD);
+    return [svg, 805];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });
