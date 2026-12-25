@@ -496,6 +496,31 @@ const drawings = {
     svg += box(800, 330, 190, 110, "72 bytes", { size: 38, fill: "#FFFFFF", color: INK });
     return [svg, y + 20];
   },
+  "shared-or-switched": () => {
+    const names = ["laptop", "printer", "television", "phone"], x = [130, 377, 623, 870];
+    let svg = text(500, 45, "One shared cable", { size: 42, bold: true, color: LINK });
+    names.forEach((name, n) => { const wait = n > 1; svg += box(x[n] - 100, 85, 200, 80, name, { color: wait ? GREY : APP }) + line([[x[n], 165], [x[n], 230]], { color: wait ? GREY : LINK }); });
+    svg += line([[60, 235], [940, 235]], { color: LINK, width: 16 }) + arrow([[150, 290], [357, 290]], { color: APP, both: true, width: 7 }) + text(253, 335, "talking", { size: 34, bold: true, color: APP }) + text(746, 300, "waiting", { size: 34, bold: true, color: GREY });
+    svg += line([[40, 385], [960, 385]], { color: "#CBD5E1", width: 3 });
+    svg += text(500, 435, "A switch in the middle", { size: 42, bold: true, color: LINK });
+    names.forEach((name, n) => { const color = n > 1 ? TCP : APP; svg += box(x[n] - 100, 475, 200, 80, name, { color }); });
+    svg += box(60, 660, 880, 160, "", { color: LINK }) + text(500, 790, "switch", { size: 36, bold: true, color: LINK });
+    svg += arrow([[130, 560], [130, 725], [377, 725], [377, 560]], { color: APP, both: true, width: 8 }) + arrow([[623, 560], [623, 725], [870, 725], [870, 560]], { color: TCP, both: true, width: 8 });
+    svg += text(253, 615, "talking", { size: 34, bold: true, color: APP }) + text(746, 615, "talking too", { size: 34, bold: true, color: TCP });
+    return [svg, 850];
+  },
+  "storm": () => {
+    let svg = laptop(130, 60, 170) + text(130, 215, "one broadcast", { size: 32, bold: true });
+    svg += arrow([[130, 245], [130, 330]], { color: INK, width: 8 });
+    svg += box(40, 335, 200, 330, "switch\nA", { color: LINK, size: 38 }) + box(760, 335, 200, 330, "switch\nB", { color: LINK, size: 38 });
+    svg += line([[240, 400], [760, 400]], { color: "#CBD5E1", width: 30 }) + line([[240, 600], [760, 600]], { color: "#CBD5E1", width: 30 });
+    svg += text(500, 300, "cable 1", { size: 34, color: GREY, bold: true }) + text(500, 700, "cable 2", { size: 34, color: GREY, bold: true });
+    svg += arrow([[270, 385], [735, 385]], { color: BAD, width: 8 }) + arrow([[735, 585], [270, 585]], { color: BAD, width: 8 });
+    svg += arrow([[735, 416], [270, 416]], { color: TCP, width: 8 }) + arrow([[270, 616], [735, 616]], { color: TCP, width: 8 });
+    svg += text(500, 470, "copy 1 goes round this way", { size: 32, bold: true, color: BAD }) + text(500, 530, "copy 2 goes round the other way", { size: 32, bold: true, color: TCP });
+    svg += text(620, 130, "Nobody ever takes them out.", { size: 40, bold: true, color: BAD });
+    return [svg, 740];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });

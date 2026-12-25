@@ -4078,13 +4078,14 @@ chapters:
           With twenty machines on one network, how does a frame find the right cable, and only that one?
   - slug: switches-and-vlans
     title: Switches and VLANs
-    minutes: 14
+    minutes: 29
     summary: Twenty machines on one network, and every frame should reach the right one without bothering the others. This lesson shows how a switch learns where everyone is by listening, what it does when it does not know, and how one switch can pretend to be several.
     objectives:
     - Explain how a switch learns which machine is on which port
     - Predict what a switch does with a known address, an unknown address and a broadcast
     - Explain why a loop of cables is dangerous, and how switches avoid it
     - Explain what a VLAN is, and why machines in two VLANs need a router
+    - Follow the election by which three switches agree on a tree
     takeaways:
     - A **switch** reads the *from* address of every frame and remembers the port it came in on. Nobody has to configure this.
     - Known address, one port. Unknown address or broadcast, every port except the one it came from. That is called **flooding**.
@@ -4135,9 +4136,9 @@ chapters:
       heading: Everyone hears everything
       payload:
         text: |-
-          The cheapest way to connect twenty machines is to join them all to the same cable. The first Ethernets worked like that. Every frame reached every machine, and each card looked at the *to* address and ignored what was not for it.
+          In lesson 4 we met the old Ethernet: one long cable, and everybody on it. Whoever spoke, spoke to all.
 
-          It works, and it has three problems. Only one machine can speak at a time, or the signals mix. All twenty share the speed of one cable. And everyone can hear everyone, which is nice in a choir and less nice for passwords.
+          For three machines that is cosy. For twenty it is a queue: while one is talking, nineteen are waiting. And everyone can hear everyone, which is nice in a choir and less nice for passwords.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
         url: https://book.systemsapproach.org/direct/ethernet.html
@@ -4152,6 +4153,18 @@ chapters:
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.1 Switching Basics'
         url: https://book.systemsapproach.org/internetworking/switching.html
+        kind: book
+    - type: media
+      heading: One talk at a time, or two
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/shared-or-switched.webp
+          alt: 'Top: four machines on one shared cable. Laptop talks to printer, and the television and the phone have to wait. Bottom: the same four machines around a switch. Laptop talks to printer while television talks to phone.'
+        caption: Both pictures show the same four machines and the same speed. The switch lets two pairs talk at the same moment.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
+        url: https://book.systemsapproach.org/internetworking/ethernet.html
         kind: book
     - type: prose
       heading: A switch that learns by listening
@@ -4255,11 +4268,6 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
         url: https://book.systemsapproach.org/internetworking/ethernet.html
         kind: book
-    - type: callout
-      heading: null
-      payload:
-        tone: recap
-        text: Think of a new postman in a small street with no names on the doors. He cannot ask anyone. But whenever somebody hands him a letter at a door, he reads the sender's name and remembers the door. After a week he knows the whole street, and nobody had to teach him.
     - type: prose
       heading: 'When it does not know: flooding'
       heading_level: 2
@@ -4333,6 +4341,88 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
         url: https://book.systemsapproach.org/internetworking/ethernet.html
         kind: book
+    - type: code
+      heading: Look into a real table
+      heading_level: 2
+      payload:
+        language: console
+        code: |-
+          $ bridge fdb show br swa
+          00:00:5e:00:53:23 dev nia master swa
+          00:00:5e:00:53:30 dev prn master swa
+          00:00:5e:00:53:40 dev x1-a master swa
+      sources:
+      - label: 'Linux man-pages: bridge(8)'
+        url: https://man7.org/linux/man-pages/man8/bridge.8.html
+        kind: docs
+    - type: topology
+      heading: Where the third line comes from
+      heading_level: 3
+      payload:
+        aspect: '2:1'
+        devices:
+        - id: nia
+          label: Laptop 53:23
+          kind: laptop
+          x: 12
+          y: 18
+          detail: Connected to the port called nia.
+        - id: prn
+          label: Printer 53:30
+          kind: workstation
+          icon: printer
+          x: 12
+          y: 80
+          detail: Connected to the port called prn.
+        - id: a
+          label: swa
+          kind: switch
+          x: 38
+          y: 50
+          color: k2
+          detail: The switch whose table we read.
+        - id: b
+          label: swb
+          kind: switch
+          x: 66
+          y: 50
+          detail: The other switch. It has a table of its own.
+        - id: tv
+          label: Television 53:40
+          kind: workstation
+          x: 86
+          y: 18
+        links:
+        - from: nia
+          to: a
+          label: nia
+        - from: prn
+          to: a
+          label: prn
+        - from: a
+          to: b
+          label: x1-a
+          color: k2
+        - from: b
+          to: tv
+      sources:
+      - label: 'Linux man-pages: bridge(8)'
+        url: https://man7.org/linux/man-pages/man8/bridge.8.html
+        kind: docs
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          A Linux computer can be a switch too. We made two of them, connected them, and sent a few frames. (The list is shortened: it also shows the switch's own addresses.)
+
+          The television is not connected to `swa` at all, and `swa` does not know that. It only knows: *frames from the television come in at `x1-a`, so frames to the television go out there.* That is enough. Many switches in a row work in this way without knowing about each other.
+      sources:
+      - label: 'Linux man-pages: bridge(8)'
+        url: https://man7.org/linux/man-pages/man8/bridge.8.html
+        kind: docs
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
+        url: https://book.systemsapproach.org/internetworking/ethernet.html
+        kind: book
     - type: prose
       heading: One cable too many
       payload:
@@ -4346,44 +4436,234 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
         url: https://book.systemsapproach.org/internetworking/ethernet.html
         kind: book
-    - type: flow
-      heading: Why it feeds itself
+    - type: media
+      heading: Round and round
       heading_level: 2
       payload:
-        layout: loop
-        loop:
-        - a
-        - b
-        - c
-        loop_kind: reinforcing
-        loop_label: A broadcast storm
-        nodes:
+        media:
+          file: courses/media/computer-networking-101/storm.webp
+          alt: Switch A and switch B joined by two cables. A laptop sends one broadcast to A. One copy goes round clockwise over both cables, another copy goes round the other way. Neither ever stops.
+        caption: Nothing in an Ethernet frame says how often it has been passed on. So no switch can see that a frame is an old one.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
+        url: https://book.systemsapproach.org/internetworking/ethernet.html
+        kind: book
+    - type: step-through
+      heading: Count the copies
+      heading_level: 2
+      payload:
+        steps:
+        - title: 'Two cables: the first trip'
+          text: One broadcast comes in at A. A sends a copy over cable 1 and a copy over cable 2.
+          parts:
+          - label: cable 1
+            tone: attn
+          - label: cable 2
+            tone: attn
+          state:
+          - label: Copies between the switches
+            value: '2'
+        - title: 'Two cables: every trip after that'
+          text: B gets both. The copy from cable 1 goes back over cable 2, and the other one over cable 1. A does the same. There are always two copies, and they run as fast as the switches can go. Every time they pass, all machines get them again.
+          parts:
+          - label: cable 1
+            tone: attn
+          - label: cable 2
+            tone: attn
+          state:
+          - label: Copies between the switches
+            value: 2, for ever
+        - title: 'Three cables: the first trip'
+          text: The caretaker is very careful and adds a third cable. Now A sends three copies.
+          parts:
+          - label: cable 1
+            tone: attn
+          - label: cable 2
+            tone: attn
+          - label: cable 3
+            tone: attn
+          state:
+          - label: Copies between the switches
+            value: '3'
+        - title: 'Three cables: the second trip'
+          text: B floods each of the three over the two *other* cables. 3 × 2 = 6.
+          parts:
+          - label: cable 1
+            tone: attn
+          - label: cable 2
+            tone: attn
+          - label: cable 3
+            tone: attn
+          state:
+          - label: Copies between the switches
+            value: '6'
+        - title: 'Three cables: the tenth trip'
+          text: 'The number doubles with every trip: 3, 6, 12, 24 … The tenth trip has 1,536 copies. Soon there are more than the cables can carry.'
+          parts:
+          - label: cable 1
+            tone: attn
+          - label: cable 2
+            tone: attn
+          - label: cable 3
+            tone: attn
+          state:
+          - label: Copies between the switches
+            value: 1,536
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
+        url: https://book.systemsapproach.org/internetworking/ethernet.html
+        kind: book
+    - type: spectrum
+      heading: We tried it
+      heading_level: 2
+      payload:
+        scale: log
+        ends:
+          low: Calm
+          high: Storm
+        markers:
+        - id: calm
+          label: One cable
+          value: 3
+          note: 3 frames in one second
+          tone: accent
+          detail: The normal quiet of a small network.
+        - id: tree
+          label: Two cables, spanning tree on
+          value: 7
+          note: 7 frames in about two seconds
+          tone: accent
+          detail: A few of these are the messages the switches send each other. The next part explains them.
+        - id: storm
+          label: Two cables, spanning tree off
+          value: 385148
+          note: 385,148 frames in one second
+          tone: attn
+          detail: All of these arrived at one television that had asked for nothing.
+    - type: prose
+      heading: null
+      payload:
+        text: These numbers come from our two software switches inside one computer, counted at the television. Your numbers would be different. The picture would not. And please do not try this in a real network, unless you want to meet everybody who works there.
+    - type: prose
+      heading: Switches that hold an election
+      heading_level: 2
+      payload:
+        text: |-
+          The second cable was still a good idea. It only must not be used at the same time as the first.
+
+          So switches talk to each other and agree on a **tree**: a shape that reaches everybody and has no way to walk in a circle. All other cables stay silent. The method is called the **spanning tree** algorithm, and Radia Perlman developed it at the Digital Equipment Corporation.
+
+          The hard part is that no switch can see the whole network. Each one sees only its own ports. How can they agree? Every switch has a number, its ID. And every switch sends short messages: *who I think is the root, how far away it is, and who I am*. The smallest ID wins.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
+        url: https://book.systemsapproach.org/internetworking/ethernet.html
+        kind: book
+    - type: sequence
+      heading: Three switches, one winner
+      heading_level: 2
+      payload:
+        actors:
+        - id: s1
+          name: Switch 1
+        - id: s2
+          name: Switch 2
+        - id: s3
+          name: Switch 3
+        messages:
+        - from: s3
+          to: s2
+          label: Root is 3, distance 0
+          explanation: The school has bought a third switch, and each is joined to the two others. The power comes on. Nobody knows anybody, so each switch modestly claims that it is the root.
+          states:
+            s3: 'root: me'
+        - from: s2
+          to: s3
+          label: Root is 2, distance 0
+          explanation: 2 is smaller than 3. Switch 3 gives up its claim at once.
+          states:
+            s2: 'root: me'
+            s3: 'root: 2'
+        - from: s1
+          to: s2
+          label: Root is 1, distance 0
+          explanation: Now switch 2 loses too.
+          states:
+            s1: 'root: me'
+            s2: 'root: 1, distance 1'
+        - from: s1
+          to: s3
+          label: Root is 1, distance 0
+          explanation: Switch 3 hears it directly. Its own cable to switch 1 is the shortest way to the root.
+          states:
+            s3: 'root: 1, distance 1'
+        - from: s2
+          to: s3
+          label: Root is 1, distance 1
+          explanation: On the cable between 2 and 3, only one may be in charge. Both are one step from the root. When it is a draw, the smaller ID wins again, so switch 2 is in charge, and switch 3 makes its port silent. The circle is open.
+          states:
+            s3: 'port to 2: silent'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
+        url: https://book.systemsapproach.org/internetworking/ethernet.html
+        kind: book
+    - type: topology
+      heading: The tree they agreed on
+      heading_level: 2
+      payload:
+        aspect: '16:9'
+        legend:
+        - color: k2
+          label: In use
+        - color: k5
+          label: Silent
+        devices:
+        - id: s1
+          label: Switch 1
+          kind: switch
+          x: 50
+          y: 15
+          color: k2
+          detail: The root. All its ports are open.
+        - id: s2
+          label: Switch 2
+          kind: switch
+          x: 20
+          y: 50
+          color: k2
+          detail: One step from the root.
+        - id: s3
+          label: Switch 3
+          kind: switch
+          x: 80
+          y: 50
+          color: k2
+          detail: One step from the root. Its port to switch 2 is silent.
         - id: a
-          label: Copies on the cables
-          kind: step
+          label: Library
+          kind: workstation
+          x: 20
+          y: 84
+          detail: A frame from here to the science room takes the way up through switch 1 and down again.
         - id: b
-          label: Frames a switch receives
-          kind: step
-        - id: c
-          label: Frames a switch floods
-          kind: step
-        - id: d
-          label: One silent cable
-          kind: lever
-          detail: The switches agree to use only one of the two cables. The ring is open, and the copies die out.
-        edges:
-        - from: a
+          label: Science room
+          kind: workstation
+          x: 80
+          y: 84
+        links:
+        - from: s1
+          to: s2
+          color: k2
+        - from: s1
+          to: s3
+          color: k2
+        - from: s2
+          to: s3
+          color: k5
+          label: silent
+        - from: s2
+          to: a
+        - from: s3
           to: b
-          effect: same
-        - from: b
-          to: c
-          effect: same
-        - from: c
-          to: a
-          effect: same
-        - from: d
-          to: a
-          effect: opposite
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
         url: https://book.systemsapproach.org/internetworking/ethernet.html
@@ -4391,11 +4671,94 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: 'The second cable was still a good idea. The switches only have to be careful with it. Good switches talk to each other, choose one of them as the starting point, and keep only the cables that make a tree: a shape with no way to walk in a circle. Extra cables stay **silent**. If a working cable breaks, the switches notice and wake a silent one. The method is called the **spanning tree** algorithm.'
+        text: You can see the price. The library and the science room would have a short way, and they are not allowed to use it. If the cables at the top are full, the silent one does not help either. The tree protects against circles, not against traffic jams. (Finding *good* ways is a job for routers. Chapter 6.)
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
         url: https://book.systemsapproach.org/internetworking/ethernet.html
         kind: book
+    - type: step-through
+      heading: A cable breaks at last
+      heading_level: 2
+      payload:
+        steps:
+        - title: Everything is quiet
+          text: 'The election is over, but switch 1 keeps sending its message again and again, and the others pass it on. It means: *I am still here.*'
+          parts:
+          - label: 1 to 2
+            tone: accent
+          - label: 1 to 3
+            tone: accent
+          - label: 2 to 3
+            tone: muted
+          state:
+          - label: Science room
+            value: online
+        - title: The cable between 1 and 3 breaks
+          text: The science room is cut off. Switch 3 waits for the next message from the root on its usual port. Nothing comes.
+          parts:
+          - label: 1 to 2
+            tone: accent
+          - label: 1 to 3
+            tone: attn
+          - label: 2 to 3
+            tone: muted
+          state:
+          - label: Science room
+            value: offline
+        - title: A new election
+          text: 'After a fixed time, switch 3 stops waiting and starts the election again. Switch 2 answers: the root is 1, and I am one step away from it.'
+          parts:
+          - label: 1 to 2
+            tone: accent
+          - label: 1 to 3
+            tone: attn
+          - label: 2 to 3
+            tone: attn
+          state:
+          - label: Science room
+            value: still offline
+        - title: The silent cable wakes up
+          text: Switch 3 is now two steps from the root, and the only way is through switch 2. The lesson goes on, and the caretaker has time to look for the broken cable.
+          parts:
+          - label: 1 to 2
+            tone: accent
+          - label: 1 to 3
+            tone: muted
+          - label: 2 to 3
+            tone: accent
+          state:
+          - label: Science room
+            value: online again
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
+        url: https://book.systemsapproach.org/internetworking/ethernet.html
+        kind: book
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: Two switches are joined by one cable. Bram's switch lists the television behind the port of that cable. What does this tell you?
+          options:
+          - text: The television is broken
+            correct: false
+          - text: The television is somewhere behind the other switch
+            correct: true
+          - text: The television has two addresses
+            correct: false
+          - text: The cable is a loop
+            correct: false
+          explanation: A switch remembers where frames come in, not where a machine really stands. Everything behind the other switch appears at the same port.
+        - prompt: In the school, switch 1 is switched off for ever. Which switch becomes the root?
+          options:
+          - text: 'None: the network needs switch 1'
+            correct: false
+          - text: Switch 2, because it now has the smallest ID
+            correct: true
+          - text: Switch 3, because it had the silent port
+            correct: false
+          - text: The one that was bought last
+            correct: false
+          explanation: The messages of switch 1 stop. The others claim to be the root again, and 2 is smaller than 3.
     - type: prose
       heading: One switch, two networks
       payload:
@@ -4489,46 +4852,109 @@ chapters:
       heading: How a frame says which VLAN it belongs to
       heading_level: 2
       payload:
-        text: 'On a cable to a single machine nothing needs to be written: the port already decides. But between two switches, or between a switch and a router, one cable carries the frames of several VLANs. There the switch adds a small **tag** to the frame: 4 more bytes, between the addresses and the type. Inside is the VLAN number, with 12 bits, so there can be 2¹² = 4,096 different numbers.'
+        text: |-
+          On a cable to a single machine nothing needs to be written: the port already decides. But between two switches, or between a switch and a router, one cable carries the frames of several VLANs. How should the other side know which is which?
+
+          There the switch adds a small **tag** to the frame: 4 more bytes, right after the two addresses.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
         url: https://book.systemsapproach.org/internetworking/ethernet.html
         kind: book
-    - type: comparison
-      heading: What the party gains
-      heading_level: 2
+    - type: bitfield
+      heading: The four bytes of a tag
+      heading_level: 3
       payload:
-        columns:
-        - label: One network for all
-          icon: network
-        - label: Two VLANs
-          icon: split
+        show_decimal: true
         rows:
-        - label: A guest's phone sends a broadcast
-          values:
-          - Every machine in the house hears it
-          - Only the guests hear it
-        - label: A guest wants to reach the printer
-          values:
-          - Directly, through the switch
-          - Only through the router, which can say no
-        - label: Moving a machine to the other group
-          values:
-          - 'Not possible: there is one group'
-          - Change one number. No cable moves
-        - label: Number of switches
-          values:
-          - '1'
-          - '1'
+        - label: First 16 bits
+          fields:
+          - label: Here is a tag
+            bits: '1000000100000000'
+            tone: muted
+        - label: Last 16 bits
+          fields:
+          - label: Priority and control
+            bits: '0000'
+            tone: plain
+          - label: VLAN number
+            bits: '000000010100'
+            tone: accent
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
         url: https://book.systemsapproach.org/internetworking/ethernet.html
         kind: book
-    - type: callout
+    - type: prose
       heading: null
       payload:
-        tone: warning
-        text: A switch believes the *from* address of every frame. An attacker can send thousands of frames with invented addresses until the table is full. The switch then has no room for real machines it has not learned yet, floods the frames for them, and the attacker hears them too. Better switches can be told which machines may use a port.
+        text: |-
+          The first half is always the same value, `0x8100`. It stands where the frame's *type* usually stands, so a device reads it and knows: this is not the content yet, here comes a tag first. The real type follows behind it.
+
+          The VLAN number has 12 bits. So one network can have up to 2¹² = 4,096 different numbers. For Nia's party, two are enough.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
+        url: https://book.systemsapproach.org/internetworking/ethernet.html
+        kind: book
+    - type: step-through
+      heading: One frame through two switches
+      heading_level: 2
+      payload:
+        steps:
+        - title: A pupil's computer sends a broadcast
+          text: The school uses VLAN 10 for teachers and VLAN 20 for pupils, on all its switches. The computer knows nothing about VLANs. It sends a normal frame.
+          parts:
+          - label: to
+          - label: from
+          - label: type
+          - label: content
+          - label: check
+          state:
+          - label: Where
+            value: on the way to switch 2
+          - label: Tag
+            value: none
+        - title: Switch 2 looks at the port
+          text: The frame came in on a port of VLAN 20. Switch 2 sends it to its other ports of VLAN 20. The teachers' ports get nothing.
+          parts:
+          - label: to
+          - label: from
+          - label: type
+          - label: content
+          - label: check
+          state:
+          - label: Where
+            value: inside switch 2
+          - label: Belongs to
+            value: VLAN 20
+        - title: On the cable to switch 1
+          text: This cable belongs to both VLANs. So the switch puts the tag in. The content is still the same. The check at the end is calculated again, because the frame has changed.
+          parts:
+          - label: to
+          - label: from
+          - label: tag 20
+            tone: accent
+          - label: type
+          - label: content
+          - label: check
+            tone: attn
+          state:
+          - label: Where
+            value: between the switches
+          - label: Tag
+            value: '20'
+        - title: Switch 1 reads the tag
+          text: 'It follows the same rule: only ports of VLAN 20. Before the frame leaves towards a normal computer, the tag comes out again.'
+          parts:
+          - label: to
+          - label: from
+          - label: type
+          - label: content
+          - label: check
+            tone: attn
+          state:
+          - label: Where
+            value: on the way to another pupil
+          - label: Tag
+            value: none
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
         url: https://book.systemsapproach.org/internetworking/ethernet.html
@@ -4536,11 +4962,172 @@ chapters:
       - label: 'Linux man-pages: bridge(8)'
         url: https://man7.org/linux/man-pages/man8/bridge.8.html
         kind: docs
+    - type: flow
+      heading: The printer that vanished
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k5
+          label: The cause today
+        nodes:
+        - id: a
+          label: A teacher cannot print
+          kind: start
+          icon: printer
+          detail: Yesterday it worked. Over the summer, the caretaker moved the printer to another room.
+        - id: b
+          label: Is there a light at the port?
+          kind: decision
+        - id: c
+          label: Check the cable
+          kind: end
+        - id: d
+          label: Is its address in the table?
+          kind: decision
+          detail: If the printer has sent anything, the switch has learned it.
+        - id: e
+          label: Is the printer switched on?
+          kind: end
+        - id: f
+          label: Which VLAN has the port?
+          kind: decision
+        - id: g
+          label: Change the port to VLAN 10
+          kind: end
+          color: k5
+          detail: The socket in the new room belongs to VLAN 20. Cable, printer and address are all perfect, and still no teacher can reach it. One number is changed, and no cable moves.
+        - id: h
+          label: Look at the printer itself
+          kind: end
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'No'
+        - from: b
+          to: d
+          label: 'Yes'
+        - from: d
+          to: e
+          label: 'No'
+        - from: d
+          to: f
+          label: 'Yes'
+        - from: f
+          to: g
+          label: '20'
+          color: k5
+        - from: f
+          to: h
+          label: '10'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
+        url: https://book.systemsapproach.org/internetworking/ethernet.html
+        kind: book
     - type: callout
       heading: null
       payload:
         tone: recap
         text: A switch keeps honest neighbours out of each other's way. It is not a lock. A VLAN is a real wall inside the switch, but only as long as the router above it does not open every door between the rooms.
+    - type: tension
+      heading: How big may one network be?
+      heading_level: 2
+      payload:
+        left:
+          label: Everybody together
+          description: Machines should reach each other without a router.
+        right:
+          label: Peace and quiet
+          description: A broadcast should not disturb machines it does not concern.
+        initial: group
+        recommended:
+          setting: group
+          note: 'A usual choice: the people who work together share a network.'
+        settings:
+        - id: one
+          label: One network for the whole university
+          position: 6
+          text: Every broadcast reaches thousands of machines, and one mistake with a cable can hurt all of them. In practice, people join tens of switches in this way, not hundreds.
+          left_effect: Everybody is a neighbour.
+          right_effect: Nobody has peace.
+        - id: group
+          label: One VLAN for each department
+          position: 55
+          text: The machines of a department may stand in different buildings and still share one VLAN.
+          left_effect: Neighbours inside the group. A router between the groups.
+          right_effect: Broadcasts stay in the department.
+        - id: single
+          label: One VLAN for each machine
+          position: 94
+          text: Possible, but now every frame has to go through the router, even to the printer in the same room.
+          left_effect: Nobody has a neighbour.
+          right_effect: Perfect quiet.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
+        url: https://book.systemsapproach.org/internetworking/ethernet.html
+        kind: book
+    - type: step-through
+      heading: Lies in the table
+      heading_level: 2
+      payload:
+        steps:
+        - title: A normal morning
+          text: Our switch has room for 1,024 addresses. Forty machines are in the table. Frames go only where they should.
+          parts:
+          - label: real machines
+            tone: accent
+          - label: free
+            tone: muted
+          state:
+          - label: Table
+            value: 40 of 1,024
+        - title: An attacker sends invented senders
+          text: Somebody with a cable to the switch sends thousands of frames. Each has another *from* address, and none of them exists. The switch believes every one and writes it down.
+          parts:
+          - label: real machines
+            tone: accent
+          - label: invented
+            tone: attn
+          state:
+          - label: Table
+            value: 1,024 of 1,024
+        - title: The real ones grow old
+          text: A laptop is quiet for a few minutes, and its line is forgotten, as usual. At once an invented address takes the place. When the laptop speaks again, there is no room for it.
+          parts:
+          - label: a few real ones
+            tone: accent
+          - label: invented
+            tone: attn
+          state:
+          - label: The laptop
+            value: not in the table
+        - title: The switch still does its best
+          text: It does not know the laptop, so it floods the frames for it, to every port. One of these ports belongs to the attacker. The switch has turned back into the old shared cable.
+          parts:
+          - label: invented
+            tone: attn
+          state:
+          - label: The attacker
+            value: hears frames for others
+        - title: The defence
+          text: The switch must not believe everything. On good switches, you can say which addresses may appear at a port. The port of one desk needs one or two, not a thousand.
+          parts:
+          - label: real machines
+            tone: accent
+          - label: free
+            tone: muted
+          state:
+          - label: Table
+            value: safe again
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
+        url: https://book.systemsapproach.org/internetworking/ethernet.html
+        kind: book
+      - label: 'Linux man-pages: bridge(8)'
+        url: https://man7.org/linux/man-pages/man8/bridge.8.html
+        kind: docs
     - type: knowledge-check
       heading: Check yourself
       payload:
