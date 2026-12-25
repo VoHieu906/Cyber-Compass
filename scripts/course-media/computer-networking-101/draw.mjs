@@ -723,6 +723,34 @@ const drawings = {
     [[180, 140], [455, 380], [545, 620], [820, 860]].forEach(([from, to]) => { svg += arrow([[from, 200], [to, 354]], { color: LINK, width: 7 }); });
     return [svg, 680];
   },
+  "one-door-many-tables": () => {
+    let svg = "";
+    svg += text(500, 40, "Three guests, one port", { size: 42, bold: true });
+    const guest = (x, who, address, port) => { svg += box(x, 75, 300, 150, "", { color: APP, fill: "#EFF6FF" }) + text(x + 150, 108, who, { size: 36, bold: true, color: APP }) + text(x + 150, 152, address, { size: 32, mono: true }) + text(x + 150, 195, port, { size: 38, mono: true, bold: true, color: TCP }); };
+    guest(20, "Nia", "203.0.113.7", "40001"); guest(350, "Tom's phone", "203.0.113.7", "40002"); guest(680, "A stranger", "192.0.2.88", "51000");
+    svg += box(15, 300, 970, 460, "", { color: KERNEL, fill: "#F7FEE7" }) + text(40, 727, "Otto's server, 198.51.100.20", { size: 38, bold: true, anchor: "start", color: KERNEL });
+    svg += box(40, 580, 920, 105, "", { color: GREY, fill: "#FFFFFF", dash: true }) + text(500, 615, "The door: port 7000, LISTEN", { size: 38, bold: true }) + text(500, 658, "only says: next, please. It carries no data", { size: 32, color: GREY });
+    const table = (x, name, port) => { svg += box(x, 340, 280, 215, "", { color: KERNEL, fill: "#FFFFFF" }) + text(x + 140, 375, name, { size: 38, bold: true, color: KERNEL }) + text(x + 140, 420, "here: 7000", { size: 34, mono: true }) + text(x + 140, 462, "there: " + port, { size: 34, mono: true, color: TCP, bold: true }) + box(x + 20, 490, 115, 48, "out", { size: 32, color: GREY, fill: "#F1F5F9", stroke: 3 }) + box(x + 145, 490, 115, 48, "in", { size: 32, color: GREY, fill: "#F1F5F9", stroke: 3 }); };
+    table(40, "Table 1", "40001"); table(360, "Table 2", "40002"); table(680, "Table 3", "51000");
+    [[170, 180], [500, 500], [830, 820]].forEach(([from, to]) => { svg += arrow([[from, 232], [to, 334]], { color: APP, width: 7, both: true }); });
+    return [svg, 775];
+  },
+  "one-waiter-or-helpers": () => {
+    let svg = "";
+    const bar = (x, y, w, label, color, fill) => { svg += box(x, y, w, 58, label, { color, fill, size: 32, radius: 8 }); };
+    const X = (s) => 220 + s * 145;
+    const axis = (y) => { svg += line([[220, y], [960, y]], { color: GREY, width: 3 }); [0, 1, 2, 3, 4, 5].forEach((s) => { svg += line([[X(s), y - 8], [X(s), y + 8]], { color: GREY, width: 3 }) + text(X(s), y + 32, s + " s", { size: 32, color: GREY }); }); };
+    svg += text(20, 40, "One after the other", { size: 40, bold: true, anchor: "start" });
+    svg += text(20, 105, "Guest 1", { size: 34, anchor: "start" }) + text(20, 180, "Guest 2", { size: 34, anchor: "start" });
+    bar(X(0), 76, 725, "at the table, says nothing", BAD, "#FDF2F8"); bar(X(0), 151, 725, "stands in the line", GREY, "#F1F5F9"); svg += box(X(5) + 2, 151, 28, 58, "", { color: IP, fill: "#0F766E", radius: 4 });
+    axis(235);
+    svg += text(20, 345, "A helper for each guest", { size: 40, bold: true, anchor: "start" });
+    svg += text(20, 410, "Guest 1", { size: 34, anchor: "start" }) + text(20, 485, "Guest 2", { size: 34, anchor: "start" });
+    bar(X(0), 381, 725, "at the table, says nothing", BAD, "#FDF2F8"); svg += box(X(0), 456, 28, 58, "", { color: IP, fill: "#0F766E", radius: 4 }) + text(X(0) + 50, 485, "answered after 0.003 seconds", { size: 34, anchor: "start", color: IP, bold: true });
+    axis(540);
+    svg += box(220, 605, 28, 44, "", { color: IP, fill: "#0F766E", radius: 4 }) + text(265, 628, "the moment guest 2 gets an answer", { size: 34, anchor: "start", color: IP });
+    return [svg, 670];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });

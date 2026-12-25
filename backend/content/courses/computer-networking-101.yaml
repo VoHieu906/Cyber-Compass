@@ -21031,7 +21031,7 @@ chapters:
           How do you write a program that waits for strangers?
   - slug: servers-clients-and-listening
     title: 'Servers: waiting for strangers'
-    minutes: 14
+    minutes: 32
     summary: A server opens a door, puts a chair beside it and waits. This lesson writes Otto's cake server, shows how one port serves thousands of guests, and explains why one small address decides who can come in at all.
     objectives:
     - Put bind, listen, accept, connect, send and receive in the right order, and say who does what
@@ -21039,12 +21039,15 @@ chapters:
     - Say what happens to a connection before the server's program looks at it
     - Tell listening on 127.0.0.1 and on all addresses apart
     - Find out which programs of a machine can be reached from outside
+    - Say what a guest sees when a program is missing, hangs or is full
     takeaways:
     - A server calls **bind** (this is my door), **listen** (I am open) and **accept** (next, please).
     - The listening socket never talks. For every client, accept gives the server a **new** socket.
     - The kernel finishes the handshake by itself and lets guests wait in a line. If the line is full, new guests are turned away.
     - '**127.0.0.1** can be reached only from the same machine. **0.0.0.0** means: every address this machine has.'
     - 'Before you trust a firewall, look at what listens where: `ss -tln`.'
+    - One silent guest can stop a server that works one after the other. Helpers, or one worker with a list, and always a **time limit** help.
+    - After a restart, *Address already in use* often comes from old conversations in TIME-WAIT. **SO_REUSEADDR** solves it.
     resources:
     - url: https://man7.org/linux/man-pages/man2/listen.2.html
       label: 'Linux man-pages: listen(2)'
@@ -21133,6 +21136,75 @@ chapters:
       - label: 'Python documentation: Socket Programming HOWTO'
         url: https://docs.python.org/3/howto/sockets.html
         kind: docs
+    - type: step-through
+      heading: Forget one line, and see
+      heading_level: 2
+      payload:
+        steps:
+        - title: The program as it should be
+          text: A program with a mistake teaches more than a perfect one. We left out one line after the other and wrote down what happened.
+          parts:
+          - label: socket
+          - label: bind
+          - label: listen
+          - label: accept
+          state:
+          - label: A guest gets
+            value: an answer
+        - title: Without bind
+          text: The door opens all the same! But nobody chose a number, so the kernel took any free port. Ours was 35771, and next time it is another one. A perfect bakery at a secret address.
+          parts:
+          - label: socket
+          - label: bind
+            tone: attn
+          - label: listen
+          - label: accept
+          state:
+          - label: Listens at
+            value: 0.0.0.0, port 35771
+        - title: Without listen, for the guest
+          text: The port is reserved, but the sign still says *closed*. A guest who knocks is sent away at once.
+          parts:
+          - label: socket
+          - label: bind
+          - label: listen
+            tone: attn
+          state:
+          - label: A guest gets
+            value: Connection refused
+        - title: Without listen, for the program
+          text: And if the program calls accept all the same, the kernel answers with an error. A socket that is not a door has no guests to give.
+          parts:
+          - label: socket
+          - label: bind
+          - label: listen
+            tone: attn
+          - label: accept
+            tone: muted
+          state:
+          - label: accept gives
+            value: Invalid argument
+        - title: Without accept
+          text: This is the strangest one. The guest is *connected*. No error, no refusal, and also no answer, ever. Who let them in? Remember this case. We come back to it in a few minutes.
+          parts:
+          - label: socket
+          - label: bind
+          - label: listen
+          - label: accept
+            tone: attn
+          state:
+          - label: A guest gets
+            value: a connection and silence
+      sources:
+      - label: 'Linux man-pages: ip(7)'
+        url: https://man7.org/linux/man-pages/man7/ip.7.html
+        kind: docs
+      - label: 'Linux man-pages: listen(2)'
+        url: https://man7.org/linux/man-pages/man2/listen.2.html
+        kind: docs
+      - label: 'Linux man-pages: accept(2)'
+        url: https://man7.org/linux/man-pages/man2/accept.2.html
+        kind: docs
     - type: comparison
       heading: Line by line
       heading_level: 2
@@ -21182,6 +21254,76 @@ chapters:
       - label: 'Linux man-pages: accept(2)'
         url: https://man7.org/linux/man-pages/man2/accept.2.html
         kind: docs
+    - type: flow
+      heading: When the door does not open
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k5
+          label: What the program prints
+        - color: k4
+          label: What to do
+        nodes:
+        - id: a
+          label: bind fails
+          kind: start
+        - id: b
+          label: Which message?
+          kind: decision
+        - id: c
+          label: Address already in use
+          kind: step
+          color: k5
+          detail: '[Errno 98]. Another socket has this port. Two programs cannot be the door for the same address and port.'
+        - id: d
+          label: Permission denied
+          kind: step
+          color: k5
+          detail: '[Errno 13]. On Linux, a normal user may not open the doors below 1024, unless the machine was set up in another way.'
+        - id: e
+          label: Cannot assign this address
+          kind: step
+          color: k5
+          detail: '[Errno 99] Cannot assign requested address. You asked for an address that this machine does not have.'
+        - id: f
+          label: 'Find the other one: ss -tlnp'
+          kind: end
+          color: k4
+          detail: The p shows the program behind each door. To see the programs of other users, you need the rights of the administrator.
+        - id: g
+          label: Take a port from 1024 up
+          kind: end
+          color: k4
+        - id: h
+          label: 'Look at your addresses: ip addr'
+          kind: end
+          color: k4
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+        - from: b
+          to: d
+        - from: b
+          to: e
+        - from: c
+          to: f
+        - from: d
+          to: g
+        - from: e
+          to: h
+      sources:
+      - label: 'Linux man-pages: bind(2)'
+        url: https://man7.org/linux/man-pages/man2/bind.2.html
+        kind: docs
+      - label: 'Linux man-pages: ip(7)'
+        url: https://man7.org/linux/man-pages/man7/ip.7.html
+        kind: docs
+      - label: 'Linux man-pages: ss(8)'
+        url: https://man7.org/linux/man-pages/man8/ss.8.html
+        kind: docs
     - type: prose
       heading: One door and many tables
       payload:
@@ -21198,44 +21340,14 @@ chapters:
       - label: 'Python documentation: Socket Programming HOWTO'
         url: https://docs.python.org/3/howto/sockets.html
         kind: docs
-    - type: cluster
-      heading: One port, four sockets
+    - type: media
+      heading: One door, three tables
       heading_level: 2
       payload:
-        groups:
-        - id: door
-          label: The door
-          tone: accent
-          common: 'One socket in the state LISTEN. It has only one address and port, its own: there is no other side yet.'
-        - id: tables
-          label: The tables
-          tone: trusted
-          common: One socket for each guest, in the state ESTAB. All of them have the local port 7000. The other side makes them different.
-        items:
-        - id: l
-          label: 0.0.0.0:7000, waiting
-          groups:
-          - door
-          icon: port
-          detail: Made by bind and listen. Lives as long as the program.
-        - id: a
-          label: Nia, from port 40001
-          groups:
-          - tables
-          icon: user
-          detail: 198.51.100.20:7000 and 203.0.113.7:40001. Do you remember 40001? It is the number from Bram's notebook. The server sees Bram's address, not the laptop's.
-        - id: b
-          label: Tom's phone, from port 40002
-          groups:
-          - tables
-          icon: phone
-          detail: '198.51.100.20:7000 and 203.0.113.7:40002. Tom is behind Bram too, so the address is the same. The port is different: another table.'
-        - id: c
-          label: Somebody else, from port 51000
-          groups:
-          - tables
-          icon: user
-          detail: 198.51.100.20:7000 and 192.0.2.88:51000. A different address, so the port may be any.
+        media:
+          file: courses/media/computer-networking-101/one-door-many-tables.webp
+          alt: 'Three guests: Nia, 203.0.113.7 port 40001; Tom''s phone, 203.0.113.7 port 40002; a stranger, 192.0.2.88 port 51000. On Otto''s server each has a table, a socket with port 7000 here and the guest''s port there. Below is the door, in state LISTEN.'
+        caption: Four sockets, and all of them have port 7000. Nia and Tom come from the same address, because both live behind Bram. Only the port on their side makes two tables out of them.
       sources:
       - label: 'Linux man-pages: accept(2)'
         url: https://man7.org/linux/man-pages/man2/accept.2.html
@@ -21247,7 +21359,41 @@ chapters:
       heading: null
       payload:
         tone: recap
-        text: '"A port can only serve one client" is a common mistake. A port is not used up by a guest. At least one of the four numbers must be different; the other three may be equal. That is why millions of people can be connected to port 443 of the same website.'
+        text: '"A port can only serve one client" is a common mistake. A guest does not use up a port. One of the four numbers must be different, and the other three may be equal. The numbers alone would be enough for far more guests than there are people. Memory and processor end the party long before.'
+    - type: spectrum
+      heading: Then where is the limit?
+      heading_level: 2
+      payload:
+        scale: log
+        ends:
+          low: Few
+          high: Many
+        markers:
+        - id: a
+          label: Python's web server for tests
+          value: 5
+          tone: attn
+          detail: The line of Python's little http.server. We saw it with ss. It is made for trying things out, not for a crowd.
+        - id: b
+          label: Longest line on Linux today
+          value: 4096
+          tone: accent
+          detail: However long a line the program asks for, the kernel cuts it at this number. Before Linux 5.4 it was 128. An administrator can change it.
+        - id: c
+          label: Tables for one client address
+          value: 28232
+          tone: accent
+          detail: 'If a Linux client calls the same door again and again, its own free ports run out: 32,768 to 60,999. That is a limit of the client, not of the server.'
+      sources:
+      - label: 'Linux kernel documentation: IP Sysctl'
+        url: https://docs.kernel.org/networking/ip-sysctl.html
+        kind: docs
+      - label: 'Linux man-pages: listen(2)'
+        url: https://man7.org/linux/man-pages/man2/listen.2.html
+        kind: docs
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
     - type: prose
       heading: Guests in the hall
       payload:
@@ -21332,6 +21478,320 @@ chapters:
       - label: 'Linux man-pages: listen(2)'
         url: https://man7.org/linux/man-pages/man2/listen.2.html
         kind: docs
+    - type: step-through
+      heading: Eight guests, and room for four
+      heading_level: 2
+      payload:
+        steps:
+        - title: Otto sleeps
+          text: An experiment. The program calls `listen(3)` and then never calls accept. Now eight guests come, one after the other.
+          parts:
+          - label: the line
+            tone: muted
+          - label: program asleep
+            tone: muted
+          state:
+          - label: In the line
+            value: '0'
+        - title: The first four
+          text: Each of them finishes the handshake with the kernel. For these four, connect was a success.
+          parts:
+          - label: '1'
+          - label: '2'
+          - label: '3'
+          - label: '4'
+          state:
+          - label: In the line
+            value: '4'
+          - label: The program asked for
+            value: '3'
+        - title: The fifth
+          text: The line is full. (Linux let in one more than the program asked for.) The kernel throws the `SYN` away and says *nothing*. Guest 5 waits, and knocks again after a second.
+          parts:
+          - label: '1'
+          - label: '2'
+          - label: '3'
+          - label: '4'
+          - label: 5, outside
+            tone: attn
+          state:
+          - label: Guest 5 sees
+            value: nothing
+        - title: All eight
+          text: 'Four guests are in, four have given up: *timed out*. Every knock without room was counted, and because they knocked several times, the counter shows 16.'
+          parts:
+          - label: 4 inside
+          - label: 4 timed out
+            tone: attn
+          state:
+          - label: ss shows for the door
+            value: Recv-Q 4, Send-Q 3
+          - label: ListenOverflows
+            value: '16'
+        - title: Why so rude?
+          text: Why no polite *we are full*? Because silence is a kind of patience. If Otto wakes up in a second, the next knock succeeds, and the guest never learns that the line was full. A refusal would have ended the visit.
+          parts:
+          - label: guest knocks again
+            tone: accent
+          - label: a free place
+          state:
+          - label: Good for
+            value: a short rush
+      sources:
+      - label: 'Linux man-pages: listen(2)'
+        url: https://man7.org/linux/man-pages/man2/listen.2.html
+        kind: docs
+      - label: 'Linux kernel documentation: SNMP counter'
+        url: https://docs.kernel.org/networking/snmp_counter.html
+        kind: docs
+      - label: 'Linux kernel documentation: IP Sysctl'
+        url: https://docs.kernel.org/networking/ip-sysctl.html
+        kind: docs
+    - type: tree
+      heading: What the guest sees
+      heading_level: 2
+      payload:
+        nodes:
+        - id: r
+          label: A guest knocks at port 7000
+        - id: a
+          parent: r
+          label: Refused at once
+          color: k5
+        - id: b
+          parent: r
+          label: Connected, then silence
+          color: k3
+        - id: c
+          parent: r
+          label: Silence from the start
+          color: k2
+        - id: a1
+          parent: a
+          label: The program is not running
+        - id: a2
+          parent: a
+          label: Or it listens somewhere else
+        - id: b1
+          parent: b
+          label: It runs, but it hangs
+        - id: c1
+          parent: c
+          label: The line is full
+        - id: c2
+          parent: c
+          label: Or the packets get lost
+        legend:
+        - color: k5
+          label: The kernel says no
+        - color: k3
+          label: Only the kernel is well
+        - color: k2
+          label: Nobody says anything
+      sources:
+      - label: 'Linux man-pages: listen(2)'
+        url: https://man7.org/linux/man-pages/man2/listen.2.html
+        kind: docs
+      - label: 'Linux kernel documentation: SNMP counter'
+        url: https://docs.kernel.org/networking/snmp_counter.html
+        kind: docs
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: Otto starts his program a second time while the first one is still running. What happens?
+          options:
+          - text: The two programs share the guests
+            correct: false
+          - text: The first program is stopped
+            correct: false
+          - text: 'The second one gets an error at bind: Address already in use'
+            correct: true
+          - text: The second one takes the next free port
+            correct: false
+          explanation: There can be only one door for one address and port. The first program does not even notice.
+        - prompt: The line of a server is full. What does the kernel do with the next SYN?
+          options:
+          - text: 'It answers: we are full'
+            correct: false
+          - text: It throws it away and says nothing
+            correct: true
+          - text: It makes the line longer
+            correct: false
+          - text: It wakes the program
+            correct: false
+          explanation: The guest will knock again in about a second. Perhaps there is room by then.
+    - type: prose
+      heading: The guest who says nothing
+      payload:
+        text: |-
+          Look once more at the loop in Otto's program: accept, recv, sendall, close, and back to the top. It serves guests like a small shop with one shop assistant. That is fine, as long as every guest is quick.
+
+          But `recv` sleeps until something arrives. What if a guest sits down at the table, smiles, and says *nothing*?
+      sources:
+      - label: 'Python documentation: socket, low-level networking interface'
+        url: https://docs.python.org/3/library/socket.html
+        kind: docs
+      - label: 'Linux man-pages: accept(2)'
+        url: https://man7.org/linux/man-pages/man2/accept.2.html
+        kind: docs
+    - type: flow
+      heading: One circle, and where it stops
+      heading_level: 2
+      payload:
+        layout: loop
+        nodes:
+        - id: a
+          label: accept
+          kind: step
+          detail: 'Sleeps until a guest comes. This is a good place to sleep: there is no work.'
+        - id: b
+          label: recv
+          kind: step
+          color: k5
+          detail: Sleeps until this guest speaks. All the others in the line wait too, although they have done nothing wrong.
+        - id: c
+          label: sendall
+          kind: step
+          detail: Can sleep as well, if the guest does not read and the shelf out is full (lesson 20).
+        - id: d
+          label: close
+          kind: step
+        edges:
+        - from: a
+          to: b
+          label: a table
+        - from: b
+          to: c
+          label: a question
+        - from: c
+          to: d
+          label: the answer sent
+        - from: d
+          to: a
+          label: next please
+        legend:
+        - color: k5
+          label: One silent guest stops the circle here
+      sources:
+      - label: 'Linux man-pages: accept(2)'
+        url: https://man7.org/linux/man-pages/man2/accept.2.html
+        kind: docs
+      - label: 'Linux man-pages: recv(2)'
+        url: https://man7.org/linux/man-pages/man2/recv.2.html
+        kind: docs
+      - label: 'Linux man-pages: send(2)'
+        url: https://man7.org/linux/man-pages/man2/send.2.html
+        kind: docs
+    - type: media
+      heading: We measured the wait
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/one-waiter-or-helpers.webp
+          alt: 'Two timelines of five seconds. One after the other: guest 1 sits at the table and says nothing, guest 2 stands in the line for five seconds and is answered only then. With a helper for each guest, guest 2 is answered after 0.003 seconds.'
+        caption: Guest 1 connected, said nothing, and left after five seconds. The poor second guest got an answer after 5.004 seconds from the first program, and after 0.003 seconds from the second. The bakery, the computer and the question were the same.
+      sources:
+      - label: 'Python documentation: Socket Programming HOWTO'
+        url: https://docs.python.org/3/howto/sockets.html
+        kind: docs
+      - label: 'Linux man-pages: accept(2)'
+        url: https://man7.org/linux/man-pages/man2/accept.2.html
+        kind: docs
+    - type: code
+      heading: Two lines that change everything
+      heading_level: 2
+      payload:
+        language: python
+        code: |-
+          import socket, threading
+
+          def serve(table):
+              question = table.recv(1024)
+              table.sendall(b"Yes. One slice.")
+              table.close()
+
+          door = socket.socket()
+          door.bind(("0.0.0.0", 7000))
+          door.listen()
+
+          while True:
+              table, guest = door.accept()
+              threading.Thread(target=serve, args=(table,)).start()
+      sources:
+      - label: 'Python documentation: Socket Programming HOWTO'
+        url: https://docs.python.org/3/howto/sockets.html
+        kind: docs
+      - label: 'Python documentation: socket, low-level networking interface'
+        url: https://docs.python.org/3/library/socket.html
+        kind: docs
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          The work at the table has moved into a small function called *serve*. The last line says: "Take a helper, give it this table, and let it serve." Such a helper is called a **thread**: a second worker inside the same program. The loop does not wait for the helper. It goes back to the door at once.
+
+          Is everything good now? Think like somebody who does not like Otto. Such a person can open a thousand connections and say nothing at all of them. Now a thousand helpers stand at a thousand silent tables.
+      sources:
+      - label: 'Python documentation: Socket Programming HOWTO'
+        url: https://docs.python.org/3/howto/sockets.html
+        kind: docs
+    - type: sequence
+      heading: A time limit for silence
+      heading_level: 2
+      payload:
+        actors:
+        - id: m
+          name: A silent stranger
+        - id: k
+          name: The server's kernel
+        - id: h
+          name: A helper
+        messages:
+        - from: m
+          to: k
+          label: SYN, then ACK
+          explanation: A connection like every other. The kernel sees nothing strange.
+          states:
+            k: one more table
+        - from: k
+          to: h
+          label: a table
+          explanation: The main program accepts and gives the table to a helper.
+        - from: h
+          to: k
+          label: recv, at most 5 seconds
+          states:
+            h: sleeps
+          explanation: 'This is the new part: table.settimeout(5). The helper is patient, but not for ever.'
+        - from: k
+          to: h
+          label: 5 seconds, and nothing
+          states:
+            h: awake
+          explanation: 'The kernel wakes the helper with an error instead of data: the time is over.'
+        - from: h
+          to: k
+          label: close()
+          states:
+            h: free again
+          explanation: The helper clears the table. Without the limit it would stand there until the stranger leaves, and the stranger has time.
+        - from: k
+          to: m
+          label: FIN
+          states:
+            k: one table less
+          explanation: Goodbye. The stranger can come again, of course. A time limit is no wall, but now every silent table costs Otto only five seconds.
+      sources:
+      - label: 'Python documentation: socket, low-level networking interface'
+        url: https://docs.python.org/3/library/socket.html
+        kind: docs
+      - label: 'Linux man-pages: recv(2)'
+        url: https://man7.org/linux/man-pages/man2/recv.2.html
+        kind: docs
     - type: tension
       heading: How many guests at once?
       heading_level: 2
@@ -21346,22 +21806,109 @@ chapters:
         - id: one
           label: One after the other
           position: 8
-          text: Otto's program. While it waits for a slow guest, everybody else stands in the line. One guest who says nothing blocks the bakery.
+          text: Otto's program. While it waits for a slow guest, everybody else stands in the line.
           left_effect: About ten lines
           right_effect: One slow guest stops all
         - id: thread
           label: A helper for each guest
           position: 52
-          text: For every table there is a helper, called a thread or a process. A slow guest keeps only one helper busy. With tens of thousands of guests, the helpers themselves need too much memory.
+          text: For every table there is a helper, called a thread or a process. A slow guest keeps only one helper busy. But every helper needs memory and has to be managed, also the ones who only wait.
           left_effect: Still readable
-          right_effect: Good for hundreds or thousands
+          right_effect: Good for many guests
         - id: event
           label: One waiter with a list
           position: 90
-          text: 'The program gives the kernel a list of all tables and asks: who needs something? It serves only those. On Linux this is called epoll, and large web servers work like this.'
+          text: 'The program gives the kernel a list of all tables and asks: who needs something? It serves only those. On Linux this is called epoll, and it was made for large numbers of sockets.'
           left_effect: Needs careful programming
-          right_effect: Good for hundreds of thousands
+          right_effect: Good for very many guests
         initial: one
+      sources:
+      - label: 'Linux man-pages: epoll(7)'
+        url: https://man7.org/linux/man-pages/man7/epoll.7.html
+        kind: docs
+      - label: 'Python documentation: Socket Programming HOWTO'
+        url: https://docs.python.org/3/howto/sockets.html
+        kind: docs
+    - type: step-through
+      heading: The waiter with a list
+      heading_level: 2
+      payload:
+        steps:
+        - title: Give the kernel a list
+          text: 'One worker, and three tables. It does not sit down anywhere. It gives the kernel a list: *these are my sockets. Wake me when one of them has something for me.*'
+          parts:
+          - label: table 1
+            tone: muted
+          - label: table 2
+            tone: muted
+          - label: table 3
+            tone: muted
+          - label: the door
+            tone: muted
+          state:
+          - label: The worker
+            value: sleeps
+        - title: Table 3 speaks
+          text: Bytes for table 3 arrive. The kernel puts it on the *ready* list and wakes the worker. The worker does not have to go round and ask every table.
+          parts:
+          - label: table 1
+            tone: muted
+          - label: table 2
+            tone: muted
+          - label: table 3
+            tone: accent
+          - label: the door
+            tone: muted
+          state:
+          - label: Ready
+            value: table 3
+          - label: The worker
+            value: serves table 3
+        - title: Two things at once
+          text: Meanwhile, table 1 has asked something, and a new guest stands at the door. The door is only a socket too, so it is on the same list.
+          parts:
+          - label: table 1
+            tone: accent
+          - label: table 2
+            tone: muted
+          - label: table 3
+          - label: the door
+            tone: accent
+          state:
+          - label: Ready
+            value: table 1, the door
+          - label: The worker
+            value: serves one, then the other
+        - title: And the silent one?
+          text: 'Table 2 still says nothing. It costs a little memory, and no worker. That is the whole trick: a silent guest is only a line on a list.'
+          parts:
+          - label: table 1
+          - label: table 2
+            tone: attn
+          - label: table 3
+          - label: the door
+            tone: muted
+          state:
+          - label: Ready
+            value: nothing
+          - label: The worker
+            value: sleeps
+        - title: The new danger
+          text: There is only this one worker. If it calculates for two seconds at one table, *everybody* waits for two seconds. In such a program, nobody may do anything slow.
+          parts:
+          - label: table 1
+            tone: attn
+          - label: table 2
+            tone: muted
+          - label: table 3
+            tone: muted
+          - label: the door
+            tone: muted
+          state:
+          - label: The worker
+            value: busy with table 1
+          - label: All the others
+            value: wait
       sources:
       - label: 'Linux man-pages: epoll(7)'
         url: https://man7.org/linux/man-pages/man7/epoll.7.html
@@ -21424,6 +21971,80 @@ chapters:
       - label: 'Linux man-pages: bind(2)'
         url: https://man7.org/linux/man-pages/man2/bind.2.html
         kind: docs
+    - type: topology
+      heading: The same cake, two doors
+      heading_level: 2
+      payload:
+        aspect: '16:9'
+        devices:
+        - id: t
+          label: Test program
+          kind: workstation
+          x: 12
+          y: 25
+          detail: Runs on the server itself.
+        - id: a
+          label: 127.0.0.1:7000
+          kind: server
+          x: 45
+          y: 25
+          color: k1
+          detail: 'Listens only inside. A guest from outside who knocks at 198.51.100.20 gets: Connection refused. We tried it.'
+        - id: b
+          label: 0.0.0.0:8080
+          kind: server
+          x: 45
+          y: 72
+          color: k5
+          detail: Listens at every address of the machine, so also at 198.51.100.20.
+        - id: i
+          label: Internet
+          kind: cloud
+          x: 74
+          y: 72
+        - id: n
+          label: Nia
+          kind: laptop
+          x: 92
+          y: 40
+          detail: Can reach only the second door.
+        - id: m
+          label: A stranger
+          kind: attacker
+          x: 92
+          y: 90
+          detail: Can reach the same door as Nia. The door does not know who is nice.
+        links:
+        - from: t
+          to: a
+          label: inside
+          color: k1
+        - from: t
+          to: b
+          label: also possible
+          color: k1
+        - from: b
+          to: i
+          label: 198.51.100.20
+          color: k5
+        - from: i
+          to: n
+          color: k5
+        - from: i
+          to: m
+          color: k5
+        legend:
+        - color: k1
+          label: Only inside the machine
+        - color: k5
+          label: Open to everybody
+      sources:
+      - label: 'Linux man-pages: ip(7)'
+        url: https://man7.org/linux/man-pages/man7/ip.7.html
+        kind: docs
+      - label: 'Linux man-pages: bind(2)'
+        url: https://man7.org/linux/man-pages/man2/bind.2.html
+        kind: docs
     - type: code
       heading: 'Otto''s server: which doors are open?'
       heading_level: 2
@@ -21446,7 +22067,9 @@ chapters:
         text: |-
           `-l` shows only listening sockets. For them, the two numbers have another meaning: `Recv-Q` is how many guests stand in the line now, `Send-Q` is how long the line may be.
 
-          Read it like an attacker. Port 3306, a database, listens on `127.0.0.1`: not reachable from outside. Good. But what is 8080? Otto thinks for a while. It is a test page he tried in spring and forgot, without any password, open at every address. This one line is worth more than an hour with a firewall manual.
+          Read it like an attacker. Port 3306, a database, listens on `127.0.0.1`: not reachable from outside. Good. But what is 8080? Otto thinks for a while. It is a test page he tried in spring and forgot, without any password, open at every address.
+
+          Nobody opened it to the world on purpose. It just happened, with one careless `0.0.0.0`. So make this your rule: listen on 127.0.0.1, unless somebody outside really needs it.
       sources:
       - label: 'Linux man-pages: ss(8)'
         url: https://man7.org/linux/man-pages/man8/ss.8.html
@@ -21454,11 +22077,164 @@ chapters:
       - label: 'Linux man-pages: listen(2)'
         url: https://man7.org/linux/man-pages/man2/listen.2.html
         kind: docs
-    - type: callout
-      heading: null
+    - type: flow
+      heading: Should this door be open?
+      heading_level: 2
       payload:
-        tone: warning
-        text: 'Many serious incidents began like this: a program for *internal* use, such as a database or a control page, listened on **all** addresses. Nobody opened it to the world on purpose. The rule: listen on 127.0.0.1 unless somebody outside really needs it. The opposite mistake is harmless but confusing: a server that listens only on 127.0.0.1 works perfectly for the person who tests it on the same machine, and for nobody else.'
+        direction: down
+        nodes:
+        - id: a
+          label: A line from ss -tln
+          kind: start
+        - id: b
+          label: Do you know this program?
+          kind: decision
+        - id: c
+          label: Find out first
+          kind: end
+          detail: 'ss -tlnp shows its name. Do not switch it off before you know what it is: perhaps somebody needs it.'
+        - id: d
+          label: Does anybody still use it?
+          kind: decision
+        - id: e
+          label: Stop it
+          kind: end
+          color: k5
+          detail: Otto's test page from spring. A program that does not run cannot be attacked.
+        - id: f
+          label: Only from this machine?
+          kind: decision
+        - id: g
+          label: Listen on 127.0.0.1
+          kind: end
+          color: k4
+        - id: h
+          label: Open it on purpose
+          kind: end
+          color: k4
+          detail: With a password or another check, with updates, and with a firewall that lets in only those who need it (lesson 31).
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'No'
+        - from: b
+          to: d
+          label: 'Yes'
+        - from: d
+          to: e
+          label: 'No'
+        - from: d
+          to: f
+          label: 'Yes'
+        - from: f
+          to: g
+          label: 'Yes'
+        - from: f
+          to: h
+          label: 'No'
+        legend:
+        - color: k5
+          label: Closed
+        - color: k4
+          label: Open on purpose
+      sources:
+      - label: 'Linux man-pages: ss(8)'
+        url: https://man7.org/linux/man-pages/man8/ss.8.html
+        kind: docs
+      - label: 'Linux man-pages: bind(2)'
+        url: https://man7.org/linux/man-pages/man2/bind.2.html
+        kind: docs
+    - type: prose
+      heading: Try it at home
+      payload:
+        text: |-
+          If you have Python on your computer, you can open a real door in ten seconds. It shows the files of the folder you are in, so go to an *empty* folder first. `--bind 127.0.0.1` keeps the street out.
+
+          Open `http://127.0.0.1:8000` in your browser, and you are Nia and Otto at the same time. Then try it with your phone and the address of your computer: refused. Ctrl and C close the bakery. (This output comes from Linux. `ss` exists only there, and other systems word the error in their own way.)
+      sources:
+      - label: 'Linux man-pages: ip(7)'
+        url: https://man7.org/linux/man-pages/man7/ip.7.html
+        kind: docs
+    - type: code
+      heading: A door for you alone
+      heading_level: 2
+      payload:
+        language: console
+        code: |-
+          $ python3 -m http.server 8000 --bind 127.0.0.1
+
+          (in a second window)
+          $ ss -tln
+          State  Recv-Q Send-Q Local Address:Port Peer Address:Port
+          LISTEN 0      5          127.0.0.1:8000      0.0.0.0:*
+
+          $ python3 -m http.server 8000 --bind 127.0.0.1
+          OSError: [Errno 98] Address already in use
+      sources:
+      - label: 'Linux man-pages: ss(8)'
+        url: https://man7.org/linux/man-pages/man8/ss.8.html
+        kind: docs
+      - label: 'Linux man-pages: bind(2)'
+        url: https://man7.org/linux/man-pages/man2/bind.2.html
+        kind: docs
+    - type: sequence
+      heading: Otto only wanted to restart
+      heading_level: 2
+      payload:
+        actors:
+        - id: n
+          name: Nia's side
+        - id: k
+          name: The server's kernel
+        - id: p
+          name: Otto's program
+        messages:
+        - from: p
+          to: k
+          label: close()
+          explanation: Otto has found a spelling mistake in his answer. While he corrects it, the old program serves its last guest and says goodbye first.
+        - from: k
+          to: n
+          label: FIN, and Nia's FIN back
+          states:
+            k: TIME-WAIT
+          explanation: Both sides are finished. The kernel now keeps this table for a while. On our Linux computer, ss showed a clock of about 60 seconds.
+        - from: p
+          to: k
+          label: The program ends
+          states:
+            p: stopped
+          explanation: Otto stops it. ss -tln shows no door on port 7000 any more. But the old table is still there, although nobody works here now.
+        - from: p
+          to: k
+          label: bind, port 7000
+          states:
+            p: started again
+          explanation: Two seconds later, the new program wants the same port.
+        - from: k
+          to: p
+          label: Address already in use
+          states:
+            p: ends with an error
+          explanation: 'The kernel is careful: port 7000 still belongs to an old conversation. Otto sees no program and thinks of ghosts.'
+        - from: p
+          to: k
+          label: SO_REUSEADDR, then bind
+          states:
+            p: runs
+          explanation: 'One more line before bind, door.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1), says: old conversations do not disturb me. We tried it, and the door opened at once. On Linux, the program that ran before must have used this line too, so it belongs into every server from the beginning.'
+      sources:
+      - label: 'Linux man-pages: socket(7)'
+        url: https://man7.org/linux/man-pages/man7/socket.7.html
+        kind: docs
+      - label: 'Linux man-pages: bind(2)'
+        url: https://man7.org/linux/man-pages/man2/bind.2.html
+        kind: docs
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
     - type: knowledge-check
       heading: Check yourself
       payload:
@@ -21485,17 +22261,17 @@ chapters:
           - text: The laptop has no free port
             correct: false
           explanation: 'Refused means: the machine answered, and nobody listens at this address and port. On the machine itself, 127.0.0.1 works.'
-        - prompt: The program of a server hangs and never calls accept. What does a new client notice first?
+        - prompt: A server with one worker and a list has 3,000 silent guests. Then one guest asks for something that needs two seconds of calculating. Who waits?
           options:
-          - text: Connection refused
+          - text: Nobody
             correct: false
-          - text: The connection opens, but no answer comes
+          - text: Only the guest who asked
+            correct: false
+          - text: Everybody who asks for something in these two seconds
             correct: true
-          - text: No route to the host
+          - text: Only the silent guests
             correct: false
-          - text: The name is not found
-            correct: false
-          explanation: The kernel completes the handshake without the program, as long as there is room in the line. So the connection opens, and then there is silence.
+          explanation: Silent guests cost this worker almost nothing. But while it calculates, it cannot look at its list.
     - type: prose
       heading: The question that is still open
       payload:
