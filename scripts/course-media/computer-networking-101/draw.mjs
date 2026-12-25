@@ -820,6 +820,19 @@ const drawings = {
     svg += step(415, 680, "1", BAD) + step(705, 580, "2", BAD) + step(918, 318, "3", BAD) + step(918, 228, "4", BAD) + step(918, 138, "5", BAD);
     return [svg, 805];
   },
+  "reading-dig": () => {
+    let svg = box(15, 15, 970, 575, "", { color: GREY, fill: "#F8FAFC", stroke: 3 });
+    const mono = (y, value, color = INK, bold = false) => { svg += text(40, y, value, { size: 34, mono: true, anchor: "start", color, bold }); };
+    mono(60, "$ dig cake.example.com", GREY);
+    mono(130, "status:"); svg += box(195, 100, 200, 60, "", { color: KERNEL, fill: "#ECFCCB", radius: 8 }); svg += text(295, 130, "NOERROR", { size: 34, mono: true, bold: true, color: KERNEL });
+    mono(270, "cake.example.com."); svg += box(395, 240, 100, 60, "", { color: LINK, fill: "#FFFBEB", radius: 8 }) + text(445, 270, "200", { size: 34, mono: true, bold: true, color: LINK }); svg += text(520, 270, "IN", { size: 34, mono: true, anchor: "start" }) + box(580, 240, 60, 60, "", { color: TCP, fill: "#F5F3FF", radius: 8 }) + text(610, 270, "A", { size: 34, mono: true, bold: true, color: TCP }) + text(660, 270, "198.51.100.20", { size: 34, mono: true, anchor: "start", bold: true, color: APP });
+    mono(420, "Query time: 21 msec");
+    mono(500, "SERVER:"); svg += box(195, 470, 230, 60, "", { color: BAD, fill: "#FDF2F8", radius: 8 }) + text(310, 500, "192.0.2.53", { size: 34, mono: true, bold: true, color: BAD });
+    svg += step(430, 130, "1", KERNEL) + text(465, 130, "it worked", { size: 32, color: KERNEL, bold: true, anchor: "start" });
+    svg += step(445, 325, "2", LINK) + text(412, 327, "seconds left", { size: 32, color: LINK, bold: true, anchor: "end" }) + step(610, 325, "3", TCP) + text(645, 327, "kind of record", { size: 32, color: TCP, bold: true, anchor: "start" });
+    svg += step(455, 500, "4", BAD) + text(490, 500, "who has answered", { size: 32, color: BAD, bold: true, anchor: "start" });
+    return [svg, 605];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });

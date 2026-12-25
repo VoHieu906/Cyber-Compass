@@ -21242,7 +21242,7 @@ chapters:
         - label: table.sendall(…)
           values:
           - Answer this guest
-          - This first version does not read the question. Later, Otto gives it a list of cakes
+          - This first version does not look at what the question says. Later, Otto gives it a list of cakes
         - label: table.close()
           values:
           - Goodbye
@@ -21375,7 +21375,7 @@ chapters:
           tone: attn
           detail: So many guests may wait in line at Python's little http.server, before the program takes them. (More about this line in a moment.) It is made for trying things out, not for a crowd.
         - id: b
-          label: Longest waiting line on Linux
+          label: Longest waiting line, normally
           value: 4096
           tone: accent
           detail: However long a line the program asks for, the kernel cuts it at this number. Before Linux 5.4 it was 128. An administrator can change it.
@@ -21777,7 +21777,7 @@ chapters:
           label: 5 seconds, and nothing
           states:
             h: awake
-          explanation: 'The kernel wakes the helper with an error instead of data: the time is over.'
+          explanation: The time is over. In Python, recv ends with an error instead of data.
         - from: h
           to: k
           label: close()
@@ -22070,7 +22070,7 @@ chapters:
       heading: null
       payload:
         text: |-
-          `-l` shows only listening sockets. For them, the two numbers have another meaning: `Recv-Q` is how many guests stand in the line now, `Send-Q` is how long the line may be.
+          `-l` shows only listening sockets. For them, the two numbers have another meaning: `Recv-Q` is how many guests stand in the line now, `Send-Q` is how long the line may be. (You saw it in the experiment with the eight guests.)
 
           Read it like an attacker. Port 3306, a database, listens on `127.0.0.1`: not reachable from outside. Good. But what is 8080? Otto thinks for a while. It is a test page he tried in spring and forgot, without any password, open at every address.
 
@@ -22229,7 +22229,7 @@ chapters:
           label: SO_REUSEADDR, then bind
           states:
             p: runs
-          explanation: 'One more line before bind, door.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1), says: old conversations do not disturb me. We tried it, and the door opened at once. On Linux, the program that ran before must have used this line too, so it belongs into every server from the beginning.'
+          explanation: 'One more line before bind, door.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1), says: old conversations do not disturb me. On Linux this helps only if the old program had the same line. So Otto must wait one last time today. From now on, his door opens at once. (We tried both cases.) The line belongs into every server from the beginning.'
       sources:
       - label: 'Linux man-pages: socket(7)'
         url: https://man7.org/linux/man-pages/man7/socket.7.html
@@ -23229,7 +23229,7 @@ chapters:
           value: 3430000
           note: 3.4 ms
           tone: attn
-          detail: The same with three busy programs on the same processor. One packet in ten waited longer than this, because the program was awake but not yet on the processor.
+          detail: Now with three busy programs on the same processor. Many packets were still quick, but one in ten waited longer than this, because the program was awake but not yet on the processor.
         - id: d
           label: Nia to Otto and back
           value: 20000000
@@ -23410,7 +23410,7 @@ chapters:
           - label: 'program: 1000'
             tone: accent
           state:
-          - label: Counter that moved (command nstat -az)
+          - label: Counter (nstat -az)
             value: UdpInDatagrams
           - label: Lost
             value: '0'
@@ -23424,7 +23424,7 @@ chapters:
           - label: 'program: 0'
             tone: muted
           state:
-          - label: Counter that moved
+          - label: Counter (nstat -az)
             value: UdpRcvbufErrors
           - label: Lost
             value: '864'
@@ -23438,7 +23438,7 @@ chapters:
           - label: 'socket: 0'
             tone: muted
           state:
-          - label: Counter that moved
+          - label: Counter (nstat -az)
             value: none of UDP
           - label: Lost
             value: '1000'
@@ -23452,7 +23452,7 @@ chapters:
           - label: 'program: none'
             tone: muted
           state:
-          - label: Counter that moved
+          - label: Counter (nstat -az)
             value: UdpNoPorts
           - label: Lost
             value: '1000'
@@ -24072,6 +24072,9 @@ chapters:
       - label: 'Linux kernel documentation: NAPI'
         url: https://docs.kernel.org/networking/napi.html
         kind: docs
+      - label: 'Linux kernel documentation: IP Sysctl'
+        url: https://docs.kernel.org/networking/ip-sysctl.html
+        kind: docs
     - type: step-through
       heading: The program is gone, and the answer still arrives
       heading_level: 2
@@ -24241,7 +24244,7 @@ chapters:
           A server that sends films writes the same kind of header many hundred thousand times in a second. That is dull work, and dull work can be given to a machine. Modern cards take over two jobs:
 
           - **Checksums.** The kernel leaves the field for the TCP checksum unfinished, and the card calculates it while sending.
-          - **Cutting.** The kernel gives the card one large piece, up to about 64,000 bytes, with *one* header as a model. The card cuts it into segments of the right size and writes a correct header for each.
+          - **Cutting.** The kernel gives the card one large piece, many times larger than the MTU, with *one* header as a model. The card cuts it into segments of the right size and writes a correct header for each.
       sources:
       - label: 'Linux kernel documentation: Segmentation Offloads'
         url: https://docs.kernel.org/networking/segmentation-offloads.html
@@ -24339,7 +24342,7 @@ chapters:
       heading: null
       payload:
         tone: tip
-        text: 'We measured each way twice. Every run used one processor fully, on the same computer, between two machines made of software. No real card took part, so the numbers say nothing about cards. They say something about the **kernel**: carrying a large piece costs hardly more than carrying a small one. What costs time is the number of pieces.'
+        text: 'We measured each way twice. Every run used one processor fully, on the same computer, between two machines made of software. No real card took part, so the numbers say nothing about cards. They say something about the **kernel**: a piece that is 40 times as large costs only about six times as much work. What costs time is mostly the number of pieces.'
       sources:
       - label: 'Linux kernel documentation: Segmentation Offloads'
         url: https://docs.kernel.org/networking/segmentation-offloads.html
@@ -24382,7 +24385,7 @@ chapters:
         - id: d
           label: Ten correct frames
           kind: end
-          detail: 'To see these, you must look at another place: at the other computer, or at a switch in between.'
+          detail: To see these, you must look in between, for example at a switch. Even the other computer may put the pieces together again before its tcpdump sees them.
         edges:
         - from: a
           to: b
@@ -24428,7 +24431,7 @@ chapters:
           - label: True?
             value: who knows
         - title: Mallory at home
-          text: This is the IP spoofing of lesson 13, seen from the inside. On her own computer, Mallory is the administrator. She writes another address into the from field. Her kernel sends it. No router needs this field to find the way, so most of them do not look at it.
+          text: This is the IP spoofing of lesson 13, seen from the inside. On her own computer, Mallory is the administrator. She writes another address into the from field. Her kernel sends it. No router needs this field to find the way, and many do not check it.
           parts:
           - label: 'from: 198.51.100.20'
             tone: attn
@@ -24498,7 +24501,7 @@ chapters:
             correct: false
           - text: The program is started again
             correct: false
-          explanation: The copy is in the send buffer, in the kernel. It stays until it is confirmed, also after the program has ended.
+          explanation: The copy is in the send buffer, in the kernel. It stays until it is confirmed, also after the program has ended. (After very many tries, the kernel gives up too.)
         - prompt: On the sending server, tcpdump shows a TCP packet of 20,000 bytes. The MTU is 1,500. What is the most likely explanation?
           options:
           - text: An attack
@@ -24514,7 +24517,7 @@ chapters:
       heading: The question that is still open
       payload:
         text: |-
-          Seven steps in, about as many out, and one ring of the bell for every packet. For one Pim this takes a few millionths of a second. Nobody notices it.
+          Seven steps in, about as many out, and one ring of the bell for every packet. For one Pim this is very little work. Nobody notices it.
 
           Then somebody puts a photo of Otto's cake on a very popular website.
   - slug: when-traffic-is-heavy
@@ -24700,7 +24703,7 @@ chapters:
         - from: kit
           to: card
           label: Take up to 64
-          explanation: The kernel collects a batch. There is a limit for each round, so that other work and other cards get their turn as well.
+          explanation: The kernel collects a batch. There is a limit for each round (64 is our example), so that other work and other cards get their turn as well.
           states:
             card: 17 frames, bell off
         - from: kit
@@ -24781,7 +24784,7 @@ chapters:
         - id: b
           label: Collect while it is busy
           position: 45
-          text: What Linux normally does. The first frame rings at once, and all the others that come in the meantime are collected. On a quiet day nobody waits.
+          text: The first frame rings, and while Linux is busy with it, all the others are collected in silence. On a quiet day nobody waits.
           left_effect: Hardly any wait
           right_effect: Batches when needed
         - id: c
@@ -25012,7 +25015,7 @@ chapters:
           label: ACK, window 0
           states:
             s: waits
-          explanation: The kernel can speak to the sender, because every TCP segment gets an answer. Stop, please!
+          explanation: The kernel can speak to the sender, because TCP data is always confirmed. Stop, please!
         - from: p
           to: k
           label: recv
@@ -25054,7 +25057,7 @@ chapters:
       heading: The line in front of the door
       payload:
         text: |-
-          It is one o'clock. Nia tries to ask her question. Her program hangs. Lena, in the same room, gets an answer at once, then her second try hangs too. *"The network is broken,"* says Nia. Is it?
+          It is one o'clock. Nia tries to ask her question. Her program hangs. Lena, in the same room, gets through at her first try. Then her second try hangs too. *"The network is broken,"* says Nia. Is it?
 
           Otto pings his server: all answers come back, quickly. The card shows no errors and nothing missed. So he looks at the doors. (The list is shortened.)
       sources:
@@ -25218,7 +25221,7 @@ chapters:
         text: |-
           This is what most people try first, and Otto too. We tested it for him. A program needs a hundredth of a second for each guest, so it can serve about 100 in a second. We sent it 150 friendly guests in every second, for ten seconds. Each guest waited for five seconds at most and then gave up.
 
-          With a line for 16, about half of the guests were served: 734 of 1,500. With a line for 1,000, it was 1,350. A great success? Look at *how long* they waited.
+          With a line for 16, fewer than 1,000 of the 1,500 guests were served: 958, 964 and 923 in three tries. With a line for 1,000 it was about 1,350, because the program could go on working through its line after the last guest had come. A great success? Look at *how long* they waited.
       sources:
       - label: 'Linux man-pages: listen(2)'
         url: https://man7.org/linux/man-pages/man2/listen.2.html
@@ -25229,8 +25232,8 @@ chapters:
       payload:
         media:
           file: courses/media/computer-networking-101/longer-line.webp
-          alt: 'Bar chart. Guests who came in the first second waited 0.29 seconds. The wait grows evenly: 0.84, 1.4, 1.95, 2.51, 3.06, 3.61, 4.16 and 4.72 seconds. Guests of the tenth second reached the limit of 5 seconds and gave up.'
-        caption: Every second, about 50 more guests come than leave, so every second the wait grows by half a second. All guests of the last second gave up, although the program never paused. A long line turns no into not yet, and that helps only if the crowd goes away soon.
+          alt: 'Bar chart. Guests who came in the first second waited 0.29 seconds. The wait grows evenly: 0.84, 1.4, 1.95, 2.51, 3.06, 3.61, 4.16 and 4.72 seconds. In the tenth second, almost all reached the limit of 5 seconds and gave up.'
+        caption: Every second, about 50 more guests come than leave, so every second the wait grows by half a second. Almost all guests of the last second gave up, although the program never paused. A long line turns no into not yet, and that helps only if the crowd goes away soon.
       sources:
       - label: 'Linux man-pages: listen(2)'
         url: https://man7.org/linux/man-pages/man2/listen.2.html
@@ -25524,7 +25527,7 @@ chapters:
         media:
           file: courses/media/computer-networking-101/narrow-places.webp
           alt: Five boxes from top to bottom. 1 The link, stop it at the provider. 2 The ring, refuse early with little work. 3 The list of half-open connections, SYN cookies. 4 The accept queue, a faster program. 5 The program, a second server.
-        caption: All five places of this lesson, in the order in which a packet meets them. Find the first one that is full. Work on a later one changes nothing for the packets that never get there.
+        caption: Five places that can be full, in the order in which a packet meets them. Find the first one that is full. Work on a later one changes nothing for the packets that never get there.
       sources:
       - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
         url: https://www.rfc-editor.org/rfc/rfc4987
@@ -26337,7 +26340,7 @@ chapters:
           - label: Outside sees
             value: 198.51.100.20
         - title: What we have used
-          text: A card, a cable, a switch, an address, a route and NAT. Six old friends from this course, and not one new idea. When a container has no network, check them in this order.
+          text: A card, an address, a bridge, a route, the gate forward and NAT. Six old friends from this course, and not one new idea. When a container has no network, check them in this order.
           parts:
           - label: card
           - label: address
@@ -26474,7 +26477,7 @@ chapters:
         - label: The router with NAT
           values:
           - Bram
-          - The kernel of the server, at its *forward* gate
+          - 'The kernel of the server: gate *forward*, and NAT'
         - label: Private addresses
           values:
           - 192.168.1.0/24
@@ -26828,7 +26831,7 @@ chapters:
   lessons:
   - slug: dns-from-names-to-addresses
     title: 'DNS: from names to addresses'
-    minutes: 15
+    minutes: 29
     summary: Nia types a name, but a packet needs a number. This lesson follows one tiny question through the largest address book in the world, which nobody owns completely, and shows who could write a lie into it.
     objectives:
     - Read a domain name from right to left and say who is responsible for each part
@@ -26836,12 +26839,14 @@ chapters:
     - Explain what a TTL does, and why a change is not seen everywhere at once
     - Name the most common record types and read the output of dig
     - Explain how an answer could be forged, and what DNSSEC and encrypted DNS each protect
+    - Move a name to a new address without losing visitors
     takeaways:
     - 'A domain name is read from the **right**: root, then `com`, then `example`, then `cake`.'
     - 'The laptop asks one **resolver**. The resolver asks its way down: root, `com`, `example.com`.'
     - No server knows everything. Each knows its own part, or who to ask next.
     - Answers are kept for as long as their **TTL** says. That makes DNS fast, and changes slow.
     - Plain DNS proves nothing. **DNSSEC** shows that an answer is genuine, encrypted DNS hides the question on its way to the resolver.
+    - A resolver also remembers a **no**. First write the record, then tell people the name.
     resources:
     - url: https://www.rfc-editor.org/rfc/rfc1034
       label: 'RFC 1034: Domain Names: Concepts and Facilities'
@@ -26890,7 +26895,7 @@ chapters:
         text: |-
           Nobody remembers `198.51.100.20`. And that is good, because Otto may move his server one day, and then the number changes. The name `cake.example.com` stays. A name says *what* you want, an address says *where* it is today.
 
-          In the beginning of the internet, all names were in one file. One office kept it, and every machine fetched a copy. That worked for some hundred machines. Today the list would have many millions of lines. One file would be out of date before it was copied, and who should be allowed to write in it? (A small file like this still exists on every computer. On Linux it is `/etc/hosts`, and on most machines a line in it wins over DNS.)
+          In the beginning of the internet, all names were in one file. One office kept it, and every machine fetched a copy. That worked for a few hundred machines. Today the list would have many millions of lines. One file would be out of date before it was copied, and who should be allowed to write in it? (A small file like this still exists on every computer. On Linux it is `/etc/hosts`, and on most machines a line in it wins over DNS.)
 
           So the list was cut into pieces, and each piece was given to somebody. A name shows how it was cut, if you read it from the **right**.
       sources:
@@ -26950,6 +26955,37 @@ chapters:
       - label: 'RFC 1034: Domain Names: Concepts and Facilities'
         url: https://www.rfc-editor.org/rfc/rfc1034
         kind: rfc
+    - type: timeline
+      heading: When one file was enough
+      heading_level: 2
+      payload:
+        events:
+        - when: '1981'
+          title: 213 machines
+          icon: file
+          detail: All of them stand in one file, HOSTS.TXT. A new machine? Write to the office, and wait for the next copy.
+        - when: '1983'
+          title: A plan
+          icon: idea
+          detail: RFC 882 describes names in the form of a tree. The list has 562 machines in August. The office can still do it, but everybody can see what is coming.
+        - when: '1987'
+          title: 28174 machines
+          icon: performance
+          detail: RFC 1034 and 1035 describe the DNS in the form that we still use. Without it, every one of these machines would have to fetch the whole list again and again.
+        - when: '1992'
+          title: 727000 machines
+          icon: globe
+          detail: 'In one year, the number has almost doubled. Nobody writes to an office any more: each owner changes their own lines.'
+      sources:
+      - label: 'RFC 1296: Internet Growth (1981-1991)'
+        url: https://www.rfc-editor.org/rfc/rfc1296
+        kind: rfc
+      - label: 'RFC 882: Domain Names: Concepts and Facilities (1983)'
+        url: https://www.rfc-editor.org/rfc/rfc882
+        kind: rfc
+      - label: 'RFC 1034: Domain Names: Concepts and Facilities'
+        url: https://www.rfc-editor.org/rfc/rfc1034
+        kind: rfc
     - type: callout
       heading: null
       payload:
@@ -26972,6 +27008,67 @@ chapters:
       - label: 'IANA: Root Servers'
         url: https://www.iana.org/domains/root/servers
         kind: docs
+    - type: cluster
+      heading: Two servers with the same name for their job
+      heading_level: 2
+      payload:
+        groups:
+        - id: r
+          label: Resolver
+          tone: accent
+          common: Works for the people who ask. It owns no names.
+        - id: a
+          label: Authoritative server
+          tone: trusted
+          common: Works for the owner of a domain. It answers only for its own part.
+        items:
+        - id: r1
+          label: Asks others for you
+          icon: search
+          groups:
+          - r
+        - id: r2
+          label: Keeps old answers
+          icon: archive
+          groups:
+          - r
+          detail: For as long as the owner has allowed.
+        - id: r3
+          label: The address from DHCP
+          icon: network
+          groups:
+          - r
+          detail: 192.0.2.53 in Nia's home. It is run by her provider.
+        - id: b
+          label: Listens on port 53
+          icon: port
+          groups:
+          - r
+          - a
+          detail: Both are called DNS server, and this is where the confusion begins.
+        - id: a1
+          label: Has the original list
+          icon: file
+          groups:
+          - a
+        - id: a2
+          label: Never asks anybody
+          icon: blocked
+          groups:
+          - a
+          detail: If a name is not in its part, it says who might know, or it says no.
+        - id: a3
+          label: Root, com, example.com
+          icon: server
+          groups:
+          - a
+      sources:
+      - label: 'RFC 9499: DNS Terminology'
+        url: https://www.rfc-editor.org/rfc/rfc9499
+        kind: rfc
+      - label: 'RFC 1034: Domain Names: Concepts and Facilities'
+        url: https://www.rfc-editor.org/rfc/rfc1034
+        kind: rfc
     - type: sequence
       heading: The resolver asks its way down
       heading_level: 2
@@ -27046,6 +27143,66 @@ chapters:
       - label: 'RFC 1034: Domain Names: Concepts and Facilities'
         url: https://www.rfc-editor.org/rfc/rfc1034
         kind: rfc
+    - type: step-through
+      heading: What stands in the first datagram
+      heading_level: 2
+      payload:
+        steps:
+        - title: 34 bytes
+          text: 'The whole question of Nia''s laptop fits into 34 bytes. That is why DNS likes UDP: one small datagram there, one back, and no handshake.'
+          parts:
+          - label: header, 12 bytes
+            tone: attn
+          - label: name, 18 bytes
+            tone: accent
+          - label: kind, 4 bytes
+          state:
+          - label: Question
+            value: 34 bytes
+        - title: The header
+          text: 'First an ID, a random number of 16 bits. The answer must carry the same one, so that the laptop knows which question it belongs to. Then some flags. One of them means: *please do all the work for me.* Then: this is one question.'
+          parts:
+          - label: ID
+            tone: attn
+          - label: flags
+            tone: attn
+          - label: 1 question
+            tone: attn
+          - label: name
+          - label: kind
+          state:
+          - label: ID
+            value: '41873'
+          - label: Flag
+            value: recursion desired
+        - title: The name
+          text: 'There are no dots! In front of each part stands its length: 4, then the four letters of *cake*. 7, and *example*. 3, and *com*. A 0 at the end is the root: a part with no letters at all.'
+          parts:
+          - label: 4 cake
+            tone: accent
+          - label: 7 example
+            tone: accent
+          - label: 3 com
+            tone: accent
+          - label: '0'
+            tone: accent
+          state:
+          - label: Bytes
+            value: 5 + 8 + 4 + 1 = 18
+        - title: The kind
+          text: 'The last four bytes say what we want to know: a record of the type A, an IPv4 address, for the internet. A question for the IPv6 address looks the same, only this number is different.'
+          parts:
+          - label: header
+          - label: name
+          - label: A, internet
+            tone: accent
+          state:
+          - label: Type
+            value: 1 means A
+      sources:
+      - label: 'RFC 1035: Domain Names: Implementation and Specification'
+        url: https://www.rfc-editor.org/rfc/rfc1035
+        kind: rfc
     - type: prose
       heading: Why the second time is faster
       payload:
@@ -27056,6 +27213,15 @@ chapters:
         kind: rfc
       - label: 'RFC 1035: Domain Names: Implementation and Specification'
         url: https://www.rfc-editor.org/rfc/rfc1035
+        kind: rfc
+    - type: callout
+      heading: null
+      payload:
+        tone: info
+        text: '*"It takes up to 48 hours until the change has spread."* You may have heard this sentence. Nothing spreads. Nobody sends the new address around. Old answers in many caches simply get too old, each at its own time.'
+      sources:
+      - label: 'RFC 1034: Domain Names: Concepts and Facilities'
+        url: https://www.rfc-editor.org/rfc/rfc1034
         kind: rfc
     - type: step-through
       heading: Three people ask
@@ -27126,6 +27292,54 @@ chapters:
       - label: 'RFC 1034: Domain Names: Concepts and Facilities'
         url: https://www.rfc-editor.org/rfc/rfc1034
         kind: rfc
+    - type: spectrum
+      heading: Real numbers from the root
+      heading_level: 2
+      payload:
+        scale: log
+        ends:
+          low: Forgotten soon
+          high: Remembered for days
+        markers:
+        - id: a
+          label: Otto's cake
+          value: 300
+          note: 5 minutes
+          tone: attn
+          detail: Our example. Otto wants to be able to move.
+        - id: b
+          label: The fingerprint of com's key
+          value: 86400
+          note: 1 day
+          tone: accent
+          detail: 86,400 seconds. You will see what it is for at the end of this lesson.
+        - id: c
+          label: Who is responsible for com
+          value: 172800
+          note: 2 days
+          tone: accent
+          detail: 172,800 seconds. A busy resolver needs to ask a root server for com only once in two days, not once for every name that ends in com.
+        - id: d
+          label: The address of a root server
+          value: 518400
+          note: 6 days
+          tone: muted
+          detail: 518,400 seconds.
+      sources:
+      - label: 'IANA: Root Files (the root zone file)'
+        url: https://www.iana.org/domains/root/files
+        kind: docs
+    - type: prose
+      heading: null
+      payload:
+        text: 'The last three come from the real list of the root, which everybody may download. In December 2026 it had lines for 1,436 endings. That is a small file, much smaller than one photo of a cake! And this is the whole secret of the poor root servers: the list is short, and its answers live for days.'
+      sources:
+      - label: 'IANA: Root Files (the root zone file)'
+        url: https://www.iana.org/domains/root/files
+        kind: docs
+      - label: 'IANA: Root Servers'
+        url: https://www.iana.org/domains/root/servers
+        kind: docs
     - type: tension
       heading: How long may others remember?
       heading_level: 2
@@ -27160,19 +27374,50 @@ chapters:
       - label: 'RFC 1034: Domain Names: Concepts and Facilities'
         url: https://www.rfc-editor.org/rfc/rfc1034
         kind: rfc
-    - type: callout
-      heading: null
+    - type: timeline
+      heading: Moving house without losing a guest
+      heading_level: 2
       payload:
-        tone: info
-        text: '*"It takes up to 48 hours until the change has spread."* You may have heard this sentence. Nothing spreads. Nobody sends the new address around. Old answers in many caches simply get too old, each at its own time.'
+        events:
+        - when: Monday
+          title: The TTL is one day
+          icon: time
+          detail: Otto plans to move on Wednesday. If he only changed the address then, some guests would knock at the empty house until Thursday.
+        - when: Tuesday morning
+          title: Lower the TTL
+          icon: performance
+          detail: Same address, but now valid for 60 seconds. Old copies with the long TTL are still out there, so he waits a full day.
+        - when: Wednesday morning
+          title: Change the address
+          icon: repeat
+          detail: Nobody has a copy that is older than a minute. A minute later, all resolvers that follow the rules give the new address.
+        - when: Wednesday
+          title: Leave the old light on
+          icon: server
+          detail: The old server keeps running for a while. Some programs ask for a name once and then remember the address until they are closed. They do not look at any TTL.
+        - when: Friday
+          title: Raise the TTL again
+          icon: check
+          detail: Everything is quiet. Longer again, so that guests wait less.
       sources:
       - label: 'RFC 1034: Domain Names: Concepts and Facilities'
         url: https://www.rfc-editor.org/rfc/rfc1034
         kind: rfc
     - type: prose
+      heading: The name that did not exist yet
+      payload:
+        text: |-
+          Otto wants to show Lena his new page, `tea.example.com`. He is proud and sends her the name first, and only then writes the record. She clicks at once: *name not found*. He writes the record. She clicks again: *name not found*. "But it is there!" says Otto. He can see it. She cannot.
+
+          The resolver remembers a *no* as well. The owner of the domain also says how long a *no* may be kept. So the rule is: first the record, then the message to your friends.
+      sources:
+      - label: 'RFC 2308: Negative Caching of DNS Queries'
+        url: https://www.rfc-editor.org/rfc/rfc2308
+        kind: rfc
+    - type: prose
       heading: What else is in the book
       payload:
-        text: An address is only one kind of line. A line is called a **record**, and every record has a type.
+        text: An address is only one kind of line. A line is called a **record**, and every record has a type. You can ask for each of them by hand, with a tool called `dig`.
       sources:
       - label: 'RFC 1035: Domain Names: Implementation and Specification'
         url: https://www.rfc-editor.org/rfc/rfc1035
@@ -27180,6 +27425,18 @@ chapters:
       - label: 'RFC 3596: DNS Extensions to Support IP Version 6'
         url: https://www.rfc-editor.org/rfc/rfc3596
         kind: rfc
+    - type: media
+      heading: How to read dig
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/reading-dig.webp
+          alt: 'A shortened answer of dig for cake.example.com with four marks. 1, status NOERROR: it worked. 2, the number 200: seconds left. 3, the letter A: the kind of record. 4, SERVER 192.0.2.53: who has answered.'
+        caption: 'The four places to look at. Ask twice: if number 2 gets smaller, the answer came out of a cache. And if number 4 is not the resolver you expect, ask yourself why.'
+      sources:
+      - label: 'BIND 9 manual pages: dig'
+        url: https://bind9.readthedocs.io/en/latest/manpages.html
+        kind: docs
     - type: comparison
       heading: Six kinds of lines
       heading_level: 2
@@ -27221,38 +27478,49 @@ chapters:
       - label: 'RFC 3596: DNS Extensions to Support IP Version 6'
         url: https://www.rfc-editor.org/rfc/rfc3596
         kind: rfc
-    - type: code
-      heading: Ask by hand, with dig (shortened)
+    - type: tree
+      heading: Did it work? Read the status
       heading_level: 2
       payload:
-        language: console
-        code: |-
-          $ dig cake.example.com
-
-          ;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 41873
-          ;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
-
-          ;; QUESTION SECTION:
-          ;cake.example.com.              IN      A
-
-          ;; ANSWER SECTION:
-          cake.example.com.       200     IN      A       198.51.100.20
-
-          ;; Query time: 21 msec
-          ;; SERVER: 192.0.2.53#53(192.0.2.53) (UDP)
-      sources:
-      - label: 'BIND 9 manual pages: dig'
-        url: https://bind9.readthedocs.io/en/latest/manpages.html
-        kind: docs
-    - type: prose
-      heading: null
-      payload:
-        text: |-
-          Three places are worth a look:
-
-          - **status**. `NOERROR` means that everything is fine. `NXDOMAIN` means that this name does not exist: probably a typing mistake. `SERVFAIL` means that the resolver tried and got no usable answer. Often the name servers of this domain are broken, or a signature does not fit. It does not say that the name does not exist.
-          - **the number before `IN`**. This is the TTL that is left. Ask again, and it is smaller: the answer came from a cache.
-          - **SERVER**. Who has answered? If this is not the resolver you expect, ask yourself why.
+        legend:
+        - color: k4
+          label: Clear answers
+        - color: k5
+          label: Something is broken
+        nodes:
+        - id: r
+          label: What does dig say?
+        - id: a
+          parent: r
+          label: NOERROR
+          color: k4
+        - id: b
+          parent: r
+          label: NXDOMAIN
+          color: k4
+        - id: c
+          parent: r
+          label: SERVFAIL
+          color: k5
+        - id: d
+          parent: r
+          label: No answer at all
+          color: k5
+        - id: a1
+          parent: a
+          label: Here is the record
+        - id: a2
+          parent: a
+          label: 'Or: the name exists, but it has no record of this kind'
+        - id: b1
+          parent: b
+          label: This name does not exist
+        - id: c1
+          parent: c
+          label: The resolver tried and failed. Look at the domain
+        - id: d1
+          parent: d
+          label: Your way to the resolver is broken
       sources:
       - label: 'BIND 9 manual pages: dig'
         url: https://bind9.readthedocs.io/en/latest/manpages.html
@@ -27263,11 +27531,107 @@ chapters:
       - label: 'RFC 1035: Domain Names: Implementation and Specification'
         url: https://www.rfc-editor.org/rfc/rfc1035
         kind: rfc
+      - label: 'RFC 2308: Negative Caching of DNS Queries'
+        url: https://www.rfc-editor.org/rfc/rfc2308
+        kind: rfc
     - type: callout
       heading: null
       payload:
         tone: tip
         text: 'When something does not work, separate the two questions. Does the *name* work, does the *address* work? If `ping 198.51.100.20` answers but `ping cake.example.com` says that it cannot find the name, then the road is fine, and the problem is the name: a typing mistake, or DNS. This one test saves hours.'
+    - type: flow
+      heading: Who is asked first?
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k4
+          label: An answer
+        nodes:
+        - id: a
+          label: A program wants an address
+          kind: start
+        - id: b
+          label: In the small file /etc/hosts?
+          kind: decision
+          detail: On most Linux machines this is asked first. The order stands in another file, /etc/nsswitch.conf, and can be different.
+        - id: c
+          label: Remembered on this machine?
+          kind: decision
+          detail: Many systems and browsers keep answers for a short time themselves.
+        - id: d
+          label: Remembered by the resolver?
+          kind: decision
+        - id: e
+          label: Down the tree
+          kind: step
+        - id: f
+          label: The address
+          kind: end
+          color: k4
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: f
+          label: 'Yes'
+          color: k4
+        - from: b
+          to: c
+          label: 'No'
+        - from: c
+          to: f
+          label: 'Yes'
+          color: k4
+        - from: c
+          to: d
+          label: 'No'
+        - from: d
+          to: f
+          label: 'Yes'
+          color: k4
+        - from: d
+          to: e
+          label: 'No'
+        - from: e
+          to: f
+          color: k4
+      sources:
+      - label: 'Linux man-pages: hosts(5)'
+        url: https://man7.org/linux/man-pages/man5/hosts.5.html
+        kind: docs
+      - label: 'Linux man-pages: nsswitch.conf(5)'
+        url: https://man7.org/linux/man-pages/man5/nsswitch.conf.5.html
+        kind: docs
+      - label: 'RFC 1034: Domain Names: Concepts and Facilities'
+        url: https://www.rfc-editor.org/rfc/rfc1034
+        kind: rfc
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: Two friends in different countries ask for the same name at the same moment and see different addresses. Otto changed the record ten minutes ago. What is the simplest explanation?
+          options:
+          - text: One of them is being attacked
+            correct: false
+          - text: One resolver still has the old answer in its cache
+            correct: true
+          - text: The root has two lists
+            correct: false
+          - text: One laptop has the wrong time
+            correct: false
+          explanation: Each resolver fetched the answer at another time, so the old copies get too old at different times.
+        - prompt: '`dig` says NXDOMAIN for `cak.example.com`. Which server is broken?'
+          options:
+          - text: The root
+            correct: false
+          - text: The resolver
+            correct: false
+          - text: Otto's name server
+            correct: false
+          - text: 'None: they all say that this name does not exist'
+            correct: true
+          explanation: A clear *no* is a good answer. Look at the spelling.
     - type: prose
       heading: When the answer is a lie
       payload:
@@ -27279,16 +27643,73 @@ chapters:
       - label: 'RFC 5452: Measures for Making DNS More Resilient against Forged Answers'
         url: https://www.rfc-editor.org/rfc/rfc5452
         kind: rfc
-    - type: steps
+    - type: sequence
+      heading: A race of twenty milliseconds
+      heading_level: 2
+      payload:
+        actors:
+        - id: m
+          name: Mallory
+        - id: r
+          name: Resolver
+        - id: o
+          name: Otto's name server
+        messages:
+        - from: m
+          to: r
+          label: cake.example.com?
+          explanation: Mallory asks the question herself. So she knows exactly when the race begins.
+        - from: r
+          to: o
+          label: cake? ID 41873
+          states:
+            r: waits for ID 41873
+          explanation: The answer is not in the cache. The resolver asks Otto's server. Mallory cannot see the ID.
+        - from: m
+          to: r
+          label: false answer, ID 00001
+          explanation: 'She pretends to be Otto''s server and writes his address into the from field (lesson 23). Wrong ID: thrown away.'
+        - from: m
+          to: r
+          label: false, ID 00002, 00003 …
+          explanation: As many as her link can carry. One of them only has to fit.
+        - from: o
+          to: r
+          label: 198.51.100.20, ID 41873
+          states:
+            r: has the true answer
+          explanation: The real answer arrives after about 20 ms. The race is over, and this time Mallory has lost. If she had won, the false answer would now be in the cache, with a TTL of her choice.
+      sources:
+      - label: 'RFC 5452: Measures for Making DNS More Resilient against Forged Answers'
+        url: https://www.rfc-editor.org/rfc/rfc5452
+        kind: rfc
+    - type: spectrum
       heading: How hard is it to guess?
       heading_level: 2
       payload:
-        items:
-        - Every question has a random number, the **ID**, with 16 bits. That is 2¹⁶ = 65,536 possibilities.
-        - In the past, many resolvers always asked from the same port. Then the ID was everything. In one race of 20 ms Mallory cannot send all 65,536 false answers, but perhaps a thousand. That is a chance of about 1 in 65. She loses, and simply tries again, until she wins.
-        - 'Today, the port is chosen at random too: roughly 64,000 possibilities.'
-        - 65,536 × 64,000 = about **4,200,000,000** combinations, for a race that lasts 20 ms.
-        - Not impossible, but very much harder. Two small random numbers have saved the address book of the world.
+        scale: log
+        ends:
+          low: Easy to guess
+          high: Very hard
+        markers:
+        - id: a
+          label: Answers in one race
+          value: 1000
+          note: an example
+          tone: attn
+          detail: So many false answers Mallory may perhaps send in 20 ms.
+        - id: b
+          label: Only the ID
+          value: 65536
+          note: 2 to the power of 16
+          tone: attn
+          detail: In the past, many resolvers always asked from the same port. With 1,000 tries in each race, the chance is about 1 in 65. She loses, tries again, and wins sooner or later.
+        - id: c
+          label: ID and port
+          value: 4200000000
+          note: about 4.2 billion
+          tone: accent
+          detail: Today the port is chosen at random too, from about 64,000. 65,536 × 64,000. Not impossible, but very much harder. A second small random number protects the address book of the world.
       sources:
       - label: 'RFC 5452: Measures for Making DNS More Resilient against Forged Answers'
         url: https://www.rfc-editor.org/rfc/rfc5452
@@ -27347,11 +27768,157 @@ chapters:
       - label: 'RFC 7858: DNS over TLS'
         url: https://www.rfc-editor.org/rfc/rfc7858
         kind: rfc
+    - type: step-through
+      heading: Who vouches for whom?
+      heading_level: 2
+      payload:
+        steps:
+        - title: The answer has a signature
+          text: 'With DNSSEC, Otto''s server sends its record together with a signature. (How a signature works, you will see in lesson 28. Here it is enough: only the owner of a secret key can make it, and everybody can check it.)'
+          parts:
+          - label: 'cake: 198.51.100.20'
+            tone: accent
+          - label: signature
+            tone: attn
+          state:
+          - label: Open question
+            value: Is this really Otto's key?
+        - title: Ask one level higher
+          text: Mallory can make a key too, and call it Otto's. So the fingerprint of the real key stands one level higher, in the list of `com`. And that line is signed by com.
+          parts:
+          - label: example.com, its key
+            tone: accent
+          - label: vouched for by com
+            tone: attn
+          state:
+          - label: Open question
+            value: Is this really com's key?
+        - title: And higher again
+          text: The fingerprint of com's key stands in the list of the root. This is the line that is valid for one day, in the scale above.
+          parts:
+          - label: com, its key
+            tone: accent
+          - label: vouched for by the root
+            tone: attn
+          state:
+          - label: Open question
+            value: Is this really the root's key?
+        - title: The end of the chain
+          text: Nobody stands above the root. Its key is built into the resolver from the beginning. A chain needs one point that you simply trust, and this is it.
+          parts:
+          - label: root
+            tone: accent
+          - label: com
+          - label: example.com
+          - label: cake
+          state:
+          - label: Trusted without a proof
+            value: one key
+        - title: One broken link
+          text: Otto forgets to renew a signature. A strict resolver now says SERVFAIL, and his shop is gone for everybody who uses it, although every server runs. Safety that nobody looks after can close your own door.
+          parts:
+          - label: root
+            tone: accent
+          - label: com
+            tone: accent
+          - label: example.com, too old
+            tone: attn
+          - label: cake
+            tone: muted
+          state:
+          - label: Status
+            value: SERVFAIL
+      sources:
+      - label: 'RFC 4033: DNS Security Introduction and Requirements'
+        url: https://www.rfc-editor.org/rfc/rfc4033
+        kind: rfc
+      - label: 'IANA: Root Files (the root zone file)'
+        url: https://www.iana.org/domains/root/files
+        kind: docs
     - type: callout
       heading: null
       payload:
         tone: warning
         text: 'Even a perfect answer says only: *this name has this address.* It does not say that the name belongs to the person you think of. `cake-example.com` is another domain, and anyone may have registered it. Mallory, for example, last night. DNS answers for it correctly, quickly, and with a clean conscience.'
+    - type: topology
+      heading: Where the secret channel ends
+      heading_level: 2
+      payload:
+        aspect: '16:9'
+        legend:
+        - color: k1
+          label: Encrypted
+        - color: k5
+          label: Everybody on the way can read it
+        devices:
+        - id: n
+          label: Nia
+          kind: laptop
+          x: 8
+          y: 50
+        - id: c
+          label: Café
+          kind: access-point
+          x: 27
+          y: 50
+          color: k1
+          detail: Sees that Nia speaks with this resolver, but not about what.
+        - id: p
+          label: Provider
+          kind: router
+          x: 46
+          y: 50
+          color: k1
+          detail: The same.
+        - id: r
+          label: Resolver
+          kind: server
+          x: 66
+          y: 50
+          detail: Reads every question. Whoever runs it knows a lot about you. Encrypted DNS does not remove the reader, it lets you choose who it is.
+        - id: root
+          label: Root
+          kind: server
+          x: 92
+          y: 15
+          detail: Sees a question from the resolver, not from Nia.
+        - id: com
+          label: com
+          kind: server
+          x: 92
+          y: 50
+        - id: ex
+          label: Otto's name server
+          kind: server
+          x: 92
+          y: 85
+        links:
+        - from: n
+          to: c
+          style: wireless
+          color: k1
+        - from: c
+          to: p
+          color: k1
+        - from: p
+          to: r
+          color: k1
+        - from: r
+          to: root
+          color: k5
+        - from: r
+          to: com
+          color: k5
+        - from: r
+          to: ex
+          color: k5
+      sources:
+      - label: 'RFC 8484: DNS Queries over HTTPS (DoH)'
+        url: https://www.rfc-editor.org/rfc/rfc8484
+        kind: rfc
+      - label: 'RFC 7858: DNS over TLS'
+        url: https://www.rfc-editor.org/rfc/rfc7858
+        kind: rfc
     - type: knowledge-check
       heading: Check yourself
       payload:

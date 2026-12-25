@@ -202,6 +202,39 @@ About 170 claims checked, with the changed claims of the TCP pilot: 5 corrected,
 
 About 250 claims checked: 11 corrected (2 wrong), 6 without support softened or given another source, 1 removed. The exchanges of DHCP, NAT and IPv6 shown in the lessons were recorded in throwaway Linux networks. Beginner review: 18 points, not fixed: the café of lesson 8 repeats a point of lesson 4; the three private ranges are named in lessons 8 and 11. Unsure about: nothing.
 
+#### Chapter 4: Finding the way
+
+| Lesson | Words | Visuals | Minutes |
+|---|---|---|---|
+| 13 The next hop | 3,484 | 16 | 29 |
+| 14 How routers learn the way | 3,496 | 15 | 28 |
+| 15 ICMP, ping and traceroute | 3,182 | 15 | 28 |
+
+About 150 claims checked: 2 wrong (a link missing in a drawing; 62 steps instead of 63, measured again), 7 without support and 8 imprecise, all corrected or softened. Beginner review: 19 points, not fixed: the tree "Who is the most exact?" of lesson 14 partly repeats its timeline; the message "too big" is shown in several forms in lesson 15; the words of `ip route` in lesson 13 partly repeat lesson 9. Unsure about: nothing.
+
+#### Chapter 5: Transport
+
+| Lesson | Words | Visuals | Minutes |
+|---|---|---|---|
+| 16 Ports and UDP | 2,994 | 15 | 26 |
+| 17 TCP (pilot) | 5,389 | 20 | 42 |
+| 18 Latency, bandwidth and the window | 3,315 | 15 | 28 |
+| 19 Congestion control | 3,427 | 15 | 28 |
+
+About 230 claims checked: 2 wrong, 3 without support and 9 imprecise, all corrected (one more was called wrong by the reviewer, but the measurement supports the lesson). The curves and numbers called "on our computer" were measured in throwaway Linux networks. Beginner review: 22 points, not fixed: "30 segments" comes several times in lesson 17; "UDP does not repair" and "port unreachable" are told in more than one place in lesson 16; the 69 minutes of lesson 19 stand in the text and in the scale; "Who is braking?" is close to the flow of lesson 18. Unsure about: the measured numbers depend on one kernel and will differ on another computer; the lessons say so.
+
+#### Chapter 6: Inside the computer
+
+| Lesson | Words | Visuals | Minutes |
+|---|---|---|---|
+| 21 Servers: waiting for strangers | 3,655 | 15 | 32 |
+| 22 A packet arrives | 3,535 | 15 | 30 |
+| 23 A packet leaves | 3,164 | 15 | 27 |
+| 24 When traffic is heavy | 3,879 | 15 | 31 |
+| 25 Where the system can step in | 3,633 | 15 | 30 |
+
+Two lessons are one and two minutes over 30: they hold the longest experiments of the course. About 430 claims checked: 5 wrong, 5 without support, 13 imprecise, all corrected. One of our own measurements was an outlier (734 guests served; three repeats gave 958, 964 and 923) and was replaced. Beginner review: 22 points, not fixed: the full waiting line is told in lessons 21 and 24 (24 uses it to find a fault); a window of 0 comes back in lessons 20, 22 and 23; *Address already in use* comes three times in lesson 21, each with another cause; the numbers on the scale "Early or late?" of lesson 25 only give an order. A test of SYN cookies under a real flood was not run: lesson 24 explains them from RFC 4987 only. Unsure about: the test with a published container port was built by hand with the kernel's own tools, not with Docker itself; Docker's documentation describes the same effect.
+
 <!-- chapter notes -->
 
 ### Not checked, not verified
