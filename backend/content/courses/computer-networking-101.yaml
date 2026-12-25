@@ -181,7 +181,7 @@ chapters:
   lessons:
   - slug: two-programs-and-a-question
     title: Two programs and a question
-    minutes: 15
+    minutes: 30
     summary: A program on Nia's laptop wants to ask a program on a bakery's server one thing. This lesson shows what has to exist between them, what the words host, link and router mean, and why a network connects programs, not only machines.
     objectives:
     - Say what a computer network is, and what a host, a link and a router are
@@ -189,6 +189,7 @@ chapters:
     - Explain why a network connects programs, and what a client and a server are
     - Tell a local network from the internet
     - Name four things that can go wrong with a message on the way
+    - Guess which piece is broken by asking who else has the trouble
     takeaways:
     - A **network** is a set of computers that can exchange data over links, directly or through machines that pass it on.
     - A **host** uses the network, a **link** joins neighbours, and a **router** passes data from one network to the next.
@@ -196,6 +197,10 @@ chapters:
     - The two ends of a conversation are **programs**. The one that asks is the client, the one that answers is the server.
     - The internet is a network of networks. Nobody owns all of it, so a message crosses machines that belong to strangers.
     resources:
+    - url: https://www.rfc-editor.org/rfc/rfc1958
+      label: 'RFC 1958: Architectural Principles of the Internet'
+    - url: https://www.internetsociety.org/internet/history-internet/brief-history-internet/
+      label: 'Internet Society: A Brief History of the Internet'
     - url: https://book.systemsapproach.org/foundation/problem.html
       label: 'Peterson and Davie, Computer Networks: A Systems Approach: Problem: Building a Network'
     - url: https://book.systemsapproach.org/foundation/requirements.html
@@ -288,11 +293,122 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
         url: https://book.systemsapproach.org/foundation/requirements.html
         kind: book
-    - type: callout
+    - type: media
       heading: null
       payload:
-        tone: recap
-        text: 'Think of a letter to a friend who lives in a block of flats. The street address brings the letter to the building, and the name on the door brings it to the right flat. A network has to do both jobs: find the building, then find the flat.'
+        media:
+          file: courses/media/computer-networking-101/flats.webp
+          alt: 'A block of flats and a laptop side by side. Step 1: the street address, or the address of the machine, brings the letter to the building. Step 2: the name on the door, or the right program, is found inside.'
+        caption: 'Every message on a network needs both steps: find the machine, then find the program on it.'
+    - type: sequence
+      heading: A program that asks and answers
+      heading_level: 2
+      payload:
+        actors:
+        - id: nia
+          name: Nia's program
+        - id: otto
+          name: Otto's program
+        - id: time
+          name: Time program
+        messages:
+        - from: nia
+          to: otto
+          label: Is there cake?
+          explanation: Nia's program starts the conversation. Here it is the client, and Otto's program is the server.
+          states:
+            nia: client
+            otto: server
+        - from: otto
+          to: time
+          label: What time is it?
+          explanation: Otto's program wants to know whether the bakery is still open. So it asks a third program, on another machine. In *this* conversation Otto's program starts, so now it is a client.
+          states:
+            otto: server for Nia, client here
+            time: server
+        - from: time
+          to: otto
+          label: '15:10'
+          explanation: The time program answers and goes back to waiting. It does not know that all this is about cake.
+          states:
+            otto: knows the time
+        - from: otto
+          to: nia
+          label: Yes. One slice.
+          explanation: 'Now the first question gets its answer. Nia''s program never learns that a third program was asked. Real websites work like this too: behind one page, several programs may have asked each other.'
+          states:
+            nia: has her answer
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
+        url: https://book.systemsapproach.org/foundation/requirements.html
+        kind: book
+    - type: prose
+      heading: Two ways to use a network
+      heading_level: 2
+      payload:
+        text: |-
+          "Is there cake?" is only one kind of conversation. A short question, a short answer, then silence. A film is different: one side sends for a long time, and the other side watches while it is still arriving.
+
+          The two kinds want different things. In a question and its answer, every letter counts: `Yes. One slice.` without the word *one* is a small tragedy. In a film, one lost picture is hardly seen, but a picture that arrives too late is worthless. No single network service is perfect for both, and chapter 5 therefore has two of them.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
+        url: https://book.systemsapproach.org/foundation/requirements.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.1 Applications'
+        url: https://book.systemsapproach.org/foundation/applications.html
+        kind: book
+    - type: cluster
+      heading: Question or stream?
+      heading_level: 3
+      payload:
+        groups:
+        - id: ask
+          label: Question and answer
+          tone: accent
+          common: Everything must arrive, exactly once and unchanged.
+        - id: stream
+          label: Stream
+          tone: neutral
+          common: It must arrive in time and in order. A small gap can be forgiven.
+        items:
+        - id: cake
+          label: The cake question
+          icon: message
+          groups:
+          - ask
+          detail: 14 characters there, 15 back.
+        - id: file
+          label: Copying a file
+          icon: file
+          groups:
+          - ask
+          detail: A small question, a very large answer. A single wrong byte can ruin the file.
+        - id: page
+          label: A page with a film in it
+          icon: globe
+          groups:
+          - ask
+          - stream
+          detail: The page itself is an answer to a question. The film in it is a stream. One screen, two kinds of traffic.
+        - id: film
+          label: Watching a film
+          icon: camera
+          groups:
+          - stream
+          detail: Mostly one direction. It may start a few seconds late, but then it must not stop.
+        - id: call
+          label: A video call
+          icon: phone
+          groups:
+          - stream
+          detail: Both directions at once, and here even a short delay hurts, because two people want to talk to each other.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
+        url: https://book.systemsapproach.org/foundation/requirements.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.1 Applications'
+        url: https://book.systemsapproach.org/foundation/applications.html
+        kind: book
     - type: prose
       heading: A cable for everyone?
       payload:
@@ -316,44 +432,104 @@ chapters:
         - 'The rule is the same for any number *n*: n × (n − 1) ÷ 2 cables.'
         - 'With **10 hosts**: 10 × 9 ÷ 2 = 45 cables.'
         - 'With **1,000 hosts**, a small town: 1,000 × 999 ÷ 2 = **499,500 cables**. Every house would have 999 of them coming through the wall, and no room left for a kitchen.'
+        - 'So a cable for every pair cannot work. The answer is one of the oldest in the world: **share**. Join every host to something in the middle, and let the middle pass things on.'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
+        url: https://book.systemsapproach.org/foundation/requirements.html
+        kind: book
+    - type: media
+      heading: Fifteen cables or six
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/mesh-and-star.webp
+          alt: 'On the left, six hosts with a cable between every pair: 15 crossing cables. On the right, the same six hosts, each with one cable to a middle: 6 cables.'
+        caption: A new host on the left needs a cable to everybody. On the right it needs one.
+    - type: spectrum
+      heading: How fast the cables multiply
+      heading_level: 2
+      payload:
+        scale: log
+        ends:
+          low: A few cables
+          high: Half a million
+        markers:
+        - id: s10
+          label: 10 hosts, shared middle
+          value: 10
+          note: 10 cables
+          tone: accent
+          detail: One cable each. Ten times more hosts need ten times more cables.
+        - id: m10
+          label: 10 hosts, every pair
+          value: 45
+          note: 45 cables
+          tone: attn
+          detail: 10 × 9 ÷ 2. Annoying, but it could be done.
+        - id: s1000
+          label: 1,000 hosts, shared middle
+          value: 1000
+          note: 1,000 cables
+          tone: accent
+          detail: Still one cable each.
+        - id: m100
+          label: 100 hosts, every pair
+          value: 4950
+          note: 4,950 cables
+          tone: attn
+          detail: Ten times more hosts than before, and more than a hundred times more cables.
+        - id: m1000
+          label: 1,000 hosts, every pair
+          value: 499500
+          note: 499,500 cables
+          tone: attn
+          detail: The number of cables grows almost with the square of the number of hosts. That is what makes the idea hopeless.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
         url: https://book.systemsapproach.org/foundation/requirements.html
         kind: book
     - type: prose
-      heading: null
-      payload:
-        text: 'So a cable for every pair cannot work. The answer is one of the oldest in the world: **share**. Join every host to something in the middle, and let the middle pass things on.'
-    - type: comparison
-      heading: What sharing saves
+      heading: What does the middle cost?
       heading_level: 2
       payload:
-        columns:
-        - label: A cable for every pair
-          icon: cable
-        - label: One cable each to a middle
-          icon: router
-        rows:
-        - label: 10 hosts
-          values:
-          - 45 cables
-          - 10 cables
-        - label: 100 hosts
-          values:
-          - 4,950 cables
-          - 100 cables
-        - label: 1,000 hosts
-          values:
-          - 499,500 cables
-          - 1,000 cables
-        - label: One more host arrives
-          values:
-          - A new cable to every other host
-          - One new cable
-        - label: The price
-          values:
-          - Too many cables
-          - Everyone shares the middle, and what it is joined to
+        text: Sharing is not free. With a cable for every pair, a broken cable disturbs two hosts. With one shared middle, a broken *middle* disturbs everybody. And when all talk at once, they share what the middle can carry.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
+        url: https://book.systemsapproach.org/foundation/requirements.html
+        kind: book
+    - type: tension
+      heading: How many spare ways?
+      heading_level: 3
+      payload:
+        left:
+          label: Cheap
+          description: Few links to buy, lay and repair.
+        right:
+          label: Hard to break
+          description: Another way exists when one link is cut.
+        initial: one
+        settings:
+        - id: one
+          label: One link each
+          position: 8
+          text: Every network has exactly one link to the rest. Most homes live like this, Nia's too.
+          left_effect: The smallest number of links.
+          right_effect: One cut, and the home is offline.
+        - id: some
+          label: A few spare ways
+          position: 50
+          text: The routers in the middle of the internet have more than one neighbour. If one link fails, data can often be sent round it.
+          left_effect: Some links are paid for and used only a little.
+          right_effect: One cut makes a detour, not a silence.
+        - id: all
+          label: Every pair
+          position: 95
+          text: Every router is joined to every other router. For a thousand it is the 499,500 cables again.
+          left_effect: The number of links explodes.
+          right_effect: Nearly nothing can cut it apart.
+        recommended:
+          setting: some
+          note: Spare ways where many people depend on a link, one link where only a few do.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
         url: https://book.systemsapproach.org/foundation/requirements.html
@@ -483,38 +659,130 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
         url: https://book.systemsapproach.org/foundation/requirements.html
         kind: book
-    - type: comparison
-      heading: Host, link, router
+    - type: prose
+      heading: When one piece breaks
       heading_level: 2
       payload:
-        columns:
-        - label: Host
+        text: 'On a Sunday morning, Nia''s cake program says nothing. What is broken? You can already make a good guess, only by asking: **who else has the trouble?** The more people share a piece, the more people notice when it breaks.'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
+        url: https://book.systemsapproach.org/foundation/requirements.html
+        kind: book
+    - type: tree
+      heading: Who notices?
+      heading_level: 3
+      payload:
+        legend:
+        - color: k5
+          label: What is broken
+        nodes:
+        - id: q
+          label: Nia gets no answer
+          icon: warning
+        - id: a
+          label: Only the cake program fails
+          parent: q
+          note: other websites work
+        - id: a1
+          label: Otto's server or his link
+          parent: a
+          color: k5
+          detail: Everybody else who asks Otto has the same trouble. Nobody at Nia's home can repair it.
+        - id: b
+          label: Only Nia's laptop is offline
+          parent: q
+          note: Lena's phone works
+        - id: b1
+          label: The laptop or its Wi-Fi
+          parent: b
+          color: k5
+          detail: Bram and the provider must be fine, because Lena uses them at this moment.
+        - id: c
+          label: The whole home is offline
+          parent: q
+          note: the printer still works
+        - id: c1
+          label: Bram's link to the provider
+          parent: c
+          color: k5
+          detail: Inside the home everything still talks. Only the way out is gone. A local network does not need the internet.
+        - id: d
+          label: A link between two providers
+          parent: q
+          note: a short pause
+          color: k5
+          detail: Often nobody notices more than a moment of silence, because the routers use the spare way.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
+        url: https://book.systemsapproach.org/foundation/requirements.html
+        kind: book
+    - type: steps
+      heading: Draw your own network
+      heading_level: 2
+      payload:
+        items:
+        - Take paper and draw the box that connects your home, your school or your office. Write *router* on it.
+        - 'Draw every host you can think of: laptops, phones, a printer, a television, a game console. Most people forget at least two.'
+        - Draw a line for each cable and a dotted line for each radio link.
+        - Draw the one line that leaves the building. Everything you do on the internet goes through it.
+        - 'Now put your finger on any line and ask: if this breaks, who notices? You have just done your first network analysis, and you did not need a single command.'
+    - type: prose
+      heading: How do I recognise a router?
+      heading_level: 2
+      payload:
+        text: 'Not by the shape of the box: Bram''s box is a router, a switch and an access point at once. Look at what a machine *does*. Any computer with two links can pass data from one network to the other, if somebody switches this on. Then it is a router, whatever is printed on it.'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
+        url: https://book.systemsapproach.org/foundation/requirements.html
+        kind: book
+      - label: 'Linux man-pages: ip-route(8)'
+        url: https://man7.org/linux/man-pages/man8/ip-route.8.html
+        kind: docs
+    - type: flow
+      heading: Three questions to an unknown box
+      heading_level: 3
+      payload:
+        direction: down
+        nodes:
+        - id: s
+          label: An unknown box with cables
+          kind: start
+        - id: a
+          label: Does it only answer for its own programs?
+          kind: decision
+        - id: host
+          label: A host
+          kind: end
           icon: laptop
-        - label: Link
-          icon: cable
-        - label: Router
+          detail: A laptop, a phone, a server, a printer, a lamp that you can switch on with your phone.
+        - id: b
+          label: Does it join two different networks?
+          kind: decision
+        - id: router
+          label: A router
+          kind: end
           icon: router
-        rows:
-        - label: Its job
-          values:
-          - Sends and receives for the programs on it
-          - Carries data between neighbours
-          - Passes data from one network to another
-        - label: In our story
-          values:
-          - Nia's laptop, Otto's server
-          - Nia's Wi-Fi, Otto's cable
-          - Bram
-        - label: Does it care about the cake?
-          values:
-          - 'Yes: its program wants the answer'
-          - 'No: it only carries'
-          - 'No: it works with the address'
-        - label: If it breaks
-          values:
-          - One host is offline
-          - Its neighbours lose that way
-          - Traffic must find another way, if there is one
+          detail: It stands with one foot in each network. Bram is one.
+        - id: sw
+          label: A switch or an access point
+          kind: end
+          icon: network
+          detail: It joins the machines of one network, with cables or with radio.
+        edges:
+        - from: s
+          to: a
+        - from: a
+          to: host
+          label: 'Yes'
+        - from: a
+          to: b
+          label: No, it passes data on
+        - from: b
+          to: router
+          label: 'Yes'
+        - from: b
+          to: sw
+          label: 'No'
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
         url: https://book.systemsapproach.org/foundation/requirements.html
@@ -535,6 +803,101 @@ chapters:
       - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
         url: https://www.rfc-editor.org/rfc/rfc1122
         kind: rfc
+    - type: tree
+      heading: Networks made of networks
+      heading_level: 2
+      payload:
+        legend:
+        - color: k1
+          label: One owner
+        - color: k4
+          label: Joins networks of others
+        nodes:
+        - id: net
+          label: The internet
+          icon: globe
+          note: owned by nobody
+        - id: pa
+          label: Network of Provider A
+          parent: net
+          color: k4
+          icon: organization
+          detail: Itself a network of many routers in many cities.
+        - id: pb
+          label: Network of Provider B
+          parent: net
+          color: k4
+          icon: organization
+          detail: It competes with Provider A for customers, and exchanges their traffic with it.
+        - id: nia
+          label: Nia's home
+          parent: pa
+          color: k1
+          note: three hosts and Bram
+        - id: sch
+          label: A school
+          parent: pa
+          color: k1
+          note: a network for each building
+          detail: Large local networks are cut into smaller ones, and these are joined by routers too. Lesson 9 shows how.
+        - id: s1
+          label: The library
+          parent: sch
+          color: k1
+        - id: s2
+          label: The class rooms
+          parent: sch
+          color: k1
+        - id: otto
+          label: Otto's bakery
+          parent: pb
+          color: k1
+          note: one server
+        - id: uni
+          label: A university
+          parent: pb
+          color: k1
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
+        url: https://book.systemsapproach.org/foundation/requirements.html
+        kind: book
+    - type: prose
+      heading: null
+      payload:
+        text: 'Networks inside networks inside networks. That is how something so big could grow without a plan for the whole. To join, a new network needs one agreement, with one neighbour. Nobody has to ask "the internet" for permission, because there is nobody to ask. An official document about its design says it with some pride: "Fortunately, nobody owns the Internet, there is no centralized control, and nobody can turn it off."'
+      sources:
+      - label: 'RFC 1958: Architectural Principles of the Internet'
+        url: https://www.rfc-editor.org/rfc/rfc1958
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
+        url: https://book.systemsapproach.org/foundation/requirements.html
+        kind: book
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: Lena's phone can open every website. Nia's laptop, in the same room, can open none. Which part is most likely the trouble?
+          options:
+          - text: The link between Bram and the provider
+            correct: false
+          - text: Nia's laptop or its own Wi-Fi link
+            correct: true
+          - text: Otto's server
+            correct: false
+          - text: A link between two providers
+            correct: false
+          explanation: Lena's phone uses Bram and his link to the provider at this moment, so both work. What is left is the part that only Nia's laptop uses.
+        - prompt: Which of the four troubles can Nia never discover by looking at the messages she receives?
+          options:
+          - text: A lost question
+            correct: false
+          - text: A late answer
+            correct: false
+          - text: A changed answer that sounds strange
+            correct: false
+          - text: Somebody who only reads along
+            correct: true
+          explanation: Reading leaves no trace in the message. So you cannot wait for it to happen and then react. You have to prevent it in advance, with encryption.
     - type: cluster
       heading: Local or internet?
       heading_level: 2
@@ -584,11 +947,47 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
         url: https://book.systemsapproach.org/foundation/requirements.html
         kind: book
-    - type: callout
-      heading: null
+    - type: prose
+      heading: Four computers in 1969
       payload:
-        tone: recap
-        text: 'A local network is like a house: one owner decides who gets a key. That does not make every guest honest. The internet is like the roads outside: many owners, open to everybody, and you did not build them.'
+        text: 'It was not always like this. In the 1960s a computer was a very expensive machine that filled a room, and the first reason to join two of them was thrift: a researcher in one city could use the machine in another, instead of buying one. The network they built with American government money was called the **ARPANET**. The internet grew out of it.'
+      sources:
+      - label: 'Internet Society: A Brief History of the Internet'
+        url: https://www.internetsociety.org/internet/history-internet/brief-history-internet/
+        kind: other
+    - type: timeline
+      heading: From an idea to a letter
+      heading_level: 2
+      payload:
+        events:
+        - when: August 1962
+          title: A strange idea
+          detail: 'J. C. R. Licklider of MIT writes about a "Galactic Network": computers all over the world, joined, so that everybody can reach programs and data from anywhere.'
+          icon: idea
+        - when: '1965'
+          title: Two computers on a telephone line
+          detail: A machine in Massachusetts and one in California are joined. They work well together. The telephone line turns out to be the wrong tool for the job.
+          icon: phone
+        - when: September 1969
+          title: The first host
+          detail: The first machine that passes data on, the grandmother of Bram, is installed at the university UCLA, and one computer is connected to it.
+          icon: router
+        - when: October 1969
+          title: The first message between hosts
+          detail: It goes from UCLA to a research institute, SRI, one month after the first machine was installed.
+          icon: message
+        - when: End of 1969
+          title: Four hosts
+          detail: Two more universities have joined. This is the whole network.
+          icon: network
+        - when: March 1972
+          title: Email
+          detail: Ray Tomlinson writes the first simple email program. People use the network to talk to each other more than anybody had expected, and for over ten years nothing on it is bigger.
+          icon: email
+      sources:
+      - label: 'Internet Society: A Brief History of the Internet'
+        url: https://www.internetsociety.org/internet/history-internet/brief-history-internet/
+        kind: other
     - type: prose
       heading: Four things that can go wrong
       payload:
@@ -622,6 +1021,134 @@ chapters:
           values:
           - A curious machine on the road
           - Encrypt it (chapter 7)
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
+        url: https://book.systemsapproach.org/foundation/requirements.html
+        kind: book
+    - type: step-through
+      heading: Four bad days, seen from the chair
+      heading_level: 2
+      payload:
+        steps:
+        - title: The question is lost
+          text: 'The table tells what happens to the message. Now sit on Nia''s chair, and look for the odd one out of the four. First: nothing happens on the screen. That is all. Was the question lost, or the answer, or is Otto''s program just slow? From her side these three look exactly the same, and this will be one of the hardest problems of the whole course.'
+          parts:
+          - label: Is there cake?
+            tone: accent
+          - label: (nothing)
+            tone: attn
+          state:
+          - label: On the screen
+            value: Silence
+          - label: Nia notices
+            value: Yes, after a while
+        - title: The answer is late
+          text: '`Yes. One slice.` appears after ten minutes. The words are right, but they are about the past. Somebody else is eating that slice now.'
+          parts:
+          - label: Is there cake?
+            tone: accent
+          - label: Yes. One slice.
+            tone: attn
+          state:
+          - label: On the screen
+            value: A correct old answer
+          - label: Nia notices
+            value: Only if she looks at the clock
+        - title: The answer is changed
+          text: '`Yes. Nine slices.` It looks perfectly normal. If electrical noise had damaged the letters, she would see nonsense, but somebody who changes a message on purpose takes care that it looks good.'
+          parts:
+          - label: Is there cake?
+            tone: accent
+          - label: Yes. Nine slices.
+            tone: attn
+          state:
+          - label: On the screen
+            value: A friendly lie
+          - label: Nia notices
+            value: Not before she is in the shop
+        - title: Somebody reads along
+          text: '`Yes. One slice.` arrives, correct and on time. Everything works. And a stranger now knows that Nia loves cake. This is the odd one out: **the first three can be noticed by checking the message, the fourth cannot.** A message that was read looks exactly like one that was not.'
+          parts:
+          - label: Is there cake?
+            tone: accent
+          - label: Yes. One slice.
+            tone: accent
+          state:
+          - label: On the screen
+            value: A perfect answer
+          - label: Nia notices
+            value: Never
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
+        url: https://book.systemsapproach.org/foundation/requirements.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.1 Trust and Threats'
+        url: https://book.systemsapproach.org/security/trust.html
+        kind: book
+    - type: cluster
+      heading: A good network, but for whom?
+      heading_level: 2
+      payload:
+        groups:
+        - id: user
+          label: The user
+          tone: accent
+          common: Uses programs, and would like to forget that there is a network.
+        - id: author
+          label: The program author
+          tone: neutral
+          common: Wants services that a program can rely on.
+        - id: oper
+          label: The operator
+          tone: trusted
+          common: Keeps it running, and is called when it does not.
+        - id: design
+          label: The designer
+          tone: dmz
+          common: Has to make it cheap, fair and big enough.
+        items:
+        - id: fast
+          label: Quick answers
+          icon: performance
+          groups:
+          - user
+          - author
+        - id: arrive
+          label: Every message arrives
+          icon: check
+          groups:
+          - author
+          detail: 'Or at least: the program is told when one did not.'
+        - id: move
+          label: Works while I walk
+          icon: wifi
+          groups:
+          - user
+          - author
+          detail: From Wi-Fi to the mobile network and back, without starting again.
+        - id: fault
+          label: Faults are easy to find
+          icon: search
+          groups:
+          - oper
+        - id: add
+          label: New machines are easy to add
+          icon: network
+          groups:
+          - oper
+          - design
+        - id: full
+          label: Links are well used
+          icon: cable
+          groups:
+          - design
+          detail: An empty link has been paid for too.
+        - id: fair
+          label: Everybody gets a fair part
+          icon: user
+          groups:
+          - design
+          - user
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
         url: https://book.systemsapproach.org/foundation/requirements.html

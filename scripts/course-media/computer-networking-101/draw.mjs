@@ -389,6 +389,31 @@ const drawings = {
     svg += text(150, 635, ".224", { size: 32, bold: true, color: IP, anchor: "start" }) + text(280, 635, ".228", { size: 32, bold: true, color: GREY, anchor: "start" }) + text(890, 635, ".255", { size: 32, bold: true, color: GREY, anchor: "end" });
     return [svg, 675];
   },
+  "flats": () => {
+    let svg = text(500, 48, "First the building, then the door", { size: 44, bold: true });
+    svg += text(250, 118, "A block of flats", { size: 36, bold: true }) + text(750, 118, "A laptop", { size: 36, bold: true });
+    svg += `<path d="M80 215 L250 145 L420 215 z" fill="${LIGHT}" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>` + box(100, 215, 300, 370, "", { fill: "#FFFFFF", stroke: 6, radius: 4 });
+    ["Lena", "Nia", "Tom"].forEach((name, row) => (svg += box(130, 240 + row * 112, 240, 92, name, { color: name === "Nia" ? APP : GREY, size: 34 })));
+    svg += box(600, 145, 300, 440, "", { fill: "#FFFFFF", stroke: 6 });
+    [["music", GREY], ["cake", APP], ["mail", GREY]].forEach(([name, color], row) => (svg += box(630, 240 + row * 112, 240, 92, name, { color, size: 34 })));
+    svg += text(750, 192, "three programs", { size: 32, color: GREY });
+    svg += arrow([[20, 640], [250, 640], [250, 592]], { color: LINK, width: 8 }) + arrow([[520, 640], [750, 640], [750, 592]], { color: LINK, width: 8 });
+    svg += step(60, 640, 1, LINK) + step(560, 640, 1, LINK) + text(250, 690, "the street address", { color: LINK, bold: true }) + text(750, 690, "the address of the machine", { color: LINK, bold: true });
+    svg += arrow([[60, 398], [126, 398]], { color: APP, width: 8 }) + step(36, 398, 2, APP) + arrow([[560, 398], [626, 398]], { color: APP, width: 8 }) + step(530, 398, 2, APP);
+    svg += text(250, 740, "the name on the door", { color: APP, bold: true }) + text(750, 740, "the right program", { color: APP, bold: true });
+    return [svg, 780];
+  },
+  "mesh-and-star": () => {
+    let svg = text(500, 48, "Six hosts, two ways to join them", { size: 44, bold: true });
+    const at = (cx, index) => [cx + 170 * Math.cos((index * Math.PI) / 3 - Math.PI / 2), 330 + 170 * Math.sin((index * Math.PI) / 3 - Math.PI / 2)];
+    for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) svg += line([at(250, a), at(250, b)], { color: BAD, width: 5 });
+    for (let a = 0; a < 6; a++) svg += line([at(750, a), [750, 330]], { color: LINK, width: 7 });
+    for (const cx of [250, 750]) for (let a = 0; a < 6; a++) { const [x, y] = at(cx, a); svg += box(x - 36, y - 26, 72, 52, String.fromCharCode(65 + a), { size: 34 }); }
+    svg += router(750, 330, 50);
+    svg += text(250, 575, "a cable for every pair", { size: 34 }) + text(250, 625, "15 cables", { size: 44, bold: true, color: BAD });
+    svg += text(750, 575, "one cable each to a middle", { size: 34 }) + text(750, 625, "6 cables", { size: 44, bold: true, color: LINK });
+    return [svg, 670];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });
