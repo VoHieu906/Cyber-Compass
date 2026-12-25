@@ -349,7 +349,7 @@ chapters:
         text: |-
           "Is there cake?" is only one kind of conversation. A short question, a short answer, then silence. A film is different: one side sends for a long time, and the other side watches while it is still arriving.
 
-          The two kinds want different things. In a question and its answer, every letter counts: `Yes. One slice.` without the word *one* is a small tragedy. In a film, one lost picture is hardly seen, but a picture that arrives too late is worthless. No single network service is perfect for both, and chapter 5 therefore has two of them.
+          The two kinds want different things. In a question and its answer, every letter counts: `Yes. One slice.` without the word *one* is a small tragedy. In a film, one lost picture is hardly seen, but a picture that arrives too late is worthless. No single network service is perfect for both, so chapter 5 shows two different ways to send.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
         url: https://book.systemsapproach.org/foundation/requirements.html
@@ -518,7 +518,7 @@ chapters:
         - id: some
           label: A few spare ways
           position: 50
-          text: The routers in the middle of the internet have more than one neighbour. If one link fails, data can often be sent round it.
+          text: In the middle of a big network, routers have more than one neighbour. If one link fails, data can often be sent round it.
           left_effect: Some links are paid for and used only a little.
           right_effect: One cut makes a detour, not a silence.
         - id: all
@@ -621,14 +621,14 @@ chapters:
           label: Otto's router
           kind: router
           x: 79
-          y: 50
+          y: 34
           color: k4
           detail: Joins Otto's network to his provider, as Bram does for Nia.
         - id: otto
           label: Otto's server
           kind: server
-          x: 91
-          y: 50
+          x: 88
+          y: 68
           color: k4
           detail: A host. The server program runs here.
         links:
@@ -663,7 +663,7 @@ chapters:
       heading: When one piece breaks
       heading_level: 2
       payload:
-        text: 'On a Sunday morning, Nia''s cake program says nothing. What is broken? You can already make a good guess, only by asking: **who else has the trouble?** The more people share a piece, the more people notice when it breaks.'
+        text: 'On a Sunday morning, Nia''s cake program says nothing. What is broken? You can already make a good guess, only by asking: **who else has the trouble?** The more people share a piece, the more people notice when it breaks. (The *provider* is the company that sells Nia her internet connection.)'
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
         url: https://book.systemsapproach.org/foundation/requirements.html
@@ -687,11 +687,11 @@ chapters:
           label: Otto's server or his link
           parent: a
           color: k5
-          detail: Everybody else who asks Otto has the same trouble. Nobody at Nia's home can repair it.
+          detail: Then everybody else who asks Otto has the same trouble, and nobody at Nia's home can repair it. (Or Nia's own cake program is broken. If a friend can ask Otto, look there.)
         - id: b
           label: Only Nia's laptop is offline
           parent: q
-          note: Lena's phone works
+          note: her sister Lena's phone works
         - id: b1
           label: The laptop or its Wi-Fi
           parent: b
@@ -735,8 +735,8 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
         url: https://book.systemsapproach.org/foundation/requirements.html
         kind: book
-      - label: 'Linux man-pages: ip-route(8)'
-        url: https://man7.org/linux/man-pages/man8/ip-route.8.html
+      - label: 'Linux kernel documentation: IP Sysctl'
+        url: https://docs.kernel.org/networking/ip-sysctl.html
         kind: docs
     - type: flow
       heading: Three questions to an unknown box
@@ -748,7 +748,7 @@ chapters:
           label: An unknown box with cables
           kind: start
         - id: a
-          label: Does it only answer for its own programs?
+          label: Does it send and receive only for itself?
           kind: decision
         - id: host
           label: A host
@@ -887,17 +887,17 @@ chapters:
           - text: A link between two providers
             correct: false
           explanation: Lena's phone uses Bram and his link to the provider at this moment, so both work. What is left is the part that only Nia's laptop uses.
-        - prompt: Which of the four troubles can Nia never discover by looking at the messages she receives?
+        - prompt: Eight hosts are joined with a cable for every pair. How many cables are there, and how many are needed with one shared middle?
           options:
-          - text: A lost question
-            correct: false
-          - text: A late answer
-            correct: false
-          - text: A changed answer that sounds strange
-            correct: false
-          - text: Somebody who only reads along
+          - text: 28 and 8
             correct: true
-          explanation: Reading leaves no trace in the message. So you cannot wait for it to happen and then react. You have to prevent it in advance, with encryption.
+          - text: 56 and 8
+            correct: false
+          - text: 64 and 1
+            correct: false
+          - text: 28 and 7
+            correct: false
+          explanation: '8 × 7 ÷ 2 = 28 cables for every pair. With a middle, each host needs one: 8.'
     - type: cluster
       heading: Local or internet?
       heading_level: 2
@@ -1020,7 +1020,7 @@ chapters:
         - label: Read by others
           values:
           - A curious machine on the road
-          - Encrypt it (chapter 7)
+          - 'Encrypt it: write it so that only the other end can read it (chapter 7)'
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
         url: https://book.systemsapproach.org/foundation/requirements.html
@@ -1067,7 +1067,7 @@ chapters:
           - label: Nia notices
             value: Not before she is in the shop
         - title: Somebody reads along
-          text: '`Yes. One slice.` arrives, correct and on time. Everything works. And a stranger now knows that Nia loves cake. This is the odd one out: **the first three can be noticed by checking the message, the fourth cannot.** A message that was read looks exactly like one that was not.'
+          text: '`Yes. One slice.` arrives, correct and on time. Everything works. And a stranger now knows that Nia loves cake. This is the odd one out: **the first three can be noticed sooner or later, the fourth cannot.** A message that was read looks exactly like one that was not.'
           parts:
           - label: Is there cake?
             tone: accent
@@ -1201,7 +1201,7 @@ chapters:
           Luckily not. The next lesson cuts everything into small pieces. One of those pieces is called Pim, and he is in a hurry.
   - slug: why-messages-travel-in-packets
     title: Why messages travel in packets
-    minutes: 27
+    minutes: 28
     summary: Lena's film is enormous, Nia's question is tiny, and both use the same link. This lesson shows how cutting everything into packets makes sharing work, what a router does with each packet, and what happens when too many arrive at once.
     objectives:
     - Explain what a packet is, and why networks cut messages into packets
@@ -1361,6 +1361,9 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
         url: https://book.systemsapproach.org/internetworking/basic-ip.html
         kind: book
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
     - type: media
       heading: null
       payload:
@@ -1401,13 +1404,13 @@ chapters:
           value: 1200
           note: 1.2 µs
           tone: muted
-          detail: Common inside data centres. A µs, microsecond, is a millionth of a second.
+          detail: 10 gigabits, that is 10,000 megabits, every second. A µs, microsecond, is a millionth of a second.
         - id: g1
           label: 1 Gbit/s
           value: 12000
           note: 0.012 ms
           tone: accent
-          detail: A gigabit is 1,000 megabits.
+          detail: Ten times slower than the one before, and still ten times faster than Nia's.
         - id: m100
           label: 100 Mbit/s
           value: 120000
@@ -1555,7 +1558,7 @@ chapters:
         text: |-
           Store-and-forward has a cost: every router waits for the whole piece before it sends. With big pieces, that waiting adds up at every router. With small ones, it nearly disappears, because the pieces travel like a train: while the first packet is on the third link, the second is on the second link, and the third is on the first.
 
-          Here is a file of 1 megabyte (8,000,000 bits) that must cross **three links** of 10 Mbit/s each.
+          Here is a file of 1 megabyte (8,000,000 bits) that must cross **three links** of 10 Mbit/s each. In one piece it occupies each link for 8,000,000 ÷ 10,000,000 = 0.8 s. One packet of 1,000 bytes needs only 8,000 ÷ 10,000,000 = 0.0008 s, and then the next link can start.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
         url: https://book.systemsapproach.org/foundation/requirements.html
@@ -1566,7 +1569,7 @@ chapters:
       payload:
         media:
           file: courses/media/computer-networking-101/train.webp
-          alt: Time lines of three links. As one big piece, each link waits until the one before has finished, and the file needs 2.4 seconds. As small packets, all three links work at the same time, and it needs about 0.8 seconds.
+          alt: Time lines of three links. As one big piece, each link waits until the one before has finished, and the file needs 2.4 seconds. As small packets, all three links work at the same time, so the file is through much sooner.
         caption: Drawn with 6 packets. With 1,000 packets of 1,000 bytes, link 2 starts after 0.0008 s instead of 0.8 s, and the whole file has arrived after 0.802 s.
     - type: tension
       heading: How small should a packet be?
@@ -1583,7 +1586,7 @@ chapters:
         - id: tiny
           label: 100 bytes
           position: 8
-          text: Every packet carries about 40 bytes of addresses and notes (the next lesson opens them). In a packet of 100 bytes, that leaves 60 for the data.
+          text: About 40 bytes of every packet are addresses and notes. In a packet of 100 bytes, that leaves 60 for the data.
           left_effect: Another packet gets its turn after 0.008 ms on a 100 Mbit/s link.
           right_effect: '40 ÷ 100: 40% of the link carries addresses.'
         - id: mid
@@ -1595,7 +1598,7 @@ chapters:
         - id: big
           label: 9,000 bytes
           position: 92
-          text: Used inside some data centres, where links are very fast. If one bit is damaged, all 9,000 bytes must be sent again.
+          text: Some fast networks inside one company allow it. If one bit is damaged, all 9,000 bytes must be sent again.
           left_effect: On a 100 Mbit/s link another packet would wait 0.72 ms.
           right_effect: '40 ÷ 9,000: less than half a percent is addresses.'
       sources:
@@ -1608,6 +1611,9 @@ chapters:
       - label: 'RFC 791: Internet Protocol'
         url: https://www.rfc-editor.org/rfc/rfc791
         kind: rfc
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
     - type: prose
       heading: One wrong bit
       heading_level: 2
@@ -1617,7 +1623,7 @@ chapters:
 
           Take the better cable, one wrong bit in 10,000,000. The film has 8,000,000,000 bits. That makes about **800 wrong bits**. If the film were one single piece, no copy would ever arrive whole, however often Lena tried.
 
-          A packet of 12,000 bits has a much better chance: only about one in 830 is damaged. So Lena's laptop sends some 800 packets again, out of 684,932, and the film is perfect.
+          A packet has only 12,000 bits, and 10,000,000 ÷ 12,000 is about 830. So only about one packet in 830 is damaged. So Lena's laptop sends some 800 packets again, out of 684,932, and the film is perfect.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
         url: https://book.systemsapproach.org/foundation/requirements.html
@@ -1762,9 +1768,9 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.2 Requirements'
         url: https://book.systemsapproach.org/foundation/requirements.html
         kind: book
-      - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
-        url: https://www.rfc-editor.org/rfc/rfc4987
-        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: Problem: Security Attacks'
+        url: https://book.systemsapproach.org/security/problem.html
+        kind: book
     - type: step-through
       heading: Who goes first?
       heading_level: 2
@@ -1848,7 +1854,7 @@ chapters:
           label: MIT
           parent: q
           note: 1961 to 1967
-          detail: 'Leonard Kleinrock published the first paper on the theory in July 1961. His subject: computers that share a network.'
+          detail: Leonard Kleinrock published the first paper on the theory in July 1961. It described how packets can share a network.
         - id: rand
           label: RAND
           parent: q
@@ -1885,14 +1891,14 @@ chapters:
           kind: router
           x: 28
           y: 50
-          detail: It notices that the neighbour is silent and uses its other link. It decides for each packet, so the next packet can already go the other way.
+          detail: A few more packets go to B and are lost. Then A notices that the neighbour is silent and uses its other link. It decides for each packet, so nothing has to be set up again.
         - id: b
           label: Router B
           kind: router
           x: 50
           y: 20
           color: k5
-          detail: Somebody pulled the wrong plug. The packets in its memory are lost, and only those.
+          detail: Somebody pulled the wrong plug. The packets in its memory are lost.
         - id: c
           label: Router C
           kind: router
@@ -1938,7 +1944,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: 'With a reserved line, this would be the end of the conversation: the line existed only in the routers on the way, and one of them is gone. Packets do not care. No router remembers the film, so no router''s death can kill it.'
+        text: 'With a reserved line, this would be the end of the conversation: the line existed only in the machines on the way, and one of them is gone. Packets do not care. No router remembers the film, so the film survives any router, as long as another way exists.'
       sources:
       - label: 'RFC 1958: Architectural Principles of the Internet'
         url: https://www.rfc-editor.org/rfc/rfc1958
@@ -2021,7 +2027,7 @@ chapters:
       heading: null
       payload:
         tone: fun-fact
-        text: The engineers of the internet have a sense of humour. RFC 1149, published on 1 April 1990, describes in serious language how to carry packets by pigeon. It notes that the service has high delay and low throughput.
+        text: The engineers of the internet have a sense of humour. RFC 1149, one of the official documents of the internet, published on 1 April 1990, describes in serious language how to carry packets by pigeon. It notes that the service is slow and carries little.
       sources:
       - label: 'RFC 1149: IP Datagrams on Avian Carriers'
         url: https://www.rfc-editor.org/rfc/rfc1149
@@ -2030,7 +2036,7 @@ chapters:
       heading: null
       payload:
         tone: recap
-        text: 'Best effort is a postal service that says: we carry your cards as fast as we can, we lose a few, and we never phone you about it. If you need to be sure, number your cards and ask your friend to confirm them. TCP, in lesson 17, does exactly that.'
+        text: 'Best effort is a postal service that says: we carry your cards as fast as we can, we lose a few, and we never phone you about it. If you need to be sure, number your cards and ask your friend to confirm them. The two computers do exactly that, and lesson 17 shows how.'
     - type: cluster
       heading: Who does what?
       heading_level: 2
@@ -2360,6 +2366,12 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.3 Architecture'
         url: https://book.systemsapproach.org/foundation/architecture.html
         kind: book
+      - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
+        url: https://www.rfc-editor.org/rfc/rfc4987
+        kind: rfc
+      - label: 'RFC 2827: Network Ingress Filtering'
+        url: https://www.rfc-editor.org/rfc/rfc2827
+        kind: rfc
     - type: prose
       heading: null
       payload:
@@ -2511,8 +2523,17 @@ chapters:
           file: courses/media/computer-networking-101/envelopes.webp
           alt: The message 'Is there cake?' in four rows. TCP adds a header in front, 34 bytes. IP adds another, 54 bytes. Ethernet adds one in front and a small check at the end, 72 bytes. The message inside stays the same.
         caption: 14 bytes of question, 58 bytes of wrapping. For one short question that is a lot of paper. For a full packet of 1,500 bytes it hardly counts.
+    - type: callout
+      heading: null
+      payload:
+        tone: tip
+        text: 'Four names for almost the same thing? Each one names the unit of one layer: the program sends a **message**, TCP a **segment**, IP a **packet**, the link a **frame**. If you say *packet* for everything, people will still understand you. If you use the right one, they know at once which layer you mean.'
+      sources:
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
     - type: spectrum
-      heading: How much of it is paper?
+      heading: How much of it is wrapping?
       heading_level: 2
       payload:
         scale: linear
@@ -2562,7 +2583,7 @@ chapters:
         text: |-
           A header is only a row of bytes. No byte says "I am the port number". The *place* says it: in a TCP header, bytes 1 and 2 are the sender's port, bytes 3 and 4 the receiver's.
 
-          Below are the same bits, read twice. The first reader follows the protocol. The second makes a tiny mistake and starts one byte too late.
+          Below are the same bits, read twice. The first reader follows the protocol. The second makes a tiny mistake and starts one byte too late. (How bits make a number is a subject of lesson 4. Here it is enough to see that the two readers cut the row in different places.)
       sources:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
@@ -2603,15 +2624,6 @@ chapters:
       sources:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
-        kind: rfc
-    - type: callout
-      heading: null
-      payload:
-        tone: tip
-        text: 'Four names for almost the same thing? Each one names the unit of one layer: the program sends a **message**, TCP a **segment**, IP a **packet**, the link a **frame**. If you say *packet* for everything, people will still understand you. If you use the right one, they know at once which layer you mean.'
-      sources:
-      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
-        url: https://www.rfc-editor.org/rfc/rfc1122
         kind: rfc
     - type: prose
       heading: Who opens which wrapper
@@ -2776,7 +2788,7 @@ chapters:
       heading: The same layers on four machines
       heading_level: 2
       payload:
-        pattern: Each layer talks to its partner. The link layer has a new partner on every link; the layers above it have the same one for the whole way.
+        pattern: Each layer talks to its partner. The link layer has a new partner on every link; transport and application have the same one for the whole way.
         scopes:
         - id: nia
           label: Nia's laptop
@@ -2979,7 +2991,7 @@ chapters:
       heading: null
       payload:
         tone: warning
-        text: '"Has no reason to look" is not "cannot look". Headers and message are ordinary bytes, and a curious or dishonest machine on the road can read all of them. Layers divide the work. They do not keep secrets. (TLS, in chapter 7, does.)'
+        text: '"Has no reason to look" is not "cannot look". Headers and message are ordinary bytes, and a curious or dishonest machine on the road can read all of them. Layers divide the work. They do not keep secrets. (TLS, in chapter 7, hides the message, but not these headers.)'
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.1 Trust and Threats'
         url: https://book.systemsapproach.org/security/trust.html
@@ -3005,59 +3017,44 @@ chapters:
         media:
           file: courses/media/computer-networking-101/hourglass.webp
           alt: 'An hourglass. At the top five programs: web, email, cake, calls, games. Below them TCP and UDP. In the narrow middle one box: IP, which everybody speaks. At the bottom four kinds of links: Ethernet, Wi-Fi, fibre and mobile.'
-        caption: 'Five kinds of programs and four kinds of links would make 20 pairs that have to fit together. With one IP in the middle, each has to fit only IP: 9.'
-    - type: cluster
-      heading: What changes on the road?
+        caption: 'Five kinds of programs and four kinds of links would make 5 × 4 = 20 pairs that have to fit together. With one IP in the middle, each has to fit only IP: 5 + 4 = 9.'
+    - type: tree
+      heading: Something new arrives. Who has to learn it?
       heading_level: 2
       payload:
-        groups:
-        - id: stay
-          label: Stays the same
-          tone: accent
-          common: Written by one end for the other end.
-        - id: new
-          label: New on every link
-          tone: neutral
-          common: Written for the next neighbour only.
-        items:
-        - id: msg
-          label: The question
-          icon: message
-          groups:
-          - stay
-        - id: seq
-          label: TCP's byte numbers
-          icon: list
-          groups:
-          - stay
-          detail: The other end needs them exactly as they were written.
-        - id: ip
-          label: IP address of the receiver
-          icon: globe
-          groups:
-          - stay
-          detail: Every router needs it, so no router may lose it.
-        - id: hdr
-          label: The frame header
-          icon: label
-          groups:
-          - new
-          detail: The two neighbours are different on every link.
-        - id: chk
-          label: The check at the end
-          icon: check
-          groups:
-          - new
-          detail: The frame is new, so its check must be calculated again.
-        - id: kind
-          label: The kind of link
-          icon: cable
-          groups:
-          - new
-          detail: Radio to Bram, a cable or glass after him. Pim changes his clothes, not himself.
+        legend:
+        - color: k1
+          label: Easy
+        - color: k5
+          label: Hard
+        nodes:
+        - id: q
+          label: Something new arrives
+          icon: idea
+        - id: a
+          label: A new program
+          parent: q
+          color: k1
+          note: only the two ends
+          detail: Nia and Otto install it. Bram and all the routers between them never notice. This is why new ideas appear on the internet every day.
+        - id: b
+          label: A new kind of link
+          parent: q
+          color: k1
+          note: only the machines beside it
+          detail: The two neighbours on that link need new cards. Everybody else goes on as before.
+        - id: c
+          label: A new IP
+          parent: q
+          color: k5
+          note: hosts and routers everywhere
+          detail: 'The narrow middle is the one thing that everybody shares, so everybody has to learn it. It has been tried: lesson 12 tells the story of a newer IP, and why it takes so long.'
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.3 Architecture'
         url: https://book.systemsapproach.org/foundation/architecture.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 4.2 IP Version 6'
+        url: https://book.systemsapproach.org/scaling/ipv6.html
         kind: book
     - type: flow
       heading: Who writes the rules?
@@ -3087,7 +3084,7 @@ chapters:
         - id: e
           label: Do most people agree?
           kind: decision
-          detail: 'There is no formal voting. A T-shirt often seen at the meetings says: we believe in rough consensus and running code.'
+          detail: 'There is no formal voting. A T-shirt often seen at the meetings says: we believe in rough consensus and running code. In other words: most of us agree, and we have seen it work.'
         - id: f
           label: A standard
           kind: end
@@ -3124,19 +3121,23 @@ chapters:
         text: |-
           In many books, exams and job interviews you will hear "layer 7" or "layer 3". These numbers come from a second model with **seven** layers, the **OSI model**. The internet was not built from it, but its numbers stayed as a common language.
 
-          The extra layers, session and presentation, are done by the programs themselves on today's internet: keeping a visit together, or agreeing how letters become bytes. And the OSI model has a layer for the pure signal on the wire.    src: [sa-foundation-architecture]
+          The extra layers, session and presentation, are done by the programs themselves on today's internet: keeping a visit together, or agreeing how letters become bytes. And the OSI model has a layer for the pure signal on the wire.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.3 Architecture'
+        url: https://book.systemsapproach.org/foundation/architecture.html
+        kind: book
     - type: callout
       heading: null
       payload:
         tone: recap
-        text: 'You need two sentences from this table. A "layer 2 device" is a switch, because it reads frames. A "layer 3 device" is a router, because it reads IP. And a "layer 7 problem" means: the network is fine, look at the program.'
+        text: 'You need three sentences about the picture below. A "layer 2 device" is a switch, because it reads frames. A "layer 3 device" is a router, because it reads IP. And a "layer 7 problem" means: the network is fine, look at the program.'
     - type: media
       heading: Seven names and four
       heading_level: 2
       payload:
         media:
           file: courses/media/computer-networking-101/seven-and-four.webp
-          alt: 'On the left the seven OSI layers: 7 application, 6 presentation, 5 session, 4 transport, 3 network, 2 data link, 1 physical. On the right the internet''s layers: application stands beside 7, 6 and 5, transport beside 4, internet beside 3, link beside 2. The signal itself is below the four.'
+          alt: The seven OSI layers beside the four of the internet. The internet's application layer does the work of layers 7, 6 and 5. Transport stands beside 4, internet beside 3, link beside 2. Layer 1, the signal, is below the four.
         caption: The colours show which layers do the same work. No network runs on the OSI layers today. Their numbers are everywhere.
     - type: knowledge-check
       heading: Check yourself
@@ -3188,13 +3189,14 @@ chapters:
   lessons:
   - slug: from-bits-to-frames
     title: From bits to frames
-    minutes: 14
+    minutes: 28
     summary: A cable knows only high and low voltage. This lesson turns the cake question into bits, bits into a signal, and a stream of bits into a frame that says who it is for and whether it was damaged on the way.
     objectives:
     - Turn a letter into bits, and bits into a simple signal
     - Name the parts of an Ethernet frame and what each one is for
     - Read a MAC address, and explain what it can and cannot tell you
     - Explain how a check at the end of a frame finds damage
+    - Explain why a frame has a smallest and a largest size
     takeaways:
     - A link carries a **signal** that has only a few states, such as high and low. Each state stands for bits.
     - A **frame** marks where data starts and ends on a link, who sent it, who it is for and what is inside.
@@ -3256,36 +3258,62 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.2 Encoding'
         url: https://book.systemsapproach.org/direct/encoding.html
         kind: book
-    - type: bitfield
-      heading: Four letters as bits
+    - type: flow
+      heading: From the key to the wire
       heading_level: 2
       payload:
-        show_decimal: true
-        rows:
-        - label: Is
-          fields:
-          - label: I
-            bits: '01001001'
-            tone: accent
-          - label: s
-            bits: '01110011'
-            tone: attn
-        - label: th
-          fields:
-          - label: t
-            bits: '01110100'
-            tone: accent
-          - label: h
-            bits: '01101000'
-            tone: attn
+        direction: down
+        legend:
+        - color: k1
+          label: What people see
+        - color: k2
+          label: What the cable sees
+        nodes:
+        - id: a
+          label: The letter I
+          kind: start
+          color: k1
+        - id: b
+          label: The number 73
+          kind: step
+          detail: 'From the ASCII table. A capital I and a small i are two different numbers: 73 and 105.'
+        - id: c
+          label: The bits 01001001
+          kind: step
+          detail: 64 + 8 + 1 = 73. Each place is worth twice the one to its right.
+        - id: d
+          label: High and low on the wire
+          kind: step
+          color: k2
+          icon: signal
+        - id: e
+          label: The bits 01001001, at Bram
+          kind: step
+        - id: f
+          label: The number 73
+          kind: end
+          detail: Bram stops here. For him it is a number like any other. Only Otto's program turns it back into a letter.
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+        - from: c
+          to: d
+          color: k2
+        - from: d
+          to: e
+          color: k2
+        - from: e
+          to: f
       sources:
-      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
-        url: https://www.rfc-editor.org/rfc/rfc1122
-        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.2 Encoding'
+        url: https://book.systemsapproach.org/direct/encoding.html
+        kind: book
     - type: prose
       heading: null
       payload:
-        text: 'Read the first row: `01001001` is 73, and 73 is `I`. The whole question is 14 of these groups, so 14 × 8 = 112 bits. With all its headers, the frame on the cable is 72 bytes, which is 576 bits.'
+        text: 'Eight bits for every sign, 14 signs: the whole question is 112 bits. With all its headers, the frame on the cable is 72 bytes, which is 576 bits.'
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
         url: https://book.systemsapproach.org/direct/ethernet.html
@@ -3323,11 +3351,156 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.2 Encoding'
         url: https://book.systemsapproach.org/direct/encoding.html
         kind: book
-    - type: callout
-      heading: null
+    - type: media
+      heading: Put the beat into the signal
+      heading_level: 3
       payload:
-        tone: recap
-        text: Two friends signal with a torch across a valley. Light means 1, dark means 0, one signal per second. As long as the light goes on and off, they stay in step. After a minute of darkness neither knows whether it was 59 zeros or 60. So they agree never to keep it dark for long.
+        media:
+          file: courses/media/computer-networking-101/beat.webp
+          alt: 'The same eight bits drawn twice. In the simple signal nothing changes during five zeros in a row. In the signal with a beat, the line jumps in the middle of every bit: up for a 0, down for a 1.'
+        caption: The first Ethernet cables worked like the lower line. The way is called Manchester encoding. The receiver hears a beat in every bit, whatever the data is.
+    - type: prose
+      heading: The price of the beat
+      heading_level: 3
+      payload:
+        text: |-
+          There is a catch. The lower line changes up to twice for each bit. A cable that can follow a certain number of changes in a second now carries only half as many bits.
+
+          A cheaper trick is to replace every group of 4 bits by a group of 5, chosen from a fixed list, so that long silences cannot appear. One extra bit for four is a much smaller price: 80% of the signal is data instead of 50%. Faster Ethernet uses tricks of this kind.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.2 Encoding'
+        url: https://book.systemsapproach.org/direct/encoding.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
+        url: https://book.systemsapproach.org/direct/ethernet.html
+        kind: book
+    - type: bitfield
+      heading: Four bits become five
+      heading_level: 3
+      payload:
+        rows:
+        - label: The data
+          fields:
+          - label: '0'
+            bits: '0000'
+            tone: attn
+          - label: '0'
+            bits: '0000'
+            tone: attn
+          - label: '4'
+            bits: '0100'
+            tone: plain
+        - label: What is sent
+          fields:
+          - label: for 0000
+            bits: '11110'
+            tone: accent
+          - label: for 0000
+            bits: '11110'
+            tone: accent
+          - label: for 0100
+            bits: '01010'
+            tone: plain
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.2 Encoding'
+        url: https://book.systemsapproach.org/direct/encoding.html
+        kind: book
+    - type: spectrum
+      heading: How long is a bit?
+      heading_level: 2
+      payload:
+        scale: log
+        ends:
+          low: Shorter than a coin
+          high: Longer than a bus
+        markers:
+        - id: g10
+          label: 10 Gbit/s
+          value: 2.3
+          note: 2.3 cm
+          tone: muted
+          detail: More than eighty bits are on Nia's cable at the same time.
+        - id: g1
+          label: 1 Gbit/s
+          value: 23
+          note: 23 cm
+          tone: accent
+          detail: Between eight and nine bits fit on her two metres.
+        - id: m100
+          label: 100 Mbit/s
+          value: 230
+          note: '2.30 m: longer than the cable'
+          tone: attn
+          detail: A signal in copper travels 230,000 km in a second. One bit lasts a hundred-millionth of a second. In that time its beginning has travelled 2.30 metres and is already at Bram, while its end has not left the laptop.
+        - id: m10
+          label: 10 Mbit/s
+          value: 2300
+          note: 23 m
+          tone: accent
+          detail: The speed of the first Ethernet standard. One single bit is as long as a row of houses.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
+        url: https://book.systemsapproach.org/foundation/performance.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
+        url: https://book.systemsapproach.org/direct/ethernet.html
+        kind: book
+    - type: cluster
+      heading: Copper, glass and air
+      heading_level: 2
+      payload:
+        groups:
+        - id: cu
+          label: Copper
+          tone: accent
+          common: High and low voltage. Cheap, and disturbed by motors and lightning.
+        - id: gl
+          label: Glass fibre
+          tone: trusted
+          common: Light and dark. Hardly disturbed, and good for hundreds of kilometres.
+        - id: air
+          label: Radio
+          tone: untrusted
+          common: The wave itself changes. No cable, and everybody near it can hear.
+        items:
+        - id: nia
+          label: Nia's cable
+          groups:
+          - cu
+          detail: Four pairs of thin copper wires in one cable are usual today.
+        - id: home
+          label: The line to a home
+          groups:
+          - cu
+          - gl
+          detail: Older ones are copper. More and more homes get glass.
+        - id: far
+          label: Between two cities
+          groups:
+          - gl
+        - id: dc
+          label: Between two racks
+          groups:
+          - cu
+          - gl
+          detail: Short ways inside a data centre use both.
+        - id: wifi
+          label: Wi-Fi
+          groups:
+          - air
+          detail: Lesson 7.
+        - id: mob
+          label: The mobile network
+          groups:
+          - air
+          detail: Only the last part is radio. Behind the mast there is a cable again.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.1 Technology Landscape'
+        url: https://book.systemsapproach.org/direct/perspective.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.2 Encoding'
+        url: https://book.systemsapproach.org/direct/encoding.html
+        kind: book
     - type: prose
       heading: Where does it start?
       payload:
@@ -3342,68 +3515,205 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
         url: https://book.systemsapproach.org/direct/ethernet.html
         kind: book
-    - type: comparison
+    - type: step-through
+      heading: A sign that must not appear by accident
+      heading_level: 2
+      payload:
+        steps:
+        - title: The idea
+          text: 'One old and simple way: a special row of bits means *here a frame begins or ends*. Let us take `01111110`: six ones between two zeros.'
+          parts:
+          - label: '01111110'
+            tone: accent
+          - label: data
+          - label: '01111110'
+            tone: accent
+          state:
+          - label: Looks
+            value: simple
+        - title: The trouble
+          text: But the data can be anything, also a photo. Sooner or later `01111110` appears *inside* it, by pure chance. The receiver would stop in the middle of the photo.
+          parts:
+          - label: '01111110'
+            tone: accent
+          - label: '01111110'
+            tone: attn
+          - label: more data
+          - label: '01111110'
+            tone: accent
+          state:
+          - label: The receiver
+            value: stops too early
+        - title: The trick of the sender
+          text: Whenever the sender has sent five ones in a row from the data, it adds a 0, always, without asking. Now six ones in a row can never come from the data.
+          parts:
+          - label: '0111110'
+            tone: attn
+          - label: '10'
+            tone: attn
+          state:
+          - label: In the data
+            value: '01111110'
+          - label: On the wire
+            value: '011111010'
+        - title: The trick undone
+          text: 'The receiver counts too. After five ones, a 0 must be the added one: throw it away. A sixth 1 means: this is the real sign, the frame ends here.'
+          parts:
+          - label: '01111110'
+            tone: accent
+          - label: data, complete
+            tone: plain
+          - label: '01111110'
+            tone: accent
+          state:
+          - label: The receiver
+            value: has exactly the data that was sent
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.3 Framing'
+        url: https://book.systemsapproach.org/direct/framing.html
+        kind: book
+    - type: media
       heading: Inside an Ethernet frame
       heading_level: 2
       payload:
-        columns:
-        - label: Size
-          icon: binary
-        - label: In our frame
-          icon: packet
-        - label: What it is for
-          icon: idea
-        rows:
-        - label: Start signal
-          values:
-          - 8 bytes
-          - 1010… in a fixed pattern
-          - Wakes the receiver and gives it the rhythm. Not counted in the frame
-        - label: To
-          values:
-          - 6 bytes
-          - 00:00:5e:00:53:01 (Bram)
-          - Which card should take it
-        - label: From
-          values:
-          - 6 bytes
-          - 00:00:5e:00:53:23 (Nia)
-          - Which card sent it
-        - label: Type
-          values:
-          - 2 bytes
-          - IPv4
-          - What is inside, so the right layer gets it
-        - label: Content
-          values:
-          - 46 to 1,500 bytes
-          - Pim, 54 bytes
-          - The packet. A shorter one is filled up to 46 bytes
-        - label: Check
-          values:
-          - 4 bytes
-          - calculated from the rest
-          - Finds damage
-      sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
-        url: https://book.systemsapproach.org/direct/ethernet.html
-        kind: book
-      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
-        url: https://www.rfc-editor.org/rfc/rfc1122
-        kind: rfc
+        media:
+          file: courses/media/computer-networking-101/frame-strip.webp
+          alt: 'Nia''s Ethernet frame from front to end. Start signal, 8 bytes, wakes Bram''s card. To, 6 bytes. From, 6 bytes. Type, 2 bytes: inside is IP. Pim, 54 bytes. Check, 4 bytes, finds damage. Without the start signal: 72 bytes.'
+        caption: 'Ethernet solves the problem of the beginning with a start signal: 1010… in a fixed pattern. It is not counted as a part of the frame.'
     - type: prose
       heading: null
       payload:
         text: |-
-          Count it: 6 + 6 + 2 = 14 bytes in front, 54 in the middle and 4 at the end. There are the 72 bytes from lesson 3.
+          There are the 72 bytes from lesson 3 again: 14 in front, 54 in the middle, 4 at the end.
 
-          Two limits in this table will follow us. The content can be at most **1,500 bytes**: this limit has a name, the **MTU** (maximum transmission unit), and one day it will cause a very strange fault. And the small number called *type* is how a layer says to the other side which protocol should open the next wrapper.
+          Two limits belong to this picture. The content can be at most **1,500 bytes**: this limit has a name, the **MTU** (maximum transmission unit), and one day it will cause a very strange fault. And it must have at least **46 bytes**. If a packet is shorter, the card fills it up with bytes that mean nothing. Why would anybody forbid short frames? The answer is a nice piece of history.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
         url: https://book.systemsapproach.org/direct/ethernet.html
         kind: book
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
         url: https://book.systemsapproach.org/internetworking/basic-ip.html
+        kind: book
+    - type: sequence
+      heading: When everybody shared one cable
+      heading_level: 2
+      payload:
+        actors:
+        - id: a
+          name: Host A, at one end
+        - id: b
+          name: Host B, at the other end
+        messages:
+        - from: a
+          to: b
+          label: Frame from A starts
+          explanation: In the 1970s, Ethernet was one long cable, and all hosts were connected to the same one. Whoever wanted to send first listened. If the cable was quiet, it began. A hears silence and starts.
+          states:
+            a: sending
+            b: hears nothing yet
+        - from: b
+          to: a
+          label: Frame from B starts
+          explanation: The signal of A is still on its way. B hears silence too, and starts. Nobody did anything wrong.
+          states:
+            b: sending
+        - from: a
+          to: b
+          label: Collision
+          detail: both signals mix
+          explanation: The two signals meet, and both become nonsense. This is a collision. B notices it at once, because A's signal has just arrived.
+          states:
+            b: stops, has noticed
+        - from: b
+          to: a
+          label: The mixed signal
+          explanation: 'A learns it only when the mixed signal has come all the way back. If A had already finished a very short frame by then, it would never know that this frame was destroyed. So the shortest frame must last as long as the way there and back on the longest cable. That is where 64 bytes come from: 14 of header, 46 of content, 4 of check.'
+          states:
+            a: stops, has noticed
+        - from: a
+          to: b
+          label: Frame from A again
+          explanation: Both wait before they try again, each for a random time. If they waited equally long, they would collide for ever.
+          states:
+            a: sending again
+            b: still waiting
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
+        url: https://book.systemsapproach.org/direct/ethernet.html
+        kind: book
+    - type: prose
+      heading: null
+      payload:
+        text: Today a cable usually joins only two machines, each has its own pair of wires, and collisions on cables have become rare guests. The 46 bytes have stayed, because old and new cards still have to understand each other. (On radio, everybody still shares one "cable". Lesson 7 comes back to it.)
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
+        url: https://book.systemsapproach.org/direct/ethernet.html
+        kind: book
+    - type: knowledge-check
+      heading: 'Check yourself: numbers and signals'
+      payload:
+        questions:
+        - prompt: Why does the signal on the wire have to change often?
+          options:
+          - text: So that it uses less electricity
+            correct: false
+          - text: So that the receiver can keep its clock in step with the sender
+            correct: true
+          - text: So that nobody can read it
+            correct: false
+          - text: So that long frames become shorter
+            correct: false
+          explanation: Each change tells the receiver where a bit begins. Without changes, the two clocks drift apart, and one bit is counted too few or too many.
+        - prompt: A packet of 30 bytes has to go through an Ethernet cable. How long is the frame, without the start signal?
+          options:
+          - text: 30 bytes
+            correct: false
+          - text: 48 bytes
+            correct: false
+          - text: 64 bytes
+            correct: true
+          - text: 1,500 bytes
+            correct: false
+          explanation: 30 bytes are fewer than 46, so 16 empty bytes are added. 14 + 46 + 4 = 64 bytes.
+    - type: spectrum
+      heading: One frame, many speeds
+      heading_level: 2
+      payload:
+        scale: log
+        ends:
+          low: 10 megabits a second
+          high: 100 gigabits a second
+        markers:
+        - id: a
+          label: 10 Mbit/s
+          value: 10
+          note: the first standard
+          tone: attn
+          detail: 'Three companies wrote it down in 1978: Digital, Intel and Xerox, where Ethernet had been invented.'
+        - id: b
+          label: 100 Mbit/s
+          value: 100
+          note: Nia's link
+          tone: accent
+        - id: c
+          label: 1 Gbit/s
+          value: 1000
+          note: common in homes and offices
+          tone: accent
+        - id: d
+          label: 10 Gbit/s
+          value: 10000
+          note: common between servers
+          tone: accent
+        - id: e
+          label: 100 Gbit/s
+          value: 100000
+          note: ten thousand times the first one
+          tone: accent
+          detail: New cables, new chips, new signals. The frame is still built like the one in the picture above.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
+        url: https://book.systemsapproach.org/direct/ethernet.html
         kind: book
     - type: prose
       heading: A name for every network card
@@ -3412,6 +3722,14 @@ chapters:
           The frame says *to* and *from*. These are not the IP addresses from Pim's own header. They are **MAC addresses**: names for network cards, used only between neighbours on one local network.
 
           A MAC address has 48 bits and is written as six pairs of signs, such as `00:00:5e:00:53:23`. (Each pair is a number from 0 to 255, written with the digits 0 to 9 and the letters a to f.) The first half belongs to the maker of the card, and the maker numbers its cards with the second half, so that no two cards should have the same one.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
+        url: https://book.systemsapproach.org/direct/ethernet.html
+        kind: book
+    - type: prose
+      heading: null
+      payload:
+        text: 'The second row is special. A frame sent to `ff:ff:ff:ff:ff:ff`, all ones, is for **everybody** on the local network. This is called a **broadcast**. A card listens to three things: frames with its own address, broadcasts, and a few group addresses its owner has chosen. The rest it ignores.'
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
         url: https://book.systemsapproach.org/direct/ethernet.html
@@ -3442,44 +3760,77 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
         url: https://book.systemsapproach.org/direct/ethernet.html
         kind: book
+    - type: code
+      heading: Look at your own card
+      heading_level: 2
+      payload:
+        language: console
+        code: |-
+          $ ip link show eth0
+          2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP
+              link/ether 00:00:5e:00:53:23 brd ff:ff:ff:ff:ff:ff
+      sources:
+      - label: 'Linux man-pages: ip-link(8)'
+        url: https://man7.org/linux/man-pages/man8/ip-link.8.html
+        kind: docs
     - type: prose
       heading: null
       payload:
-        text: 'The second row is special. A frame sent to `ff:ff:ff:ff:ff:ff`, all ones, is for **everybody** on the local network. This is called a **broadcast**. A card listens to three things: frames with its own address, broadcasts, and a few group addresses its owner has chosen. The rest it ignores.'
+        text: 'This is a Linux computer, shown with Nia''s address. The command only looks and changes nothing. Three things in it are old friends now: `mtu 1500`, the card''s own address after `link/ether`, and the broadcast address after `brd`. `LOWER_UP` means that the card notices a signal on the cable. On Windows, `getmac` prints the addresses of all cards.'
       sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
-        url: https://book.systemsapproach.org/direct/ethernet.html
-        kind: book
-    - type: comparison
-      heading: Why not use the MAC address for the whole trip?
+      - label: 'Linux man-pages: ip-link(8)'
+        url: https://man7.org/linux/man-pages/man8/ip-link.8.html
+        kind: docs
+      - label: 'Microsoft Learn: getmac'
+        url: https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/getmac
+        kind: docs
+    - type: step-through
+      heading: Nia moves to a café
       heading_level: 2
       payload:
-        columns:
-        - label: MAC address
-          icon: chip
-        - label: IP address
-          icon: globe
-        rows:
-        - label: Names
-          values:
-          - A network card
-          - A place in the internet, with a machine at it
-        - label: Who chose it
-          values:
-          - The maker of the card
-          - The owner of the network
-        - label: When Nia moves to a café
-          values:
-          - The card's own address stays the same
-          - 'Changes: she is in another network'
-        - label: Does it say where?
-          values:
-          - No. Neighbours in number can be on two continents
-          - Yes. The first part names the network
-        - label: Used by
-          values:
-          - Neighbours on one local network
-          - Every router on the way
+        steps:
+        - title: At home
+          text: The card has a name from its maker. The laptop has an address from Bram. For Bram, both belong to the same machine.
+          parts:
+          - label: laptop
+            tone: accent
+          - label: Bram
+            tone: muted
+          - label: printer
+            tone: muted
+          state:
+          - label: MAC address
+            value: 00:00:5e:00:53:23
+          - label: IP address
+            value: 192.168.1.23
+          - label: Neighbours
+            value: Bram, the printer
+        - title: In the café
+          text: The same card, so the same MAC address. But the laptop is in another network now, with another owner, and gets another IP address. (This one is an example.)
+          parts:
+          - label: laptop
+            tone: accent
+          - label: the café's router
+            tone: muted
+          - label: strangers
+            tone: attn
+          state:
+          - label: MAC address
+            value: 00:00:5e:00:53:23
+          - label: IP address
+            value: 10.0.0.57
+          - label: Neighbours
+            value: Everybody in the café
+        - title: Seen from a router far away
+          text: '`10.0.0.57` begins like the other addresses of the café, so one line in a list can stand for all of them. The MAC address begins like all cards of the same maker, and these are spread over the whole world. That is why routers use IP addresses, and MAC addresses never leave the local network.'
+          parts:
+          - label: a router
+            tone: accent
+          state:
+          - label: Lines needed for MAC addresses
+            value: One for every card in the world
+          - label: Lines needed for IP addresses
+            value: One for each network
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
         url: https://book.systemsapproach.org/direct/ethernet.html
@@ -3500,47 +3851,6 @@ chapters:
       payload:
         tone: recap
         text: 'A MAC address is like the serial number of a phone: unique, and useless for finding out where the phone is. If routers had only serial numbers, each one would need a list of every card in the world. An IP address is more like a street address: it can be sorted by place.'
-    - type: prose
-      heading: Did it survive the trip?
-      payload:
-        text: |-
-          A motor starts next door, and one bit on the wire flips. `cake` becomes `bake`. How would Bram know?
-
-          The sender calculates a number from all the bits of the frame and writes it at the end. The receiver does the same calculation and compares. If the two results differ, something was damaged on the way.
-
-          Let us try it with the simplest calculation we can think of: add up the numbers of all the letters.
-      sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.4 Error Detection'
-        url: https://book.systemsapproach.org/direct/error.html
-        kind: book
-    - type: steps
-      heading: A check you can do by hand
-      heading_level: 2
-      payload:
-        items:
-        - The 14 characters of `Is there cake?` have the numbers 73, 115, 32, 116, 104, 101, 114, 101, 32, 99, 97, 107, 101 and 63.
-        - 'Their sum is 1,255. Keep only the last two digits: **55**. The sender writes 55 at the end.'
-        - 'On the way, one bit flips: `c` (99) becomes `b` (98).'
-        - The receiver adds up `Is there bake?` and gets 1,254, so **54**. That is not 55. Damaged!
-        - 'Now try a different accident: two letters swap places, `Is there acke?`. The sum is still 1,255. Our simple check sees nothing.'
-      sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.4 Error Detection'
-        url: https://book.systemsapproach.org/direct/error.html
-        kind: book
-    - type: prose
-      heading: null
-      payload:
-        text: |-
-          So the choice of the calculation matters. Ethernet uses a much better one, called a **CRC**, that also notices swapped and repeated bits. Its result has 32 bits, the last 4 bytes of the frame, and it catches almost every accident.
-
-          And what does Bram do with a damaged frame? He throws it away. He does not ask for it again and he does not tell Nia's laptop. That sounds rude, but you already know the rule: the link does its best, and the two ends look after the rest.
-      sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.4 Error Detection'
-        url: https://book.systemsapproach.org/direct/error.html
-        kind: book
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
-        url: https://book.systemsapproach.org/direct/ethernet.html
-        kind: book
     - type: flow
       heading: What a network card does with a frame
       heading_level: 2
@@ -3595,6 +3905,67 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
         url: https://book.systemsapproach.org/direct/ethernet.html
         kind: book
+    - type: prose
+      heading: Did it survive the trip?
+      payload:
+        text: |-
+          A motor starts next door, and one bit on the wire flips. `cake` becomes `bake`. How would Bram know?
+
+          The sender calculates a number from all the bits of the frame and writes it at the end. The receiver does the same calculation and compares. If the two results differ, something was damaged on the way.
+
+          Let us try it with the simplest calculation we can think of: add up the numbers of all the letters.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.4 Error Detection'
+        url: https://book.systemsapproach.org/direct/error.html
+        kind: book
+    - type: steps
+      heading: A check you can do by hand
+      heading_level: 2
+      payload:
+        items:
+        - The 14 characters of `Is there cake?` have the numbers 73, 115, 32, 116, 104, 101, 114, 101, 32, 99, 97, 107, 101 and 63.
+        - 'Their sum is 1,255. Keep only the last two digits: **55**. The sender writes 55 at the end.'
+        - 'On the way, one bit flips: `c` (99) becomes `b` (98).'
+        - The receiver adds up `Is there bake?` and gets 1,254, so **54**. That is not 55. Damaged!
+        - 'Now try a different accident: two letters swap places, `Is there acke?`. The sum is still 1,255. Our simple check sees nothing.'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.4 Error Detection'
+        url: https://book.systemsapproach.org/direct/error.html
+        kind: book
+    - type: cluster
+      heading: Three accidents, two checks
+      heading_level: 2
+      payload:
+        groups:
+        - id: sum
+          label: The sum finds it
+          tone: neutral
+          common: Simple and quick. Good enough as a second look.
+        - id: crc
+          label: The CRC finds it
+          tone: accent
+          common: 32 bits, whatever the size of the frame.
+        items:
+        - id: flip
+          label: cake becomes bake
+          groups:
+          - sum
+          - crc
+          detail: 'One bit is wrong. The sum goes from 1,255 to 1,254. The CRC goes from 3c55e0a6 to 0135c916: one small change, and nearly everything in the result is different.'
+        - id: swap
+          label: cake becomes acke
+          groups:
+          - crc
+          detail: The sum stays 1,255. The CRC becomes ec9c7b4d. We calculated all three with a real program.
+        - id: burst
+          label: A short storm of wrong bits
+          groups:
+          - crc
+          detail: 'Accidents like company: when one bit is wrong, its neighbours often are too. A CRC of 32 bits finds every group shorter than 32 bits. A sum may be lucky or not.'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.4 Error Detection'
+        url: https://book.systemsapproach.org/direct/error.html
+        kind: book
     - type: callout
       heading: null
       payload:
@@ -3610,6 +3981,57 @@ chapters:
       - label: 'Linux man-pages: ip-link(8)'
         url: https://man7.org/linux/man-pages/man8/ip-link.8.html
         kind: docs
+    - type: prose
+      heading: null
+      payload:
+        text: 'So the choice of the calculation matters. Ethernet uses a much better one, called a **CRC**. Its result has 32 bits, the last 4 bytes of the frame.      And what does Bram do with a damaged frame? He throws it away. He does not ask for it again and he does not tell Nia''s laptop. That sounds rude, but you already know the rule: the link does its best, and the two ends look after the rest.'
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.4 Error Detection'
+        url: https://book.systemsapproach.org/direct/error.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
+        url: https://book.systemsapproach.org/direct/ethernet.html
+        kind: book
+    - type: tension
+      heading: How much check is enough?
+      heading_level: 2
+      payload:
+        left:
+          label: Little extra
+          description: The check should not fill the link.
+        right:
+          label: Finds everything
+          description: Damage should not slip through.
+        initial: crc
+        settings:
+        - id: none
+          label: No check
+          position: 4
+          text: The program at the end gets whatever arrives.
+          left_effect: Nothing extra.
+          right_effect: Finds nothing.
+        - id: sum
+          label: A sum of 16 bits
+          position: 30
+          text: IP and TCP use a sum like this in their headers. It is easy for software, and it is only the last look after the better check of the link.
+          left_effect: 2 bytes.
+          right_effect: Finds many accidents, but not two that cancel each other.
+        - id: crc
+          label: A CRC of 32 bits
+          position: 78
+          text: The network card calculates it in hardware while the bits go by.
+          left_effect: 4 bytes for up to 1,500.
+          right_effect: Finds the overwhelming majority.
+        - id: twice
+          label: Send everything twice
+          position: 60
+          text: It sounds like the safest way, and it is a poor one. If the same bit is damaged in both copies, nobody notices.
+          left_effect: The link carries only half as much.
+          right_effect: Worse than the CRC, for hundreds of times the price.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.4 Error Detection'
+        url: https://book.systemsapproach.org/direct/error.html
+        kind: book
     - type: knowledge-check
       heading: Check yourself
       payload:

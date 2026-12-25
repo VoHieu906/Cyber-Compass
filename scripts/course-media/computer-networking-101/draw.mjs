@@ -473,6 +473,29 @@ const drawings = {
     [[1, 0], [3, 3], [4, 4], [5, 5]].forEach(([row]) => (svg += line([[474, y(row) + 37], [556, y(row) + 37]], { color: GREY, width: 5 })));
     return [svg, 735];
   },
+  "beat": () => {
+    let svg = text(500, 48, "A signal with a beat", { size: 44, bold: true });
+    const bits = [0, 1, 0, 0, 0, 0, 0, 1]; const x = (n) => 170 + n * 100;
+    bits.forEach((bit, n) => { svg += text(x(n) + 50, 115, bit, { size: 40, bold: true, color: bit ? APP : INK }) + line([[x(n), 90], [x(n), 560]], { color: "#CBD5E1", width: 2 }); });
+    svg += line([[x(8), 90], [x(8), 560]], { color: "#CBD5E1", width: 2 });
+    let plain = [], beat = [];
+    bits.forEach((bit, n) => { const y = bit ? 170 : 270; plain.push([x(n), y], [x(n + 1), y]); const [a, b] = bit ? [400, 500] : [500, 400]; beat.push([x(n), a], [x(n) + 50, a], [x(n) + 50, b], [x(n + 1), b]); });
+    svg += line(plain, { color: LINK, width: 9 }) + line(beat, { color: IP, width: 9 });
+    svg += text(85, 220, "simple", { size: 34, bold: true, color: LINK }) + text(85, 450, "with a\nbeat", { size: 34, bold: true, color: IP });
+    svg += text(570, 325, "nothing to hear for five bits", { size: 34, color: BAD, bold: true });
+    bits.forEach((bit, n) => (svg += `<circle cx="${x(n) + 50}" cy="450" r="11" fill="${BAD}"/>`));
+    svg += text(500, 605, "In the middle of every bit, the signal jumps:", { size: 34 }) + text(500, 652, "up for 0, down for 1", { size: 36, bold: true, color: IP });
+    return [svg, 695];
+  },
+  "frame-strip": () => {
+    let svg = text(500, 48, "Nia's frame, from front to end", { size: 44, bold: true });
+    const parts = [["start signal", "8 bytes", "wakes Bram's card", GREY, 74], ["to", "6 bytes", "Bram's card", LINK, 74], ["from", "6 bytes", "Nia's card", LINK, 74], ["type", "2 bytes", "“inside is IP”", LINK, 74], ["Pim", "54 bytes", "the packet itself", IP, 170], ["check", "4 bytes", "finds damage", LINK, 74]];
+    let y = 95;
+    for (const [name, size, use, color, height] of parts) { svg += box(200, y, 250, height, name, { color, size: 36, radius: 6, dash: color === GREY }) + text(185, y + height / 2, size, { size: 34, anchor: "end" }) + text(480, y + height / 2, use, { size: 34, anchor: "start", color }); y += height + 8; }
+    svg += line([[900, 177], [930, 177], [930, y - 12], [900, y - 12]], { color: INK, width: 5 });
+    svg += box(800, 330, 190, 110, "72 bytes", { size: 38, fill: "#FFFFFF", color: INK });
+    return [svg, y + 20];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });
