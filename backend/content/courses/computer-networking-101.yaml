@@ -1132,7 +1132,7 @@ chapters:
           groups:
           - oper
         - id: add
-          label: New machines are easy to add
+          label: Easy to add new machines
           icon: network
           groups:
           - oper
@@ -3787,6 +3787,9 @@ chapters:
       - label: 'Microsoft Learn: getmac'
         url: https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/getmac
         kind: docs
+      - label: 'Linux man-pages: netdevice(7)'
+        url: https://man7.org/linux/man-pages/man7/netdevice.7.html
+        kind: docs
     - type: step-through
       heading: Nia moves to a café
       heading_level: 2
@@ -5354,7 +5357,7 @@ chapters:
         media:
           file: courses/media/computer-networking-101/arp-letters.webp
           alt: 'Two forms with the same four lines. Question, to everybody: my MAC 53:23, my IP 192.168.1.23, your MAC empty, your IP 192.168.1.1. Answer, to 53:23 only: my MAC 53:01, my IP 192.168.1.1, your MAC 53:23, your IP 192.168.1.23.'
-        caption: An ARP message is a form with four lines. The question leaves one of them empty. For the answer, Bram swaps *you* and *me* and fills in the missing line. Each form is only 28 bytes long.
+        caption: An ARP message is a form with four lines. The question leaves one of them empty. For the answer, Bram swaps you and me and fills in the missing line. Each form is only 28 bytes long.
       sources:
       - label: 'RFC 826: An Ethernet Address Resolution Protocol'
         url: https://www.rfc-editor.org/rfc/rfc826
@@ -5828,7 +5831,7 @@ chapters:
           groups:
           - arp
         - id: all
-          label: In every computer and router
+          label: In every computer
           groups:
           - arp
       sources:
@@ -6707,14 +6710,14 @@ chapters:
         - id: p
           name: A pupil's phone
         - id: a1
-          name: Access point 1, ground floor
+          name: Access point 1
         - id: a2
-          name: Access point 2, first floor
+          name: Access point 2
         messages:
         - from: p
           to: a1
           label: Frames
-          explanation: The school has several access points, joined by cables and switches. The phone belongs to number 1. Now its owner walks up the stairs, and the signal gets weaker.
+          explanation: The school has several access points, joined by cables and switches. The phone belongs to number 1, on the ground floor. Now its owner walks up the stairs to number 2, and the signal gets weaker.
           states:
             p: with 1
         - from: p
@@ -6805,11 +6808,11 @@ chapters:
       payload:
         actors:
         - id: l
-          name: An employee's laptop
+          name: Jo's laptop
         - id: ap
           name: Access point
         - id: s
-          name: Server that knows everybody
+          name: Company server
         messages:
         - from: l
           to: ap
@@ -7768,7 +7771,7 @@ chapters:
           - room
           detail: If there is a .32, a stranger gets your print job. If not, you wait a few seconds and learn that nobody is there.
         - id: d
-          label: 198.15.100.20 for 198.51.100.20
+          label: 198.15 for 198.51
           groups:
           - far
           detail: Two digits have changed places. Nothing looks wrong, and the cake question travels to somebody who has never heard of Otto.
@@ -9366,7 +9369,7 @@ chapters:
       payload:
         actors:
         - id: lena
-          name: Lena's laptop, .40/24
+          name: Lena, .40/24
         - id: bram
           name: Bram
         - id: spk
@@ -9787,13 +9790,14 @@ chapters:
           Nobody asks: "Which address, prefix length, router and name server should I type in?" And nobody will, twenty times in a row, with a glass in the other hand. Somehow each phone must get all of that by itself.
   - slug: dhcp-getting-an-address
     title: 'DHCP: getting an address'
-    minutes: 12
+    minutes: 27
     summary: Twenty phones arrive, and none of them has an address, a router or a name server. Four short messages solve it for each one. This lesson follows them, looks at how long an address may be kept, and shows what happens when the wrong machine answers.
     objectives:
     - Name the four things a machine must know before it can use a network
     - Follow the four DHCP messages and explain why the first ones are broadcasts
     - Explain what a lease is, and when it is renewed
     - Recognise the signs of a missing and of an unexpected DHCP server
+    - Explain how one server can serve many networks
     takeaways:
     - 'A machine needs four settings: its **address**, the **prefix length**, the **router** and a **name server**.'
     - '**DHCP** gives them out in four messages: discover, offer, request, acknowledge.'
@@ -9853,32 +9857,34 @@ chapters:
       - label: 'RFC 2132: DHCP Options'
         url: https://www.rfc-editor.org/rfc/rfc2132
         kind: rfc
-    - type: comparison
+    - type: tree
       heading: The four settings
       heading_level: 2
       payload:
-        columns:
-        - label: For Tom's phone
+        nodes:
+        - id: t
+          label: Tom's phone wants to load a photo
           icon: phone
-        - label: Without it
-          icon: warning
-        rows:
-        - label: Its own address
-          values:
-          - 192.168.1.130
-          - Nobody can answer it
-        - label: The prefix length
-          values:
-          - /27
-          - It cannot tell near from far
-        - label: The router
-          values:
-          - 192.168.1.129
-          - It reaches the room and nothing else
-        - label: A name server
-          values:
-          - 192.0.2.53
-          - Addresses work, names do not (lesson 26)
+        - id: a
+          parent: t
+          label: Its own address
+          note: 192.168.1.130
+          detail: Without it, nobody can answer the phone.
+        - id: l
+          parent: t
+          label: The prefix length
+          note: /27
+          detail: Without it, the phone cannot tell near from far.
+        - id: r
+          parent: t
+          label: The router
+          note: 192.168.1.129
+          detail: Without it, the phone reaches the room and nothing else.
+        - id: n
+          parent: t
+          label: A name server
+          note: 192.0.2.53
+          detail: Without it, addresses work and names do not. Lesson 26 explains names.
       sources:
       - label: 'RFC 2132: DHCP Options'
         url: https://www.rfc-editor.org/rfc/rfc2132
@@ -9951,6 +9957,18 @@ chapters:
       - label: 'RFC 2131: Dynamic Host Configuration Protocol'
         url: https://www.rfc-editor.org/rfc/rfc2131
         kind: rfc
+    - type: media
+      heading: A letter from nobody
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/dhcp-letter.webp
+          alt: 'The DISCOVER message, opened layer by layer. Frame: to ff:ff:ff:ff:ff:ff, everybody; from 53:41, the phone. IP: to 255.255.255.255, everybody; from 0.0.0.0, no address yet. UDP: to 67, server; from 68, client. Inside: Who can help 53:41?'
+        caption: 'The IP label says almost nothing: from nobody, to everybody. That is why the message itself names the MAC address of the phone. Bram knows from it whom he is talking to. (UDP and its two numbers wait for chapter 5.)'
+      sources:
+      - label: 'RFC 2131: Dynamic Host Configuration Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc2131
+        kind: rfc
     - type: callout
       heading: null
       payload:
@@ -9960,24 +9978,213 @@ chapters:
       - label: 'RFC 2131: Dynamic Host Configuration Protocol'
         url: https://www.rfc-editor.org/rfc/rfc2131
         kind: rfc
-    - type: prose
-      heading: null
+    - type: flow
+      heading: How Bram chooses a number
+      heading_level: 2
       payload:
-        text: Why four messages, and not two? Because there may be more than one server. The first pair finds out *who can help*, the second pair makes *one* agreement. Without the third message two servers might both believe that the phone took their address.
+        direction: down
+        legend:
+        - color: k4
+          label: An address is offered
+        nodes:
+        - id: a
+          label: A DISCOVER arrives
+          kind: start
+        - id: b
+          label: Has this phone an address now?
+          kind: decision
+          detail: Bram looks for the MAC address in his list.
+        - id: c
+          label: Offer the same one
+          kind: end
+          color: k4
+        - id: d
+          label: Had it one before, still free?
+          kind: decision
+        - id: e
+          label: Offer the old one again
+          kind: end
+          color: k4
+          detail: That is why your laptop often has the same address at home for months, although nobody promised it.
+        - id: f
+          label: Does it wish for one, still free?
+          kind: decision
+          detail: A phone may write a wish into its first message. Often it is the last address it had.
+        - id: g
+          label: Offer the wish
+          kind: end
+          color: k4
+        - id: h
+          label: Is any address free?
+          kind: decision
+        - id: i
+          label: Offer a new one
+          kind: end
+          color: k4
+        - id: j
+          label: Say nothing
+          kind: end
+          icon: warning
+          detail: The list is full. From the phone's side, it looks as if there were no server at all.
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'Yes'
+        - from: b
+          to: d
+          label: 'No'
+        - from: d
+          to: e
+          label: 'Yes'
+        - from: d
+          to: f
+          label: 'No'
+        - from: f
+          to: g
+          label: 'Yes'
+        - from: f
+          to: h
+          label: 'No'
+        - from: h
+          to: i
+          label: 'Yes'
+        - from: h
+          to: j
+          label: 'No'
       sources:
       - label: 'RFC 2131: Dynamic Host Configuration Protocol'
         url: https://www.rfc-editor.org/rfc/rfc2131
         kind: rfc
-    - type: callout
+    - type: code
+      heading: A real conversation
+      heading_level: 2
+      payload:
+        language: console
+        code: |-
+          DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 5
+          DHCPOFFER of 192.168.1.144 from 192.168.1.129
+          DHCPREQUEST for 192.168.1.144 on eth0 to 255.255.255.255 port 67
+          DHCPACK of 192.168.1.144 from 192.168.1.129
+          bound to 192.168.1.144 -- renewal in 42785 seconds.
+      sources:
+      - label: 'RFC 2131: Dynamic Host Configuration Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc2131
+        kind: rfc
+    - type: prose
       heading: null
       payload:
-        tone: recap
-        text: It is like looking for a table in a restaurant street. You call out "a table for one?". Two waiters answer with an offer. You say loudly "I take the one by the window", so that the second waiter can stop holding his. Then the first one writes your name on the card.
+        text: |-
+          This is a Linux client and a Linux server in our test network. The server had the same settings as Bram. It chose .144, somewhere in the middle of the free addresses. And 42,785 seconds are almost twelve hours. That number will make sense in a moment.
+
+          Why four messages, and not two? Because there may be more than one server. The first pair finds out *who can help*, the second pair makes *one* agreement. Without the third message two servers might both believe that the phone took their address.
+      sources:
+      - label: 'RFC 2131: Dynamic Host Configuration Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc2131
+        kind: rfc
+    - type: sequence
+      heading: Two offers, one yes
+      heading_level: 2
+      payload:
+        actors:
+        - id: a
+          name: Bram, DHCP server
+        - id: t
+          name: Ana's phone
+        - id: b
+          name: Another DHCP server
+        messages:
+        - from: a
+          to: t
+          label: OFFER
+          detail: 192.168.1.131
+          explanation: Ana's phone has shouted, and two servers have heard it. Like two waiters, both run to the door. Each keeps a table free for the guest.
+          states:
+            a: .131 kept free
+        - from: b
+          to: t
+          label: OFFER
+          detail: 192.168.1.150
+          states:
+            b: .150 kept free
+          explanation: The second offer comes a moment later. Usually, the phone takes the first one.
+        - from: t
+          to: a
+          label: REQUEST, from Bram
+          detail: broadcast
+          states:
+            t: wants .131
+          explanation: The phone says loudly whose offer it takes.
+        - from: t
+          to: b
+          label: REQUEST, from Bram
+          detail: the same broadcast
+          states:
+            b: .150 free again
+          explanation: The other server hears it too. It has lost, and it can keep its table for the next guest.
+        - from: a
+          to: t
+          label: ACK
+          states:
+            t: 192.168.1.131
+          explanation: Exactly one server and one phone have an agreement.
+      sources:
+      - label: 'RFC 2131: Dynamic Host Configuration Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc2131
+        kind: rfc
+    - type: cluster
+      heading: Who should have which kind of address?
+      heading_level: 2
+      payload:
+        groups:
+        - id: dyn
+          label: Lent from the pool
+          tone: accent
+          common: Whatever is free. It may be another one next week.
+        - id: man
+          label: Always the same from DHCP
+          tone: trusted
+          common: 'Bram has a line: this MAC address always gets this IP address.'
+        - id: hand
+          label: Typed in by hand
+          tone: neutral
+          common: The machine must work before, or without, any DHCP server.
+        items:
+        - id: ph
+          label: Guests' phones
+          groups:
+          - dyn
+        - id: la
+          label: Nia's laptop
+          groups:
+          - dyn
+          detail: Nobody calls the laptop. It calls others. So its number does not matter.
+        - id: pr
+          label: The printer
+          groups:
+          - man
+          detail: The laptops remember where it lives. If the printer got another number every week, somebody would have to look for it every week. With a fixed line, Nia can still change everything in one place.
+        - id: sv
+          label: Otto's server
+          groups:
+          - man
+          - hand
+          detail: The whole world must find it. Its address may never change by accident.
+        - id: br
+          label: Bram himself
+          groups:
+          - hand
+          detail: He is the DHCP server. Whom should he ask?
+      sources:
+      - label: 'RFC 2131: Dynamic Host Configuration Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc2131
+        kind: rfc
     - type: prose
       heading: Lent, not given
       payload:
         text: |-
-          The address belongs to Nia's network, not to Tom. He gets it for a limited time, called a **lease**. Why? Guests go home without saying goodbye. If every address were given away for ever, the 30 addresses would be gone after 30 visitors, even if only three were still in the room.
+          The address belongs to Nia's network, not to Tom. He gets it for a limited time, called a **lease**. Why? Guests go home without saying goodbye. If every address were given away for ever, all of them would be gone after 29 visitors, even if only three were still in the room.
 
           The phone does not wait until the last minute. At **half** the time, it asks its server quietly: may I keep it? Usually the answer is yes, and the clock starts again. If that server does not answer, the phone goes on, and after **seven eighths** of the time it asks everybody. Only when the whole time is over must it give the address back.
       sources:
@@ -10009,6 +10216,179 @@ chapters:
       - label: 'RFC 2131: Dynamic Host Configuration Protocol'
         url: https://www.rfc-editor.org/rfc/rfc2131
         kind: rfc
+    - type: step-through
+      heading: An evening with 29 addresses
+      heading_level: 2
+      payload:
+        steps:
+        - title: 18:00, before the party
+          text: From .130 to .158 there are 29 addresses for guests. Bram has .129 himself.
+          parts:
+          - label: lent
+            tone: accent
+          - label: free
+            tone: muted
+          state:
+          - label: Lent
+            value: '0'
+          - label: Free
+            value: '29'
+        - title: 20:00, everybody is here
+          text: Twenty guests have come. Some have a phone *and* a watch, and each of them wants its own address.
+          parts:
+          - label: lent
+            tone: accent
+          - label: free
+            tone: muted
+          state:
+          - label: Lent
+            value: '26'
+          - label: Free
+            value: '3'
+        - title: 22:00, some leave and others come
+          text: Five guests go home. Their phones do not say goodbye to Bram; they just walk out of the Wi-Fi. For him these addresses are still lent, until tomorrow evening. Then four friends arrive.
+          parts:
+          - label: lent, but gone
+            tone: attn
+          - label: lent
+            tone: accent
+          state:
+          - label: Lent
+            value: '29'
+          - label: Free
+            value: '0'
+        - title: The fourth friend
+          text: 'Three friends are online. The fourth sees: no internet. The room has space, the Wi-Fi is strong, and the notebook is full of people who are not here any more.'
+          parts:
+          - label: lent, but gone
+            tone: attn
+          - label: lent
+            tone: accent
+          state:
+          - label: Lent
+            value: '29'
+          - label: Answer for the fourth
+            value: none
+        - title: What Nia should have done
+          text: For guests, a loan of two hours is enough. Phones that stay ask again after one hour and notice nothing. Phones that have left free their places before midnight.
+          parts:
+          - label: lent
+            tone: accent
+          - label: free again
+            tone: muted
+          state:
+          - label: Lent at midnight
+            value: only to those who are here
+      sources:
+      - label: 'RFC 2131: Dynamic Host Configuration Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc2131
+        kind: rfc
+    - type: tension
+      heading: How long should a loan be?
+      heading_level: 2
+      payload:
+        left:
+          label: Short
+          description: Addresses come back quickly.
+        right:
+          label: Long
+          description: Machines are left in peace, even when the server is broken.
+        initial: hours
+        settings:
+        - id: min
+          label: Ten minutes
+          position: 5
+          text: Every machine asks again after five minutes. And if the server stops for ten minutes, the whole network goes offline.
+          left_effect: No address is wasted.
+          right_effect: Everybody depends on the server, all the time.
+        - id: hours
+          label: Two hours
+          position: 35
+          text: A good size for a café or a party, where people come and go.
+          left_effect: Free again on the same evening.
+          right_effect: One hour to repair a broken server, before most people notice.
+        - id: day
+          label: One day
+          position: 62
+          text: A usual choice where the same machines come back every day.
+          left_effect: A visitor blocks an address until tomorrow.
+          right_effect: A night without the server does no harm.
+        - id: inf
+          label: For ever
+          position: 96
+          text: Allowed too. It is fine for a lamp on the ceiling, and bad for everything with legs.
+          left_effect: Nothing ever comes back by itself.
+          right_effect: Nobody has to ask again.
+      sources:
+      - label: 'RFC 2131: Dynamic Host Configuration Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc2131
+        kind: rfc
+    - type: sequence
+      heading: The phone brings an old address
+      heading_level: 2
+      payload:
+        actors:
+        - id: t
+          name: Tom's phone
+        - id: b
+          name: Bram
+        messages:
+        - from: t
+          to: b
+          label: REQUEST 10.8.0.51
+          detail: broadcast
+          explanation: 'Tom was in the café an hour ago. His phone still remembers the address from there, and its time is not over. So it skips the first two messages and asks directly: may I go on using it?'
+          states:
+            t: remembers 10.8.0.51
+        - from: b
+          to: t
+          label: No (NAK)
+          explanation: 10.8.0.51 does not belong to this network. A postman here could never find it. So Bram says no at once, and clearly. NAK is the opposite of ACK.
+          states:
+            t: forgets it
+        - from: t
+          to: b
+          label: DISCOVER
+          explanation: Back to the beginning, with an empty head. Tom has noticed only that the Wi-Fi needed a moment.
+          states:
+            t: No address
+        - from: b
+          to: t
+          label: OFFER
+          detail: 192.168.1.130
+          states:
+            t: Has an offer
+          explanation: 'From here on you know the story. In his own network, the short way works: one question, one yes, and Tom is online faster.'
+      sources:
+      - label: 'RFC 2131: Dynamic Host Configuration Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc2131
+        kind: rfc
+    - type: knowledge-check
+      heading: 'Check yourself: the clock and the list'
+      payload:
+        questions:
+        - prompt: A lease of 8 hours began at 9:00. The server is healthy. When does the laptop ask for the first time if it may keep the address?
+          options:
+          - text: At 9:05
+            correct: false
+          - text: At about 13:00
+            correct: true
+          - text: At 16:00
+            correct: false
+          - text: At 17:00, when the time is over
+            correct: false
+          explanation: 'At half the time: 4 hours after the beginning. If the answer is yes, a new 8 hours begin.'
+        - prompt: A new laptop gets no address. The server is on, and other machines work. What should you check on the server?
+          options:
+          - text: The Wi-Fi password
+            correct: false
+          - text: Whether there are free addresses left in its list
+            correct: true
+          - text: Whether it has a fast processor
+            correct: false
+          - text: The laptop's IP address
+            correct: false
+          explanation: Machines that work already have their addresses. A server with a full list has nothing to offer to a new one.
     - type: prose
       heading: When nobody answers
       payload:
@@ -10022,6 +10402,141 @@ chapters:
       - label: 'RFC 3927: Dynamic Configuration of IPv4 Link-Local Addresses'
         url: https://www.rfc-editor.org/rfc/rfc3927
         kind: rfc
+    - type: timeline
+      heading: Shouting with patience
+      heading_level: 2
+      payload:
+        events:
+        - when: 0 s
+          title: First DISCOVER
+          icon: message
+        - when: about 4 s
+          title: Second try
+          icon: repeat
+          detail: 'The rules say: about four seconds, plus or minus a random part. If there has just been a power cut, all machines in the building start together, and the random part keeps them from shouting together for ever.'
+        - when: about 12 s
+          title: Third try
+          icon: repeat
+          detail: This time the phone has waited 8 seconds. The wait doubles.
+        - when: about 28 s
+          title: Fourth try
+          icon: repeat
+          detail: 16 seconds.
+        - when: about 60 s
+          title: Fifth try
+          icon: repeat
+          detail: 32 seconds. After that, 64 seconds at most between two tries. So when you switch Bram on again, wait a minute before you complain.
+      sources:
+      - label: 'RFC 2131: Dynamic Host Configuration Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc2131
+        kind: rfc
+    - type: flow
+      heading: '169.254: where to look'
+      heading_level: 2
+      payload:
+        direction: down
+        nodes:
+        - id: a
+          label: My address begins with 169.254
+          kind: start
+          icon: warning
+        - id: b
+          label: Do others in the room have it too?
+          kind: decision
+        - id: c
+          label: Look at the server
+          kind: end
+          detail: Is it on? Is its list full?
+        - id: d
+          label: Does a neighbour's cable help?
+          kind: decision
+          detail: Swap the cable or the place with somebody whose machine works. Swapping is the quickest measuring tool in the world.
+        - id: e
+          label: Look at the cable or the port
+          kind: end
+          detail: Perhaps the port is in a VLAN where no DHCP server listens. You know this trouble from the school's printer.
+        - id: f
+          label: Look at this machine
+          kind: end
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'Yes'
+        - from: b
+          to: d
+          label: 'No'
+        - from: d
+          to: e
+          label: 'Yes'
+        - from: d
+          to: f
+          label: 'No'
+      sources:
+      - label: 'RFC 3927: Dynamic Configuration of IPv4 Link-Local Addresses'
+        url: https://www.rfc-editor.org/rfc/rfc3927
+        kind: rfc
+      - label: 'RFC 2131: Dynamic Host Configuration Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc2131
+        kind: rfc
+    - type: prose
+      heading: One server for a whole company
+      payload:
+        text: |-
+          A broadcast stops at the router. So does a company with fifty networks need fifty DHCP servers, and fifty people who keep them correct?
+
+          No. Each router gets one extra line: the address of the one real server. When the router hears a DISCOVER, it puts it into an ordinary packet and sends it there. A router with this job is called a **relay agent**.
+      sources:
+      - label: 'RFC 2131: Dynamic Host Configuration Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc2131
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
+        url: https://book.systemsapproach.org/internetworking/basic-ip.html
+        kind: book
+    - type: sequence
+      heading: The router passes the question on
+      heading_level: 2
+      payload:
+        actors:
+        - id: p
+          name: A new laptop
+        - id: r
+          name: Router, as relay
+        - id: s
+          name: Far DHCP server
+        messages:
+        - from: p
+          to: r
+          label: DISCOVER
+          detail: broadcast
+          explanation: The laptop does what every machine does. It does not know that there is a relay.
+        - from: r
+          to: s
+          label: DISCOVER
+          detail: ordinary packet, to one
+          explanation: 'The router adds one important note: its own address in the laptop''s network. Now the server can tell from which of the fifty networks the question comes.'
+        - from: s
+          to: r
+          label: OFFER
+          detail: 10.1.37.12
+          explanation: The server has fifty lists. The router's note told it to take the one for network 37.
+          states:
+            s: list 37
+        - from: r
+          to: p
+          label: OFFER
+          detail: 10.1.37.12
+          explanation: For the laptop it looks exactly as if the server were in the room. The other two messages take the same way.
+          states:
+            p: Has an offer
+      sources:
+      - label: 'RFC 2131: Dynamic Host Configuration Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc2131
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
+        url: https://book.systemsapproach.org/internetworking/basic-ip.html
+        kind: book
     - type: prose
       heading: When the wrong one answers
       payload:
@@ -10115,17 +10630,76 @@ chapters:
     - type: callout
       heading: null
       payload:
-        tone: warning
-        text: 'Tom did it by accident. Mallory would do it on purpose: her DHCP server gives out correct addresses, but names **her** laptop as the router or as the name server. As the router, she receives everything the phone sends far away. As the name server, she decides which address each name leads to. DHCP has no proof of who is answering, just like ARP. Good switches can be told on which port a real DHCP server lives, and they drop offers from all other ports.'
+        tone: recap
+        text: 'A machine believes the first person who offers it a home, a map and a guide. That is wonderful for a party and dangerous in a bank. When some machines in a room work and others do not, ask first: who gave them their settings?'
+    - type: step-through
+      heading: Mallory gives out maps
+      heading_level: 2
+      payload:
+        steps:
+        - title: Tom did it by accident
+          text: Mallory would do it on purpose. Her laptop runs a small DHCP server and waits for a DISCOVER.
+          parts:
+          - label: Mallory
+            tone: attn
+          - label: Bram
+            tone: plain
+          state:
+          - label: Phone's router
+            value: none yet
+        - title: A nearly perfect offer
+          text: 'The address in her offer is right. So is the prefix length. Only one line is false: the router. It is *her* laptop.'
+          parts:
+          - label: 'address: right'
+            tone: accent
+          - label: 'length: right'
+            tone: accent
+          - label: 'router: Mallory'
+            tone: attn
+          state:
+          - label: Phone's router
+            value: Mallory
+        - title: Everything works
+          text: The phone sends her everything that goes far away, and she passes it on. No cable is broken, and no error appears. It is the machine in the middle from lesson 6, but this time the victim got there by following its own settings.
+          parts:
+          - label: phone
+            tone: plain
+          - label: Mallory
+            tone: attn
+          - label: Bram
+            tone: plain
+          state:
+          - label: What Tom notices
+            value: nothing
+        - title: Or the name server
+          text: She could write her address into the line for the name server instead. Then she decides which address each name leads to. Lesson 26 shows what that means.
+          parts:
+          - label: 'address: right'
+            tone: accent
+          - label: 'router: right'
+            tone: accent
+          - label: 'names: Mallory'
+            tone: attn
+          state:
+          - label: Who answers for every name
+            value: Mallory
+        - title: The defence
+          text: DHCP has no proof of who is answering. But a good switch can be told on which port the real server lives. Offers from any other port are thrown away.
+          parts:
+          - label: 'port of Bram: offers allowed'
+            tone: accent
+          - label: 'all other ports: no offers'
+            tone: muted
+          state:
+          - label: Mallory's offer
+            value: stopped in the switch
       sources:
       - label: 'RFC 2131: Dynamic Host Configuration Protocol'
         url: https://www.rfc-editor.org/rfc/rfc2131
         kind: rfc
-    - type: callout
-      heading: null
-      payload:
-        tone: recap
-        text: 'A machine believes the first person who offers it a home, a map and a guide. That is wonderful for a party and dangerous in a bank. When some machines in a room work and others do not, ask first: who gave them their settings?'
+      - label: 'Cisco: Configuring DHCP, DHCP snooping (Catalyst 9300)'
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-3/configuration_guide/ip/b_173_ip_9300_cg/configuring_dhcp.html
+        kind: docs
     - type: knowledge-check
       heading: Check yourself
       payload:
@@ -10174,13 +10748,14 @@ chapters:
           Three machines, one address. An address was supposed to name one place in the world. Is the internet broken?
   - slug: private-addresses-and-sharing-one
     title: Private addresses, and sharing one with NAT
-    minutes: 13
+    minutes: 26
     summary: Three machines in three places have the same address, and everything still works. This lesson shows why private addresses may repeat, how Bram lets a whole party share one public address, and why his small notebook is not a wall.
     objectives:
     - Explain what private addresses are, and why they can repeat
     - Follow a packet through NAT, out and back, with addresses and ports
     - Explain why a connection from outside does not reach a machine behind NAT by itself
     - Say what NAT gives and what it costs, and why it is not a security device
+    - Explain why two people behind NAT need a trick to talk directly
     takeaways:
     - '**Private addresses** (10/8, 172.16/12, 192.168/16) may be used by anyone inside, and are never carried across the internet.'
     - '**NAT** replaces the private *from* address by the router''s **public** one on the way out, and puts it back on the way in.'
@@ -10240,52 +10815,87 @@ chapters:
       - label: 'RFC 1918: Address Allocation for Private Internets'
         url: https://www.rfc-editor.org/rfc/rfc1918
         kind: rfc
-    - type: comparison
-      heading: Two kinds of addresses
+    - type: cluster
+      heading: Who needs to be seen from outside?
       heading_level: 2
       payload:
-        columns:
-        - label: Private address
-          icon: lock
-        - label: Public address
-          icon: globe
-        rows:
-        - label: Example
-          values:
-          - 192.168.1.23
-          - 203.0.113.7
-        - label: Who gives it out
-          values:
-          - You, or your router's DHCP server
-          - Your internet provider, from ranges given to it
-        - label: Unique in the world?
-          values:
-          - No. Millions of machines have the same one
-          - 'Yes'
-        - label: Reachable from the internet?
-          values:
-          - No. No router outside knows a way
-          - 'Yes'
-        - label: The ranges
-          values:
-          - 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16
-          - Most of the others
+        groups:
+        - id: in
+          label: Talks only inside
+          tone: trusted
+          common: A private address is all it needs.
+        - id: out
+          label: Asks the outside
+          tone: accent
+          common: It starts conversations with the internet. Nobody outside needs to start one with it.
+        - id: pub
+          label: Must be found by others
+          tone: untrusted
+          common: The world has to know its address, so it needs a public one.
+        items:
+        - id: a
+          label: Signs in an airport
+          groups:
+          - in
+          detail: The screens with arrivals and departures. This example is in the standard itself, from 1996.
+        - id: b
+          label: Cash registers
+          groups:
+          - in
+          detail: They talk to the shop's own computer.
+        - id: c
+          label: Nia's printer
+          groups:
+          - in
+        - id: d
+          label: Laptops and phones
+          groups:
+          - out
+          detail: Most of our machines are here. The people who wrote the standard hoped that a few special servers would do the talking for them. NAT has solved it in another way, as you will see.
+        - id: e
+          label: Otto's server
+          groups:
+          - pub
+          detail: A bakery that nobody can find sells no cake.
       sources:
       - label: 'RFC 1918: Address Allocation for Private Internets'
         url: https://www.rfc-editor.org/rfc/rfc1918
         kind: rfc
-      - label: 'RFC 6890: Special-Purpose IP Address Registries'
-        url: https://www.rfc-editor.org/rfc/rfc6890
-        kind: rfc
-    - type: callout
-      heading: null
+    - type: spectrum
+      heading: Three ranges, three sizes
+      heading_level: 2
       payload:
-        tone: recap
-        text: '"The kitchen" is a perfect address inside your home. Every home has one, and nobody is confused. But if you write only "The kitchen" on a letter and put it into a mailbox in the street, it will not arrive anywhere.'
+        scale: log
+        ends:
+          low: A few networks
+          high: Very many networks
+        markers:
+        - id: a
+          label: 192.168.0.0/16
+          value: 65536
+          note: 65,536 addresses
+          tone: accent
+          detail: 192.168.0.0 to 192.168.255.255. Enough for 256 networks of the size of a home, so most home routers use a part of it.
+        - id: b
+          label: 172.16.0.0/12
+          value: 1048576
+          note: 1,048,576 addresses
+          tone: muted
+          detail: '172.16.0.0 to 172.31.255.255. The range people forget: 172.32 is not private any more.'
+        - id: c
+          label: 10.0.0.0/8
+          value: 16777216
+          note: 16,777,216 addresses
+          tone: accent
+          detail: 10.0.0.0 to 10.255.255.255. Large companies like it, because there is room for a good plan.
+      sources:
+      - label: 'RFC 1918: Address Allocation for Private Internets'
+        url: https://www.rfc-editor.org/rfc/rfc1918
+        kind: rfc
     - type: prose
       heading: null
       payload:
-        text: Why do it this way? Because there are not enough addresses. IPv4 has about 4.3 billion, and there are more people than that, many of them with a phone, a laptop, a television and a lamp that wants to go online. If every lamp needed a public address, the internet would have stopped growing long ago. Even so, new IPv4 addresses are now very hard to get.
+        text: Why do it this way? Because there are not enough addresses. IPv4 has about 4.3 billion, and there are more people than that, many of them with a phone, a laptop, a television and a lamp that wants to go online. If every lamp needed a public address, the internet would have stopped growing long ago. Even so, the big box of free IPv4 addresses is empty.
       sources:
       - label: 'RFC 1918: Address Allocation for Private Internets'
         url: https://www.rfc-editor.org/rfc/rfc1918
@@ -10293,15 +10903,51 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 4.2 IP Version 6'
         url: https://book.systemsapproach.org/scaling/ipv6.html
         kind: book
+    - type: timeline
+      heading: How the addresses ran out
+      heading_level: 2
+      payload:
+        events:
+        - when: '1981'
+          title: IPv4 is written down
+          icon: flag
+          detail: 32 bits, 4.3 billion addresses, for a network of a few hundred machines. It looked generous.
+        - when: May 1994
+          title: NAT is described
+          icon: exchange
+          detail: In RFC 1631, as a short-term solution until something better is ready.
+        - when: '1996'
+          title: Private ranges get their rules
+          icon: lock
+          detail: RFC 1918 names the three ranges you have just seen.
+        - when: 3 February 2011
+          title: The central box is empty
+          icon: warning
+          detail: The five regional registries announce that the free pool of IPv4 addresses is used up. Each of the five receives one last large block.
+        - when: April 2012
+          title: A range for sharing at the provider
+          icon: router
+          detail: 100.64.0.0/10 is set aside, so that providers can do NAT too. You meet it later in this lesson.
+      sources:
+      - label: 'RFC 791: Internet Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc791
+        kind: rfc
+      - label: 'RFC 1631: The IP Network Address Translator (NAT)'
+        url: https://www.rfc-editor.org/rfc/rfc1631
+        kind: rfc
+      - label: 'RFC 1918: Address Allocation for Private Internets'
+        url: https://www.rfc-editor.org/rfc/rfc1918
+        kind: rfc
+      - label: 'NRO: Free Pool of IPv4 Address Space Depleted, 3 February 2011'
+        url: https://www.nro.net/ipv4-free-pool-depleted/
+        kind: docs
+      - label: 'RFC 6598: IANA-Reserved IPv4 Prefix for Shared Address Space'
+        url: https://www.rfc-editor.org/rfc/rfc6598
+        kind: rfc
     - type: prose
       heading: A question without a way back
       payload:
-        text: |-
-          Pim leaves Nia's laptop. On him is written: *from 192.168.1.23, to 198.51.100.20*. Suppose Bram simply passed him on. If no router on the way objected to his strange *from* address, Pim would even arrive: the *to* address is public.
-
-          Then Otto's server writes the answer: *to 192.168.1.23*. And which of the millions of machines with this address is that? No router has a way to it. The answer dies at the first corner.
-
-          The question gets out. The answer cannot come back. Bram has to do something.
+        text: 'Suppose Bram did nothing special and simply passed Pim on, with the private address on him. We tried this between two Linux computers. Here is what happened, with the names of our story:'
       sources:
       - label: 'RFC 1918: Address Allocation for Private Internets'
         url: https://www.rfc-editor.org/rfc/rfc1918
@@ -10309,6 +10955,49 @@ chapters:
       - label: 'RFC 3022: Traditional IP Network Address Translator'
         url: https://www.rfc-editor.org/rfc/rfc3022
         kind: rfc
+    - type: sequence
+      heading: Out, but never back
+      heading_level: 2
+      payload:
+        actors:
+        - id: n
+          name: Nia's laptop
+        - id: b
+          name: Bram
+        - id: o
+          name: Otto's server
+        messages:
+        - from: n
+          to: b
+          label: Is there cake?
+          detail: from 192.168.1.23
+          explanation: Pim's to address is public, 198.51.100.20. So Bram knows where to send him.
+        - from: b
+          to: o
+          label: Is there cake?
+          detail: from 192.168.1.23
+          states:
+            o: has the question
+          explanation: If no router on the way objects to the strange from address, Pim arrives. In our test he did.
+        - from: o
+          to: b
+          label: Yes, for 192.168.1.23
+          detail: nobody can deliver this
+          states:
+            o: Network is unreachable
+            n: waits for ever
+          explanation: 'This arrow is only a wish. Otto''s server looks for a way to 192.168.1.23 and finds none. Which of the millions of machines with this address should it be? In our test, the computer said: Network is unreachable. The answer never left.'
+      sources:
+      - label: 'RFC 1918: Address Allocation for Private Internets'
+        url: https://www.rfc-editor.org/rfc/rfc1918
+        kind: rfc
+      - label: 'RFC 3022: Traditional IP Network Address Translator'
+        url: https://www.rfc-editor.org/rfc/rfc3022
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: Remember this picture. When a question gets no answer, the *question* may have arrived perfectly well. The trouble can be on the way back.
     - type: prose
       heading: Bram's notebook
       payload:
@@ -10318,6 +11007,18 @@ chapters:
           But then he has a new problem. Twenty guests and Nia all send packets, all of them now look as if they came from Bram, and all the answers come to him. How does he know whose answer is whose?
 
           He uses one more number. Remember the **ports** from lesson 3: every conversation has a port number on each side. Nia's cake program uses port 51000. Bram may write a port of his own, and he notes both in a small table. This is **NAT**, network address translation. It is his secret second job, and the reason why this router, unlike the others on the road, does remember something about you.
+      sources:
+      - label: 'RFC 3022: Traditional IP Network Address Translator'
+        url: https://www.rfc-editor.org/rfc/rfc3022
+        kind: rfc
+    - type: media
+      heading: One address for the whole party
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/nat-desk.webp
+          alt: 'Left, inside: Nia''s laptop 192.168.1.23 with port 51000, Tom''s phone 192.168.1.130 with port 51000, Ana''s phone 192.168.1.131 with port 49812. Middle: Bram. Right, outside: one address 203.0.113.7 with ports 40001, 40002 and 40003.'
+        caption: Three machines on the left, one address on the right. The numbers after the colon are the ports. They keep the conversations apart.
       sources:
       - label: 'RFC 3022: Traditional IP Network Address Translator'
         url: https://www.rfc-editor.org/rfc/rfc3022
@@ -10389,33 +11090,104 @@ chapters:
       - label: 'RFC 3022: Traditional IP Network Address Translator'
         url: https://www.rfc-editor.org/rfc/rfc3022
         kind: rfc
-    - type: code
-      heading: The notebook during the party
-      heading_level: 2
-      payload:
-        language: text
-        code: |-
-          BRAM'S NOTEBOOK (TCP)
-          outside port   inside               talks to
-          40001          192.168.1.23:51000   198.51.100.20:7000
-          40002          192.168.1.130:51000  198.51.100.20:7000
-          40003          192.168.1.131:49812  203.0.113.80:443
     - type: prose
       heading: null
       payload:
         text: |-
-          Look at the first two lines. Nia's laptop and Tom's phone have both chosen the port 51000, and both talk to Otto's server. Inside, that is no problem, because their addresses differ. Outside, both have the *same* address, Bram's, so the port must be different. That is exactly what his own numbers are for.
+          In the picture before, look at Nia's laptop and Tom's phone. Both have chosen the port 51000, and both talk to Otto's server. Inside, that is no problem, because their addresses differ. Outside, both have the *same* address, Bram's, so the port must be different. That is exactly what his own numbers are for.
 
-          A line does not stay for ever. When the conversation ends, or when nothing has been said for a while, Bram crosses it out and the port is free again.
+          We built the same thing with a Linux router and looked into its notebook. This router is a little lazy: it keeps the old port when nobody else uses it, and only the second machine gets a new one.
       sources:
       - label: 'RFC 3022: Traditional IP Network Address Translator'
         url: https://www.rfc-editor.org/rfc/rfc3022
         kind: rfc
-    - type: callout
-      heading: null
+    - type: code
+      heading: A real notebook
+      heading_level: 2
       payload:
-        tone: recap
-        text: 'Think of the front desk of a large office. All letters leave with the office''s address, and the desk adds a small number to each: "answer to desk 40001". When the reply comes, someone looks into the book and carries it to the right room. The world sees one address. Inside there are a hundred rooms.'
+        language: text
+        code: |-
+          inside                 talks to             answers come back to
+          192.168.1.23:51000     198.51.100.20:7000   203.0.113.7:51000
+          192.168.1.130:51000    198.51.100.20:7000   203.0.113.7:44650
+    - type: spectrum
+      heading: How long does a line live?
+      heading_level: 2
+      payload:
+        scale: log
+        unit: min
+        ends:
+          low: Short
+          high: Long
+        markers:
+        - id: a
+          label: UDP, at least
+          value: 2
+          note: 2 minutes
+          tone: attn
+          detail: 'UDP has no goodbye. Bram can only guess when a conversation is over. The rules say: never forget it in less than two minutes.'
+        - id: b
+          label: UDP, better
+          value: 5
+          note: 5 minutes or more
+          tone: accent
+          detail: The recommended normal setting. Programs that must stay reachable, such as a telephone app, send a tiny packet from time to time, only to keep their line alive.
+        - id: c
+          label: TCP, at least
+          value: 124
+          note: 2 hours 4 minutes
+          tone: accent
+          detail: TCP says hello and goodbye, so Bram sees the end. For a silent conversation he must wait more than two hours. Why such a strange number? A computer may check a silent TCP conversation every two hours, and the line must survive until then.
+      sources:
+      - label: 'RFC 4787: NAT Behavioral Requirements for Unicast UDP'
+        url: https://www.rfc-editor.org/rfc/rfc4787
+        kind: rfc
+      - label: 'RFC 5382: NAT Behavioral Requirements for TCP'
+        url: https://www.rfc-editor.org/rfc/rfc5382
+        kind: rfc
+    - type: sequence
+      heading: The line that was forgotten
+      heading_level: 2
+      payload:
+        actors:
+        - id: a
+          name: Ben's chat app
+        - id: b
+          name: Bram
+        - id: s
+          name: Chat server
+        messages:
+        - from: a
+          to: s
+          label: Hello
+          explanation: Bram writes a line. Ben puts the phone into his pocket and eats cake.
+          states:
+            b: line for Ben
+        - from: b
+          to: a
+          label: (silence, too long)
+          explanation: Nothing is sent. Bram needs the space and crosses the line out. He does not tell anybody.
+          states:
+            b: no line
+        - from: s
+          to: b
+          label: A message for Ben
+          states:
+            b: 'no line: drops it'
+          explanation: The server still believes in the conversation. Its packet finds no line, and Bram throws it away. Ben sees nothing and thinks that nobody loves him.
+        - from: a
+          to: s
+          label: Are you still there?
+          states:
+            b: a new line
+          explanation: 'Ben opens the app. The first packet from inside makes a new line, and all messages arrive at once. So: when messages come only after you open the app, think of a forgotten line.'
+      sources:
+      - label: 'RFC 4787: NAT Behavioral Requirements for Unicast UDP'
+        url: https://www.rfc-editor.org/rfc/rfc4787
+        kind: rfc
+      - label: 'RFC 3022: Traditional IP Network Address Translator'
+        url: https://www.rfc-editor.org/rfc/rfc3022
+        kind: rfc
     - type: prose
       heading: When a stranger knocks
       payload:
@@ -10469,47 +11241,177 @@ chapters:
       - label: 'RFC 3022: Traditional IP Network Address Translator'
         url: https://www.rfc-editor.org/rfc/rfc3022
         kind: rfc
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: Two phones inside use the same port 51000 to talk to the same server. What does the server see?
+          options:
+          - text: Two private addresses
+            correct: false
+          - text: One conversation
+            correct: false
+          - text: One address with two different ports
+            correct: true
+          - text: Two public addresses
+            correct: false
+          explanation: Both come from Bram's public address. He has given at least one of them another port.
+        - prompt: A chat app shows new messages only when you open it. The server sends them at once. What may have happened?
+          options:
+          - text: The phone has a wrong MAC address
+            correct: false
+          - text: The line in the NAT router was forgotten during a long silence
+            correct: true
+          - text: The private address has run out
+            correct: false
+          - text: The chat server uses IPv6
+            correct: false
+          explanation: Without a line, packets from outside are dropped. Opening the app sends a packet from inside, and that makes a new line.
+    - type: sequence
+      heading: Calling yourself from outside
+      heading_level: 2
+      payload:
+        actors:
+        - id: a
+          name: Ana's phone
+        - id: b
+          name: Bram
+        - id: t
+          name: Tom's phone
+        messages:
+        - from: a
+          to: b
+          label: Join game
+          detail: to 203.0.113.7:6000
+          explanation: Ana sits next to Tom. But the friend outside sent her the public address, so she uses it.
+          states:
+            b: 6000 → Tom's phone
+        - from: b
+          to: t
+          label: Join game
+          detail: from 203.0.113.7
+          explanation: A good NAT router sees that the way out leads back in. It turns the packet round and passes it on, with its own address as the sender. This is called hairpinning, after the pin with a sharp bend.
+        - from: t
+          to: b
+          label: Welcome
+          explanation: Tom's phone thinks the player is outside, and answers to Bram.
+        - from: b
+          to: a
+          label: Welcome
+          states:
+            a: in the game
+          explanation: It works, although two machines in one room now talk through the router. If your router cannot do this, the game works for everybody in the world except the people in your kitchen.
+      sources:
+      - label: 'RFC 4787: NAT Behavioral Requirements for Unicast UDP'
+        url: https://www.rfc-editor.org/rfc/rfc4787
+        kind: rfc
+    - type: sequence
+      heading: Two players behind two notebooks
+      heading_level: 2
+      payload:
+        actors:
+        - id: t
+          name: Tom
+        - id: r1
+          name: Tom's router
+        - id: s
+          name: Meeting server
+        - id: r2
+          name: Eva's router
+        - id: e
+          name: Eva
+        messages:
+        - from: t
+          to: s
+          label: I am here
+          explanation: Tom and Eva want to talk directly, but each is behind NAT and nobody has forwarded a port. So both first call a server with a public address.
+          states:
+            r1: line for the server
+        - from: e
+          to: s
+          label: I am here
+          states:
+            r2: line for the server
+          explanation: 'The server sees both from outside: address and port, as their routers have written them.'
+        - from: s
+          to: t
+          label: Eva's outside number
+          explanation: The server tells each of them how the other one looks from outside.
+        - from: s
+          to: e
+          label: Tom's outside number
+          explanation: Eva gets the same news about Tom.
+        - from: t
+          to: r2
+          label: Hello Eva
+          states:
+            r1: line for Eva, too
+          explanation: 'Tom sends first. This packet may be dropped at Eva''s router. It does not matter! It has made a line in Tom''s own router: answers from Eva are welcome.'
+        - from: e
+          to: r1
+          label: Hello Tom
+          states:
+            r2: line for Tom, too
+          explanation: Eva sends at the same time. Her packet fits Tom's new line, and his next one fits hers. Now both notebooks believe that the conversation started inside. The trick is called hole punching. It works with many routers, but not with all.
+      sources:
+      - label: 'RFC 5128: State of Peer-to-Peer Communication across NATs'
+        url: https://www.rfc-editor.org/rfc/rfc5128
+        kind: rfc
     - type: prose
       heading: A side effect is not a wall
       payload:
         text: |-
-          "Nobody can get in from outside" sounds like protection, and many people think that NAT is a security device. Be careful. NAT was made to share addresses. That strangers stay outside is only a side effect, and it has holes:
-
-          - It does nothing about conversations that **start inside**. If a program on Ben's phone calls an attacker's server, Bram writes a line for it with pleasure.
-          - It does nothing between machines **inside** the same network.
-          - Every forwarded port is a door that is open to the whole world.
+          "Nobody can get in from outside" sounds like protection, and many people think that NAT is a security device. Be careful. NAT was made to share addresses. That strangers stay outside is only a side effect.
 
           Deciding what may pass is the job of a **firewall**. In most home routers both live in the same box, and that is why they are so often mixed up. Lesson 31 is about firewalls.
       sources:
       - label: 'RFC 3022: Traditional IP Network Address Translator'
         url: https://www.rfc-editor.org/rfc/rfc3022
         kind: rfc
-    - type: comparison
-      heading: Two jobs in one box
+    - type: cluster
+      heading: What stops what?
       heading_level: 2
       payload:
-        columns:
-        - label: NAT
-          icon: exchange
-        - label: Firewall
-          icon: firewall
-        rows:
-        - label: The question it answers
-          values:
-          - Whose packet is this?
-          - May this packet pass?
-        - label: What it does to a packet
-          values:
-          - Changes addresses and ports
-          - Lets it through or drops it
-        - label: A program inside calls a bad server
-          values:
-          - Helps it
-          - Can stop it, if a rule says so
-        - label: Needed when there are enough addresses?
-          values:
-          - 'No'
-          - Yes, always
+        groups:
+        - id: n
+          label: NAT stops it
+          tone: neutral
+          common: Only because there is no line in the notebook. Nobody has thought about it.
+        - id: f
+          label: A firewall can stop it
+          tone: trusted
+          common: Because somebody has written a rule. It works with public addresses too.
+        - id: x
+          label: Neither helps
+          tone: untrusted
+          common: The packets do not pass the router, or they look like all the others.
+        items:
+        - id: a
+          label: A stranger knocks
+          groups:
+          - n
+          - f
+          detail: No line, no way in.
+        - id: b
+          label: A guest calls a bad server
+          groups:
+          - f
+          detail: The conversation starts inside, so Bram writes a line for it with pleasure. A firewall can have a rule against that server.
+        - id: c
+          label: A knock on an open port
+          groups:
+          - f
+          detail: 'A forwarded port is a door for the whole world. A firewall can say: only for this friend''s address.'
+        - id: d
+          label: Mallory in the same room
+          groups:
+          - x
+          detail: Her false ARP answers from lesson 6 never reach the router part of the box.
+        - id: e
+          label: A bad file in an email
+          groups:
+          - x
+          detail: Nia fetches it herself, from a server she trusts.
       sources:
       - label: 'RFC 3022: Traditional IP Network Address Translator'
         url: https://www.rfc-editor.org/rfc/rfc3022
@@ -10517,16 +11419,187 @@ chapters:
       - label: 'RFC 1918: Address Allocation for Private Internets'
         url: https://www.rfc-editor.org/rfc/rfc1918
         kind: rfc
-    - type: prose
-      heading: null
+    - type: step-through
+      heading: When one address is twenty people
+      heading_level: 2
       payload:
-        text: NAT also has a price. Programs that want to call each other directly, for games or video calls, need tricks to get through two notebooks. Some providers have so few addresses that they do NAT once more in their own network, so that a whole street shares one address. It works. But it was always meant as first aid.
+        steps:
+        - title: Somebody types a wrong password
+          text: At the party, a guest tries to guess the password of Otto's customer page. Ten times, then twenty times.
+          parts:
+          - label: one guest
+            tone: attn
+          - label: twenty others
+            tone: plain
+          state:
+          - label: What Otto's server sees
+            value: 203.0.113.7, 20 wrong passwords
+        - title: The server protects itself
+          text: 'A usual rule: too many wrong passwords from one address, and this address has to wait an hour. Behind the address, however, is not one person.'
+          parts:
+          - label: 203.0.113.7
+            tone: attn
+          state:
+          - label: Blocked
+            value: 203.0.113.7
+        - title: Nia wants to order
+          text: She types the right password, on the first try, and is refused. She has done nothing wrong. She only shares an address with somebody who has.
+          parts:
+          - label: Nia
+            tone: attn
+          - label: twenty others
+            tone: attn
+          state:
+          - label: Who is blocked
+            value: everybody at the party
+        - title: What Otto can learn from this
+          text: An IP address is not a person. A better rule also looks at the account, not only at the address. And whoever writes a log should note the *port* and the exact time, because only the three together lead to one line in one notebook.
+          parts:
+          - label: address
+            tone: plain
+          - label: port
+            tone: accent
+          - label: time
+            tone: accent
+          state:
+          - label: Leads to
+            value: one machine
       sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 4.2 IP Version 6'
-        url: https://book.systemsapproach.org/scaling/ipv6.html
-        kind: book
-      - label: 'RFC 6890: Special-Purpose IP Address Registries'
-        url: https://www.rfc-editor.org/rfc/rfc6890
+      - label: 'RFC 6269: Issues with IP Address Sharing'
+        url: https://www.rfc-editor.org/rfc/rfc6269
+        kind: rfc
+      - label: 'RFC 6302: Logging Recommendations for Internet-Facing Servers'
+        url: https://www.rfc-editor.org/rfc/rfc6302
+        kind: rfc
+    - type: topology
+      heading: A notebook behind the notebook
+      heading_level: 2
+      payload:
+        aspect: '2:1'
+        legend:
+        - color: k2
+          label: Private
+        - color: k3
+          label: Shared by the provider
+        - color: k4
+          label: Public
+        devices:
+        - id: a
+          label: Nia's laptop
+          kind: laptop
+          x: 9
+          y: 24
+          color: k2
+          address: 192.168.1.23
+        - id: b
+          label: Bram
+          kind: router
+          x: 33
+          y: 24
+          color: k3
+          address: 100.64.0.9
+          detail: His outside address is not public either. It is from 100.64.0.0/10, a range set aside for exactly this. If you see such an address in your router, you share.
+        - id: c
+          label: Another home
+          kind: router
+          x: 33
+          y: 78
+          color: k3
+          address: 100.64.0.10
+        - id: p
+          label: Provider's NAT
+          kind: router
+          x: 62
+          y: 50
+          color: k4
+          address: 203.0.113.200
+          detail: 'The second notebook. Port forwarding in Bram does not help here: the packet from outside stops at the provider, and Nia cannot write into the provider''s notebook.'
+        - id: i
+          label: Internet
+          kind: internet
+          x: 90
+          y: 50
+        links:
+        - from: a
+          to: b
+          color: k2
+        - from: b
+          to: p
+          color: k3
+        - from: c
+          to: p
+          color: k3
+        - from: p
+          to: i
+          color: k4
+      sources:
+      - label: 'RFC 6598: IANA-Reserved IPv4 Prefix for Shared Address Space'
+        url: https://www.rfc-editor.org/rfc/rfc6598
+        kind: rfc
+      - label: 'RFC 6269: Issues with IP Address Sharing'
+        url: https://www.rfc-editor.org/rfc/rfc6269
+        kind: rfc
+    - type: flow
+      heading: When a friend cannot join
+      heading_level: 2
+      payload:
+        direction: down
+        nodes:
+        - id: a
+          label: A friend outside cannot join
+          kind: start
+        - id: b
+          label: Does it work inside the home?
+          kind: decision
+        - id: c
+          label: Repair the game first
+          kind: end
+          detail: The network is not guilty.
+        - id: d
+          label: Is there a fixed line in Bram?
+          kind: decision
+          detail: And does it point to the right machine? If the phone has got another address from DHCP since yesterday, the line leads to nobody. That is a good reason for a fixed address.
+        - id: e
+          label: Add or correct the line
+          kind: end
+        - id: f
+          label: Has Bram a public address?
+          kind: decision
+          detail: Compare the address in his settings with the one a website sees.
+        - id: g
+          label: The provider does NAT too
+          kind: end
+          detail: Ask the provider for a public address, or use IPv6, the next lesson.
+        - id: h
+          label: Look at the firewall
+          kind: end
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'No'
+        - from: b
+          to: d
+          label: 'Yes'
+        - from: d
+          to: e
+          label: 'No'
+        - from: d
+          to: f
+          label: 'Yes'
+        - from: f
+          to: g
+          label: 'No'
+        - from: f
+          to: h
+          label: 'Yes'
+      sources:
+      - label: 'RFC 3022: Traditional IP Network Address Translator'
+        url: https://www.rfc-editor.org/rfc/rfc3022
+        kind: rfc
+      - label: 'RFC 6598: IANA-Reserved IPv4 Prefix for Shared Address Space'
+        url: https://www.rfc-editor.org/rfc/rfc6598
         kind: rfc
     - type: knowledge-check
       heading: Check yourself
@@ -10574,7 +11647,7 @@ chapters:
           What would you do if you could choose the length of an address again?
   - slug: ipv6-a-bigger-map
     title: 'IPv6: a bigger map'
-    minutes: 11
+    minutes: 28
     summary: When 32 bits ran out, engineers chose 128. This lesson reads the long new addresses, shows what became simpler, how a laptop makes its own address, and why the old and the new internet live side by side.
     objectives:
     - Read an IPv6 address and shorten it by the two rules
@@ -10643,32 +11716,55 @@ chapters:
       - label: 'RFC 4291: IP Version 6 Addressing Architecture'
         url: https://www.rfc-editor.org/rfc/rfc4291
         kind: rfc
-    - type: comparison
+    - type: media
+      heading: How big is it?
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/v6-bits.webp
+          alt: 'Small squares, one for each bit. IPv4 has one row of 32 squares. IPv6 has four rows of 32: the first two rows, 64 bits, are the network, the last two rows, 64 bits, are the host.'
+        caption: Every square is one bit, and every new square doubles the number of addresses. So the lower picture is not four times as much. It is the upper one, doubled 96 times.
+      sources:
+      - label: 'RFC 8200: Internet Protocol, Version 6 (IPv6)'
+        url: https://www.rfc-editor.org/rfc/rfc8200
+        kind: rfc
+      - label: 'RFC 4291: IP Version 6 Addressing Architecture'
+        url: https://www.rfc-editor.org/rfc/rfc4291
+        kind: rfc
+    - type: spectrum
       heading: How many is enough?
       heading_level: 2
       payload:
-        columns:
-        - label: How many
-          icon: group
-        - label: In other words
-          icon: idea
-        rows:
-        - label: Nia's home, a /24
-          values:
-          - '256'
-          - Enough for one party
-        - label: All of IPv4
-          values:
-          - about 4,300,000,000
-          - Less than one for each person on Earth
-        - label: One normal IPv6 network, a /64
-          values:
-          - about 18,000,000,000,000,000,000
-          - About 4.3 billion times all of IPv4, in one home
-        - label: All of IPv6
-          values:
-          - a number with 39 digits
-          - Nobody has to count any more
+        scale: linear
+        unit: bits
+        ends:
+          low: A few
+          high: Beyond counting
+        markers:
+        - id: a
+          label: Nia's home, a /24
+          value: 8
+          note: 256 addresses
+          tone: muted
+          detail: 8 free bits. Enough for one party.
+        - id: b
+          label: All of IPv4
+          value: 32
+          note: 4.3 billion
+          tone: attn
+          detail: Less than one for each person on Earth, and a person may have a phone, a laptop and a watch.
+        - id: c
+          label: One IPv6 network, /64
+          value: 64
+          note: 18 with 18 zeros
+          tone: accent
+          detail: One single normal network has 4.3 billion times as many addresses as the whole old internet.
+        - id: d
+          label: All of IPv6
+          value: 128
+          note: 39 digits
+          tone: accent
+          detail: A textbook estimates more than 1,500 usable addresses for each square foot of the Earth's surface, even if they are handed out very badly. (A square foot is about the size of a dinner plate.)
       sources:
       - label: 'RFC 4291: IP Version 6 Addressing Architecture'
         url: https://www.rfc-editor.org/rfc/rfc4291
@@ -10676,6 +11772,47 @@ chapters:
       - label: 'RFC 8200: Internet Protocol, Version 6 (IPv6)'
         url: https://www.rfc-editor.org/rfc/rfc8200
         kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 4.2 IP Version 6'
+        url: https://book.systemsapproach.org/scaling/ipv6.html
+        kind: book
+    - type: timeline
+      heading: A long goodbye to the old internet
+      heading_level: 2
+      payload:
+        events:
+        - when: '1991'
+          title: Somebody starts to worry
+          icon: warning
+          detail: The engineers of the internet begin to look for a larger address. IPv4 is ten years old.
+        - when: '1995'
+          title: IPv6 is written down
+          icon: flag
+          detail: Why 6? The number 5 had already been used for an experiment.
+        - when: '1998'
+          title: A second edition
+          icon: tool
+          detail: Improved after the first years. Most people still do not notice anything.
+        - when: '2011'
+          title: The IPv4 box is empty
+          icon: warning
+          detail: You saw this day in lesson 11. NAT had made the waiting comfortable.
+        - when: '2017'
+          title: An internet standard
+          icon: check
+          detail: The text that is valid today, RFC 8200. The two versions have now been living side by side for about thirty years.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 4.2 IP Version 6'
+        url: https://book.systemsapproach.org/scaling/ipv6.html
+        kind: book
+      - label: 'RFC 1883: Internet Protocol, Version 6 (1995)'
+        url: https://www.rfc-editor.org/rfc/rfc1883
+        kind: rfc
+      - label: 'RFC 8200: Internet Protocol, Version 6 (IPv6)'
+        url: https://www.rfc-editor.org/rfc/rfc8200
+        kind: rfc
+      - label: 'NRO: Free Pool of IPv4 Address Space Depleted, 3 February 2011'
+        url: https://www.nro.net/ipv4-free-pool-depleted/
+        kind: docs
     - type: prose
       heading: Reading a long address
       payload:
@@ -10756,10 +11893,13 @@ chapters:
       heading: null
       payload:
         tone: tip
-        text: Why only one `::`? Look at `2001:db8::1::23`. Four groups are missing, but how many are in each gap? One and three, two and two, or three and one? With a single gap there is only one answer.
+        text: Why only one `::`? Look at `2001:db8::1::23`. Four groups are missing, but how many are in each gap? One and three, two and two, or three and one? With a single gap there is only one answer. And if there are two rows of zeros, shorten the longer one.
       sources:
       - label: 'RFC 4291: IP Version 6 Addressing Architecture'
         url: https://www.rfc-editor.org/rfc/rfc4291
+        kind: rfc
+      - label: 'RFC 5952: A Recommendation for IPv6 Address Text Representation'
+        url: https://www.rfc-editor.org/rfc/rfc5952
         kind: rfc
     - type: prose
       heading: What stays and what changes
@@ -10810,63 +11950,178 @@ chapters:
       - label: 'RFC 4291: IP Version 6 Addressing Architecture'
         url: https://www.rfc-editor.org/rfc/rfc4291
         kind: rfc
-    - type: comparison
-      heading: The two versions
+    - type: tree
+      heading: What does the beginning tell you?
       heading_level: 2
       payload:
-        columns:
-        - label: IPv4
-          icon: time
-        - label: IPv6
-          icon: globe
+        legend:
+        - color: k4
+          label: Valid everywhere
+        - color: k2
+          label: Only near
+        - color: k3
+          label: For a group
+        nodes:
+        - id: r
+          label: How does it begin?
+        - id: g
+          label: 2 or 3
+          parent: r
+          note: Public
+          color: k4
+          detail: All public addresses given out today begin with the bits 001, so with the sign 2 or 3. About 87 percent of the whole space is still kept for later.
+        - id: l
+          label: fe80
+          parent: r
+          note: This link only
+          color: k2
+          detail: Link-local. Every card with IPv6 has one, always. No router passes it on. In IPv4 an address like this was a sign of trouble; here it is normal.
+        - id: u
+          label: fd
+          parent: r
+          note: This home only
+          color: k2
+          detail: Unique local, a relative of 192.168. A long random number is part of it, so that two homes hardly ever choose the same one.
+        - id: m
+          label: ff
+          parent: r
+          note: A group
+          color: k3
+          detail: 'Multicast: one packet for all members of a group. ff02::1 means: everybody on this link. There is no broadcast in IPv6.'
+        - id: o
+          label: ::1
+          parent: r
+          note: Myself
+          color: k2
+          detail: The loopback address, like 127.0.0.1.
+      sources:
+      - label: 'RFC 4291: IP Version 6 Addressing Architecture'
+        url: https://www.rfc-editor.org/rfc/rfc4291
+        kind: rfc
+      - label: 'RFC 4193: Unique Local IPv6 Unicast Addresses'
+        url: https://www.rfc-editor.org/rfc/rfc4193
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 4.2 IP Version 6'
+        url: https://book.systemsapproach.org/scaling/ipv6.html
+        kind: book
+    - type: bitfield
+      heading: The new label on Pim
+      heading_level: 2
+      payload:
+        show_decimal: false
         rows:
-        - label: Length
-          values:
-          - 32 bits
-          - 128 bits
-        - label: Example
-          values:
-          - 192.0.2.10
-          - 2001:db8::10
-        - label: The machine itself
-          values:
-          - 127.0.0.1
-          - ::1
-        - label: To find a neighbour
-          values:
-          - ARP, a broadcast to everybody
-          - Neighbour Discovery, to a small group only
-        - label: To get an address
-          values:
-          - DHCP
-          - The router's hint, or DHCP for IPv6
-        - label: NAT
-          values:
-          - Usual, because addresses are rare
-          - Not needed
-        - label: Header
-          values:
-          - 20 bytes or more
-          - Always 40 bytes, but simpler for routers
-        - label: Only for this one link
-          values:
-          - 169.254.x.x, a sign of trouble
-          - fe80::…, every machine has one, always
+        - label: Start
+          fields:
+          - label: version 6
+            bits: '0110'
+            tone: accent
+          - label: class
+            bits: '00000000'
+            tone: muted
+          - label: flow
+            bits: '00000000000000000000'
+            tone: muted
+        - label: Then
+          fields:
+          - label: length 72
+            bits: '0000000001001000'
+            tone: plain
+          - label: 'next: TCP'
+            bits: '00000110'
+            tone: plain
+          - label: hops 64
+            bits: '01000000'
+            tone: attn
       sources:
       - label: 'RFC 8200: Internet Protocol, Version 6 (IPv6)'
         url: https://www.rfc-editor.org/rfc/rfc8200
         kind: rfc
-      - label: 'RFC 4291: IP Version 6 Addressing Architecture'
-        url: https://www.rfc-editor.org/rfc/rfc4291
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          These 8 bytes, then the two addresses with 16 bytes each: 40 bytes, always. That is all.
+
+          Compare it with the label of IPv4 in lesson 8. The addresses are four times as long, but there are fewer other fields. The checksum has gone. In IPv4, every router must calculate it again; here, the frame below and the protocols above do the checking. And only the sender may cut a packet into pieces, never a router on the way. The idea behind it: give the routers less to do.
+      sources:
+      - label: 'RFC 8200: Internet Protocol, Version 6 (IPv6)'
+        url: https://www.rfc-editor.org/rfc/rfc8200
         kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 4.2 IP Version 6'
+        url: https://book.systemsapproach.org/scaling/ipv6.html
+        kind: book
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: Your phone shows only one IPv6 address, and it begins with fe80. Can it reach a website with it?
+          options:
+          - text: Yes, every IPv6 address is public
+            correct: false
+          - text: No, this address is only good on its own link
+            correct: true
+          - text: Only at night
+            correct: false
+          - text: Yes, but only through ARP
+            correct: false
+          explanation: fe80 is link-local. Routers do not pass it on. A public address begins with 2 or 3.
+        - prompt: How many bits has the network part of a normal local network in IPv6?
+          options:
+          - text: '24'
+            correct: false
+          - text: '32'
+            correct: false
+          - text: '64'
+            correct: true
+          - text: '128'
+            correct: false
+          explanation: '/64: one half for the network, one half for the host.'
+        - prompt: Which of these must an IPv4 router do for every packet, but an IPv6 router not?
+          options:
+          - text: Read the to address
+            correct: false
+          - text: Choose the next link
+            correct: false
+          - text: Calculate a header checksum again
+            correct: true
+          - text: Give the packet a new frame
+            correct: false
+          explanation: The IPv6 header has no checksum.
+    - type: sequence
+      heading: Asking for a neighbour, quietly
+      heading_level: 2
+      payload:
+        actors:
+        - id: n
+          name: Nia's laptop
+        - id: g
+          name: Group …:ff00:42
+        - id: p
+          name: The printer
+        messages:
+        - from: n
+          to: g
+          label: Who has …::42?
+          explanation: In IPv4, ARP woke up everybody in the room. IPv6 is more polite. The laptop makes the name of a small group, ff02::1:ff00:42, from the last 24 bits of the address it looks for, and asks only this group. Usually one single machine is in it.
+          states:
+            n: looks for …::42
+        - from: g
+          to: p
+          label: Who has …::42?
+          explanation: The printer has joined this group, because its own address ends in the same 24 bits. All other cards can ignore the frame. They do not even have to disturb their computer.
+        - from: p
+          to: n
+          label: I have
+          detail: with its MAC address
+          states:
+            n: knows the printer
+          explanation: 'The answer goes only to the laptop. This is Neighbour Discovery, the ARP of IPv6. It has the same weakness as ARP: Mallory can answer too.'
+      sources:
       - label: 'RFC 4861: Neighbor Discovery for IP version 6'
         url: https://www.rfc-editor.org/rfc/rfc4861
         kind: rfc
-      - label: 'RFC 4862: IPv6 Stateless Address Autoconfiguration'
-        url: https://www.rfc-editor.org/rfc/rfc4862
-        kind: rfc
-      - label: 'RFC 791: Internet Protocol'
-        url: https://www.rfc-editor.org/rfc/rfc791
+      - label: 'RFC 4291: IP Version 6 Addressing Architecture'
+        url: https://www.rfc-editor.org/rfc/rfc4291
         kind: rfc
     - type: prose
       heading: A laptop that makes its own address
@@ -10886,7 +12141,7 @@ chapters:
         - id: bram
           name: Bram
         - id: all
-          name: Everyone on this link
+          name: Everyone here
         messages:
         - from: nia
           to: bram
@@ -10923,10 +12178,95 @@ chapters:
       - label: 'RFC 4861: Neighbor Discovery for IP version 6'
         url: https://www.rfc-editor.org/rfc/rfc4861
         kind: rfc
-    - type: prose
-      heading: null
+    - type: code
+      heading: What a real laptop shows
       payload:
-        text: Which second half does a laptop choose? In our example a short one, `::23`. A real laptop takes a long random one and changes it from time to time. If it always used the same half, every website could recognise it again, at home, at work and in the café.
+        language: console
+        code: |-
+          $ ip -6 address show dev va
+              inet6 2001:db8:0:1:649a:6d21:5ff3:1681/64 scope global temporary dynamic
+                 valid_lft 604796sec preferred_lft 86194sec
+              inet6 2001:db8:0:1:30ba:9fff:fe18:106/64 scope global dynamic mngtmpaddr
+                 valid_lft forever preferred_lft forever
+              inet6 fe80::30ba:9fff:fe18:106/64 scope link
+                 valid_lft forever preferred_lft forever
+          $ ip -6 route
+          default via fe80::6c43:3cff:fe97:876e dev va proto ra
+      sources:
+      - label: 'RFC 4862: IPv6 Stateless Address Autoconfiguration'
+        url: https://www.rfc-editor.org/rfc/rfc4862
+        kind: rfc
+      - label: 'RFC 8981: Temporary Address Extensions for SLAAC in IPv6'
+        url: https://www.rfc-editor.org/rfc/rfc8981
+        kind: rfc
+    - type: prose
+      heading: Three addresses on one card
+      payload:
+        text: |-
+          We made this on a small Linux network with one router. (We have left out some words at the ends of the lines.) The laptop has *three* addresses, and that is normal.
+
+          - The last one begins with `fe80`. It is for this link only. It was there first.
+          - The middle one has the prefix of the router in front. The second half was made from the MAC address of the card: look for `ff:fe` in the middle, it is always there when this is done. This half never changes.
+          - The first one is marked `temporary`. Its second half is random. After 86,400 seconds, one day, the laptop prefers a new one. This is the one it uses when it calls somebody.
+
+          Look at the last line, too: the way out is the router's `fe80` address, and `ra` means that the router itself has announced it.
+      sources:
+      - label: 'RFC 4862: IPv6 Stateless Address Autoconfiguration'
+        url: https://www.rfc-editor.org/rfc/rfc4862
+        kind: rfc
+      - label: 'RFC 8981: Temporary Address Extensions for SLAAC in IPv6'
+        url: https://www.rfc-editor.org/rfc/rfc8981
+        kind: rfc
+      - label: 'RFC 7707: Network Reconnaissance in IPv6 Networks'
+        url: https://www.rfc-editor.org/rfc/rfc7707
+        kind: rfc
+    - type: step-through
+      heading: Why change your own address?
+      heading_level: 2
+      payload:
+        steps:
+        - title: Always the same second half
+          text: Nia reads the news at home. The website sees the network of her home and the half `30ba:9fff:fe18:106`.
+          parts:
+          - label: home network
+            tone: plain
+          - label: 30ba:9fff:fe18:106
+            tone: attn
+          state:
+          - label: What the website can write down
+            value: 30ba… at home, 8:00
+        - title: In the café
+          text: Another network, so the first half is new. But the second half comes from her card, and the card is the same.
+          parts:
+          - label: café network
+            tone: plain
+          - label: 30ba:9fff:fe18:106
+            tone: attn
+          state:
+          - label: What the website can write down
+            value: 30ba… in the café, 12:00
+        - title: A line on a map
+          text: 'Without a name, without a password, the website knows: the same machine was there, and then there. That is why the random half was invented.'
+          parts:
+          - label: home
+            tone: attn
+          - label: café
+            tone: attn
+          - label: work
+            tone: attn
+          state:
+          - label: What the website can write down
+            value: Nia's whole day
+        - title: With a random half
+          text: 'Now the second half says nothing. It is no magic cloak: the first half still shows the network, and a cookie or a login (lesson 26) recognises her at once.'
+          parts:
+          - label: café network
+            tone: plain
+          - label: 649a:6d21:5ff3:1681
+            tone: accent
+          state:
+          - label: What the website can write down
+            value: some machine in the café
       sources:
       - label: 'RFC 8981: Temporary Address Extensions for SLAAC in IPv6'
         url: https://www.rfc-editor.org/rfc/rfc8981
@@ -10936,13 +12276,53 @@ chapters:
       payload:
         tone: recap
         text: 'DHCP is a hotel: the desk gives you a room number and writes your name into a book. SLAAC is a very large meadow: the sign at the gate says which meadow it is, you put your tent wherever you like, and first you ask loudly whether somebody is already lying there.'
+    - type: spectrum
+      heading: How long to knock at every door?
+      heading_level: 2
+      payload:
+        scale: log
+        unit: h
+        ends:
+          low: Less than a second
+          high: Longer than all of history
+        markers:
+        - id: a
+          label: A home, /24
+          value: 1.0e-07
+          note: 0.0003 s
+          tone: attn
+          detail: 256 addresses. Mallory does not even notice the time.
+        - id: b
+          label: All of IPv4
+          value: 1.2
+          note: 72 minutes
+          tone: attn
+          detail: 4,294,967,296 addresses. So on the old internet every public address is visited by strangers all the time.
+        - id: c
+          label: One IPv6 network
+          value: 5124000000
+          note: about 585,000 years
+          tone: accent
+          detail: 'And this is one single /64. But careful: people like easy numbers. If the server is ::1, ::23 or ::80, Mallory tries those first and needs a second. On the same link she can simply ask the group of everybody.'
+      sources:
+      - label: 'RFC 7707: Network Reconnaissance in IPv6 Networks'
+        url: https://www.rfc-editor.org/rfc/rfc7707
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: 'This is our own small calculation, for a machine that tries one million addresses in every second. It shows a real difference between the two versions. But a hidden address is not a locked door: your address stands in every packet you send.'
+      sources:
+      - label: 'RFC 7707: Network Reconnaissance in IPv6 Networks'
+        url: https://www.rfc-editor.org/rfc/rfc7707
+        kind: rfc
     - type: prose
       heading: Two internets side by side
       payload:
         text: |-
           If IPv6 is better, why does the old one still exist? Because the two do not understand each other. A machine that has only IPv6 cannot simply send a packet to one that has only IPv4. And nobody could switch off the old internet on a Tuesday and start the new one on Wednesday.
 
-          So most machines speak both languages. This is called **dual stack**. A laptop asks for both addresses of a website, tries IPv6 first, and if that takes too long, it uses IPv4. You do not notice which one won.
+          So most machines speak both languages. This is called **dual stack**. A laptop asks for both addresses of a website. And then? Trying both, one after the other, sounds simple, but how long should it wait?
       sources:
       - label: 'RFC 8305: Happy Eyeballs Version 2'
         url: https://www.rfc-editor.org/rfc/rfc8305
@@ -10950,6 +12330,196 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 4.2 IP Version 6'
         url: https://book.systemsapproach.org/scaling/ipv6.html
         kind: book
+    - type: step-through
+      heading: A race with a small head start
+      heading_level: 2
+      payload:
+        steps:
+        - title: Two addresses for one website
+          text: The laptop has learned both addresses. It would like to use the new version.
+          parts:
+          - label: IPv6
+            tone: plain
+          - label: IPv4
+            tone: plain
+          state:
+          - label: Clock
+            value: 0 ms
+        - title: IPv6 runs first
+          text: The laptop calls the IPv6 address and looks at its watch. On a good day an answer comes at once, and that is the end of the story.
+          parts:
+          - label: IPv6
+            tone: accent
+          - label: IPv4
+            tone: muted
+          state:
+          - label: Clock
+            value: 0 ms
+          - label: Running
+            value: IPv6
+        - title: No answer yet
+          text: After a quarter of a second, the laptop calls the IPv4 address *too*. It does not give up the first call.
+          parts:
+          - label: IPv6
+            tone: attn
+          - label: IPv4
+            tone: accent
+          state:
+          - label: Clock
+            value: 250 ms
+          - label: Running
+            value: both
+        - title: The first answer wins
+          text: 'Here IPv4 answers first, and the other call is dropped. Nia sees the page and does not know that there was a race. This is why a broken IPv6 can stay unnoticed for months: everything works, only a quarter of a second later.'
+          parts:
+          - label: IPv6
+            tone: muted
+          - label: IPv4
+            tone: accent
+          state:
+          - label: Clock
+            value: 270 ms
+          - label: Winner
+            value: IPv4
+      sources:
+      - label: 'RFC 8305: Happy Eyeballs Version 2'
+        url: https://www.rfc-editor.org/rfc/rfc8305
+        kind: rfc
+    - type: tension
+      heading: How long should the head start be?
+      heading_level: 2
+      payload:
+        left:
+          label: Be quick
+          description: Nobody likes to wait for a page.
+        right:
+          label: Prefer the new version
+          description: Give IPv6 a fair chance.
+        settings:
+        - id: none
+          label: 10 ms
+          position: 5
+          text: Fast, but IPv4 is called almost every time, too, and the servers have twice the work. The standard forbids anything shorter.
+          left_effect: No waiting
+          right_effect: Two calls for almost every page
+        - id: mid
+          label: 250 ms
+          position: 50
+          text: Most answers arrive within this time, so usually there is only one call. If IPv6 is broken, the delay is hardly felt.
+          left_effect: A short wait on a bad day
+          right_effect: IPv6 usually wins
+        - id: long
+          label: 2 s
+          position: 95
+          text: The longest value the standard recommends. If IPv6 is broken, every page begins with two empty seconds, and people switch it off.
+          left_effect: Every page feels broken
+          right_effect: IPv6 almost always wins
+        initial: none
+        recommended:
+          setting: mid
+          note: The value the standard recommends.
+      sources:
+      - label: 'RFC 8305: Happy Eyeballs Version 2'
+        url: https://www.rfc-editor.org/rfc/rfc8305
+        kind: rfc
+    - type: sequence
+      heading: When only the new one is there
+      heading_level: 2
+      payload:
+        actors:
+        - id: t
+          name: Tom's phone
+        - id: g
+          name: Provider's NAT64
+        - id: o
+          name: Otto's server
+        messages:
+        - from: t
+          to: g
+          label: Cake?
+          detail: to 64:ff9b::198.51.100.20
+          explanation: 'Some networks give a phone only an IPv6 address. Otto''s server has only an IPv4 one. So the name server of the provider plays a trick: it hands out an IPv6 address with the old address inside. You can read it at the end.'
+          states:
+            t: only IPv6
+        - from: g
+          to: o
+          label: Cake?
+          detail: to 198.51.100.20
+          states:
+            g: a line in a notebook
+          explanation: 'The box takes the old address out, writes a new IPv4 label, and uses its own public address and a free port. You know this notebook: it is NAT, but between two languages. It is called NAT64.'
+        - from: o
+          to: g
+          label: Yes, plenty
+          detail: IPv4
+          explanation: Otto's server has never heard of IPv6.
+        - from: g
+          to: t
+          label: Yes, plenty
+          detail: IPv6
+          states:
+            t: has cake
+          explanation: The box finds the line and translates back. Both sides are sure that everybody speaks their language.
+      sources:
+      - label: 'RFC 6146: Stateful NAT64'
+        url: https://www.rfc-editor.org/rfc/rfc6146
+        kind: rfc
+    - type: topology
+      heading: The door nobody watched
+      heading_level: 2
+      payload:
+        aspect: '2:1'
+        legend:
+        - color: k4
+          label: The way Mallory takes
+        devices:
+        - id: m
+          label: Mallory
+          kind: attacker
+          x: 8
+          y: 50
+          color: k4
+        - id: a
+          label: IPv4 with NAT
+          kind: router
+          x: 45
+          y: 20
+          detail: No line for her, no way in.
+        - id: b
+          label: IPv6 without rules
+          kind: router
+          x: 45
+          y: 80
+          color: k4
+          detail: Both ways go through the same box. For IPv4 somebody has written rules. For IPv6 nobody has thought about it.
+        - id: c
+          label: Office server
+          kind: server
+          x: 88
+          y: 50
+          color: k4
+          address: 2001:db8:0:1::23
+          detail: It has two addresses. The person who tested it from outside tested only one, and went home happily.
+        links:
+        - from: m
+          to: a
+          label: stopped
+        - from: a
+          to: c
+        - from: m
+          to: b
+          color: k4
+        - from: b
+          to: c
+          color: k4
+          label: open
+      sources:
+      - label: 'RFC 8200: Internet Protocol, Version 6 (IPv6)'
+        url: https://www.rfc-editor.org/rfc/rfc8200
+        kind: rfc
+      - label: 'RFC 4291: IP Version 6 Addressing Architecture'
+        url: https://www.rfc-editor.org/rfc/rfc4291
+        kind: rfc
     - type: callout
       heading: null
       payload:
@@ -10961,6 +12531,74 @@ chapters:
         kind: rfc
       - label: 'RFC 4291: IP Version 6 Addressing Architecture'
         url: https://www.rfc-editor.org/rfc/rfc4291
+        kind: rfc
+    - type: cluster
+      heading: What happened to your old friends?
+      heading_level: 2
+      payload:
+        groups:
+        - id: s
+          label: Stays the same
+          tone: trusted
+          common: Learn it once, use it twice.
+        - id: n
+          label: Has a new form
+          tone: accent
+          common: The same job, done in another way.
+        - id: g
+          label: Not needed
+          tone: neutral
+          common: It existed because addresses were rare or because it was too much work.
+        items:
+        - id: a
+          label: Network and host part
+          groups:
+          - s
+        - id: b
+          label: Default gateway
+          groups:
+          - s
+          detail: 'Far away still means: to the router.'
+        - id: c
+          label: ARP
+          groups:
+          - n
+          detail: Now Neighbour Discovery, to a small group.
+        - id: d
+          label: DHCP
+          groups:
+          - n
+          detail: The router's hint is often enough. There is also a DHCP for IPv6, for networks that want a list.
+        - id: e
+          label: '169.254'
+          groups:
+          - n
+          detail: Now fe80, and no longer a bad sign.
+        - id: f
+          label: Broadcast
+          groups:
+          - g
+          detail: Groups do the job.
+        - id: h
+          label: NAT to save addresses
+          groups:
+          - g
+        - id: i
+          label: Header checksum
+          groups:
+          - g
+      sources:
+      - label: 'RFC 8200: Internet Protocol, Version 6 (IPv6)'
+        url: https://www.rfc-editor.org/rfc/rfc8200
+        kind: rfc
+      - label: 'RFC 4291: IP Version 6 Addressing Architecture'
+        url: https://www.rfc-editor.org/rfc/rfc4291
+        kind: rfc
+      - label: 'RFC 4861: Neighbor Discovery for IP version 6'
+        url: https://www.rfc-editor.org/rfc/rfc4861
+        kind: rfc
+      - label: 'RFC 4862: IPv6 Stateless Address Autoconfiguration'
+        url: https://www.rfc-editor.org/rfc/rfc4862
         kind: rfc
     - type: knowledge-check
       heading: Check yourself
@@ -14566,7 +16204,7 @@ chapters:
           groups:
           - tls
         - id: pretend
-          label: Somebody pretends to be Otto
+          label: Somebody plays Otto
           groups:
           - tls
       sources:

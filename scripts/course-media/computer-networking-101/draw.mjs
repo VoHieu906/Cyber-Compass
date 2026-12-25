@@ -567,6 +567,38 @@ const drawings = {
     svg += text(545, 555, "to", { size: 34, color: IP, anchor: "start" }) + text(640, 555, "198.51.100.20", { size: 42, bold: true, color: IP, anchor: "start" });
     return [svg, 630];
   },
+  "dhcp-letter": () => {
+    let svg = box(15, 20, 970, 700, "", { color: LINK, fill: "#FFFBEB" }) + text(45, 62, "Frame", { size: 38, bold: true, color: LINK, anchor: "start" });
+    svg += text(45, 118, "to ff:ff:ff:ff:ff:ff", { size: 34, anchor: "start", mono: true }) + text(955, 118, "everybody", { size: 34, anchor: "end", bold: true, color: LINK });
+    svg += text(45, 164, "from …53:41", { size: 34, anchor: "start", mono: true }) + text(955, 164, "Tom's phone", { size: 34, anchor: "end", bold: true, color: LINK });
+    svg += box(45, 200, 910, 495, "", { color: IP, fill: "#F0FDFA" }) + text(75, 242, "IP", { size: 38, bold: true, color: IP, anchor: "start" });
+    svg += text(75, 298, "to 255.255.255.255", { size: 34, anchor: "start", mono: true }) + text(925, 298, "everybody", { size: 34, anchor: "end", bold: true, color: IP });
+    svg += text(75, 344, "from 0.0.0.0", { size: 34, anchor: "start", mono: true }) + text(925, 344, "no address yet", { size: 34, anchor: "end", bold: true, color: IP });
+    svg += box(75, 380, 850, 290, "", { color: TCP, fill: "#F5F3FF" }) + text(105, 422, "UDP", { size: 38, bold: true, color: TCP, anchor: "start" });
+    svg += text(105, 476, "to 67, from 68", { size: 34, anchor: "start", mono: true }) + text(895, 476, "server, client", { size: 34, anchor: "end", bold: true, color: TCP });
+    svg += box(105, 515, 790, 130, "DISCOVER: who can help 00:00:5e:00:53:41?", { color: APP, size: 34 });
+    return [svg, 740];
+  },
+  "nat-desk": () => {
+    let svg = text(190, 45, "inside", { size: 42, bold: true, color: LINK }) + text(810, 45, "outside", { size: 42, bold: true, color: IP });
+    [["Nia's laptop", "192.168.1.23", "51000", "40001"], ["Tom's phone", "192.168.1.130", "51000", "40002"], ["Ana's phone", "192.168.1.131", "49812", "40003"]].forEach(([name, address, port, out], n) => {
+      const y = 90 + n * 190;
+      svg += box(15, y, 350, 160, "", { color: LINK, fill: "#FFFBEB" }) + text(190, y + 35, name, { size: 34, bold: true }) + text(190, y + 80, address, { size: 34, color: LINK, bold: true }) + text(190, y + 125, ": " + port, { size: 36, color: APP, bold: true });
+      svg += arrow([[372, y + 80], [430, y + 80]], { color: INK, both: true, width: 7 }) + arrow([[570, y + 80], [628, y + 80]], { color: INK, both: true, width: 7 });
+      svg += text(810, y + 95, ": " + out, { size: 40, color: APP, bold: true });
+    });
+    svg += box(435, 90, 130, 540, "", { color: IP }) + router(500, 290, 45) + text(500, 385, "Bram", { size: 36, bold: true, color: IP });
+    svg += box(640, 90, 345, 540, "", { color: IP, fill: "none" }) + text(812, 130, "203.0.113.7", { size: 44, bold: true, color: IP });
+    return [svg, 650];
+  },
+  "v6-bits": () => {
+    const strip = (y, count, color, fill) => { let out = ""; for (let n = 0; n < count; n++) out += `<rect x="${20 + n * 30}" y="${y}" width="26" height="40" rx="5" fill="${fill}" stroke="${color}" stroke-width="3"/>`; return out; };
+    let svg = text(20, 40, "IPv4: 32 bits", { size: 44, bold: true, anchor: "start", color: LINK }) + strip(80, 32, LINK, "#FDE68A");
+    svg += text(20, 200, "IPv6: 128 bits", { size: 44, bold: true, anchor: "start", color: IP });
+    svg += strip(240, 32, IP, "#99F6E4") + strip(290, 32, IP, "#99F6E4") + strip(410, 32, APP, "#DBEAFE") + strip(460, 32, APP, "#DBEAFE");
+    svg += text(500, 365, "64 bits: which network", { size: 40, bold: true, color: IP }) + text(500, 540, "64 bits: which host", { size: 40, bold: true, color: APP });
+    return [svg, 575];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });
