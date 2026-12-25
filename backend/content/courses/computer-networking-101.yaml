@@ -3310,6 +3310,9 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.2 Encoding'
         url: https://book.systemsapproach.org/direct/encoding.html
         kind: book
+      - label: 'RFC 20: ASCII format for network interchange'
+        url: https://www.rfc-editor.org/rfc/rfc20
+        kind: rfc
     - type: prose
       heading: null
       payload:
@@ -3381,13 +3384,13 @@ chapters:
         rows:
         - label: The data
           fields:
-          - label: '0'
+          - label: four zeros
             bits: '0000'
             tone: attn
-          - label: '0'
+          - label: four zeros
             bits: '0000'
             tone: attn
-          - label: '4'
+          - label: and a one
             bits: '0100'
             tone: plain
         - label: What is sent
@@ -3406,7 +3409,7 @@ chapters:
         url: https://book.systemsapproach.org/direct/encoding.html
         kind: book
     - type: spectrum
-      heading: How long is a bit?
+      heading: How long is one bit on the cable?
       heading_level: 2
       payload:
         scale: log
@@ -3453,11 +3456,11 @@ chapters:
         - id: cu
           label: Copper
           tone: accent
-          common: High and low voltage. Cheap, and disturbed by motors and lightning.
+          common: High and low voltage. Cheap, and electrical disturbance can flip a bit.
         - id: gl
           label: Glass fibre
           tone: trusted
-          common: Light and dark. Hardly disturbed, and good for hundreds of kilometres.
+          common: Light and dark. Used for the long ways, hundreds or thousands of kilometres.
         - id: air
           label: Radio
           tone: untrusted
@@ -3467,7 +3470,7 @@ chapters:
           label: Nia's cable
           groups:
           - cu
-          detail: Four pairs of thin copper wires in one cable are usual today.
+          detail: Thin copper wires, twisted in pairs.
         - id: home
           label: The line to a home
           groups:
@@ -3644,7 +3647,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: Today a cable usually joins only two machines, each has its own pair of wires, and collisions on cables have become rare guests. The 46 bytes have stayed, because old and new cards still have to understand each other. (On radio, everybody still shares one "cable". Lesson 7 comes back to it.)
+        text: Today a cable usually joins only two machines, and collisions on cables have become rare guests. The 46 bytes have stayed, because old and new cards still have to understand each other. (On radio, everybody still shares one "cable". Lesson 7 comes back to it.)
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
         url: https://book.systemsapproach.org/direct/ethernet.html
@@ -3729,7 +3732,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: 'The second row is special. A frame sent to `ff:ff:ff:ff:ff:ff`, all ones, is for **everybody** on the local network. This is called a **broadcast**. A card listens to three things: frames with its own address, broadcasts, and a few group addresses its owner has chosen. The rest it ignores.'
+        text: 'Look at the second row of the drawing below. A frame sent to `ff:ff:ff:ff:ff:ff`, all ones, is for **everybody** on the local network. This is called a **broadcast**. A card listens to three things: frames with its own address, broadcasts, and a few group addresses its owner has chosen. The rest it ignores.'
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
         url: https://book.systemsapproach.org/direct/ethernet.html
@@ -3843,8 +3846,8 @@ chapters:
       payload:
         text: 'One modern detail: many phones and laptops now show each Wi-Fi network a *random* MAC address, so that nobody can follow them from café to café. The rule stays the same. It is a name for neighbours, not a place.'
       sources:
-      - label: 'RFC 8981: Temporary Address Extensions for SLAAC in IPv6'
-        url: https://www.rfc-editor.org/rfc/rfc8981
+      - label: 'RFC 9724: State of Affairs for Randomized and Changing MAC Addresses'
+        url: https://www.rfc-editor.org/rfc/rfc9724
         kind: rfc
     - type: callout
       heading: null
@@ -3944,7 +3947,7 @@ chapters:
         - id: crc
           label: The CRC finds it
           tone: accent
-          common: 32 bits, whatever the size of the frame.
+          common: The better calculation that Ethernet uses. Its result always has 32 bits.
         items:
         - id: flip
           label: cake becomes bake
@@ -3966,6 +3969,20 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.4 Error Detection'
         url: https://book.systemsapproach.org/direct/error.html
         kind: book
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          So the choice of the calculation matters. Ethernet uses a much better one, called a **CRC**. Its result has 32 bits, the last 4 bytes of the frame.
+
+          And what does Bram do with a damaged frame? He throws it away. He does not ask for it again and he does not tell Nia's laptop. That sounds rude, but you already know the rule: the link does its best, and the two ends look after the rest.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.4 Error Detection'
+        url: https://book.systemsapproach.org/direct/error.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
+        url: https://book.systemsapproach.org/direct/ethernet.html
+        kind: book
     - type: callout
       heading: null
       payload:
@@ -3981,17 +3998,6 @@ chapters:
       - label: 'Linux man-pages: ip-link(8)'
         url: https://man7.org/linux/man-pages/man8/ip-link.8.html
         kind: docs
-    - type: prose
-      heading: null
-      payload:
-        text: 'So the choice of the calculation matters. Ethernet uses a much better one, called a **CRC**. Its result has 32 bits, the last 4 bytes of the frame.      And what does Bram do with a damaged frame? He throws it away. He does not ask for it again and he does not tell Nia''s laptop. That sounds rude, but you already know the rule: the link does its best, and the two ends look after the rest.'
-      sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.4 Error Detection'
-        url: https://book.systemsapproach.org/direct/error.html
-        kind: book
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.6 Multi-Access Networks'
-        url: https://book.systemsapproach.org/direct/ethernet.html
-        kind: book
     - type: tension
       heading: How much check is enough?
       heading_level: 2
@@ -4013,18 +4019,18 @@ chapters:
         - id: sum
           label: A sum of 16 bits
           position: 30
-          text: IP and TCP use a sum like this in their headers. It is easy for software, and it is only the last look after the better check of the link.
+          text: IP uses a sum like this for its header, and TCP for its header and its data. It is easy for software, and it is only the last look after the better check of the link.
           left_effect: 2 bytes.
           right_effect: Finds many accidents, but not two that cancel each other.
         - id: crc
           label: A CRC of 32 bits
-          position: 78
+          position: 66
           text: The network card calculates it in hardware while the bits go by.
           left_effect: 4 bytes for up to 1,500.
           right_effect: Finds the overwhelming majority.
         - id: twice
           label: Send everything twice
-          position: 60
+          position: 90
           text: It sounds like the safest way, and it is a poor one. If the same bit is damaged in both copies, nobody notices.
           left_effect: The link carries only half as much.
           right_effect: Worse than the CRC, for hundreds of times the price.
@@ -4078,7 +4084,7 @@ chapters:
           With twenty machines on one network, how does a frame find the right cable, and only that one?
   - slug: switches-and-vlans
     title: Switches and VLANs
-    minutes: 29
+    minutes: 30
     summary: Twenty machines on one network, and every frame should reach the right one without bothering the others. This lesson shows how a switch learns where everyone is by listening, what it does when it does not know, and how one switch can pretend to be several.
     objectives:
     - Explain how a switch learns which machine is on which port
@@ -4149,7 +4155,7 @@ chapters:
         text: |-
           What if there were something clever in the middle, with one cable to each machine, that sends every frame only where it needs to go?
 
-          That is a **switch**. It passes each frame on unchanged, so the machines around it are still neighbours: for Pim, the whole local network counts as one link. The places where the cables go in are called **ports**. (They have nothing to do with the port 7000 of a program. Network people ran out of words.) Nia's box, Bram, has a small switch inside, with four ports on the back.
+          That is a **switch**. It passes each frame on unchanged, so the machines around it are still neighbours: to Pim, the whole local network feels like one single cable. The places where the cables go in are called **ports**. (They have nothing to do with the port 7000 of a program. Network people ran out of words.) Nia's box, Bram, has a small switch inside, with four ports on the back.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.1 Switching Basics'
         url: https://book.systemsapproach.org/internetworking/switching.html
@@ -4341,6 +4347,20 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
         url: https://book.systemsapproach.org/internetworking/ethernet.html
         kind: book
+    - type: prose
+      heading: null
+      payload:
+        text: |-
+          A Linux computer can be a switch too. We made two of them and called them `swa` and `swb`. A cable joins them, and its end at `swa` is the port `x1-a`. We sent a few frames and then asked `swa` for its table. (The list is shortened: it also shows the switch's own addresses.)
+
+          Look at the third line, the television `53:40`. It is not connected to `swa` at all, and `swa` does not know that. It only knows: *frames from the television come in at `x1-a`, so frames to the television go out there.* That is enough. Many switches in a row work in this way without knowing about each other.
+      sources:
+      - label: 'Linux man-pages: bridge(8)'
+        url: https://man7.org/linux/man-pages/man8/bridge.8.html
+        kind: docs
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
+        url: https://book.systemsapproach.org/internetworking/ethernet.html
+        kind: book
     - type: code
       heading: Look into a real table
       heading_level: 2
@@ -4409,20 +4429,6 @@ chapters:
       - label: 'Linux man-pages: bridge(8)'
         url: https://man7.org/linux/man-pages/man8/bridge.8.html
         kind: docs
-    - type: prose
-      heading: null
-      payload:
-        text: |-
-          A Linux computer can be a switch too. We made two of them, connected them, and sent a few frames. (The list is shortened: it also shows the switch's own addresses.)
-
-          The television is not connected to `swa` at all, and `swa` does not know that. It only knows: *frames from the television come in at `x1-a`, so frames to the television go out there.* That is enough. Many switches in a row work in this way without knowing about each other.
-      sources:
-      - label: 'Linux man-pages: bridge(8)'
-        url: https://man7.org/linux/man-pages/man8/bridge.8.html
-        kind: docs
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
-        url: https://book.systemsapproach.org/internetworking/ethernet.html
-        kind: book
     - type: prose
       heading: One cable too many
       payload:
@@ -4529,13 +4535,13 @@ chapters:
           tone: accent
           detail: The normal quiet of a small network.
         - id: tree
-          label: Two cables, spanning tree on
+          label: Two cables, with the cure
           value: 7
           note: 7 frames in about two seconds
           tone: accent
-          detail: A few of these are the messages the switches send each other. The next part explains them.
+          detail: A few of these are the messages the switches send each other. The next part explains the cure. It is called spanning tree.
         - id: storm
-          label: Two cables, spanning tree off
+          label: Two cables, without a cure
           value: 385148
           note: 385,148 frames in one second
           tone: attn
@@ -4671,7 +4677,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: You can see the price. The library and the science room would have a short way, and they are not allowed to use it. If the cables at the top are full, the silent one does not help either. The tree protects against circles, not against traffic jams. (Finding *good* ways is a job for routers. Chapter 6.)
+        text: You can see the price. The library and the science room would have a short way, and they are not allowed to use it. If the cables at the top are full, the silent one does not help either. The tree protects against circles, not against traffic jams. (Finding *good* ways is a job for routers. Chapter 4.)
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
         url: https://book.systemsapproach.org/internetworking/ethernet.html
@@ -4718,7 +4724,7 @@ chapters:
           - label: Science room
             value: still offline
         - title: The silent cable wakes up
-          text: Switch 3 is now two steps from the root, and the only way is through switch 2. The lesson goes on, and the caretaker has time to look for the broken cable.
+          text: Switch 3 is now two steps from the root, and the only way is through switch 2. The science class goes on, and the caretaker has time to look for the broken cable.
           parts:
           - label: 1 to 2
             tone: accent
@@ -4781,7 +4787,7 @@ chapters:
         - color: k3
           label: VLAN 20 (guests)
         - color: k4
-          label: Both VLANs, with tags
+          label: Both VLANs
         devices:
         - id: bram
           label: Bram
@@ -4829,18 +4835,18 @@ chapters:
         - from: bram
           to: sw
           color: k4
-          label: tagged
+          label: both VLANs
         - from: sw
           to: nia
           color: k2
         - from: sw
           to: pr
           color: k2
-        - from: sw
+        - from: bram
           to: g1
           color: k3
           style: wireless
-        - from: sw
+        - from: bram
           to: g2
           color: k3
           style: wireless
@@ -5258,12 +5264,12 @@ chapters:
         initial: ask
         recommended:
           setting: ask
-          note: This is what the inventors chose in 1982, and it is still used.
+          note: This is what the rules of 1982 chose, and it is still used.
         settings:
         - id: tell
           label: Everybody announces itself regularly
           position: 10
-          text: 'The inventors calculated it: 100 computers, each announcing itself every 10 minutes, make one broadcast every 6 seconds. That is possible. But most of the lines in your table would be about machines you never talk to.'
+          text: 'The people who wrote the rules in 1982 calculated it: 100 computers, each announcing itself every 10 minutes, make one broadcast every 6 seconds. That is possible. But most of the lines in your table would be about machines you never talk to.'
           left_effect: The table is always full.
           right_effect: A constant murmur.
         - id: ask
@@ -5366,12 +5372,12 @@ chapters:
           label: An ARP question arrives
           kind: start
         - id: b
-          label: Is the asker already in my table?
+          label: Do I already know the asker?
           kind: decision
         - id: c
-          label: Refresh that line
+          label: Refresh what I know
           kind: step
-          detail: If the asker has a new MAC address, the new one replaces the old one. Remember this small rule. It comes back later in this lesson, in worse company.
+          detail: Each machine keeps a list of the neighbours it knows. The next part shows one. If the asker has a new MAC address, the new one replaces the old one. Remember this small rule. It comes back later in this lesson, in worse company.
         - id: d
           label: Is the question about me?
           kind: decision
@@ -5551,7 +5557,7 @@ chapters:
     - type: prose
       heading: null
       payload:
-        text: The first three numbers come from our own small test network, so yours will be different. But the pattern is worth knowing. When an error comes *at once*, somebody often said no. When it takes about three seconds, perhaps nobody was there to say anything.
+        text: 'The first three numbers come from our own small test network, so yours will be different. But the pattern is worth knowing. When an error comes *at once*, a machine on the way often answered: I cannot do that. When it takes about three seconds, perhaps nobody was there to say anything.'
       sources:
       - label: 'Linux man-pages: arp(7)'
         url: https://man7.org/linux/man-pages/man7/arp.7.html
@@ -5609,7 +5615,7 @@ chapters:
         url: https://www.rfc-editor.org/rfc/rfc1122
         kind: rfc
     - type: flow
-      heading: When the router itself says FAILED
+      heading: When the router's line says FAILED
       heading_level: 2
       payload:
         direction: down
@@ -5730,7 +5736,7 @@ chapters:
       payload:
         steps:
         - title: 'First taxi: in Nia''s home'
-          text: The laptop asked ARP for its router and wrote this frame. The badge on Pim's coat names a machine that this taxi will never see.
+          text: Think of each frame as a taxi, and of the IP address as a badge on Pim's coat. The laptop asked ARP for its router and wrote this frame. The badge on Pim's coat names a machine that this taxi will never see.
           parts:
           - label: 'to: Bram'
             tone: attn
@@ -6048,9 +6054,9 @@ chapters:
       - label: 'RFC 826: An Ethernet Address Resolution Protocol'
         url: https://www.rfc-editor.org/rfc/rfc826
         kind: rfc
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.2 Switched Ethernet'
-        url: https://book.systemsapproach.org/internetworking/ethernet.html
-        kind: book
+      - label: 'Cisco: Configuring Dynamic ARP Inspection (Catalyst 9300)'
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-3/configuration_guide/sec/b_173_sec_9300_cg/configuring_dynamic_arp_inspection.html
+        kind: docs
       - label: 'Linux man-pages: ip-neighbour(8)'
         url: https://man7.org/linux/man-pages/man8/ip-neighbour.8.html
         kind: docs
@@ -6114,9 +6120,9 @@ chapters:
     - Find out why a Wi-Fi is slow, one question at a time
     takeaways:
     - All machines on one Wi-Fi channel share the same air. Two at the same time means that neither is understood.
-    - Wi-Fi machines listen first, wait a random moment, then send. The receiver **confirms** what it gets, because the sender cannot hear a collision.
+    - Wi-Fi machines listen first. If the air is busy, they wait until it is quiet and then a random moment longer. The receiver **confirms** what it gets, because the sender cannot hear a collision.
     - Two machines can be **hidden** from each other and still disturb each other at the access point in the middle.
-    - 'The access point is a bridge: radio on one side, Ethernet on the other. Pim does not notice the change.'
+    - The access point has radio on one side and Ethernet on the other. Pim does not notice the change.
     - Wi-Fi encryption protects the way to the access point, and not one metre further.
     resources:
     - url: https://book.systemsapproach.org/direct/wireless.html
@@ -6230,7 +6236,7 @@ chapters:
           detail: In the open. Every wall takes a part of it. The power of a Wi-Fi sender is limited by law, so that neighbours can live with each other.
         - id: mob
           label: The mobile network
-          value: 10000
+          value: 30000
           note: tens of kilometres
           tone: muted
           detail: Here, companies get their own piece of the radio spectrum for one area. Wi-Fi uses pieces that everybody may use without asking.
@@ -6244,7 +6250,7 @@ chapters:
         text: |-
           On the old cable, a machine noticed a collision while it was sending, because it could hear the mixed signal. A radio cannot do that. Its own voice is so loud that it hears nothing else.
 
-          So Wi-Fi changes two manners. It tries harder *before* it speaks: everybody waits a random moment, even when the air is quiet. And it asks for a sign *afterwards*: the receiver answers with a tiny frame, an **ACK** (acknowledgement: "I have it"). No ACK means that something went wrong.
+          So Wi-Fi changes two manners. It is more careful *before* it speaks: whoever finds the air busy waits until it is quiet, and then a random moment longer. And it asks for a sign *afterwards*: the receiver answers with a tiny frame, an **ACK** (acknowledgement: "I have it"). No ACK means that something went wrong.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.7 Wireless Networks'
         url: https://book.systemsapproach.org/direct/wireless.html
@@ -6276,7 +6282,7 @@ chapters:
         - id: f
           label: Did an ACK come back?
           kind: decision
-          detail: Frames for everybody are not confirmed. And new Wi-Fi often confirms several frames at once.
+          detail: 'Only frames for one machine are confirmed. Frames for everybody are not: who should answer?'
         - id: g
           label: Done
           kind: end
@@ -6293,7 +6299,7 @@ chapters:
           to: c
           label: 'Yes'
         - from: b
-          to: d
+          to: e
           label: 'No'
         - from: c
           to: d
@@ -6318,6 +6324,9 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.7 Wireless Networks'
         url: https://book.systemsapproach.org/direct/wireless.html
         kind: book
+      - label: 'RFC 9119: Multicast Considerations over IEEE 802 Wireless Media'
+        url: https://www.rfc-editor.org/rfc/rfc9119
+        kind: rfc
     - type: sequence
       heading: Pim waits for his turn
       heading_level: 2
@@ -6347,11 +6356,11 @@ chapters:
         - from: nia
           to: ap
           label: Pim
-          detail: after 3 short waits
-          explanation: Both laptops draw a random number. Nia's drew 3 and Lena's drew 7, so Nia's goes first. Lena's hears it and stops counting.
+          detail: after a short wait
+          explanation: Lena's film has more frames to send. So both laptops want the air now, and each waits a random time. Nia's wait is shorter, so Nia's goes first. Lena's hears it and waits.
           states:
             nia: Sending
-            lena: Waiting, 4 left
+            lena: Waiting
         - from: ap
           to: nia
           label: ACK
@@ -6361,8 +6370,8 @@ chapters:
         - from: lena
           to: ap
           label: Holiday film
-          detail: after the other 4
-          explanation: Lena's laptop goes on from where it stopped. Nobody has to wait for ever.
+          detail: when it is quiet
+          explanation: Now Lena's laptop has its turn again. With random waits, nobody loses every time.
           states:
             lena: Sending
       sources:
@@ -6375,7 +6384,7 @@ chapters:
       payload:
         steps:
         - title: Two times 5
-          text: 'This time, both laptops draw a 5. They count together, politely and exactly: 4, 3, 2, 1.'
+          text: This time, both laptops draw a 5. The bigger the number, the longer the wait. They wait equally long, politely and exactly.
           parts:
           - label: Nia
             tone: plain
@@ -6434,7 +6443,7 @@ chapters:
       heading: null
       payload:
         tone: recap
-        text: It is a telephone conference without a chairperson. You listen, you wait a moment after the last word, and you start. If two start together, neither notices. Both talk to the end, nobody says "I have it", and then each waits a different time and tries again. With three people this works well. With sixty, most of the time is spent on being polite, and that is why a full café has slow Wi-Fi.
+        text: It is a telephone conference without a chairperson. With three people this works well. With sixty, most of the time is spent on being polite, and that is why a full café has slow Wi-Fi.
     - type: prose
       heading: The one you cannot hear
       payload:
@@ -6509,7 +6518,7 @@ chapters:
         text: |-
           Asking costs time. So machines use it only when it is worth it, for example for long frames.
 
-          By the way, there is also the opposite mistake: to be silent for no reason. Click on the four machines.
+          There is also the opposite mistake: to be silent for no reason. Below, each machine can hear only the ones next to it. B is sending to A. C has something for D, hears B, and waits. It need not: D is too far from B to be disturbed, and A is too far from C.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.7 Wireless Networks'
         url: https://book.systemsapproach.org/direct/wireless.html
@@ -6929,7 +6938,7 @@ chapters:
       heading: null
       payload:
         tone: warning
-        text: 'Two habits follow from this drawing. Do not trust a network because of its **name**: anyone can set up an access point called *Free Café Wi-Fi*, and it will carry your packets with pleasure. And do not believe that a Wi-Fi password makes a website safe. The padlock of the Wi-Fi and the padlock of the browser are two different locks.'
+        text: 'Two habits follow from this drawing. Do not trust a network because of its **name**: anyone can set up an access point called *Free Café Wi-Fi*, and it will carry your packets with pleasure. And do not believe that a Wi-Fi password makes a website safe. The protection of the Wi-Fi and the protection of a website are two different things.'
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.5 Example Systems'
         url: https://book.systemsapproach.org/security/systems.html
@@ -7102,7 +7111,7 @@ chapters:
             correct: false
           - text: Only the other guests
             correct: false
-          explanation: Wi-Fi encryption ends at the access point. After that, the packet travels as it is. And with a password that everybody knows, older protection such as WPA2 may not stop the other guests either.
+          explanation: Wi-Fi encryption ends at the access point. After that, the packet travels as it is. And in a café, everybody knows the password on the wall, so do not count on it to protect you from the other guests.
         - prompt: Two laptops both hear the access point but not each other. What problem can this cause, and what helps?
           options:
           - text: 'None: machines that cannot hear each other cannot disturb each other'
@@ -7127,7 +7136,7 @@ chapters:
   lessons:
   - slug: ipv4-addresses-that-say-where
     title: 'IPv4: an address that says where'
-    minutes: 14
+    minutes: 26
     summary: Four numbers with dots between them name a machine anywhere in the world, and the first part says which network it is in. This lesson shows what the numbers really are, where the network part ends, and why that single idea keeps the internet small enough to work.
     objectives:
     - Read an IPv4 address as four bytes and as 32 bits
@@ -7135,6 +7144,7 @@ chapters:
     - Use the prefix length, such as /24, to split an address
     - Say what the first and the last address of a network are for
     - Recognise addresses with a special meaning
+    - Turn a number from 0 to 255 into bits, and back
     takeaways:
     - An **IPv4 address** is 32 bits, written as four numbers from 0 to 255.
     - The front part names the **network**, the rest names the **host** in it. The **prefix length** (/24) says how many bits belong to the network.
@@ -7234,61 +7244,102 @@ chapters:
       - label: 'RFC 791: Internet Protocol'
         url: https://www.rfc-editor.org/rfc/rfc791
         kind: rfc
-    - type: prose
+    - type: media
       heading: How 23 becomes 00010111
       heading_level: 2
       payload:
-        text: 'Each of the 8 places in a byte has a value. From left to right: 128, 64, 32, 16, 8, 4, 2, 1. A 1 means "take this value", a 0 means "leave it".'
+        media:
+          file: courses/media/computer-networking-101/byte-lamps.webp
+          alt: 'Eight lamps with the values 128, 64, 32, 16, 8, 4, 2 and 1. For the number 23, the lamps 16, 4, 2 and 1 are on and the others are off. Below: 16 + 4 + 2 + 1 = 23, written as 00010111.'
+        caption: Each place in a byte is a lamp with a value. A 1 means on. Add up the lamps that are on, and you have the number.
       sources:
       - label: 'RFC 791: Internet Protocol'
         url: https://www.rfc-editor.org/rfc/rfc791
         kind: rfc
-    - type: comparison
-      heading: Two numbers, taken apart
+    - type: step-through
+      heading: 'The other way: 200 becomes bits'
       heading_level: 3
       payload:
-        columns:
-        - label: '23'
-          icon: laptop
-        - label: '192'
-          icon: router
-        rows:
-        - label: '128'
-          values:
-          - '0'
-          - '**1**'
-        - label: '64'
-          values:
-          - '0'
-          - '**1**'
-        - label: '32'
-          values:
-          - '0'
-          - '0'
-        - label: '16'
-          values:
-          - '**1**'
-          - '0'
-        - label: '8'
-          values:
-          - '0'
-          - '0'
-        - label: '4'
-          values:
-          - '**1**'
-          - '0'
-        - label: '2'
-          values:
-          - '**1**'
-          - '0'
-        - label: '1'
-          values:
-          - '**1**'
-          - '0'
-        - label: Sum
-          values:
-          - 16 + 4 + 2 + 1 = 23
-          - 128 + 64 = 192
+        steps:
+        - title: Does 128 fit into 200?
+          text: 'Always start on the left, with the biggest lamp. Yes, it fits. Switch it on and take 128 away: 200 − 128 = 72.'
+          parts:
+          - label: '128'
+            tone: accent
+          - label: '64'
+          - label: '32'
+          - label: '16'
+          - label: '8'
+          - label: '4'
+          - label: '2'
+          - label: '1'
+          state:
+          - label: Left over
+            value: '72'
+          - label: Bits so far
+            value: '1'
+        - title: Does 64 fit into 72?
+          text: Yes. 72 − 64 = 8.
+          parts:
+          - label: '128'
+            tone: accent
+          - label: '64'
+            tone: accent
+          - label: '32'
+          - label: '16'
+          - label: '8'
+          - label: '4'
+          - label: '2'
+          - label: '1'
+          state:
+          - label: Left over
+            value: '8'
+          - label: Bits so far
+            value: '11'
+        - title: Do 32 and 16 fit into 8?
+          text: No, both are too big. They stay off, and each still gets its 0. Forgetting these zeros is the most common mistake.
+          parts:
+          - label: '128'
+            tone: accent
+          - label: '64'
+            tone: accent
+          - label: '32'
+            tone: muted
+          - label: '16'
+            tone: muted
+          - label: '8'
+          - label: '4'
+          - label: '2'
+          - label: '1'
+          state:
+          - label: Left over
+            value: '8'
+          - label: Bits so far
+            value: '1100'
+        - title: 8 fits exactly
+          text: '8 − 8 = 0. Nothing is left, so all other lamps stay off. Count to be sure: there must be eight bits.'
+          parts:
+          - label: '128'
+            tone: accent
+          - label: '64'
+            tone: accent
+          - label: '32'
+            tone: muted
+          - label: '16'
+            tone: muted
+          - label: '8'
+            tone: accent
+          - label: '4'
+            tone: muted
+          - label: '2'
+            tone: muted
+          - label: '1'
+            tone: muted
+          state:
+          - label: Left over
+            value: '0'
+          - label: All eight bits
+            value: '11001000'
       sources:
       - label: 'RFC 791: Internet Protocol'
         url: https://www.rfc-editor.org/rfc/rfc791
@@ -7302,15 +7353,56 @@ chapters:
       - label: 'RFC 791: Internet Protocol'
         url: https://www.rfc-editor.org/rfc/rfc791
         kind: rfc
+    - type: media
+      heading: Find the addresses in a real packet
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/header-hex.webp
+          alt: 'The 20 bytes of an IP header, written in hexadecimal in five rows of four. The first three rows are grey: other fields, later. Row four is c0 a8 01 17, the from address 192.168.1.23. Row five is c6 33 64 14, the to address 198.51.100.20.'
+        caption: Pim's label, as a program that watches the network would show it. No dots, no words, only bytes. The last eight are the two addresses.
+      sources:
+      - label: 'RFC 791: Internet Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc791
+        kind: rfc
+    - type: tree
+      heading: One address, four ways to write it
+      heading_level: 2
+      payload:
+        nodes:
+        - id: r
+          label: Otto's server
+          detail: 32 bits. All four lines below mean exactly the same bits.
+        - id: d
+          parent: r
+          label: 198.51.100.20
+          note: for people
+          detail: 'The usual way: four groups with dots.'
+        - id: b
+          parent: r
+          label: 11000110 00110011 01100100 00010100
+          note: for understanding
+          detail: Good when you want to see where the network ends.
+        - id: h
+          parent: r
+          label: c6 33 64 14
+          note: for looking at packets
+        - id: n
+          parent: r
+          label: '3325256724'
+          note: one single number
+          detail: Some programs accept even this. On our Linux computer, ping 2130706433 answered from 127.0.0.1. Tricksters use such numbers to hide where a link leads.
+      sources:
+      - label: 'RFC 791: Internet Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc791
+        kind: rfc
     - type: prose
       heading: Street first, then house
       payload:
         text: |-
-          32 bits give 2³² addresses, about 4.3 billion. Imagine a router with a list of all of them, one line for each machine and the way to it. The list would be enormous, it would change every second, and every packet would need a search through it.
+          32 bits give 2³² addresses, about 4.3 billion. Imagine a router with a list of all of them, one line for each machine. The list would be enormous, it would change every second, and every packet would need a search through it.
 
-          You solved this problem as a child, when you learned to write an address on a letter. The postman in another country does not know your house. He reads the country. Later somebody reads the city, then the street. Only the last person cares about the house number.
-
-          An IP address works the same way. **The front part names the network. The rest names one host inside it.** All machines in Otto's network have addresses that begin in the same way, so a router far away needs only one line: "everything that begins like this goes that way".
+          The post solved this problem long ago. **The front part of an IP address names the network. The rest names one host inside it.** All machines in Otto's network have addresses that begin in the same way. So a router far away needs only one line: "everything that begins like this goes that way".
       sources:
       - label: 'RFC 791: Internet Protocol'
         url: https://www.rfc-editor.org/rfc/rfc791
@@ -7320,6 +7412,43 @@ chapters:
         kind: rfc
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
         url: https://book.systemsapproach.org/internetworking/basic-ip.html
+        kind: book
+    - type: tension
+      heading: What should an address tell?
+      heading_level: 2
+      payload:
+        left:
+          label: Easy for the machine
+          description: The address stays the same, wherever the machine goes.
+        right:
+          label: Easy for the network
+          description: The address tells the network where to carry the packet.
+        initial: ip
+        settings:
+        - id: mac
+          label: Only who you are
+          position: 8
+          text: This is a MAC address. It is perfect in one room, where a switch can learn every machine. For the whole world, every router would need a line for every machine.
+          left_effect: Never changes.
+          right_effect: Says nothing about the way.
+        - id: ip
+          label: The network, then the host
+          position: 62
+          text: This is an IP address. Far away, only the front matters. At home, only the rest.
+          left_effect: A new address in every new place.
+          right_effect: One line for a whole network.
+        - id: path
+          label: Every corner on the way
+          position: 95
+          text: The sender could write the whole way into the packet. But then every sender would have to know the map, and one broken cable would make thousands of addresses wrong.
+          left_effect: Changes even when somebody else moves.
+          right_effect: Routers would not have to think at all.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
+        url: https://book.systemsapproach.org/internetworking/basic-ip.html
+        kind: book
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.1 Switching Basics'
+        url: https://book.systemsapproach.org/internetworking/switching.html
         kind: book
     - type: tree
       heading: Addresses are sorted by place
@@ -7372,11 +7501,165 @@ chapters:
       - label: 'RFC 5737: IPv4 Address Blocks Reserved for Documentation'
         url: https://www.rfc-editor.org/rfc/rfc5737
         kind: rfc
-    - type: callout
-      heading: null
+    - type: step-through
+      heading: Three readers of one address
+      heading_level: 2
       payload:
-        tone: recap
-        text: 'A MAC address answers "who are you?". An IP address answers "where are you?". That is why your laptop keeps its MAC address in the café but gets a new IP address there: it is still the same laptop, in a different place.'
+        steps:
+        - title: A router far away
+          text: 'It has never heard of Otto. It has one line for everything that begins with `198.51.100`, and that line says: *this cable*. It does not know if number 20 exists. It does not have to.'
+          parts:
+          - label: 198.51.100
+            tone: accent
+          - label: '.20'
+            tone: muted
+          state:
+          - label: It needs
+            value: the front part
+          - label: Lines for Otto's network
+            value: '1'
+        - title: Otto's own router
+          text: The front part is its own network, so the packet has arrived in the right street. Now only the last part is interesting. Who is 20? It asks with ARP.
+          parts:
+          - label: 198.51.100
+            tone: muted
+          - label: '.20'
+            tone: accent
+          state:
+          - label: It needs
+            value: the host part
+          - label: Lines for Otto's network
+            value: 1, and a neighbour table
+        - title: Otto's server
+          text: 'It compares all 32 bits with its own address. All are equal: this is for me.'
+          parts:
+          - label: 198.51.100
+            tone: accent
+          - label: '.20'
+            tone: accent
+          state:
+          - label: It needs
+            value: everything
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
+        url: https://book.systemsapproach.org/internetworking/basic-ip.html
+        kind: book
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
+    - type: topology
+      heading: Nia goes to the café
+      heading_level: 2
+      payload:
+        aspect: '16:9'
+        legend:
+        - color: k2
+          label: Stays the same
+        - color: k4
+          label: Changes with the place
+        devices:
+        - id: net
+          label: The internet
+          kind: internet
+          x: 50
+          y: 16
+        - id: home
+          label: Bram at home
+          kind: router
+          x: 24
+          y: 42
+          color: k4
+          address: 192.168.1.0/24
+        - id: cafe
+          label: Router in the café
+          kind: router
+          x: 76
+          y: 42
+          color: k4
+          address: 10.8.0.0/24
+        - id: l1
+          label: Laptop in the morning
+          kind: laptop
+          x: 24
+          y: 80
+          color: k2
+          address: 192.168.1.23
+          detail: 'MAC address 00:00:5e:00:53:23. The MAC address answers: who are you?'
+        - id: l2
+          label: Laptop at noon
+          kind: laptop
+          x: 76
+          y: 80
+          color: k2
+          address: 10.8.0.51
+          detail: 'MAC address 00:00:5e:00:53:23, the same as before. The IP address is new, because it answers another question: where are you?'
+        links:
+        - from: net
+          to: home
+        - from: net
+          to: cafe
+        - from: home
+          to: l1
+          style: wireless
+        - from: cafe
+          to: l2
+          style: wireless
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
+        url: https://book.systemsapproach.org/internetworking/basic-ip.html
+        kind: book
+    - type: tree
+      heading: Who gave Otto this street?
+      heading_level: 2
+      payload:
+        legend:
+        - color: k4
+          label: The way of Otto's addresses
+        nodes:
+        - id: i
+          label: IANA
+          note: the whole pool
+          color: k4
+          detail: The Internet Assigned Numbers Authority. It hands out very large blocks, and only to five organizations.
+        - id: ripe
+          parent: i
+          label: RIPE NCC
+          note: Europe, Middle East, parts of Asia
+          color: k4
+          edge_color: k4
+          detail: One of the five regional registries. Each keeps a list of who has which block, so that no address is given away twice.
+        - id: arin
+          parent: i
+          label: ARIN
+          note: North America
+        - id: ap
+          parent: i
+          label: APNIC
+          note: Asia, Pacific
+        - id: la
+          parent: i
+          label: LACNIC
+          note: Latin America
+        - id: af
+          parent: i
+          label: AfriNIC
+          note: Africa
+        - id: p
+          parent: ripe
+          label: Otto's provider
+          note: a local registry
+          color: k4
+          edge_color: k4
+        - id: o
+          parent: p
+          label: 'Otto: 198.51.100.0/24'
+          color: k4
+          edge_color: k4
+          detail: 'The bakery''s story is invented, but this is the usual way: a block is cut into smaller blocks at every step. That is also why one line on a far router can stand for so many machines.'
+      sources:
+      - label: 'RFC 7020: The Internet Numbers Registry System'
+        url: https://www.rfc-editor.org/rfc/rfc7020
+        kind: rfc
     - type: prose
       heading: Where is the cut?
       payload:
@@ -7425,48 +7708,77 @@ chapters:
       - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
         url: https://www.rfc-editor.org/rfc/rfc4632
         kind: rfc
-    - type: comparison
-      heading: The bigger the number after the slash, the smaller the network
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: Which number is `10100000`?
+          options:
+          - text: '10'
+            correct: false
+          - text: '80'
+            correct: false
+          - text: '160'
+            correct: true
+          - text: '200'
+            correct: false
+          explanation: 'The first and the third lamp are on: 128 + 32 = 160.'
+        - prompt: A network card in a café gets a new IP address and keeps its MAC address. Why?
+          options:
+          - text: The MAC address is too long to change
+            correct: false
+          - text: The IP address says where the machine is, and it is in a new place
+            correct: true
+          - text: The café's router is newer
+            correct: false
+          - text: IP addresses are used up after one day
+            correct: false
+          explanation: The front part of an IP address names the network. In another network, the old front part would send all answers to the wrong street.
+    - type: cluster
+      heading: Three kinds of typing mistakes
       heading_level: 2
       payload:
-        columns:
-        - label: Prefix length
-          icon: label
-        - label: Mask
-          icon: filter
-        - label: Host bits
-          icon: binary
-        - label: Addresses
-          icon: group
-        rows:
-        - label: A big company
-          values:
-          - /8
-          - 255.0.0.0
-          - '24'
-          - 2²⁴ = 16,777,216
-        - label: A university
-          values:
-          - /16
-          - 255.255.0.0
-          - '16'
-          - 2¹⁶ = 65,536
-        - label: A home or a bakery
-          values:
-          - /24
-          - 255.255.255.0
-          - '8'
-          - 2⁸ = 256
-        - label: One single host
-          values:
-          - /32
-          - 255.255.255.255
-          - '0'
-          - 2⁰ = 1
+        groups:
+        - id: refused
+          label: Refused at once
+          tone: trusted
+          common: The nicest mistake. The program tells you.
+        - id: room
+          label: Wrong machine
+          tone: neutral
+          common: The front part is right. The packet stays in the right network.
+        - id: far
+          label: Wrong network
+          tone: untrusted
+          common: The front part is wrong. The packet leaves for another place in the world.
+        items:
+        - id: a
+          label: 192.168.1.300
+          groups:
+          - refused
+          detail: 300 does not fit into 8 bits.
+        - id: b
+          label: 192.168.1
+          groups:
+          - refused
+          detail: Most settings pages want all four numbers.
+        - id: c
+          label: 192.168.1.32 for .23
+          groups:
+          - room
+          detail: If there is a .32, a stranger gets your print job. If not, you wait a few seconds and learn that nobody is there.
+        - id: d
+          label: 198.15.100.20 for 198.51.100.20
+          groups:
+          - far
+          detail: Two digits have changed places. Nothing looks wrong, and the cake question travels to somebody who has never heard of Otto.
       sources:
-      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
-        url: https://www.rfc-editor.org/rfc/rfc4632
+      - label: 'RFC 791: Internet Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc791
         kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
+        url: https://book.systemsapproach.org/internetworking/basic-ip.html
+        kind: book
     - type: spectrum
       heading: Every step of 8 bits is a factor of 256
       heading_level: 2
@@ -7528,6 +7840,97 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 3.3 Internet (IP)'
         url: https://book.systemsapproach.org/internetworking/basic-ip.html
         kind: book
+    - type: sequence
+      heading: One packet for a whole network
+      heading_level: 2
+      payload:
+        actors:
+        - id: n
+          name: Nia's laptop
+        - id: t
+          name: Television
+        - id: p
+          name: Printer
+        - id: b
+          name: Bram
+        messages:
+        - from: n
+          to: t
+          label: To 192.168.1.255
+          explanation: The laptop writes one packet to the last address of its network. In the frame it writes the broadcast address you know from lesson 5, so the switch gives it to everybody.
+          states:
+            t: reads it
+        - from: n
+          to: p
+          label: To 192.168.1.255
+          detail: the same packet
+          states:
+            p: reads it
+          explanation: The printer has another IP address. But it knows its prefix length, so it knows the last address of its network, and accepts the packet.
+        - from: n
+          to: b
+          label: To 192.168.1.255
+          detail: the same packet
+          states:
+            b: reads it, keeps it here
+          explanation: The router reads it too, and does not carry it to other networks.
+        - from: p
+          to: n
+          label: I am a printer
+          explanation: 'A program that looks for printers can use this: it asks everybody at once. Machines that have nothing to say may stay silent.'
+      sources:
+      - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
+        url: https://www.rfc-editor.org/rfc/rfc1122
+        kind: rfc
+    - type: bitfield
+      heading: One step past 255
+      heading_level: 2
+      payload:
+        show_decimal: true
+        rows:
+        - label: 198.51.100.255
+          fields:
+          - label: '198'
+            bits: '11000110'
+            tone: plain
+          - label: '51'
+            bits: '00110011'
+            tone: plain
+          - label: '100'
+            bits: '01100100'
+            tone: plain
+          - label: '255'
+            bits: '11111111'
+            tone: attn
+        - label: The next address
+          fields:
+          - label: '198'
+            bits: '11000110'
+            tone: plain
+          - label: '51'
+            bits: '00110011'
+            tone: plain
+          - label: '101'
+            bits: '01100101'
+            tone: accent
+          - label: '0'
+            bits: '00000000'
+            tone: attn
+      sources:
+      - label: 'RFC 791: Internet Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc791
+        kind: rfc
+    - type: prose
+      heading: null
+      payload:
+        text: It works like the kilometre counter in an old car. When the last wheel is full, it goes back to 0, and the wheel to its left moves by one. The dots are no walls. A network can be larger than one wheel, or smaller, and in the next lesson the cut goes right through the middle of one.
+      sources:
+      - label: 'RFC 791: Internet Protocol'
+        url: https://www.rfc-editor.org/rfc/rfc791
+        kind: rfc
+      - label: 'RFC 4632: Classless Inter-domain Routing (CIDR)'
+        url: https://www.rfc-editor.org/rfc/rfc4632
+        kind: rfc
     - type: prose
       heading: Addresses with a special meaning
       payload:
@@ -7597,17 +8000,98 @@ chapters:
       - label: 'RFC 3927: Dynamic Configuration of IPv4 Link-Local Addresses'
         url: https://www.rfc-editor.org/rfc/rfc3927
         kind: rfc
-    - type: callout
+    - type: code
+      heading: Sixteen million ways to call yourself
+      heading_level: 2
+      payload:
+        language: console
+        code: |-
+          $ ping -c1 127.99.88.77
+          64 bytes from 127.99.88.77: icmp_seq=1 ttl=64 time=0.163 ms
+      sources:
+      - label: 'RFC 6890: Special-Purpose IP Address Registries'
+        url: https://www.rfc-editor.org/rfc/rfc6890
+        kind: rfc
+    - type: prose
       heading: null
       payload:
-        tone: warning
-        text: The *from* address in a packet is written by the sender, and no router on the way has to check it. Anyone who can write a packet by hand, byte by byte, can write a false one. This is called **IP spoofing**. The answer then goes to the false address, not to the attacker, so it is useless for stealing cake but useful for hiding, and for sending a flood of answers to somebody else.
+        text: Nobody has ever given this address to our Linux computer, and still it answers itself. The whole block `127.0.0.0/8` belongs to the machine you are sitting at. You can try it with the network cable out. (We tried this only on Linux.)
       sources:
-      - label: 'RFC 791: Internet Protocol'
-        url: https://www.rfc-editor.org/rfc/rfc791
+      - label: 'RFC 6890: Special-Purpose IP Address Registries'
+        url: https://www.rfc-editor.org/rfc/rfc6890
         kind: rfc
-      - label: 'RFC 4987: TCP SYN Flooding Attacks and Common Mitigations'
-        url: https://www.rfc-editor.org/rfc/rfc4987
+    - type: flow
+      heading: What kind of address is this?
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k2
+          label: Stays inside
+        - color: k5
+          label: A sign of trouble
+        nodes:
+        - id: a
+          label: You see an address
+          kind: start
+          icon: search
+        - id: b
+          label: Does it begin with 127?
+          kind: decision
+        - id: c
+          label: This computer itself
+          kind: end
+          color: k2
+        - id: d
+          label: Does it begin with 169.254?
+          kind: decision
+        - id: e
+          label: Nobody gave it an address
+          kind: end
+          color: k5
+        - id: f
+          label: 10, 192.168, or 172.16 to 172.31?
+          kind: decision
+        - id: g
+          label: 'Private: a home or a company'
+          kind: end
+          color: k2
+          detail: It exists in thousands of homes at the same time. Alone, it does not tell you which one.
+        - id: h
+          label: Probably an address on the internet
+          kind: end
+          icon: globe
+          detail: Probably, because there are a few more special ranges. The full list is in the source below.
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          label: 'Yes'
+        - from: b
+          to: d
+          label: 'No'
+        - from: d
+          to: e
+          label: 'Yes'
+        - from: d
+          to: f
+          label: 'No'
+        - from: f
+          to: g
+          label: 'Yes'
+        - from: f
+          to: h
+          label: 'No'
+      sources:
+      - label: 'RFC 6890: Special-Purpose IP Address Registries'
+        url: https://www.rfc-editor.org/rfc/rfc6890
+        kind: rfc
+      - label: 'RFC 1918: Address Allocation for Private Internets'
+        url: https://www.rfc-editor.org/rfc/rfc1918
+        kind: rfc
+      - label: 'RFC 3927: Dynamic Configuration of IPv4 Link-Local Addresses'
+        url: https://www.rfc-editor.org/rfc/rfc3927
         kind: rfc
     - type: knowledge-check
       heading: Check yourself
@@ -12938,6 +13422,9 @@ chapters:
 
           Other roads give other numbers, and then the same recipe needs another number of segments.
       sources:
+      - label: 'RFC 7323: TCP Extensions for High Performance'
+        url: https://www.rfc-editor.org/rfc/rfc7323
+        kind: rfc
       - label: 'RFC 1122: Requirements for Internet Hosts: Communication Layers'
         url: https://www.rfc-editor.org/rfc/rfc1122
         kind: rfc

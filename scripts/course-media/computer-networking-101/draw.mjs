@@ -547,6 +547,26 @@ const drawings = {
     home(40, 495, "Nia", LINK, "channel 1", "speaks"); home(530, 495, "neighbour", TCP, "channel 6", "speaks");
     return [svg, 820];
   },
+  "byte-lamps": () => {
+    let svg = text(500, 48, "23 = 00010111", { size: 48, bold: true });
+    [128, 64, 32, 16, 8, 4, 2, 1].forEach((value, n) => {
+      const on = Boolean(23 & value), x = 75 + n * 121;
+      svg += `<circle cx="${x}" cy="180" r="48" fill="${on ? "#FDE68A" : LIGHT}" stroke="${on ? LINK : GREY}" stroke-width="5"/>` + box(x - 20, 228, 40, 32, "", { color: on ? LINK : GREY, radius: 5 });
+      svg += text(x, 180, value, { size: 38, bold: true, color: on ? LINK : GREY });
+      svg += text(x, 310, on ? 1 : 0, { size: 54, bold: true, color: on ? LINK : GREY }) + text(x, 370, on ? "on" : "off", { size: 32, color: on ? LINK : GREY });
+    });
+    svg += text(500, 455, "16 + 4 + 2 + 1 = 23", { size: 48, bold: true, color: LINK });
+    return [svg, 510];
+  },
+  "header-hex": () => {
+    const rows = [["45", "00", "00", "36"], ["00", "00", "40", "00"], ["40", "06", "4e", "bb"], ["c0", "a8", "01", "17"], ["c6", "33", "64", "14"]];
+    let svg = text(270, 45, "20 bytes", { size: 42, bold: true });
+    rows.forEach((row, r) => { const color = r === 3 ? APP : r === 4 ? IP : GREY; row.forEach((byte, c) => (svg += box(20 + c * 125, 90 + r * 105, 115, 90, byte, { color, size: 42 }))); });
+    svg += text(545, 240, "other fields:\nlength, checks, …\n(later lessons)", { size: 34, color: GREY, anchor: "start" });
+    svg += text(545, 450, "from", { size: 34, color: APP, anchor: "start" }) + text(640, 450, "192.168.1.23", { size: 42, bold: true, color: APP, anchor: "start" });
+    svg += text(545, 555, "to", { size: 34, color: IP, anchor: "start" }) + text(640, 555, "198.51.100.20", { size: 42, bold: true, color: IP, anchor: "start" });
+    return [svg, 630];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });
