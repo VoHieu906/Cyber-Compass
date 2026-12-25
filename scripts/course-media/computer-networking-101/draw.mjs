@@ -713,6 +713,16 @@ const drawings = {
     svg += text(545, 590, "seconds", { size: 36 }) + `<g transform="rotate(-90 55 300)">${text(55, 300, "download, Mbit/s", { size: 34 })}</g>`;
     return [svg, 620];
   },
+  "cloakroom": () => {
+    let svg = box(15, 15, 970, 210, "", { color: APP, fill: "#EFF6FF" }) + text(40, 50, "The programs", { size: 38, bold: true, anchor: "start", color: APP });
+    svg += box(15, 330, 970, 330, "", { color: KERNEL, fill: "#F7FEE7" }) + text(40, 630, "The kernel: only Kit can go here", { size: 38, bold: true, anchor: "start", color: KERNEL });
+    const program = (x, name, numbers) => { svg += box(x, 80, 280, 125, "", { color: APP, fill: "#FFFFFF" }) + text(x + 140, 110, name, { size: 36, bold: true }); numbers.forEach((n, k) => { svg += box(x + 140 - numbers.length * 45 + k * 90 + 10, 138, 70, 56, String(n), { color: LINK, fill: "#FFFBEB", size: 38 }); }); };
+    program(40, "Cake program", [3]); program(360, "Browser", [3, 4]); program(680, "Mail", [3]);
+    const shelf = (x, name, port) => { svg += box(x, 360, 220, 220, "", { color: KERNEL, fill: "#FFFFFF" }) + text(x + 110, 392, name, { size: 34, bold: true, color: KERNEL }) + text(x + 110, 432, port, { size: 34, mono: true }) + box(x + 15, 460, 190, 48, "shelf out", { size: 32, color: GREY, fill: "#F1F5F9", stroke: 3 }) + box(x + 15, 518, 190, 48, "shelf in", { size: 32, color: GREY, fill: "#F1F5F9", stroke: 3 }); };
+    shelf(30, "socket", "51000"); shelf(270, "socket", "51002"); shelf(510, "socket", "51003"); shelf(750, "socket", "51007");
+    [[180, 140], [455, 380], [545, 620], [820, 860]].forEach(([from, to]) => { svg += arrow([[from, 200], [to, 354]], { color: LINK, width: 7 }); });
+    return [svg, 680];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });

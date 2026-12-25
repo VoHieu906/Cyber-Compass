@@ -15984,64 +15984,6 @@ chapters:
       payload:
         tone: recap
         text: 'A pizza shop has one telephone number, and it is printed on every box. Your own number does not matter to the shop until you call. Server: a number that everyone knows. Client: any number will do, as long as the shop can call back.'
-    - type: step-through
-      heading: Three people at one door
-      heading_level: 2
-      payload:
-        steps:
-        - title: Three questions arrive
-          text: It is noon. Nia, Ana and Ben all want cake, and all three datagrams go to port 7000. They stand in one line in front of one program.
-          parts:
-          - label: '203.0.113.7 : 40001'
-            tone: accent
-          - label: '203.0.113.7 : 40003'
-            tone: accent
-          - label: '192.0.2.77 : 51000'
-            tone: accent
-          state:
-          - label: In the line
-            value: 3 questions
-        - title: How does the program know who is who?
-          text: 'Not by the to port: it is 7000 for all of them. With each question the system hands over the *from* address and the *from* port.'
-          parts:
-          - label: '203.0.113.7 : 40001'
-            tone: attn
-          - label: '203.0.113.7 : 40003'
-            tone: accent
-          - label: '192.0.2.77 : 51000'
-            tone: accent
-          state:
-          - label: First question from
-            value: '203.0.113.7 : 40001'
-        - title: Same address, another person
-          text: 'The second question comes from the *same* address: Ana and Nia sit behind the same router. Only the port is different. An address alone is not enough, and a port alone is not enough. Only both together name one program on one machine.'
-          parts:
-          - label: '203.0.113.7 : 40001'
-            tone: muted
-          - label: '203.0.113.7 : 40003'
-            tone: attn
-          - label: '192.0.2.77 : 51000'
-            tone: accent
-          state:
-          - label: Second question from
-            value: '203.0.113.7 : 40003'
-        - title: The line is too long
-          text: 'The line has room for only so many questions. If more arrive than the program can read, the system throws the new ones away. It tells nobody. This is UDP: no promise, not even at the last door.'
-          parts:
-          - label: '192.0.2.77 : 51000'
-            tone: accent
-          - label: one too many
-            tone: muted
-          state:
-          - label: Thrown away
-            value: the newest
-      sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 5.1 Simple Demultiplexor (UDP)'
-        url: https://book.systemsapproach.org/e2e/udp.html
-        kind: book
-      - label: 'Linux man-pages: udp(7)'
-        url: https://man7.org/linux/man-pages/man7/udp.7.html
-        kind: docs
     - type: prose
       heading: The shortest header
       payload:
@@ -16108,7 +16050,7 @@ chapters:
           label: Throw it away
           kind: end
           color: k5
-          detail: Damaged. The sender hears nothing.
+          detail: The sender hears nothing.
         - id: d
           label: Does a program wait at this port?
           kind: decision
@@ -16157,6 +16099,64 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 5.1 Simple Demultiplexor (UDP)'
         url: https://book.systemsapproach.org/e2e/udp.html
         kind: book
+    - type: step-through
+      heading: Three people at one door
+      heading_level: 2
+      payload:
+        steps:
+        - title: Three questions arrive
+          text: It is noon. Nia, Ana and Ben all want cake, and all three datagrams go to port 7000. (Nia and Ana sit behind Bram, so you see his address and the ports from his notebook, as in lesson 11.) They stand in one line in front of one program.
+          parts:
+          - label: '203.0.113.7 : 40001'
+            tone: accent
+          - label: '203.0.113.7 : 40003'
+            tone: accent
+          - label: '192.0.2.77 : 51000'
+            tone: accent
+          state:
+          - label: In the line
+            value: 3 questions
+        - title: How does the program know who is who?
+          text: 'Not by the to port: it is 7000 for all of them. With each question the system hands over the *from* address and the *from* port.'
+          parts:
+          - label: '203.0.113.7 : 40001'
+            tone: attn
+          - label: '203.0.113.7 : 40003'
+            tone: accent
+          - label: '192.0.2.77 : 51000'
+            tone: accent
+          state:
+          - label: First question from
+            value: '203.0.113.7 : 40001'
+        - title: Same address, another person
+          text: 'The second question comes from the *same* address: Ana and Nia sit behind the same router. Only the port is different. An address alone is not enough, and a port alone is not enough. Only both together name one program on one machine.'
+          parts:
+          - label: '203.0.113.7 : 40001'
+            tone: muted
+          - label: '203.0.113.7 : 40003'
+            tone: attn
+          - label: '192.0.2.77 : 51000'
+            tone: accent
+          state:
+          - label: Second question from
+            value: '203.0.113.7 : 40003'
+        - title: The line is too long
+          text: 'The line has room for only so many questions. If more arrive than the program can read, the system throws the new ones away. It tells nobody. This is UDP: no promise, not even at the last door.'
+          parts:
+          - label: '192.0.2.77 : 51000'
+            tone: accent
+          - label: one too many
+            tone: muted
+          state:
+          - label: Thrown away
+            value: the newest
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 5.1 Simple Demultiplexor (UDP)'
+        url: https://book.systemsapproach.org/e2e/udp.html
+        kind: book
+      - label: 'Linux man-pages: udp(7)'
+        url: https://man7.org/linux/man-pages/man7/udp.7.html
+        kind: docs
     - type: spectrum
       heading: How long can one datagram be?
       heading_level: 2
@@ -16271,7 +16271,7 @@ chapters:
             correct: false
           - text: '41822'
             correct: true
-          explanation: Borrowed ports come from the upper range, so that they do not take a number that a service might need. The port at the other end does not matter for this.
+          explanation: Borrowed ports are high numbers, so that they do not take one that a service might need. Linux begins at 32768. The port at the other end does not matter for this.
     - type: prose
       heading: When hoping is good enough
       payload:
@@ -16283,8 +16283,11 @@ chapters:
       - label: 'RFC 768: User Datagram Protocol'
         url: https://www.rfc-editor.org/rfc/rfc768
         kind: rfc
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 9.2 Multimedia Applications'
-        url: https://book.systemsapproach.org/applications/multimedia.html
+      - label: 'RFC 3550: RTP: A Transport Protocol for Real-Time Applications'
+        url: https://www.rfc-editor.org/rfc/rfc3550
+        kind: rfc
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 5.4 Transport for Real-Time (RTP)'
+        url: https://book.systemsapproach.org/e2e/rtp.html
         kind: book
     - type: sequence
       heading: A lost piece of a call
@@ -16313,11 +16316,14 @@ chapters:
         - from: friend
           to: lena
           label: What if we waited?
-          explanation: Suppose we asked for sound 2 again. It would come at least one round trip later. By then sound 3, 4 and 5 should have been heard. Either everybody waits, and the call stops for a moment, or sound 2 comes too late and is thrown away. Late is worse than lost.
+          explanation: Suppose we asked for sound 2 again. It would come at least one round trip later. If the friend lives far away, sound 3, 4 and 5 should have been heard by then. Either everybody waits, and the call stops for a moment, or sound 2 comes too late and is thrown away. Late is worse than lost.
       sources:
-      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 9.2 Multimedia Applications'
-        url: https://book.systemsapproach.org/applications/multimedia.html
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 5.4 Transport for Real-Time (RTP)'
+        url: https://book.systemsapproach.org/e2e/rtp.html
         kind: book
+      - label: 'RFC 3550: RTP: A Transport Protocol for Real-Time Applications'
+        url: https://www.rfc-editor.org/rfc/rfc3550
+        kind: rfc
     - type: prose
       heading: null
       payload:
@@ -16438,7 +16444,7 @@ chapters:
         text: |-
           There is one more thing that UDP does not do, and it does not hurt the sender. It hurts everybody else. UDP has **no brakes**. If a program throws ten thousand datagrams at the road in one second, UDP passes them all on. When the road is full, other people's packets are dropped too.
 
-          So the people who write the rules of the internet have a clear message for programmers: whoever builds on UDP must watch for lost packets and slow down when there are many. A good video call does this. It sends a smaller, less sharp picture when the road gets narrow. How such brakes work is the story of lesson 19.
+          So the people who write the rules of the internet have a clear message for programmers: whoever builds on UDP should watch for lost packets and slow down when there are many. A good video call does this. It sends a smaller, less sharp picture when the road gets narrow. How such brakes work is the story of lesson 19.
       sources:
       - label: 'RFC 8085: UDP Usage Guidelines'
         url: https://www.rfc-editor.org/rfc/rfc8085
@@ -16459,7 +16465,7 @@ chapters:
         - when: '1997'
           title: Asking for an address
           icon: laptop
-          detail: DHCP, your friend from lesson 10. A computer without an address can hardly open a careful conversation. So it calls by UDP, from port 68 to port 67.
+          detail: Today's standard for DHCP, your friend from lesson 10. A computer without an address can hardly open a careful conversation. So it calls by UDP, from port 68 to port 67.
         - when: '2003'
           title: Sound and pictures
           icon: camera
@@ -16488,7 +16494,7 @@ chapters:
       heading: null
       payload:
         tone: tip
-        text: '"UDP loses packets" is something many people say. It is not quite fair. **The network** loses packets, and it loses those of every protocol. UDP only does not tell you, and does not repair it. On the same road, a datagram travels exactly as well as any other packet.'
+        text: '"UDP loses packets" is something many people say. It is not quite fair. **The network** loses packets, and it loses those of every protocol. UDP only does not tell you, and does not repair it. On the same road, a datagram normally travels as well as any other packet.'
     - type: sequence
       heading: The answer comes to an empty room
       heading_level: 2
@@ -16608,7 +16614,7 @@ chapters:
       heading: null
       payload:
         tone: warning
-        text: The best protection for a program nobody needs is to stop it. A port is "open" only because a program waits there. No program, no door. A firewall is the second step, not the first. `ss -lnu` lists the UDP doors of a Linux computer. `Recv-Q` is the line in front of the program, and here nobody is waiting.
+        text: The best protection for a program nobody needs is to stop it. A port is "open" only because a program waits there. No program, no door. A firewall is the second step, not the first. `ss -lnu` lists the UDP doors of a Linux computer. `Recv-Q` shows how many bytes are waiting for the program, here none.
     - type: cluster
       heading: Who needs this door?
       heading_level: 2
@@ -16980,7 +16986,7 @@ chapters:
         text: |-
           The **flags** are single bits that say what kind of message this is. Four matter here: `SYN` (let us begin), `ACK` (my acknowledgement number counts), `FIN` (I have nothing more to send) and `RST` (stop, this conversation does not exist). A segment that carries nothing but an answer is also called an ACK.
 
-          In the picture, Otto's side wants byte 139 next, because Nia's side has sent 138 bytes so far. The *window* gets the whole next lesson. A checksum and one more field follow, and make the header 20 bytes long.
+          In the picture, Otto's side wants byte 139 next, because Nia's side has sent 138 bytes so far. (This picture is from the middle of a talk, and it counts from 1. You will see soon that real numbers begin somewhere else.) The *window* gets the whole next lesson. A checksum and one more field follow, and make the header 20 bytes long.
       sources:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
@@ -17065,7 +17071,7 @@ chapters:
       heading_level: 2
       payload:
         text: |-
-          One of the accidents was a card that the rain has made unreadable. The computer cannot see that. It can only calculate.
+          One of the accidents was damage: rain has fallen on a card, and a few letters are different now. A computer cannot see that something is wet. It can only calculate.
 
           The sender adds up everything in the segment, as numbers, and writes the result into the header. This is the **checksum**. The receiver adds again. If the result is different, something has changed on the way, and the segment is thrown away without a word. For the sender it is now simply a lost one. Here is the idea with three small numbers.
       sources:
@@ -17381,7 +17387,7 @@ chapters:
           - label: The program can read up to
             value: '2500'
         - title: The fourth and fifth arrive
-          text: 'Both are kept. Both cause the same answer: 2501, 2501. The first 2501 was normal. Then it came **three more times**. It understands: something is still arriving over there, but 2501 is not.'
+          text: 'Both are kept. Both cause the same answer: 2501, 2501. The first 2501 was normal. Then it came **three more times**. Otto''s side understands: something is still arriving over there, but 2501 is not.'
           parts:
           - label: '1501'
             tone: accent
@@ -18196,7 +18202,7 @@ chapters:
           Where did the time go?
   - slug: latency-bandwidth-and-flow-control
     title: Latency, bandwidth and the window
-    minutes: 27
+    minutes: 28
     summary: A faster link does not always make things faster. This lesson separates two kinds of fast, calculates where the time goes, and shows how a sender keeps the road busy without drowning the receiver.
     objectives:
     - Tell bandwidth and latency apart
@@ -18229,7 +18235,7 @@ chapters:
         section: two-kinds-of-fast
       - id: where
         label: Where time goes
-        note: Four parts of a delay.
+        note: The parts of a delay.
         section: where-does-the-time-go
       - id: wait
         label: Waiting
@@ -18305,12 +18311,12 @@ chapters:
       heading: Where does the time go?
       payload:
         text: |-
-          The time a packet needs for one way has four parts. Two of them we can calculate.
+          The time a packet needs for one way has three large parts and a small one. The first two we can calculate.
 
           - **Travel time.** In a glass fibre, light goes about 200,000 kilometres in a second. That is 200 kilometres in a millisecond. No provider can do it faster.
           - **Sending time.** The packet must be put on the link, bit by bit. You did this calculation in lesson 2.
           - **Waiting time** in the queues of the routers.
-          - **Working time** in the routers and the two computers. Usually very small.
+          - And a little **working time** in the routers and the two computers. Usually it is very small.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 1.5 Performance'
         url: https://book.systemsapproach.org/foundation/performance.html
@@ -18388,7 +18394,7 @@ chapters:
           - label: Decided by
             value: bandwidth
         - title: A photo from the other side of the country
-          text: '2 megabytes, 1,000 km. Travel: 10 ms there and back. Sending: 160 ms. With a link of 1,000 Mbit/s the sending needs only 16 ms, and then the two are almost equal. From here on, a faster link helps less and less.'
+          text: '2 megabytes, 1,000 km. Travel: 10 ms there and back. Sending: 160 ms. With a link of 1,000 Mbit/s the sending needs only 16 ms, and then the two are of the same size. From here on, a faster link helps less and less.'
           parts:
           - label: travel 10 ms
             tone: accent
@@ -18464,7 +18470,7 @@ chapters:
     - type: prose
       heading: One at a time is slow
       payload:
-        text: 'Now we can find Nia''s lost time. Suppose Otto had written a very simple sender of his own, one that is very careful: it sends one segment, waits for the answer, then sends the next. The road there and back takes 20 ms.'
+        text: 'So waiting can cost a lot. How much? Let us look at the worst sender we can think of. Suppose Otto had written a very simple sender of his own, one that is very careful: it sends one segment, waits for the answer, then sends the next. The road there and back takes 20 ms.'
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 2.5 Reliable Transmission'
         url: https://book.systemsapproach.org/direct/reliable.html
@@ -18519,7 +18525,6 @@ chapters:
       heading_level: 2
       payload:
         scale: log
-        unit: bytes
         ends:
           low: A short hose
           high: A long and wide hose
@@ -18529,19 +18534,19 @@ chapters:
           value: 2
           note: about 2 bytes
           tone: muted
-          detail: '54 Mbit/s over 50 metres: 18 bits. Before the first letters of a packet have left the laptop, its beginning has already arrived.'
+          detail: '54 Mbit/s over 50 metres: 18 bits. The way is so short that hardly anything is *on* it: a byte that leaves has already arrived.'
         - id: n
           label: Nia to Otto
           value: 250000
           note: 250,000 bytes
           tone: accent
-          detail: Five times the whole recipe fits on the road.
+          detail: More than five times the whole recipe fits on the road.
         - id: s
           label: Satellite
           value: 28750000
           note: about 29 million
           tone: attn
-          detail: 1 Gbit/s and a round trip of 230 ms.
+          detail: 1 Gbit/s, and 230 ms up to the satellite and down again.
         - id: f
           label: A wide fibre across a continent
           value: 50000000
@@ -18676,6 +18681,29 @@ chapters:
       payload:
         tone: recap
         text: 'Four segments per round trip instead of one: four times as fast, on the same link. The size of the window decides the speed: **window ÷ round-trip time**. Until the road itself is full: then a larger window does not help any more.'
+    - type: prose
+      heading: When the reader is slow
+      payload:
+        text: |-
+          So why not take an enormous window, always? Because somebody has to receive all this. When data arrives, it first waits in a piece of memory, a **buffer**, until the program reads it. If the program is busy (Nia is printing the recipe, page by page), the buffer fills up. When it is full, everything else would have to be thrown away.
+
+          So the receiver writes a number into every answer: **the free space in its buffer**. The sender may never have more than that on the road. This is **flow control**, and the number lives in the *window* field of the TCP header you saw in the last lesson.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: media
+      heading: Where the number comes from
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/receive-buffer.webp
+          alt: 'A buffer of 8,000 bytes. New data comes in on the right, and the program reads on the left. 5,000 bytes are waiting to be read, 3,000 are free. An arrow leads from the free part to the answer: window 3000.'
+        caption: The window is not a wish and not a speed. It is simply the empty part of the buffer at this moment.
+      sources:
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
     - type: knowledge-check
       heading: 'Check yourself: halfway'
       payload:
@@ -18703,7 +18731,7 @@ chapters:
             correct: false
           explanation: Three are confirmed, so the window moves three places. Only 8 is still on the road, and four are allowed.
     - type: spectrum
-      heading: The same road with five windows
+      heading: The same road, five buffers
       heading_level: 2
       payload:
         scale: log
@@ -18713,24 +18741,24 @@ chapters:
           high: The road is full
         markers:
         - id: a
-          label: 16 KB
+          label: Room for 16 KB
           value: 5.8
           note: 5.8 Mbit/s
           tone: attn
-          detail: 'At most 16,384 bytes in 20 ms: that is 6.5 Mbit/s. We got a little less.'
+          detail: '1 KB is 1,024 bytes here. At most 16,384 bytes in 20 ms: that is 6.5 Mbit/s. We got a little less.'
         - id: b
-          label: 32 KB
+          label: Room for 32 KB
           value: 12.8
           note: 12.8 Mbit/s
           tone: attn
           detail: Twice the window, twice the speed.
         - id: c
-          label: 64 KB
+          label: Room for 64 KB
           value: 24.7
           note: 24.7 Mbit/s
           tone: accent
         - id: d
-          label: 128 KB
+          label: Room for 128 KB
           value: 47.4
           note: 47.4 Mbit/s
           tone: accent
@@ -18747,29 +18775,6 @@ chapters:
       sources:
       - label: 'RFC 7323: TCP Extensions for High Performance'
         url: https://www.rfc-editor.org/rfc/rfc7323
-        kind: rfc
-    - type: prose
-      heading: When the reader is slow
-      payload:
-        text: |-
-          So why not take an enormous window, always? Because somebody has to receive all this. When data arrives, it first waits in a piece of memory, a **buffer**, until the program reads it. If the program is busy (Nia is printing the recipe, page by page), the buffer fills up. When it is full, everything else would have to be thrown away.
-
-          So the receiver writes a number into every answer: **the free space in its buffer**. The sender may never have more than that on the road. This is **flow control**, and the number lives in the *window* field of the TCP header you saw in the last lesson.
-      sources:
-      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
-        url: https://www.rfc-editor.org/rfc/rfc9293
-        kind: rfc
-    - type: media
-      heading: Where the number comes from
-      heading_level: 2
-      payload:
-        media:
-          file: courses/media/computer-networking-101/receive-buffer.webp
-          alt: 'A buffer of 8,000 bytes. New data comes in on the right, and the program reads on the left. 5,000 bytes are waiting to be read, 3,000 are free. An arrow leads from the free part to the answer: window 3000.'
-        caption: The window is not a wish and not a speed. It is simply the empty part of the buffer at this moment.
-      sources:
-      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
-        url: https://www.rfc-editor.org/rfc/rfc9293
         kind: rfc
     - type: sequence
       heading: Stop, I am full
@@ -18944,7 +18949,7 @@ chapters:
           note: '200 ms: 2.6 Mbit/s'
           tone: attn
         - id: c
-          label: Across a continent
+          label: Another continent
           value: 5.2
           note: '100 ms: 5.2 Mbit/s'
           tone: attn
@@ -18977,7 +18982,7 @@ chapters:
         - id: a
           label: 64 KB
           position: 8
-          text: A server keeps a copy of everything that is on the road. With 10,000 connections, that is at most about 650 megabytes. But a customer far away, with a round trip of 200 ms, gets only 2.6 Mbit/s, on the best line in the world.
+          text: A server keeps a copy of everything that is on the road. With 10,000 connections, that is at most about 650 megabytes. But a customer far away cannot use a fast line, as you have just seen.
           left_effect: Cheap for the server
           right_effect: Far customers wait
         - id: b
@@ -19029,9 +19034,9 @@ chapters:
           label: Does the receiver report a small window?
           kind: decision
         - id: g
-          label: The receiving program is slow
+          label: The receiver offers too little
           kind: end
-          detail: 'Look at that computer: is its disk busy, is its processor busy?'
+          detail: 'Its program may be slow: is its disk busy, is its processor busy? Or its buffer is small, or window scaling is missing.'
         - id: h
           label: Then somebody else is braking
           kind: end
@@ -19412,7 +19417,7 @@ chapters:
         media:
           file: courses/media/computer-networking-101/real-sawtooth.webp
           alt: 'A measured curve over 8 seconds. The number of segments on the road falls from 54 to 24, climbs evenly to about 47, falls to about 25, and repeats this six times, like the teeth of a saw. A dashed line at 47 is marked: here the queue is full.'
-        caption: We let a sender with the classic rules use a road of 10 Mbit/s and wrote down its congestion window ten times a second. Nobody told it where the limit is. It finds it again and again, about once a second.
+        caption: We let a sender with exactly these four rules use a road of 10 Mbit/s and wrote down its congestion window ten times a second. Nobody told it where the limit is. It finds it again and again, about once a second.
       sources:
       - label: 'RFC 5681: TCP Congestion Control'
         url: https://www.rfc-editor.org/rfc/rfc5681
@@ -19588,7 +19593,7 @@ chapters:
       heading: When half is too much
       payload:
         text: |-
-          Half, and then one segment more in each round trip: for Nia's road this is good. Now take a wide fibre across a continent, with 10 Gbit/s and 100 ms. Its window must be about 83,333 segments. After a single loss it is 41,667, and it needs 41,667 round trips to get back. That is more than an **hour**, for one lost packet.
+          Half, and then one segment more in each round trip: for Nia's road this is good. Now take a wide fibre to another continent, with 10 Gbit/s and 100 ms. On this road there is room for 10,000,000,000 × 0.1 = 1,000,000,000 bits. With 12,000 bits in each packet, that is a window of about 83,333. After a single loss it is 41,667, and it needs 41,667 round trips to get back. That is more than an **hour**, for one lost packet.
 
           So today's systems use refined rules. The usual one in Linux is **CUBIC**. After a loss it goes down to 70 percent, not to 50. It remembers where the loss was: it climbs fast at first, slowly near that place, and then faster again to look for more. The idea has stayed the same. Feel your way, and step back.
       sources:
@@ -19619,7 +19624,7 @@ chapters:
           value: 1.7
           note: about 1.7 s
           tone: accent
-          detail: From 85 back to 171 segments, 20 ms each.
+          detail: 171 segments fill it, as you know from lesson 18. From half of that, 85, back to 171, 20 ms each.
         - id: c
           label: The wide fibre
           value: 4167
@@ -19703,7 +19708,7 @@ chapters:
         text: |-
           One more thing can go wrong, and you may know it from home. Lena uploads her film, and Nia's video call begins to stutter, although nothing is lost.
 
-          The reason is a router with *too much* memory for its queue. TCP slows down only when something is lost. If the queue is enormous, nothing is lost for a long time. It only gets longer and longer, and every packet must stand in line, also the small ones of the call. This fault has a nice ugly name: **bufferbloat**.
+          The reason is a router with *too much* memory for its queue. The usual TCP slows down only when something is lost. If the queue is enormous, nothing is lost for a long time. It only gets longer and longer, and every packet must stand in line, also the small ones of the call. This fault has a nice ugly name: **bufferbloat**.
       sources:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 6.2 Queuing Disciplines'
         url: https://book.systemsapproach.org/congestion/queuing.html
@@ -19849,6 +19854,7 @@ chapters:
           value: 12.7
           note: 13 ms
           tone: muted
+          detail: Small differences, such as 11 or 13, are chance.
         - id: f
           label: A line for each
           value: 10.9
@@ -20048,7 +20054,7 @@ chapters:
   lessons:
   - slug: sockets-a-programs-door
     title: 'Sockets: a program''s door to the network'
-    minutes: 15
+    minutes: 29
     summary: Nia's program never touches the network card. It asks somebody else to do everything. This lesson meets the kernel, opens a socket, and shows that a whole network conversation is seven lines of a program and four numbers.
     objectives:
     - Explain why programs may not use the network card themselves
@@ -20180,6 +20186,21 @@ chapters:
       - label: 'Linux man-pages: socket(7)'
         url: https://man7.org/linux/man-pages/man7/socket.7.html
         kind: docs
+    - type: media
+      heading: Numbers up here, sockets down there
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/cloakroom.webp
+          alt: 'Above, three programs: the cake program holds a 3, the browser 3 and 4, the mail program a 3. Below, in the kernel, four sockets with the ports 51000, 51002, 51003 and 51007. Each number leads to its own socket.'
+        caption: Three programs hold a 3, and still each 3 leads to another socket. A number is valid only inside its own program. So a program cannot simply try number 3 and read another one's mail.
+      sources:
+      - label: 'Linux man-pages: socket(2)'
+        url: https://man7.org/linux/man-pages/man2/socket.2.html
+        kind: docs
+      - label: 'Linux man-pages: socket(7)'
+        url: https://man7.org/linux/man-pages/man7/socket.7.html
+        kind: docs
     - type: tree
       heading: What is in a socket
       heading_level: 2
@@ -20249,6 +20270,33 @@ chapters:
       payload:
         tone: recap
         text: Do you see how the pieces fall into place? The *copies* of lesson 17 lie on the shelf out. The *free space* of lesson 18 is on the shelf in. The *congestion window* of lesson 19 is one of the numbers. "Nia's side" was the socket all the time, and Kit takes care of it.
+    - type: timeline
+      heading: One word, two meanings
+      heading_level: 2
+      payload:
+        events:
+        - when: '1971'
+          title: A number for one end
+          icon: file
+          detail: 'RFC 147 defines a socket for the ARPANET, the network before the internet: a number that names one end of a conversation.'
+        - when: 1980s
+          title: Something a program can hold
+          icon: code
+          detail: The Unix system 4.2BSD, from Berkeley, gives programs a call with the name *socket*. Programs on today's systems still open their conversations like this.
+        - when: Today
+          title: Both live side by side
+          icon: search
+          detail: In the TCP standard, a socket is an address and a port. For a programmer, it is the thing in the kernel. In this course we mean the second one.
+      sources:
+      - label: 'RFC 147: The Definition of a Socket (1971)'
+        url: https://www.rfc-editor.org/rfc/rfc147
+        kind: rfc
+      - label: 'Linux man-pages: socket(2)'
+        url: https://man7.org/linux/man-pages/man2/socket.2.html
+        kind: docs
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
     - type: prose
       heading: Which conversation is this?
       payload:
@@ -20257,7 +20305,7 @@ chapters:
 
           *from which address, from which port, to which address, to which port.*
 
-          Together, these four are the name of a connection. If only one of them is different, it is a different connection.
+          Together, these four are the name of a connection. If only one of them is different, it is a different connection. (With TCP or UDP as a fifth word, the name is complete: TCP port 7000 and UDP port 7000 are two different doors.)
       sources:
       - label: 'Linux man-pages: tcp(7)'
         url: https://man7.org/linux/man-pages/man7/tcp.7.html
@@ -20265,57 +20313,55 @@ chapters:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
         kind: rfc
-    - type: comparison
-      heading: Four connections, four names
+    - type: step-through
+      heading: Three segments arrive
       heading_level: 2
       payload:
-        columns:
-        - Nia's address
-        - Nia's port
-        - Other address
-        - Other port
-        rows:
-        - label: The cake question
-          values:
-          - 192.168.1.23
-          - '**51000**'
-          - 198.51.100.20
-          - '7000'
-        - label: A second question, at the same time
-          values:
-          - 192.168.1.23
-          - '**51001**'
-          - 198.51.100.20
-          - '7000'
-        - label: A music website
-          values:
-          - 192.168.1.23
-          - '51002'
-          - 192.0.2.150
-          - '**443**'
-        - label: Another website
-          values:
-          - 192.168.1.23
-          - '51003'
-          - '**203.0.113.80**'
-          - '443'
+        steps:
+        - title: The cake answer
+          text: From 198.51.100.20, port 7000, to 192.168.1.23, port 51000. All four numbers are equal to those of the first socket. On its shelf.
+          parts:
+          - label: 51000 ↔ 198.51.100.20:7000
+            tone: attn
+          - label: 51001 ↔ 198.51.100.20:7000
+          - label: 51002 ↔ 192.0.2.150:443
+          state:
+          - label: From
+            value: 198.51.100.20:7000
+          - label: To port
+            value: '51000'
+        - title: The same server, another question
+          text: 'Nia has asked twice at the same time. Same laptop, same server, same program at port 7000, and still two conversations, because one number differs: her own port. That is why a client gets a fresh port for each connection.'
+          parts:
+          - label: 51000 ↔ 198.51.100.20:7000
+          - label: 51001 ↔ 198.51.100.20:7000
+            tone: attn
+          - label: 51002 ↔ 192.0.2.150:443
+          state:
+          - label: From
+            value: 198.51.100.20:7000
+          - label: To port
+            value: '51001'
+        - title: Nobody fits
+          text: 'A segment for port 51000, but from a stranger. Three numbers fit, the fourth does not. Almost is not enough: it is not Nia''s conversation. Kit answers with a reset.'
+          parts:
+          - label: 51000 ↔ 198.51.100.20:7000
+            tone: muted
+          - label: 51001 ↔ 198.51.100.20:7000
+            tone: muted
+          - label: 51002 ↔ 192.0.2.150:443
+            tone: muted
+          state:
+          - label: From
+            value: 192.0.2.66:7000
+          - label: To port
+            value: '51000'
       sources:
       - label: 'Linux man-pages: tcp(7)'
         url: https://man7.org/linux/man-pages/man7/tcp.7.html
         kind: docs
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
-        kind: rfc
-    - type: prose
-      heading: null
-      payload:
-        text: 'Look at the first two rows. Same laptop, same server, same program at port 7000, and still two conversations, because Nia''s port differs. That is why a client gets a fresh port for each connection. (With TCP or UDP as a fifth word, the name is complete: TCP port 7000 and UDP port 7000 are two different doors.)'
-      sources:
-      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
-        url: https://www.rfc-editor.org/rfc/rfc9293
-        kind: rfc
-      - label: 'RFC 768: User Datagram Protocol'
-        url: https://www.rfc-editor.org/rfc/rfc768
         kind: rfc
     - type: prose
       heading: The whole client
@@ -20346,44 +20392,75 @@ chapters:
       - label: 'Python documentation: socket, low-level networking interface'
         url: https://docs.python.org/3/library/socket.html
         kind: docs
-    - type: comparison
-      heading: Every line, twice
+    - type: sequence
+      heading: Every line, and who works
       heading_level: 2
       payload:
-        columns:
-        - label: What the program says
-          icon: code
-        - label: What Kit does
-          icon: kernel
-        rows:
-        - label: import socket
-          values:
-          - I will need the network tools of Python
-          - Nothing
-        - label: line = socket.socket()
-          values:
-          - Please prepare a conversation. I call it *line*
-          - Makes a socket and gives back its number
-        - label: line.connect(…)
-          values:
-          - To this address, to this port
-          - Chooses a free port for Nia, looks at the routes, does the three-way handshake
-        - label: line.sendall(…)
-          values:
-          - 'Send these 14 bytes. (The `b` means: bytes)'
-          - Takes a copy, puts a TCP and an IP header in front, and sends
-        - label: line.recv(1024)
-          values:
-          - Give me what has come, at most 1,024 bytes
-          - Nothing there yet? Puts the program to sleep, and wakes it when something arrives
-        - label: print(…)
-          values:
-          - Turn the bytes into letters and show them
-          - Nothing to do with the network
-        - label: line.close()
-          values:
-          - I am finished
-          - Sends `FIN` and clears away the socket after a while
+        actors:
+        - id: p
+          name: Nia's program
+        - id: k
+          name: Kit on the laptop
+        - id: o
+          name: Otto's side
+        messages:
+        - from: p
+          to: k
+          label: socket()
+          states:
+            k: a new socket
+          explanation: Please prepare a conversation. Kit makes a socket and gives back its number. The program calls it line.
+        - from: p
+          to: k
+          label: connect(…)
+          states:
+            p: sleeps
+          explanation: To this address, to this port. Kit puts the program to sleep. It will not run its next line before Kit has an answer.
+        - from: k
+          to: o
+          label: Three-way handshake
+          states:
+            k: chooses port 51000
+          explanation: Kit chooses a free port, looks at the routes and opens the connection. In this time the processor works for other programs.
+        - from: k
+          to: p
+          label: connected
+          states:
+            p: awake
+          explanation: Only now is connect finished, and the next line begins.
+        - from: p
+          to: k
+          label: sendall(…)
+          detail: 14 bytes
+          explanation: 'The b in front of the text means: bytes. This line hardly waits. On our computer it took 78 millionths of a second.'
+        - from: p
+          to: k
+          label: recv(1024)
+          states:
+            p: sleeps
+          explanation: Give me what has come, at most 1,024 bytes. Nothing is there yet, so the program sleeps again.
+        - from: k
+          to: o
+          label: Is there cake?
+          explanation: The question travels, somebody at the other end thinks, and the answer travels back.
+        - from: o
+          to: k
+          label: Yes. One slice.
+          states:
+            k: 15 bytes on the shelf in
+          explanation: The answer arrives, and Kit confirms it.
+        - from: k
+          to: p
+          label: 15 bytes
+          states:
+            p: awake
+          explanation: Kit wakes the program. Now decode turns the bytes into letters, and print shows them. Of all this time, the program itself worked only for a tiny moment.
+        - from: p
+          to: k
+          label: close()
+          states:
+            k: sends FIN, clears up
+          explanation: I am finished. Kit says goodbye and removes the socket after a while.
       sources:
       - label: 'Python documentation: socket, low-level networking interface'
         url: https://docs.python.org/3/library/socket.html
@@ -20394,10 +20471,187 @@ chapters:
       - label: 'Linux man-pages: recv(2)'
         url: https://man7.org/linux/man-pages/man2/recv.2.html
         kind: docs
+      - label: 'Linux man-pages: send(2)'
+        url: https://man7.org/linux/man-pages/man2/send.2.html
+        kind: docs
     - type: prose
       heading: null
       payload:
-        text: 'Count the words about packets, frames, routes, MAC addresses, lost data or windows in this program. There are none. That is the achievement of the socket: a person who knows *nothing* of the last nineteen lessons can write a network program on a Sunday. Otto did.'
+        text: |-
+          Count the words about packets, frames, routes, MAC addresses, lost data or windows in this program. There are none. That is the achievement of the socket: a person who knows *nothing* of the last nineteen lessons can write a network program on a Sunday. Otto did.
+
+          But things can go wrong, and then the program gets an **error**. Kit's errors are short, and each one tells you something about the road.
+    - type: flow
+      heading: What an error tells you
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k4
+          label: Somebody answered
+        - color: k5
+          label: Nobody answered
+        nodes:
+        - id: a
+          label: connect
+          kind: start
+        - id: b
+          label: Does an answer come back?
+          kind: decision
+        - id: c
+          label: Which one?
+          kind: decision
+        - id: d
+          label: Connected
+          kind: end
+          color: k4
+        - id: e
+          label: Connection refused
+          kind: end
+          color: k4
+          detail: 'On our computer: [Errno 111] Connection refused. Good news in disguise! The machine is there, and the road works in both directions. Only nobody listens at this port. (A firewall can answer like this too.)'
+        - id: f
+          label: Network unreachable
+          kind: end
+          detail: Kit has no line for this address in the routing table, not even a default one. The packet has not left the laptop.
+        - id: g
+          label: Timed out
+          kind: end
+          color: k5
+          detail: Kit has sent the SYN again and again, and there was only silence. The machine is off, the address is wrong, or a firewall drops everything without a word. On Linux it takes about two minutes until Kit gives up.
+        edges:
+        - from: a
+          to: f
+          label: no way out
+        - from: a
+          to: b
+          label: SYN sent
+        - from: b
+          to: c
+          label: 'Yes'
+          color: k4
+        - from: b
+          to: g
+          label: 'No'
+          color: k5
+        - from: c
+          to: d
+          label: SYN, ACK
+          color: k4
+        - from: c
+          to: e
+          label: RST
+          color: k4
+      sources:
+      - label: 'Linux man-pages: connect(2)'
+        url: https://man7.org/linux/man-pages/man2/connect.2.html
+        kind: docs
+      - label: 'Linux kernel documentation: IP Sysctl'
+        url: https://docs.kernel.org/networking/ip-sysctl.html
+        kind: docs
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
+    - type: spectrum
+      heading: How long until you know?
+      heading_level: 2
+      payload:
+        scale: log
+        unit: ms
+        ends:
+          low: At once
+          high: Time to make tea
+        markers:
+        - id: a
+          label: Refused or connected
+          value: 20
+          note: one round trip
+          tone: accent
+        - id: b
+          label: The first SYN was lost
+          value: 1000
+          note: about 1 second more
+          tone: attn
+          detail: Kit waits one second before it knocks again. This is why a page sometimes needs exactly one second longer, for no visible reason.
+        - id: c
+          label: Kit gives up
+          value: 131000
+          note: about 131 seconds
+          tone: attn
+          detail: Linux repeats the SYN 6 times or a little more, with longer and longer pauses.
+      sources:
+      - label: 'Linux kernel documentation: IP Sysctl'
+        url: https://docs.kernel.org/networking/ip-sysctl.html
+        kind: docs
+    - type: tension
+      heading: How long should Nia wait?
+      heading_level: 2
+      payload:
+        left:
+          label: Give up quickly
+          description: The program never seems to hang.
+        right:
+          label: Wait patiently
+          description: A slow answer still gets its chance.
+        settings:
+        - id: a
+          label: 0.1 seconds
+          position: 6
+          text: Everything that is far away or a little busy is called broken. Nia tries again, and again, and gives the busy server even more work.
+          left_effect: Quick errors
+          right_effect: Many of them are false
+        - id: b
+          label: A few seconds
+          position: 45
+          text: Enough for a lost SYN to be sent again. And if it fails, the program can say so in a clear sentence, while Nia is still in front of the screen.
+          left_effect: A short wait
+          right_effect: Most slow answers arrive
+        - id: c
+          label: No limit at all
+          position: 95
+          text: 'This is what our seven lines do. Connect gives up after about two minutes. But recv has no limit: if the other side stays silent, the program waits until the laptop is switched off.'
+          left_effect: Can hang for ever
+          right_effect: Never gives up too early
+        initial: c
+        recommended:
+          setting: b
+          note: 'In Python it is one line more: line.settimeout(5)'
+      sources:
+      - label: 'Linux kernel documentation: IP Sysctl'
+        url: https://docs.kernel.org/networking/ip-sysctl.html
+        kind: docs
+      - label: 'Python documentation: socket, low-level networking interface'
+        url: https://docs.python.org/3/library/socket.html
+        kind: docs
+      - label: 'Linux man-pages: recv(2)'
+        url: https://man7.org/linux/man-pages/man2/recv.2.html
+        kind: docs
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: Nia's program and Tom's game both run on the laptop, and both hold a socket with the number 3. What happens?
+          options:
+          - text: They share one conversation
+            correct: false
+          - text: The second program gets an error
+            correct: false
+          - text: 'Nothing special: each number is valid only in its own program'
+            correct: true
+          - text: Kit closes the older one
+            correct: false
+          explanation: The number is like a ticket that is valid for one cloakroom. Kit knows which program is asking.
+        - prompt: One server answers "connection refused" at once. Another one gives "timed out" after a long time. About which machine do you know more?
+          options:
+          - text: 'About the first: it is on, and the road to it works'
+            correct: true
+          - text: 'About the second: it is certainly switched off'
+            correct: false
+          - text: About both the same
+            correct: false
+          - text: About neither
+            correct: false
+          explanation: 'To refuse, somebody must be there. Silence can mean many things: off, wrong address, a firewall, a broken road.'
     - type: prose
       heading: '"Sent" is a small word'
       payload:
@@ -20419,7 +20673,7 @@ chapters:
         events:
         - when: 0 ms
           title: The program calls sendall
-          detail: The bytes are still in the program's own memory.
+          detail: The bytes are still in the program's own memory. (The times are an example.)
           icon: code
         - when: 0.01 ms
           title: sendall is finished
@@ -20448,22 +20702,182 @@ chapters:
       - label: 'RFC 9293: Transmission Control Protocol (TCP)'
         url: https://www.rfc-editor.org/rfc/rfc9293
         kind: rfc
+    - type: step-through
+      heading: Taken, but not read
+      heading_level: 2
+      payload:
+        steps:
+        - title: A program that never reads
+          text: We tried it. One program connects and sends. The other one accepts the connection and then does nothing, like somebody who takes the telephone and falls asleep.
+          parts:
+          - label: sender's program
+            tone: accent
+          - label: shelf out
+          - label: shelf in
+          - label: other program
+            tone: muted
+          state:
+          - label: Read by the other program
+            value: 0 bytes
+        - title: Everything looks fine
+          text: '`send` is finished again and again, each time without an error. The bytes go to the shelf in on the other side, until it has no more room.'
+          parts:
+          - label: sender's program
+            tone: accent
+          - label: shelf out
+          - label: 'shelf in: full'
+            tone: attn
+          - label: other program
+            tone: muted
+          state:
+          - label: Lying in the other kernel
+            value: 80,014 bytes
+        - title: Now the near shelf fills up
+          text: The window is 0. Kit still takes bytes from the program, but can only pile them up here.
+          parts:
+          - label: sender's program
+            tone: accent
+          - label: 'shelf out: full'
+            tone: attn
+          - label: 'shelf in: full'
+            tone: attn
+          - label: other program
+            tone: muted
+          state:
+          - label: Lying in the own kernel
+            value: 2,574,848 bytes
+        - title: At last a stop
+          text: After more than **two and a half million** bytes, Kit takes no more. Not one of them had been read. All of them were *sent*, if you believe the program.
+          parts:
+          - label: 'sender''s program: must wait'
+            tone: attn
+          - label: 'shelf out: full'
+            tone: attn
+          - label: 'shelf in: full'
+            tone: attn
+          - label: other program
+            tone: muted
+          state:
+          - label: Called sent
+            value: 2,654,848 bytes
+          - label: Read
+            value: '0'
+      sources:
+      - label: 'Linux man-pages: send(2)'
+        url: https://man7.org/linux/man-pages/man2/send.2.html
+        kind: docs
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
     - type: callout
       heading: null
       payload:
         tone: tip
         text: So how can a program be sure? Only if the **other program** says so. Nia's program knows that its question was read, because the answer came. This is why a bank says "payment received" in its own words, and does not trust that the bytes were "sent".
-    - type: callout
-      heading: null
+    - type: prose
+      heading: Where does a message end?
       payload:
-        tone: warning
-        text: 'A second trap: TCP carries a **stream**, like water in a pipe. It keeps the order, but not the borders. If Otto''s program sends 100 bytes and then 200, Nia''s program may read 300 at once, or 50 and then 250. One `recv` may bring only half of a message. A program must know by itself where a message ends. Many bugs, and some security holes, come from forgetting this.'
+        text: |-
+          A second trap you know from lesson 17: TCP keeps the order, but not the borders. We tried this too. Two calls of `sendall`, *Is there* and *cake?*, arrived together in a single `recv`. And when a program asked for only 4 bytes of `Yes. One slice.`, it got `Yes.`, and the rest came with the next call.
+
+          So one `recv` is never "one message". The program must know by itself where a message ends, and collect until it is complete. There are four ways to agree on this, and you will meet all of them again.
       sources:
       - label: 'Python documentation: Socket Programming HOWTO'
         url: https://docs.python.org/3/howto/sockets.html
         kind: docs
       - label: 'Linux man-pages: recv(2)'
         url: https://man7.org/linux/man-pages/man2/recv.2.html
+        kind: docs
+    - type: tree
+      heading: Four ways to mark the end
+      heading_level: 2
+      payload:
+        nodes:
+        - id: r
+          label: Is the message complete?
+          icon: message
+        - id: a
+          label: Always the same length
+          parent: r
+          note: every message 100 bytes
+          detail: Easy to read. But short messages waste room, and longer ones do not fit.
+        - id: b
+          label: A special sign at the end
+          parent: r
+          note: for example a new line
+          detail: Easy for people too. But the sign must never appear inside the message itself.
+        - id: c
+          label: The length first
+          parent: r
+          note: '"15 bytes follow"'
+          detail: 'The receiver knows exactly how long to collect. But it must not believe every number: "4 billion bytes follow" can be an attack on its memory.'
+        - id: d
+          label: Hang up
+          parent: r
+          note: closed means complete
+          detail: The simplest way, and Otto's program does it. But then every question needs a new connection. And a connection that breaks in the middle can look like an end.
+      sources:
+      - label: 'Python documentation: Socket Programming HOWTO'
+        url: https://docs.python.org/3/howto/sockets.html
+        kind: docs
+    - type: step-through
+      heading: Collect until it is complete
+      heading_level: 2
+      payload:
+        steps:
+        - title: The first recv
+          text: 'Nia and Otto have agreed: every message ends with a new line, written \n. Something arrives. No \n in it, so ask again.'
+          parts:
+          - label: Yes. On
+            tone: accent
+          state:
+          - label: Collected
+            value: Yes. On
+          - label: Complete?
+            value: 'no'
+        - title: The second recv
+          text: 'Three more letters. Still no \n. It does not matter *why* the pieces are so strange: another packet, a busy computer, chance.'
+          parts:
+          - label: Yes. On
+            tone: accent
+          - label: e s
+            tone: accent
+          state:
+          - label: Collected
+            value: Yes. One s
+          - label: Complete?
+            value: 'no'
+        - title: The third recv
+          text: 'There is the \n. The message is complete. But look, there is something *behind* it: the beginning of the next message.'
+          parts:
+          - label: Yes. On
+            tone: accent
+          - label: e s
+            tone: accent
+          - label: lice.\n
+            tone: accent
+          - label: Clos
+            tone: attn
+          state:
+          - label: Complete?
+            value: 'yes'
+          - label: Too much
+            value: Clos
+        - title: Keep the rest
+          text: Do not throw it away! It belongs to the next message. Programs that forget one of these cases work perfectly on the developer's desk, where every message is one packet. They fail on the first busy evening.
+          parts:
+          - label: Yes. One slice.
+            tone: accent
+          - label: Clos
+            tone: attn
+          state:
+          - label: Given to the program
+            value: Yes. One slice.
+          - label: Waiting for the next recv
+            value: Clos
+      sources:
+      - label: 'Python documentation: Socket Programming HOWTO'
+        url: https://docs.python.org/3/howto/sockets.html
         kind: docs
     - type: prose
       heading: See it yourself
@@ -20486,32 +20900,41 @@ chapters:
       - label: 'Linux man-pages: netstat(8)'
         url: https://man7.org/linux/man-pages/man8/netstat.8.html
         kind: docs
-    - type: comparison
+    - type: step-through
       heading: Two shelves, two columns
       heading_level: 2
       payload:
-        columns:
-        - label: What it shows
-          icon: search
-        - label: In this output
-          icon: idea
-        rows:
-        - label: State
-          values:
-          - '`ESTAB`, established: the connection is open'
-          - All three
-        - label: Recv-Q
-          values:
-          - 'Bytes on the shelf in: arrived, not yet read by the program'
-          - 8,420 in the last line. That program is slow or busy
-        - label: Send-Q
-          values:
-          - 'Bytes on the shelf out: not yet confirmed by the other side'
-          - 36 in the second line. They are on the road at this moment
-        - label: Local, Peer
-          values:
-          - 'The four numbers: this side and the other side'
-          - Compare with the table above
+        steps:
+        - title: 'Line 1: silence'
+          text: '`ESTAB` means established: the connection is open. Both shelves are empty. Nobody has anything to say at the moment.'
+          parts:
+          - label: Recv-Q 0
+            tone: accent
+          - label: Send-Q 0
+            tone: accent
+          state:
+          - label: The cake server
+            value: all is well
+        - title: 'Line 2: something is on the road'
+          text: '`Send-Q` counts the bytes on the shelf out that the other side has not confirmed yet. 36 are travelling just now. Look again, and it will be 0. If it stays and grows, the other side is slow or the road is broken.'
+          parts:
+          - label: Recv-Q 0
+            tone: plain
+          - label: Send-Q 36
+            tone: attn
+          state:
+          - label: The music website
+            value: normal
+        - title: 'Line 3: somebody does not read'
+          text: '`Recv-Q` counts the bytes on the shelf in that the program has not collected yet. 8,420 bytes have arrived and lie there. The network has done its work. The slow one is the *program* on this laptop.'
+          parts:
+          - label: Recv-Q 8420
+            tone: attn
+          - label: Send-Q 0
+            tone: plain
+          state:
+          - label: The other website
+            value: ask the program
       sources:
       - label: 'Linux man-pages: netstat(8)'
         url: https://man7.org/linux/man-pages/man8/netstat.8.html
@@ -20519,6 +20942,47 @@ chapters:
       - label: 'Linux man-pages: ss(8)'
         url: https://man7.org/linux/man-pages/man8/ss.8.html
         kind: docs
+    - type: sequence
+      heading: And if the program dies?
+      heading_level: 2
+      payload:
+        actors:
+        - id: p
+          name: Nia's program
+        - id: k
+          name: Kit on the laptop
+        - id: o
+          name: Otto's side
+        messages:
+        - from: p
+          to: k
+          label: sendall, then recv
+          states:
+            p: sleeps
+          explanation: A normal conversation. The program waits for its answer.
+        - from: k
+          to: p
+          label: (killed)
+          states:
+            p: gone
+          explanation: Somebody ends the program by force. It has no time for a last word, and certainly not for close.
+        - from: k
+          to: o
+          label: FIN
+          states:
+            k: clears up
+          explanation: 'But the socket belongs to the kernel. Kit sees that nobody holds the number any more and says goodbye in the program''s name. We recorded it: the FIN left at once.'
+        - from: o
+          to: k
+          label: FIN
+          explanation: The other side reads an end and hangs up too. No half-open rest, no lost socket. Only if the whole computer loses its power is there nobody left to say goodbye. You know that case from lesson 17.
+      sources:
+      - label: 'Linux man-pages: socket(7)'
+        url: https://man7.org/linux/man-pages/man7/socket.7.html
+        kind: docs
+      - label: 'RFC 9293: Transmission Control Protocol (TCP)'
+        url: https://www.rfc-editor.org/rfc/rfc9293
+        kind: rfc
     - type: knowledge-check
       heading: Check yourself
       payload:
@@ -20545,17 +21009,17 @@ chapters:
           - text: The data has left the network card
             correct: false
           explanation: Everything after that is the kernel's work. Only an answer from the other program proves that it was read.
-        - prompt: Two segments have the same addresses and the same port 7000, but come from the ports 51000 and 51001. What are they?
+        - prompt: A program calls `recv` once and gets "Pay Otto 10". Is it safe to pay 10 now?
           options:
-          - text: The same connection
+          - text: Yes, TCP never loses anything
             correct: false
-          - text: Two different connections
+          - text: Yes, one recv is one message
+            correct: false
+          - text: 'No: more of the message may still be on its way, for example two more zeros'
             correct: true
-          - text: One is a copy of the other
+          - text: No, because TCP may have changed the order
             correct: false
-          - text: An attack
-            correct: false
-          explanation: Four numbers name a connection. One of them differs, so there are two sockets.
+          explanation: TCP keeps every byte and the order, but it does not know where a message ends. The program must check that.
     - type: prose
       heading: The question that is still open
       payload:
