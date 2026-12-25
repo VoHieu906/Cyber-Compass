@@ -171,7 +171,7 @@ export function Tension({ data }: { data: TensionData }) {
         aria-label={t("label", { left: data.left.label, right: data.right.label })}
         className="flex flex-col gap-2"
       >
-        <div className={compact ? "pb-2" : "pb-8"} style={{ paddingInline: SIDE_PAD }}>
+        <div className={compact ? "pb-2" : undefined} style={{ paddingInline: SIDE_PAD }}>
           <div
             data-testid="tension-track"
             onPointerDown={(e) => {
@@ -240,6 +240,19 @@ export function Tension({ data }: { data: TensionData }) {
               style={{ left: `${(index / last) * 100}%` }}
             />
           </div>
+          {!compact ? (
+            // The stop labels are absolute: these unseen copies, one on the other, are as tall as the tallest of them.
+            <div aria-hidden data-testid="tension-label-room" className="invisible grid min-h-8 justify-items-center">
+              {settings.map((s) => (
+                <span
+                  key={s.id}
+                  data-label={s.label}
+                  style={{ width: Number.isFinite(labelW) ? labelW : 80 }}
+                  className="col-start-1 row-start-1 text-center text-xs leading-tight font-title [overflow-wrap:anywhere] before:content-[attr(data-label)]"
+                />
+              ))}
+            </div>
+          ) : null}
         </div>
         {recommended ? (
           <p data-testid="tension-recommended-legend" className="text-sm text-muted">

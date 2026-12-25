@@ -178,6 +178,19 @@ describe("tension block", () => {
     }
   });
 
+  it("keeps room under the track for the tallest stop label, so nothing below is covered", () => {
+    widthOf(600);
+    const long = "A label with as many words as it may have";
+    renderWithProviders(
+      <Tension data={{ ...isolation, settings: isolation.settings.map((s, i) => (i ? s : { ...s, label: long })) }} />,
+    );
+    const label = screen.getByTestId(`tension-stop-label-${isolation.settings[0].id}`);
+    const room = screen.getByTestId("tension-label-room");
+    expect([...room.children].map((el) => el.getAttribute("data-label"))).toContain(long);
+    expect(room.children).toHaveLength(isolation.settings.length);
+    expect((room.children[0] as HTMLElement).style.width).toBe(label.style.width);
+  });
+
   it("with many settings on a narrow block, the stop labels give way to the slider's own value", () => {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       width: 340,
