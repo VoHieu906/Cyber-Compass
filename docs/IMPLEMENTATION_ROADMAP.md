@@ -281,6 +281,15 @@ Two readers: one read lessons 1 to 19, the other 18 to 35, each line, and each o
 
 
 
+#### The final gate of the third round (2026-12-25)
+
+- **Go** (on `679a699`, no Go code changed since): `go vet` and golangci-lint clean, the whole suite green (38 packages).
+- **Frontend** (on `ff64d21`): TypeScript and ESLint clean, Vitest 1,981 passed.
+- **Playwright, whole suite, production build, budgets enforced:** 195 passed, 8 skipped (6 only take review screenshots, 2 need the storage profile and ran below), none failed.
+- **Storage specs:** 5 passed against the local object store; the normal setup was restored after them.
+- **Both production images** built from a clean clone of `ff64d21`.
+- **Found and fixed by the gate:** (1) the export wrote a text that begins with a question mark without quotes, so it could not be read back (`yamlx`, with a test). (2) The lab page was over its weight budget (287 of 265 KB) since F21 brought the system picture and the charts; each lab now loads only its own parts (264 KB, [PERFORMANCE.md](PERFORMANCE.md) §3). The budget was not raised, so 1 KB is left.
+
 ### Not checked, not verified
 
 - **No real beginner has read the course.** The readers were language models told to read like one.
