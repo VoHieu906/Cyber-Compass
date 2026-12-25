@@ -28992,7 +28992,7 @@ chapters:
           So who was she talking to?
   - slug: tls-a-private-conversation
     title: 'TLS: a private conversation'
-    minutes: 16
+    minutes: 31
     summary: Somebody pretended to be Otto, and Nia could not notice. This lesson builds the protection step by step - a secret agreed in public, a proof of who is speaking, and a seal on every message - and says honestly what it does not protect.
     objectives:
     - Name the three promises of TLS and what an attacker could do without each of them
@@ -29000,12 +29000,15 @@ chapters:
     - Say what a certificate proves, who signs it, and what the browser checks
     - Follow the TLS 1.3 handshake and count its round trips
     - Say what an observer still sees, and why the lock does not mean that a website is honest
+    - Explain why a changed or repeated piece is refused, and why a stolen key does not open old recordings
     takeaways:
     - 'TLS promises three things: nobody else can **read** it, nobody can **change** it unnoticed, and you talk to the **owner of the name**.'
     - With a **key exchange**, two strangers agree on a secret, although everybody hears every word.
     - 'A **certificate** says: this public key belongs to this name. The browser believes it because of who signed it.'
     - TLS 1.3 needs one round trip after the TCP handshake.
     - 'The lock means: private, and really this name. It does not mean: honest.'
+    - The seal needs the key. A checksum does not. That is the whole difference between an accident and an attack.
+    - 'A certificate warning has a reason: chain, name or date. If *all* websites show it, look near yourself.'
     resources:
     - url: https://www.rfc-editor.org/rfc/rfc8446
       label: 'RFC 8446: TLS 1.3'
@@ -29060,7 +29063,7 @@ chapters:
         text: |-
           What had happened? Nia had ordered in the café. Mallory sat two tables away. With the trick from lesson 6 she had put herself between Nia's laptop and the router. At first she only read along, as you saw. Then the 300 seconds of the old DNS answer were over, and the laptop asked for `cake.example.com` again. This time Mallory answered first, with **her own** address. The browser connected, asked `GET /`, and got a page. The same colours, the same photo, one additional field: *card number*.
 
-          Go through the chapters and look for the moment when somebody could have noticed. The MAC address? Everyone can say what they like. The IP address? It came from the DNS answer. TCP? It had a perfect handshake, with the wrong person. HTTP? It has no idea who is talking.
+          Go through the chapters with me and look for the moment when somebody could have noticed.
       sources:
       - label: 'RFC 8446: TLS 1.3'
         url: https://www.rfc-editor.org/rfc/rfc8446
@@ -29068,44 +29071,83 @@ chapters:
       - label: 'RFC 5452: Measures for Making DNS More Resilient against Forged Answers'
         url: https://www.rfc-editor.org/rfc/rfc5452
         kind: rfc
-    - type: comparison
-      heading: Find the difference
+    - type: step-through
+      heading: Who could have noticed it?
       heading_level: 2
       payload:
-        columns:
-        - label: What Nia sees with the real Otto
-          icon: verified-user
-        - label: What she sees with Mallory
-          icon: attacker
-        rows:
-        - label: The address line
-          values:
-          - '`http://cake.example.com`'
-          - '`http://cake.example.com`'
-        - label: The page
-          values:
-          - Cake
-          - Cake, and a field for the card
-        - label: TCP
-          values:
-          - Connected
-          - Connected
-        - label: A sign that something is wrong
-          values:
-          - None
-          - '**None**'
-    - type: callout
-      heading: null
-      payload:
-        tone: recap
-        text: Until now, nothing in our network has ever *proved* anything. Every layer believes what it is told. The network brings messages. It does not say from whom.
+        steps:
+        - title: The MAC address
+          text: 'Everyone can say what they like. With the trick from lesson 6, Mallory says: the router, that is me.'
+          parts:
+          - label: MAC
+            tone: attn
+          - label: IP
+            tone: muted
+          - label: TCP
+            tone: muted
+          - label: HTTP
+            tone: muted
+          state:
+          - label: Proof
+            value: none
+        - title: The IP address
+          text: It is quite correct, namely the one from the DNS answer. Only the answer was false.
+          parts:
+          - label: MAC
+            tone: attn
+          - label: IP
+            tone: attn
+          - label: TCP
+            tone: muted
+          - label: HTTP
+            tone: muted
+          state:
+          - label: Proof
+            value: none
+        - title: TCP
+          text: A perfect handshake, with the wrong person.
+          parts:
+          - label: MAC
+            tone: attn
+          - label: IP
+            tone: attn
+          - label: TCP
+            tone: attn
+          - label: HTTP
+            tone: muted
+          state:
+          - label: Proof
+            value: none
+        - title: HTTP
+          text: The address line shows http://cake.example.com, as always. HTTP has no idea who is talking. Every layer believes what it is told. The network brings messages. It does not say from whom.
+          parts:
+          - label: MAC
+            tone: attn
+          - label: IP
+            tone: attn
+          - label: TCP
+            tone: attn
+          - label: HTTP
+            tone: attn
+          state:
+          - label: Proof
+            value: none
+          - label: Warning
+            value: none
+      sources:
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+      - label: 'RFC 5452: Measures for Making DNS More Resilient against Forged Answers'
+        url: https://www.rfc-editor.org/rfc/rfc5452
+        kind: rfc
     - type: prose
       heading: Three promises
       payload:
         text: |-
           The network cannot be made honest. It belongs to too many people. So the two **programs** have to protect themselves, at the two ends, and then it does not matter who sits between them. This protection is called **TLS**, Transport Layer Security. A website that uses it begins with `https`, and its port is 443.
 
-          TLS sits between TCP and HTTP. TCP below does not know about it, and HTTP above does not have to change. It gives three promises, and each one answers another thing that Mallory can do.
+          TLS sits between TCP and HTTP. TCP below does not know about it, and HTTP above does not have to change. It gives three promises, and each one answers another thing that Mallory can do. People often forget the third one. Without it the other two are worth nothing: a perfectly secret conversation with Mallory is still a conversation with Mallory.
       sources:
       - label: 'RFC 8446: TLS 1.3'
         url: https://www.rfc-editor.org/rfc/rfc8446
@@ -29141,18 +29183,132 @@ chapters:
       - label: 'RFC 8446: TLS 1.3'
         url: https://www.rfc-editor.org/rfc/rfc8446
         kind: rfc
-    - type: callout
-      heading: null
+    - type: timeline
+      heading: The lock has a history
+      heading_level: 2
       payload:
-        tone: warning
-        text: The third promise is the one people forget, and without it the other two are worth nothing. A perfectly secret conversation with Mallory is still a conversation with Mallory.
+        events:
+        - when: '1996'
+          title: SSL 3.0
+          icon: idea
+          detail: The company Netscape publishes version 3 of its protocol SSL. Many people still say SSL when they mean TLS.
+        - when: '1999'
+          title: TLS 1.0
+          icon: file
+          detail: The new internet standard is based on SSL 3.0 and gets a new name.
+        - when: '2008'
+          title: TLS 1.2
+          icon: shield
+          detail: Better methods. You will still meet this version.
+        - when: '2015'
+          title: SSL 3.0 is forbidden
+          icon: warning
+          detail: By now, people know how to attack it.
+        - when: '2018'
+          title: TLS 1.3
+          icon: shield-check
+          detail: Old, weak methods are thrown out, and the handshake becomes shorter. This lesson describes this version.
+        - when: '2021'
+          title: TLS 1.0 and 1.1 are forbidden
+          icon: warning
+          detail: Security grows old. A program that does not get updates is not simply old, it becomes unsafe.
+      sources:
+      - label: 'RFC 6101: The SSL Protocol Version 3.0'
+        url: https://www.rfc-editor.org/rfc/rfc6101
+        kind: rfc
+      - label: 'RFC 2246: The TLS Protocol Version 1.0'
+        url: https://www.rfc-editor.org/rfc/rfc2246
+        kind: rfc
+      - label: 'RFC 5246: TLS Protocol Version 1.2'
+        url: https://www.rfc-editor.org/rfc/rfc5246
+        kind: rfc
+      - label: 'RFC 7568: Deprecating Secure Sockets Layer Version 3.0'
+        url: https://www.rfc-editor.org/rfc/rfc7568
+        kind: rfc
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+      - label: 'RFC 8996: Deprecating TLS 1.0 and TLS 1.1'
+        url: https://www.rfc-editor.org/rfc/rfc8996
+        kind: rfc
+    - type: media
+      heading: What is left for Mallory's window
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/same-bytes.webp
+          alt: 'One request seen by two people. On the way Mallory records 17 03 03 00 71, the open part, and then 113 bytes that look like noise. With the key, the server reads GET /secret-cake HTTP/1.1 and Host: cake.example.com.'
+        caption: 'Real bytes: we asked our own small test server for a secret cake and recorded the way. The first five bytes say: here comes a piece of data, 113 bytes long. In lesson 27, Mallory could read such a request like a postcard.'
+      sources:
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+    - type: prose
+      heading: The seal
+      payload:
+        text: |-
+          In lesson 27, Mallory wrote an extra line into the page and then made a new TCP checksum. It was easy, because everybody can calculate a checksum. The seal of TLS is different: **you need the key to make it.** Without the key, Mallory can still destroy a piece. But she cannot make a changed piece that fits.
+
+          Each seal also depends on the number of the piece: first, second, third. The two sides simply count along. So she cannot send an old piece again either, or swap two of them.
+      sources:
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+    - type: step-through
+      heading: We changed a single bit
+      heading_level: 2
+      payload:
+        steps:
+        - title: Otto's server sends the page
+          text: 'In our test, the page says: Cake, 4 euros. TLS makes a piece with 97 bytes out of the answer.'
+          parts:
+          - label: noise and seal
+            tone: accent
+          state:
+          - label: Size
+            value: 97 bytes
+        - title: Somebody on the way changes one bit
+          text: We put a small program between the two. It passes everything on, but in this one piece it turns a single 0 into a 1 (or the other way round).
+          parts:
+          - label: noise, one bit changed
+            tone: attn
+          state:
+          - label: TCP checksum
+            value: fits
+          - label: Seal of TLS
+            value: does not fit
+        - title: The receiver checks the seal first
+          text: 'The program curl writes: decryption failed or bad record mac. A MAC is a seal here, and has nothing to do with the MAC address of lesson 4.'
+          parts:
+          - label: refused
+            tone: attn
+          state:
+          - label: Shown to the user
+            value: nothing
+        - title: The conversation is over
+          text: TLS does not ask for the piece again. TCP repairs the accidents of the road. What still arrives broken is treated like an attack, and the connection ends.
+          parts:
+          - label: connection closed
+            tone: muted
+          state:
+          - label: Damage
+            value: no answer
+          - label: Lies believed
+            value: '0'
+      sources:
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+      - label: 'Linux man-pages: curl(1)'
+        url: https://man7.org/linux/man-pages/man1/curl.1.html
+        kind: docs
     - type: prose
       heading: A secret agreed in public
       payload:
         text: |-
           To encrypt means: to mix a message with a **key** so that it looks like noise, and only somebody with the key can mix it back. For the data itself, both sides use the *same* key. That is fast.
 
-          But how do they get the same key? Nia and Otto have never met. If the laptop sends a key, Mallory reads it as well. For a very long time people believed that this could not be solved: two strangers cannot agree on a secret if everyone hears each word.
+          But how do they get the same key? Nia and Otto have never met. If the laptop sends a key, Mallory reads it as well. Can two strangers agree on a secret if everyone hears each word?
 
           It can be done. The trick needs a calculation that is easy in one direction and very hard in the other. Watch it with tiny numbers. "mod 23" means: divide by 23 and keep only the rest.
       sources:
@@ -29180,20 +29336,30 @@ chapters:
       - label: 'RFC 8446: TLS 1.3'
         url: https://www.rfc-editor.org/rfc/rfc8446
         kind: rfc
+    - type: media
+      heading: Easy there, hard back
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/jumping-numbers.webp
+          alt: 'Bars for the rest of 5, 5 times 5, 5 times 5 times 5 and so on after dividing by 23: 5, 2, 10, 4, 20, 8, 17, 16, 11, 9, 22, 18, 21, 13, 19, 3, 15, 6, 7, 12, 14, 1. Marked: 6 fives give 8, 15 fives give 19.'
+        caption: Without the rest, the numbers would only grow, and one could guess the way back. The rest makes them jump. Here Mallory needs at most 22 tries. Every additional digit makes her work much longer, but Nia's only a little.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.3 Key Predistribution'
+        url: https://book.systemsapproach.org/security/key-distro.html
+        kind: book
     - type: callout
       heading: null
       payload:
         tone: recap
-        text: 'This is called the **Diffie-Hellman key exchange**. Each side mixes something secret into something public, and sends only the mixture. Both end with the same mixture: the public numbers, Nia''s secret and Otto''s secret. Whoever sees only the halves cannot separate them again. Real connections use new secret numbers every time. So somebody who records everything today, and steals Otto''s keys next year, still cannot read it.'
+        text: This is called the **Diffie-Hellman key exchange**. Each side mixes something secret into something public, and sends only the mixture. Whoever sees only the mixtures cannot separate them again. Real connections use new secret numbers every time. You will soon see why. (The course **Applied Cryptography Basics** goes deeper into keys and signatures.)
       sources:
       - label: 'RFC 8446: TLS 1.3'
         url: https://www.rfc-editor.org/rfc/rfc8446
         kind: rfc
-    - type: callout
-      heading: null
-      payload:
-        tone: info
-        text: The course **Applied Cryptography Basics** goes deeper into keys, encryption and signatures. Here we need only what each one is *for*.
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.3 Key Predistribution'
+        url: https://book.systemsapproach.org/security/key-distro.html
+        kind: book
     - type: prose
       heading: Who says that you are Otto?
       payload:
@@ -29213,6 +29379,18 @@ chapters:
       - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.4 Authentication Protocols'
         url: https://book.systemsapproach.org/security/authentication.html
         kind: book
+    - type: media
+      heading: What is written in it
+      heading_level: 2
+      payload:
+        media:
+          file: courses/media/computer-networking-101/certificate-card.webp
+          alt: A certificate as a card with five parts. 1 the name cake.example.com, 2 the public key of the owner, 3 valid from 20 Nov 2026 to 18 Feb 2027, 4 signed by Example Web CA, 5 the signature of the CA over parts 1 to 4.
+        caption: Nothing here is secret. The server shows this card to everybody who connects. (Simplified, with invented values.)
+      sources:
+      - label: 'RFC 5280: X.509 Public Key Infrastructure Certificate and CRL Profile'
+        url: https://www.rfc-editor.org/rfc/rfc5280
+        kind: rfc
     - type: flow
       heading: A chain of signatures
       heading_level: 2
@@ -29277,14 +29455,193 @@ chapters:
       - label: 'RFC 8446: TLS 1.3'
         url: https://www.rfc-editor.org/rfc/rfc8446
         kind: rfc
-    - type: prose
-      heading: null
+    - type: sequence
+      heading: How did Otto get his?
+      heading_level: 2
       payload:
-        text: 'How did Otto get his? He asked a CA. The CA did not look at his passport. It checked one thing: does he control the name? For example: *put this random text on your website, and I will look there.* Only somebody who controls `cake.example.com` can do that. Mallory cannot, and so no CA in the list signs a certificate with this name for her.'
+        actors:
+        - id: o
+          name: Otto's server
+        - id: ca
+          name: The CA
+        messages:
+        - from: o
+          to: ca
+          label: I need a certificate
+          detail: for cake.example.com
+          explanation: A small program on Otto's server asks. Otto himself is baking.
+        - from: ca
+          to: o
+          label: Then prove it
+          detail: a random text
+          explanation: 'The CA does not look at a passport. It wants to know only one thing: do you control this name?'
+          states:
+            ca: waits for the proof
+        - from: o
+          to: ca
+          label: It is on my website now
+          detail: /.well-known/acme-challenge/…
+          explanation: The program puts the text into a file at exactly this place.
+        - from: ca
+          to: o
+          label: GET this file
+          explanation: The CA looks for the name in DNS and fetches the file, like any visitor. Mallory can ask for a certificate too. But the CA then looks on Otto's server, and there is no text for Mallory.
+        - from: o
+          to: ca
+          label: The text, and my public key
+          explanation: It fits. The private key never leaves Otto's server, and the CA does not want to see it.
+          states:
+            ca: has seen the proof
+        - from: ca
+          to: o
+          label: The certificate
+          states:
+            o: has a certificate
+          explanation: All this needs no human. So the program can do it again and again, before the old certificate runs out.
       sources:
       - label: 'RFC 8555: Automatic Certificate Management Environment (ACME)'
         url: https://www.rfc-editor.org/rfc/rfc8555
         kind: rfc
+      - label: 'Let''s Encrypt: Challenge Types'
+        url: https://letsencrypt.org/docs/challenge-types/
+        kind: docs
+      - label: 'Let''s Encrypt: FAQ'
+        url: https://letsencrypt.org/docs/faq/
+        kind: docs
+    - type: prose
+      heading: null
+      payload:
+        text: The CA uses DNS and plain HTTP, and we know what Mallory can do with them! In Nia's café, she can lie to Nia. To deceive the CA, she would have to stand on the way between the *CA* and Otto. That is much harder, but not impossible. Therefore the rules demand that a CA asks from several places in the network, not only from one.
+      sources:
+      - label: 'RFC 8555: Automatic Certificate Management Environment (ACME)'
+        url: https://www.rfc-editor.org/rfc/rfc8555
+        kind: rfc
+      - label: 'CA/Browser Forum: TLS Baseline Requirements'
+        url: https://cabforum.org/working-groups/server/baseline-requirements/requirements/
+        kind: docs
+    - type: spectrum
+      heading: How long is a certificate valid?
+      heading_level: 2
+      payload:
+        scale: linear
+        ends:
+          low: A day
+          high: More than a year
+        markers:
+        - id: m1
+          label: Short-lived, on request
+          value: 6
+          tone: accent
+          detail: Six days. The CA Let's Encrypt offers this to those who want it.
+        - id: m2
+          label: Longest from March 2029
+          value: 47
+          tone: attn
+          detail: This is already decided.
+        - id: m3
+          label: Let's Encrypt, normal
+          value: 90
+          tone: accent
+          detail: Otto's has this length too.
+        - id: m4
+          label: Longest from March 2027
+          value: 100
+          tone: attn
+          detail: The next step.
+        - id: m5
+          label: Longest since March 2026
+          value: 200
+          tone: attn
+          detail: The rule for all CAs that browsers trust.
+        - id: m6
+          label: Longest before that
+          value: 398
+          tone: muted
+          detail: A little more than a year.
+      sources:
+      - label: 'CA/Browser Forum: TLS Baseline Requirements'
+        url: https://cabforum.org/working-groups/server/baseline-requirements/requirements/
+        kind: docs
+      - label: 'Let''s Encrypt: FAQ'
+        url: https://letsencrypt.org/docs/faq/
+        kind: docs
+    - type: callout
+      heading: null
+      payload:
+        tone: info
+        text: 'Why shorter and shorter? A certificate says what was true on the day of the check. Perhaps somebody has stolen the key since then. The earlier the certificate ends, the shorter the damage. The price: nobody can renew by hand any more. If the program for it stops and nobody notices, all guests get a warning one morning.'
+      sources:
+      - label: 'CA/Browser Forum: TLS Baseline Requirements'
+        url: https://cabforum.org/working-groups/server/baseline-requirements/requirements/
+        kind: docs
+    - type: prose
+      heading: Who watches the CAs?
+      payload:
+        text: |-
+          The laptop trusts many CAs, and *each* of them can sign *every* name. What if one of them makes a mistake, or is deceived, and signs `cake.example.com` for Mallory? Then the chain is right, the name is right, and the browser is happy.
+
+          Nobody can fully prevent this. But it need not stay secret.
+      sources:
+      - label: 'RFC 6962: Certificate Transparency'
+        url: https://www.rfc-editor.org/rfc/rfc6962
+        kind: rfc
+    - type: flow
+      heading: The public book
+      heading_level: 2
+      payload:
+        direction: down
+        legend:
+        - color: k5
+          label: The mistake
+        - color: k4
+          label: How it comes out
+        nodes:
+        - id: a
+          label: A CA signs a certificate
+          kind: start
+        - id: b
+          label: It is written into a public log
+          kind: step
+          color: k4
+          detail: 'Certificate Transparency: a book to which one can only add. Nobody can delete a page without others noticing it.'
+        - id: c
+          label: Otto's program reads the log
+          kind: step
+          color: k4
+          detail: Everybody may read it. There are services that send a message for each new certificate with your name.
+        - id: d
+          label: Did I order this one?
+          kind: decision
+        - id: e
+          label: 'Yes: all is well'
+          kind: end
+        - id: f
+          label: 'No: somebody has cheated'
+          kind: end
+          color: k5
+          detail: Now Otto can complain, and the CA must withdraw the certificate.
+        edges:
+        - from: a
+          to: b
+        - from: b
+          to: c
+          color: k4
+        - from: c
+          to: d
+        - from: d
+          to: e
+          label: 'Yes'
+        - from: d
+          to: f
+          label: 'No'
+          color: k5
+      sources:
+      - label: 'RFC 6962: Certificate Transparency'
+        url: https://www.rfc-editor.org/rfc/rfc6962
+        kind: rfc
+      - label: 'CA/Browser Forum: TLS Baseline Requirements'
+        url: https://cabforum.org/working-groups/server/baseline-requirements/requirements/
+        kind: docs
     - type: prose
       heading: The whole conversation
       payload:
@@ -29320,7 +29677,7 @@ chapters:
             nia: has the shared key
         - from: srv
           to: nia
-          label: Certificate, signature, finished
+          label: Certificate and signature
           detail: encrypted
           explanation: '"This is who I am, signed by a CA. And this is my signature on everything we have said until now." If Mallory had changed one word before, it would be noticed here.'
         - from: nia
@@ -29339,21 +29696,132 @@ chapters:
       - label: 'RFC 8446: TLS 1.3'
         url: https://www.rfc-editor.org/rfc/rfc8446
         kind: rfc
+    - type: sequence
+      heading: Mallory calculates too
+      heading_level: 2
+      payload:
+        actors:
+        - id: n
+          name: Nia's laptop
+        - id: m
+          name: Mallory
+        - id: o
+          name: Otto's server
+        messages:
+        - from: n
+          to: m
+          label: 'my half: 8'
+          explanation: Nia believes that she is sending this to Otto. The secret number behind it is still 6.
+          states:
+            n: secret 6
+        - from: m
+          to: o
+          label: 'my half: 21'
+          explanation: Mallory keeps the 8. She takes a secret number of her own, 13. 5¹³ mod 23 = 21.
+          states:
+            m: secret 13
+        - from: o
+          to: m
+          label: 'my half: 19'
+          states:
+            o: 'shared: 7'
+            m: 'with Otto: 7'
+          explanation: Otto calculates 21¹⁵ mod 23 = 7. Mallory calculates 19¹³ mod 23 = 7. They have a fine secret together.
+        - from: m
+          to: n
+          label: 'my half: 21'
+          states:
+            n: 'shared: 18'
+            m: 'with Nia: 18'
+          explanation: Nia calculates 21⁶ mod 23 = 18, Mallory 8¹³ mod 23 = 18. Another fine secret. Now Mallory could read everything, and lock it again for the other side.
+        - from: n
+          to: m
+          label: Now sign what we have said
+          explanation: Here it ends. Otto's signature covers his conversation, with the halves 21 and 19. Nia has seen 8 and 21. The signature does not fit, and Mallory cannot make a new one.
+      sources:
+      - label: 'Peterson and Davie, Computer Networks: A Systems Approach: 8.3 Key Predistribution'
+        url: https://book.systemsapproach.org/security/key-distro.html
+        kind: book
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
     - type: prose
       heading: null
       payload:
-        text: |-
-          Now let Mallory try again. She gives the false DNS answer, and the browser connects to her. *Client Hello.* What can she send?
-
-          - Her own certificate? It has another name. **Refused.**
-          - A certificate that she has made herself, with the name of the bakery? No CA in the list has signed it. **Refused.**
-          - A copy of Otto's real certificate? It is public, anyone may have it. But then she must sign the handshake with his private key, and she does not have it. **Refused.**
-
-          Each time the browser stops, with a large warning or an error page, and not a single byte of the order has been sent.
+        text: 'So the key exchange and the certificate need each other. What remains for Mallory? She can pretend to be Otto, with a certificate of some kind. We tried it. Our small server showed the program curl five different certificates, one after another. (A copy of Otto''s own certificate does not help her: she cannot sign with his private key.)'
       sources:
       - label: 'RFC 8446: TLS 1.3'
         url: https://www.rfc-editor.org/rfc/rfc8446
         kind: rfc
+    - type: step-through
+      heading: Five certificates at the door
+      heading_level: 2
+      payload:
+        steps:
+        - title: The right one
+          text: Our own test CA has signed it. We told curl to trust this CA. The page comes.
+          parts:
+          - label: Chain
+            tone: accent
+          - label: Name
+            tone: accent
+          - label: Dates
+            tone: accent
+          state:
+          - label: curl says
+            value: SSL certificate verify ok
+        - title: Another name
+          text: A real certificate, but for cake-example.com. Under its own name it works without any complaint. Here it is refused.
+          parts:
+          - label: Chain
+            tone: accent
+          - label: Name
+            tone: attn
+          - label: Dates
+            tone: accent
+          state:
+          - label: curl says
+            value: no alternative certificate subject name matches
+        - title: Made at home
+          text: It has the right name. But anybody can write a certificate and sign it with their own key, in one second. Mallory too.
+          parts:
+          - label: Chain
+            tone: attn
+          - label: Name
+            tone: accent
+          - label: Dates
+            tone: accent
+          state:
+          - label: curl says
+            value: self-signed certificate
+        - title: Too old
+          text: Everything was right, until the end of October. Perhaps somebody only forgot to renew it. But curl cannot know the reason.
+          parts:
+          - label: Chain
+            tone: accent
+          - label: Name
+            tone: accent
+          - label: Dates
+            tone: attn
+          state:
+          - label: curl says
+            value: certificate has expired
+        - title: From the future
+          text: It is valid only from January. When *every* website shows you this message, look at the clock of your own computer. Perhaps it has fallen back into last year.
+          parts:
+          - label: Chain
+            tone: accent
+          - label: Name
+            tone: accent
+          - label: Dates
+            tone: attn
+          state:
+          - label: curl says
+            value: certificate is not yet valid
+      sources:
+      - label: 'Linux man-pages: curl(1)'
+        url: https://man7.org/linux/man-pages/man1/curl.1.html
+        kind: docs
       - label: 'RFC 5280: X.509 Public Key Infrastructure Certificate and CRL Profile'
         url: https://www.rfc-editor.org/rfc/rfc5280
         kind: rfc
@@ -29362,6 +29830,79 @@ chapters:
       payload:
         tone: warning
         text: 'That is why you should take a certificate warning seriously. It means: *I could not make sure who this is.* Sometimes the owner has only forgotten to renew it. But it looks exactly the same when somebody is in the middle. Never type a password or a card number after clicking such a page away.'
+    - type: step-through
+      heading: The thief with patience
+      heading_level: 2
+      payload:
+        steps:
+        - title: Today
+          text: Mallory cannot read anything. But she records all the noise and puts it into a drawer.
+          parts:
+          - label: recorded noise
+            tone: muted
+          state:
+          - label: Mallory has
+            value: the noise
+        - title: Next year
+          text: Somebody steals the private key from Otto's old server. Now Mallory can sign as Otto, until people notice and Otto changes the key.
+          parts:
+          - label: recorded noise
+            tone: muted
+          - label: Otto's private key
+            tone: attn
+          state:
+          - label: Mallory has
+            value: the noise, the key
+        - title: She opens the drawer
+          text: In older versions there was a method where the browser sent the secret, locked with Otto's public key. With the private key, she could unlock it now, and read last year's orders.
+          parts:
+          - label: recorded noise
+            tone: attn
+          - label: Otto's private key
+            tone: attn
+          state:
+          - label: Old method
+            value: she can read it
+        - title: The drawer stays closed
+          text: TLS 1.3 has thrown this method out. In a normal handshake, the private key only *signs*. The secret numbers of that day were new, and both sides have deleted them. This is called forward secrecy.
+          parts:
+          - label: recorded noise
+            tone: accent
+          - label: Otto's private key
+            tone: muted
+          state:
+          - label: TLS 1.3
+            value: still only noise
+      sources:
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
+        kind: rfc
+    - type: knowledge-check
+      heading: 'Check yourself: halfway'
+      payload:
+        questions:
+        - prompt: Mallory records an encrypted piece, *order one cake*, and sends the same bytes to the server again a second later, on the same connection. What happens?
+          options:
+          - text: Otto bakes two cakes
+            correct: false
+          - text: The seal does not fit, because the server expects the seal of the next number
+            correct: true
+          - text: The server asks the CA
+            correct: false
+          - text: TCP cannot carry it twice
+            correct: false
+          explanation: The seal depends on the number of the piece, and both sides count along.
+        - prompt: On one morning, Nia's laptop shows a certificate warning for *all* websites, even the largest. What is the first thing to check?
+          options:
+          - text: The DNS server of Otto
+            correct: false
+          - text: The bandwidth
+            correct: false
+          - text: The clock of the laptop, and then who is in the middle of this network
+            correct: true
+          - text: The cookie of the bakery
+            correct: false
+          explanation: 'All websites cannot forget their certificates on the same day. The cause must be near Nia: her clock, or somebody between her and everything else.'
     - type: prose
       heading: What the lock does not say
       payload:
@@ -29450,30 +29991,39 @@ chapters:
       payload:
         tone: tip
         text: 'Mallory can get a perfectly valid certificate: for `cake-example.com`, which belongs to her. The lock is there, and rightly so: you have a private conversation with Mallory. So read the **name**, not the lock. Read it from the right, as in lesson 26: which domain stands directly before `.com`?'
-    - type: code
-      heading: The same steps in curl (shortened)
+    - type: sequence
+      heading: The first step in the open
       heading_level: 2
       payload:
-        language: console
-        code: |-
-          $ curl -v https://cake.example.com/today
-          * Connected to cake.example.com (198.51.100.20) port 443
-          * SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384
-          * Server certificate:
-          *  subject: CN=cake.example.com
-          *  start date: Nov 20 00:00:00 2026 GMT
-          *  expire date: Feb 18 23:59:59 2027 GMT
-          *  subjectAltName: host "cake.example.com" matched cert's "cake.example.com"
-          *  SSL certificate verify ok.
-          > GET /today HTTP/1.1
-          > Host: cake.example.com
-          < HTTP/1.1 200 OK
+        actors:
+        - id: n
+          name: Nia's browser
+        - id: m
+          name: Mallory
+        - id: o
+          name: Otto's server
+        messages:
+        - from: n
+          to: o
+          label: 'http, port 80: GET /'
+          explanation: Nia has typed only cake.example.com, and an old browser tries http first. This request is a postcard.
+        - from: o
+          to: n
+          label: '301: go to https'
+          explanation: 'On a good day. The browser goes to https, and in the answer there it finds a header (Strict-Transport-Security): for the next year, come to me only with https. It remembers this.'
+        - from: n
+          to: m
+          label: 'http, port 80: GET /'
+          explanation: On a bad day, without this note. Mallory takes the postcard and does not pass on the 301. She answers herself, without any s. No certificate is needed, so there is no warning.
+        - from: n
+          to: o
+          label: https, port 443
+          states:
+            n: keeps the note
+          explanation: With the note, the browser makes an https out of every http before the first packet leaves. Mallory gets no postcard any more. The very first visit remains a small gap.
       sources:
-      - label: 'Linux man-pages: curl(1)'
-        url: https://man7.org/linux/man-pages/man1/curl.1.html
-        kind: docs
-      - label: 'RFC 8446: TLS 1.3'
-        url: https://www.rfc-editor.org/rfc/rfc8446
+      - label: 'RFC 6797: HTTP Strict Transport Security (HSTS)'
+        url: https://www.rfc-editor.org/rfc/rfc6797
         kind: rfc
     - type: knowledge-check
       heading: Check yourself
@@ -29516,14 +30066,14 @@ chapters:
       heading: The question that is still open
       payload:
         text: |-
-          Otto has a certificate, and he prints a new address on his boxes: `https://`. The `s` matters. His old `http` address still sends everybody on to `https`, but that first hop is an open postcard, and Mallory could answer it herself. So a website can tell the browser: *from now on, come to me only with https.* The browser remembers it. Nia orders one slice, and pays at the counter.
+          Otto prints a new address on his boxes: `https://`. Now you know that this one letter matters. Nia orders one slice, and pays at the counter.
 
           To be on the safe side, she also writes the right address of the bakery into the file `/etc/hosts` on her laptop. *Now nobody can ever tell me a wrong one,* she thinks.
 
           But count with me. DNS. TCP: one round trip. TLS: one round trip. Then the first question. For Nia, 20 ms each time, that is nothing. Lena is at the other end of the world this week. Her round trip takes 250 ms. She looks at a white page for a whole second and says: *"Safe, yes. But can't you two say hello only once?"*
       sources:
-      - label: 'RFC 6797: HTTP Strict Transport Security (HSTS)'
-        url: https://www.rfc-editor.org/rfc/rfc6797
+      - label: 'RFC 8446: TLS 1.3'
+        url: https://www.rfc-editor.org/rfc/rfc8446
         kind: rfc
   - slug: quic-and-http-3
     title: QUIC and HTTP/3

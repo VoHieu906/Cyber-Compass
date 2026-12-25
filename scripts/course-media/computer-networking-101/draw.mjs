@@ -852,6 +852,32 @@ const drawings = {
     svg += line([[26, 650], [26, 690]], { color: INK, width: 5 }) + text(45, 670, "calculated", { size: 32, anchor: "start" }) + box(300, 652, 50, 36, "", { color: GREY, fill: "#F1F5F9", radius: 4 }) + text(365, 670, "measured", { size: 32, anchor: "start" });
     return [svg, 705];
   },
+  "same-bytes": () => {
+    let svg = text(20, 34, "One request, seen by two people", { size: 42, bold: true, anchor: "start" });
+    svg += box(20, 70, 960, 340, "", { color: BAD, fill: "#FDF2F8" }) + text(45, 108, "On the way: what Mallory can record", { size: 36, bold: true, anchor: "start", color: BAD });
+    svg += box(45, 140, 210, 62, "17 03 03 00 71", { size: 28, bold: true, color: INK, fill: "#FFFFFF", radius: 6 }) + text(275, 171, "the only open part: a piece with 113 bytes", { size: 30, anchor: "start" });
+    ["d0 d3 2f 32 b8 58 f5 44 62 95 45 59 c7 54 ad 64", "a0 3e 42 69 66 75 e8 c3 eb c0 23 ab 0d 1b 00 06", "a2 b1 40 74 92 64 5e 0a … and so on"].forEach((row, k) => { svg += text(45, 245 + k * 52, row, { size: 36, anchor: "start", color: BAD }); });
+    svg += arrow([[500, 415], [500, 495]], { color: IP, width: 6 }) + text(530, 455, "with the key", { size: 34, bold: true, anchor: "start", color: IP });
+    svg += box(20, 505, 960, 210, "", { color: IP, fill: "#F0FDFA" }) + text(45, 543, "At the end: what the server reads", { size: 36, bold: true, anchor: "start", color: IP });
+    svg += text(45, 605, "GET /secret-cake HTTP/1.1", { size: 38, bold: true, anchor: "start" }) + text(45, 662, "Host: cake.example.com", { size: 38, anchor: "start" });
+    return [svg, 735];
+  },
+  "jumping-numbers": () => {
+    const rest = [5, 2, 10, 4, 20, 8, 17, 16, 11, 9, 22, 18, 21, 13, 19, 3, 15, 6, 7, 12, 14, 1];
+    let svg = text(20, 34, "5 × 5 × 5 …, and only the rest after dividing by 23", { size: 38, bold: true, anchor: "start" });
+    rest.forEach((value, k) => { const x = 20 + k * 44; const mark = k === 5 || k === 14; svg += box(x, 480 - value * 16, 36, value * 16, "", { color: mark ? (k === 5 ? APP : TCP) : GREY, fill: mark ? (k === 5 ? "#DBEAFE" : "#EDE9FE") : "#F1F5F9", radius: 4 }); svg += text(x + 18, 460 - value * 16, String(value), { size: 30, bold: mark, color: mark ? (k === 5 ? APP : TCP) : INK }); if (k % 2 === 0 || mark) svg += text(x + 18, 508, String(k + 1), { size: 30, bold: mark, color: mark ? (k === 5 ? APP : TCP) : GREY }); });
+    svg += text(20, 560, "Below: how many fives. Above: the rest.", { size: 34, anchor: "start" });
+    svg += text(20, 615, "Nia: 6 fives, rest 8", { size: 36, bold: true, anchor: "start", color: APP }) + text(520, 615, "Otto: 15 fives, rest 19", { size: 36, bold: true, anchor: "start", color: TCP });
+    svg += text(20, 672, "No pattern: from the 8, nobody can see the 6.", { size: 36, bold: true, anchor: "start", color: BAD });
+    return [svg, 700];
+  },
+  "certificate-card": () => {
+    let svg = box(20, 20, 960, 690, "", { color: KERNEL, fill: "#FCFDF5", width: 5 }) + text(500, 66, "Certificate", { size: 48, bold: true, color: KERNEL });
+    const rows = [["1", "Name", "cake.example.com", APP], ["2", "Public key of the owner", "04 7a c1 … (everybody may know it)", TCP], ["3", "Valid", "20 Nov 2026 to 18 Feb 2027", LINK], ["4", "Signed by", "Example Web CA", IP]];
+    rows.forEach(([number, title, value, color], k) => { const y = 115 + k * 108; svg += box(45, y, 66, 84, number, { size: 40, bold: true, color, fill: "#FFFFFF" }) + text(135, y + 22, title, { size: 32, anchor: "start", color }) + text(135, y + 64, value, { size: 38, bold: true, anchor: "start" }); });
+    svg += box(45, 560, 910, 125, "", { color: BAD, fill: "#FDF2F8" }) + text(70, 598, "5  Signature of the CA over 1, 2, 3 and 4", { size: 36, bold: true, anchor: "start", color: BAD }) + text(70, 648, "Change one letter above, and it does not fit any more.", { size: 34, anchor: "start" });
+    return [svg, 730];
+  },
 };
 
 mkdirSync(OUT, { recursive: true });
